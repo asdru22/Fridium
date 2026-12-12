@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.ecs;
 
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.Supplier;
 
 public final class Entity {
 	private final ComponentMap components = new ComponentMap();
@@ -13,6 +14,15 @@ public final class Entity {
 
 	public <T extends Component> Optional<T> getComponent(Class<T> type) {
 		return components.find(type);
+	}
+
+	/** Returns the component of that type, adding the one {@code factory} makes if the entity has none. */
+	public <T extends Component> T getOrAdd(Class<T> type, Supplier<T> factory) {
+		return getComponent(type).orElseGet(() -> {
+			var component = factory.get();
+			addComponent(type, component);
+			return component;
+		});
 	}
 
 	public boolean hasComponent(Class<? extends Component> type) {

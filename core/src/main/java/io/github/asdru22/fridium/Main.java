@@ -10,7 +10,6 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
-import io.github.asdru22.fridium.combat.AttackShape;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.Aim;
 import io.github.asdru22.fridium.components.Animator;
@@ -30,13 +29,16 @@ import io.github.asdru22.fridium.components.Visual;
 import io.github.asdru22.fridium.components.WasdMovement;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.Amulet;
+import io.github.asdru22.fridium.items.Sword;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.AimSystem;
 import io.github.asdru22.fridium.systems.AnimationSystem;
 import io.github.asdru22.fridium.systems.AttackInputSystem;
 import io.github.asdru22.fridium.systems.CameraSystem;
+import io.github.asdru22.fridium.systems.DamagePopupSystem;
 import io.github.asdru22.fridium.systems.DeathSystem;
 import io.github.asdru22.fridium.systems.FacingSystem;
+import io.github.asdru22.fridium.systems.HitReactionSystem;
 import io.github.asdru22.fridium.systems.JumpInputSystem;
 import io.github.asdru22.fridium.systems.MovementInputSystem;
 import io.github.asdru22.fridium.systems.PhysicsSystem;
@@ -56,6 +58,8 @@ public class Main extends ApplicationAdapter {
 
 	private TextureAtlas atlas;
 	private SpriteBatch batch;
+	private RenderSystem renderSystem;
+	private DamagePopupSystem damagePopupSystem;
 	private ExtendViewport viewport;
 	private World world;
 
@@ -67,18 +71,21 @@ public class Main extends ApplicationAdapter {
 		// At least 240x210 pixels, shown at 3x in the default 720x630 window. A wider or taller window shows more of
 		// the world instead of black bars.
 		viewport = new ExtendViewport(240, 210, camera);
+		renderSystem = new RenderSystem(batch, viewport);
 
 		world = new World()
 				.addSystem(new MovementInputSystem())
 				.addSystem(new JumpInputSystem())
 				.addSystem(new PhysicsSystem())
+				.addSystem(new HitReactionSystem())
 				.addSystem(new FacingSystem())
 				.addSystem(new AimSystem(viewport))
 				.addSystem(new AttackInputSystem(new SplittableRandom()))
 				.addSystem(new AnimationSystem())
 				.addSystem(new DeathSystem())
 				.addSystem(new CameraSystem(viewport))
-				.addSystem(new RenderSystem(batch, viewport));
+				.addSystem(renderSystem)
+				.addSystem(damagePopupSystem = new DamagePopupSystem(batch, viewport));
 
 		var grass = atlas.findRegions("tile").get(GRASS_TILE);
 		for (int f = 0; f < FLOOR_SIZE; f++) {
@@ -96,7 +103,10 @@ public class Main extends ApplicationAdapter {
 				.with(Stat.DAMAGE, 10)
 				.with(Stat.CRIT_CHANCE, 0.2)
 				.with(Stat.CRIT_MULTIPLIER, 2);
-		playerStats.equipment().addChild(new Amulet().stats());
+		playerStats.equip(new Amulet());
+		// The weapon decides the attack's shape; its stats set the range and knockback.
+		var sword = new Sword();
+		playerStats.equip(sword);
 		world.spawn()
 				.addComponent(Transform.class, new Transform(center, center, PhysicsSystem.FLOOR_H))
 				.addComponent(Velocity.class, new Velocity())
@@ -110,8 +120,9 @@ public class Main extends ApplicationAdapter {
 				.addComponent(Attacker.class, new Attacker(Hit.Kind.MELEE))
 				.addComponent(Aim.class, new Aim())
 				.addComponent(MouseAim.class, new MouseAim())
-				// A 120-degree sweep. For a pierce, use new AttackShape.Line(3, 0.6f).
-				.addComponent(MeleeAttack.class, new MeleeAttack(new AttackShape.Arc(1.5f, 120), 0.4f))
+				// For a pierce, use new Spear() here and in the stats above. The cooldown is under
+				// DamagePopup.MERGE_WINDOW, so quick consecutive hits add up in one damage number.
+				.addComponent(MeleeAttack.class, new MeleeAttack(sword, 0.3f))
 				.addComponent(Animator.class, new Animator())
 				.addComponent(Visual.class, character(HUMAN));
 
@@ -119,7 +130,7 @@ public class Main extends ApplicationAdapter {
 				.addComponent(Transform.class, new Transform(center + 3, center + 3, PhysicsSystem.FLOOR_H))
 				.addComponent(Facing.class, new Facing(Facing.Direction.DOWN_LEFT))
 				.addComponent(Stats.class, new Stats().with(Stat.MAX_HEALTH, 50))
-				.addComponent(Health.class, new Health(50))
+				.addComponent(Health.class, new Health(500))
 				.addComponent(Animator.class, new Animator())
 				.addComponent(Visual.class, character(ORC));
 	}
@@ -162,6 +173,8 @@ public class Main extends ApplicationAdapter {
 
 	@Override
 	public void dispose() {
+		renderSystem.dispose();
+		damagePopupSystem.dispose();
 		batch.dispose();
 		atlas.dispose();
 	}

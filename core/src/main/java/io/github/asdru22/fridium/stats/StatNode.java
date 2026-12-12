@@ -72,9 +72,9 @@ public final class StatNode {
 
 	}
 
-	public double damage(double base, boolean crit) {
+	public double damage(double base, double critMultiplierBase, boolean crit) {
 		var damage = evaluate(Stat.DAMAGE, base);
-		return crit ? damage * evaluate(Stat.CRIT_MULTIPLIER, 1) : damage;
+		return crit ? damage * evaluate(Stat.CRIT_MULTIPLIER, critMultiplierBase) : damage;
 	}
 
 	private void invalidate() {

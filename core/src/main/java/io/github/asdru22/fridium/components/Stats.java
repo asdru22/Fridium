@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.components;
 
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.stats.Equippable;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 
@@ -28,8 +29,24 @@ public final class Stats implements Component {
 		return Optional.ofNullable(base.get(stat)).map(b -> root.evaluate(stat, b));
 	}
 
+	/**
+	 * Evaluates a stat even when there is no base value for it (base 0), so equipment alone can grant stats such
+	 * as {@link Stat#RANGE} or {@link Stat#KNOCKBACK}.
+	 */
+	public double value(Stat stat) {
+		return root.evaluate(stat, base.getOrDefault(stat, 0.0));
+	}
+
+	public void equip(Equippable e) {
+		equipment.addChild(e.stats());
+	}
+
+	public void unequip(Equippable e) {
+		root.removeAllFrom(e.source());
+	}
+
 	public Optional<Double> damage(boolean crit) {
-		return Optional.ofNullable(base.get(Stat.DAMAGE)).map(b -> root.damage(b, crit));
+		return Optional.ofNullable(base.get(Stat.DAMAGE)).map(b -> root.damage(b, base.getOrDefault(Stat.CRIT_MULTIPLIER, 1.0), crit));
 	}
 
 	public StatNode root() {

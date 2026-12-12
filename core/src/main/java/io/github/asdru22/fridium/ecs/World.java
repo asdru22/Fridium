@@ -9,6 +9,7 @@ public final class World {
 	private final List<Entity> entities = new ArrayList<>();
 	private final List<GameSystem> systems = new ArrayList<>();
 	private final List<Entity> despawned = new ArrayList<>();
+	private float freeze;
 
 	public Entity spawn() {
 		var e = new Entity();
@@ -26,7 +27,19 @@ public final class World {
 		return this;
 	}
 
+	/**
+	 * Hitstop: for the next {@code seconds}, systems still run (so the frame is drawn) but with a delta of 0, freezing
+	 * the game. A longer freeze already running is kept; freezes do not stack.
+	 */
+	public void freeze(float seconds) {
+		freeze = Math.max(freeze, seconds);
+	}
+
 	public void update(float delta) {
+		if (freeze > 0) {
+			freeze -= delta;
+			delta = 0;
+		}
 		for (var s : systems) {
 			s.update(this, delta);
 			if (!despawned.isEmpty()) {
