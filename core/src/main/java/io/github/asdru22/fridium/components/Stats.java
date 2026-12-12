@@ -1,0 +1,51 @@
+package io.github.asdru22.fridium.components;
+
+import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.stats.StatNode;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
+
+public final class Stats implements Component {
+	private final Map<Stat, Double> base = new EnumMap<>(Stat.class);
+	private final StatNode root = StatNode.group();
+	private final StatNode equipment = StatNode.group();
+	private final StatNode effects = StatNode.group();
+
+	public Stats() {
+		root.addChild(equipment);
+		root.addChild(effects);
+	}
+
+	public Stats with(Stat stat, double value) {
+		base.put(stat, value);
+		return this;
+	}
+
+	public Optional<Double> get(Stat stat) {
+		return Optional.ofNullable(base.get(stat)).map(b -> root.evaluate(stat, b));
+	}
+
+	public Optional<Double> damage(boolean crit) {
+		return Optional.ofNullable(base.get(Stat.DAMAGE)).map(b -> root.damage(b, crit));
+	}
+
+	public StatNode root() {
+		return root;
+	}
+
+	public StatNode equipment() {
+		return equipment;
+	}
+
+	public StatNode effects() {
+		return effects;
+	}
+
+	public void printStats() {
+		base.forEach((stat, value) ->
+				System.out.printf("%s %.1f%n", stat, root.evaluate(stat, value)));
+	}
+}
