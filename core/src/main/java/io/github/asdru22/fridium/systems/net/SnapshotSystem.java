@@ -44,6 +44,8 @@ public final class SnapshotSystem implements GameSystem {
         var s = new Protocol.EntityState();
         s.id = id.id();
         s.kind = kind.kind();
+        s.look = kind.look();
+        s.scale = kind.scale();
         s.f = t.pos.x;
         s.g = t.pos.y;
         s.h = t.pos.z;

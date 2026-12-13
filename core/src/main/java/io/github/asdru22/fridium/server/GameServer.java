@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Archer;
 import io.github.asdru22.fridium.entities.Orc;
 import io.github.asdru22.fridium.entities.Warrior;
-import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
@@ -145,8 +145,8 @@ public final class GameServer implements Disposable {
         }
     }
 
-    private void join(int connection, NetKind kind) {
-        if (players.containsKey(connection) || kind == null || !kind.hero()) return;
+    private void join(int connection, HeroClass kind) {
+        if (players.containsKey(connection) || kind == null) return;
         var player = new Player(kind);
         players.put(connection, player);
         spawnHero(connection, player);
@@ -161,7 +161,10 @@ public final class GameServer implements Disposable {
         var spawns = level.heroSpawns();
         var at = spawns.get(joined++ % spawns.size);
         float f = at.x, g = at.y;
-        var hero = player.kind == NetKind.ARCHER ? Archer.spawn(world, f, g) : Warrior.spawn(world, f, g);
+        var hero = switch (player.kind) {
+            case ARCHER -> Archer.spawn(world, f, g);
+            case WARRIOR -> Warrior.spawn(world, f, g);
+        };
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
         player.hero = hero;
         var welcome = new Protocol.Welcome();
@@ -211,10 +214,10 @@ public final class GameServer implements Disposable {
      * A connected client: the hero kind it chose, and its current hero.
      */
     private static final class Player {
-        final NetKind kind;
+        final HeroClass kind;
         Entity hero;
 
-        Player(NetKind kind) {
+        Player(HeroClass kind) {
             this.kind = kind;
         }
     }

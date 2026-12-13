@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Hits;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
@@ -19,10 +20,12 @@ import java.util.random.RandomGenerator;
 
 /**
  * Lands {@link ProjectileComponent}s. {@link PhysicsSystem} moves them by their {@link VelocityComponent} and {@link GravityComponent}; here a
- * flying arrow hits the first living, vulnerable entity with {@link HealthComponent} it
- * overlaps, other than its shooter, through {@link Combat#land} with the shooter's damage and crit roll. An arrow that
- * reaches the ground, or flies into a wall or the side of a raised tile, sticks there for {@link #STICK_TIME} seconds,
- * then despawns. Add it after {@link PhysicsSystem}.
+ * flying projectile hits each living, vulnerable entity with {@link HealthComponent} it
+ * overlaps, other than its shooter, through {@link Combat#land} with its fixed hit or the shooter's damage and crit
+ * roll. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next; each target it hits
+ * also lands the same hit on others within {@link ProjectileComponent#splash} tiles, pushed away from the impact. A
+ * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
+ * {@link #STICK_TIME} seconds without splashing, then despawns. Add it after {@link PhysicsSystem}.
  */
 public final class ProjectileSystem implements GameSystem {
     /**
@@ -64,13 +67,39 @@ public final class ProjectileSystem implements GameSystem {
                 p.stuck = 0;
                 return;
             }
-            Hits.first(world, p.shooter, (target, t) ->
-                Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) <= HIT_RADIUS && at.pos.z <= t.pos.z + HIT_HEIGHT
-            ).ifPresent(target -> {
-                world.despawn(arrow);
+            // Several targets may overlap it this tick: hit them in turn until it runs out of pierce. Each target
+            // joins `struck`, so the loop ends.
+            while (true) {
+                var target = Hits.first(world, p.shooter, (e, t) -> !p.struck.contains(e)
+                    && Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) <= HIT_RADIUS
+                    && at.pos.z <= t.pos.z + HIT_HEIGHT);
+                if (target.isEmpty()) return;
+                p.struck.add(target.get());
                 var hit = p.hit != null ? Optional.of(p.hit) : Combat.attack(p.shooter, rng);
-                hit.ifPresent(h -> Hits.land("arrow", target, h, p.dir, p.knockback));
-            });
+                hit.ifPresent(h -> {
+                    Hits.land("projectile", target.get(), h, p.dir, p.knockback);
+                    if (p.splash > 0) splash(world, p, at, h);
+                });
+                if (--p.pierce < 0) {
+                    world.despawn(arrow);
+                    return;
+                }
+            }
+        });
+    }
+
+    /**
+     * Lands {@code hit} on every target within the projectile's splash radius of where it is now, pushed away from
+     * there. The target hit directly is already invulnerable, so it is skipped.
+     */
+    private static void splash(World world, ProjectileComponent p, TransformComponent at, Hit hit) {
+        Hits.eachTarget(world, p.shooter, (target, t) -> {
+            if (Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) > p.splash) return;
+            // Its body spans its feet to HIT_HEIGHT above them; it must come within the radius of the impact height.
+            if (t.pos.z > at.pos.z + p.splash || at.pos.z > t.pos.z + HIT_HEIGHT + p.splash) return;
+            var away = new Vector2(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
+            if (away.isZero(0.01f)) away.set(p.dir);
+            Hits.land("splash", target, hit, away.nor(), p.knockback);
         });
     }
 }

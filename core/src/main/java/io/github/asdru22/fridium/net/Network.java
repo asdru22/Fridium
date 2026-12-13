@@ -48,6 +48,7 @@ public final class Network {
      */
     public static void register(Kryo kryo) {
         kryo.register(NetKind.class);
+        kryo.register(HeroClass.class);
         kryo.register(Hit.Kind.class);
         kryo.register(Protocol.Join.class);
         kryo.register(Protocol.Welcome.class);

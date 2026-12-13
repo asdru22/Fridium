@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.abilities.ArrowRainAbility;
+import io.github.asdru22.fridium.abilities.LaserAbility;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
@@ -9,7 +10,6 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.Bow;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
 
 /**
@@ -30,9 +30,12 @@ public final class Archer {
             .with(Stat.MANA_REGEN, 5);
         // The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
         stats.equip(new Bow());
-        return Hero.spawn(world, NetKind.ARCHER, stats, new AttackerComponent(Hit.Kind.RANGED), f, g)
+        return Hero.spawn(world, "archer", stats, new AttackerComponent(Hit.Kind.RANGED), f, g)
             // Arrows fly at 16 tiles per second.
             .addComponent(RangedAttackComponent.class, new RangedAttackComponent(16))
-            .addComponent(AbilitiesComponent.class, new AbilitiesComponent().bind("RRR", new ArrowRainAbility()));
+            .addComponent(AbilitiesComponent.class, new AbilitiesComponent()
+                .bind("RRR", new ArrowRainAbility())
+                .bind("RLL", new LaserAbility()));
+
     }
 }

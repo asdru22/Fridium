@@ -51,6 +51,6 @@ public final class Orc {
             .addComponent(EnemyAttackComponent.class, new EnemyAttackComponent(1.4f, 0.3f, 1.2f, 0.3f))
             .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ORC));
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, "orc"));
     }
 }

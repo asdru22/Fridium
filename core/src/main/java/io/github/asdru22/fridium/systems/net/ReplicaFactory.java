@@ -50,25 +50,36 @@ final class ReplicaFactory {
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(ReplicaComponent.class, new ReplicaComponent(s.id, s.kind, s.attackSeq));
         switch (s.kind) {
-            case WARRIOR -> hero(e, s, CharacterSprites.WARRIOR, s.id == heroId);
-            case ARCHER -> hero(e, s, CharacterSprites.ARCHER, s.id == heroId);
-            case ORC -> actor(e, s, CharacterSprites.ORC)
-                .addComponent(HealthBarComponent.class, new HealthBarComponent());
-            case ARROW -> {
-                var sprite = new AtlasSprite(arrows.pointingAlong(vel.set(s.vf, s.vg, s.vh)));
+            case HERO -> hero(e, s, s.id == heroId);
+            case ACTOR -> actor(e, s).addComponent(HealthBarComponent.class, new HealthBarComponent());
+            case PROJECTILE -> {
+                var sprite = projectileSprite(s);
+                sprite.setScale(s.scale);
                 e.addComponent(ArrowVisualComponent.class, new ArrowVisualComponent(sprite))
                     .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
-                    .addComponent(ShadowComponent.class, new ShadowComponent(3.6f, Iso.FEET))
+                    .addComponent(ShadowComponent.class, new ShadowComponent(3.6f * s.scale, Iso.FEET))
                     .addComponent(VisualComponent.class,
                         VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR));
             }
-            case ARROW_RAIN -> e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(s.radius));
+            case AREA -> e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(s.radius));
         }
         return e;
     }
 
-    private void hero(Entity e, Protocol.EntityState s, int character, boolean own) {
-        actor(e, s, character).addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
+    /**
+     * The sprite of projectile {@code s}, pointing along its velocity.
+     *
+     * @throws IllegalArgumentException if no projectile sprite has its look name
+     */
+    private AtlasSprite projectileSprite(Protocol.EntityState s) {
+        return switch (s.look) {
+            case "arrow" -> new AtlasSprite(arrows.pointingAlong(vel.set(s.vf, s.vg, s.vh)));
+            case null, default -> throw new IllegalArgumentException("No projectile sprite named " + s.look);
+        };
+    }
+
+    private void hero(Entity e, Protocol.EntityState s, boolean own) {
+        actor(e, s).addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
         if (!own) {
             e.addComponent(HealthBarComponent.class, new HealthBarComponent());
             return;
@@ -85,11 +96,11 @@ final class ReplicaFactory {
             .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY));
     }
 
-    private Entity actor(Entity e, Protocol.EntityState s, int character) {
+    private Entity actor(Entity e, Protocol.EntityState s) {
         return e.addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
             .addComponent(HealthComponent.class, new HealthComponent(s.maxHealth))
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(9, 3))
-            .addComponent(VisualComponent.class, sprites.visual(character));
+            .addComponent(VisualComponent.class, sprites.visual(s.look));
     }
 }

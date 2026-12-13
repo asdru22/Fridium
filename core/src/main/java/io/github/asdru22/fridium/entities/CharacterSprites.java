@@ -16,11 +16,13 @@ import java.util.Map;
  */
 public final class CharacterSprites {
     /**
-     * Index of each character in the atlas's "entity" regions.
+     * Index in the atlas's "entity" regions of each character, by the look name the server sends.
      */
-    public static final int WARRIOR = 0;
-    public static final int ARCHER = 2;
-    public static final int ORC = 4;
+    private static final Map<String, Integer> INDEX = Map.of(
+        "warrior", 0,
+        "archer", 2,
+        "orc", 4
+    );
 
     private final TextureAtlas atlas;
 
@@ -28,7 +30,14 @@ public final class CharacterSprites {
         this.atlas = atlas;
     }
 
-    public VisualComponent visual(int character) {
+    /**
+     * The animations of the character the server calls {@code look}.
+     *
+     * @throws IllegalArgumentException if no character has that name
+     */
+    public VisualComponent visual(String look) {
+        Integer character = INDEX.get(look);
+        if (character == null) throw new IllegalArgumentException("No character sprite named " + look);
         int first = character * 8;
         return new VisualComponent(Map.of(
             Action.IDLE, new VisualComponent.Clip(frames(first, 0.4f, true), frames(first + 4, 0.4f, true), 0),

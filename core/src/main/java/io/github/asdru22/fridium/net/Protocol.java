@@ -15,7 +15,7 @@ public final class Protocol {
      * Client to server, once after connecting: the hero to play.
      */
     public static final class Join {
-        public NetKind hero;
+        public HeroClass hero;
     }
 
     /**
@@ -66,6 +66,15 @@ public final class Protocol {
     public static final class EntityState {
         public int id;
         public NetKind kind;
+        /**
+         * Name of the sprite to draw within {@link #kind}, or null; see
+         * {@link io.github.asdru22.fridium.components.net.NetKindComponent}.
+         */
+        public String look;
+        /**
+         * Sprite and shadow size, 1 for normal.
+         */
+        public float scale;
         public float f, g, h;
         /**
          * Velocity in tiles per second: drives walk animations and arrow pointing.

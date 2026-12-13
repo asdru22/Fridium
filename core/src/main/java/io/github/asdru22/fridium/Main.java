@@ -7,7 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import io.github.asdru22.fridium.entities.ArrowSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
-import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.screens.GameScreen;
 import io.github.asdru22.fridium.screens.MenuScreen;
@@ -48,7 +48,7 @@ public class Main extends Game {
     /**
      * Starts a game as {@code hero}, hosting it if {@code host}; back to the menu with the reason if that fails.
      */
-    public void play(boolean host, NetKind hero) {
+    public void play(boolean host, HeroClass hero) {
         try {
             switchTo(new GameScreen(this, kit, atlas, sprites, arrows, host, hero));
         } catch (IOException e) {

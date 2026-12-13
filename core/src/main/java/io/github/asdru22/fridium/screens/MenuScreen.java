@@ -7,7 +7,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.Main;
-import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 
@@ -41,10 +41,10 @@ public final class MenuScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        if (Gdx.input.isKeyJustPressed(Keys.NUM_1)) main.play(true, NetKind.WARRIOR);
-        else if (Gdx.input.isKeyJustPressed(Keys.NUM_2)) main.play(true, NetKind.ARCHER);
-        else if (Gdx.input.isKeyJustPressed(Keys.NUM_3)) main.play(false, NetKind.WARRIOR);
-        else if (Gdx.input.isKeyJustPressed(Keys.NUM_4)) main.play(false, NetKind.ARCHER);
+        if (Gdx.input.isKeyJustPressed(Keys.NUM_1)) main.play(true, HeroClass.WARRIOR);
+        else if (Gdx.input.isKeyJustPressed(Keys.NUM_2)) main.play(true, HeroClass.ARCHER);
+        else if (Gdx.input.isKeyJustPressed(Keys.NUM_3)) main.play(false, HeroClass.WARRIOR);
+        else if (Gdx.input.isKeyJustPressed(Keys.NUM_4)) main.play(false, HeroClass.ARCHER);
         // Switching screens disposed this one: draw nothing more with it.
         if (main.getScreen() != this) return;
 

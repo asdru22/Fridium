@@ -20,7 +20,7 @@ import io.github.asdru22.fridium.stats.Stat;
 /**
  * The server-side components every player character shares: movement, jumping, health, mana and aim, all driven by
  * the {@link PlayerInputComponent} its client fills. Clients add the sprite, shadow and camera themselves, from
- * {@code kind}.
+ * {@code look}, the name of its character sprite.
  */
 public final class Hero {
     /**
@@ -39,7 +39,7 @@ public final class Hero {
     private Hero() {
     }
 
-    static Entity spawn(World world, NetKind kind, StatsComponent stats, AttackerComponent attackerComponent, float f, float g) {
+    static Entity spawn(World world, String look, StatsComponent stats, AttackerComponent attackerComponent, float f, float g) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VelocityComponent.class, new VelocityComponent())
@@ -55,6 +55,6 @@ public final class Hero {
             .addComponent(AimComponent.class, new AimComponent())
             .addComponent(PlayerInputComponent.class, new PlayerInputComponent())
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
-            .addComponent(NetKindComponent.class, new NetKindComponent(kind));
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.HERO, look));
     }
 }
