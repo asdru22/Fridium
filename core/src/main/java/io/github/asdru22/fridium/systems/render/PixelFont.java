@@ -64,7 +64,7 @@ public final class PixelFont implements Disposable {
     /**
      * Draws {@code text} with its baseline-left corner at {@code x, y}, in the batch's current color.
      */
-    public void draw(SpriteBatch batch, String text, float x, float y, int size) {
+    public void draw(SpriteBatch batch, String text, float x, float y, float size) {
         for (int i = 0; i < text.length(); i++) {
             var g = glyph(text.charAt(i));
             batch.draw(g, x, y - DESCENT * size, g.getRegionWidth() * size, CELL * size);

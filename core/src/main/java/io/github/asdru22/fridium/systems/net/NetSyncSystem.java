@@ -41,7 +41,7 @@ import java.util.random.RandomGenerator;
  * marked with {@link ReplicaComponent}, per networked server entity, built by {@link ReplicaFactory}.
  * <p>
  * The world is drawn at the moment {@link SnapshotTimeline} keeps, {@link Network#INTERPOLATION_DELAY} ticks behind
- * the newest snapshot, interpolating between the two snapshots around it. Hits are shown, and deaths, attacks
+ * the newest snapshot, interpolating between the two snapshots around it. Hits and projectile impacts are shown, and deaths, attacks
  * and dashes played, when the drawn moment reaches the tick they happened on. The client's own hero is the exception:
  * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
  * {@link PredictionComponent}. Add it first.
@@ -54,6 +54,7 @@ public final class NetSyncSystem implements GameSystem {
     private final IntMap<Entity> replicas = new IntMap<>();
     private final SnapshotTimeline timeline = new SnapshotTimeline();
     private final Array<Protocol.HitEvent> pendingHits = new Array<>();
+    private final Array<Protocol.Impact> pendingImpacts = new Array<>();
     private final IntMap<Protocol.EntityState> before = new IntMap<>();
     private final IntSet present = new IntSet();
     private final Vector3 to = new Vector3();
@@ -96,6 +97,8 @@ public final class NetSyncSystem implements GameSystem {
 
         float drawn = timeline.renderTick();
         while (!pendingHits.isEmpty() && pendingHits.first().tick <= drawn) showHit(world, pendingHits.removeIndex(0));
+        while (!pendingImpacts.isEmpty() && pendingImpacts.first().tick <= drawn)
+            showImpact(world, pendingImpacts.removeIndex(0));
     }
 
     private void receive(World world) {
@@ -104,6 +107,7 @@ public final class NetSyncSystem implements GameSystem {
                 case Protocol.Welcome w -> heroId = w.heroId;
                 case Protocol.Snapshot s -> timeline.add(s);
                 case Protocol.HitEvent h -> pendingHits.add(h);
+                case Protocol.Impact i -> pendingImpacts.add(i);
                 case Protocol.CastResult r -> castResult(r);
                 case Protocol.SkillState s -> skills.sync(s.points, s.unlocked);
                 default -> {
@@ -191,6 +195,10 @@ public final class NetSyncSystem implements GameSystem {
         if (target.hasComponent(CameraTargetComponent.class))
             target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(Combat.SHAKE, Combat.SHAKE_TIME);
         DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind));
+    }
+
+    private void showImpact(World world, Protocol.Impact i) {
+        arrows.look(i.look).impact(world, new Vector3(i.f, i.g, i.h), new Vector2(i.df, i.dg), rng);
     }
 
     private void castResult(Protocol.CastResult r) {

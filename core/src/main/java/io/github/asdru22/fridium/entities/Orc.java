@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.EnemyAttackComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.*;
@@ -50,6 +51,7 @@ public final class Orc {
             // Strikes within 1.4 tiles after a 0.3 s wind-up, at most every 1.2 s.
             .addComponent(EnemyAttackComponent.class, new EnemyAttackComponent(1.4f, 0.3f, 1.2f, 0.3f))
             .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
+            .addComponent(LevelComponent.class, new LevelComponent(1))
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, "orc"));
     }

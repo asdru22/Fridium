@@ -17,7 +17,7 @@ public final class SkillTrees {
     /**
      * Skill points every new player starts with.
      */
-    public static final int START_POINTS = 5;
+    public static final int START_POINTS = 60;
     public static final String DAMAGE = "damage-1";
 
     private static final SkillNode DAMAGE_NODE = SkillNode.of(DAMAGE, "Damage +1",

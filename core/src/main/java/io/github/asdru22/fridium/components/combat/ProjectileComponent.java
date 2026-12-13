@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.entities.Projectile;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -18,6 +19,10 @@ import java.util.Set;
 public final class ProjectileComponent implements Component {
     public final Entity shooter;
     /**
+     * What kind of projectile it is: its look, splash and whether it sticks.
+     */
+    public final Projectile type;
+    /**
      * Unit vector of the flight direction, on the f and g axes.
      */
     public final Vector2 dir;
@@ -28,15 +33,8 @@ public final class ProjectileComponent implements Component {
      */
     public final Hit hit;
     /**
-     * Radius in tiles around each target hit where other targets take the same hit; 0 for none.
-     */
-    public final float splash;
-    /**
-     * Whether it sticks in the ground or a wall for a moment on reaching it; if not it despawns there at once.
-     */
-    public final boolean sticks;
-    /**
-     * Targets it can still fly through; it despawns on the hit that brings this below 0.
+     * Targets it can still fly through, starting at {@link Projectile#pierce}; it despawns on the hit that brings this
+     * below 0.
      */
     public int pierce;
     /**
@@ -48,15 +46,13 @@ public final class ProjectileComponent implements Component {
      */
     public float stuck = -1;
 
-    public ProjectileComponent(Entity shooter, Vector2 dir, float knockback, Hit hit, int pierce, float splash,
-                               boolean sticks) {
+    public ProjectileComponent(Entity shooter, Projectile type, Vector2 dir, float knockback, Hit hit) {
         this.shooter = shooter;
+        this.type = type;
         this.dir = dir;
         this.knockback = knockback;
         this.hit = hit;
-        this.pierce = pierce;
-        this.splash = splash;
-        this.sticks = sticks;
+        this.pierce = type.pierce();
     }
 
     public boolean flying() {

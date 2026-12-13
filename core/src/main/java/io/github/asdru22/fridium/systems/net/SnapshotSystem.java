@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
+import io.github.asdru22.fridium.components.combat.ImpactComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
@@ -59,6 +60,7 @@ public final class SnapshotSystem implements GameSystem {
             s.health = (float) h.current();
             s.maxHealth = (float) h.max();
         });
+        e.getComponent(io.github.asdru22.fridium.components.combat.LevelComponent.class).ifPresent(l -> s.level = l.level);
         e.getComponent(ManaComponent.class).ifPresent(m -> {
             s.mana = (float) m.current();
             s.maxMana = (float) m.max();
@@ -101,6 +103,19 @@ public final class SnapshotSystem implements GameSystem {
                 server.sendToAllTCP(event);
             }
             taken.hits.clear();
+        });
+
+        world.eachEntity(ImpactComponent.class, (e, impact) -> {
+            var event = new Protocol.Impact();
+            event.tick = tick;
+            event.look = impact.look();
+            event.f = impact.pos().x;
+            event.g = impact.pos().y;
+            event.h = impact.pos().z;
+            event.df = impact.dir().x;
+            event.dg = impact.dir().y;
+            server.sendToAllTCP(event);
+            world.despawn(e);
         });
 
         world.each(PlayerInputComponent.class, ClientConnectionComponent.class, (in, connection) -> {

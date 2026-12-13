@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.MouseAimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
@@ -94,6 +95,7 @@ final class ReplicaFactory {
     }
 
     private Entity actor(Entity e, Protocol.EntityState s) {
+        if (s.level > 0) e.addComponent(LevelComponent.class, new LevelComponent(s.level));
         return e.addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
             .addComponent(HealthComponent.class, new HealthComponent(s.maxHealth))
             .addComponent(AnimatorComponent.class, new AnimatorComponent())

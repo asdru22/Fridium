@@ -47,7 +47,7 @@ public record Projectile(String look, float scale, float gravity, int pierce, fl
             .addComponent(TransformComponent.class, new TransformComponent(start.x, start.y, start.z))
             .addComponent(VelocityComponent.class, velocity)
             .addComponent(ProjectileComponent.class,
-                new ProjectileComponent(shooter, dir, knockback, hit, pierce, splash, sticks))
+                new ProjectileComponent(shooter, this, dir, knockback, hit))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.PROJECTILE, look, scale));
         if (gravity != 0) e.addComponent(GravityComponent.class, new GravityComponent(gravity));
         return e;

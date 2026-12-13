@@ -71,7 +71,7 @@ public final class PixelKit implements Disposable {
      * {@code color} over a {@link Palette#SHADOW} copy one font pixel below. Both have their alpha scaled by
      * {@code alpha}. Leaves the batch's colour changed.
      */
-    public void text(String text, float x, float y, int size, Color color, float alpha) {
+    public void text(String text, float x, float y, float size, Color color, float alpha) {
         var shadow = Palette.SHADOW;
         batch.setColor(shadow.r, shadow.g, shadow.b, shadow.a * alpha);
         font.draw(batch, text, x, y - size, size);

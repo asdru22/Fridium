@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Hits;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.ImpactComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -15,6 +16,8 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
 
@@ -23,10 +26,11 @@ import java.util.random.RandomGenerator;
  * flying projectile hits each living, vulnerable entity with {@link HealthComponent} it
  * overlaps, other than its shooter, through {@link Combat#land} with its fixed hit or the shooter's damage and crit
  * roll. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next; each target it hits
- * also lands the same hit on others within {@link ProjectileComponent#splash} tiles, pushed away from the impact. A
+ * also lands the same hit on others within {@link io.github.asdru22.fridium.entities.Projectile#splash} tiles, pushed away from the impact. A
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
- * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link ProjectileComponent#sticks}
- * despawns there at once. Add it after {@link PhysicsSystem}.
+ * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.entities.Projectile#sticks}
+ * despawns there at once. Each target struck and each ground or wall reached spawns an {@link ImpactComponent}, so clients
+ * can show it. Add it after {@link PhysicsSystem}.
  */
 public final class ProjectileSystem implements GameSystem {
     /**
@@ -41,6 +45,10 @@ public final class ProjectileSystem implements GameSystem {
 
     private final RandomGenerator rng;
     private final Level level;
+    /**
+     * Impacts found this tick, spawned once iteration ends.
+     */
+    private final List<ImpactComponent> impacts = new ArrayList<>();
 
     public ProjectileSystem(RandomGenerator rng, Level level) {
         this.rng = rng;
@@ -58,15 +66,16 @@ public final class ProjectileSystem implements GameSystem {
             // Arrows fly over walls lower than them, unlike actors, which no wall lets through.
             float top = level.topAt(at.pos.x, at.pos.y);
             if (at.pos.z <= top) {
-                if (!p.sticks) {
-                    world.despawn(arrow);
-                    return;
-                }
                 // Where it was before this tick's move: above the top means it came down onto the tile, below means it
                 // flew into its side, and then it goes back there so it sticks out of the face.
                 var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);
                 if (at.pos.z - vel.z * delta > top) at.pos.z = top;
                 else at.pos.mulAdd(vel, -delta);
+                impacts.add(new ImpactComponent(p.type.look(), new Vector3(at.pos), p.dir));
+                if (!p.type.sticks()) {
+                    world.despawn(arrow);
+                    return;
+                }
                 // Keep the pitch of the last frame in the air, so it stays nose-down in the ground.
                 arrow.removeComponent(VelocityComponent.class).removeComponent(GravityComponent.class);
                 p.stuck = 0;
@@ -80,10 +89,11 @@ public final class ProjectileSystem implements GameSystem {
                     && at.pos.z <= t.pos.z + HIT_HEIGHT);
                 if (target.isEmpty()) return;
                 p.struck.add(target.get());
+                impacts.add(new ImpactComponent(p.type.look(), new Vector3(at.pos), p.dir));
                 var hit = p.hit != null ? Optional.of(p.hit) : Combat.attack(p.shooter, rng);
                 hit.ifPresent(h -> {
                     Hits.land("projectile", target.get(), h, p.dir, p.knockback);
-                    if (p.splash > 0) splash(world, p, at, h);
+                    if (p.type.splash() > 0) splash(world, p, at, h);
                 });
                 if (--p.pierce < 0) {
                     world.despawn(arrow);
@@ -91,6 +101,9 @@ public final class ProjectileSystem implements GameSystem {
                 }
             }
         });
+        // Spawned after the loop: spawning adds to the entity list being iterated.
+        for (var impact : impacts) world.spawn().addComponent(ImpactComponent.class, impact);
+        impacts.clear();
     }
 
     /**
@@ -99,9 +112,9 @@ public final class ProjectileSystem implements GameSystem {
      */
     private static void splash(World world, ProjectileComponent p, TransformComponent at, Hit hit) {
         Hits.eachTarget(world, p.shooter, (target, t) -> {
-            if (Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) > p.splash) return;
+            if (Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) > p.type.splash()) return;
             // Its body spans its feet to HIT_HEIGHT above them; it must come within the radius of the impact height.
-            if (t.pos.z > at.pos.z + p.splash || at.pos.z > t.pos.z + HIT_HEIGHT + p.splash) return;
+            if (t.pos.z > at.pos.z + p.type.splash() || at.pos.z > t.pos.z + HIT_HEIGHT + p.type.splash()) return;
             var away = new Vector2(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
             if (away.isZero(0.01f)) away.set(p.dir);
             Hits.land("splash", target, hit, away.nor(), p.knockback);

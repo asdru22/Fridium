@@ -11,13 +11,15 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 
 /**
- * Updates {@link HealthBarComponent}s and draws them under their entity's feet: a dark outline, the lost-health trail and the
+ * Updates {@link HealthBarComponent}s and draws them above their entity's head, Clash Royale style: a level badge (when the
+ * entity has a {@link LevelComponent}) over the left end of a dark outlined bar with the lost-health trail and the
  * remaining health. An entity counts as hovered while the cursor is over its sprite. Bars are drawn on top of sprites,
  * so where a bar covers the player (the {@link CameraTargetComponent}) it turns see-through instead of hiding them. Add it
  * after {@link RenderSystem}.
@@ -26,12 +28,24 @@ public final class HealthBarSystem implements GameSystem {
     /**
      * Inner size of the bar, in game pixels; the outline adds 1 on each side.
      */
-    private static final float WIDTH = 12;
+    private static final float WIDTH = 10;
     private static final float HEIGHT = 2;
     /**
-     * Game pixels between the bottom of the sprite and the top of the bar's outline. Raise to tuck it under the feet.
+     * Inner height of the level badge, and its minimum width: exactly the height of the digits.
      */
-    private static final float OFFSET = 0;
+    private static final float BADGE_SIZE = 3.5f;
+    /**
+     * Size of the level digits in game pixels per font pixel: 0.7 of normal.
+     */
+    private static final float DIGIT_SIZE = 0.7f;
+    /**
+     * Opacity of the light strip along the top of the filled part.
+     */
+    private static final float HIGHLIGHT_ALPHA = 0.3f;
+    /**
+     * Game pixels between the top of the sprite's body and the bottom of the bar's outline.
+     */
+    private static final float OFFSET = 1;
     /**
      * Opacity of a bar that covers the player.
      */
@@ -81,14 +95,30 @@ public final class HealthBarSystem implements GameSystem {
             var dying = e.getComponent(DyingComponent.class);
             if (dying.isPresent() && !dying.get().visible()) return;
 
-            float x = Iso.snap(screen.x + Iso.SPRITE_CENTER - WIDTH / 2, scale);
-            float y = Iso.snap(screen.y - OFFSET - HEIGHT - 1, scale);
-            barRect.set(x - 1, y - 1, WIDTH + 2, HEIGHT + 2);
+            // Level badge at the left end, as in Clash Royale; the bar tucks under its edge.
+            var level = e.getComponent(LevelComponent.class).map(l -> Integer.toString(l.level)).orElse(null);
+            float badgeW = level == null ? 0 : Math.max(BADGE_SIZE, kit.font().width(level) * DIGIT_SIZE + 2 * DIGIT_SIZE);
+            float total = level == null ? WIDTH + 2 : badgeW + WIDTH + 2;
+            float left = Iso.snap(screen.x + Iso.SPRITE_CENTER - total / 2, scale);
+            float bottom = Iso.snap(screen.y + Iso.BODY_TOP + OFFSET + 1, scale);
+            float barX = left + 1 + badgeW;
+            float barY = bottom + (BADGE_SIZE - HEIGHT) / 2;
+            barRect.set(left, bottom - 1, total, BADGE_SIZE + 2);
             boolean overPlayer = hasPlayer && barRect.overlaps(playerRect);
             float a = bar.alpha() * dying.map(DyingComponent::alpha).orElse(1f) * (overPlayer ? OVER_PLAYER_ALPHA : 1);
 
             // Widths snap to screen pixels; a sliver stays while alive, so a nearly dead enemy never looks dead.
-            kit.bar(x, y, WIDTH, HEIGHT, 1, 1 / scale, fraction, bar.trail(), null, Palette.HEALTH, a);
+            float filled = kit.bar(barX, barY, WIDTH, HEIGHT, 1, 1 / scale, fraction, bar.trail(), Palette.BAR_BACK,
+                Palette.HEALTH, a);
+            kit.rect(Color.WHITE, a * HIGHLIGHT_ALPHA, barX, barY + HEIGHT - 1, filled, 1);
+
+            if (level != null) {
+                float bx = left + 1;
+                kit.rect(Palette.OUTLINE, a, bx - 1, bottom - 1, badgeW + 2, BADGE_SIZE + 2);
+                kit.rect(Palette.LEVEL_BADGE, a, bx, bottom, badgeW, BADGE_SIZE);
+                float textX = bx + (badgeW - kit.font().width(level) * DIGIT_SIZE) / 2f;
+                kit.text(level, Iso.snap(textX, scale), bottom, DIGIT_SIZE, Color.WHITE, a);
+            }
         });
         batch.end();
         batch.setColor(Color.WHITE);

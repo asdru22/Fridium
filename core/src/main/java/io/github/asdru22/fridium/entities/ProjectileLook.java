@@ -26,4 +26,11 @@ public interface ProjectileLook {
      */
     default void launched(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
     }
+
+    /**
+     * Plays whatever shows the projectile striking a target, the ground or a wall at {@code pos}, where it was then,
+     * flying along {@code dir}, its unit vector on the f and g axes. Nothing by default. Called outside iteration.
+     */
+    default void impact(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
+    }
 }

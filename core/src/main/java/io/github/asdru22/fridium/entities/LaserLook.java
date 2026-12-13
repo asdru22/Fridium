@@ -10,7 +10,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * Client side: the {@code "laser"} look, a blaster bolt: a white-hot core inside a cyan glow, which thins out toward
- * the tail. It bursts into {@link Sparks} where it leaves its shooter.
+ * the tail. It bursts into {@link Sparks} where it leaves its shooter and where it strikes.
  */
 public final class LaserLook implements ProjectileLook {
     /**
@@ -51,5 +51,10 @@ public final class LaserLook implements ProjectileLook {
     @Override
     public void launched(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
         Sparks.muzzle(world, pos, dir, rng);
+    }
+
+    @Override
+    public void impact(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
+        Sparks.impact(world, pos, dir, rng);
     }
 }

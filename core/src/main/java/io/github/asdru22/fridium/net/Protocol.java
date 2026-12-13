@@ -85,6 +85,10 @@ public final class Protocol {
          */
         public byte facing;
         public float health, maxHealth, mana, maxMana;
+        /**
+         * {@link io.github.asdru22.fridium.components.combat.LevelComponent#level}; 0 for an entity without a level.
+         */
+        public int level;
         public boolean dying, dashing;
         /**
          * Whether a dash kicks up dust this tick: it is on the floor.
@@ -116,6 +120,28 @@ public final class Protocol {
         public float amount;
         public boolean crit;
         public Hit.Kind kind;
+    }
+
+    /**
+     * Server to clients: a projectile struck a target, the ground or a wall, for the look's impact effect.
+     */
+    public static final class Impact {
+        /**
+         * Server tick it happened on, so clients show it when they draw that tick.
+         */
+        public int tick;
+        /**
+         * Name of the projectile's look, such as {@code "laser"}.
+         */
+        public String look;
+        /**
+         * Where, in tiles.
+         */
+        public float f, g, h;
+        /**
+         * Unit vector of the flight, on the f and g axes.
+         */
+        public float df, dg;
     }
 
     /**

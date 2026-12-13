@@ -19,6 +19,14 @@ public final class Palette {
      */
     public static final Color HEALTH = new Color(0.86f, 0.2f, 0.22f, 1f);
     /**
+     * Dark empty part of a health bar.
+     */
+    public static final Color BAR_BACK = new Color(0.12f, 0.1f, 0.2f, 1f);
+    /**
+     * Square holding an enemy's level, at the left end of its health bar.
+     */
+    public static final Color LEVEL_BADGE = new Color(0.75f, 0.15f, 0.2f, 1f);
+    /**
      * Soft shadow one font pixel under text.
      */
     public static final Color SHADOW = new Color(0.08f, 0.05f, 0.1f, 0.55f);
