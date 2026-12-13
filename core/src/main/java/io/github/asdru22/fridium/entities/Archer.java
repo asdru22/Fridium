@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.abilities.ArrowRainAbility;
-import io.github.asdru22.fridium.abilities.LaserAbility;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -14,13 +14,17 @@ import io.github.asdru22.fridium.stats.Stat;
 
 /**
  * A player character that shoots arrows toward the mouse on left click. Frailer than the {@link Warrior}. Casts
- * {@link ArrowRainAbility} with left, right, right.
+ * {@link ArrowRainAbility} with right, right, right and {@link io.github.asdru22.fridium.abilities.LaserAbility} with
+ * right, left, left, once the skill tree unlocks them.
  */
 public final class Archer {
     private Archer() {
     }
 
-    public static Entity spawn(World world, float f, float g) {
+    /**
+     * Spawns an archer with the skills the player has unlocked so far. It casts nothing until its skills grant it.
+     */
+    public static Entity spawn(World world, float f, float g, SkillsComponent skills) {
         var stats = new StatsComponent()
             .with(Stat.MAX_HEALTH, 70)
             .with(Stat.DAMAGE, 8)
@@ -30,12 +34,12 @@ public final class Archer {
             .with(Stat.MANA_REGEN, 5);
         // The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
         stats.equip(new Bow());
+        var abilities = new AbilitiesComponent();
+        skills.apply(stats, abilities);
         return Hero.spawn(world, "archer", stats, new AttackerComponent(Hit.Kind.RANGED), f, g)
             // Arrows fly at 16 tiles per second.
             .addComponent(RangedAttackComponent.class, new RangedAttackComponent(16))
-            .addComponent(AbilitiesComponent.class, new AbilitiesComponent()
-                .bind("RRR", new ArrowRainAbility())
-                .bind("RLL", new LaserAbility()));
-
+            .addComponent(AbilitiesComponent.class, abilities)
+            .addComponent(SkillsComponent.class, skills);
     }
 }

@@ -13,9 +13,18 @@ public final class StatsComponent implements Component {
     private final Map<Stat, Double> base = new EnumMap<>(Stat.class);
     private final StatNode root = StatNode.group();
     private final StatNode equipment = StatNode.group();
+    private final StatNode skills = StatNode.group();
 
     public StatsComponent() {
         root.addChild(equipment);
+        root.addChild(skills);
+    }
+
+    /**
+     * Adds the modifiers of an unlocked skill, built with its own {@link io.github.asdru22.fridium.stats.Source}.
+     */
+    public void learn(StatNode skill) {
+        skills.addChild(skill);
     }
 
     public StatsComponent with(Stat stat, double value) {

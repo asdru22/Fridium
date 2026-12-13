@@ -3,13 +3,16 @@ package io.github.asdru22.fridium.physics;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Orc;
 import io.github.asdru22.fridium.entities.Warrior;
+import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.skillTree.SkillTrees;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
@@ -43,7 +46,8 @@ class MovementTest {
 				.addSystem(new PlayerInputSystem(LEVEL))
 				.addSystem(new PhysicsSystem(LEVEL));
 		var spawn = LEVEL.heroSpawns().first();
-		var hero = Warrior.spawn(world, spawn.x, spawn.y);
+		var hero = Warrior.spawn(world, spawn.x, spawn.y,
+				new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), SkillTrees.START_POINTS));
 		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
 		var params = Movement.Params.of(hero);
 

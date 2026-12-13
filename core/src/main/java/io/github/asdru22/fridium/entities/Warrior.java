@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.entities;
 import io.github.asdru22.fridium.abilities.DashAbility;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -19,7 +20,10 @@ public final class Warrior {
     private Warrior() {
     }
 
-    public static Entity spawn(World world, float f, float g) {
+    /**
+     * Spawns a warrior with the skills the player has unlocked so far. It casts nothing until its skills grant it.
+     */
+    public static Entity spawn(World world, float f, float g, SkillsComponent skills) {
         var stats = new StatsComponent()
             .with(Stat.MAX_HEALTH, 100)
             .with(Stat.DAMAGE, 10)
@@ -31,9 +35,12 @@ public final class Warrior {
         // The weapon decides the attack's shape; its stats set the range, knockback and attack speed.
         var sword = new Sword();
         stats.equip(sword);
+        var abilities = new AbilitiesComponent();
+        skills.apply(stats, abilities);
         return Hero.spawn(world, "warrior", stats, new AttackerComponent(Hit.Kind.MELEE), f, g)
             // For a pierce, use new Spear() here and in the stats above.
             .addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(sword))
-            .addComponent(AbilitiesComponent.class, new AbilitiesComponent().bind("RRR", new DashAbility()));
+            .addComponent(AbilitiesComponent.class, abilities)
+            .addComponent(SkillsComponent.class, skills);
     }
 }

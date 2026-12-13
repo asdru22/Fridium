@@ -119,6 +119,14 @@ public final class Protocol {
     }
 
     /**
+     * Client to server: spend skill points on the skill with this id. The server checks its requirements and cost,
+     * and ignores the request if they are not met.
+     */
+    public static final class UnlockSkill {
+        public String id;
+    }
+
+    /**
      * Server to one client: the result of its last combo, such as "Dash Cast" or "Not enough mana".
      */
     public static final class CastResult {

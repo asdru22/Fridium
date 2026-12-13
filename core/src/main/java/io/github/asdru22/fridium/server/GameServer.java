@@ -8,6 +8,9 @@ import com.esotericsoftware.kryonet.Listener;
 import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -18,6 +21,7 @@ import io.github.asdru22.fridium.entities.Warrior;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.skillTree.SkillTrees;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
@@ -108,6 +112,7 @@ public final class GameServer implements Disposable {
                 int id = connection.getID();
                 if (message instanceof Protocol.Join join) inbox.add(() -> join(id, join.hero));
                 else if (message instanceof Protocol.Input input) inbox.add(() -> input(id, input));
+                else if (message instanceof Protocol.UnlockSkill unlock) inbox.add(() -> unlockSkill(id, unlock.id));
             }
         });
         server.start();
@@ -162,8 +167,8 @@ public final class GameServer implements Disposable {
         var at = spawns.get(joined++ % spawns.size);
         float f = at.x, g = at.y;
         var hero = switch (player.kind) {
-            case ARCHER -> Archer.spawn(world, f, g);
-            case WARRIOR -> Warrior.spawn(world, f, g);
+            case ARCHER -> Archer.spawn(world, f, g, player.skills);
+            case WARRIOR -> Warrior.spawn(world, f, g, player.skills);
         };
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
         player.hero = hero;
@@ -186,6 +191,20 @@ public final class GameServer implements Disposable {
     private void input(int connection, Protocol.Input input) {
         var player = players.get(connection);
         if (player != null) player.hero.getComponent(PlayerInputComponent.class).ifPresent(in -> in.add(input));
+    }
+
+    /**
+     * Spends the player's points on a skill of its hero, if its requirements and cost allow; otherwise does nothing.
+     */
+    private void unlockSkill(int connection, String id) {
+        var player = players.get(connection);
+        if (player == null || id == null || !world.contains(player.hero)) return;
+        var hero = player.hero;
+        hero.getComponent(StatsComponent.class).ifPresent(stats ->
+            hero.getComponent(AbilitiesComponent.class).ifPresent(abilities -> {
+                if (player.skills.unlock(id, stats, abilities))
+                    Gdx.app.log("Server", "Client " + connection + " unlocked " + id);
+            }));
     }
 
     private void leave(int connection) {
@@ -211,14 +230,16 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * A connected client: the hero kind it chose, and its current hero.
+     * A connected client: the hero kind it chose, its skills, which outlive each hero, and its current hero.
      */
     private static final class Player {
         final HeroClass kind;
+        final SkillsComponent skills;
         Entity hero;
 
         Player(HeroClass kind) {
             this.kind = kind;
+            this.skills = new SkillsComponent(SkillTrees.of(kind), SkillTrees.START_POINTS);
         }
     }
 }

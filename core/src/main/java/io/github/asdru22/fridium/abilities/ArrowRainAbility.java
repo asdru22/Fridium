@@ -57,7 +57,7 @@ public final class ArrowRainAbility implements Ability {
         });
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
-            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS, RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
+            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS + Math.round(Combat.stat(caster, Stat.ARROW_RAIN_ARROWS)), RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.AREA, null));
     }
 }

@@ -31,7 +31,15 @@ public enum Stat {
      * Scales the flat damage of abilities. Flat modifiers and a base value add to the ability's own damage, then
      * percent and multiplier modifiers scale it. Ability hits never crit.
      */
-    ABILITY_DAMAGE(0);
+    ABILITY_DAMAGE(0),
+    /**
+     * Arrows added to each Arrow Rain, on top of {@link io.github.asdru22.fridium.abilities.ArrowRainAbility#ARROWS}.
+     */
+    ARROW_RAIN_ARROWS(0),
+    /**
+     * Tiles added to the reach of each Laser, on top of {@link io.github.asdru22.fridium.abilities.LaserAbility#RANGE}.
+     */
+    LASER_RANGE(0);
 
     final double min;
 

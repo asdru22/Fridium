@@ -9,4 +9,7 @@ public sealed interface Source {
 
     record Base() implements Source {
     }
+
+    record Skill(String name) implements Source {
+    }
 }
