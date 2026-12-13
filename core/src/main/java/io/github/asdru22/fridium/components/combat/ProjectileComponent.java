@@ -32,6 +32,10 @@ public final class ProjectileComponent implements Component {
      */
     public final float splash;
     /**
+     * Whether it sticks in the ground or a wall for a moment on reaching it; if not it despawns there at once.
+     */
+    public final boolean sticks;
+    /**
      * Targets it can still fly through; it despawns on the hit that brings this below 0.
      */
     public int pierce;
@@ -44,13 +48,15 @@ public final class ProjectileComponent implements Component {
      */
     public float stuck = -1;
 
-    public ProjectileComponent(Entity shooter, Vector2 dir, float knockback, Hit hit, int pierce, float splash) {
+    public ProjectileComponent(Entity shooter, Vector2 dir, float knockback, Hit hit, int pierce, float splash,
+                               boolean sticks) {
         this.shooter = shooter;
         this.dir = dir;
         this.knockback = knockback;
         this.hit = hit;
         this.pierce = pierce;
         this.splash = splash;
+        this.sticks = sticks;
     }
 
     public boolean flying() {

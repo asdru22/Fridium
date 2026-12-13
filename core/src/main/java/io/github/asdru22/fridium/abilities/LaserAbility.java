@@ -15,12 +15,15 @@ public final class LaserAbility implements Ability {
     public static final float RANGE = 15;
     public static final double DAMAGE = 20;
     private static final double COST = 3;
-    /** Tiles per second: faster than a shot arrow. */
-    private static final float SPEED = 24;
+    /** Tiles per second: a blaster bolt, much faster than a shot arrow. */
+    private static final float SPEED = 30;
     /** Same launch offsets as ShootInputSystem, in tiles. */
     private static final float HEIGHT = 0.6f, AHEAD = 0.35f;
-    /** A double-size arrow. Low gravity: flies almost flat and comes down RANGE tiles away. Flies through 5 targets, stops on the 6th. */
-    public static final Projectile TYPE = new Projectile("arrow", 2, 2, 5, 0);
+    /**
+     * A bolt of light: no gravity, so it flies straight, and it vanishes where it hits the floor or a wall instead of
+     * sticking there. Flies through 5 targets, stops on the 6th.
+     */
+    public static final Projectile TYPE = new Projectile("laser", 1, 0, 5, 0, false);
 
     @Override public String name() { return "Laser"; }
     @Override public double manaCost() { return COST; }
@@ -32,11 +35,10 @@ public final class LaserAbility implements Ability {
             if (dir.isZero()) dir.set(1, 0);
             dir.nor();
             Combat.playAttack(caster, dir);
-            // Upward speed that brings it to the floor after RANGE tiles, as in ShootInputSystem.
+            // A straight line sloping down just enough to reach the floor RANGE tiles away, where it fizzles out.
             float flight = RANGE / SPEED;
-            float lift = (TYPE.gravity() * flight * flight / 2 - HEIGHT) / flight;
             var start = new Vector3(t.pos.x + dir.x * AHEAD, t.pos.y + dir.y * AHEAD, t.pos.z + HEIGHT);
-            var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, lift);
+            var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, -HEIGHT / flight);
             TYPE.spawn(world, caster, start, vel, dir, Combat.stat(caster, Stat.KNOCKBACK),
                 Combat.abilityHit(caster, DAMAGE));
         });

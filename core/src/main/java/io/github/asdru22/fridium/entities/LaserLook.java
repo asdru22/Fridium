@@ -1,0 +1,55 @@
+package io.github.asdru22.fridium.entities;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.ecs.World;
+
+import java.util.random.RandomGenerator;
+
+/**
+ * Client side: the {@code "laser"} look, a blaster bolt: a white-hot core inside a cyan glow, which thins out toward
+ * the tail. It bursts into {@link Sparks} where it leaves its shooter.
+ */
+public final class LaserLook implements ProjectileLook {
+    /**
+     * Half the bolt's length, and how far from its middle line the core and the glow reach, in game pixels.
+     */
+    private static final float HALF = 5.5f, CORE = 0.6f, GLOW = 1.5f;
+    public static final Color CORE_COLOR = new Color(0.92f, 1f, 1f, 1f);
+    public static final Color GLOW_COLOR = new Color(0.3f, 0.85f, 1f, 1f);
+
+    private final Color color = new Color();
+
+    /**
+     * Colours each pixel by its distance to the bolt's middle line, so every angle comes out as thick.
+     */
+    @Override
+    public void draw(Pixmap pixmap, int x0, int y0, int size, float dx, float dy) {
+        // The middle pixel's centre, with pixmap y flipped to screen y.
+        float cx = size / 2f + 0.5f, cy = size / 2f - 0.5f;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                float px = x + 0.5f - cx, py = cy - (y + 0.5f);
+                float along = px * dx + py * dy;
+                float across = Math.abs(px * dy - py * dx);
+                // Distance past either end of the bolt, rounding its ends off.
+                float beyond = Math.max(0, Math.abs(along) - HALF);
+                float dist = (float) Math.sqrt(beyond * beyond + across * across);
+                // 0 at the tail, 1 at the head.
+                float head = Math.clamp((along + HALF) / (2 * HALF), 0f, 1f);
+                if (dist <= CORE && head > 0.2f) color.set(CORE_COLOR);
+                else if (dist <= GLOW) color.set(GLOW_COLOR).a = 0.35f + 0.65f * head;
+                else continue;
+                pixmap.setColor(color);
+                pixmap.drawPixel(x0 + x, y0 + y);
+            }
+        }
+    }
+
+    @Override
+    public void launched(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
+        Sparks.muzzle(world, pos, dir, rng);
+    }
+}

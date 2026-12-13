@@ -25,7 +25,8 @@ import java.util.random.RandomGenerator;
  * roll. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next; each target it hits
  * also lands the same hit on others within {@link ProjectileComponent#splash} tiles, pushed away from the impact. A
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
- * {@link #STICK_TIME} seconds without splashing, then despawns. Add it after {@link PhysicsSystem}.
+ * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link ProjectileComponent#sticks}
+ * despawns there at once. Add it after {@link PhysicsSystem}.
  */
 public final class ProjectileSystem implements GameSystem {
     /**
@@ -57,6 +58,10 @@ public final class ProjectileSystem implements GameSystem {
             // Arrows fly over walls lower than them, unlike actors, which no wall lets through.
             float top = level.topAt(at.pos.x, at.pos.y);
             if (at.pos.z <= top) {
+                if (!p.sticks) {
+                    world.despawn(arrow);
+                    return;
+                }
                 // Where it was before this tick's move: above the top means it came down onto the tile, below means it
                 // flew into its side, and then it goes back there so it sticks out of the face.
                 var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);

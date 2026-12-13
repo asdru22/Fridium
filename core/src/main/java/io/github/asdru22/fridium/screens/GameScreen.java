@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ArrowSprites;
+import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
@@ -58,7 +58,7 @@ public final class GameScreen extends ScreenAdapter {
      * {@code kit} is what {@link Main} draws with, shared by the render systems.
      */
     public GameScreen(Main main, PixelKit kit, TextureAtlas atlas, CharacterSprites sprites,
-                      ArrowSprites arrows, boolean host, HeroClass hero) throws IOException {
+                      ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
         this.main = main;
         var level = Level.tutorial();
         server = host ? new GameServer(level) : null;

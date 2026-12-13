@@ -5,7 +5,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
-import io.github.asdru22.fridium.entities.ArrowSprites;
+import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
@@ -24,7 +24,7 @@ public class Main extends Game {
 
     private TextureAtlas atlas;
     private CharacterSprites sprites;
-    private ArrowSprites arrows;
+    private ProjectileSprites arrows;
     private SpriteBatch batch;
     private PixelKit kit;
 
@@ -32,7 +32,7 @@ public class Main extends Game {
     public void create() {
         atlas = new TextureAtlas(ATLAS_FILE);
         sprites = new CharacterSprites(atlas);
-        arrows = new ArrowSprites();
+        arrows = new ProjectileSprites();
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
         showMenu(null);

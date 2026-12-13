@@ -20,13 +20,13 @@ import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
-import io.github.asdru22.fridium.components.render.ArrowVisualComponent;
+import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ArrowSprites;
+import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.DamagePopups;
 import io.github.asdru22.fridium.entities.Dust;
@@ -47,7 +47,7 @@ import java.util.random.RandomGenerator;
  */
 public final class NetSyncSystem implements GameSystem {
     private final GameClient client;
-    private final ArrowSprites arrows;
+    private final ProjectileSprites arrows;
     private final ReplicaFactory factory;
     private final RandomGenerator rng;
     private final IntMap<Entity> replicas = new IntMap<>();
@@ -67,10 +67,10 @@ public final class NetSyncSystem implements GameSystem {
     private Protocol.EntityState heroNow;
     private int predictedTick = -1;
 
-    public NetSyncSystem(GameClient client, CharacterSprites sprites, ArrowSprites arrows, RandomGenerator rng) {
+    public NetSyncSystem(GameClient client, CharacterSprites sprites, ProjectileSprites arrows, RandomGenerator rng) {
         this.client = client;
         this.arrows = arrows;
-        this.factory = new ReplicaFactory(sprites, arrows);
+        this.factory = new ReplicaFactory(sprites, arrows, rng);
         this.rng = rng;
     }
 
@@ -169,8 +169,8 @@ public final class NetSyncSystem implements GameSystem {
         // The server only marks dash ticks on the floor as dusty, so a dash through the air leaves none.
         if (b.dashDust && !dir.set(v.x, v.y).isZero()) Dust.dashTrail(world, t.pos, dir.nor(), rng);
         // An arrow stuck in the floor has no velocity and keeps pointing the way it fell.
-        e.getComponent(ArrowVisualComponent.class).ifPresent(arrow -> {
-            if (!v.isZero()) arrow.sprite().setRegion(arrows.pointingAlong(v));
+        e.getComponent(ProjectileVisualComponent.class).ifPresent(arrow -> {
+            if (!v.isZero()) arrow.sprite().setRegion(arrows.pointingAlong(arrow.look(), v));
         });
     }
 

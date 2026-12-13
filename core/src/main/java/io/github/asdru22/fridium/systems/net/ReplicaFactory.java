@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.net;
 
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
@@ -20,25 +21,31 @@ import io.github.asdru22.fridium.components.physics.*;
 import io.github.asdru22.fridium.components.render.*;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ArrowSprites;
+import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 
+import java.util.random.RandomGenerator;
+
 /**
  * Client side: builds the replica entity for a server entity, with the visuals its {@link NetKind} needs: sprites,
  * shadows and health bars. The client's own hero also gets the camera, mouse aim, combo state and what
- * {@link PredictionSystem} moves it with. {@link NetSyncSystem} keeps the replicas in step with snapshots.
+ * {@link PredictionSystem} moves it with. A projectile plays its look's launch effect where it appears. {@link NetSyncSystem} keeps
+ * the replicas in step with snapshots.
  */
 final class ReplicaFactory {
     private final CharacterSprites sprites;
-    private final ArrowSprites arrows;
+    private final ProjectileSprites arrows;
+    private final RandomGenerator rng;
     private final Vector3 vel = new Vector3();
+    private final Vector2 dir = new Vector2();
 
-    ReplicaFactory(CharacterSprites sprites, ArrowSprites arrows) {
+    ReplicaFactory(CharacterSprites sprites, ProjectileSprites arrows, RandomGenerator rng) {
         this.sprites = sprites;
         this.arrows = arrows;
+        this.rng = rng;
     }
 
     /**
@@ -53,9 +60,11 @@ final class ReplicaFactory {
             case HERO -> hero(e, s, s.id == heroId);
             case ACTOR -> actor(e, s).addComponent(HealthBarComponent.class, new HealthBarComponent());
             case PROJECTILE -> {
-                var sprite = projectileSprite(s);
+                var sprite = new AtlasSprite(arrows.pointingAlong(s.look, vel.set(s.vf, s.vg, s.vh)));
                 sprite.setScale(s.scale);
-                e.addComponent(ArrowVisualComponent.class, new ArrowVisualComponent(sprite))
+                if (!dir.set(s.vf, s.vg).isZero())
+                    arrows.look(s.look).launched(world, new Vector3(s.f, s.g, s.h), dir.nor(), rng);
+                e.addComponent(ProjectileVisualComponent.class, new ProjectileVisualComponent(sprite, s.look))
                     .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
                     .addComponent(ShadowComponent.class, new ShadowComponent(3.6f * s.scale, Iso.FEET))
                     .addComponent(VisualComponent.class,
@@ -64,18 +73,6 @@ final class ReplicaFactory {
             case AREA -> e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(s.radius));
         }
         return e;
-    }
-
-    /**
-     * The sprite of projectile {@code s}, pointing along its velocity.
-     *
-     * @throws IllegalArgumentException if no projectile sprite has its look name
-     */
-    private AtlasSprite projectileSprite(Protocol.EntityState s) {
-        return switch (s.look) {
-            case "arrow" -> new AtlasSprite(arrows.pointingAlong(vel.set(s.vf, s.vg, s.vh)));
-            case null, default -> throw new IllegalArgumentException("No projectile sprite named " + s.look);
-        };
     }
 
     private void hero(Entity e, Protocol.EntityState s, boolean own) {

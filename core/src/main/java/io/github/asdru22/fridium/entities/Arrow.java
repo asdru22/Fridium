@@ -19,7 +19,7 @@ public final class Arrow {
     /**
      * A plain arrow: stops at the first target, no splash.
      */
-    public static final Projectile TYPE = new Projectile("arrow", 1, GRAVITY, 0, 0);
+    public static final Projectile TYPE = new Projectile("arrow", 1, GRAVITY, 0, 0, true);
 
     private Arrow() {
     }

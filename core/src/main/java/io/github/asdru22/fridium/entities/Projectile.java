@@ -23,14 +23,16 @@ import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
  * @param pierce how many more targets it flies through after the first; 0 stops at the first
  * @param splash radius in tiles around each target it hits where others take the same hit; 0 for none. Only hits on
  *               targets splash, not hitting the ground or a wall.
+ * @param sticks whether it stays stuck in the ground or a wall for a moment, like an arrow, or vanishes at once, like
+ *               a bolt of light
  */
-public record Projectile(String look, float scale, float gravity, int pierce, float splash) {
+public record Projectile(String look, float scale, float gravity, int pierce, float splash, boolean sticks) {
     public Projectile piercing(int pierce) {
-        return new Projectile(look, scale, gravity, pierce, splash);
+        return new Projectile(look, scale, gravity, pierce, splash, sticks);
     }
 
     public Projectile splash(float splash) {
-        return new Projectile(look, scale, gravity, pierce, splash);
+        return new Projectile(look, scale, gravity, pierce, splash, sticks);
     }
 
     /**
@@ -45,7 +47,7 @@ public record Projectile(String look, float scale, float gravity, int pierce, fl
             .addComponent(TransformComponent.class, new TransformComponent(start.x, start.y, start.z))
             .addComponent(VelocityComponent.class, velocity)
             .addComponent(ProjectileComponent.class,
-                new ProjectileComponent(shooter, dir, knockback, hit, pierce, splash))
+                new ProjectileComponent(shooter, dir, knockback, hit, pierce, splash, sticks))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.PROJECTILE, look, scale));
         if (gravity != 0) e.addComponent(GravityComponent.class, new GravityComponent(gravity));
         return e;
