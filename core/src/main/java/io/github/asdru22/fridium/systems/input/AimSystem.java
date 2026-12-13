@@ -56,7 +56,8 @@ public final class AimSystem implements GameSystem {
 	 * a hill, so the first is the one seen. Falls back to the floor.
 	 */
 	private void ground(float x, float y, Vector2 out) {
-		for (int blocks = level.maxBlocks(); blocks > 0; blocks--) {
+		// Tops are multiples of half a block, so stepping down by halves tries every one.
+		for (float blocks = level.maxBlocks(); blocks > 0; blocks -= 0.5f) {
 			float h = Level.FLOOR_H + blocks;
 			Iso.screenToWorld(x, y, h, out);
 			if (!level.solidAt(out.x, out.y) && level.topAt(out.x, out.y) == h) return;

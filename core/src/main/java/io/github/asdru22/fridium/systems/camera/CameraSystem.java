@@ -2,21 +2,32 @@ package io.github.asdru22.fridium.systems.camera;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 
 /**
  * Centers the camera on the entity with {@link CameraTargetComponent}, snapped to real screen pixels, offset at random by its
- * {@link CameraShakeComponent} if any.
+ * {@link CameraShakeComponent} if any. It follows the target's height with a lag, so stepping up a half block glides
+ * the view instead of snapping it.
  */
 public final class CameraSystem implements GameSystem {
+	/** How fast the followed height closes the gap to the target's, per second: higher is snappier. */
+	private static final float HEIGHT_FOLLOW_RATE = 12;
+
 	private final Viewport viewport;
 	private final Vector2 screen = new Vector2();
+	private final Vector3 focus = new Vector3();
+	/** The target followed last frame, so a new one, like a respawned hero, is jumped to rather than glided to. */
+	private Entity followed;
+	/** Height the camera centers on, in tiles; trails the target's. */
+	private float height;
 
 	public CameraSystem(Viewport viewport) {
 		this.viewport = viewport;
@@ -29,7 +40,12 @@ public final class CameraSystem implements GameSystem {
 		float halfH = viewport.getScreenHeight() / 2f;
 		var camera = viewport.getCamera();
 		world.eachEntity(CameraTargetComponent.class, TransformComponent.class, (e, c, t) -> {
-			Iso.toScreen(t.pos, screen);
+			if (e != followed) {
+				followed = e;
+				height = t.pos.z;
+			}
+			height += (t.pos.z - height) * (1 - (float) Math.exp(-HEIGHT_FOLLOW_RATE * delta));
+			Iso.toScreen(focus.set(t.pos.x, t.pos.y, height), screen);
 			e.getComponent(CameraShakeComponent.class).ifPresent(s -> {
 				s.tick(delta);
 				float r = s.strength();

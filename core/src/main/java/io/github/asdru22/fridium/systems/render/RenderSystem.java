@@ -95,7 +95,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 	}
 
 	/** Adds a level block at tile (f, g), {@code h} blocks up, drawn with the first frame of {@code animation}. */
-	public void addBlock(int f, int g, int h, Animation<AtlasSprite> animation, int layer) {
+	public void addBlock(int f, int g, float h, Animation<AtlasSprite> animation, int layer) {
 		var t = new TransformComponent(f, g, h);
 		blocks.add(new SpriteDraw(t, animation, 0, false, 0, layer, Iso.depth(t.pos), 0, 1));
 	}
@@ -242,10 +242,11 @@ public final class RenderSystem implements GameSystem, Disposable {
 
 	/**
 	 * Depth of a piece lying on top of tile (tf, tg): just after the tile's top block, so an actor in front of a raised
-	 * tile still covers the piece there. Like {@link #raisedDepth}, a bigger {@code bias} draws earlier.
+	 * tile still covers the piece there. Like {@link #raisedDepth}, a bigger {@code bias} draws earlier. A full top
+	 * block sits a block under the top; a half one only half a block, so it is the next whole height up.
 	 */
 	private static float pieceDepth(int tf, int tg, float top, float bias) {
-		return Iso.depth(new Vector3(tf, tg, top - 1)) + PIECE_OFFSET - bias;
+		return Iso.depth(new Vector3(tf, tg, (float) Math.ceil(top - 1))) + PIECE_OFFSET - bias;
 	}
 
 	/** Radius in tiles of the circle on the ground that an ellipse {@code width} pixels wide shows: see drawIndicator. */

@@ -28,7 +28,7 @@ public final class Orc {
 				.addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
 				.addComponent(VelocityComponent.class, new VelocityComponent())
 				// Slower than the player, so they can be outrun; they notice the player at 5 tiles and give up past 8.
-				.addComponent(ChaseAIComponent.class, new ChaseAIComponent(2.5f, 5, 8, 0.8f))
+				.addComponent(ChaseAIComponent.class, new ChaseAIComponent(2.5f, 7, 9, 0.8f))
 				.addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_LEFT))
 				.addComponent(StatsComponent.class, stats)
 				.addComponent(AttackerComponent.class, new AttackerComponent(Hit.Kind.MELEE))

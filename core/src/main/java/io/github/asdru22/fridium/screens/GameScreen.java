@@ -46,6 +46,8 @@ import java.util.SplittableRandom;
 public final class GameScreen extends ScreenAdapter {
 	/** Indices in the atlas's "tile" regions: a grass-topped block, a plain dirt block and a stone brick block. */
 	private static final int GRASS_TILE = 1, DIRT_TILE = 0, WALL_TILE = 89;
+	/** A grass block half as tall, its top half a block lower than a full one's. */
+	private static final int HALF_GRASS_TILE = 12;
 
 	private final Main main;
 	private final GameServer server;
@@ -102,14 +104,18 @@ public final class GameScreen extends ScreenAdapter {
 		var tiles = atlas.findRegions("tile");
 		for (int f = 0; f < level.width(); f++) {
 			for (int g = 0; g < level.height(); g++) {
-				int top = level.blocks(f, g);
-				for (int h = 0; h <= top; h++) {
-					int tile = level.solid(f, g) ? WALL_TILE : h == top ? GRASS_TILE : DIRT_TILE;
-					int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-					renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(new AtlasSprite(tiles.get(tile)))), layer);
-				}
+				float top = level.blocks(f, g);
+				// Whole blocks from the floor up, then, on a half-block top, a half block on them.
+				for (int h = 0; h <= top; h++) addBlock(tiles, level, f, g, h, h == top ? GRASS_TILE : DIRT_TILE);
+				if (top != (int) top) addBlock(tiles, level, f, g, (int) top + 1, HALF_GRASS_TILE);
 			}
 		}
+	}
+
+	private void addBlock(Array<TextureAtlas.AtlasRegion> tiles, Level level, int f, int g, int h, int tile) {
+		if (level.solid(f, g)) tile = WALL_TILE;
+		int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
+		renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(new AtlasSprite(tiles.get(tile)))), layer);
 	}
 
 	@Override

@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.physics.Collision;
 /**
  * The play area both the server and its clients build from the same text, so they agree without sending it: a grid of
  * tiles, each a stack of blocks. A plain floor tile is one block, at h = 0, so its top is at {@link #FLOOR_H}; every
- * extra block raises the top by 1. Walls are solid: actors never enter them, whatever their height. Tile (f, g) covers
+ * extra block raises the top by 1, a half block by 0.5. Walls are solid: actors never enter them, whatever their height. Tile (f, g) covers
  * world positions within half a tile of (f, g). Everything outside the grid counts as wall. How actors move through it
  * is up to {@link Collision}.
  */
@@ -19,21 +19,24 @@ public final class Level {
 
 	private final int width;
 	private final int height;
-	/** Blocks above the floor block, per tile. */
-	private final int[] blocks;
+	/** Blocks above the floor block, per tile; a multiple of 0.5. */
+	private final float[] blocks;
 	private final boolean[] solid;
 	private final Array<Vector2> heroSpawns = new Array<>();
 	private final Array<Vector2> orcSpawns = new Array<>();
-	private int maxBlocks;
+	private float maxBlocks;
 
 	private Level(int width, int height) {
 		this.width = width;
 		this.height = height;
-		blocks = new int[width * height];
+		blocks = new float[width * height];
 		solid = new boolean[width * height];
 	}
 
-	/** A walled 16x16 grass room with a three-step hill in the middle. */
+	/**
+	 * A walled 16x16 grass room with a hill in the middle, climbed by half steps, and a full block near the spawn
+	 * that takes a jump.
+	 */
 	public static Level tutorial() {
 		return parse(
 				"##################",
@@ -42,15 +45,15 @@ public final class Level {
 				"#.......O........#",
 				"#............O...#",
 				"#................#",
-				"#.....111111.....#",
-				"#.....122221.....#",
-				"#.....123321...O.#",
-				"#.....123321.....#",
-				"#.....122221.....#",
-				"#.....111111.....#",
+				"#.....aaaaaa.....#",
+				"#.....a1111a.....#",
+				"#.....a1bb1a...O.#",
+				"#.....a1bb1a.....#",
+				"#.....a1111a.....#",
+				"#.....aaaaaa.....#",
 				"#................#",
-				"#..P.............#",
-				"#.PPP............#",
+				"#..P.........11..#",
+				"#.PPP........11..#",
 				"#..P.............#",
 				"#................#",
 				"##################");
@@ -59,7 +62,8 @@ public final class Level {
 	/**
 	 * Builds a level from rows of text. Each character is a tile along f; the first row has the highest g, so the
 	 * text reads like the map seen from above with g pointing up. {@code #} is a wall, {@code .} floor, a digit floor
-	 * raised by that many blocks, {@code P} floor where a hero appears and {@code O} floor where an orc appears.
+	 * raised by that many blocks, a letter floor raised by half a block more than the digit at its place in the
+	 * alphabet ({@code a} = 0.5, {@code b} = 1.5, {@code c} = 2.5, ...), {@code P} floor where a hero appears and {@code O} floor where an orc appears.
 	 */
 	public static Level parse(String... rows) {
 		int width = rows[0].length();
@@ -80,8 +84,9 @@ public final class Level {
 					case 'P' -> level.heroSpawns.add(new Vector2(f, g));
 					case 'O' -> level.orcSpawns.add(new Vector2(f, g));
 					default -> {
-						if (c < '0' || c > '9') throw new IllegalArgumentException("Unknown level tile '" + c + "'");
-						level.blocks[i] = c - '0';
+						if (c >= '0' && c <= '9') level.blocks[i] = c - '0';
+						else if (c >= 'a' && c <= 'j') level.blocks[i] = c - 'a' + 0.5f;
+						else throw new IllegalArgumentException("Unknown level tile '" + c + "'");
 					}
 				}
 				level.maxBlocks = Math.max(level.maxBlocks, level.blocks[i]);
@@ -99,13 +104,13 @@ public final class Level {
 		return height;
 	}
 
-	/** Blocks above the floor block on tile (f, g); 0 outside the grid. */
-	public int blocks(int f, int g) {
+	/** Blocks above the floor block on tile (f, g), a multiple of 0.5; 0 outside the grid. */
+	public float blocks(int f, int g) {
 		return inside(f, g) ? blocks[index(f, g)] : 0;
 	}
 
 	/** The most blocks any tile has above the floor block, walls included. */
-	public int maxBlocks() {
+	public float maxBlocks() {
 		return maxBlocks;
 	}
 

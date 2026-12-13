@@ -9,12 +9,12 @@ import io.github.asdru22.fridium.Level;
  * {@link #STEP_UP} blocks without jumping, fall off higher edges, and never enter a wall, whatever its height.
  */
 public final class Collision {
-	/** Blocks a walking actor climbs on its own; higher steps block it. */
-	public static final float STEP_UP = 1;
+	/** Blocks a walking actor climbs on its own: a half block. Higher steps, like a full block, take a jump. */
+	public static final float STEP_UP = 0.5f;
 	/** Half the width of an actor's footprint, in tiles. */
 	public static final float RADIUS = 0.25f;
 	/** How far above the ground, in tiles, still counts as standing on it. */
-	private static final float EPSILON = 1e-3f;
+	public static final float EPSILON = 1e-3f;
 
 	private Collision() {
 	}

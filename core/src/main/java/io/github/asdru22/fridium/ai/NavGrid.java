@@ -3,13 +3,15 @@ package io.github.asdru22.fridium.ai;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.Arrays;
 import java.util.PriorityQueue;
 
 /**
  * The walkable tiles of the floor, for pathfinding. Tile (f, g) is the floor tile drawn at that position, so it covers
- * world positions within half a tile of (f, g): {@link #tile} rounds. Everything outside the grid is not walkable.
+ * world positions within half a tile of (f, g): {@link #tile} rounds. Everything outside the grid is not walkable. A
+ * walker goes down any step but up only steps of at most {@link Collision#STEP_UP}, since it never jumps.
  */
 public final class NavGrid {
 	private static final float SQRT2 = (float) Math.sqrt(2);
@@ -22,6 +24,8 @@ public final class NavGrid {
 	private final int width;
 	private final int height;
 	private final boolean[] blocked;
+	/** Height of each tile's top, as {@link Level#top}. */
+	private final float[] top;
 
 	// Reused A* buffers, indexed by tile.
 	private final float[] cost;
@@ -33,22 +37,35 @@ public final class NavGrid {
 		this.height = height;
 		int n = width * height;
 		blocked = new boolean[n];
+		top = new float[n];
 		cost = new float[n];
 		cameFrom = new int[n];
 		closed = new boolean[n];
 	}
 
-	/** The walkable tiles of {@code level}: every tile but walls, since actors climb any step of a hill. */
+	/** The walkable tiles of {@code level}: every tile but walls, with their tops so steps too high are left out. */
 	public static NavGrid of(Level level) {
 		var nav = new NavGrid(level.width(), level.height());
 		for (int f = 0; f < level.width(); f++) {
-			for (int g = 0; g < level.height(); g++) nav.setBlocked(f, g, level.solid(f, g));
+			for (int g = 0; g < level.height(); g++) {
+				nav.setBlocked(f, g, level.solid(f, g));
+				nav.setTop(f, g, level.top(f, g));
+			}
 		}
 		return nav;
 	}
 
 	public void setBlocked(int f, int g, boolean value) {
 		if (inside(f, g)) blocked[index(f, g)] = value;
+	}
+
+	public void setTop(int f, int g, float value) {
+		if (inside(f, g)) top[index(f, g)] = value;
+	}
+
+	/** True if a walker on tile (f, g) can walk onto the walkable tile (nf, ng): no step up too high to climb. */
+	public boolean canStep(int f, int g, int nf, int ng) {
+		return walkable(nf, ng) && top[index(nf, ng)] <= top[index(f, g)] + Collision.STEP_UP + Collision.EPSILON;
 	}
 
 	public boolean walkable(int f, int g) {
@@ -59,21 +76,29 @@ public final class NavGrid {
 		return Level.tile(coordinate);
 	}
 
-	/** True if every point on the straight line between the two world positions is on a walkable tile. */
+	/**
+	 * True if every point on the straight line between the two world positions is on a walkable tile, with no step up
+	 * along it too high to climb.
+	 */
 	public boolean lineOfSight(float f0, float g0, float f1, float g1) {
 		float df = f1 - f0;
 		float dg = g1 - g0;
 		int steps = Math.max(1, (int) Math.ceil(Math.sqrt(df * df + dg * dg) / LINE_STEP));
-		for (int i = 0; i <= steps; i++) {
+		int f = tile(f0), g = tile(g0);
+		if (!walkable(f, g)) return false;
+		for (int i = 1; i <= steps; i++) {
 			float t = (float) i / steps;
-			if (!walkable(tile(f0 + df * t), tile(g0 + dg * t))) return false;
+			int nf = tile(f0 + df * t), ng = tile(g0 + dg * t);
+			if (!canStep(f, g, nf, ng)) return false;
+			f = nf;
+			g = ng;
 		}
 		return true;
 	}
 
 	/**
-	 * A* over the 8 neighbors of each tile. A diagonal step is only allowed when both straight tiles beside it are
-	 * walkable, so paths never cut a blocked corner. Fills {@code out} with the tiles after {@code start} up to and
+	 * A* over the 8 neighbors of each tile that can be stepped onto. A diagonal step is only allowed when both straight
+	 * tiles beside it can be stepped onto too, so paths never cut a blocked corner or a high step. Fills {@code out} with the tiles after {@code start} up to and
 	 * including {@code goal}, and returns false, leaving {@code out} empty, when either end is not walkable or no
 	 * path exists.
 	 */
@@ -105,9 +130,9 @@ public final class NavGrid {
 			for (int i = 0; i < DF.length; i++) {
 				int nf = f + DF[i];
 				int ng = g + DG[i];
-				if (!walkable(nf, ng)) continue;
+				if (!canStep(f, g, nf, ng)) continue;
 				boolean diagonal = i >= 4;
-				if (diagonal && (!walkable(nf, g) || !walkable(f, ng))) continue;
+				if (diagonal && (!canStep(f, g, nf, g) || !canStep(f, g, f, ng))) continue;
 				int neighbor = index(nf, ng);
 				if (closed[neighbor]) continue;
 				float newCost = cost[current] + (diagonal ? SQRT2 : 1);

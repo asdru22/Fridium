@@ -77,6 +77,27 @@ class MovementTest {
 		assertEquals(5, vel.y, 0);
 	}
 
+	@Test
+	void walksUpHalfStepsButNotFullOnes() {
+		var level = Level.parse(
+				"######",
+				"#Pa..#",
+				"#.1..#",
+				"######");
+		var params = new Movement.Params(4, 9, 30);
+
+		var half = new Vector3(1, 2, Level.FLOOR_H);
+		var vel = new Vector3();
+		for (int i = 0; i < 10; i++) Movement.step(level, half, vel, 1, 0, false, null, Network.TICK, params);
+		assertEquals(Level.FLOOR_H + 0.5f, half.z, 1e-6f, "half step not climbed");
+
+		var full = new Vector3(1, 1, Level.FLOOR_H);
+		vel.setZero();
+		for (int i = 0; i < 10; i++) Movement.step(level, full, vel, 1, 0, false, null, Network.TICK, params);
+		assertEquals(Level.FLOOR_H, full.z, 1e-6f, "full step climbed without a jump");
+		assertTrue(full.x < 1.5f, "walked into the full step");
+	}
+
 	/** Walks right toward the hill, up its steps, jumps, walks into the far wall, then diagonally back down. */
 	private static List<Input> script() {
 		var inputs = new ArrayList<Input>();
