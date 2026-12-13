@@ -1,0 +1,48 @@
+package io.github.asdru22.fridium.components.render;
+
+import io.github.asdru22.fridium.ecs.Component;
+
+/**
+ * Which animation an entity is playing and for how long. {@link io.github.asdru22.fridium.systems.AnimationSystem}
+ * switches between idle and walk; other systems start one-shot actions such as an attack with {@link #play}.
+ */
+public final class AnimatorComponent implements Component {
+	public enum Action {IDLE, WALK, ATTACK}
+
+	private Action action = Action.IDLE;
+	private float time;
+	private boolean oneShot;
+
+	public Action action() {
+		return action;
+	}
+
+	/** Seconds since the current action started. */
+	public float time() {
+		return time;
+	}
+
+	/** True while an action started with {@link #play} runs; looping actions do not interrupt it. */
+	public boolean oneShot() {
+		return oneShot;
+	}
+
+	/** Plays the action once, from the start, even if it is already playing. */
+	public void play(Action a) {
+		action = a;
+		time = 0;
+		oneShot = true;
+	}
+
+	/** Switches to a looping action. Keeps the current time if that action is already looping. */
+	public void loop(Action a) {
+		if (action == a && !oneShot) return;
+		action = a;
+		time = 0;
+		oneShot = false;
+	}
+
+	public void advance(float delta) {
+		time += delta;
+	}
+}

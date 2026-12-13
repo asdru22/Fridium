@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.combat.Hit;
-import io.github.asdru22.fridium.components.Attacker;
-import io.github.asdru22.fridium.components.MeleeAttack;
-import io.github.asdru22.fridium.components.Stats;
+import io.github.asdru22.fridium.components.combat.AttackerComponent;
+import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.Amulet;
@@ -16,7 +16,7 @@ public final class Warrior {
 	}
 
 	public static Entity spawn(World world, CharacterSprites sprites, float f, float g) {
-		var stats = new Stats()
+		var stats = new StatsComponent()
 				.with(Stat.MAX_HEALTH, 100)
 				.with(Stat.DAMAGE, 10)
 				.with(Stat.CRIT_CHANCE, 0.2)
@@ -27,8 +27,8 @@ public final class Warrior {
 		// The weapon decides the attack's shape; its stats set the range, knockback and attack speed.
 		var sword = new Sword();
 		stats.equip(sword);
-		return Hero.spawn(world, stats, new Attacker(Hit.Kind.MELEE), sprites.visual(CharacterSprites.WARRIOR), f, g)
+		return Hero.spawn(world, stats, new AttackerComponent(Hit.Kind.MELEE), sprites.visual(CharacterSprites.WARRIOR), f, g)
 				// For a pierce, use new Spear() here and in the stats above.
-				.addComponent(MeleeAttack.class, new MeleeAttack(sword));
+				.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(sword));
 	}
 }

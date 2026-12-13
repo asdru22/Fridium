@@ -4,8 +4,8 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.components.Animator.Action;
-import io.github.asdru22.fridium.components.Visual;
+import io.github.asdru22.fridium.components.render.AnimatorComponent.Action;
+import io.github.asdru22.fridium.components.render.VisualComponent;
 
 import java.util.Map;
 
@@ -26,13 +26,13 @@ public final class CharacterSprites {
 		this.atlas = atlas;
 	}
 
-	public Visual visual(int character) {
+	public VisualComponent visual(int character) {
 		int first = character * 8;
-		return new Visual(Map.of(
-				Action.IDLE, new Visual.Clip(frames(first, 0.4f, true), frames(first + 4, 0.4f, true), 0),
-				Action.WALK, new Visual.Clip(frames(first, 0.15f, true), frames(first + 4, 0.15f, true), 1),
-				Action.ATTACK, new Visual.Clip(frames(first + 2, 0.12f, false), frames(first + 6, 0.12f, false), 0)
-		), Visual.ACTOR);
+		return new VisualComponent(Map.of(
+				Action.IDLE, new VisualComponent.Clip(frames(first, 0.4f, true), frames(first + 4, 0.4f, true), 0),
+				Action.WALK, new VisualComponent.Clip(frames(first, 0.15f, true), frames(first + 4, 0.15f, true), 1),
+				Action.ATTACK, new VisualComponent.Clip(frames(first + 2, 0.12f, false), frames(first + 6, 0.12f, false), 0)
+		), VisualComponent.ACTOR);
 	}
 
 	private Animation<AtlasSprite> frames(int index, float frameDuration, boolean loop) {

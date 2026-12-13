@@ -12,14 +12,45 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.Hit;
-import io.github.asdru22.fridium.components.*;
+import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
+import io.github.asdru22.fridium.components.combat.AttackerComponent;
+import io.github.asdru22.fridium.components.combat.EnemyAttackComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.components.render.AnimatorComponent;
+import io.github.asdru22.fridium.components.render.HealthBarComponent;
+import io.github.asdru22.fridium.components.render.ShadowComponent;
+import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Archer;
 import io.github.asdru22.fridium.entities.ArrowSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.Warrior;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.systems.*;
+import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
+import io.github.asdru22.fridium.systems.ability.ManaSystem;
+import io.github.asdru22.fridium.systems.ai.ChaseSystem;
+import io.github.asdru22.fridium.systems.camera.CameraSystem;
+import io.github.asdru22.fridium.systems.combat.DeathSystem;
+import io.github.asdru22.fridium.systems.combat.EnemyAttackSystem;
+import io.github.asdru22.fridium.systems.combat.HitReactionSystem;
+import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
+import io.github.asdru22.fridium.systems.input.AbilityInputSystem;
+import io.github.asdru22.fridium.systems.input.AimSystem;
+import io.github.asdru22.fridium.systems.input.AttackInputSystem;
+import io.github.asdru22.fridium.systems.input.JumpInputSystem;
+import io.github.asdru22.fridium.systems.input.MovementInputSystem;
+import io.github.asdru22.fridium.systems.input.ShootInputSystem;
+import io.github.asdru22.fridium.systems.physics.FacingSystem;
+import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
+import io.github.asdru22.fridium.systems.render.AnimationSystem;
+import io.github.asdru22.fridium.systems.render.DamagePopupSystem;
+import io.github.asdru22.fridium.systems.render.HealthBarSystem;
+import io.github.asdru22.fridium.systems.render.ParticleSystem;
+import io.github.asdru22.fridium.systems.render.PlayerHudSystem;
+import io.github.asdru22.fridium.systems.render.RenderSystem;
 
 import java.util.SplittableRandom;
 
@@ -84,8 +115,8 @@ public class Main extends ApplicationAdapter {
 		for (int f = 0; f < FLOOR_SIZE; f++) {
 			for (int g = 0; g < FLOOR_SIZE; g++) {
 				world.spawn()
-						.addComponent(Transform.class, new Transform(f, g, 0))
-						.addComponent(Visual.class, Visual.of(still(new AtlasSprite(grass)), Visual.FLOOR));
+						.addComponent(TransformComponent.class, new TransformComponent(f, g, 0))
+						.addComponent(VisualComponent.class, VisualComponent.of(still(new AtlasSprite(grass)), VisualComponent.FLOOR));
 			}
 		}
 
@@ -102,20 +133,20 @@ public class Main extends ApplicationAdapter {
 
     private void spawnOrc(World world, float center, int x, int y) {
         world.spawn()
-            .addComponent(Transform.class, new Transform(center + x, center + y, PhysicsSystem.FLOOR_H))
-            .addComponent(Velocity.class, new Velocity())
+            .addComponent(TransformComponent.class, new TransformComponent(center + x, center + y, PhysicsSystem.FLOOR_H))
+            .addComponent(VelocityComponent.class, new VelocityComponent())
             // Slower than the player, so they can be outrun; they notice the player at 5 tiles and give up past 8.
-            .addComponent(ChaseAI.class, new ChaseAI(2.5f, 5, 8, 0.8f))
-            .addComponent(Facing.class, new Facing(Facing.Direction.DOWN_LEFT))
-            .addComponent(Stats.class, new Stats().with(Stat.MAX_HEALTH, 5).with(Stat.DAMAGE, 8))
-            .addComponent(Attacker.class, new Attacker(Hit.Kind.MELEE))
+            .addComponent(ChaseAIComponent.class, new ChaseAIComponent(2.5f, 5, 8, 0.8f))
+            .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_LEFT))
+            .addComponent(StatsComponent.class, new StatsComponent().with(Stat.MAX_HEALTH, 5).with(Stat.DAMAGE, 8))
+            .addComponent(AttackerComponent.class, new AttackerComponent(Hit.Kind.MELEE))
             // Strikes within 1 tile after a 0.35 s wind-up, at most every 1.2 s.
-            .addComponent(EnemyAttack.class, new EnemyAttack(1.4f, 0.3f, 1.2f, 0.3f))
-            .addComponent(Health.class, new Health(500))
-            .addComponent(HealthBar.class, new HealthBar())
-            .addComponent(Animator.class, new Animator())
-            .addComponent(Shadow.class, new Shadow(9, 3))
-            .addComponent(Visual.class, sprites.visual(CharacterSprites.ORC));
+            .addComponent(EnemyAttackComponent.class, new EnemyAttackComponent(1.4f, 0.3f, 1.2f, 0.3f))
+            .addComponent(HealthComponent.class, new HealthComponent(500))
+            .addComponent(HealthBarComponent.class, new HealthBarComponent())
+            .addComponent(AnimatorComponent.class, new AnimatorComponent())
+            .addComponent(ShadowComponent.class, new ShadowComponent(9, 3))
+            .addComponent(VisualComponent.class, sprites.visual(CharacterSprites.ORC));
     }
 
 	private static Animation<AtlasSprite> still(AtlasSprite sprite) {

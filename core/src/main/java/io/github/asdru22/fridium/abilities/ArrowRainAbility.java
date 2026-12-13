@@ -1,15 +1,14 @@
 package io.github.asdru22.fridium.abilities;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.components.AreaIndicator;
-import io.github.asdru22.fridium.components.Stats;
-import io.github.asdru22.fridium.components.Transform;
-import io.github.asdru22.fridium.components.ability.ArrowRain;
+import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.systems.PhysicsSystem;
-
+import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 /**
  * Rains {@link #ARROWS} arrows from the sky onto random spots within {@link #RADIUS} tiles of the cursor, marked by a
  * red circle on the floor until the last one lands. Each arrow hits like a shot from the caster's bow.
@@ -34,10 +33,10 @@ public final class ArrowRainAbility implements Ability {
 
 	@Override
 	public void cast(World world, Entity caster, Vector2 target) {
-		float knockback = caster.getComponent(Stats.class).map(s -> s.value(Stat.KNOCKBACK)).orElse(0.0).floatValue();
+		float knockback = caster.getComponent(StatsComponent.class).map(s -> s.value(Stat.KNOCKBACK)).orElse(0.0).floatValue();
 		world.spawn()
-				.addComponent(Transform.class, new Transform(target.x, target.y, PhysicsSystem.FLOOR_H))
-				.addComponent(ArrowRain.class, new ArrowRain(caster, ARROWS, RADIUS, INTERVAL, knockback))
-				.addComponent(AreaIndicator.class, new AreaIndicator(RADIUS));
+				.addComponent(TransformComponent.class, new TransformComponent(target.x, target.y, PhysicsSystem.FLOOR_H))
+				.addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS, RADIUS, INTERVAL, knockback))
+				.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(RADIUS));
 	}
 }
