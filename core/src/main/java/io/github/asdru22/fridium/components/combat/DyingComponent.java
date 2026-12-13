@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.components.combat;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * Added by {@link io.github.asdru22.fridium.systems.DeathSystem} when health reaches 0. The entity freezes on its
+ * Added by {@link io.github.asdru22.fridium.systems.combat.DeathSystem} when health reaches 0. The entity freezes on its
  * current frame, flashes white, then flickers and fades out; when {@link #finished()} it is despawned.
  */
 public final class DyingComponent implements Component {

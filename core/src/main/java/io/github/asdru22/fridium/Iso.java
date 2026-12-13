@@ -15,12 +15,30 @@ public final class Iso {
     public static final float SPRITE_CENTER = 8;
     // Pixels from an actor's position up to where its feet are drawn, since sprites have empty rows below them
     public static final float FEET = 3;
+    // The visible body of a 16x16 sprite, in pixels from its bottom-left corner: for the cursor hovering or locking on
+    // to an actor, and for bars covering one
+    public static final float BODY_LEFT = 2, BODY_RIGHT = 14, BODY_BOTTOM = 0, BODY_TOP = 15;
 
     private Iso() {
     }
 
     public static Vector2 toScreen(Vector3 pos, Vector2 out) {
-        return out.set((pos.x - pos.y) * 2 * UNIT, (pos.x + pos.y) * UNIT + pos.z * 2 * UNIT);
+        return out.set(screenX(pos.x, pos.y), screenY(pos.x, pos.y, pos.z));
+    }
+
+    // Screen x in pixels of world point (f, g): also the screen x of an f, g vector
+    public static float screenX(float f, float g) {
+        return (f - g) * 2 * UNIT;
+    }
+
+    // Screen y in pixels of world point (f, g, h): also the screen y of an f, g, h vector
+    public static float screenY(float f, float g, float h) {
+        return (f + g) * UNIT + h * 2 * UNIT;
+    }
+
+    // Whether (x, y), in pixels from a sprite's bottom-left corner, is on the sprite's body
+    public static boolean onBody(float x, float y) {
+        return x >= BODY_LEFT && x <= BODY_RIGHT && y >= BODY_BOTTOM && y <= BODY_TOP;
     }
 
     // Inverse of toScreen for a direction on the floor: turns a screen-space vector into f and g
@@ -33,11 +51,6 @@ public final class Iso {
     // Inverse of toScreen for a point at height h: turns a screen position into f and g
     public static Vector2 screenToWorld(float x, float y, float h, Vector2 out) {
         return screenToWorldDir(x, y - h * 2 * UNIT, out);
-    }
-
-    // Inverse of screenToWorldDir: the screen direction of an f, g vector, not to scale
-    public static Vector2 worldToScreenDir(Vector2 dir, Vector2 out) {
-        return out.set(dir.x - dir.y, dir.x + dir.y);
     }
 
     /*

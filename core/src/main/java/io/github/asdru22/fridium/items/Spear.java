@@ -18,10 +18,10 @@ public final class Spear implements Weapon {
 
 	@Override
 	public StatNode stats() {
-		return setStats(
+		return StatNode.of(
 				StatNode.flat(Stat.RANGE, 3, source),
 				StatNode.flat(Stat.KNOCKBACK, 0.8, source),
-				// Slower than the Sword: a thrust every 0.4 s.
+				// Faster than the Sword: a thrust every 0.4 s.
 				StatNode.flat(Stat.ATTACK_SPEED, 2.5, source)
 		);
 	}

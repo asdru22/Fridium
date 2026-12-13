@@ -15,7 +15,7 @@ public final class Amulet implements Equippable {
 
 	@Override
 	public StatNode stats() {
-		return setStats(
+		return StatNode.of(
 				StatNode.flat(Stat.MAX_HEALTH, 30, source),
 				StatNode.percent(Stat.DAMAGE, -10, source)
 		);

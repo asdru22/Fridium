@@ -16,6 +16,11 @@ public final class Entity {
 		return components.find(type);
 	}
 
+	/** The component of that type, or null: for {@link World}'s queries, which skip the {@link Optional}. */
+	<T extends Component> T get(Class<T> type) {
+		return components.get(type);
+	}
+
 	/** Returns the component of that type, adding the one {@code factory} makes if the entity has none. */
 	public <T extends Component> T getOrAdd(Class<T> type, Supplier<T> factory) {
 		return getComponent(type).orElseGet(() -> {

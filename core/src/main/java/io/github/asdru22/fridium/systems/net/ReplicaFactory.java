@@ -1,0 +1,102 @@
+package io.github.asdru22.fridium.systems.net;
+
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
+import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent;
+import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.control.MouseAimComponent;
+import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.control.WasdMovementComponent;
+import io.github.asdru22.fridium.components.net.PredictionComponent;
+import io.github.asdru22.fridium.components.net.ReplicaComponent;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
+import io.github.asdru22.fridium.components.physics.JumpComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.ArrowVisualComponent;
+import io.github.asdru22.fridium.components.render.HealthBarComponent;
+import io.github.asdru22.fridium.components.render.ShadowComponent;
+import io.github.asdru22.fridium.components.render.VisualComponent;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.ArrowSprites;
+import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.net.Protocol;
+
+/**
+ * Client side: builds the replica entity for a server entity, with the visuals its {@link NetKind} needs: sprites,
+ * shadows and health bars. The client's own hero also gets the camera, mouse aim, combo state and what
+ * {@link PredictionSystem} moves it with. {@link NetSyncSystem} keeps the replicas in step with snapshots.
+ */
+final class ReplicaFactory {
+	private final CharacterSprites sprites;
+	private final ArrowSprites arrows;
+	private final Vector3 vel = new Vector3();
+
+	ReplicaFactory(CharacterSprites sprites, ArrowSprites arrows) {
+		this.sprites = sprites;
+		this.arrows = arrows;
+	}
+
+	/** Spawns the replica of {@code s}; {@code heroId} is the network id of the client's own hero. */
+	Entity spawn(World world, Protocol.EntityState s, int heroId) {
+		var e = world.spawn()
+				.addComponent(TransformComponent.class, new TransformComponent(s.f, s.g, s.h))
+				.addComponent(VelocityComponent.class, new VelocityComponent())
+				.addComponent(ReplicaComponent.class, new ReplicaComponent(s.id, s.kind, s.attackSeq));
+		switch (s.kind) {
+			case WARRIOR -> hero(e, s, CharacterSprites.WARRIOR, s.id == heroId);
+			case ARCHER -> hero(e, s, CharacterSprites.ARCHER, s.id == heroId);
+			case ORC -> actor(e, s, CharacterSprites.ORC)
+					.addComponent(HealthBarComponent.class, new HealthBarComponent());
+			case ARROW -> {
+				var sprite = new AtlasSprite(arrows.pointingAlong(vel.set(s.vf, s.vg, s.vh)));
+				e.addComponent(ArrowVisualComponent.class, new ArrowVisualComponent(sprite))
+						.addComponent(GroundDepthComponent.class, new GroundDepthComponent())
+						.addComponent(ShadowComponent.class, new ShadowComponent(3.6f, Iso.FEET))
+						.addComponent(VisualComponent.class,
+								VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR));
+			}
+			case ARROW_RAIN -> e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(s.radius));
+		}
+		return e;
+	}
+
+	private void hero(Entity e, Protocol.EntityState s, int character, boolean own) {
+		actor(e, s, character).addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
+		if (!own) {
+			e.addComponent(HealthBarComponent.class, new HealthBarComponent());
+			return;
+		}
+		e.addComponent(PlayerComponent.class, new PlayerComponent())
+				.addComponent(CameraTargetComponent.class, new CameraTargetComponent())
+				.addComponent(AimComponent.class, new AimComponent())
+				.addComponent(MouseAimComponent.class, new MouseAimComponent())
+				.addComponent(AbilitiesComponent.class, new AbilitiesComponent())
+				// What PredictionSystem moves it with; the values match the server's Hero.
+				.addComponent(PredictionComponent.class, new PredictionComponent())
+				.addComponent(WasdMovementComponent.class, new WasdMovementComponent(Hero.SPEED))
+				.addComponent(JumpComponent.class, new JumpComponent(Hero.JUMP_SPEED))
+				.addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY));
+	}
+
+	private Entity actor(Entity e, Protocol.EntityState s, int character) {
+		return e.addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
+				.addComponent(HealthComponent.class, new HealthComponent(s.maxHealth))
+				.addComponent(AnimatorComponent.class, new AnimatorComponent())
+				.addComponent(ShadowComponent.class, new ShadowComponent(9, 3))
+				.addComponent(VisualComponent.class, sprites.visual(character));
+	}
+}

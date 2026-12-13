@@ -6,9 +6,9 @@ import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
 
 /**
- * An arrow, on its own entity with a {@link Transform}, a {@link Velocity} and {@link Gravity}. In flight it hits the
+ * An arrow, on its own entity with a {@link io.github.asdru22.fridium.components.physics.TransformComponent}, a {@link io.github.asdru22.fridium.components.physics.VelocityComponent} and {@link io.github.asdru22.fridium.components.physics.GravityComponent}. In flight it hits the
  * first entity with {@link HealthComponent} it touches, other than its shooter. When it reaches the floor it sticks there for
- * a moment, then disappears. {@link io.github.asdru22.fridium.systems.ProjectileSystem} handles both.
+ * a moment, then disappears. {@link io.github.asdru22.fridium.systems.combat.ProjectileSystem} handles both.
  */
 public final class ProjectileComponent implements Component {
 	public final Entity shooter;

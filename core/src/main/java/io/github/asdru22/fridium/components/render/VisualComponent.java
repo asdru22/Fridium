@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.components.render;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
-import io.github.asdru22.fridium.components.render.AnimatorComponent.Action;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.ecs.Component;
 
 import java.util.EnumMap;

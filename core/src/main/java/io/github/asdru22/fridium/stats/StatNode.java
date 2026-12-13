@@ -21,8 +21,9 @@ public final class StatNode {
 		return create(stat, Type.FLAT, v, s);
 	}
 
-	public static StatNode percent(Stat stat, double v, Source s) {
-		return create(stat, Type.PERCENT, v / 100, s);
+	/** A modifier of {@code percent} percent: 10 raises the stat by a tenth, -10 lowers it by a tenth. */
+	public static StatNode percent(Stat stat, double percent, Source s) {
+		return create(stat, Type.PERCENT, percent / 100, s);
 	}
 
 	public static StatNode multiplier(Stat stat, double v, Source s) {
@@ -43,6 +44,13 @@ public final class StatNode {
 
 	public static StatNode empty() {
 		return new StatNode();
+	}
+
+	/** A node holding {@code children}, such as all the modifiers of one item. */
+	public static StatNode of(StatNode... children) {
+		var node = empty();
+		for (var child : children) node.addChild(child);
+		return node;
 	}
 
 	public void addChild(StatNode child) {
@@ -112,6 +120,7 @@ public final class StatNode {
 
 	public enum Type {FLAT, PERCENT, MULTIPLIER}
 
+	/** {@code value} is added for FLAT, a fraction for PERCENT (0.1 is +10%), and a factor for MULTIPLIER. */
 	public record Modifier(Stat stat, Type type, double value, Source source) {
 	}
 

@@ -1,13 +1,22 @@
 package io.github.asdru22.fridium.components.physics;
 
+import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.ecs.Component;
 
-/** The screen direction an entity looks in. {@link io.github.asdru22.fridium.systems.FacingSystem} updates it. */
+/**
+ * The screen direction an entity looks in. {@link io.github.asdru22.fridium.systems.physics.FacingSystem} updates it.
+ */
 public final class FacingComponent implements Component {
 	public Direction direction;
 
 	public FacingComponent(Direction direction) {
 		this.direction = direction;
+	}
+
+	/** Turns toward {@code dir}, a vector on the f and g axes, such as an aim or a dash; a zero vector keeps the direction. */
+	public void faceWorld(Vector2 dir) {
+		direction = direction.towardWorld(dir.x, dir.y);
 	}
 
 	/**
@@ -19,6 +28,11 @@ public final class FacingComponent implements Component {
 		DOWN_RIGHT(false, true),
 		UP_LEFT(true, false),
 		UP_RIGHT(true, true);
+
+		/** {@link #values()} makes a new array on every call, so keep one. */
+		private static final Direction[] VALUES = values();
+		/** Screen pixels per second (or per unit of vector) below which a screen axis counts as still. */
+		private static final float EPSILON = 1e-2f;
 
 		public final boolean back;
 		public final boolean right;
@@ -35,6 +49,25 @@ public final class FacingComponent implements Component {
 
 		static Direction of(boolean back, boolean right) {
 			return back ? (right ? UP_RIGHT : UP_LEFT) : (right ? DOWN_RIGHT : DOWN_LEFT);
+		}
+
+		/** The direction with this {@link #ordinal()}, as sent in snapshots. */
+		public static Direction of(int ordinal) {
+			return VALUES[ordinal];
+		}
+
+		/**
+		 * The direction for a movement or aim of (f, g) on the floor, through {@link Iso}. Near-zero screen axes count
+		 * as zero, so float noise does not flip the direction; with both zero the current direction is kept.
+		 */
+		public Direction towardWorld(float f, float g) {
+			float screenX = clean(Iso.screenX(f, g));
+			float screenY = clean(Iso.screenY(f, g, 0));
+			return screenX == 0 && screenY == 0 ? this : toward(screenX, screenY);
+		}
+
+		private static float clean(float v) {
+			return Math.abs(v) < EPSILON ? 0 : v;
 		}
 
 		/**

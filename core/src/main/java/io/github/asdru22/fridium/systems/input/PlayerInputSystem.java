@@ -11,21 +11,20 @@ import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
-import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Movement;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Server side: acts on each hero's {@link PlayerInputComponent}. Movement sets the horizontal velocity of a
- * {@link WasdMovementComponent}; a jump press jumps if on the floor; the aim point sets the {@link AimComponent}; an attack
+ * Server side: acts on each hero's {@link PlayerInputComponent}. Movement and jumping go through
+ * {@link Movement#steer}, at the {@link WasdMovementComponent} speed; the aim point sets the {@link AimComponent}; an attack
  * press queues the next melee swing or shot; a finished combo casts the bound ability if the {@link ManaComponent} pays
  * for it, and reports the result to the player. Dying heroes ignore their input. Add it first.
  */
@@ -59,27 +58,19 @@ public final class PlayerInputSystem implements GameSystem {
 
 	private void act(Entity e, PlayerInputComponent in) {
 		var vel = e.getComponent(VelocityComponent.class);
-		e.getComponent(WasdMovementComponent.class).ifPresent(m -> vel.ifPresent(v -> {
-			v.v.x = in.move.x * m.speed();
-			v.v.y = in.move.y * m.speed();
-		}));
-
 		var t = e.getComponent(TransformComponent.class);
-		if (in.jumps > 0 && t.isPresent() && Collision.onGround(level, t.get().pos))
-			e.getComponent(JumpComponent.class).ifPresent(j -> vel.ifPresent(v -> v.v.z = j.speed()));
+		if (vel.isPresent() && t.isPresent()) {
+			Movement.steer(level, t.get().pos, vel.get().v, in.move.x, in.move.y, in.jumps > 0, Movement.Params.of(e));
+		}
 
 		e.getComponent(AimComponent.class).ifPresent(aim -> {
 			aim.target.set(in.aim);
-			if (t.isEmpty()) return;
-			float df = aim.target.x - t.get().pos.x;
-			float dg = aim.target.y - t.get().pos.y;
-			// Aiming at the entity's own feet keeps the last direction.
-			if (df * df + dg * dg >= 0.01f) aim.dir.set(df, dg).nor();
+			t.ifPresent(tr -> aim.pointAt(tr.pos));
 		});
 
 		if (in.attacks > 0) {
-			e.getComponent(MeleeAttackComponent.class).ifPresent(m -> m.queued = true);
-			e.getComponent(RangedAttackComponent.class).ifPresent(r -> r.queued = true);
+			e.getComponent(MeleeAttackComponent.class).ifPresent(m -> m.clock.queued = true);
+			e.getComponent(RangedAttackComponent.class).ifPresent(r -> r.clock.queued = true);
 		}
 
 		var abilities = e.getComponent(AbilitiesComponent.class);

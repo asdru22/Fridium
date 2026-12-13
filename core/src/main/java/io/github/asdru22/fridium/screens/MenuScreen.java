@@ -5,11 +5,11 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.systems.render.PixelKit;
 
 /**
  * Picks how to play: host a game on localhost or join one, as a Warrior or an Archer, with the number keys. Shows why
@@ -25,13 +25,15 @@ public final class MenuScreen extends ScreenAdapter {
 
 	private final Main main;
 	private final SpriteBatch batch;
+	private final PixelFont font;
+	private final PixelKit kit;
 	private final String message;
-	private final PixelFont font = new PixelFont();
-	private final Matrix4 projection = new Matrix4();
 
-	public MenuScreen(Main main, SpriteBatch batch, String message) {
+	public MenuScreen(Main main, PixelKit kit, String message) {
 		this.main = main;
-		this.batch = batch;
+		this.kit = kit;
+		this.batch = kit.batch();
+		this.font = kit.font();
 		this.message = message;
 	}
 
@@ -48,8 +50,7 @@ public final class MenuScreen extends ScreenAdapter {
 		int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
 		int size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
 		int line = (PixelFont.HEIGHT + 4) * size;
-		batch.setProjectionMatrix(projection.setToOrtho2D(0, 0, w, h));
-		batch.begin();
+		kit.beginScreen();
 		int y = h / 2 + line * 3;
 		text("FRIDIUM", TITLE, w, y, size * 2);
 		y -= line * 2;
@@ -66,10 +67,5 @@ public final class MenuScreen extends ScreenAdapter {
 	private void text(String text, Color color, int w, int y, int size) {
 		batch.setColor(color);
 		font.draw(batch, text, Math.round((w - font.width(text) * size) / 2f), y, size);
-	}
-
-	@Override
-	public void dispose() {
-		font.dispose();
 	}
 }

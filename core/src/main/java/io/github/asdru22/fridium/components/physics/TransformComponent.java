@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Position in isometric world space, in tiles: x is the f axis, y is the g axis, z is the height h.
- * Logic works only in this space; {@link io.github.asdru22.fridium.systems.RenderSystem} projects it to the screen.
+ * Logic works only in this space; {@link io.github.asdru22.fridium.systems.render.RenderSystem} projects it to the screen.
  */
 public final class TransformComponent implements Component {
 	public final Vector3 pos;

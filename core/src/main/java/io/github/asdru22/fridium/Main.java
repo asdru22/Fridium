@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.screens.GameScreen;
 import io.github.asdru22.fridium.screens.MenuScreen;
+import io.github.asdru22.fridium.systems.render.PixelKit;
 
 import java.io.IOException;
 
@@ -25,6 +26,7 @@ public class Main extends Game {
 	private CharacterSprites sprites;
 	private ArrowSprites arrows;
 	private SpriteBatch batch;
+	private PixelKit kit;
 
 	@Override
 	public void create() {
@@ -32,18 +34,19 @@ public class Main extends Game {
 		sprites = new CharacterSprites(atlas);
 		arrows = new ArrowSprites();
 		batch = new SpriteBatch();
+		kit = new PixelKit(batch);
 		showMenu(null);
 	}
 
 	/** Leaves the current screen, if any, for the menu, which shows {@code message} if not null. */
 	public void showMenu(String message) {
-		switchTo(new MenuScreen(this, batch, message));
+		switchTo(new MenuScreen(this, kit, message));
 	}
 
 	/** Starts a game as {@code hero}, hosting it if {@code host}; back to the menu with the reason if that fails. */
 	public void play(boolean host, NetKind hero) {
 		try {
-			switchTo(new GameScreen(this, batch, atlas, sprites, arrows, host, hero));
+			switchTo(new GameScreen(this, kit, atlas, sprites, arrows, host, hero));
 		} catch (IOException e) {
 			Gdx.app.error("Main", host ? "Hosting failed" : "Joining failed", e);
 			showMenu(host ? "Could not host: port " + Network.PORT + " in use?" : "No host found");
@@ -61,6 +64,7 @@ public class Main extends Game {
 	public void dispose() {
 		if (getScreen() != null) getScreen().dispose();
 		arrows.dispose();
+		kit.dispose();
 		batch.dispose();
 		atlas.dispose();
 	}

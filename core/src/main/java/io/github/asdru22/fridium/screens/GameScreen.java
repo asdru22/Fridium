@@ -5,7 +5,6 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
@@ -14,7 +13,6 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GameClient;
-import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ArrowSprites;
@@ -27,11 +25,12 @@ import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
-import io.github.asdru22.fridium.systems.render.AnimationSystem;
+import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.render.DamagePopupSystem;
 import io.github.asdru22.fridium.systems.render.HealthBarSystem;
 import io.github.asdru22.fridium.systems.render.HitFlashSystem;
 import io.github.asdru22.fridium.systems.render.ParticleSystem;
+import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.systems.render.PlayerHudSystem;
 import io.github.asdru22.fridium.systems.render.RenderSystem;
 
@@ -40,8 +39,8 @@ import java.util.SplittableRandom;
 
 /**
  * A game in progress, seen by one player. When hosting it also runs the {@link GameServer}; either way it joins over
- * localhost as a client, whose world holds only what is drawn: the level's blocks and replicas of the server's
- * entities, with every bar, number and particle made here. Server and client both build the level from
+ * localhost as a client, whose world holds only what is drawn: replicas of the server's entities, with every bar,
+ * number and particle made here. The level's blocks are not entities: {@link RenderSystem} draws them. Server and client both build the level from
  * {@link Level#tutorial()}; it is not sent. ESC, or losing the server, goes back to the menu.
  */
 public final class GameScreen extends ScreenAdapter {
@@ -54,13 +53,10 @@ public final class GameScreen extends ScreenAdapter {
 	private final ExtendViewport viewport;
 	private final World world;
 	private final RenderSystem renderSystem;
-	private final ParticleSystem particleSystem;
-	private final HealthBarSystem healthBarSystem;
-	private final DamagePopupSystem damagePopupSystem;
-	private final PlayerHudSystem playerHudSystem;
 
-	public GameScreen(Main main, SpriteBatch batch, TextureAtlas atlas, CharacterSprites sprites, ArrowSprites arrows,
-	                  boolean host, NetKind hero) throws IOException {
+	/** {@code kit} is what {@link Main} draws with, shared by the render systems. */
+	public GameScreen(Main main, PixelKit kit, TextureAtlas atlas, CharacterSprites sprites,
+	                  ArrowSprites arrows, boolean host, NetKind hero) throws IOException {
 		this.main = main;
 		var level = Level.tutorial();
 		server = host ? new GameServer(level) : null;
@@ -85,13 +81,13 @@ public final class GameScreen extends ScreenAdapter {
 				.addSystem(new AnimationSystem())
 				.addSystem(new HitFlashSystem())
 				.addSystem(new CameraSystem(viewport))
-				.addSystem(renderSystem = new RenderSystem(batch, viewport, level))
-				.addSystem(particleSystem = new ParticleSystem(batch, viewport, level))
-				.addSystem(healthBarSystem = new HealthBarSystem(batch, viewport))
-				.addSystem(damagePopupSystem = new DamagePopupSystem(batch, viewport))
-				.addSystem(playerHudSystem = new PlayerHudSystem(batch, viewport));
+				.addSystem(renderSystem = new RenderSystem(kit, viewport, level))
+				.addSystem(new ParticleSystem(kit, viewport, level))
+				.addSystem(new HealthBarSystem(kit, viewport))
+				.addSystem(new DamagePopupSystem(kit, viewport))
+				.addSystem(new PlayerHudSystem(kit, viewport));
 
-		spawnBlocks(atlas, level);
+		addBlocks(atlas, level);
 
 		var join = new Protocol.Join();
 		join.hero = hero;
@@ -99,10 +95,10 @@ public final class GameScreen extends ScreenAdapter {
 	}
 
 	/**
-	 * One sprite per block of every tile: the bottom block in the floor layer, those above it among the actors, so
+	 * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above it among the actors, so
 	 * a hill hides what stands behind it. Grass tops the ground, dirt fills the hill under its grass, walls are stone.
 	 */
-	private void spawnBlocks(TextureAtlas atlas, Level level) {
+	private void addBlocks(TextureAtlas atlas, Level level) {
 		var tiles = atlas.findRegions("tile");
 		for (int f = 0; f < level.width(); f++) {
 			for (int g = 0; g < level.height(); g++) {
@@ -110,16 +106,10 @@ public final class GameScreen extends ScreenAdapter {
 				for (int h = 0; h <= top; h++) {
 					int tile = level.solid(f, g) ? WALL_TILE : h == top ? GRASS_TILE : DIRT_TILE;
 					int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-					world.spawn()
-							.addComponent(TransformComponent.class, new TransformComponent(f, g, h))
-							.addComponent(VisualComponent.class, blockVisual(tiles.get(tile), layer));
+					renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(new AtlasSprite(tiles.get(tile)))), layer);
 				}
 			}
 		}
-	}
-
-	private static VisualComponent blockVisual(TextureAtlas.AtlasRegion region, int layer) {
-		return VisualComponent.of(new Animation<>(1f, Array.with(new AtlasSprite(region))), layer);
 	}
 
 	@Override
@@ -146,9 +136,5 @@ public final class GameScreen extends ScreenAdapter {
 		client.dispose();
 		if (server != null) server.dispose();
 		renderSystem.dispose();
-		particleSystem.dispose();
-		healthBarSystem.dispose();
-		damagePopupSystem.dispose();
-		playerHudSystem.dispose();
 	}
 }

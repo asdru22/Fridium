@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * On the {@link CameraTargetComponent}: shakes the camera after it is hit. {@link #strength()} is the current shake radius in
- * world pixels, fading linearly to 0. {@link io.github.asdru22.fridium.systems.CameraSystem} ticks and applies it.
+ * world pixels, fading linearly to 0. {@link io.github.asdru22.fridium.systems.camera.CameraSystem} ticks and applies it.
  */
 public final class CameraShakeComponent implements Component {
 	private float duration;

@@ -11,7 +11,7 @@ import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.*;
-import io.github.asdru22.fridium.components.render.AnimatorComponent;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
@@ -42,7 +42,7 @@ public final class Hero {
 				.addComponent(PlayerComponent.class, new PlayerComponent())
 				.addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_RIGHT))
 				.addComponent(StatsComponent.class, stats)
-				.addComponent(HealthComponent.class, new HealthComponent(stats.get(Stat.MAX_HEALTH).orElseThrow()))
+				.addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
 				.addComponent(ManaComponent.class, new ManaComponent(stats.value(Stat.MAX_MANA)))
 				.addComponent(AttackerComponent.class, attackerComponent)
 				.addComponent(AimComponent.class, new AimComponent())

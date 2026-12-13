@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.components.render.AnimatorComponent.Action;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 
 import java.util.Map;

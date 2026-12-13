@@ -4,7 +4,6 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -40,7 +39,7 @@ public final class ArrowRainAbility implements Ability {
 
 	@Override
 	public void cast(World world, Entity caster, Vector2 target) {
-		float knockback = caster.getComponent(StatsComponent.class).map(s -> s.value(Stat.KNOCKBACK)).orElse(0.0).floatValue();
+		float knockback = Combat.stat(caster, Stat.KNOCKBACK);
 		var at = new Vector2(target);
 		// Out of range: cast at the edge of the range, toward the cursor.
 		caster.getComponent(TransformComponent.class).ifPresent(t -> {

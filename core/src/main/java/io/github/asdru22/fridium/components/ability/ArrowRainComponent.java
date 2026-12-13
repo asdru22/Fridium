@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 
 /**
  * Drops {@code remaining} arrows, one every {@code interval} seconds, onto random spots within {@code radius} tiles of
- * the entity's {@link Transform}. {@link io.github.asdru22.fridium.systems.ArrowRainSystem} drops them and despawns the
+ * the entity's {@link io.github.asdru22.fridium.components.physics.TransformComponent}. {@link io.github.asdru22.fridium.systems.ability.ArrowRainSystem} drops them and despawns the
  * entity once the last one has landed.
  */
 public final class ArrowRainComponent implements Component {

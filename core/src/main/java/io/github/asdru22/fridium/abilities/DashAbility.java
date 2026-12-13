@@ -1,10 +1,8 @@
 package io.github.asdru22.fridium.abilities;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.DashComponent;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -42,14 +40,10 @@ public final class DashAbility implements Ability {
 			float distance = Math.min(dir.len(), RANGE);
 			if (distance < 1e-3f) return;
 			dir.nor();
-			float knockback = caster.getComponent(StatsComponent.class).map(s -> s.value(Stat.KNOCKBACK)).orElse(0.0).floatValue();
+			float knockback = Combat.stat(caster, Stat.KNOCKBACK);
 			caster.addComponent(DashComponent.class,
 					new DashComponent(dir, SPEED, distance / SPEED, Combat.abilityHit(caster, DAMAGE), knockback));
-			caster.getComponent(FacingComponent.class).ifPresent(f -> {
-				var screen = new Vector2();
-				Iso.worldToScreenDir(dir, screen);
-				f.direction = f.direction.toward(screen.x, screen.y);
-			});
+			caster.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(dir));
 		});
 	}
 }

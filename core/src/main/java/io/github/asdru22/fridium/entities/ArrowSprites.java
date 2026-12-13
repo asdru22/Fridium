@@ -59,9 +59,7 @@ public final class ArrowSprites implements Disposable {
 
 	/** The frame pointing closest to how {@code vel}, a velocity in tiles per second, looks on screen. */
 	public AtlasRegion pointingAlong(Vector3 vel) {
-		float dx = (vel.x - vel.y) * 2 * Iso.UNIT;
-		float dy = (vel.x + vel.y) * Iso.UNIT + vel.z * 2 * Iso.UNIT;
-		return pointing(dx, dy);
+		return pointing(Iso.screenX(vel.x, vel.y), Iso.screenY(vel.x, vel.y, vel.z));
 	}
 
 	@Override

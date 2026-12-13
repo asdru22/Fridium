@@ -13,11 +13,9 @@ public final class StatsComponent implements Component {
 	private final Map<Stat, Double> base = new EnumMap<>(Stat.class);
 	private final StatNode root = StatNode.group();
 	private final StatNode equipment = StatNode.group();
-	private final StatNode effects = StatNode.group();
 
 	public StatsComponent() {
 		root.addChild(equipment);
-		root.addChild(effects);
 	}
 
 	public StatsComponent with(Stat stat, double value) {
@@ -25,13 +23,9 @@ public final class StatsComponent implements Component {
 		return this;
 	}
 
-	public Optional<Double> get(Stat stat) {
-		return Optional.ofNullable(base.get(stat)).map(b -> root.evaluate(stat, b));
-	}
-
 	/**
-	 * Evaluates a stat even when there is no base value for it (base 0), so equipment alone can grant stats such
-	 * as {@link Stat#RANGE} or {@link Stat#KNOCKBACK}.
+	 * The stat with every modifier applied. A stat without a base value starts from 0, so equipment alone can grant
+	 * stats such as {@link Stat#RANGE} or {@link Stat#KNOCKBACK}.
 	 */
 	public double value(Stat stat) {
 		return root.evaluate(stat, base.getOrDefault(stat, 0.0));
@@ -55,22 +49,5 @@ public final class StatsComponent implements Component {
 	 */
 	public double abilityDamage(double abilityBase) {
 		return root.evaluate(Stat.ABILITY_DAMAGE, abilityBase + base.getOrDefault(Stat.ABILITY_DAMAGE, 0.0));
-	}
-
-	public StatNode root() {
-		return root;
-	}
-
-	public StatNode equipment() {
-		return equipment;
-	}
-
-	public StatNode effects() {
-		return effects;
-	}
-
-	public void printStats() {
-		base.forEach((stat, value) ->
-				System.out.printf("%s %.1f%n", stat, root.evaluate(stat, value)));
 	}
 }

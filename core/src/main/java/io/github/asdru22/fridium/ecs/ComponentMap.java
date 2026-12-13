@@ -14,7 +14,12 @@ final class ComponentMap {
 	}
 
 	<T extends Component> Optional<T> find(Class<T> type) {
-		return Optional.ofNullable(type.cast(components.get(type)));
+		return Optional.ofNullable(get(type));
+	}
+
+	/** The component of that type, or null. */
+	<T extends Component> T get(Class<T> type) {
+		return type.cast(components.get(type));
 	}
 
 	void remove(Class<? extends Component> type) {

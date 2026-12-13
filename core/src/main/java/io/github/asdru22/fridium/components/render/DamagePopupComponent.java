@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.ecs.Entity;
  * A damage number, on its own entity, above {@code target}. Hits on the same target within {@link #MERGE_WINDOW} of
  * the previous one add to it: the number rolls from the old total to the new one and pops. Once a crit lands it
  * turns orange with a "!". It starts above the target's head and quickly lifts a little; when the window closes it stops following the target, rises and fades out.
- * {@link io.github.asdru22.fridium.systems.DamagePopupSystem} updates and draws it.
+ * {@link io.github.asdru22.fridium.systems.render.DamagePopupSystem} updates and draws it.
  */
 public final class DamagePopupComponent implements Component {
 	public static final float MERGE_WINDOW = 0.55f;

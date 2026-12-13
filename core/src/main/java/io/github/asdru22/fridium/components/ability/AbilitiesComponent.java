@@ -16,6 +16,8 @@ import java.util.Map;
  */
 public final class AbilitiesComponent implements Component {
 	public static final int COMBO_LENGTH = 3;
+	/** Seconds the HUD shows the result of a combo: the ability cast, or that mana was short. */
+	public static final float MESSAGE_SHOWN = 1.2f;
 
 	private final Map<String, Ability> byCombo = new HashMap<>();
 	/** Clicks of the combo in progress, such as {@code "LR"}; empty when none is. */
@@ -31,11 +33,11 @@ public final class AbilitiesComponent implements Component {
 	/** Seconds the HUD keeps showing {@link #message}. */
 	public float messageShown;
 
-	/** Shows {@code text} on the HUD for {@code seconds}. */
-	public void show(String text, boolean failed, float seconds) {
+	/** Shows {@code text} on the HUD for {@link #MESSAGE_SHOWN} seconds. */
+	public void show(String text, boolean failed) {
 		message = text;
 		messageFailed = failed;
-		messageShown = seconds;
+		messageShown = MESSAGE_SHOWN;
 	}
 
 	public AbilitiesComponent bind(String combo, Ability ability) {

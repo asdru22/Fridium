@@ -26,13 +26,13 @@ import io.github.asdru22.fridium.systems.combat.DeathSystem;
 import io.github.asdru22.fridium.systems.combat.EnemyAttackSystem;
 import io.github.asdru22.fridium.systems.combat.HitReactionSystem;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
-import io.github.asdru22.fridium.systems.input.AttackInputSystem;
+import io.github.asdru22.fridium.systems.combat.AttackInputSystem;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
-import io.github.asdru22.fridium.systems.input.ShootInputSystem;
+import io.github.asdru22.fridium.systems.combat.ShootInputSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
-import io.github.asdru22.fridium.systems.render.AnimationSystem;
+import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -53,8 +53,8 @@ public final class GameServer implements Disposable {
 	private static final int MAX_BEHIND = 5;
 	private final Server server = new Server(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
 	private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
-	/** Each client's hero, by connection id. Tick thread only. */
-	private final IntMap<Entity> heroes = new IntMap<>();
+	/** Each client's player, by connection id. Tick thread only. */
+	private final IntMap<Player> players = new IntMap<>();
 	private final World world;
 	private final Level level;
 	private final SnapshotSystem snapshots;
@@ -124,6 +124,7 @@ public final class GameServer implements Disposable {
 			while (running) {
 				for (Runnable r; (r = inbox.poll()) != null; ) r.run();
 				world.update(Network.TICK);
+				respawnDead();
 				next += TICK_NANOS;
 				long wait = next - System.nanoTime();
 				if (wait > 0) TimeUnit.NANOSECONDS.sleep(wait);
@@ -140,28 +141,57 @@ public final class GameServer implements Disposable {
 	}
 
 	private void join(int connection, NetKind kind) {
-		if (heroes.containsKey(connection) || kind == null || !kind.hero()) return;
-		var spawns = level.heroSpawns();
-		var at = spawns.get(joined++ % spawns.size);
-		float f = at.x, g = at.y;
-		var hero = kind == NetKind.ARCHER ? Archer.spawn(world, f, g) : Warrior.spawn(world, f, g);
-		hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
-		heroes.put(connection, hero);
-		var welcome = new Protocol.Welcome();
-		welcome.heroId = snapshots.assignId(hero);
-		server.sendToTCP(connection, welcome);
+		if (players.containsKey(connection) || kind == null || !kind.hero()) return;
+		var player = new Player(kind);
+		players.put(connection, player);
+		spawnHero(connection, player);
 		Gdx.app.log("Server", "Client " + connection + " joined as " + kind);
 	}
 
+	/**
+	 * Gives the player a new hero at the next hero spawn and welcomes the client to it. The client then treats the
+	 * hero with that id as its own; a replica of an older hero of theirs is gone from snapshots by then.
+	 */
+	private void spawnHero(int connection, Player player) {
+		var spawns = level.heroSpawns();
+		var at = spawns.get(joined++ % spawns.size);
+		float f = at.x, g = at.y;
+		var hero = player.kind == NetKind.ARCHER ? Archer.spawn(world, f, g) : Warrior.spawn(world, f, g);
+		hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
+		player.hero = hero;
+		var welcome = new Protocol.Welcome();
+		welcome.heroId = snapshots.assignId(hero);
+		server.sendToTCP(connection, welcome);
+	}
+
+	/** Respawns each hero that died and was despawned by {@link DeathSystem}. */
+	private void respawnDead() {
+		for (var entry : players) {
+			if (world.contains(entry.value.hero)) continue;
+			spawnHero(entry.key, entry.value);
+			Gdx.app.log("Server", "Client " + entry.key + " respawned");
+		}
+	}
+
 	private void input(int connection, Protocol.Input input) {
-		var hero = heroes.get(connection);
-		if (hero != null) hero.getComponent(PlayerInputComponent.class).ifPresent(in -> in.add(input));
+		var player = players.get(connection);
+		if (player != null) player.hero.getComponent(PlayerInputComponent.class).ifPresent(in -> in.add(input));
 	}
 
 	private void leave(int connection) {
-		var hero = heroes.remove(connection);
-		if (hero != null) world.despawn(hero);
+		var player = players.remove(connection);
+		if (player != null) world.despawn(player.hero);
 		Gdx.app.log("Server", "Client " + connection + " left");
+	}
+
+	/** A connected client: the hero kind it chose, and its current hero. */
+	private static final class Player {
+		final NetKind kind;
+		Entity hero;
+
+		Player(NetKind kind) {
+			this.kind = kind;
+		}
 	}
 
 	/** Stops ticking and closes the port, disconnecting every client. */

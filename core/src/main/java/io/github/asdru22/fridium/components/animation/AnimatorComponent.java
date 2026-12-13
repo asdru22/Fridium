@@ -1,9 +1,10 @@
-package io.github.asdru22.fridium.components.render;
+package io.github.asdru22.fridium.components.animation;
 
+import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * Which animation an entity is playing and for how long. {@link io.github.asdru22.fridium.systems.AnimationSystem}
+ * Which animation an entity is playing and for how long. {@link io.github.asdru22.fridium.systems.animation.AnimationSystem}
  * switches between idle and walk; other systems start one-shot actions such as an attack with {@link #play}.
  */
 public final class AnimatorComponent implements Component {

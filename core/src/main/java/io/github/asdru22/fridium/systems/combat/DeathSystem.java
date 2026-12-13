@@ -1,8 +1,10 @@
 package io.github.asdru22.fridium.systems.combat;
 
+import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
+import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.components.control.MouseAimComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.physics.JumpComponent;
@@ -30,6 +32,8 @@ public final class DeathSystem implements GameSystem {
 					.removeComponent(WasdMovementComponent.class)
 					.removeComponent(JumpComponent.class)
 					.removeComponent(MeleeAttackComponent.class)
+					.removeComponent(RangedAttackComponent.class)
+					.removeComponent(DashComponent.class)
 					.removeComponent(MouseAimComponent.class);
 			e.getComponent(VelocityComponent.class).ifPresent(v -> v.v.set(0, 0, Math.min(v.v.z, 0)));
 		});

@@ -5,11 +5,4 @@ public interface Equippable {
 
 	StatNode stats();
 
-	default StatNode setStats(StatNode... stats) {
-		var n = StatNode.empty();
-		for (var stat : stats) {
-			n.addChild(stat);
-		}
-		return n;
-	}
 }

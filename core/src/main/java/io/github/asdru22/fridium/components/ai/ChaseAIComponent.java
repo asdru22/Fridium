@@ -5,9 +5,9 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * Chases the {@link Player} once it comes within {@code aggroRange} tiles, and gives up when it gets farther than
+ * Chases the {@link io.github.asdru22.fridium.components.control.PlayerComponent} once it comes within {@code aggroRange} tiles, and gives up when it gets farther than
  * {@code loseRange}; the gap between the two keeps the enemy from flickering between idle and chasing at the edge.
- * It stops {@code stopDistance} tiles from the player. {@link io.github.asdru22.fridium.systems.ChaseSystem} drives
+ * It stops {@code stopDistance} tiles from the player. {@link io.github.asdru22.fridium.systems.ai.ChaseSystem} drives
  * it; the path fields are that system's state.
  */
 public final class ChaseAIComponent implements Component {

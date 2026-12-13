@@ -3,10 +3,10 @@ package io.github.asdru22.fridium.components.combat;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * Lets a {@link ChaseAI} enemy strike the {@link Player} once it is within {@code reach} tiles. The attack winds up
+ * Lets a {@link io.github.asdru22.fridium.components.ai.ChaseAIComponent} enemy strike the {@link io.github.asdru22.fridium.components.control.PlayerComponent} once it is within {@code reach} tiles. The attack winds up
  * for {@code windup} seconds, playing the attack animation, and only lands if the player is still in reach, so it can
  * be dodged. Then it waits {@code cooldown} seconds. Damage and crits come from the entity's {@link StatsComponent}, the hit
- * kind from its {@link AttackerComponent}. {@link io.github.asdru22.fridium.systems.EnemyAttackSystem} drives it.
+ * kind from its {@link AttackerComponent}. {@link io.github.asdru22.fridium.systems.combat.EnemyAttackSystem} drives it.
  */
 public final class EnemyAttackComponent implements Component {
 	public final float reach;

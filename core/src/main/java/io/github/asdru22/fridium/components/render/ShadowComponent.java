@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.components.render;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * A dark ellipse on the floor below the entity, drawn by {@link io.github.asdru22.fridium.systems.RenderSystem} above
+ * A dark ellipse on the floor below the entity, drawn by {@link io.github.asdru22.fridium.systems.render.RenderSystem} above
  * the floor tiles and under every actor. It shrinks and fades as the entity rises, so jumps and arcing arrows read as
  * height.
  *

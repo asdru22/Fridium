@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -11,7 +10,6 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
-import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.Level;
@@ -19,8 +17,8 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.components.render.AnimatorComponent;
-import io.github.asdru22.fridium.components.render.AnimatorComponent.Action;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
@@ -31,9 +29,7 @@ import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Draws every entity with a {@link VisualComponent}, back to front. The clip comes from the entity's {@link AnimatorComponent}, the
@@ -72,33 +68,43 @@ public final class RenderSystem implements GameSystem, Disposable {
 	private final Viewport viewport;
 	private final Level level;
 	private final List<Drawable> queue = new ArrayList<>();
+	/**
+	 * The level's blocks, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
+	 * every query down. They never move or animate, so their draws are made once.
+	 */
+	private final List<SpriteDraw> blocks = new ArrayList<>();
 	private final Vector2 screen = new Vector2();
 	private final Vector3 ground = new Vector3();
-	private final ShaderProgram shader = flashShader();
+	private final ShaderProgram shader = FlashShader.create();
 	private final List<ShadowDraw> shadows = new ArrayList<>();
 	private final List<IndicatorDraw> indicators = new ArrayList<>();
-	/** Area indicator rings drawn on demand, one per width in game pixels. */
-	private final Map<Integer, Texture> rings = new HashMap<>();
-	/** Shadow ellipses drawn on demand, one per width in game pixels. */
-	private final Map<Integer, Texture> ellipses = new HashMap<>();
-	/** A white pixel, for shadow pieces drawn one pixel at a time. */
-	private final Texture pixel = pixel();
+	private final GroundTextures textures = new GroundTextures();
+	/** The shared white pixel, for shadow pieces drawn one pixel at a time. */
+	private final Texture pixel;
 	private final Vector2 world = new Vector2();
 	/** Shared clock for entities without an {@link AnimatorComponent}. */
 	private float time;
 	/** The flash uniform as last set, or -1 before the first draw of a frame. */
 	private float flash;
 
-	public RenderSystem(SpriteBatch batch, Viewport viewport, Level level) {
-		this.batch = batch;
+	public RenderSystem(PixelKit kit, Viewport viewport, Level level) {
+		this.batch = kit.batch();
 		this.viewport = viewport;
 		this.level = level;
+		this.pixel = kit.pixel();
+	}
+
+	/** Adds a level block at tile (f, g), {@code h} blocks up, drawn with the first frame of {@code animation}. */
+	public void addBlock(int f, int g, int h, Animation<AtlasSprite> animation, int layer) {
+		var t = new TransformComponent(f, g, h);
+		blocks.add(new SpriteDraw(t, animation, 0, false, 0, layer, Iso.depth(t.pos), 0, 1));
 	}
 
 	@Override
 	public void update(World world, float delta) {
 		time += delta;
 		queue.clear();
+		queue.addAll(blocks);
 		shadows.clear();
 		indicators.clear();
 		world.each(AreaIndicatorComponent.class, a -> a.age += delta);
@@ -256,7 +262,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 	}
 
 	private void drawShadow(ShadowDraw s, float scale) {
-		var texture = ellipses.computeIfAbsent(s.width, RenderSystem::ellipse);
+		var texture = textures.ellipse(s.width);
 		Iso.toScreen(ground.set(s.f, s.g, s.h), screen);
 		float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
 		float y = screen.y + s.lift - texture.getHeight() / 2f;
@@ -265,7 +271,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 			batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
 		} else {
 			drawPiece(x, y, texture.getWidth(), texture.getHeight(), s.lift, s.h, s.tileF, s.tileG, Color.BLACK, s.alpha,
-					RenderSystem::ellipseAlpha, scale);
+					GroundTextures::ellipseAlpha, scale);
 		}
 		batch.setColor(Color.WHITE);
 	}
@@ -277,7 +283,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 	 * sprite anchor.
 	 */
 	private void drawPiece(float x, float y, int width, int height, float lift, float h, int tileF, int tileG,
-	                       Color color, float alpha, PixelMask mask, float scale) {
+	                       Color color, float alpha, GroundTextures.PixelMask mask, float scale) {
 		float rx = width / 2f, ry = height / 2f;
 		for (int px = 0; px < width; px++) {
 			for (int py = 0; py < height; py++) {
@@ -295,7 +301,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 	private void drawIndicator(IndicatorDraw i, float scale) {
 		// A circle of radius r on the floor spans r * 2 * sqrt(2) tiles across the screen, each 8 pixels wide.
 		int width = Math.max(3, Math.round(i.indicator.radius * 2 * (float) Math.sqrt(2) * 2 * Iso.UNIT));
-		var texture = rings.computeIfAbsent(width, RenderSystem::ring);
+		var texture = textures.ring(width);
 		Iso.toScreen(ground.set(i.f, i.g, i.h), screen);
 		float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
 		float y = screen.y + Iso.FEET - texture.getHeight() / 2f;
@@ -307,131 +313,20 @@ public final class RenderSystem implements GameSystem, Disposable {
 			batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
 		} else {
 			drawPiece(x, y, texture.getWidth(), texture.getHeight(), Iso.FEET, i.h, i.tileF, i.tileG, INDICATOR,
-					fade * pulse, RenderSystem::ringAlpha, scale);
+					fade * pulse, GroundTextures::ringAlpha, scale);
 		}
 		batch.setColor(Color.WHITE);
-	}
-
-	/**
-	 * A white pixel-art ellipse ring {@code width} pixels wide and half as tall: a solid 1-pixel outline around a faint
-	 * fill, tinted when drawn.
-	 */
-	private static Texture ring(int width) {
-		int height = Math.max(1, Math.round(width / 2f));
-		var pixmap = new Pixmap(width, height, Pixmap.Format.RGBA8888);
-		pixmap.setBlending(Pixmap.Blending.None);
-		float rx = width / 2f, ry = height / 2f;
-		for (int x = 0; x < width; x++) {
-			for (int y = 0; y < height; y++) {
-				float alpha = ringAlpha(x, y, rx, ry);
-				if (alpha <= 0) continue;
-				pixmap.setColor(1, 1, 1, alpha);
-				pixmap.drawPixel(x, y);
-			}
-		}
-		var texture = new Texture(pixmap);
-		pixmap.dispose();
-		return texture;
-	}
-
-	/** Opacity of pixel (x, y) of a ring with radii rx and ry: a solid outline around a faint fill, 0 outside. */
-	private static float ringAlpha(int x, int y, float rx, float ry) {
-		if (!inEllipse(x, y, rx, ry)) return 0;
-		// On the edge when a 4-neighbour is outside.
-		boolean edge = !inEllipse(x - 1, y, rx, ry) || !inEllipse(x + 1, y, rx, ry)
-				|| !inEllipse(x, y - 1, rx, ry) || !inEllipse(x, y + 1, rx, ry);
-		return edge ? 1f : 0.22f;
-	}
-
-	/** Opacity of pixel (x, y) of a solid ellipse with radii rx and ry: 1 inside, 0 outside. */
-	private static float ellipseAlpha(int x, int y, float rx, float ry) {
-		return inEllipse(x, y, rx, ry) ? 1 : 0;
-	}
-
-	private static boolean inEllipse(int x, int y, float rx, float ry) {
-		float dx = (x + 0.5f - rx) / rx, dy = (y + 0.5f - ry) / ry;
-		return dx * dx + dy * dy <= 1;
-	}
-
-	private static Texture pixel() {
-		var pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
-		pixmap.setColor(Color.WHITE);
-		pixmap.fill();
-		var texture = new Texture(pixmap);
-		pixmap.dispose();
-		return texture;
-	}
-
-	/** A white pixel-art ellipse {@code width} pixels wide and half as tall, tinted when drawn. */
-	private static Texture ellipse(int width) {
-		int height = Math.max(1, Math.round(width / 2f));
-		var pixmap = new Pixmap(width, height, Pixmap.Format.RGBA8888);
-		pixmap.setBlending(Pixmap.Blending.None);
-		pixmap.setColor(Color.WHITE);
-		float rx = width / 2f, ry = height / 2f;
-		for (int x = 0; x < width; x++) {
-			for (int y = 0; y < height; y++) {
-				if (inEllipse(x, y, rx, ry)) pixmap.drawPixel(x, y);
-			}
-		}
-		var texture = new Texture(pixmap);
-		pixmap.dispose();
-		return texture;
 	}
 
 	@Override
 	public void dispose() {
 		shader.dispose();
-		pixel.dispose();
-		ellipses.values().forEach(Texture::dispose);
-		ellipses.clear();
-		rings.values().forEach(Texture::dispose);
-		rings.clear();
-	}
-
-	/** SpriteBatch's default shader, plus {@code u_flash}: 0 draws normally, 1 draws the sprite solid white. */
-	private static ShaderProgram flashShader() {
-		var vertex = """
-				attribute vec4 %1$s;
-				attribute vec4 %2$s;
-				attribute vec2 %3$s0;
-				uniform mat4 u_projTrans;
-				varying vec4 v_color;
-				varying vec2 v_texCoords;
-				void main() {
-					v_color = %2$s;
-					v_color.a = v_color.a * (255.0 / 254.0);
-					v_texCoords = %3$s0;
-					gl_Position = u_projTrans * %1$s;
-				}
-				""".formatted(ShaderProgram.POSITION_ATTRIBUTE, ShaderProgram.COLOR_ATTRIBUTE,
-				ShaderProgram.TEXCOORD_ATTRIBUTE);
-		var fragment = """
-				#ifdef GL_ES
-				precision mediump float;
-				#endif
-				varying vec4 v_color;
-				varying vec2 v_texCoords;
-				uniform sampler2D u_texture;
-				uniform float u_flash;
-				void main() {
-					vec4 c = v_color * texture2D(u_texture, v_texCoords);
-					gl_FragColor = vec4(mix(c.rgb, vec3(1.0), u_flash), c.a);
-				}
-				""";
-		var shader = new ShaderProgram(vertex, fragment);
-		if (!shader.isCompiled()) throw new GdxRuntimeException("Flash shader: " + shader.getLog());
-		return shader;
+		textures.dispose();
 	}
 
 	/** One piece of a split circle: tile (tf, tg) and the height of its top. */
 	private interface Piece {
 		void at(int tf, int tg, float top);
-	}
-
-	/** Opacity of pixel (x, y) of a flat texture with radii rx and ry, 0 for none. */
-	private interface PixelMask {
-		float alpha(int x, int y, float rx, float ry);
 	}
 
 	/** Something to draw, sorted by layer, then by depth. */

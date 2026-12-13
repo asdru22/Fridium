@@ -1,9 +1,9 @@
-package io.github.asdru22.fridium.systems.render;
+package io.github.asdru22.fridium.systems.animation;
 
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
-import io.github.asdru22.fridium.components.render.AnimatorComponent;
-import io.github.asdru22.fridium.components.render.AnimatorComponent.Action;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;

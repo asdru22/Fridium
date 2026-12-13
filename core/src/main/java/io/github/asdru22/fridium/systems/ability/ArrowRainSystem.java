@@ -8,8 +8,8 @@ import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Arrow;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
-import io.github.asdru22.fridium.systems.input.ShootInputSystem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,10 +29,10 @@ public final class ArrowRainSystem implements GameSystem {
 	private static final Vector2 DRIFT = new Vector2(-1.2f, -1.2f);
 	/** Exponent on the random landing distance: 0.5 is uniform over the circle, 1 crowds the middle hard. */
 	private static final double CONVERGENCE = 0.8;
-	/** Seconds from an arrow's drop to its landing, under {@link ShootInputSystem#GRAVITY}. */
+	/** Seconds from an arrow's drop to its landing, under {@link Arrow#GRAVITY}. */
 	private static final float FALL_TIME = (-FALL_SPEED
-			+ (float) Math.sqrt(FALL_SPEED * FALL_SPEED + 2 * ShootInputSystem.GRAVITY * HEIGHT))
-			/ ShootInputSystem.GRAVITY;
+			+ (float) Math.sqrt(FALL_SPEED * FALL_SPEED + 2 * Arrow.GRAVITY * HEIGHT))
+			/ Arrow.GRAVITY;
 
 	private final RandomGenerator rng;
 	private final List<Drop> drops = new ArrayList<>();
@@ -67,8 +67,7 @@ public final class ArrowRainSystem implements GameSystem {
 			var vel = new Vector3(DRIFT.x, DRIFT.y, -FALL_SPEED);
 			// Push hit targets away from the middle of the area.
 			var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();
-			ProjectileSystem.spawnArrow(world, d.rain.shooter, start, vel, away, d.rain.knockback,
-					ShootInputSystem.GRAVITY, d.rain.hit);
+			Arrow.spawn(world, d.rain.shooter, start, vel, away, d.rain.knockback, d.rain.hit);
 		}
 		drops.clear();
 	}

@@ -30,8 +30,6 @@ import io.github.asdru22.fridium.net.Protocol;
 public final class ClientInputSystem implements GameSystem {
 	/** Longest wait between two clicks of a combo, in seconds. */
 	public static final float COMBO_WINDOW = 0.8f;
-	/** Seconds the HUD shows the result of a combo: the ability cast, or that mana was short. */
-	public static final float MESSAGE_SHOWN = 1.2f;
 
 	private final GameClient client;
 	/** Reused every frame: KryoNet serializes it as it is sent. */

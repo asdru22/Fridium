@@ -19,7 +19,7 @@ public final class Bow implements Equippable {
 
 	@Override
 	public StatNode stats() {
-		return setStats(
+		return StatNode.of(
 				StatNode.flat(Stat.RANGE, 7, source),
 				StatNode.flat(Stat.KNOCKBACK, 0.2, source),
 				StatNode.flat(Stat.ATTACK_SPEED, 1.2, source)

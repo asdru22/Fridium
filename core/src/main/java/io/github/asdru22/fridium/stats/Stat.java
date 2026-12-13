@@ -13,7 +13,7 @@ public enum Stat {
 	KNOCKBACK(0),
 	/** Attacks per second. The wait after each attack is its inverse; at 0 the entity cannot attack. */
 	ATTACK_SPEED(0),
-	/** Most mana the entity can hold; like {@link #MAX_HEALTH}, read once when its {@link io.github.asdru22.fridium.components.Mana} is made. */
+	/** Most mana the entity can hold; like {@link #MAX_HEALTH}, read once when its {@link io.github.asdru22.fridium.components.ability.ManaComponent} is made. */
 	MAX_MANA(0),
 	/** Mana regained per second. */
 	MANA_REGEN(0),

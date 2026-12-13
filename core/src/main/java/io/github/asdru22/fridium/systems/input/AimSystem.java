@@ -21,13 +21,13 @@ import io.github.asdru22.fridium.ecs.World;
  * line arrows and swings actually travel.
  */
 public final class AimSystem implements GameSystem {
-	/** Sprite pixels, from the sprite's bottom-left corner, that count as a target's body for locking on. */
-	private static final float BODY_LEFT = 2, BODY_RIGHT = 14, BODY_BOTTOM = 0, BODY_TOP = 15;
-
 	private final Viewport viewport;
 	private final Level level;
 	private final Vector3 cursor = new Vector3();
 	private final Vector2 screen = new Vector2();
+	/** The frontmost hovered entity found so far by {@link #hovered}, and its depth. */
+	private TransformComponent best;
+	private float bestDepth;
 
 	public AimSystem(Viewport viewport, Level level) {
 		this.viewport = viewport;
@@ -46,10 +46,7 @@ public final class AimSystem implements GameSystem {
 			} else {
 				ground(cursor.x - Iso.SPRITE_CENTER, cursor.y - Iso.FEET, aim.target);
 			}
-			float df = aim.target.x - t.get().pos.x;
-			float dg = aim.target.y - t.get().pos.y;
-			if (df * df + dg * dg < 0.01f) return; // cursor on the entity's own feet: keep the last aim
-			aim.dir.set(df, dg).nor();
+			aim.pointAt(t.get().pos);
 		});
 	}
 
@@ -69,18 +66,17 @@ public final class AimSystem implements GameSystem {
 
 	/** The frontmost living entity, other than {@code self}, whose sprite body is under the cursor, or null. */
 	private TransformComponent hovered(World world, Entity self) {
-		TransformComponent[] best = {null};
-		float[] bestDepth = {Float.NEGATIVE_INFINITY};
+		best = null;
+		bestDepth = Float.NEGATIVE_INFINITY;
 		world.eachEntity(HealthComponent.class, TransformComponent.class, (e, health, t) -> {
 			if (e == self || health.isDead()) return;
 			Iso.toScreen(t.pos, screen);
-			float x = cursor.x - screen.x, y = cursor.y - screen.y;
-			if (x < BODY_LEFT || x > BODY_RIGHT || y < BODY_BOTTOM || y > BODY_TOP) return;
+			if (!Iso.onBody(cursor.x - screen.x, cursor.y - screen.y)) return;
 			float depth = Iso.depth(t.pos);
-			if (depth <= bestDepth[0]) return;
-			bestDepth[0] = depth;
-			best[0] = t;
+			if (depth <= bestDepth) return;
+			bestDepth = depth;
+			best = t;
 		});
-		return best[0];
+		return best;
 	}
 }

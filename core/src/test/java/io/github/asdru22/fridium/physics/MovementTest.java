@@ -1,0 +1,91 @@
+package io.github.asdru22.fridium.physics;
+
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Warrior;
+import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
+import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The server's systems and the client's prediction, both on {@link Movement}, must move a hero the same way. */
+class MovementTest {
+	/** A small room with a wall to bump into and a hill to walk up and jump off. */
+	private static final Level LEVEL = Level.parse(
+			"#########",
+			"#.......#",
+			"#..12...#",
+			"#..12...#",
+			"#P......#",
+			"#########");
+
+	private record Input(float moveF, float moveG, boolean jump) {
+	}
+
+	@Test
+	void serverAndPredictionAgree() {
+		var inputs = script();
+
+		var world = new World()
+				.addSystem(new PlayerInputSystem(LEVEL))
+				.addSystem(new PhysicsSystem(LEVEL));
+		var spawn = LEVEL.heroSpawns().first();
+		var hero = Warrior.spawn(world, spawn.x, spawn.y);
+		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
+		var params = Movement.Params.of(hero);
+
+		var pos = new Vector3(serverPos);
+		var vel = new Vector3();
+		float highest = pos.z;
+		for (int tick = 0; tick < inputs.size(); tick++) {
+			var in = inputs.get(tick);
+			var server = hero.getComponent(PlayerInputComponent.class).orElseThrow();
+			server.move.set(in.moveF, in.moveG);
+			server.jumps = in.jump ? 1 : 0;
+			world.update(Network.TICK);
+
+			Movement.step(LEVEL, pos, vel, in.moveF, in.moveG, in.jump, null, Network.TICK, params);
+
+			assertEquals(serverPos.x, pos.x, 1e-6f, "f at tick " + tick);
+			assertEquals(serverPos.y, pos.y, 1e-6f, "g at tick " + tick);
+			assertEquals(serverPos.z, pos.z, 1e-6f, "h at tick " + tick);
+			assertEquals(hero.getComponent(VelocityComponent.class).orElseThrow().v.z, vel.z, 1e-6f, "vh at tick " + tick);
+			highest = Math.max(highest, pos.z);
+		}
+		// The script must actually climb, jump and land, or the test proves little.
+		assertTrue(highest > Level.FLOOR_H + 1, "hero never got above the first step");
+	}
+
+	@Test
+	void dashOverridesWalking() {
+		var params = new Movement.Params(4, 9, 30);
+		var pos = new Vector3(2, 2, Level.FLOOR_H);
+		var vel = new Vector3();
+		Movement.step(LEVEL, pos, vel, 1, 0, false, new Vector2(0, 5), Network.TICK, params);
+		assertEquals(0, vel.x, 0);
+		assertEquals(5, vel.y, 0);
+	}
+
+	/** Walks right toward the hill, up its steps, jumps, walks into the far wall, then diagonally back down. */
+	private static List<Input> script() {
+		var inputs = new ArrayList<Input>();
+		float d = (float) Math.sqrt(0.5);
+		for (int i = 0; i < 40; i++) inputs.add(new Input(0, 1, false));
+		for (int i = 0; i < 60; i++) inputs.add(new Input(1, 0, i == 30));
+		for (int i = 0; i < 80; i++) inputs.add(new Input(1, 0, i % 25 == 0));
+		for (int i = 0; i < 80; i++) inputs.add(new Input(-d, -d, i == 10));
+		for (int i = 0; i < 30; i++) inputs.add(new Input(0, 0, false));
+		return inputs;
+	}
+}
