@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Projectile;
 import io.github.asdru22.fridium.stats.Stat;
 
-public final class LaserAbility implements Ability {
+public final class LightBeamAbility implements Ability {
     public static final float RANGE = 15;
     public static final double DAMAGE = 20;
     private static final double COST = 30;
@@ -34,7 +34,7 @@ public final class LaserAbility implements Ability {
             dir.nor();
             Combat.playAttack(caster, dir);
             // A straight line sloping down just enough to reach the floor RANGE tiles away, where it fizzles out.
-            float flight = (RANGE + Combat.stat(caster, Stat.LASER_RANGE)) / SPEED;
+            float flight = (RANGE + Combat.stat(caster, Stat.LIGHT_BEAM_RANGE)) / SPEED;
             var start = new Vector3(t.pos.x + dir.x * AHEAD, t.pos.y + dir.y * AHEAD, t.pos.z + HEIGHT);
             var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, -HEIGHT / flight);
             TYPE.spawn(world, caster, start, vel, dir, Combat.stat(caster, Stat.KNOCKBACK),

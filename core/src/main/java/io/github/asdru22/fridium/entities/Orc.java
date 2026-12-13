@@ -37,7 +37,7 @@ public final class Orc {
     }
 
     public static Entity spawn(World world, float f, float g) {
-        var stats = new StatsComponent().with(Stat.MAX_HEALTH, 100).with(Stat.DAMAGE, 8);
+        var stats = new StatsComponent().with(Stat.MAX_HEALTH, 400).with(Stat.DAMAGE, 8);
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VelocityComponent.class, new VelocityComponent())

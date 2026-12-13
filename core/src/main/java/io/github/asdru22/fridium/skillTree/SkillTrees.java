@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.skillTree;
 
 import io.github.asdru22.fridium.abilities.ArrowRainAbility;
 import io.github.asdru22.fridium.abilities.DashAbility;
-import io.github.asdru22.fridium.abilities.LaserAbility;
+import io.github.asdru22.fridium.abilities.LightBeamAbility;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
@@ -29,11 +29,11 @@ public final class SkillTrees {
             SkillNode.ability("arrow-rain", "Calls down a rain of arrows around the cursor.", 2, "RRR",
                 new ArrowRainAbility(), DAMAGE),
             SkillNode.of("arrow-rain-arrows", "Rain Arrows", "Arrow Rain drops 5 more arrows.", 1,
-                s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 5, s), "arrow-rain"),
-            SkillNode.ability("laser", "Fires a bolt of light that pierces through 5 enemies.", 2, "RLL",
-                new LaserAbility(), DAMAGE),
-            SkillNode.of("laser-range", "Laser Range", "Laser reaches 5 tiles farther.", 1,
-                s -> StatNode.flat(Stat.LASER_RANGE, 5, s), "laser")),
+                s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 30, s), "arrow-rain"),
+            SkillNode.ability("light-beam", "Fires a bolt of light that pierces through 5 enemies.", 2, "RLL",
+                new LightBeamAbility(), DAMAGE),
+            SkillNode.of("ligh-beam-range", "Light Beam Range", "Laser reaches 5 tiles farther.", 1,
+                s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), "light-beam")),
         HeroClass.WARRIOR, SkillTree.of(
             DAMAGE_NODE,
             SkillNode.ability("dash", "Dashes toward the cursor, hurting everything on the way.", 2, "RRR",

@@ -49,7 +49,7 @@ public final class CharacterSprites {
 
     private static Animation<AtlasSprite> frames(AtlasRegion strip, int first, float frameDuration, boolean loop) {
         // Typed backing array: Animation.getKeyFrames returns it as AtlasSprite[].
-        Array<AtlasSprite> sprites = new Array<>(true, FRAMES, AtlasSprite.class);
+        Array<AtlasSprite> sprites = new Array<>(true, FRAMES, AtlasSprite[]::new);
         for (int i = first; i < first + FRAMES; i++)
             sprites.add(new AtlasSprite(new AtlasRegion(strip.getTexture(), strip.getRegionX() + i * FRAME_W, strip.getRegionY(), FRAME_W, FRAME_H)));
         return new Animation<>(frameDuration, sprites, loop ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);

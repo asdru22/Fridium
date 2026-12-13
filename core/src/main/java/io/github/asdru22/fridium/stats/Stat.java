@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.stats;
 
+import io.github.asdru22.fridium.abilities.LightBeamAbility;
+
 public enum Stat {
     MAX_HEALTH(1),
     DAMAGE(0),
@@ -37,9 +39,9 @@ public enum Stat {
      */
     ARROW_RAIN_ARROWS(0),
     /**
-     * Tiles added to the reach of each Laser, on top of {@link io.github.asdru22.fridium.abilities.LaserAbility#RANGE}.
+     * Tiles added to the reach of each Laser, on top of {@link LightBeamAbility#RANGE}.
      */
-    LASER_RANGE(0);
+    LIGHT_BEAM_RANGE(0);
 
     final double min;
 

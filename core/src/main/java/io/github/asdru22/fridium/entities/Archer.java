@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.abilities.ArrowRainAbility;
+import io.github.asdru22.fridium.abilities.LightBeamAbility;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
@@ -15,7 +16,7 @@ import io.github.asdru22.fridium.stats.Stat;
 
 /**
  * A player character that shoots arrows toward the mouse on left click. Frailer than the {@link Warrior}. Casts
- * {@link ArrowRainAbility} with right, right, right and {@link io.github.asdru22.fridium.abilities.LaserAbility} with
+ * {@link ArrowRainAbility} with right, right, right and {@link LightBeamAbility} with
  * right, left, left, once the skill tree unlocks them.
  */
 public final class Archer {
