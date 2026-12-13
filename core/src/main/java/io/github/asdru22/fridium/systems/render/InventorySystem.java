@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.ItemSprites;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.Item;
 import io.github.asdru22.fridium.net.Protocol;
@@ -55,6 +56,7 @@ public final class InventorySystem implements GameSystem {
     private final Viewport viewport;
     private final GameClient client;
     private final InventoryComponent inventory;
+    private final ItemSprites itemSprites;
     /**
      * Whether another screen, such as the skill tree, is open: this one then closes and ignores I.
      */
@@ -76,11 +78,12 @@ public final class InventorySystem implements GameSystem {
     private int panelX, panelY;
 
     public InventorySystem(PixelKit kit, Viewport viewport, GameClient client, InventoryComponent inventory,
-                           BooleanSupplier blocked) {
+                           ItemSprites itemSprites, BooleanSupplier blocked) {
         this.kit = kit;
         this.viewport = viewport;
         this.client = client;
         this.inventory = inventory;
+        this.itemSprites = itemSprites;
         this.blocked = blocked;
     }
 
@@ -222,9 +225,13 @@ public final class InventorySystem implements GameSystem {
         return hover;
     }
 
+    /**
+     * The item's sprite on a square of its slot's colour.
+     */
     private void drawIcon(Item item, int x, int y) {
         fill(SLOT_COLORS.get(item.type().slot), x + 1, y + 1, CELL - 2, CELL - 2);
-        center(item.type().icon, x + CELL / 2, y + (CELL - PixelFont.HEIGHT) / 2, TEXT);
+        kit.batch().setColor(Color.WHITE);
+        kit.batch().draw(itemSprites.icon(item.type()), x * size, y * size, CELL * size, CELL * size);
     }
 
     /**

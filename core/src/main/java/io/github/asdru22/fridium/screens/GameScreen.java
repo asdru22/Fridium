@@ -19,7 +19,9 @@ import io.github.asdru22.fridium.skillTree.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
-import io.github.asdru22.fridium.entities.SpriteSheet;
+import io.github.asdru22.fridium.entities.ItemSprites;
+import io.github.asdru22.fridium.entities.TileSprites;
+import io.github.asdru22.fridium.entities.TileSprites.Block;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.GameServer;
@@ -41,19 +43,6 @@ import java.util.SplittableRandom;
  * {@link Level#tutorial()}; it is not sent. ESC, or losing the server, goes back to the menu.
  */
 public final class GameScreen extends ScreenAdapter {
-    /**
-     * Columns in the {@link SpriteSheet}'s block row: a grass-topped block, a plain dirt block and a stone brick block.
-     */
-    private static final int GRASS_TILE = 1, DIRT_TILE = 0, WALL_TILE = 3;
-    /**
-     * A grass block half as tall, its top half a block lower than a full one's.
-     */
-    private static final int HALF_GRASS_TILE = 2;
-    /**
-     * The {@link SpriteSheet} row holding the level's blocks.
-     */
-    private static final int TILE_ROW = 0;
-
     private final Main main;
     private final GameServer server;
     private final GameClient client = new GameClient();
@@ -66,8 +55,8 @@ public final class GameScreen extends ScreenAdapter {
     /**
      * {@code kit} is what {@link Main} draws with, shared by the render systems.
      */
-    public GameScreen(Main main, PixelKit kit, SpriteSheet sheet, CharacterSprites sprites,
-                      ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
+    public GameScreen(Main main, PixelKit kit, TileSprites tiles, CharacterSprites sprites,
+                      ItemSprites itemSprites, ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
         this.main = main;
         var level = Level.tutorial();
         server = host ? new GameServer(level) : null;
@@ -89,7 +78,7 @@ public final class GameScreen extends ScreenAdapter {
         skillTree = new SkillTreeSystem(kit, viewport, client, skills);
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
-        inventory = new InventorySystem(kit, viewport, client, items, skillTree::isOpen);
+        inventory = new InventorySystem(kit, viewport, client, items, itemSprites, skillTree::isOpen);
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, arrows, rng, skills, items))
             .addSystem(new AimSystem(viewport, level))
@@ -106,7 +95,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(inventory)
             .addSystem(skillTree);
 
-        addBlocks(sheet, level);
+        addBlocks(tiles, level);
 
         var join = new Protocol.Join();
         join.hero = hero;
@@ -117,21 +106,21 @@ public final class GameScreen extends ScreenAdapter {
      * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above it among the actors, so
      * a hill hides what stands behind it. Grass tops the ground, dirt fills the hill under its grass, walls are stone.
      */
-    private void addBlocks(SpriteSheet sheet, Level level) {
+    private void addBlocks(TileSprites tiles, Level level) {
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) {
                 float top = level.blocks(f, g);
                 // Whole blocks from the floor up, then, on a half-block top, a half block on them.
-                for (int h = 0; h <= top; h++) addBlock(sheet, level, f, g, h, h == top ? GRASS_TILE : DIRT_TILE);
-                if (top != (int) top) addBlock(sheet, level, f, g, (int) top + 1, HALF_GRASS_TILE);
+                for (int h = 0; h <= top; h++) addBlock(tiles, level, f, g, h, h == top ? Block.GRASS : Block.DIRT);
+                if (top != (int) top) addBlock(tiles, level, f, g, (int) top + 1, Block.HALF_GRASS);
             }
         }
     }
 
-    private void addBlock(SpriteSheet sheet, Level level, int f, int g, int h, int tile) {
-        if (level.solid(f, g)) tile = WALL_TILE;
+    private void addBlock(TileSprites tiles, Level level, int f, int g, int h, Block block) {
+        if (level.solid(f, g)) block = Block.WALL;
         int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-        renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(new AtlasSprite(sheet.cell(tile, TILE_ROW)))), layer);
+        renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(new AtlasSprite(tiles.sprite(block)))), layer);
     }
 
     @Override

@@ -5,24 +5,19 @@ package io.github.asdru22.fridium.items;
  * checks to allow it.
  */
 public enum ItemType {
-    SWORD("Sword", "SW", EquipSlot.WEAPON),
-    SPEAR("Spear", "SP", EquipSlot.WEAPON),
-    BOW("Bow", "BW", EquipSlot.WEAPON),
-    HELMET("Helmet", "HE", EquipSlot.HELMET),
-    CHESTPLATE("Chestplate", "CH", EquipSlot.CHESTPLATE),
-    BOOTS("Boots", "BO", EquipSlot.BOOTS),
-    AMULET("Amulet", "AM", EquipSlot.AMULET);
+    SWORD("Sword", EquipSlot.WEAPON),
+    SPEAR("Spear", EquipSlot.WEAPON),
+    BOW("Bow", EquipSlot.WEAPON),
+    HELMET("Helmet", EquipSlot.HELMET),
+    CHESTPLATE("Chestplate", EquipSlot.CHESTPLATE),
+    BOOTS("Boots", EquipSlot.BOOTS),
+    AMULET("Amulet", EquipSlot.AMULET);
 
     public final String displayName;
-    /**
-     * Two letters drawn as the item's icon.
-     */
-    public final String icon;
     public final EquipSlot slot;
 
-    ItemType(String displayName, String icon, EquipSlot slot) {
+    ItemType(String displayName, EquipSlot slot) {
         this.displayName = displayName;
-        this.icon = icon;
         this.slot = slot;
     }
 }
