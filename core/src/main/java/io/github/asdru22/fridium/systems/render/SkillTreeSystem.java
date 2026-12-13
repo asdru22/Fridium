@@ -133,7 +133,7 @@ public final class SkillTreeSystem implements GameSystem {
 
     private void drawHint(int width, int height) {
         int points = skills.points();
-        var text = "K: SKILLS" + (points > 0 ? " (" + points + ")" : "");
+        var text = points + " skill points";
         var color = points > 0 ? Palette.GOLD : TEXT;
         text(text, width - MARGIN - kit.font().width(text), height - MARGIN - PixelFont.HEIGHT, color);
     }
@@ -240,6 +240,10 @@ public final class SkillTreeSystem implements GameSystem {
         framed(x, y, POPUP_WIDTH, h, Palette.PANEL, Palette.GOLD);
         int top = y + h - PAD;
         text(node.name().toUpperCase(), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
+        // An ability's clicks, on the opposite side of the title.
+        var clicks = node.clicks();
+        if (clicks != null)
+            text(clicks, x + POPUP_WIDTH - PAD - kit.font().width(clicks), top - PixelFont.HEIGHT, Palette.GOLD);
         top -= PixelFont.HEIGHT + 5;
         for (var line : lines) {
             text(line, x + PAD, top - PixelFont.HEIGHT, TEXT);
@@ -259,7 +263,7 @@ public final class SkillTreeSystem implements GameSystem {
     private void button(String label, int x, int y, boolean enabled) {
         boolean hover = enabled && over(x, y, BUTTON_WIDTH, BUTTON_HEIGHT);
         framed(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, enabled ? Palette.READY : Palette.LOCKED, hover ? TEXT : Palette.OUTLINE);
-        center(label, x + BUTTON_WIDTH / 2, y + (BUTTON_HEIGHT - PixelFont.HEIGHT) / 2, enabled ? Palette.OUTLINE : DIM);
+        center(label, x + BUTTON_WIDTH / 2, y + (BUTTON_HEIGHT - PixelFont.HEIGHT) / 2, TEXT);
     }
 
     /**
