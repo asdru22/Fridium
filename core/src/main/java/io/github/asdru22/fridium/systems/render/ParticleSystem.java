@@ -60,6 +60,25 @@ public final class ParticleSystem implements GameSystem, Disposable {
 		}
 	}
 
+	/**
+	 * A few specks of dust kicked up behind a dashing entity's feet at {@code pos}, flying against {@code dir}, the
+	 * dash's unit vector on the f and g axes. Spawns entities: call outside iteration.
+	 */
+	public static void dashTrail(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
+		int count = 2 + rng.nextInt(2);
+		for (int i = 0; i < count; i++) {
+			// Backward, spread up to 40 degrees to either side.
+			float angle = MathUtils.atan2(-dir.y, -dir.x) + (rng.nextFloat() - 0.5f) * 80 * MathUtils.degRad;
+			float speed = 1 + rng.nextFloat() * 2;
+			var start = new Vector3(pos.x + (rng.nextFloat() - 0.5f) * 0.3f, pos.y + (rng.nextFloat() - 0.5f) * 0.3f,
+					pos.z + rng.nextFloat() * 0.2f);
+			var vel = new Vector3(MathUtils.cos(angle) * speed, MathUtils.sin(angle) * speed, 1 + rng.nextFloat() * 3);
+			var color = DUST[rng.nextInt(DUST.length)];
+			world.spawn().addComponent(ParticleComponent.class,
+					new ParticleComponent(start, vel, color, rng.nextInt(5) == 0 ? 2 : 1, 0.25f + rng.nextFloat() * 0.25f));
+		}
+	}
+
 	@Override
 	public void update(World world, float delta) {
 		world.eachEntity(ParticleComponent.class, (e, p) -> {

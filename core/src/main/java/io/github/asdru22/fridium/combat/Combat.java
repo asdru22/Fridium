@@ -47,6 +47,15 @@ public final class Combat {
 	}
 
 	/**
+	 * A hit from an ability of {@code caster} that deals {@code base} flat damage, scaled by its
+	 * {@link Stat#ABILITY_DAMAGE}. Never crits.
+	 */
+	public static Hit abilityHit(Entity caster, double base) {
+		double amount = caster.getComponent(StatsComponent.class).map(s -> s.abilityDamage(base)).orElse(base);
+		return new Hit(amount, false, Hit.Kind.MAGIC);
+	}
+
+	/**
 	 * Seconds the entity must wait after an attack, from its {@link Stat#ATTACK_SPEED}; empty if it cannot attack.
 	 */
 	public static Optional<Float> cooldown(Entity e) {

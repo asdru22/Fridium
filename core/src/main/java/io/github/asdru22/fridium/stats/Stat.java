@@ -16,7 +16,12 @@ public enum Stat {
 	/** Most mana the entity can hold; like {@link #MAX_HEALTH}, read once when its {@link io.github.asdru22.fridium.components.Mana} is made. */
 	MAX_MANA(0),
 	/** Mana regained per second. */
-	MANA_REGEN(0);
+	MANA_REGEN(0),
+	/**
+	 * Scales the flat damage of abilities. Flat modifiers and a base value add to the ability's own damage, then
+	 * percent and multiplier modifiers scale it. Ability hits never crit.
+	 */
+	ABILITY_DAMAGE(0);
 
 	final double min;
 

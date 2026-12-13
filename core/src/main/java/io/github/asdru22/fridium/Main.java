@@ -31,6 +31,7 @@ import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.Warrior;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
+import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
@@ -93,6 +94,7 @@ public class Main extends ApplicationAdapter {
 				.addSystem(new ChaseSystem(nav))
 				.addSystem(new EnemyAttackSystem(rng))
 				.addSystem(new JumpInputSystem())
+				.addSystem(new DashSystem(rng))
 				.addSystem(new PhysicsSystem())
 				.addSystem(new ProjectileSystem(rng, arrows))
 				.addSystem(new HitReactionSystem())
@@ -124,7 +126,7 @@ public class Main extends ApplicationAdapter {
 		float center = FLOOR_SIZE / 2f;
 
 		// Swap for Warrior.spawn to play the sword fighter.
-		Archer.spawn(world, sprites, center, center);
+		Warrior.spawn(world, sprites, center, center);
 
         spawnOrc(world, center, 3, 3);
         spawnOrc(world, center, 3, 0);

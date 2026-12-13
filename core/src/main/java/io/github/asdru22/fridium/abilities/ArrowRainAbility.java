@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.abilities;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -11,7 +12,8 @@ import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 /**
  * Rains {@link #ARROWS} arrows from the sky onto random spots within {@link #RADIUS} tiles of the cursor (at most {@link #RANGE} tiles from the caster), marked by a
- * red circle on the floor until the last one lands. Each arrow hits like a shot from the caster's bow.
+ * red circle on the floor until the last one lands. Each arrow deals {@link #DAMAGE} flat damage, scaled by the caster's
+ * {@link Stat#ABILITY_DAMAGE}, and never crits.
  */
 public final class ArrowRainAbility implements Ability {
 	public static final int ARROWS = 15;
@@ -22,6 +24,8 @@ public final class ArrowRainAbility implements Ability {
 	/** Seconds between arrows. */
 	private static final float INTERVAL = 0.06f;
 	private static final double COST = 3;
+	/** Flat damage of each arrow, before {@link Stat#ABILITY_DAMAGE}. */
+	public static final double DAMAGE = 10;
 
 	@Override
 	public String name() {
@@ -44,7 +48,7 @@ public final class ArrowRainAbility implements Ability {
 		});
 		world.spawn()
 				.addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, PhysicsSystem.FLOOR_H))
-				.addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS, RADIUS, INTERVAL, knockback))
+				.addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS, RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
 				.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(RADIUS));
 	}
 }

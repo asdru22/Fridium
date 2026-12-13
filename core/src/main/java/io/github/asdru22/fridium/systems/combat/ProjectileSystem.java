@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
@@ -24,6 +25,7 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 /**
@@ -58,14 +60,20 @@ public final class ProjectileSystem implements GameSystem {
 
 	/**
 	 * Spawns an arrow at {@code start} flying at {@code vel} under {@code gravity}, pushing what it hits by
-	 * {@code knockback} tiles along {@code dir}. Call outside {@link World} iteration.
+	 * {@code knockback} tiles along {@code dir}. It deals the shooter's own attack. Call outside {@link World} iteration.
 	 */
 	public static void spawnArrow(World world, ArrowSprites arrows, Entity shooter, Vector3 start, Vector3 vel,
 	                              Vector2 dir, float knockback, float gravity) {
+		spawnArrow(world, arrows, shooter, start, vel, dir, knockback, gravity, null);
+	}
+
+	/** Like {@link #spawnArrow(World, ArrowSprites, Entity, Vector3, Vector3, Vector2, float, float)}, but deals {@code hit} instead, unless it is null. */
+	public static void spawnArrow(World world, ArrowSprites arrows, Entity shooter, Vector3 start, Vector3 vel,
+	                              Vector2 dir, float knockback, float gravity, Hit hit) {
 		var velocity = new VelocityComponent();
 		velocity.v.set(vel);
 		var sprite = new AtlasSprite(arrows.pointing(1, 0));
-		var projectile = new ProjectileComponent(shooter, dir, knockback, sprite);
+		var projectile = new ProjectileComponent(shooter, dir, knockback, sprite, hit);
 		point(projectile, vel, arrows);
 		world.spawn()
 				.addComponent(TransformComponent.class, new TransformComponent(start.x, start.y, start.z))
@@ -104,7 +112,8 @@ public final class ProjectileSystem implements GameSystem {
 
 		for (var l : landings) {
 			world.despawn(l.arrow);
-			Combat.attack(l.p.shooter, rng).ifPresent(hit -> {
+			var landed = l.p.hit != null ? Optional.of(l.p.hit) : Combat.attack(l.p.shooter, rng);
+			landed.ifPresent(hit -> {
 				Combat.land(world, l.target, hit, new Vector2(l.p.dir), l.p.knockback);
 				l.target.getComponent(HealthComponent.class).ifPresent(health -> Gdx.app.log("Combat",
 						"arrow %.1f%s, target health %.1f"

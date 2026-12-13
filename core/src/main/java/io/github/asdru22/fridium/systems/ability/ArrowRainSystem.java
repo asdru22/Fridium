@@ -73,7 +73,7 @@ public final class ArrowRainSystem implements GameSystem {
 			// Push hit targets away from the middle of the area.
 			var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();
 			ProjectileSystem.spawnArrow(world, arrows, d.rain.shooter, start, vel, away, d.rain.knockback,
-					ShootInputSystem.GRAVITY);
+					ShootInputSystem.GRAVITY, d.rain.hit);
 		}
 		drops.clear();
 	}

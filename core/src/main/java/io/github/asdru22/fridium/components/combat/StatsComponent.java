@@ -49,6 +49,14 @@ public final class StatsComponent implements Component {
 		return Optional.ofNullable(base.get(Stat.DAMAGE)).map(b -> root.damage(b, base.getOrDefault(Stat.CRIT_MULTIPLIER, 1.0), crit));
 	}
 
+	/**
+	 * Damage of an ability that deals {@code abilityBase} flat damage, through {@link Stat#ABILITY_DAMAGE}. With no
+	 * base value or modifiers for that stat, this is {@code abilityBase}.
+	 */
+	public double abilityDamage(double abilityBase) {
+		return root.evaluate(Stat.ABILITY_DAMAGE, abilityBase + base.getOrDefault(Stat.ABILITY_DAMAGE, 0.0));
+	}
+
 	public StatNode root() {
 		return root;
 	}

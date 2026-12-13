@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.abilities.DashAbility;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -10,7 +12,7 @@ import io.github.asdru22.fridium.items.Amulet;
 import io.github.asdru22.fridium.items.Sword;
 import io.github.asdru22.fridium.stats.Stat;
 
-/** A player character that swings a sword on left click. */
+/** A player character that swings a sword on left click. Casts {@link DashAbility} with right, right, right. */
 public final class Warrior {
 	private Warrior() {
 	}
@@ -29,6 +31,7 @@ public final class Warrior {
 		stats.equip(sword);
 		return Hero.spawn(world, stats, new AttackerComponent(Hit.Kind.MELEE), sprites.visual(CharacterSprites.WARRIOR), f, g)
 				// For a pierce, use new Spear() here and in the stats above.
-				.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(sword));
+				.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(sword))
+				.addComponent(AbilitiesComponent.class, new AbilitiesComponent().bind("RRR", new DashAbility()));
 	}
 }
