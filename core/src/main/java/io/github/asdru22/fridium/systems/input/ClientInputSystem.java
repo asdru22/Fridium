@@ -1,0 +1,87 @@
+package io.github.asdru22.fridium.systems.input;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Buttons;
+import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.ecs.GameSystem;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.net.Protocol;
+
+/**
+ * Client side: reads the keyboard and mouse and sends them to the server as a {@link Protocol.Input}, every frame.
+ * <ul>
+ * <li>W, A, S, D are relative to the screen, so the direction is rotated 45 degrees into the isometric f and g axes:
+ * up on screen is +f +g, right on screen is +f -g.</li>
+ * <li>SPACE jumps; the aim is the {@link AimComponent} target that {@link AimSystem} set on the client's own hero.</li>
+ * <li>Mouse combos are read here, into the hero's {@link AbilitiesComponent}, so the HUD shows them at once: a right
+ * click starts one, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
+ * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. Left clicks inside a combo only count toward
+ * it; any other left click is an attack.</li>
+ * </ul>
+ * Add it after {@link AimSystem}.
+ */
+public final class ClientInputSystem implements GameSystem {
+	/** Longest wait between two clicks of a combo, in seconds. */
+	public static final float COMBO_WINDOW = 0.8f;
+	/** Seconds the HUD shows the result of a combo: the ability cast, or that mana was short. */
+	public static final float MESSAGE_SHOWN = 1.2f;
+
+	private final GameClient client;
+	/** Reused every frame: KryoNet serializes it as it is sent. */
+	private final Protocol.Input input = new Protocol.Input();
+	private final Vector2 dir = new Vector2();
+
+	public ClientInputSystem(GameClient client) {
+		this.client = client;
+	}
+
+	@Override
+	public void update(World world, float delta) {
+		float up = axis(Keys.W, Keys.S);
+		float right = axis(Keys.D, Keys.A);
+		dir.set(up + right, up - right).nor();
+		input.moveF = dir.x;
+		input.moveG = dir.y;
+		input.jumps = Gdx.input.isKeyJustPressed(Keys.SPACE) ? 1 : 0;
+		input.attacks = 0;
+		input.combo = null;
+
+		boolean leftClick = Gdx.input.isButtonJustPressed(Buttons.LEFT);
+		boolean rightClick = !leftClick && Gdx.input.isButtonJustPressed(Buttons.RIGHT);
+		world.eachEntity(PlayerComponent.class, AimComponent.class, (e, p, aim) -> {
+			input.aimF = aim.target.x;
+			input.aimG = aim.target.y;
+			boolean taken = e.getComponent(AbilitiesComponent.class)
+					.map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
+			if (leftClick && !taken) input.attacks = 1;
+		});
+		client.send(input);
+	}
+
+	/** Adds this frame's click to the combo in progress; returns whether a left click went into it. */
+	private boolean combo(AbilitiesComponent a, boolean left, boolean right, float delta) {
+		a.idle += delta;
+		a.messageShown = Math.max(0, a.messageShown - delta);
+		if (a.idle > COMBO_WINDOW) a.combo.setLength(0);
+		if (!left && !right) return false;
+		// Only a right click starts a combo, so plain attacks never do.
+		if (a.combo.isEmpty() && !right) return false;
+
+		a.combo.append(left ? 'L' : 'R');
+		a.idle = 0;
+		if (a.combo.length() >= AbilitiesComponent.COMBO_LENGTH) {
+			input.combo = a.combo.toString();
+			a.combo.setLength(0);
+		}
+		return left;
+	}
+
+	private static float axis(int positive, int negative) {
+		return (Gdx.input.isKeyPressed(positive) ? 1 : 0) - (Gdx.input.isKeyPressed(negative) ? 1 : 0);
+	}
+}

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.components.combat;
 
-import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.ecs.Component;
@@ -16,18 +15,15 @@ public final class ProjectileComponent implements Component {
 	/** Unit vector of the flight direction, on the f and g axes. */
 	public final Vector2 dir;
 	public final float knockback;
-	/** This arrow's own sprite, turned to point along its velocity. */
-	public final AtlasSprite sprite;
 	/** Fixed hit this arrow deals, such as an ability's; null to roll the shooter's own attack, with crits. */
 	public final Hit hit;
 	/** Seconds stuck in the floor; negative while flying. */
 	public float stuck = -1;
 
-	public ProjectileComponent(Entity shooter, Vector2 dir, float knockback, AtlasSprite sprite, Hit hit) {
+	public ProjectileComponent(Entity shooter, Vector2 dir, float knockback, Hit hit) {
 		this.shooter = shooter;
 		this.dir = dir;
 		this.knockback = knockback;
-		this.sprite = sprite;
 		this.hit = hit;
 	}
 

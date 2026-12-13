@@ -18,7 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Sets the horizontal velocity of {@link ChaseAIComponent} entities. Within range of the player they walk straight at it
+ * Sets the horizontal velocity of {@link ChaseAIComponent} entities. Each chases the nearest living player. Within range
+ * of it they walk straight at it
  * when nothing is in the way, and follow an A* path over the {@link NavGrid} otherwise. Every chaser is also pushed
  * away from chasers closer than {@link #SEPARATION_RADIUS}, so a pack spreads out around the player instead of
  * stacking on one spot. Knocked-back and dying chasers stand still.
@@ -40,10 +41,13 @@ public final class ChaseSystem implements GameSystem {
 	private final NavGrid grid;
 	/** Positions of the chasers this frame, for separation; reused between frames. */
 	private final List<Vector3> chasers = new ArrayList<>();
+	/** Positions of the living players this frame; reused between frames. */
+	private final List<Vector3> players = new ArrayList<>();
 	private final Vector2 steer = new Vector2();
 	private final Vector2 push = new Vector2();
 	private final GridPoint2 start = new GridPoint2();
 	private final GridPoint2 goal = new GridPoint2();
+	/** The player the chaser being steered goes for, or null if none is alive. */
 	private Vector3 target;
 
 	public ChaseSystem(NavGrid grid) {
@@ -52,10 +56,10 @@ public final class ChaseSystem implements GameSystem {
 
 	@Override
 	public void update(World world, float delta) {
-		target = null;
+		players.clear();
 		world.eachEntity(PlayerComponent.class, TransformComponent.class, (e, p, t) -> {
 			boolean alive = !e.hasComponent(DyingComponent.class) && e.getComponent(HealthComponent.class).map(h -> !h.isDead()).orElse(true);
-			if (alive && target == null) target = t.pos;
+			if (alive) players.add(t.pos);
 		});
 
 		chasers.clear();
@@ -70,6 +74,8 @@ public final class ChaseSystem implements GameSystem {
 			if (e.getComponent(KnockbackComponent.class).map(KnockbackComponent::active).orElse(false)) return;
 
 			steer.setZero();
+			int nearest = nearest(players, t.pos);
+			target = nearest < 0 ? null : players.get(nearest);
 			updateChasing(ai, t.pos);
 			if (ai.chasing) seek(ai, t.pos, delta);
 			separate(t.pos);
@@ -81,6 +87,21 @@ public final class ChaseSystem implements GameSystem {
 			vel.v.x = steer.x * ai.speed;
 			vel.v.y = steer.y * ai.speed;
 		}));
+	}
+
+	/** Index of the position in {@code positions} nearest to {@code pos} on the floor, or -1 if there is none. */
+	public static int nearest(List<Vector3> positions, Vector3 pos) {
+		int best = -1;
+		float bestDist = Float.POSITIVE_INFINITY;
+		for (int i = 0; i < positions.size(); i++) {
+			var p = positions.get(i);
+			float d = Vector2.dst2(pos.x, pos.y, p.x, p.y);
+			if (d < bestDist) {
+				bestDist = d;
+				best = i;
+			}
+		}
+		return best;
 	}
 
 	private void updateChasing(ChaseAIComponent ai, Vector3 pos) {

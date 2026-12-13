@@ -1,17 +1,12 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
-import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
-import io.github.asdru22.fridium.components.render.DamagePopupComponent;
-import io.github.asdru22.fridium.components.render.DamagePopupLinkComponent;
-import io.github.asdru22.fridium.components.render.HealthBarComponent;
-import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
@@ -32,7 +27,7 @@ public final class Combat {
 	public static final float KILL_KNOCKBACK = 2f;
 	/** Hitstop is off for now; set true to freeze the game on hits again. */
 	public static final boolean HITSTOP_ENABLED = false;
-	/** Camera shake when the camera target is hit: radius in world pixels and seconds. */
+	/** Camera shake on a client when its own hero is hit: radius in world pixels and seconds. */
 	public static final float SHAKE = 2f;
 	public static final float SHAKE_TIME = 0.2f;
 
@@ -74,37 +69,18 @@ public final class Combat {
 	}
 
 	/**
-	 * Applies a hit with all its feedback: damage, invulnerability frames, a white flash, knockback of
-	 * {@code knockback} tiles along {@code away}, the target's health bar, a damage number, a camera shake if the target is
-	 * the {@link CameraTargetComponent}, and a short hitstop if {@link #HITSTOP_ENABLED}. A killing hit freezes longer and knocks
-	 * back further. Spawns an entity, so call it
-	 * outside {@link World} iteration.
+	 * Applies a hit on the server: damage, invulnerability frames, knockback of {@code knockback} tiles along
+	 * {@code away}, and a short hitstop if {@link #HITSTOP_ENABLED}. A killing hit freezes longer and knocks back
+	 * further. The hit is also kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
+	 * health bar, damage number and camera shake themselves.
 	 */
 	public static void land(World world, Entity target, Hit hit, Vector2 away, float knockback) {
 		applyHit(target, hit);
 		boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
 		if (HITSTOP_ENABLED) world.freeze(kill ? KILL_HITSTOP : hit.crit() ? CRIT_HITSTOP : HITSTOP);
-		if (target.getComponent(CameraTargetComponent.class).isPresent())
-			target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(SHAKE, SHAKE_TIME);
 		if (kill) knockback *= KILL_KNOCKBACK;
 		target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(INVULNERABILITY);
-		target.getOrAdd(HitFlashComponent.class, HitFlashComponent::new).trigger(FLASH);
-		target.getComponent(HealthBarComponent.class).ifPresent(HealthBarComponent::reveal);
 		if (knockback > 0) target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
-		showDamage(world, target, hit);
+		target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(hit);
 	}
-
-	private static void showDamage(World world, Entity target, Hit hit) {
-		var link = target.getOrAdd(DamagePopupLinkComponent.class, DamagePopupLinkComponent::new);
-		var popup = Optional.ofNullable(link.popup)
-				.filter(DamagePopupComponent::merging)
-				.orElseGet(() -> {
-					var p = new DamagePopupComponent(target);
-					world.spawn().addComponent(DamagePopupComponent.class, p);
-					link.popup = p;
-					return p;
-				});
-		popup.add(hit);
-	}
-
 }

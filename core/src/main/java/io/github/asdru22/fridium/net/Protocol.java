@@ -1,0 +1,77 @@
+package io.github.asdru22.fridium.net;
+
+import io.github.asdru22.fridium.combat.Hit;
+
+/**
+ * Messages between the server and its clients, sent over TCP by KryoNet. Each is a plain class with public fields
+ * and a no-argument constructor, as Kryo needs; register new ones in {@link Network#register}. Positions are in
+ * isometric world space, in tiles, like {@link io.github.asdru22.fridium.components.physics.TransformComponent}.
+ */
+public final class Protocol {
+	private Protocol() {
+	}
+
+	/** Client to server, once after connecting: the hero to play. */
+	public static final class Join {
+		public NetKind hero;
+	}
+
+	/** Server to client, answering {@link Join}: the network id of the client's own hero. */
+	public static final class Welcome {
+		public int heroId;
+	}
+
+	/**
+	 * Client to server, every frame: what the player is doing. TCP delivers every message in order, so presses are
+	 * counted per message and none is lost between server ticks.
+	 */
+	public static final class Input {
+		/** Movement direction on the f and g axes: unit length, or zero when standing still. */
+		public float moveF, moveG;
+		/** The floor point aimed at, on the f and g axes. */
+		public float aimF, aimG;
+		/** Presses since the previous message. */
+		public int jumps, attacks;
+		/** A click combo finished this frame, such as {@code "RRR"}, or null. */
+		public String combo;
+	}
+
+	/** Server to clients: the state of every networked entity at one server tick. */
+	public static final class Snapshot {
+		public int tick;
+		public EntityState[] entities;
+	}
+
+	/** One entity in a {@link Snapshot}. Fields the entity's kind does not use stay 0. */
+	public static final class EntityState {
+		public int id;
+		public NetKind kind;
+		public float f, g, h;
+		/** Velocity in tiles per second: drives walk animations and arrow pointing. */
+		public float vf, vg, vh;
+		/** Ordinal of {@link io.github.asdru22.fridium.components.physics.FacingComponent.Direction}. */
+		public byte facing;
+		public float health, maxHealth, mana, maxMana;
+		public boolean dying, dashing;
+		/** Counts attacks started, so a client plays one attack animation each time it changes. */
+		public int attackSeq;
+		/** Radius of an area, in tiles. */
+		public float radius;
+	}
+
+	/** Server to clients: a hit landed, for the flash, damage number, health bar and camera shake. */
+	public static final class HitEvent {
+		/** Server tick the hit landed on, so clients show it when they draw that tick. */
+		public int tick;
+		public int targetId;
+		public float amount;
+		public boolean crit;
+		public Hit.Kind kind;
+	}
+
+	/** Server to one client: the result of its last combo, such as "Dash Cast" or "Not enough mana". */
+	public static final class CastResult {
+		public String text;
+		public boolean failed;
+	}
+}

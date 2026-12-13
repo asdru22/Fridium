@@ -8,10 +8,15 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.render.DamagePopupComponent;
+import io.github.asdru22.fridium.components.render.DamagePopupLinkComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+
+import java.util.Optional;
 
 /**
  * Updates {@link DamagePopupComponent}s, despawns finished ones and draws them above their target in a
@@ -45,6 +50,23 @@ public final class DamagePopupSystem implements GameSystem {
 
 	public void dispose() {
 		font.dispose();
+	}
+
+	/**
+	 * Shows {@code hit} above {@code target}: added to its newest popup while that one still merges, else in a new
+	 * one. Spawns an entity, so call it outside {@link World} iteration.
+	 */
+	public static void show(World world, Entity target, Hit hit) {
+		var link = target.getOrAdd(DamagePopupLinkComponent.class, DamagePopupLinkComponent::new);
+		var popup = Optional.ofNullable(link.popup)
+				.filter(DamagePopupComponent::merging)
+				.orElseGet(() -> {
+					var p = new DamagePopupComponent(target);
+					world.spawn().addComponent(DamagePopupComponent.class, p);
+					link.popup = p;
+					return p;
+				});
+		popup.add(hit);
 	}
 
 	@Override

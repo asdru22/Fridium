@@ -1,0 +1,7 @@
+package io.github.asdru22.fridium.components.net;
+
+import io.github.asdru22.fridium.ecs.Component;
+
+/** Server side, on a hero: the KryoNet connection id of the client playing it, for messages meant only for them. */
+public record ClientConnectionComponent(int connectionId) implements Component {
+}

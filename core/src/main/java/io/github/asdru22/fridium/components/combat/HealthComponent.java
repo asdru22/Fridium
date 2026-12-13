@@ -29,6 +29,11 @@ public final class HealthComponent implements Component {
 		current = Math.max(0, current - amount);
 	}
 
+	/** Sets the current health, clamped to 0 and the maximum: for clients copying the server's value. */
+	public void set(double value) {
+		current = Math.clamp(value, 0, max);
+	}
+
 	public boolean isDead() {
 		return current <= 0;
 	}

@@ -39,7 +39,7 @@ import java.util.Map;
  * front or back animation and mirroring from its {@link FacingComponent}; entities without them play their idle clip.
  * Entities with a {@link HitFlashComponent} are blended toward solid white by a shader; {@link DyingComponent} entities flash, flicker
  * and fade out. Entities with {@link GroundDepthComponent} sort by the floor below them. {@link ShadowComponent}s are drawn after the
- * floor layer and before the rest, on top of {@link AreaIndicatorComponent} circles.
+ * floor layer and before the rest, on top of {@link AreaIndicatorComponent} circles, which it also ages.
  */
 public final class RenderSystem implements GameSystem, Disposable {
 	private static final Comparator<Drawable> ORDER =
@@ -81,6 +81,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 		queue.clear();
 		shadows.clear();
 		indicators.clear();
+		world.each(AreaIndicatorComponent.class, a -> a.age += delta);
 		world.each(AreaIndicatorComponent.class, TransformComponent.class, (a, t) -> indicators.add(new IndicatorDraw(t.pos.x, t.pos.y, a)));
 		world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
 			var direction = e.getComponent(FacingComponent.class).map(f -> f.direction).orElse(FacingComponent.Direction.DOWN_RIGHT);

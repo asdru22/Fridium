@@ -16,14 +16,15 @@ import io.github.asdru22.fridium.components.render.AnimatorComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
- * Runs {@link EnemyAttackComponent}s: an enemy within reach of the living {@link PlayerComponent} turns to it and winds up, standing
- * still; when the wind-up ends and the player is still in reach, the hit lands through {@link Combat#land}, with the
+ * Runs {@link EnemyAttackComponent}s: an enemy within reach of its nearest living {@link PlayerComponent} turns to it and winds
+ * up, standing still; when the wind-up ends and the nearest player is in reach, the hit lands through {@link Combat#land}, with the
  * same feedback as the player's hits. Dying cancels a wind-up; being knocked back does not, so an enemy under steady
  * hits can still strike back. Add it after
  * {@link ChaseSystem}, so the wind-up's standstill wins over the chase velocity.
@@ -32,6 +33,10 @@ public final class EnemyAttackSystem implements GameSystem {
 	private final RandomGenerator rng;
 	private final List<Landing> landings = new ArrayList<>();
 	private final Vector2 screenDir = new Vector2();
+	/** The living players this frame, and their positions at the same index; reused between frames. */
+	private final List<Entity> players = new ArrayList<>();
+	private final List<Vector3> positions = new ArrayList<>();
+	/** The player the enemy being run goes for, and its position; null if none is alive. */
 	private Entity player;
 	private Vector3 target;
 
@@ -41,18 +46,21 @@ public final class EnemyAttackSystem implements GameSystem {
 
 	@Override
 	public void update(World world, float delta) {
-		player = null;
-		target = null;
+		players.clear();
+		positions.clear();
 		world.eachEntity(PlayerComponent.class, TransformComponent.class, (e, p, t) -> {
 			boolean alive = !e.hasComponent(DyingComponent.class) && e.getComponent(HealthComponent.class).map(h -> !h.isDead()).orElse(true);
-			if (alive && player == null) {
-				player = e;
-				target = t.pos;
+			if (alive) {
+				players.add(e);
+				positions.add(t.pos);
 			}
 		});
 
 		world.eachEntity(EnemyAttackComponent.class, TransformComponent.class, (e, attack, t) -> {
 			attack.timer = Math.max(0, attack.timer - delta);
+			int nearest = ChaseSystem.nearest(positions, t.pos);
+			player = nearest < 0 ? null : players.get(nearest);
+			target = nearest < 0 ? null : positions.get(nearest);
 			// Knockback does not cancel or block a wind-up: otherwise steady hits keep an enemy from ever striking back.
 			if (e.hasComponent(DyingComponent.class) || player == null) {
 				attack.windupLeft = -1;

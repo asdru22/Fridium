@@ -1,0 +1,112 @@
+package io.github.asdru22.fridium.systems.net;
+
+import com.esotericsoftware.kryonet.Server;
+import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
+import io.github.asdru22.fridium.components.ability.DashComponent;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
+import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
+import io.github.asdru22.fridium.components.net.NetKindComponent;
+import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.components.render.AnimatorComponent;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.GameSystem;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.net.Protocol;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Server side: tells clients what happened this tick. Gives a {@link NetIdComponent} to every new entity with a
+ * {@link NetKindComponent}, sends each hit in a {@link HitsTakenComponent} to every client and each combo result to its
+ * player, and every {@link Network#SNAPSHOT_EVERY} ticks sends a {@link Protocol.Snapshot} of all networked entities.
+ * Add it last, so snapshots show the finished tick.
+ */
+public final class SnapshotSystem implements GameSystem {
+	private final Server server;
+	private final List<Protocol.EntityState> states = new ArrayList<>();
+	private int tick;
+	private int nextId = 1;
+
+	public SnapshotSystem(Server server) {
+		this.server = server;
+	}
+
+	/** Names {@code e} for the network and returns its id. Gives the entity a {@link NetIdComponent}. */
+	public int assignId(Entity e) {
+		int id = nextId++;
+		e.addComponent(NetIdComponent.class, new NetIdComponent(id));
+		return id;
+	}
+
+	@Override
+	public void update(World world, float delta) {
+		tick++;
+		world.eachEntity(NetKindComponent.class, (e, k) -> {
+			if (!e.hasComponent(NetIdComponent.class)) assignId(e);
+		});
+
+		world.each(HitsTakenComponent.class, NetIdComponent.class, (taken, id) -> {
+			for (var hit : taken.hits) {
+				var event = new Protocol.HitEvent();
+				event.tick = tick;
+				event.targetId = id.id();
+				event.amount = (float) hit.amount();
+				event.crit = hit.crit();
+				event.kind = hit.hitKind();
+				server.sendToAllTCP(event);
+			}
+			taken.hits.clear();
+		});
+
+		world.each(PlayerInputComponent.class, ClientConnectionComponent.class, (in, connection) -> {
+			for (var result : in.results) server.sendToTCP(connection.connectionId(), result);
+			in.results.clear();
+		});
+
+		if (tick % Network.SNAPSHOT_EVERY != 0) return;
+		world.eachEntity(NetIdComponent.class, NetKindComponent.class, (e, id, kind) ->
+				e.getComponent(TransformComponent.class).ifPresent(t -> states.add(state(e, id, kind, t))));
+		var snapshot = new Protocol.Snapshot();
+		snapshot.tick = tick;
+		snapshot.entities = states.toArray(new Protocol.EntityState[0]);
+		states.clear();
+		server.sendToAllTCP(snapshot);
+	}
+
+	private static Protocol.EntityState state(Entity e, NetIdComponent id, NetKindComponent kind, TransformComponent t) {
+		var s = new Protocol.EntityState();
+		s.id = id.id();
+		s.kind = kind.kind();
+		s.f = t.pos.x;
+		s.g = t.pos.y;
+		s.h = t.pos.z;
+		e.getComponent(VelocityComponent.class).ifPresent(v -> {
+			s.vf = v.v.x;
+			s.vg = v.v.y;
+			s.vh = v.v.z;
+		});
+		e.getComponent(FacingComponent.class).ifPresent(f -> s.facing = (byte) f.direction.ordinal());
+		e.getComponent(HealthComponent.class).ifPresent(h -> {
+			s.health = (float) h.current();
+			s.maxHealth = (float) h.max();
+		});
+		e.getComponent(ManaComponent.class).ifPresent(m -> {
+			s.mana = (float) m.current();
+			s.maxMana = (float) m.max();
+		});
+		s.dying = e.hasComponent(DyingComponent.class);
+		s.dashing = e.hasComponent(DashComponent.class);
+		e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());
+		e.getComponent(ArrowRainComponent.class).ifPresent(r -> s.radius = r.radius);
+		return s;
+	}
+}

@@ -37,6 +37,11 @@ public final class ManaComponent implements Component {
 		return true;
 	}
 
+	/** Sets the current mana, clamped to 0 and the maximum: for clients copying the server's value. */
+	public void set(double value) {
+		current = Math.clamp(value, 0, max);
+	}
+
 	public void restore(double amount) {
 		current = Math.min(max, current + amount);
 	}

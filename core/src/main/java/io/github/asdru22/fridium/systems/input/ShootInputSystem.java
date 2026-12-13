@@ -1,12 +1,9 @@
 package io.github.asdru22.fridium.systems.input;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.combat.Combat;
-import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -16,7 +13,6 @@ import io.github.asdru22.fridium.components.render.AnimatorComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ArrowSprites;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 
@@ -24,7 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * On left click, entities with {@link RangedAttackComponent} and {@link AimComponent} shoot an arrow toward their aim. The arrow is a
+ * When their player attacks ({@link RangedAttackComponent#queued}, set by {@link PlayerInputSystem}), entities with
+ * {@link RangedAttackComponent} and {@link AimComponent} shoot an arrow toward their aim. The arrow is a
  * {@link Projectile} entity that {@link ProjectileSystem} lands. It flies in an arc under {@link #GRAVITY}, launched
  * just steep enough to come down {@link Stat#RANGE} tiles away, and pushes targets by {@link Stat#KNOCKBACK}.
  */
@@ -39,23 +36,14 @@ public final class ShootInputSystem implements GameSystem {
 	/** Tiles per second squared pulling arrows down: lower than actors' so arrows fly flat and far. */
 	public static final float GRAVITY = 12;
 
-	private final ArrowSprites arrows;
 	private final Vector2 screenDir = new Vector2();
 	/** Arrows to spawn after iterating, because spawning while iterating would change the entity list. */
 	private final List<Shot> shots = new ArrayList<>();
 
-	public ShootInputSystem(ArrowSprites arrows) {
-		this.arrows = arrows;
-	}
-
 	@Override
 	public void update(World world, float delta) {
-		boolean click = Gdx.input.isButtonJustPressed(Buttons.LEFT);
-		world.eachEntity(RangedAttackComponent.class, (e, r) -> {
-			r.timer = Math.max(0, r.timer - delta);
-			// A click during the cooldown is kept and acted on when it ends, so clicking early is never lost.
-			if (click && !AbilitiesComponent.takesClick(e)) r.queued = true;
-		});
+		// A click during the cooldown stays queued and is acted on when it ends, so clicking early is never lost.
+		world.each(RangedAttackComponent.class, r -> r.timer = Math.max(0, r.timer - delta));
 
 		world.eachEntity(RangedAttackComponent.class, TransformComponent.class, (shooter, ranged, at) -> {
 			if (!ranged.queued || ranged.timer > 0) return;
@@ -85,7 +73,7 @@ public final class ShootInputSystem implements GameSystem {
 		});
 
 		for (var s : shots) {
-			ProjectileSystem.spawnArrow(world, arrows, s.shooter, s.start, s.vel, s.dir, s.knockback, GRAVITY);
+			ProjectileSystem.spawnArrow(world, s.shooter, s.start, s.vel, s.dir, s.knockback, GRAVITY);
 		}
 		shots.clear();
 	}

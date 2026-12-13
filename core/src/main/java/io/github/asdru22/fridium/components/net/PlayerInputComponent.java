@@ -1,0 +1,32 @@
+package io.github.asdru22.fridium.components.net;
+
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.Array;
+import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.net.Protocol;
+
+/**
+ * Server side, on a hero: the latest input of the client playing it, gathered from its
+ * {@link Protocol.Input} messages. {@link io.github.asdru22.fridium.systems.input.PlayerInputSystem} acts on it every tick.
+ */
+public final class PlayerInputComponent implements Component {
+	/** Movement direction on the f and g axes, unit length or zero. */
+	public final Vector2 move = new Vector2();
+	/** The floor point aimed at, on the f and g axes. */
+	public final Vector2 aim = new Vector2();
+	/** Presses not yet acted on. */
+	public int jumps, attacks;
+	/** Finished click combos not yet acted on. */
+	public final Array<String> combos = new Array<>();
+	/** Combo results waiting to be sent to the client. */
+	public final Array<Protocol.CastResult> results = new Array<>();
+
+	/** Adds one message: movement and aim are replaced, presses and combos pile up until the next tick. */
+	public void add(Protocol.Input in) {
+		move.set(in.moveF, in.moveG);
+		aim.set(in.aimF, in.aimG);
+		jumps += in.jumps;
+		attacks += in.attacks;
+		if (in.combo != null) combos.add(in.combo);
+	}
+}

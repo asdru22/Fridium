@@ -5,10 +5,8 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ArrowSprites;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 import io.github.asdru22.fridium.systems.input.ShootInputSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
@@ -19,8 +17,8 @@ import java.util.random.RandomGenerator;
 
 /**
  * Drops the arrows of each {@link ArrowRainComponent}: each starts {@link #HEIGHT} tiles up, falls at a slight slant and lands
- * on a random spot inside the rain's circle, then {@link ProjectileSystem} lands it like a shot arrow. Ages
- * {@link AreaIndicatorComponent}s, and despawns a rain once its last arrow is down.
+ * on a random spot inside the rain's circle, then {@link ProjectileSystem} lands it like a shot arrow. Despawns a rain
+ * once its last arrow is down. Clients draw the rain's circle from its radius in snapshots.
  */
 public final class ArrowRainSystem implements GameSystem {
 	/** Tiles above the floor that arrows start falling from. */
@@ -37,17 +35,14 @@ public final class ArrowRainSystem implements GameSystem {
 			/ ShootInputSystem.GRAVITY;
 
 	private final RandomGenerator rng;
-	private final ArrowSprites arrows;
 	private final List<Drop> drops = new ArrayList<>();
 
-	public ArrowRainSystem(RandomGenerator rng, ArrowSprites arrows) {
+	public ArrowRainSystem(RandomGenerator rng) {
 		this.rng = rng;
-		this.arrows = arrows;
 	}
 
 	@Override
 	public void update(World world, float delta) {
-		world.each(AreaIndicatorComponent.class, a -> a.age += delta);
 		world.eachEntity(ArrowRainComponent.class, TransformComponent.class, (e, rain, at) -> {
 			if (rain.remaining == 0) {
 				rain.linger -= delta;
@@ -72,7 +67,7 @@ public final class ArrowRainSystem implements GameSystem {
 			var vel = new Vector3(DRIFT.x, DRIFT.y, -FALL_SPEED);
 			// Push hit targets away from the middle of the area.
 			var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();
-			ProjectileSystem.spawnArrow(world, arrows, d.rain.shooter, start, vel, away, d.rain.knockback,
+			ProjectileSystem.spawnArrow(world, d.rain.shooter, start, vel, away, d.rain.knockback,
 					ShootInputSystem.GRAVITY, d.rain.hit);
 		}
 		drops.clear();

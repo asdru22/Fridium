@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.Iso;
 
@@ -54,6 +55,13 @@ public final class ArrowSprites implements Disposable {
 	public AtlasRegion pointing(float dx, float dy) {
 		int d = Math.round(MathUtils.atan2(dy, dx) / MathUtils.PI2 * DIRECTIONS);
 		return regions[Math.floorMod(d, DIRECTIONS)];
+	}
+
+	/** The frame pointing closest to how {@code vel}, a velocity in tiles per second, looks on screen. */
+	public AtlasRegion pointingAlong(Vector3 vel) {
+		float dx = (vel.x - vel.y) * 2 * Iso.UNIT;
+		float dy = (vel.x + vel.y) * Iso.UNIT + vel.z * 2 * Iso.UNIT;
+		return pointing(dx, dy);
 	}
 
 	@Override

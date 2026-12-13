@@ -5,9 +5,10 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 /**
@@ -49,6 +50,6 @@ public final class ArrowRainAbility implements Ability {
 		world.spawn()
 				.addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, PhysicsSystem.FLOOR_H))
 				.addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS, RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
-				.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(RADIUS));
+				.addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ARROW_RAIN));
 	}
 }

@@ -1,12 +1,10 @@
 package io.github.asdru22.fridium.systems.input;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
-import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -24,7 +22,8 @@ import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
- * On left click, entities with {@link MeleeAttackComponent} and {@link AimComponent} attack toward their aim and hit every entity with
+ * When their player attacks ({@link MeleeAttackComponent#queued}, set by {@link PlayerInputSystem}), entities with
+ * {@link MeleeAttackComponent} and {@link AimComponent} attack toward their aim and hit every entity with
  * {@link HealthComponent} inside the weapon's shape, sized by the attacker's {@link Stat#RANGE}. Each target gets its own
  * damage and crit roll, then {@link Combat#land} applies it with knockback ({@link Stat#KNOCKBACK}), invulnerability
  * frames, a flash and a damage number. Invulnerable targets are skipped.
@@ -45,12 +44,8 @@ public final class AttackInputSystem implements GameSystem {
 
 	@Override
 	public void update(World world, float delta) {
-		boolean click = Gdx.input.isButtonJustPressed(Buttons.LEFT);
-		world.eachEntity(MeleeAttackComponent.class, (e, m) -> {
-			m.timer = Math.max(0, m.timer - delta);
-			// A click during the cooldown is kept and acted on when it ends, so clicking early is never lost.
-			if (click && !AbilitiesComponent.takesClick(e)) m.queued = true;
-		});
+		// A click during the cooldown stays queued and is acted on when it ends, so clicking early is never lost.
+		world.each(MeleeAttackComponent.class, m -> m.timer = Math.max(0, m.timer - delta));
 
 		world.eachEntity(MeleeAttackComponent.class, TransformComponent.class, (attacker, melee, at) -> {
 			if (!melee.queued || melee.timer > 0) return;

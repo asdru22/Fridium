@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.Amulet;
 import io.github.asdru22.fridium.items.Sword;
+import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
 
 /** A player character that swings a sword on left click. Casts {@link DashAbility} with right, right, right. */
@@ -17,7 +18,7 @@ public final class Warrior {
 	private Warrior() {
 	}
 
-	public static Entity spawn(World world, CharacterSprites sprites, float f, float g) {
+	public static Entity spawn(World world, float f, float g) {
 		var stats = new StatsComponent()
 				.with(Stat.MAX_HEALTH, 100)
 				.with(Stat.DAMAGE, 10)
@@ -29,7 +30,7 @@ public final class Warrior {
 		// The weapon decides the attack's shape; its stats set the range, knockback and attack speed.
 		var sword = new Sword();
 		stats.equip(sword);
-		return Hero.spawn(world, stats, new AttackerComponent(Hit.Kind.MELEE), sprites.visual(CharacterSprites.WARRIOR), f, g)
+		return Hero.spawn(world, NetKind.WARRIOR, stats, new AttackerComponent(Hit.Kind.MELEE), f, g)
 				// For a pierce, use new Spear() here and in the stats above.
 				.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(sword))
 				.addComponent(AbilitiesComponent.class, new AbilitiesComponent().bind("RRR", new DashAbility()));
