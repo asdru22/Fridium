@@ -20,7 +20,9 @@ public final class Sword implements Weapon {
 	public StatNode stats() {
 		return setStats(
 				StatNode.flat(Stat.RANGE, 1.5, source),
-				StatNode.flat(Stat.KNOCKBACK, 0.4, source)
+				StatNode.flat(Stat.KNOCKBACK, 0.4, source),
+				// A swing every 0.3 s: under DamagePopup.MERGE_WINDOW, so quick hits add up in one damage number.
+				StatNode.flat(Stat.ATTACK_SPEED, 1 / 0.3, source)
 		);
 	}
 

@@ -28,6 +28,8 @@ public final class AimSystem implements GameSystem {
 	public void update(World world, float delta) {
 		viewport.unproject(cursor.set(Gdx.input.getX(), Gdx.input.getY(), 0));
 		world.each(MouseAim.class, Aim.class, Transform.class, (m, aim, t) -> {
+			// The floor point drawn under the cursor, where an actor standing there has its feet.
+			Iso.screenToWorld(cursor.x - Iso.SPRITE_CENTER, cursor.y - Iso.FEET, PhysicsSystem.FLOOR_H, aim.target);
 			Iso.toScreen(t.pos, screen);
 			float dx = cursor.x - (screen.x + Iso.SPRITE_CENTER);
 			float dy = cursor.y - (screen.y + Iso.SPRITE_CENTER);

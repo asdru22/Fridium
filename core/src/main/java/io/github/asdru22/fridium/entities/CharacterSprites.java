@@ -1,0 +1,44 @@
+package io.github.asdru22.fridium.entities;
+
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
+import com.badlogic.gdx.utils.Array;
+import io.github.asdru22.fridium.components.Animator.Action;
+import io.github.asdru22.fridium.components.Visual;
+
+import java.util.Map;
+
+/**
+ * The animations of a character in the atlas's "entity" regions. Each character has 8 regions, 2 frames each: front
+ * idle at 0-1, front attack at 2-3, rear idle at 4-5 and rear attack at 6-7. There are no walk frames, so walking
+ * plays the idle frames faster with a 1-pixel hop on every other frame.
+ */
+public final class CharacterSprites {
+	/** Index of each character in the atlas's "entity" regions. */
+	public static final int WARRIOR = 0;
+	public static final int ARCHER = 2;
+	public static final int ORC = 4;
+
+	private final TextureAtlas atlas;
+
+	public CharacterSprites(TextureAtlas atlas) {
+		this.atlas = atlas;
+	}
+
+	public Visual visual(int character) {
+		int first = character * 8;
+		return new Visual(Map.of(
+				Action.IDLE, new Visual.Clip(frames(first, 0.4f, true), frames(first + 4, 0.4f, true), 0),
+				Action.WALK, new Visual.Clip(frames(first, 0.15f, true), frames(first + 4, 0.15f, true), 1),
+				Action.ATTACK, new Visual.Clip(frames(first + 2, 0.12f, false), frames(first + 6, 0.12f, false), 0)
+		), Visual.ACTOR);
+	}
+
+	private Animation<AtlasSprite> frames(int index, float frameDuration, boolean loop) {
+		var regions = atlas.findRegions("entity");
+		return new Animation<>(frameDuration,
+				Array.with(new AtlasSprite(regions.get(index)), new AtlasSprite(regions.get(index + 1))),
+				loop ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
+	}
+}

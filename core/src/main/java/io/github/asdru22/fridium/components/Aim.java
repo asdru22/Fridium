@@ -10,4 +10,6 @@ import io.github.asdru22.fridium.ecs.Component;
 public final class Aim implements Component {
 	/** Starts toward the bottom right of the screen, matching the default {@link Facing}. */
 	public final Vector2 dir = new Vector2(0, -1);
+	/** The floor point being aimed at, on the f and g axes: under the mouse cursor for {@link MouseAim}. */
+	public final Vector2 target = new Vector2();
 }

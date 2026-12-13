@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.components.Abilities;
 import io.github.asdru22.fridium.components.Aim;
 import io.github.asdru22.fridium.components.Animator;
 import io.github.asdru22.fridium.components.Facing;
@@ -44,16 +45,22 @@ public final class AttackInputSystem implements GameSystem {
 
 	@Override
 	public void update(World world, float delta) {
-		world.each(MeleeAttack.class, m -> m.timer = Math.max(0, m.timer - delta));
-		if (!Gdx.input.isButtonJustPressed(Buttons.LEFT)) return;
+		boolean click = Gdx.input.isButtonJustPressed(Buttons.LEFT);
+		world.eachEntity(MeleeAttack.class, (e, m) -> {
+			m.timer = Math.max(0, m.timer - delta);
+			// A click during the cooldown is kept and acted on when it ends, so clicking early is never lost.
+			if (click && !Abilities.takesClick(e)) m.queued = true;
+		});
 
 		world.eachEntity(MeleeAttack.class, Transform.class, (attacker, melee, at) -> {
-			if (melee.timer > 0) return;
+			if (!melee.queued || melee.timer > 0) return;
 			var aim = attacker.getComponent(Aim.class);
-			if (aim.isEmpty()) return;
+			var cooldown = Combat.cooldown(attacker);
+			if (aim.isEmpty() || cooldown.isEmpty()) return;
 			var dir = aim.get().dir;
 
-			melee.timer = melee.cooldown;
+			melee.queued = false;
+			melee.timer = cooldown.get();
 			attacker.getComponent(Animator.class).ifPresent(a -> a.play(Animator.Action.ATTACK));
 			attacker.getComponent(Facing.class).ifPresent(f -> {
 				Iso.worldToScreenDir(dir, screenDir);

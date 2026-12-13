@@ -20,7 +20,9 @@ public final class Spear implements Weapon {
 	public StatNode stats() {
 		return setStats(
 				StatNode.flat(Stat.RANGE, 3, source),
-				StatNode.flat(Stat.KNOCKBACK, 0.8, source)
+				StatNode.flat(Stat.KNOCKBACK, 0.8, source),
+				// Slower than the Sword: a thrust every 0.4 s.
+				StatNode.flat(Stat.ATTACK_SPEED, 2.5, source)
 		);
 	}
 

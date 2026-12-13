@@ -13,6 +13,8 @@ public final class Iso {
     public static final float UNIT = 4;
     // Sprites are 16x16 pixels, anchored at their bottom-left corner
     public static final float SPRITE_CENTER = 8;
+    // Pixels from an actor's position up to where its feet are drawn, since sprites have empty rows below them
+    public static final float FEET = 3;
 
     private Iso() {
     }
@@ -26,6 +28,11 @@ public final class Iso {
         float fMinusG = dx / (2 * UNIT);
         float fPlusG = dy / UNIT;
         return out.set((fPlusG + fMinusG) / 2, (fPlusG - fMinusG) / 2);
+    }
+
+    // Inverse of toScreen for a point at height h: turns a screen position into f and g
+    public static Vector2 screenToWorld(float x, float y, float h, Vector2 out) {
+        return screenToWorldDir(x, y - h * 2 * UNIT, out);
     }
 
     // Inverse of screenToWorldDir: the screen direction of an f, g vector, not to scale

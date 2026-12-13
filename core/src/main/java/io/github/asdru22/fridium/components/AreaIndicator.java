@@ -1,0 +1,18 @@
+package io.github.asdru22.fridium.components;
+
+import io.github.asdru22.fridium.ecs.Component;
+
+/**
+ * A pulsing red circle on the floor around the entity's {@link Transform}, marking where an ability will hit. Drawn by
+ * {@link io.github.asdru22.fridium.systems.RenderSystem} above the floor tiles and under every actor.
+ */
+public final class AreaIndicator implements Component {
+	/** Radius in tiles. */
+	public final float radius;
+	/** Seconds since it appeared, for fading in and pulsing. */
+	public float age;
+
+	public AreaIndicator(float radius) {
+		this.radius = radius;
+	}
+}

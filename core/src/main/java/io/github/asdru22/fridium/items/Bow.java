@@ -1,0 +1,28 @@
+package io.github.asdru22.fridium.items;
+
+import io.github.asdru22.fridium.stats.Equippable;
+import io.github.asdru22.fridium.stats.Source;
+import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.stats.StatNode;
+
+/**
+ * Shoots arrows: {@link Stat#RANGE} is how far they fly, {@link Stat#KNOCKBACK} how hard they push and
+ * {@link Stat#ATTACK_SPEED} how many are shot per second.
+ */
+public final class Bow implements Equippable {
+	private static final Source source = new Source.Item("Bow");
+
+	@Override
+	public Source source() {
+		return source;
+	}
+
+	@Override
+	public StatNode stats() {
+		return setStats(
+				StatNode.flat(Stat.RANGE, 7, source),
+				StatNode.flat(Stat.KNOCKBACK, 0.3, source),
+				StatNode.flat(Stat.ATTACK_SPEED, 3, source)
+		);
+	}
+}

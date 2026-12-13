@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.components.Attacker;
+import io.github.asdru22.fridium.components.CameraShake;
+import io.github.asdru22.fridium.components.CameraTarget;
 import io.github.asdru22.fridium.components.DamagePopup;
 import io.github.asdru22.fridium.components.DamagePopupLink;
 import io.github.asdru22.fridium.components.Health;
@@ -28,6 +30,11 @@ public final class Combat {
 	/** Hitstop and knockback multiplier of the hit that kills, so a kill reads as heavier than a hit. */
 	public static final float KILL_HITSTOP = 0.16f;
 	public static final float KILL_KNOCKBACK = 2f;
+	/** Hitstop is off for now; set true to freeze the game on hits again. */
+	public static final boolean HITSTOP_ENABLED = false;
+	/** Camera shake when the camera target is hit: radius in world pixels and seconds. */
+	public static final float SHAKE = 2f;
+	public static final float SHAKE_TIME = 0.2f;
 
 	private Combat() {
 	}
@@ -37,6 +44,16 @@ public final class Combat {
 			var crit = rng.nextDouble() < s.get(Stat.CRIT_CHANCE).orElse(0.0);
 			return s.damage(crit).map(d -> new Hit(d, crit, a.kind()));
 		});
+	}
+
+	/**
+	 * Seconds the entity must wait after an attack, from its {@link Stat#ATTACK_SPEED}; empty if it cannot attack.
+	 */
+	public static Optional<Float> cooldown(Entity e) {
+		return e.getComponent(Stats.class)
+				.map(s -> s.value(Stat.ATTACK_SPEED))
+				.filter(speed -> speed > 0)
+				.map(speed -> (float) (1 / speed));
 	}
 
 	public static void applyHit(Entity target, Hit hit) {
@@ -49,14 +66,17 @@ public final class Combat {
 
 	/**
 	 * Applies a hit with all its feedback: damage, invulnerability frames, a white flash, knockback of
-	 * {@code knockback} tiles along {@code away}, the target's health bar, a damage number and a short hitstop. A killing hit
-	 * freezes longer and knocks back further. Spawns an entity, so call it
+	 * {@code knockback} tiles along {@code away}, the target's health bar, a damage number, a camera shake if the target is
+	 * the {@link CameraTarget}, and a short hitstop if {@link #HITSTOP_ENABLED}. A killing hit freezes longer and knocks
+	 * back further. Spawns an entity, so call it
 	 * outside {@link World} iteration.
 	 */
 	public static void land(World world, Entity target, Hit hit, Vector2 away, float knockback) {
 		applyHit(target, hit);
 		boolean kill = target.getComponent(Health.class).filter(Health::isDead).isPresent();
-		world.freeze(kill ? KILL_HITSTOP : hit.crit() ? CRIT_HITSTOP : HITSTOP);
+		if (HITSTOP_ENABLED) world.freeze(kill ? KILL_HITSTOP : hit.crit() ? CRIT_HITSTOP : HITSTOP);
+		if (target.getComponent(CameraTarget.class).isPresent())
+			target.getOrAdd(CameraShake.class, CameraShake::new).trigger(SHAKE, SHAKE_TIME);
 		if (kill) knockback *= KILL_KNOCKBACK;
 		target.getOrAdd(Invulnerable.class, Invulnerable::new).grant(INVULNERABILITY);
 		target.getOrAdd(HitFlash.class, HitFlash::new).trigger(FLASH);

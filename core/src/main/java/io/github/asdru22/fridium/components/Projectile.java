@@ -1,0 +1,33 @@
+package io.github.asdru22.fridium.components;
+
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
+import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.ecs.Entity;
+
+/**
+ * An arrow, on its own entity with a {@link Transform}, a {@link Velocity} and {@link Gravity}. In flight it hits the
+ * first entity with {@link Health} it touches, other than its shooter. When it reaches the floor it sticks there for
+ * a moment, then disappears. {@link io.github.asdru22.fridium.systems.ProjectileSystem} handles both.
+ */
+public final class Projectile implements Component {
+	public final Entity shooter;
+	/** Unit vector of the flight direction, on the f and g axes. */
+	public final Vector2 dir;
+	public final float knockback;
+	/** This arrow's own sprite, turned to point along its velocity. */
+	public final AtlasSprite sprite;
+	/** Seconds stuck in the floor; negative while flying. */
+	public float stuck = -1;
+
+	public Projectile(Entity shooter, Vector2 dir, float knockback, AtlasSprite sprite) {
+		this.shooter = shooter;
+		this.dir = dir;
+		this.knockback = knockback;
+		this.sprite = sprite;
+	}
+
+	public boolean flying() {
+		return stuck < 0;
+	}
+}
