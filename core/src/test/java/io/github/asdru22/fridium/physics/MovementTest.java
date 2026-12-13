@@ -7,9 +7,11 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Orc;
 import io.github.asdru22.fridium.entities.Warrior;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
+import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import org.junit.jupiter.api.Test;
 
@@ -96,6 +98,31 @@ class MovementTest {
 		for (int i = 0; i < 10; i++) Movement.step(level, full, vel, 1, 0, false, null, Network.TICK, params);
 		assertEquals(Level.FLOOR_H, full.z, 1e-6f, "full step climbed without a jump");
 		assertTrue(full.x < 1.5f, "walked into the full step");
+	}
+
+	@Test
+	void orcHopsUpFullStep() {
+		var level = Level.parse(
+				"######",
+				"#P1..#",
+				"######");
+		var world = new World()
+				.addSystem(new HopSystem(level))
+				.addSystem(new PhysicsSystem(level));
+		var orc = Orc.spawn(world, 1, 1);
+		var pos = orc.getComponent(TransformComponent.class).orElseThrow().pos;
+		var vel = orc.getComponent(VelocityComponent.class).orElseThrow().v;
+		float previous = pos.z, biggestRise = 0;
+		for (int i = 0; i < 40; i++) {
+			vel.x = 2.5f;
+			world.update(Network.TICK);
+			biggestRise = Math.max(biggestRise, pos.z - previous);
+			previous = pos.z;
+		}
+		assertEquals(Level.FLOOR_H + 1, pos.z, 1e-6f, "orc did not get up the full step");
+		assertTrue(pos.x > 1.5f, "orc did not move onto the step");
+		// A hop rises a little each tick; an instant step-up would lift it a whole block at once.
+		assertTrue(biggestRise < 0.25f, "orc snapped up by " + biggestRise);
 	}
 
 	/** Walks right toward the hill, up its steps, jumps, walks into the far wall, then diagonally back down. */

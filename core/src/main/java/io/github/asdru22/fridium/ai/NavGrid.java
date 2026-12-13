@@ -11,7 +11,8 @@ import java.util.PriorityQueue;
 /**
  * The walkable tiles of the floor, for pathfinding. Tile (f, g) is the floor tile drawn at that position, so it covers
  * world positions within half a tile of (f, g): {@link #tile} rounds. Everything outside the grid is not walkable. A
- * walker goes down any step but up only steps of at most {@link Collision#STEP_UP}, since it never jumps.
+ * walker goes down any step but up only steps it can climb: each query takes that height, so walkers that climb
+ * differently share one grid.
  */
 public final class NavGrid {
 	private static final float SQRT2 = (float) Math.sqrt(2);
@@ -43,7 +44,10 @@ public final class NavGrid {
 		closed = new boolean[n];
 	}
 
-	/** The walkable tiles of {@code level}: every tile but walls, with their tops so steps too high are left out. */
+	/**
+	 * The walkable tiles of {@code level}: every tile but walls, with their tops so queries can leave out steps too
+	 * high to climb.
+	 */
 	public static NavGrid of(Level level) {
 		var nav = new NavGrid(level.width(), level.height());
 		for (int f = 0; f < level.width(); f++) {
@@ -63,9 +67,12 @@ public final class NavGrid {
 		if (inside(f, g)) top[index(f, g)] = value;
 	}
 
-	/** True if a walker on tile (f, g) can walk onto the walkable tile (nf, ng): no step up too high to climb. */
-	public boolean canStep(int f, int g, int nf, int ng) {
-		return walkable(nf, ng) && top[index(nf, ng)] <= top[index(f, g)] + Collision.STEP_UP + Collision.EPSILON;
+	/**
+	 * True if a walker on tile (f, g) that climbs steps of up to {@code climb} blocks can get onto tile (nf, ng): it is
+	 * walkable and no higher than that.
+	 */
+	public boolean canStep(int f, int g, int nf, int ng, float climb) {
+		return walkable(nf, ng) && top[index(nf, ng)] <= top[index(f, g)] + climb + Collision.EPSILON;
 	}
 
 	public boolean walkable(int f, int g) {
@@ -78,9 +85,9 @@ public final class NavGrid {
 
 	/**
 	 * True if every point on the straight line between the two world positions is on a walkable tile, with no step up
-	 * along it too high to climb.
+	 * along it higher than {@code climb} blocks.
 	 */
-	public boolean lineOfSight(float f0, float g0, float f1, float g1) {
+	public boolean lineOfSight(float f0, float g0, float f1, float g1, float climb) {
 		float df = f1 - f0;
 		float dg = g1 - g0;
 		int steps = Math.max(1, (int) Math.ceil(Math.sqrt(df * df + dg * dg) / LINE_STEP));
@@ -89,7 +96,7 @@ public final class NavGrid {
 		for (int i = 1; i <= steps; i++) {
 			float t = (float) i / steps;
 			int nf = tile(f0 + df * t), ng = tile(g0 + dg * t);
-			if (!canStep(f, g, nf, ng)) return false;
+			if (!canStep(f, g, nf, ng, climb)) return false;
 			f = nf;
 			g = ng;
 		}
@@ -100,9 +107,9 @@ public final class NavGrid {
 	 * A* over the 8 neighbors of each tile that can be stepped onto. A diagonal step is only allowed when both straight
 	 * tiles beside it can be stepped onto too, so paths never cut a blocked corner or a high step. Fills {@code out} with the tiles after {@code start} up to and
 	 * including {@code goal}, and returns false, leaving {@code out} empty, when either end is not walkable or no
-	 * path exists.
+	 * path exists. Only steps up of at most {@code climb} blocks are taken.
 	 */
-	public boolean findPath(GridPoint2 start, GridPoint2 goal, Array<GridPoint2> out) {
+	public boolean findPath(GridPoint2 start, GridPoint2 goal, float climb, Array<GridPoint2> out) {
 		out.clear();
 		if (!walkable(start.x, start.y) || !walkable(goal.x, goal.y)) return false;
 		if (start.equals(goal)) return true;
@@ -130,9 +137,9 @@ public final class NavGrid {
 			for (int i = 0; i < DF.length; i++) {
 				int nf = f + DF[i];
 				int ng = g + DG[i];
-				if (!canStep(f, g, nf, ng)) continue;
+				if (!canStep(f, g, nf, ng, climb)) continue;
 				boolean diagonal = i >= 4;
-				if (diagonal && (!canStep(f, g, nf, g) || !canStep(f, g, f, ng))) continue;
+				if (diagonal && (!canStep(f, g, nf, g, climb) || !canStep(f, g, f, ng, climb))) continue;
 				int neighbor = index(nf, ng);
 				if (closed[neighbor]) continue;
 				float newCost = cost[current] + (diagonal ? SQRT2 : 1);

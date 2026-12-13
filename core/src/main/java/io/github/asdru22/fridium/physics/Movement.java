@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.HopComponent;
 import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 
@@ -27,6 +28,14 @@ public final class Movement {
 					e.getComponent(JumpComponent.class).map(JumpComponent::speed).orElse(0f),
 					e.getComponent(GravityComponent.class).map(GravityComponent::accel).orElse(0f));
 		}
+	}
+
+	/**
+	 * Highest step, in blocks, the entity gets up without a jump on purpose: as high as its {@link HopComponent} hops,
+	 * else what it walks up, {@link Collision#STEP_UP}. For pathfinding.
+	 */
+	public static float climb(Entity e) {
+		return e.getComponent(HopComponent.class).map(HopComponent::maxStep).orElse(Collision.STEP_UP);
 	}
 
 	/**

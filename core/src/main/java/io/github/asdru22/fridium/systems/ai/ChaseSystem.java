@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Movement;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +49,8 @@ public final class ChaseSystem implements GameSystem {
 	private final GridPoint2 goal = new GridPoint2();
 	/** The player the chaser being steered goes for, or null if none is alive. */
 	private Vector3 target;
+	/** Highest step, in blocks, the chaser being updated gets up: see {@link Movement#climb}. */
+	private float climb;
 
 	public ChaseSystem(NavGrid grid) {
 		this.grid = grid;
@@ -71,6 +74,7 @@ public final class ChaseSystem implements GameSystem {
 			steer.setZero();
 			var nearest = players.nearest(t.pos);
 			target = nearest == null ? null : nearest.pos();
+			climb = Movement.climb(e);
 			updateChasing(ai, t.pos);
 			if (ai.chasing) seek(ai, t.pos, delta);
 			separate(t.pos);
@@ -101,7 +105,7 @@ public final class ChaseSystem implements GameSystem {
 		float arrival = Math.clamp((dist - ai.stopDistance) / ARRIVAL_BAND, 0f, 1f);
 		if (arrival == 0) return;
 
-		if (grid.lineOfSight(pos.x, pos.y, target.x, target.y)) {
+		if (grid.lineOfSight(pos.x, pos.y, target.x, target.y, climb)) {
 			ai.clearPath();
 			steer.set(target.x - pos.x, target.y - pos.y);
 		} else if (!followPath(ai, pos, delta)) {
@@ -117,7 +121,7 @@ public final class ChaseSystem implements GameSystem {
 		ai.repathTimer -= delta;
 		if (ai.repathTimer <= 0 || !goal.equals(ai.pathGoal) || ai.next >= ai.path.size) {
 			start.set(NavGrid.tile(pos.x), NavGrid.tile(pos.y));
-			grid.findPath(start, goal, ai.path);
+			grid.findPath(start, goal, climb, ai.path);
 			ai.next = 0;
 			ai.pathGoal.set(goal);
 			ai.repathTimer = REPATH_INTERVAL;
@@ -129,7 +133,7 @@ public final class ChaseSystem implements GameSystem {
 			var after = ai.path.get(ai.next + 1);
 			var current = ai.path.get(ai.next);
 			boolean reached = Vector2.dst(pos.x, pos.y, current.x, current.y) < WAYPOINT_REACHED;
-			if (!reached && !grid.lineOfSight(pos.x, pos.y, after.x, after.y)) break;
+			if (!reached && !grid.lineOfSight(pos.x, pos.y, after.x, after.y, climb)) break;
 			ai.next++;
 		}
 		var waypoint = ai.path.get(ai.next);

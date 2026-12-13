@@ -31,6 +31,7 @@ import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.combat.ShootInputSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
+import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 
@@ -73,6 +74,7 @@ public final class GameServer implements Disposable {
 				.addSystem(new ChaseSystem(nav))
 				.addSystem(new EnemyAttackSystem(rng))
 				.addSystem(new DashSystem(level))
+				.addSystem(new HopSystem(level))
 				.addSystem(new PhysicsSystem(level))
 				.addSystem(new ProjectileSystem(rng, level))
 				.addSystem(new HitReactionSystem(level))
