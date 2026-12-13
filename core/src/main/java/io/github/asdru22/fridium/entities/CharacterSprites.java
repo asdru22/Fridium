@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.entities;
 
 import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
@@ -9,13 +10,23 @@ import io.github.asdru22.fridium.components.render.VisualComponent;
 import java.util.Map;
 
 /**
- * The animations of a character in the {@link SpriteAtlas}, under {@code characters/<look>/}: 2 frames each of
- * {@code front_idle}, {@code front_attack}, {@code rear_idle} and {@code rear_attack}. Rear frames face up-right, front
- * frames down-right; left is mirrored. A new character is a new folder named after the look the server sends. Frames have
- * no outline: the renderer's shader draws it, so leave a 1-pixel empty border inside each frame for it. There are no walk
- * frames, so walking plays the idle frames faster with a 1-pixel hop on every other frame.
+ * The animations of a character in the {@link SpriteAtlas}: one strip, {@code characters/<look>}, of 8 frames of
+ * {@link #FRAME_W} by {@link #FRAME_H} pixels, 2 frames each: front idle at frames 0-1, front attack at 2-3, rear idle
+ * at 4-5 and rear attack at 6-7. Rear frames face up-right, front frames down-right; left is mirrored. A new character is
+ * a new strip named after the look the server sends. Frames have no outline: the renderer's shader draws it, so leave a
+ * 1-pixel empty border inside each frame for it, which also keeps the outline from reaching the next frame. There are no
+ * walk frames, so walking plays the idle frames faster with a 1-pixel hop on every other frame.
  */
 public final class CharacterSprites {
+    /**
+     * Size of one frame in pixels.
+     */
+    public static final int FRAME_W = 16, FRAME_H = 17;
+    /**
+     * First frame of each animation in the strip; each has {@link #FRAMES} frames.
+     */
+    private static final int FRONT_IDLE = 0, FRONT_ATTACK = 2, REAR_IDLE = 4, REAR_ATTACK = 6, FRAMES = 2;
+
     private final SpriteAtlas atlas;
 
     public CharacterSprites(SpriteAtlas atlas) {
@@ -28,17 +39,19 @@ public final class CharacterSprites {
      * @throws IllegalArgumentException if no character has that name
      */
     public VisualComponent visual(String look) {
-        String folder = "characters/" + look + "/";
+        var strip = atlas.region("characters/" + look);
         return new VisualComponent(Map.of(
-            Action.IDLE, new VisualComponent.Clip(frames(folder + "front_idle", 0.4f, true), frames(folder + "rear_idle", 0.4f, true), 0),
-            Action.WALK, new VisualComponent.Clip(frames(folder + "front_idle", 0.15f, true), frames(folder + "rear_idle", 0.15f, true), 1),
-            Action.ATTACK, new VisualComponent.Clip(frames(folder + "front_attack", 0.12f, false), frames(folder + "rear_attack", 0.12f, false), 0)
+            Action.IDLE, new VisualComponent.Clip(frames(strip, FRONT_IDLE, 0.4f, true), frames(strip, REAR_IDLE, 0.4f, true), 0),
+            Action.WALK, new VisualComponent.Clip(frames(strip, FRONT_IDLE, 0.15f, true), frames(strip, REAR_IDLE, 0.15f, true), 1),
+            Action.ATTACK, new VisualComponent.Clip(frames(strip, FRONT_ATTACK, 0.12f, false), frames(strip, REAR_ATTACK, 0.12f, false), 0)
         ), VisualComponent.ACTOR, true);
     }
 
-    private Animation<AtlasSprite> frames(String name, float frameDuration, boolean loop) {
-        var sprites = new Array<AtlasSprite>();
-        for (var frame : atlas.frames(name)) sprites.add(new AtlasSprite(frame));
+    private static Animation<AtlasSprite> frames(AtlasRegion strip, int first, float frameDuration, boolean loop) {
+        // Typed backing array: Animation.getKeyFrames returns it as AtlasSprite[].
+        Array<AtlasSprite> sprites = new Array<>(true, FRAMES, AtlasSprite.class);
+        for (int i = first; i < first + FRAMES; i++)
+            sprites.add(new AtlasSprite(new AtlasRegion(strip.getTexture(), strip.getRegionX() + i * FRAME_W, strip.getRegionY(), FRAME_W, FRAME_H)));
         return new Animation<>(frameDuration, sprites, loop ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
     }
 }

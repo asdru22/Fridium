@@ -12,8 +12,8 @@ buildscript {
 }
 
 // Packs every PNG under sprites/ into assets/sprites.atlas + assets/sprites.png. A region's name is its path under
-// sprites/ without the extension, and a trailing _N is its frame index (characters/orc/front_idle_0 is frame 0 of
-// characters/orc/front_idle). Whitespace is kept, so every frame keeps its full size, and 2 empty pixels between
+// sprites/ without the extension, and a trailing _N is its frame index (fx/spark_0 is frame 0 of
+// fx/spark). Whitespace is kept, so every frame keeps its full size, and 2 empty pixels between
 // regions keep the sprite shader's outline from reaching a neighbour.
 tasks.register('packSprites') {
   def input = file('sprites')
