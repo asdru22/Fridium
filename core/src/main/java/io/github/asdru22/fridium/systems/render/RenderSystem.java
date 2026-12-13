@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
-import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
@@ -34,7 +33,8 @@ import java.util.List;
 /**
  * Draws every entity with a {@link VisualComponent}, back to front. The clip comes from the entity's {@link AnimatorComponent}, the
  * front or back animation and mirroring from its {@link FacingComponent}; entities without them play their idle clip.
- * Entities with a {@link HitFlashComponent} are blended toward solid white by a shader; {@link DyingComponent} entities flash, flicker
+ * Visuals marked {@code outlined} get a black outline from the {@link SpriteShader}, which also blends entities with a
+ * {@link HitFlashComponent} toward solid white; {@link DyingComponent} entities flash, flicker
  * and fade out. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
  * single tile below them. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages. A shadow over tiles of
@@ -91,7 +91,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final List<SpriteDraw> blocks = new ArrayList<>();
     private final Vector2 screen = new Vector2();
     private final Vector3 ground = new Vector3();
-    private final ShaderProgram shader = FlashShader.create();
+    private final SpriteShader shader;
     private final List<ShadowDraw> shadows = new ArrayList<>();
     private final List<IndicatorDraw> indicators = new ArrayList<>();
     private final GroundTextures textures = new GroundTextures();
@@ -104,13 +104,10 @@ public final class RenderSystem implements GameSystem, Disposable {
      * Shared clock for entities without an {@link AnimatorComponent}.
      */
     private float time;
-    /**
-     * The flash uniform as last set, or -1 before the first draw of a frame.
-     */
-    private float flash;
 
     public RenderSystem(PixelKit kit, Viewport viewport, Level level) {
         this.batch = kit.batch();
+        this.shader = new SpriteShader(batch);
         this.viewport = viewport;
         this.level = level;
         this.pixel = kit.pixel();
@@ -144,7 +141,7 @@ public final class RenderSystem implements GameSystem, Disposable {
      */
     public void addBlock(int f, int g, float h, Animation<AtlasSprite> animation, int layer) {
         var t = new TransformComponent(f, g, h);
-        blocks.add(new SpriteDraw(t, animation, 0, false, 0, layer, Iso.depth(t.pos), 0, 1));
+        blocks.add(new SpriteDraw(t, animation, 0, false, 0, layer, Iso.depth(t.pos), 0, 1, false));
     }
 
     @Override
@@ -178,16 +175,15 @@ public final class RenderSystem implements GameSystem, Disposable {
                 ? Iso.depth(ground.set(t.pos.x, t.pos.y, level.topAt(t.pos.x, t.pos.y)))
                 : Iso.depth(t.pos);
             queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
-                v.layer(), depth, flash, alpha));
+                v.layer(), depth, flash, alpha, v.outlined()));
         });
         queue.sort(ORDER);
 
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         float scale = Iso.scale(viewport);
-        batch.setShader(shader);
+        shader.begin();
         batch.begin();
-        flash = -1;
         boolean shadowsDrawn = false;
         for (var d : queue) {
             if (!shadowsDrawn && d.layer() > VisualComponent.FLOOR) {
@@ -197,35 +193,34 @@ public final class RenderSystem implements GameSystem, Disposable {
             switch (d) {
                 case SpriteDraw s -> drawSprite(s, scale);
                 case ShadowDraw s -> {
-                    flash(0);
+                    plain();
                     drawShadow(s, scale);
                 }
                 case IndicatorDraw i -> {
-                    flash(0);
+                    plain();
                     drawIndicator(i, scale);
                 }
             }
         }
         if (!shadowsDrawn) drawShadows(scale);
         batch.end();
-        batch.setShader(null);
+        shader.end();
     }
 
     /**
-     * The flash is a uniform, so flush only when it changes; unflashed sprites still draw in one batch.
+     * No flash and no outline, for what is not an entity's sprite.
      */
-    private void flash(float value) {
-        if (value == flash) return;
-        batch.flush();
-        flash = value;
-        shader.setUniformf("u_flash", flash);
+    private void plain() {
+        shader.flash(0);
+        shader.outline(null);
     }
 
     private void drawSprite(SpriteDraw d, float scale) {
-        flash(d.flash);
         // Looping is decided by each animation's PlayMode: one-shot clips use NORMAL and hold their last frame.
         int frame = d.animation.getKeyFrameIndex(d.time);
         var sprite = d.animation.getKeyFrames()[frame];
+        shader.flash(d.flash);
+        shader.outline(d.outlined ? sprite.getTexture() : null);
         sprite.setFlip(d.flip, false);
         Iso.toScreen(d.transformComponent.pos, screen);
         float bob = frame % 2 == 1 ? d.bob : 0;
@@ -287,11 +282,11 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Draws the queued indicators and shadows flat on the floor, with the flash off. Call between begin and end.
+     * Draws the queued indicators and shadows flat on the floor, with no flash or outline. Call between begin and end.
      */
     private void drawShadows(float scale) {
         if (shadows.isEmpty() && indicators.isEmpty()) return;
-        flash(0);
+        plain();
         for (var i : indicators) drawIndicator(i, scale);
         for (var s : shadows) drawShadow(s, scale);
     }
@@ -403,6 +398,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 
     private record SpriteDraw(TransformComponent transformComponent, Animation<AtlasSprite> animation, float bob,
                               boolean flip,
-                              float time, int layer, float depth, float flash, float alpha) implements Drawable {
+                              float time, int layer, float depth, float flash, float alpha,
+                              boolean outlined) implements Drawable {
     }
 }

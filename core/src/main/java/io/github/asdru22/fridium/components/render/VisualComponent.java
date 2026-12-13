@@ -11,9 +11,11 @@ import java.util.Map;
 
 /**
  * What to draw for an entity: one {@link Clip} per {@link Action}. Actions without a clip fall back to
- * {@link Action#IDLE}. Lower layers are drawn first; inside a layer, entities are sorted by depth.
+ * {@link Action#IDLE}. Lower layers are drawn first; inside a layer, entities are sorted by depth. {@code outlined}
+ * sprites get a black outline drawn by the renderer's shader, so their frames are drawn without one: they must come
+ * from a {@link io.github.asdru22.fridium.entities.SpriteSheet}, whose cells the outline stays inside.
  */
-public record VisualComponent(Map<Action, Clip> clips, int layer) implements Component {
+public record VisualComponent(Map<Action, Clip> clips, int layer, boolean outlined) implements Component {
     public static final int FLOOR = 0;
     public static final int ACTOR = 1;
 
@@ -26,7 +28,7 @@ public record VisualComponent(Map<Action, Clip> clips, int layer) implements Com
      * A visual with one animation that looks the same from every direction.
      */
     public static VisualComponent of(Animation<AtlasSprite> animation, int layer) {
-        return new VisualComponent(Map.of(Action.IDLE, new Clip(animation, animation, 0)), layer);
+        return new VisualComponent(Map.of(Action.IDLE, new Clip(animation, animation, 0)), layer, false);
     }
 
     public Clip clip(Action action) {

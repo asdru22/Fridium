@@ -11,7 +11,8 @@ import java.util.Map;
 /**
  * The animations of a character in the {@link SpriteSheet}. Each character has one row of 8 cells, 2 frames each:
  * front idle at columns 0-1, front attack at 2-3, rear idle at 4-5 and rear attack at 6-7. Rear frames face up-right,
- * front frames down-right; left is mirrored. A new character is a new row plus an entry in {@link #ROW}. There are no walk frames, so walking
+ * front frames down-right; left is mirrored. A new character is a new row plus an entry in {@link #ROW}. Frames have no
+ * outline: the renderer's shader draws it, so leave a 1-pixel empty border inside each cell for it. There are no walk frames, so walking
  * plays the idle frames faster with a 1-pixel hop on every other frame.
  */
 public final class CharacterSprites {
@@ -42,7 +43,7 @@ public final class CharacterSprites {
             Action.IDLE, new VisualComponent.Clip(frames(row, 0, 0.4f, true), frames(row, 4, 0.4f, true), 0),
             Action.WALK, new VisualComponent.Clip(frames(row, 0, 0.15f, true), frames(row, 4, 0.15f, true), 1),
             Action.ATTACK, new VisualComponent.Clip(frames(row, 2, 0.12f, false), frames(row, 6, 0.12f, false), 0)
-        ), VisualComponent.ACTOR);
+        ), VisualComponent.ACTOR, true);
     }
 
     private Animation<AtlasSprite> frames(int row, int column, float frameDuration, boolean loop) {

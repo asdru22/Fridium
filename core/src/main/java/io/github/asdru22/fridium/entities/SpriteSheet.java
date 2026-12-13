@@ -7,7 +7,8 @@ import com.badlogic.gdx.utils.Disposable;
 /**
  * The game's own sprite sheet, {@code sprites.png}: a grid of 16x17-pixel cells, so new sprites are added by drawing
  * into the next free cell or row with any image editor. Row 0 holds the level's blocks; each row after it one
- * character (see {@link CharacterSprites}). Sheet may grow in width and height by whole cells.
+ * character (see {@link CharacterSprites}), drawn without its outline, which the renderer's shader adds. Sheet may
+ * grow in width and height by whole cells.
  */
 public final class SpriteSheet implements Disposable {
     /**
