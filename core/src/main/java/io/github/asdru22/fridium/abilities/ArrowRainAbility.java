@@ -10,13 +10,15 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 /**
- * Rains {@link #ARROWS} arrows from the sky onto random spots within {@link #RADIUS} tiles of the cursor, marked by a
+ * Rains {@link #ARROWS} arrows from the sky onto random spots within {@link #RADIUS} tiles of the cursor (at most {@link #RANGE} tiles from the caster), marked by a
  * red circle on the floor until the last one lands. Each arrow hits like a shot from the caster's bow.
  */
 public final class ArrowRainAbility implements Ability {
 	public static final int ARROWS = 15;
 	/** Radius of the area, in tiles. */
 	public static final float RADIUS = 1.5f;
+	/** Farthest the area's center can be from the caster, in tiles. */
+	public static final float RANGE = 15;
 	/** Seconds between arrows. */
 	private static final float INTERVAL = 0.06f;
 	private static final double COST = 3;
@@ -34,8 +36,14 @@ public final class ArrowRainAbility implements Ability {
 	@Override
 	public void cast(World world, Entity caster, Vector2 target) {
 		float knockback = caster.getComponent(StatsComponent.class).map(s -> s.value(Stat.KNOCKBACK)).orElse(0.0).floatValue();
+		var at = new Vector2(target);
+		// Out of range: cast at the edge of the range, toward the cursor.
+		caster.getComponent(TransformComponent.class).ifPresent(t -> {
+			var from = new Vector2(t.pos.x, t.pos.y);
+			at.sub(from).limit(RANGE).add(from);
+		});
 		world.spawn()
-				.addComponent(TransformComponent.class, new TransformComponent(target.x, target.y, PhysicsSystem.FLOOR_H))
+				.addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, PhysicsSystem.FLOOR_H))
 				.addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS, RADIUS, INTERVAL, knockback))
 				.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(RADIUS));
 	}

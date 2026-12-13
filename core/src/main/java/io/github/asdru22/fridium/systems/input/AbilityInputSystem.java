@@ -23,6 +23,8 @@ import java.util.List;
 public final class AbilityInputSystem implements GameSystem {
 	/** Longest wait between two clicks of a combo, in seconds. */
 	public static final float COMBO_WINDOW = 0.8f;
+	/** Seconds the HUD shows the result of a combo: the ability cast, or that mana was short. */
+	public static final float MESSAGE_SHOWN = 1.2f;
 
 	/** Casts found this frame, made after iterating because casting may spawn entities. */
 	private final List<Cast> casts = new ArrayList<>();
@@ -35,6 +37,7 @@ public final class AbilityInputSystem implements GameSystem {
 		world.eachEntity(AbilitiesComponent.class, (e, a) -> {
 			a.clickTaken = false;
 			a.idle += delta;
+			a.messageShown = Math.max(0, a.messageShown - delta);
 			if (a.idle > COMBO_WINDOW) a.combo.setLength(0);
 			if (!left && !right) return;
 			// Only a right click starts a combo, so plain attacks never do.
@@ -51,6 +54,7 @@ public final class AbilityInputSystem implements GameSystem {
 			var mana = e.getComponent(ManaComponent.class);
 			if (mana.isEmpty() || !mana.get().spend(ability.manaCost())) {
 				a.denials++;
+				a.show("Not enough mana", true, MESSAGE_SHOWN);
 				return;
 			}
 			casts.add(new Cast(e, ability));
@@ -61,6 +65,9 @@ public final class AbilityInputSystem implements GameSystem {
 			if (target == null) continue;
 			Gdx.app.log("Ability", c.ability.name());
 			c.ability.cast(world, c.caster, target);
+			c.caster.getComponent(AbilitiesComponent.class).ifPresent(a -> {
+				a.show(c.ability.name() + " Cast", false, MESSAGE_SHOWN);
+			});
 		}
 		casts.clear();
 	}

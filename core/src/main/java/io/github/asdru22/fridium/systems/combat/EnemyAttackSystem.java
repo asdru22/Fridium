@@ -10,7 +10,6 @@ import io.github.asdru22.fridium.components.combat.EnemyAttackComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
-import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.AnimatorComponent;
@@ -25,7 +24,8 @@ import java.util.random.RandomGenerator;
 /**
  * Runs {@link EnemyAttackComponent}s: an enemy within reach of the living {@link PlayerComponent} turns to it and winds up, standing
  * still; when the wind-up ends and the player is still in reach, the hit lands through {@link Combat#land}, with the
- * same feedback as the player's hits. Being knocked back or dying cancels a wind-up. Add it after
+ * same feedback as the player's hits. Dying cancels a wind-up; being knocked back does not, so an enemy under steady
+ * hits can still strike back. Add it after
  * {@link ChaseSystem}, so the wind-up's standstill wins over the chase velocity.
  */
 public final class EnemyAttackSystem implements GameSystem {
@@ -53,9 +53,8 @@ public final class EnemyAttackSystem implements GameSystem {
 
 		world.eachEntity(EnemyAttackComponent.class, TransformComponent.class, (e, attack, t) -> {
 			attack.timer = Math.max(0, attack.timer - delta);
-			boolean stunned = e.hasComponent(DyingComponent.class)
-					|| e.getComponent(KnockbackComponent.class).map(KnockbackComponent::active).orElse(false);
-			if (stunned || player == null) {
+			// Knockback does not cancel or block a wind-up: otherwise steady hits keep an enemy from ever striking back.
+			if (e.hasComponent(DyingComponent.class) || player == null) {
 				attack.windupLeft = -1;
 				return;
 			}

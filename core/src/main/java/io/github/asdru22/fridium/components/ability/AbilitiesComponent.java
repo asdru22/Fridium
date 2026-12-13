@@ -25,6 +25,19 @@ public final class AbilitiesComponent implements Component {
 	public boolean clickTaken;
 	/** Counts casts refused for lack of mana, so the HUD can react to each one. */
 	public int denials;
+	/** Text the HUD shows about the last combo, such as "Arrow Rain Cast"; null before the first. */
+	public String message;
+	/** Whether {@link #message} reports a failure, such as a cast refused for lack of mana. */
+	public boolean messageFailed;
+	/** Seconds the HUD keeps showing {@link #message}. */
+	public float messageShown;
+
+	/** Shows {@code text} on the HUD for {@code seconds}. */
+	public void show(String text, boolean failed, float seconds) {
+		message = text;
+		messageFailed = failed;
+		messageShown = seconds;
+	}
 
 	public AbilitiesComponent bind(String combo, Ability ability) {
 		if (!combo.matches("R[LR]{" + (COMBO_LENGTH - 1) + "}"))

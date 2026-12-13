@@ -6,11 +6,13 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Disposable;
+import io.github.asdru22.fridium.Iso;
 
 /**
  * Arrow frames drawn at load time, since the atlas has none: a short line of pixels in {@link #DIRECTIONS} screen
  * angles, so a flying arrow can point along its velocity and stay pixel-crisp. Each frame is 16x16 with the arrow's
- * middle at its centre; the region's offset puts that centre on the entity's position, like an actor's feet.
+ * middle at its centre; the region's offset puts that centre {@link Iso#FEET} pixels above the entity's position, where an
+ * actor standing on the same spot has its feet, so an arrow drawn over a target's feet is one that hits it.
  */
 public final class ArrowSprites implements Disposable {
 	public static final int DIRECTIONS = 32;
@@ -43,7 +45,7 @@ public final class ArrowSprites implements Disposable {
 			var region = new AtlasRegion(texture, d * SIZE, 0, SIZE, SIZE);
 			region.originalWidth = SIZE;
 			region.originalHeight = SIZE;
-			region.offsetY = -SIZE / 2f;
+			region.offsetY = Iso.FEET - SIZE / 2f;
 			regions[d] = region;
 		}
 	}

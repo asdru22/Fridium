@@ -20,7 +20,7 @@ import io.github.asdru22.fridium.ecs.World;
 /**
  * Draws the {@link PlayerComponent}'s health and mana in the top-left corner of the window: outlined bars with a light trail of
  * what was lost that drains after a short delay, like enemy bars, and "current/max" beside each. Below them, the
- * clicks of the combo in progress, such as "L-R". Sizes are in game pixels, drawn as whole screen pixels, so the HUD
+ * clicks of the combo in progress, such as "R-L", or the result of the last combo, such as "ARROW RAIN CAST" or, in red, "NOT ENOUGH MANA". Sizes are in game pixels, drawn as whole screen pixels, so the HUD
  * is as sharp as the pixel art. The health bar shakes briefly when the player is hurt, the mana bar when a cast is
  * refused for lack of mana. Add it last, so it is on top of everything.
  */
@@ -30,6 +30,7 @@ public final class PlayerHudSystem implements GameSystem, Disposable {
 	private static final Color TEXT = Color.WHITE;
 	private static final Color SHADOW = new Color(0.08f, 0.05f, 0.1f, 0.55f);
 	private static final Color COMBO = new Color(1f, 0.85f, 0.4f, 1f);
+	private static final Color FAILED = new Color(1f, 0.4f, 0.4f, 1f);
 	/** Game pixels from the window's top-left corner to the health bar's outline. */
 	private static final int MARGIN = 4;
 	/** Inner width of the bars, in game pixels; the outline adds 1 on each side. */
@@ -92,9 +93,13 @@ public final class PlayerHudSystem implements GameSystem, Disposable {
 		int top = screenH - MARGIN * size;
 		top = draw(health, top, size) - BAR_GAP * size;
 		if (m != null) top = draw(mana, top, size) - BAR_GAP * size;
-		if (abilities != null && !abilities.combo.isEmpty()) {
-			var text = String.join("-", abilities.combo.toString().split(""));
-			text(COMBO, text, MARGIN * size, top - (PixelFont.HEIGHT + 1) * size, size);
+		if (abilities != null) {
+			// The combo in progress, or else the result of the last one.
+			boolean inCombo = !abilities.combo.isEmpty();
+			String text = inCombo ? String.join("-", abilities.combo.toString().split(""))
+					: abilities.messageShown > 0 ? abilities.message : null;
+			var color = !inCombo && abilities.messageFailed ? FAILED : COMBO;
+			if (text != null) text(color, text, MARGIN * size, top - (PixelFont.HEIGHT + 1) * size, size);
 		}
 		batch.end();
 		batch.setColor(Color.WHITE);

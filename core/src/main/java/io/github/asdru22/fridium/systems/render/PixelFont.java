@@ -1,76 +1,77 @@
 package io.github.asdru22.fridium.systems.render;
 
-import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 
-import java.util.Map;
-
 /**
- * A tiny 3x5 pixel font for damage numbers and the HUD: digits, "!", "/", "-" and the combo letters "L" and "R". Each font pixel is drawn as a {@code size}-sized square,
- * so it stays as sharp as the pixel art at any whole-number size.
+ * A small pixel font for damage numbers and the HUD, read from {@code font.png}: a 16x16 grid of 8x8 cells holding ASCII
+ * in order (cell {@code row * 16 + col} is that character). Capitals sit on cell rows 2..6, so the baseline is one pixel
+ * above the cell bottom and descenders use the last row. Glyphs are proportional: each one's width is taken from its
+ * leftmost to rightmost opaque column. Font pixels are drawn {@code size} screen pixels wide, so the text stays as sharp
+ * as the pixel art at any whole-number size.
  */
 public final class PixelFont implements Disposable {
+	/** Cap height in font pixels. */
 	public static final int HEIGHT = 5;
+	private static final int CELL = 8;
+	/** Cell rows below the baseline. */
+	private static final int DESCENT = 1;
 	private static final int SPACING = 1;
-	private static final Map<Character, String[]> GLYPHS = Map.ofEntries(
-			Map.entry('0', new String[]{"###", "#.#", "#.#", "#.#", "###"}),
-			Map.entry('1', new String[]{".#.", "##.", ".#.", ".#.", "###"}),
-			Map.entry('2', new String[]{"###", "..#", "###", "#..", "###"}),
-			Map.entry('3', new String[]{"###", "..#", ".##", "..#", "###"}),
-			Map.entry('4', new String[]{"#.#", "#.#", "###", "..#", "..#"}),
-			Map.entry('5', new String[]{"###", "#..", "###", "..#", "###"}),
-			Map.entry('6', new String[]{"###", "#..", "###", "#.#", "###"}),
-			Map.entry('7', new String[]{"###", "..#", "..#", ".#.", ".#."}),
-			Map.entry('8', new String[]{"###", "#.#", "###", "#.#", "###"}),
-			Map.entry('9', new String[]{"###", "#.#", "###", "..#", "###"}),
-			Map.entry('!', new String[]{"#", "#", "#", ".", "#"}),
-			Map.entry('/', new String[]{"..#", "..#", ".#.", "#..", "#.."}),
-			Map.entry('-', new String[]{"...", "...", "###", "...", "..."}),
-			Map.entry('L', new String[]{"#..", "#..", "#..", "#..", "###"}),
-			Map.entry('R', new String[]{"##.", "#.#", "##.", "#.#", "#.#"}));
+	private static final int SPACE_WIDTH = 3;
+	private static final char FIRST = ' ';
+	private static final char LAST = '~';
 
-	private final Texture pixel;
+	private final Texture texture;
+	private final TextureRegion[] glyphs = new TextureRegion[LAST - FIRST + 1];
 
 	public PixelFont() {
-		var pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
-		pixmap.setColor(Color.WHITE);
-		pixmap.fill();
-		pixel = new Texture(pixmap);
+		var pixmap = new Pixmap(Gdx.files.internal("font.png"));
+		texture = new Texture(pixmap);
+		for (char c = FIRST; c <= LAST; c++) {
+			int cx = (c % 16) * CELL, cy = (c / 16) * CELL;
+			int left = CELL, right = -1;
+			for (int x = 0; x < CELL; x++) {
+				for (int y = 0; y < CELL; y++) {
+					if ((pixmap.getPixel(cx + x, cy + y) & 0xff) != 0) {
+						left = Math.min(left, x);
+						right = Math.max(right, x);
+					}
+				}
+			}
+			if (right >= 0) glyphs[c - FIRST] = new TextureRegion(texture, cx + left, cy, right - left + 1, CELL);
+			else if (c == ' ') glyphs[c - FIRST] = new TextureRegion(texture, cx, cy, SPACE_WIDTH, CELL);
+		}
 		pixmap.dispose();
 	}
 
 	/** Width of {@code text} in font pixels; multiply by the size for screen pixels. */
 	public int width(String text) {
 		int w = 0;
-		for (int i = 0; i < text.length(); i++) w += glyph(text.charAt(i))[0].length() + SPACING;
+		for (int i = 0; i < text.length(); i++) w += glyph(text.charAt(i)).getRegionWidth() + SPACING;
 		return Math.max(0, w - SPACING);
 	}
 
-	/** Draws {@code text} with its bottom-left corner at {@code x, y}, in the batch's current color. */
+	/** Draws {@code text} with its baseline-left corner at {@code x, y}, in the batch's current color. */
 	public void draw(SpriteBatch batch, String text, float x, float y, int size) {
 		for (int i = 0; i < text.length(); i++) {
-			var rows = glyph(text.charAt(i));
-			for (int r = 0; r < HEIGHT; r++) {
-				var row = rows[r];
-				for (int c = 0; c < row.length(); c++) {
-					if (row.charAt(c) == '#') batch.draw(pixel, x + c * size, y + (HEIGHT - 1 - r) * size, size, size);
-				}
-			}
-			x += (rows[0].length() + SPACING) * size;
+			var g = glyph(text.charAt(i));
+			batch.draw(g, x, y - DESCENT * size, g.getRegionWidth() * size, CELL * size);
+			x += (g.getRegionWidth() + SPACING) * size;
 		}
 	}
 
-	private static String[] glyph(char c) {
-		var g = GLYPHS.get(c);
+	private TextureRegion glyph(char c) {
+		var g = c >= FIRST && c <= LAST ? glyphs[c - FIRST] : null;
 		if (g == null) throw new IllegalArgumentException("No pixel glyph for '" + c + "'");
 		return g;
 	}
 
 	@Override
 	public void dispose() {
-		pixel.dispose();
+		texture.dispose();
 	}
 }

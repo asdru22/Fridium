@@ -26,9 +26,11 @@ public final class ArrowRainSystem implements GameSystem {
 	/** Tiles above the floor that arrows start falling from. */
 	private static final float HEIGHT = 7;
 	/** Downward speed arrows start with, in tiles per second. */
-	private static final float FALL_SPEED = 8;
+	private static final float FALL_SPEED = 13;
 	/** Sideways drift in tiles per second, so arrows come in at a slant, from behind the area as seen on screen. */
 	private static final Vector2 DRIFT = new Vector2(-1.2f, -1.2f);
+	/** Exponent on the random landing distance: 0.5 is uniform over the circle, 1 crowds the middle hard. */
+	private static final double CONVERGENCE = 0.8;
 	/** Seconds from an arrow's drop to its landing, under {@link ShootInputSystem#GRAVITY}. */
 	private static final float FALL_TIME = (-FALL_SPEED
 			+ (float) Math.sqrt(FALL_SPEED * FALL_SPEED + 2 * ShootInputSystem.GRAVITY * HEIGHT))
@@ -54,8 +56,8 @@ public final class ArrowRainSystem implements GameSystem {
 			}
 			rain.timer -= delta;
 			while (rain.remaining > 0 && rain.timer <= 0) {
-				// sqrt spreads the spots evenly over the circle instead of crowding the middle.
-				float r = rain.radius * (float) Math.sqrt(rng.nextDouble());
+				// An exponent of 0.5 would spread the spots evenly over the circle; a higher one gathers them toward the middle.
+				float r = rain.radius * (float) Math.pow(rng.nextDouble(), CONVERGENCE);
 				float angle = (float) rng.nextDouble() * MathUtils.PI2;
 				var offset = new Vector2(MathUtils.cos(angle) * r, MathUtils.sin(angle) * r);
 				drops.add(new Drop(rain, at.pos.x + offset.x, at.pos.y + offset.y, offset));

@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Archer;
 import io.github.asdru22.fridium.entities.ArrowSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.Warrior;
@@ -123,7 +124,7 @@ public class Main extends ApplicationAdapter {
 		float center = FLOOR_SIZE / 2f;
 
 		// Swap for Warrior.spawn to play the sword fighter.
-		Warrior.spawn(world, sprites, center, center);
+		Archer.spawn(world, sprites, center, center);
 
         spawnOrc(world, center, 3, 3);
         spawnOrc(world, center, 3, 0);
@@ -142,7 +143,7 @@ public class Main extends ApplicationAdapter {
             .addComponent(AttackerComponent.class, new AttackerComponent(Hit.Kind.MELEE))
             // Strikes within 1 tile after a 0.35 s wind-up, at most every 1.2 s.
             .addComponent(EnemyAttackComponent.class, new EnemyAttackComponent(1.4f, 0.3f, 1.2f, 0.3f))
-            .addComponent(HealthComponent.class, new HealthComponent(500))
+            .addComponent(HealthComponent.class, new HealthComponent(100))
             .addComponent(HealthBarComponent.class, new HealthBarComponent())
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(9, 3))

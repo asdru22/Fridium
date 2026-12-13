@@ -73,7 +73,7 @@ public final class ProjectileSystem implements GameSystem {
 				.addComponent(GravityComponent.class, new GravityComponent(gravity))
 				.addComponent(ProjectileComponent.class, projectile)
 				.addComponent(GroundDepthComponent.class, new GroundDepthComponent())
-				.addComponent(ShadowComponent.class, new ShadowComponent(3.6f, 0))
+				.addComponent(ShadowComponent.class, new ShadowComponent(3.6f, Iso.FEET))
 				.addComponent(VisualComponent.class, VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR));
 	}
 
