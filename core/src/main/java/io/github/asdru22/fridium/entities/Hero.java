@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -15,7 +16,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 /**
  * The server-side components every player character shares: movement, jumping, health, mana and aim, all driven by
  * the {@link PlayerInputComponent} its client fills. Clients add the sprite, shadow and camera themselves, from
@@ -34,7 +34,7 @@ public final class Hero {
 
 	static Entity spawn(World world, NetKind kind, StatsComponent stats, AttackerComponent attackerComponent, float f, float g) {
 		return world.spawn()
-				.addComponent(TransformComponent.class, new TransformComponent(f, g, PhysicsSystem.FLOOR_H))
+				.addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
 				.addComponent(VelocityComponent.class, new VelocityComponent())
 				.addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
 				.addComponent(WasdMovementComponent.class, new WasdMovementComponent(SPEED))

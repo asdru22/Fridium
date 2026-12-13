@@ -11,7 +11,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
-import io.github.asdru22.fridium.Arena;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -40,12 +40,13 @@ import java.util.SplittableRandom;
 
 /**
  * A game in progress, seen by one player. When hosting it also runs the {@link GameServer}; either way it joins over
- * localhost as a client, whose world holds only what is drawn: the floor and replicas of the server's entities, with
- * every bar, number and particle made here. ESC, or losing the server, goes back to the menu.
+ * localhost as a client, whose world holds only what is drawn: the level's blocks and replicas of the server's
+ * entities, with every bar, number and particle made here. Server and client both build the level from
+ * {@link Level#tutorial()}; it is not sent. ESC, or losing the server, goes back to the menu.
  */
 public final class GameScreen extends ScreenAdapter {
-	/** Index of the grass tile in the atlas's "tile" regions. */
-	private static final int GRASS_TILE = 1;
+	/** Indices in the atlas's "tile" regions: a grass-topped block, a plain dirt block and a stone brick block. */
+	private static final int GRASS_TILE = 1, DIRT_TILE = 0, WALL_TILE = 89;
 
 	private final Main main;
 	private final GameServer server;
@@ -61,7 +62,8 @@ public final class GameScreen extends ScreenAdapter {
 	public GameScreen(Main main, SpriteBatch batch, TextureAtlas atlas, CharacterSprites sprites, ArrowSprites arrows,
 	                  boolean host, NetKind hero) throws IOException {
 		this.main = main;
-		server = host ? new GameServer() : null;
+		var level = Level.tutorial();
+		server = host ? new GameServer(level) : null;
 		try {
 			if (server != null) server.start();
 			client.connect();
@@ -77,31 +79,47 @@ public final class GameScreen extends ScreenAdapter {
 		var rng = new SplittableRandom();
 		world = new World()
 				.addSystem(new NetSyncSystem(client, sprites, arrows, rng))
-				.addSystem(new AimSystem(viewport))
+				.addSystem(new AimSystem(viewport, level))
 				.addSystem(new ClientInputSystem(client))
-				.addSystem(new PredictionSystem())
+				.addSystem(new PredictionSystem(level))
 				.addSystem(new AnimationSystem())
 				.addSystem(new HitFlashSystem())
 				.addSystem(new CameraSystem(viewport))
-				.addSystem(renderSystem = new RenderSystem(batch, viewport))
-				.addSystem(particleSystem = new ParticleSystem(batch, viewport))
+				.addSystem(renderSystem = new RenderSystem(batch, viewport, level))
+				.addSystem(particleSystem = new ParticleSystem(batch, viewport, level))
 				.addSystem(healthBarSystem = new HealthBarSystem(batch, viewport))
 				.addSystem(damagePopupSystem = new DamagePopupSystem(batch, viewport))
 				.addSystem(playerHudSystem = new PlayerHudSystem(batch, viewport));
 
-		var grass = atlas.findRegions("tile").get(GRASS_TILE);
-		var floor = VisualComponent.of(new Animation<>(1f, Array.with(new AtlasSprite(grass))), VisualComponent.FLOOR);
-		for (int f = 0; f < Arena.FLOOR_SIZE; f++) {
-			for (int g = 0; g < Arena.FLOOR_SIZE; g++) {
-				world.spawn()
-						.addComponent(TransformComponent.class, new TransformComponent(f, g, 0))
-						.addComponent(VisualComponent.class, floor);
-			}
-		}
+		spawnBlocks(atlas, level);
 
 		var join = new Protocol.Join();
 		join.hero = hero;
 		client.send(join);
+	}
+
+	/**
+	 * One sprite per block of every tile: the bottom block in the floor layer, those above it among the actors, so
+	 * a hill hides what stands behind it. Grass tops the ground, dirt fills the hill under its grass, walls are stone.
+	 */
+	private void spawnBlocks(TextureAtlas atlas, Level level) {
+		var tiles = atlas.findRegions("tile");
+		for (int f = 0; f < level.width(); f++) {
+			for (int g = 0; g < level.height(); g++) {
+				int top = level.blocks(f, g);
+				for (int h = 0; h <= top; h++) {
+					int tile = level.solid(f, g) ? WALL_TILE : h == top ? GRASS_TILE : DIRT_TILE;
+					int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
+					world.spawn()
+							.addComponent(TransformComponent.class, new TransformComponent(f, g, h))
+							.addComponent(VisualComponent.class, blockVisual(tiles.get(tile), layer));
+				}
+			}
+		}
+	}
+
+	private static VisualComponent blockVisual(TextureAtlas.AtlasRegion region, int layer) {
+		return VisualComponent.of(new Animation<>(1f, Array.with(new AtlasSprite(region))), layer);
 	}
 
 	@Override

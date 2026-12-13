@@ -14,6 +14,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
@@ -26,7 +27,7 @@ import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
+import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,12 +39,18 @@ import java.util.Map;
  * Draws every entity with a {@link VisualComponent}, back to front. The clip comes from the entity's {@link AnimatorComponent}, the
  * front or back animation and mirroring from its {@link FacingComponent}; entities without them play their idle clip.
  * Entities with a {@link HitFlashComponent} are blended toward solid white by a shader; {@link DyingComponent} entities flash, flicker
- * and fade out. Entities with {@link GroundDepthComponent} sort by the floor below them. {@link ShadowComponent}s are drawn after the
- * floor layer and before the rest, on top of {@link AreaIndicatorComponent} circles, which it also ages.
+ * and fade out. Entities with {@link GroundDepthComponent} sort by the ground below them. {@link ShadowComponent}s are drawn on the
+ * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages. Those on the floor are drawn
+ * after the floor layer and before the rest; those on raised tiles sort with the actors, just before what stands there,
+ * so the blocks of a hill in front of them still hide them.
  */
 public final class RenderSystem implements GameSystem, Disposable {
 	private static final Comparator<Drawable> ORDER =
 			Comparator.comparingInt(Drawable::layer).thenComparingDouble(Drawable::depth);
+	/** Depth subtracted from a raised shadow, so it is drawn before an entity standing at the same spot. */
+	private static final float SHADOW_BIAS = 0.001f;
+	/** Depth subtracted from a raised indicator, so it is drawn before shadows there. */
+	private static final float INDICATOR_BIAS = 0.002f;
 	/** Shadow opacity on the floor. */
 	private static final float SHADOW_ALPHA = 0.35f;
 	/** Height above the floor, in tiles, at which a shadow reaches its smallest and faintest. */
@@ -57,6 +64,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 
 	private final SpriteBatch batch;
 	private final Viewport viewport;
+	private final Level level;
 	private final List<Drawable> queue = new ArrayList<>();
 	private final Vector2 screen = new Vector2();
 	private final Vector3 ground = new Vector3();
@@ -69,10 +77,13 @@ public final class RenderSystem implements GameSystem, Disposable {
 	private final Map<Integer, Texture> ellipses = new HashMap<>();
 	/** Shared clock for entities without an {@link AnimatorComponent}. */
 	private float time;
+	/** The flash uniform as last set, or -1 before the first draw of a frame. */
+	private float flash;
 
-	public RenderSystem(SpriteBatch batch, Viewport viewport) {
+	public RenderSystem(SpriteBatch batch, Viewport viewport, Level level) {
 		this.batch = batch;
 		this.viewport = viewport;
+		this.level = level;
 	}
 
 	@Override
@@ -82,7 +93,12 @@ public final class RenderSystem implements GameSystem, Disposable {
 		shadows.clear();
 		indicators.clear();
 		world.each(AreaIndicatorComponent.class, a -> a.age += delta);
-		world.each(AreaIndicatorComponent.class, TransformComponent.class, (a, t) -> indicators.add(new IndicatorDraw(t.pos.x, t.pos.y, a)));
+		world.each(AreaIndicatorComponent.class, TransformComponent.class, (a, t) -> {
+			float h = level.topAt(t.pos.x, t.pos.y);
+			var draw = new IndicatorDraw(t.pos.x, t.pos.y, h, a, raisedDepth(t.pos.x, t.pos.y, h, INDICATOR_BIAS));
+			if (h > Level.FLOOR_H) queue.add(draw);
+			else indicators.add(draw);
+		});
 		world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
 			var direction = e.getComponent(FacingComponent.class).map(f -> f.direction).orElse(FacingComponent.Direction.DOWN_RIGHT);
 			var animator = e.getComponent(AnimatorComponent.class);
@@ -95,9 +111,9 @@ public final class RenderSystem implements GameSystem, Disposable {
 			float alpha = dying.map(DyingComponent::alpha).orElse(1f);
 			e.getComponent(ShadowComponent.class).ifPresent(s -> queueShadow(t, s, alpha));
 			float depth = e.hasComponent(GroundDepthComponent.class)
-					? Iso.depth(ground.set(t.pos.x, t.pos.y, PhysicsSystem.FLOOR_H))
+					? Iso.depth(ground.set(t.pos.x, t.pos.y, level.topAt(t.pos.x, t.pos.y)))
 					: Iso.depth(t.pos);
-			queue.add(new Drawable(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
+			queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
 					v.layer(), depth, flash, alpha));
 		});
 		queue.sort(ORDER);
@@ -107,74 +123,98 @@ public final class RenderSystem implements GameSystem, Disposable {
 		float scale = Iso.scale(viewport);
 		batch.setShader(shader);
 		batch.begin();
-		float flash = -1;
+		flash = -1;
 		boolean shadowsDrawn = false;
 		for (var d : queue) {
-			if (!shadowsDrawn && d.layer > VisualComponent.FLOOR) {
+			if (!shadowsDrawn && d.layer() > VisualComponent.FLOOR) {
 				drawShadows(scale);
 				shadowsDrawn = true;
-				flash = 0;
 			}
-			// The flash is a uniform, so flush only when it changes; unflashed sprites still draw in one batch.
-			if (d.flash != flash) {
-				batch.flush();
-				flash = d.flash;
-				shader.setUniformf("u_flash", flash);
+			switch (d) {
+				case SpriteDraw s -> drawSprite(s, scale);
+				case ShadowDraw s -> {
+					flash(0);
+					drawShadow(s, scale);
+				}
+				case IndicatorDraw i -> {
+					flash(0);
+					drawIndicator(i, scale);
+				}
 			}
-			// Looping is decided by each animation's PlayMode: one-shot clips use NORMAL and hold their last frame.
-			int frame = d.animation.getKeyFrameIndex(d.time);
-			var sprite = d.animation.getKeyFrames()[frame];
-			sprite.setFlip(d.flip, false);
-			Iso.toScreen(d.transformComponent.pos, screen);
-			float bob = frame % 2 == 1 ? d.bob : 0;
-			sprite.setPosition(Iso.snap(screen.x, scale), Iso.snap(screen.y + bob, scale));
-			// Sprites are shared between entities, so set the alpha on every draw.
-			sprite.setAlpha(d.alpha);
-			sprite.draw(batch);
 		}
 		if (!shadowsDrawn) drawShadows(scale);
 		batch.end();
 		batch.setShader(null);
 	}
 
+	/** The flash is a uniform, so flush only when it changes; unflashed sprites still draw in one batch. */
+	private void flash(float value) {
+		if (value == flash) return;
+		batch.flush();
+		flash = value;
+		shader.setUniformf("u_flash", flash);
+	}
+
+	private void drawSprite(SpriteDraw d, float scale) {
+		flash(d.flash);
+		// Looping is decided by each animation's PlayMode: one-shot clips use NORMAL and hold their last frame.
+		int frame = d.animation.getKeyFrameIndex(d.time);
+		var sprite = d.animation.getKeyFrames()[frame];
+		sprite.setFlip(d.flip, false);
+		Iso.toScreen(d.transformComponent.pos, screen);
+		float bob = frame % 2 == 1 ? d.bob : 0;
+		sprite.setPosition(Iso.snap(screen.x, scale), Iso.snap(screen.y + bob, scale));
+		// Sprites are shared between entities, so set the alpha on every draw.
+		sprite.setAlpha(d.alpha);
+		sprite.draw(batch);
+	}
+
+	/** Depth of a flat thing on the ground at height h, a little behind whatever stands at the same spot. */
+	private static float raisedDepth(float f, float g, float h, float bias) {
+		return Iso.depth(new Vector3(f, g, h)) - bias;
+	}
+
 	private void queueShadow(TransformComponent t, ShadowComponent s, float alpha) {
-		float rise = Math.max(0, t.pos.z - PhysicsSystem.FLOOR_H);
+		float h = Collision.ground(level, t.pos.x, t.pos.y);
+		float rise = Math.max(0, t.pos.z - h);
 		float shrink = Math.max(SHADOW_MIN_SCALE, 1 - rise / SHADOW_FADE_HEIGHT);
 		int width = Math.max(1, Math.round(s.width() * shrink));
-		shadows.add(new ShadowDraw(t.pos.x, t.pos.y, s.lift(), width, SHADOW_ALPHA * shrink * alpha));
+		var draw = new ShadowDraw(t.pos.x, t.pos.y, h, s.lift(), width, SHADOW_ALPHA * shrink * alpha,
+				raisedDepth(t.pos.x, t.pos.y, h, SHADOW_BIAS));
+		if (h > Level.FLOOR_H) queue.add(draw);
+		else shadows.add(draw);
 	}
 
 	/** Draws the queued indicators and shadows flat on the floor, with the flash off. Call between begin and end. */
 	private void drawShadows(float scale) {
 		if (shadows.isEmpty() && indicators.isEmpty()) return;
-		batch.flush();
-		shader.setUniformf("u_flash", 0f);
-		drawIndicators(scale);
-		for (var s : shadows) {
-			var texture = ellipses.computeIfAbsent(s.width, RenderSystem::ellipse);
-			Iso.toScreen(ground.set(s.f, s.g, PhysicsSystem.FLOOR_H), screen);
-			float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
-			float y = screen.y + s.lift - texture.getHeight() / 2f;
-			batch.setColor(0, 0, 0, s.alpha);
-			batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
-		}
+		flash(0);
+		for (var i : indicators) drawIndicator(i, scale);
+		for (var s : shadows) drawShadow(s, scale);
+	}
+
+	private void drawShadow(ShadowDraw s, float scale) {
+		var texture = ellipses.computeIfAbsent(s.width, RenderSystem::ellipse);
+		Iso.toScreen(ground.set(s.f, s.g, s.h), screen);
+		float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
+		float y = screen.y + s.lift - texture.getHeight() / 2f;
+		batch.setColor(0, 0, 0, s.alpha);
+		batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
 		batch.setColor(Color.WHITE);
 	}
 
-	private void drawIndicators(float scale) {
-		for (var i : indicators) {
-			// A circle of radius r on the floor spans r * 2 * sqrt(2) tiles across the screen, each 8 pixels wide.
-			int width = Math.max(3, Math.round(i.indicator.radius * 2 * (float) Math.sqrt(2) * 2 * Iso.UNIT));
-			var texture = rings.computeIfAbsent(width, RenderSystem::ring);
-			Iso.toScreen(ground.set(i.f, i.g, PhysicsSystem.FLOOR_H), screen);
-			float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
-			float y = screen.y + Iso.FEET - texture.getHeight() / 2f;
-			float age = i.indicator.age;
-			float fade = Math.min(1, age / INDICATOR_FADE_IN);
-			float pulse = 0.8f + 0.2f * MathUtils.sin(age * INDICATOR_PULSE * MathUtils.PI2);
-			batch.setColor(INDICATOR.r, INDICATOR.g, INDICATOR.b, fade * pulse);
-			batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
-		}
+	private void drawIndicator(IndicatorDraw i, float scale) {
+		// A circle of radius r on the floor spans r * 2 * sqrt(2) tiles across the screen, each 8 pixels wide.
+		int width = Math.max(3, Math.round(i.indicator.radius * 2 * (float) Math.sqrt(2) * 2 * Iso.UNIT));
+		var texture = rings.computeIfAbsent(width, RenderSystem::ring);
+		Iso.toScreen(ground.set(i.f, i.g, i.h), screen);
+		float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
+		float y = screen.y + Iso.FEET - texture.getHeight() / 2f;
+		float age = i.indicator.age;
+		float fade = Math.min(1, age / INDICATOR_FADE_IN);
+		float pulse = 0.8f + 0.2f * MathUtils.sin(age * INDICATOR_PULSE * MathUtils.PI2);
+		batch.setColor(INDICATOR.r, INDICATOR.g, INDICATOR.b, fade * pulse);
+		batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
 		batch.setColor(Color.WHITE);
 	}
 
@@ -269,13 +309,30 @@ public final class RenderSystem implements GameSystem, Disposable {
 		return shader;
 	}
 
-	private record IndicatorDraw(float f, float g, AreaIndicatorComponent indicator) {
+	/** Something to draw, sorted by layer, then by depth. */
+	private sealed interface Drawable permits SpriteDraw, ShadowDraw, IndicatorDraw {
+		int layer();
+
+		float depth();
 	}
 
-	private record ShadowDraw(float f, float g, float lift, int width, float alpha) {
+	/** {@code h} is the height of the ground it lies on. Depth only matters when it is raised. */
+	private record IndicatorDraw(float f, float g, float h, AreaIndicatorComponent indicator, float depth) implements Drawable {
+		@Override
+		public int layer() {
+			return VisualComponent.ACTOR;
+		}
 	}
 
-	private record Drawable(TransformComponent transformComponent, Animation<AtlasSprite> animation, float bob, boolean flip,
-                            float time, int layer, float depth, float flash, float alpha) {
+	/** {@code h} is the height of the ground it lies on. Depth only matters when it is raised. */
+	private record ShadowDraw(float f, float g, float h, float lift, int width, float alpha, float depth) implements Drawable {
+		@Override
+		public int layer() {
+			return VisualComponent.ACTOR;
+		}
+	}
+
+	private record SpriteDraw(TransformComponent transformComponent, Animation<AtlasSprite> animation, float bob, boolean flip,
+                              float time, int layer, float depth, float flash, float alpha) implements Drawable {
 	}
 }

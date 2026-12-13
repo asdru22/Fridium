@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.input;
 
 import com.badlogic.gdx.Gdx;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.abilities.Ability;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
@@ -17,7 +18,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
+import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,11 @@ import java.util.List;
 public final class PlayerInputSystem implements GameSystem {
 	/** Casts found this tick, made after iterating because casting may spawn entities. */
 	private final List<Cast> casts = new ArrayList<>();
+	private final Level level;
+
+	public PlayerInputSystem(Level level) {
+		this.level = level;
+	}
 
 	@Override
 	public void update(World world, float delta) {
@@ -59,7 +65,7 @@ public final class PlayerInputSystem implements GameSystem {
 		}));
 
 		var t = e.getComponent(TransformComponent.class);
-		if (in.jumps > 0 && t.isPresent() && PhysicsSystem.onFloor(t.get()))
+		if (in.jumps > 0 && t.isPresent() && Collision.onGround(level, t.get().pos))
 			e.getComponent(JumpComponent.class).ifPresent(j -> vel.ifPresent(v -> v.v.z = j.speed()));
 
 		e.getComponent(AimComponent.class).ifPresent(aim -> {

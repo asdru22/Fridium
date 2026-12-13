@@ -10,15 +10,15 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.render.ParticleComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.random.RandomGenerator;
 
 /**
- * Moves {@link ParticleComponent}s with gravity, bounces them on the floor, despawns finished ones and draws them as squares
+ * Moves {@link ParticleComponent}s with gravity, bounces them on the ground and off the sides of raised tiles, despawns finished ones and draws them as squares
  * snapped to screen pixels. Add it after {@link RenderSystem} so particles are on top of sprites.
  */
 public final class ParticleSystem implements GameSystem, Disposable {
@@ -35,10 +35,12 @@ public final class ParticleSystem implements GameSystem, Disposable {
 	private final Viewport viewport;
 	private final Texture pixel;
 	private final Vector2 screen = new Vector2();
+	private final Level level;
 
-	public ParticleSystem(SpriteBatch batch, Viewport viewport) {
+	public ParticleSystem(SpriteBatch batch, Viewport viewport, Level level) {
 		this.batch = batch;
 		this.viewport = viewport;
+		this.level = level;
 		var pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
 		pixmap.setColor(Color.WHITE);
 		pixmap.fill();
@@ -88,12 +90,20 @@ public final class ParticleSystem implements GameSystem, Disposable {
 				return;
 			}
 			p.vel.z -= GRAVITY * delta;
+			float wasZ = p.pos.z;
 			p.pos.mulAdd(p.vel, delta);
-			if (p.pos.z < PhysicsSystem.FLOOR_H) {
-				p.pos.z = PhysicsSystem.FLOOR_H;
+			float top = level.topAt(p.pos.x, p.pos.y);
+			if (p.pos.z >= top) return;
+			if (wasZ >= top) {
+				p.pos.z = top;
 				p.vel.z = -p.vel.z * BOUNCE;
 				p.vel.x *= FLOOR_FRICTION;
 				p.vel.y *= FLOOR_FRICTION;
+			} else {
+				// Flew into a side: back out and rebound.
+				p.pos.sub(p.vel.x * delta, p.vel.y * delta, 0);
+				p.vel.x *= -BOUNCE;
+				p.vel.y *= -BOUNCE;
 			}
 		});
 

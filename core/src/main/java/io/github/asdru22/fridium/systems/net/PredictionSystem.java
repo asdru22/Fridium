@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.net;
 
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
@@ -14,16 +15,16 @@ import io.github.asdru22.fridium.components.render.AnimatorComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 /**
  * Client side: predicts the client's own hero, the one with {@link PredictionComponent}, so it moves on the frame a key
  * is pressed.
  * <ul>
  * <li>Each new input is run through the same movement the server uses: walking at the
- * {@link WasdMovementComponent} speed, jumping from the floor with {@link JumpComponent}, and falling under
- * {@link GravityComponent} onto the floor.</li>
+ * {@link WasdMovementComponent} speed through the {@link Level} with {@link Collision}, jumping from the ground with {@link JumpComponent},
+ * and falling under {@link GravityComponent} onto the ground.</li>
  * <li>When a snapshot arrives, prediction restarts from the server's position and replays the inputs the server has
  * not applied yet, dropping the rest. The gap between the old and the new prediction becomes an offset that fades
  * over a few frames; a gap wider than {@link #SNAP} tiles, after a teleport for instance, is jumped at once.</li>
@@ -42,6 +43,12 @@ public final class PredictionSystem implements GameSystem {
 	private static final float EPSILON = 1e-3f;
 
 	private final Vector3 before = new Vector3();
+	private final Level level;
+
+	/** Predicts against {@code level}, which must be the server's, or the hero walks where the server stops it. */
+	public PredictionSystem(Level level) {
+		this.level = level;
+	}
 
 	@Override
 	public void update(World world, float delta) {
@@ -85,7 +92,7 @@ public final class PredictionSystem implements GameSystem {
 	}
 
 	/** Moves the prediction by one input, in the same order as the server's systems: input, then gravity and motion. */
-	private static void step(Entity e, PredictionComponent p, PendingInput in) {
+	private void step(Entity e, PredictionComponent p, PendingInput in) {
 		if (p.dashing) {
 			p.vel.x = p.serverVel.x;
 			p.vel.y = p.serverVel.y;
@@ -94,14 +101,10 @@ public final class PredictionSystem implements GameSystem {
 			p.vel.x = in.moveF() * speed;
 			p.vel.y = in.moveG() * speed;
 		}
-		if (in.jump() && p.pos.z <= PhysicsSystem.FLOOR_H)
+		if (in.jump() && Collision.onGround(level, p.pos))
 			e.getComponent(JumpComponent.class).ifPresent(j -> p.vel.z = j.speed());
 		p.vel.z -= e.getComponent(GravityComponent.class).map(GravityComponent::accel).orElse(0f) * in.dt();
-		p.pos.mulAdd(p.vel, in.dt());
-		if (p.pos.z <= PhysicsSystem.FLOOR_H) {
-			p.pos.z = PhysicsSystem.FLOOR_H;
-			p.vel.z = Math.max(p.vel.z, 0);
-		}
+		Collision.move(level, p.pos, p.vel, in.dt(), true);
 	}
 
 	private static void face(Entity e, PredictionComponent p) {

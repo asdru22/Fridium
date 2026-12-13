@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.systems.combat;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -26,7 +27,8 @@ import java.util.random.RandomGenerator;
  * Lands {@link ProjectileComponent}s. {@link PhysicsSystem} moves them by their {@link VelocityComponent} and {@link GravityComponent}; here a
  * flying arrow hits the first living, vulnerable entity with {@link HealthComponent} it
  * overlaps, other than its shooter, through {@link Combat#land} with the shooter's damage and crit roll. An arrow that
- * reaches the floor sticks there for {@link #STICK_TIME} seconds, then despawns. Add it after {@link PhysicsSystem}.
+ * reaches the ground, or flies into a wall or the side of a raised tile, sticks there for {@link #STICK_TIME} seconds,
+ * then despawns. Add it after {@link PhysicsSystem}.
  */
 public final class ProjectileSystem implements GameSystem {
 	/** How wide a target counts as, in tiles, plus the arrow's own width. */
@@ -36,11 +38,13 @@ public final class ProjectileSystem implements GameSystem {
 	private static final float HIT_HEIGHT = 1.5f;
 
 	private final RandomGenerator rng;
+	private final Level level;
 	/** Hits found this frame, landed after iterating. */
 	private final List<Landing> landings = new ArrayList<>();
 
-	public ProjectileSystem(RandomGenerator rng) {
+	public ProjectileSystem(RandomGenerator rng, Level level) {
 		this.rng = rng;
+		this.level = level;
 	}
 
 	/**
@@ -73,9 +77,15 @@ public final class ProjectileSystem implements GameSystem {
 				if (p.stuck >= STICK_TIME) world.despawn(arrow);
 				return;
 			}
-			if (PhysicsSystem.onFloor(at)) {
+			// Arrows fly over walls lower than them, unlike actors, which no wall lets through.
+			float top = level.topAt(at.pos.x, at.pos.y);
+			if (at.pos.z <= top) {
+				// Where it was before this tick's move: above the top means it came down onto the tile, below means it
+				// flew into its side, and then it goes back there so it sticks out of the face.
+				var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);
+				if (at.pos.z - vel.z * delta > top) at.pos.z = top;
+				else at.pos.mulAdd(vel, -delta);
 				// Keep the pitch of the last frame in the air, so it stays nose-down in the ground.
-				at.pos.z = PhysicsSystem.FLOOR_H;
 				arrow.removeComponent(VelocityComponent.class).removeComponent(GravityComponent.class);
 				p.stuck = 0;
 				return;

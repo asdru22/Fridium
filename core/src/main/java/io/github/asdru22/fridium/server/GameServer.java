@@ -6,7 +6,7 @@ import com.badlogic.gdx.utils.IntMap;
 import com.esotericsoftware.kryonet.Connection;
 import com.esotericsoftware.kryonet.Listener;
 import com.esotericsoftware.kryonet.Server;
-import io.github.asdru22.fridium.Arena;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
@@ -51,32 +51,31 @@ public final class GameServer implements Disposable {
 	private static final long TICK_NANOS = TimeUnit.SECONDS.toNanos(1) / Network.TICK_RATE;
 	/** Ticks the loop may fall behind before it stops catching up and drops them, after a stall. */
 	private static final int MAX_BEHIND = 5;
-	/** Where heroes appear, in tiles from the middle of the floor, in join order; later ones reuse them. */
-	private static final float[][] SPAWNS = {{0, 0}, {-1, 1}, {1, -1}, {-1, -1}, {1, 1}};
-
 	private final Server server = new Server(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
 	private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
 	/** Each client's hero, by connection id. Tick thread only. */
 	private final IntMap<Entity> heroes = new IntMap<>();
 	private final World world;
+	private final Level level;
 	private final SnapshotSystem snapshots;
 	private Thread thread;
 	private volatile boolean running;
 	private int joined;
 
-	public GameServer() {
+	/** Hosts {@code level}, which every client must build too: clients are not sent it. */
+	public GameServer(Level level) {
+		this.level = level;
 		var rng = new SplittableRandom();
-		// Every floor tile is walkable for now; call nav.setBlocked for obstacles.
-		var nav = new NavGrid(Arena.FLOOR_SIZE, Arena.FLOOR_SIZE);
+		var nav = NavGrid.of(level);
 		snapshots = new SnapshotSystem(server);
 		world = new World()
-				.addSystem(new PlayerInputSystem())
+				.addSystem(new PlayerInputSystem(level))
 				.addSystem(new ChaseSystem(nav))
 				.addSystem(new EnemyAttackSystem(rng))
-				.addSystem(new DashSystem())
-				.addSystem(new PhysicsSystem())
-				.addSystem(new ProjectileSystem(rng))
-				.addSystem(new HitReactionSystem())
+				.addSystem(new DashSystem(level))
+				.addSystem(new PhysicsSystem(level))
+				.addSystem(new ProjectileSystem(rng, level))
+				.addSystem(new HitReactionSystem(level))
 				.addSystem(new FacingSystem())
 				.addSystem(new ManaSystem())
 				.addSystem(new AttackInputSystem(rng))
@@ -86,9 +85,7 @@ public final class GameServer implements Disposable {
 				.addSystem(new DeathSystem())
 				.addSystem(snapshots);
 
-		Orc.spawn(world, Arena.CENTER + 3, Arena.CENTER + 3);
-		Orc.spawn(world, Arena.CENTER + 3, Arena.CENTER);
-		Orc.spawn(world, Arena.CENTER, Arena.CENTER + 5);
+		for (var at : level.orcSpawns()) Orc.spawn(world, at.x, at.y);
 	}
 
 	/** Opens the port on localhost and starts ticking. Throws if the port is taken, for instance by another host. */
@@ -144,8 +141,9 @@ public final class GameServer implements Disposable {
 
 	private void join(int connection, NetKind kind) {
 		if (heroes.containsKey(connection) || kind == null || !kind.hero()) return;
-		var at = SPAWNS[joined++ % SPAWNS.length];
-		float f = Arena.CENTER + at[0], g = Arena.CENTER + at[1];
+		var spawns = level.heroSpawns();
+		var at = spawns.get(joined++ % spawns.size);
+		float f = at.x, g = at.y;
 		var hero = kind == NetKind.ARCHER ? Archer.spawn(world, f, g) : Warrior.spawn(world, f, g);
 		hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
 		heroes.put(connection, hero);

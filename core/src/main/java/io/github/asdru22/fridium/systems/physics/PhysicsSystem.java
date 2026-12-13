@@ -1,29 +1,32 @@
 package io.github.asdru22.fridium.systems.physics;
 
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Collision;
 
-/** Applies gravity, moves entities by their velocity and keeps entities with gravity on the flat floor. */
+/**
+ * Applies gravity and moves entities by their velocity through the {@link Level} with {@link Collision}: walls stop them, low steps are
+ * climbed, and entities with gravity fall onto the ground while the rest stick to it. Projectiles fly freely; the
+ * projectile system lands them.
+ */
 public final class PhysicsSystem implements GameSystem {
-	/** Height an actor stands at: the floor tiles are at h = 0, so their top is at h = 1. */
-	public static final float FLOOR_H = 1;
+	private final Level level;
 
-	public static boolean onFloor(TransformComponent t) {
-		return t.pos.z <= FLOOR_H;
+	public PhysicsSystem(Level level) {
+		this.level = level;
 	}
 
 	@Override
 	public void update(World world, float delta) {
 		world.each(GravityComponent.class, VelocityComponent.class, (g, vel) -> vel.v.z -= g.accel() * delta);
-		world.each(TransformComponent.class, VelocityComponent.class, (t, vel) -> t.pos.mulAdd(vel.v, delta));
-		world.each(GravityComponent.class, TransformComponent.class, VelocityComponent.class, (g, t, vel) -> {
-			if (onFloor(t)) {
-				t.pos.z = FLOOR_H;
-				vel.v.z = Math.max(vel.v.z, 0);
-			}
+		world.eachEntity(TransformComponent.class, VelocityComponent.class, (e, t, vel) -> {
+			if (e.hasComponent(ProjectileComponent.class)) t.pos.mulAdd(vel.v, delta);
+			else Collision.move(level, t.pos, vel.v, delta, e.hasComponent(GravityComponent.class));
 		});
 	}
 }

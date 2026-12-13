@@ -3,13 +3,13 @@ package io.github.asdru22.fridium.systems.ability;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 import io.github.asdru22.fridium.systems.input.ShootInputSystem;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +63,7 @@ public final class ArrowRainSystem implements GameSystem {
 		});
 
 		for (var d : drops) {
-			var start = new Vector3(d.f - DRIFT.x * FALL_TIME, d.g - DRIFT.y * FALL_TIME, PhysicsSystem.FLOOR_H + HEIGHT);
+			var start = new Vector3(d.f - DRIFT.x * FALL_TIME, d.g - DRIFT.y * FALL_TIME, Level.FLOOR_H + HEIGHT);
 			var vel = new Vector3(DRIFT.x, DRIFT.y, -FALL_SPEED);
 			// Push hit targets away from the middle of the area.
 			var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();

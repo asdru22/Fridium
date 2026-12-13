@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.ai;
 
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.utils.Array;
+import io.github.asdru22.fridium.Level;
 
 import java.util.Arrays;
 import java.util.PriorityQueue;
@@ -37,6 +38,15 @@ public final class NavGrid {
 		closed = new boolean[n];
 	}
 
+	/** The walkable tiles of {@code level}: every tile but walls, since actors climb any step of a hill. */
+	public static NavGrid of(Level level) {
+		var nav = new NavGrid(level.width(), level.height());
+		for (int f = 0; f < level.width(); f++) {
+			for (int g = 0; g < level.height(); g++) nav.setBlocked(f, g, level.solid(f, g));
+		}
+		return nav;
+	}
+
 	public void setBlocked(int f, int g, boolean value) {
 		if (inside(f, g)) blocked[index(f, g)] = value;
 	}
@@ -46,7 +56,7 @@ public final class NavGrid {
 	}
 
 	public static int tile(float coordinate) {
-		return Math.round(coordinate);
+		return Level.tile(coordinate);
 	}
 
 	/** True if every point on the straight line between the two world positions is on a walkable tile. */

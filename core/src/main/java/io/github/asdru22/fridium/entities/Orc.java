@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
@@ -15,7 +16,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 /** A server-side enemy that chases the nearest player and strikes in melee. Clients add its sprite and health bar. */
 public final class Orc {
@@ -24,7 +24,7 @@ public final class Orc {
 
 	public static Entity spawn(World world, float f, float g) {
 		return world.spawn()
-				.addComponent(TransformComponent.class, new TransformComponent(f, g, PhysicsSystem.FLOOR_H))
+				.addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
 				.addComponent(VelocityComponent.class, new VelocityComponent())
 				// Slower than the player, so they can be outrun; they notice the player at 5 tiles and give up past 8.
 				.addComponent(ChaseAIComponent.class, new ChaseAIComponent(2.5f, 5, 8, 0.8f))

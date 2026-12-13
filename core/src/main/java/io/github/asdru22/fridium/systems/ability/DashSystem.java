@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.ability;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -10,6 +11,7 @@ import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
@@ -29,6 +31,11 @@ public final class DashSystem implements GameSystem {
 
 	/** Hits found this frame, landed after iterating because landing spawns popup entities. */
 	private final List<Landing> landings = new ArrayList<>();
+	private final Level level;
+
+	public DashSystem(Level level) {
+		this.level = level;
+	}
 
 	@Override
 	public void update(World world, float delta) {
@@ -42,7 +49,7 @@ public final class DashSystem implements GameSystem {
 			dash.remaining -= delta;
 			vel.ifPresent(v -> v.v.set(dash.dir.x * dash.speed, dash.dir.y * dash.speed, v.v.z));
 			// Checked every tick, so a dash through the air leaves no dust until it touches down.
-			dash.dust = PhysicsSystem.onFloor(at);
+			dash.dust = Collision.onGround(level, at.pos);
 
 			world.eachEntity(HealthComponent.class, TransformComponent.class, (target, health, t) -> {
 				if (target == e || health.isDead() || dash.struck.contains(target) || Combat.invulnerable(target)) return;
