@@ -5,29 +5,33 @@ package io.github.asdru22.fridium.components;
  * value with {@link #set}.
  */
 public abstract class Gauge {
-	private final double max;
-	private double current;
+    private final double max;
+    private double current;
 
-	protected Gauge(double max) {
-		this.max = max;
-		this.current = max;
-	}
+    protected Gauge(double max) {
+        this.max = max;
+        this.current = max;
+    }
 
-	public double current() {
-		return current;
-	}
+    public double current() {
+        return current;
+    }
 
-	public double max() {
-		return max;
-	}
+    public double max() {
+        return max;
+    }
 
-	/** Current value as a fraction of the maximum, from 0 to 1. */
-	public float fraction() {
-		return max <= 0 ? 0 : (float) Math.clamp(current / max, 0, 1);
-	}
+    /**
+     * Current value as a fraction of the maximum, from 0 to 1.
+     */
+    public float fraction() {
+        return max <= 0 ? 0 : (float) Math.clamp(current / max, 0, 1);
+    }
 
-	/** Sets the current value, clamped to 0 and the maximum. */
-	public void set(double value) {
-		current = Math.clamp(value, 0, max);
-	}
+    /**
+     * Sets the current value, clamped to 0 and the maximum.
+     */
+    public void set(double value) {
+        current = Math.clamp(value, 0, max);
+    }
 }

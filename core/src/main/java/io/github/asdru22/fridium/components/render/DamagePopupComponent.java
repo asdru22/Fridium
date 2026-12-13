@@ -13,90 +13,98 @@ import io.github.asdru22.fridium.ecs.Entity;
  * {@link io.github.asdru22.fridium.systems.render.DamagePopupSystem} updates and draws it.
  */
 public final class DamagePopupComponent implements Component {
-	public static final float MERGE_WINDOW = 0.55f;
-	private static final float ROLL_TIME = 0.2f;
-	private static final float PUNCH_TIME = 0.15f;
-	private static final float FADE_TIME = 0.5f;
-	private static final float EMERGE_TIME = 0.18f;
-	private static final float PUNCH = 0.45f;
-	private static final float CRIT_SCALE = 1.2f;
+    public static final float MERGE_WINDOW = 0.55f;
+    private static final float ROLL_TIME = 0.2f;
+    private static final float PUNCH_TIME = 0.15f;
+    private static final float FADE_TIME = 0.5f;
+    private static final float EMERGE_TIME = 0.18f;
+    private static final float PUNCH = 0.45f;
+    private static final float CRIT_SCALE = 1.2f;
 
-	public final Entity target;
-	/** Where the target stands, in world space; frozen once the popup stops merging. */
-	public final Vector3 anchor = new Vector3();
+    public final Entity target;
+    /**
+     * Where the target stands, in world space; frozen once the popup stops merging.
+     */
+    public final Vector3 anchor = new Vector3();
 
-	private double from;
-	private double total;
-	private double shown;
-	private boolean crit;
-	private float sinceHit;
-	private float age;
-	private float rollTime = ROLL_TIME;
-	private float punchTime = PUNCH_TIME;
+    private double from;
+    private double total;
+    private double shown;
+    private boolean crit;
+    private float sinceHit;
+    private float age;
+    private float rollTime = ROLL_TIME;
+    private float punchTime = PUNCH_TIME;
 
-	public DamagePopupComponent(Entity target) {
-		this.target = target;
-		follow();
-	}
+    public DamagePopupComponent(Entity target) {
+        this.target = target;
+        follow();
+    }
 
-	public void add(Hit hit) {
-		from = total == 0 ? hit.amount() : shown; // the first hit shows at once, later ones roll up
-		total += hit.amount();
-		crit |= hit.crit();
-		sinceHit = 0;
-		rollTime = 0;
-		punchTime = 0;
-	}
+    public void add(Hit hit) {
+        from = total == 0 ? hit.amount() : shown; // the first hit shows at once, later ones roll up
+        total += hit.amount();
+        crit |= hit.crit();
+        sinceHit = 0;
+        rollTime = 0;
+        punchTime = 0;
+    }
 
-	public void update(float delta) {
-		if (merging()) follow();
-		sinceHit += delta;
-		age += delta;
-		rollTime = Math.min(rollTime + delta, ROLL_TIME);
-		punchTime = Math.min(punchTime + delta, PUNCH_TIME);
-		float p = 1 - rollTime / ROLL_TIME;
-		shown = total - (total - from) * p * p * p; // ease-out cubic
-	}
+    public void update(float delta) {
+        if (merging()) follow();
+        sinceHit += delta;
+        age += delta;
+        rollTime = Math.min(rollTime + delta, ROLL_TIME);
+        punchTime = Math.min(punchTime + delta, PUNCH_TIME);
+        float p = 1 - rollTime / ROLL_TIME;
+        shown = total - (total - from) * p * p * p; // ease-out cubic
+    }
 
-	private void follow() {
-		target.getComponent(TransformComponent.class).ifPresent(t -> anchor.set(t.pos));
-	}
+    private void follow() {
+        target.getComponent(TransformComponent.class).ifPresent(t -> anchor.set(t.pos));
+    }
 
-	/** Whether the next hit on the target adds to this popup instead of starting a new one. */
-	public boolean merging() {
-		return sinceHit < MERGE_WINDOW;
-	}
+    /**
+     * Whether the next hit on the target adds to this popup instead of starting a new one.
+     */
+    public boolean merging() {
+        return sinceHit < MERGE_WINDOW;
+    }
 
-	public boolean finished() {
-		return sinceHit >= MERGE_WINDOW + FADE_TIME;
-	}
+    public boolean finished() {
+        return sinceHit >= MERGE_WINDOW + FADE_TIME;
+    }
 
-	/** From 0 to 1, easing out, over the popup's first moments: lifts it as it appears. */
-	public float emerge() {
-		float p = 1 - Math.min(age / EMERGE_TIME, 1);
-		return 1 - p * p * p;
-	}
+    /**
+     * From 0 to 1, easing out, over the popup's first moments: lifts it as it appears.
+     */
+    public float emerge() {
+        float p = 1 - Math.min(age / EMERGE_TIME, 1);
+        return 1 - p * p * p;
+    }
 
-	/** 0 while merging, then from 0 to 1 while fading out. Drives the rise. */
-	public float fade() {
-		return Math.clamp((sinceHit - MERGE_WINDOW) / FADE_TIME, 0f, 1f);
-	}
+    /**
+     * 0 while merging, then from 0 to 1 while fading out. Drives the rise.
+     */
+    public float fade() {
+        return Math.clamp((sinceHit - MERGE_WINDOW) / FADE_TIME, 0f, 1f);
+    }
 
-	public float alpha() {
-		float f = fade();
-		return 1 - f * f;
-	}
+    public float alpha() {
+        float f = fade();
+        return 1 - f * f;
+    }
 
-	public float scale() {
-		float p = 1 - punchTime / PUNCH_TIME;
-		return (crit ? CRIT_SCALE : 1) * (1 + PUNCH * p * p);
-	}
+    public float scale() {
+        float p = 1 - punchTime / PUNCH_TIME;
+        return (crit ? CRIT_SCALE : 1) * (1 + PUNCH * p * p);
+    }
 
-	public boolean crit() {
-		return crit;
-	}
+    public boolean crit() {
+        return crit;
+    }
 
-	public String text() {
-		return Math.round(shown) + (crit ? "!" : "");
-	}
+    public String text() {
+        return Math.round(shown) + (crit ? "!" : "");
+    }
 }

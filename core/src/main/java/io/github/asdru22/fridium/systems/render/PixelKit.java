@@ -15,86 +15,90 @@ import com.badlogic.gdx.utils.Disposable;
  * texture and font, not the batch.
  */
 public final class PixelKit implements Disposable {
-	private final SpriteBatch batch;
-	private final Texture pixel;
-	private final PixelFont font = new PixelFont();
-	private final Matrix4 screen = new Matrix4();
+    private final SpriteBatch batch;
+    private final Texture pixel;
+    private final PixelFont font = new PixelFont();
+    private final Matrix4 screen = new Matrix4();
 
-	public PixelKit(SpriteBatch batch) {
-		this.batch = batch;
-		var pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
-		pixmap.setColor(Color.WHITE);
-		pixmap.fill();
-		pixel = new Texture(pixmap);
-		pixmap.dispose();
-	}
+    public PixelKit(SpriteBatch batch) {
+        this.batch = batch;
+        var pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixmap.setColor(Color.WHITE);
+        pixmap.fill();
+        pixel = new Texture(pixmap);
+        pixmap.dispose();
+    }
 
-	public SpriteBatch batch() {
-		return batch;
-	}
+    private static float snap(float v, float step) {
+        return Math.round(v / step) * step;
+    }
 
-	/** A white 1x1 texture, to stretch and tint. */
-	public Texture pixel() {
-		return pixel;
-	}
+    public SpriteBatch batch() {
+        return batch;
+    }
 
-	public PixelFont font() {
-		return font;
-	}
+    /**
+     * A white 1x1 texture, to stretch and tint.
+     */
+    public Texture pixel() {
+        return pixel;
+    }
 
-	/** Begins the batch in window pixels, origin at the bottom-left corner, for HUD and text drawn at whole pixels. */
-	public void beginScreen() {
-		batch.setProjectionMatrix(screen.setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
-		batch.begin();
-	}
+    public PixelFont font() {
+        return font;
+    }
 
-	/**
-	 * Fills a rectangle with {@code c}, its alpha scaled by {@code alpha}. Nothing is drawn for an empty rectangle.
-	 * Leaves the batch's colour changed.
-	 */
-	public void rect(Color c, float alpha, float x, float y, float w, float h) {
-		if (w <= 0 || h <= 0) return;
-		batch.setColor(c.r, c.g, c.b, c.a * alpha);
-		batch.draw(pixel, x, y, w, h);
-	}
+    /**
+     * Begins the batch in window pixels, origin at the bottom-left corner, for HUD and text drawn at whole pixels.
+     */
+    public void beginScreen() {
+        batch.setProjectionMatrix(screen.setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
+        batch.begin();
+    }
 
-	/**
-	 * Draws {@code text} with its baseline-left corner at (x, y), font pixels {@code size} screen pixels wide, in
-	 * {@code color} over a {@link Palette#SHADOW} copy one font pixel below. Both have their alpha scaled by
-	 * {@code alpha}. Leaves the batch's colour changed.
-	 */
-	public void text(String text, float x, float y, int size, Color color, float alpha) {
-		var shadow = Palette.SHADOW;
-		batch.setColor(shadow.r, shadow.g, shadow.b, shadow.a * alpha);
-		font.draw(batch, text, x, y - size, size);
-		batch.setColor(color.r, color.g, color.b, color.a * alpha);
-		font.draw(batch, text, x, y, size);
-	}
+    /**
+     * Fills a rectangle with {@code c}, its alpha scaled by {@code alpha}. Nothing is drawn for an empty rectangle.
+     * Leaves the batch's colour changed.
+     */
+    public void rect(Color c, float alpha, float x, float y, float w, float h) {
+        if (w <= 0 || h <= 0) return;
+        batch.setColor(c.r, c.g, c.b, c.a * alpha);
+        batch.draw(pixel, x, y, w, h);
+    }
 
-	/**
-	 * Draws a bar whose inside is {@code width} by {@code height} at (x, y): a {@link Palette#OUTLINE} {@code unit}
-	 * thick around it, the {@code empty} colour behind if not null, the {@link Palette#TRAIL} up to {@code trail} and
-	 * {@code fill} up to {@code fraction}, both fractions of the width. Widths are rounded to {@code step}, the
-	 * smallest crisp width, and a fraction above 0 keeps at least one step, so a nearly empty bar never looks empty.
-	 * Every colour has its alpha scaled by {@code alpha}. Returns the drawn fill width.
-	 */
-	public float bar(float x, float y, float width, float height, float unit, float step, float fraction, float trail,
-	                 Color empty, Color fill, float alpha) {
-		rect(Palette.OUTLINE, alpha, x - unit, y - unit, width + 2 * unit, height + 2 * unit);
-		if (empty != null) rect(empty, alpha, x, y, width, height);
-		rect(Palette.TRAIL, alpha, x, y, snap(width * trail, step), height);
-		float filled = fraction > 0 ? Math.max(step, snap(width * fraction, step)) : 0;
-		rect(fill, alpha, x, y, filled, height);
-		return filled;
-	}
+    /**
+     * Draws {@code text} with its baseline-left corner at (x, y), font pixels {@code size} screen pixels wide, in
+     * {@code color} over a {@link Palette#SHADOW} copy one font pixel below. Both have their alpha scaled by
+     * {@code alpha}. Leaves the batch's colour changed.
+     */
+    public void text(String text, float x, float y, int size, Color color, float alpha) {
+        var shadow = Palette.SHADOW;
+        batch.setColor(shadow.r, shadow.g, shadow.b, shadow.a * alpha);
+        font.draw(batch, text, x, y - size, size);
+        batch.setColor(color.r, color.g, color.b, color.a * alpha);
+        font.draw(batch, text, x, y, size);
+    }
 
-	private static float snap(float v, float step) {
-		return Math.round(v / step) * step;
-	}
+    /**
+     * Draws a bar whose inside is {@code width} by {@code height} at (x, y): a {@link Palette#OUTLINE} {@code unit}
+     * thick around it, the {@code empty} colour behind if not null, the {@link Palette#TRAIL} up to {@code trail} and
+     * {@code fill} up to {@code fraction}, both fractions of the width. Widths are rounded to {@code step}, the
+     * smallest crisp width, and a fraction above 0 keeps at least one step, so a nearly empty bar never looks empty.
+     * Every colour has its alpha scaled by {@code alpha}. Returns the drawn fill width.
+     */
+    public float bar(float x, float y, float width, float height, float unit, float step, float fraction, float trail,
+                     Color empty, Color fill, float alpha) {
+        rect(Palette.OUTLINE, alpha, x - unit, y - unit, width + 2 * unit, height + 2 * unit);
+        if (empty != null) rect(empty, alpha, x, y, width, height);
+        rect(Palette.TRAIL, alpha, x, y, snap(width * trail, step), height);
+        float filled = fraction > 0 ? Math.max(step, snap(width * fraction, step)) : 0;
+        rect(fill, alpha, x, y, filled, height);
+        return filled;
+    }
 
-	@Override
-	public void dispose() {
-		pixel.dispose();
-		font.dispose();
-	}
+    @Override
+    public void dispose() {
+        pixel.dispose();
+        font.dispose();
+    }
 }

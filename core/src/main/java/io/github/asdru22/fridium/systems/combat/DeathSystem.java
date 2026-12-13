@@ -18,24 +18,24 @@ import io.github.asdru22.fridium.ecs.World;
  * {@link DyingComponent} in snapshots and play the fade and the particle burst themselves.
  */
 public final class DeathSystem implements GameSystem {
-	@Override
-	public void update(World world, float delta) {
-		world.eachEntity(HealthComponent.class, (e, h) -> {
-			if (!h.isDead()) return;
-			var dying = e.getComponent(DyingComponent.class);
-			if (dying.isPresent()) {
-				dying.get().tick(delta);
-				if (dying.get().finished()) world.despawn(e);
-				return;
-			}
-			e.addComponent(DyingComponent.class, new DyingComponent())
-					.removeComponent(WasdMovementComponent.class)
-					.removeComponent(JumpComponent.class)
-					.removeComponent(MeleeAttackComponent.class)
-					.removeComponent(RangedAttackComponent.class)
-					.removeComponent(DashComponent.class)
-					.removeComponent(MouseAimComponent.class);
-			e.getComponent(VelocityComponent.class).ifPresent(v -> v.v.set(0, 0, Math.min(v.v.z, 0)));
-		});
-	}
+    @Override
+    public void update(World world, float delta) {
+        world.eachEntity(HealthComponent.class, (e, h) -> {
+            if (!h.isDead()) return;
+            var dying = e.getComponent(DyingComponent.class);
+            if (dying.isPresent()) {
+                dying.get().tick(delta);
+                if (dying.get().finished()) world.despawn(e);
+                return;
+            }
+            e.addComponent(DyingComponent.class, new DyingComponent())
+                .removeComponent(WasdMovementComponent.class)
+                .removeComponent(JumpComponent.class)
+                .removeComponent(MeleeAttackComponent.class)
+                .removeComponent(RangedAttackComponent.class)
+                .removeComponent(DashComponent.class)
+                .removeComponent(MouseAimComponent.class);
+            e.getComponent(VelocityComponent.class).ifPresent(v -> v.v.set(0, 0, Math.min(v.v.z, 0)));
+        });
+    }
 }

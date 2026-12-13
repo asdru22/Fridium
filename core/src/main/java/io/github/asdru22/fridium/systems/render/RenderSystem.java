@@ -13,12 +13,12 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.components.animation.AnimatorComponent;
-import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
@@ -43,327 +43,366 @@ import java.util.List;
  * so the blocks of a hill in front of them still hide them.
  */
 public final class RenderSystem implements GameSystem, Disposable {
-	private static final Comparator<Drawable> ORDER =
-			Comparator.comparingInt(Drawable::layer).thenComparingDouble(Drawable::depth);
-	/** {@link ShadowDraw} tile of a whole shadow, not split into pieces. */
-	private static final int NO_TILE = Integer.MIN_VALUE;
-	/** Depth subtracted from a raised shadow, so it is drawn before an entity standing at the same spot. */
-	private static final float SHADOW_BIAS = 0.001f;
-	/** Depth subtracted from a raised indicator, so it is drawn before shadows there. */
-	private static final float INDICATOR_BIAS = 0.002f;
-	/** Depth added to a piece over its tile's top block, more than any bias, so the piece is drawn after the block. */
-	private static final float PIECE_OFFSET = 0.01f;
-	/** Shadow opacity on the floor. */
-	private static final float SHADOW_ALPHA = 0.35f;
-	/** Height above the floor, in tiles, at which a shadow reaches its smallest and faintest. */
-	private static final float SHADOW_FADE_HEIGHT = 3;
-	private static final float SHADOW_MIN_SCALE = 0.4f;
-	private static final Color INDICATOR = new Color(0.95f, 0.15f, 0.15f, 1f);
-	/** Seconds an {@link AreaIndicatorComponent} takes to fade in. */
-	private static final float INDICATOR_FADE_IN = 0.12f;
-	/** Pulses per second of an {@link AreaIndicatorComponent}'s opacity. */
-	private static final float INDICATOR_PULSE = 2.5f;
+    private static final Comparator<Drawable> ORDER =
+        Comparator.comparingInt(Drawable::layer).thenComparingDouble(Drawable::depth);
+    /**
+     * {@link ShadowDraw} tile of a whole shadow, not split into pieces.
+     */
+    private static final int NO_TILE = Integer.MIN_VALUE;
+    /**
+     * Depth subtracted from a raised shadow, so it is drawn before an entity standing at the same spot.
+     */
+    private static final float SHADOW_BIAS = 0.001f;
+    /**
+     * Depth subtracted from a raised indicator, so it is drawn before shadows there.
+     */
+    private static final float INDICATOR_BIAS = 0.002f;
+    /**
+     * Depth added to a piece over its tile's top block, more than any bias, so the piece is drawn after the block.
+     */
+    private static final float PIECE_OFFSET = 0.01f;
+    /**
+     * Shadow opacity on the floor.
+     */
+    private static final float SHADOW_ALPHA = 0.35f;
+    /**
+     * Height above the floor, in tiles, at which a shadow reaches its smallest and faintest.
+     */
+    private static final float SHADOW_FADE_HEIGHT = 3;
+    private static final float SHADOW_MIN_SCALE = 0.4f;
+    private static final Color INDICATOR = new Color(0.95f, 0.15f, 0.15f, 1f);
+    /**
+     * Seconds an {@link AreaIndicatorComponent} takes to fade in.
+     */
+    private static final float INDICATOR_FADE_IN = 0.12f;
+    /**
+     * Pulses per second of an {@link AreaIndicatorComponent}'s opacity.
+     */
+    private static final float INDICATOR_PULSE = 2.5f;
 
-	private final SpriteBatch batch;
-	private final Viewport viewport;
-	private final Level level;
-	private final List<Drawable> queue = new ArrayList<>();
-	/**
-	 * The level's blocks, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
-	 * every query down. They never move or animate, so their draws are made once.
-	 */
-	private final List<SpriteDraw> blocks = new ArrayList<>();
-	private final Vector2 screen = new Vector2();
-	private final Vector3 ground = new Vector3();
-	private final ShaderProgram shader = FlashShader.create();
-	private final List<ShadowDraw> shadows = new ArrayList<>();
-	private final List<IndicatorDraw> indicators = new ArrayList<>();
-	private final GroundTextures textures = new GroundTextures();
-	/** The shared white pixel, for shadow pieces drawn one pixel at a time. */
-	private final Texture pixel;
-	private final Vector2 world = new Vector2();
-	/** Shared clock for entities without an {@link AnimatorComponent}. */
-	private float time;
-	/** The flash uniform as last set, or -1 before the first draw of a frame. */
-	private float flash;
+    private final SpriteBatch batch;
+    private final Viewport viewport;
+    private final Level level;
+    private final List<Drawable> queue = new ArrayList<>();
+    /**
+     * The level's blocks, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
+     * every query down. They never move or animate, so their draws are made once.
+     */
+    private final List<SpriteDraw> blocks = new ArrayList<>();
+    private final Vector2 screen = new Vector2();
+    private final Vector3 ground = new Vector3();
+    private final ShaderProgram shader = FlashShader.create();
+    private final List<ShadowDraw> shadows = new ArrayList<>();
+    private final List<IndicatorDraw> indicators = new ArrayList<>();
+    private final GroundTextures textures = new GroundTextures();
+    /**
+     * The shared white pixel, for shadow pieces drawn one pixel at a time.
+     */
+    private final Texture pixel;
+    private final Vector2 world = new Vector2();
+    /**
+     * Shared clock for entities without an {@link AnimatorComponent}.
+     */
+    private float time;
+    /**
+     * The flash uniform as last set, or -1 before the first draw of a frame.
+     */
+    private float flash;
 
-	public RenderSystem(PixelKit kit, Viewport viewport, Level level) {
-		this.batch = kit.batch();
-		this.viewport = viewport;
-		this.level = level;
-		this.pixel = kit.pixel();
-	}
+    public RenderSystem(PixelKit kit, Viewport viewport, Level level) {
+        this.batch = kit.batch();
+        this.viewport = viewport;
+        this.level = level;
+        this.pixel = kit.pixel();
+    }
 
-	/** Adds a level block at tile (f, g), {@code h} blocks up, drawn with the first frame of {@code animation}. */
-	public void addBlock(int f, int g, float h, Animation<AtlasSprite> animation, int layer) {
-		var t = new TransformComponent(f, g, h);
-		blocks.add(new SpriteDraw(t, animation, 0, false, 0, layer, Iso.depth(t.pos), 0, 1));
-	}
+    /**
+     * Depth of a flat thing on the ground at height h, a little behind whatever stands at the same spot.
+     */
+    private static float raisedDepth(float f, float g, float h, float bias) {
+        return Iso.depth(new Vector3(f, g, h)) - bias;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		time += delta;
-		queue.clear();
-		queue.addAll(blocks);
-		shadows.clear();
-		indicators.clear();
-		world.each(AreaIndicatorComponent.class, a -> a.age += delta);
-		world.each(AreaIndicatorComponent.class, TransformComponent.class, (a, t) -> {
-			float f = t.pos.x, g = t.pos.y, h = level.topAt(f, g);
-			boolean split = split(f, g, a.radius, h, (tf, tg, top) ->
-					queueIndicator(new IndicatorDraw(f, g, top, a, pieceDepth(tf, tg, top, INDICATOR_BIAS), tf, tg)));
-			if (!split) queueIndicator(new IndicatorDraw(f, g, h, a, raisedDepth(f, g, h, INDICATOR_BIAS), NO_TILE, NO_TILE));
-		});
-		world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
-			var direction = e.getComponent(FacingComponent.class).map(f -> f.direction).orElse(FacingComponent.Direction.DOWN_RIGHT);
-			var animator = e.getComponent(AnimatorComponent.class);
-			var clip = v.clip(animator.map(AnimatorComponent::action).orElse(Action.IDLE));
-			float clipTime = animator.map(AnimatorComponent::time).orElse(time);
-			float flash = e.getComponent(HitFlashComponent.class).map(HitFlashComponent::intensity).orElse(0f);
-			var dying = e.getComponent(DyingComponent.class);
-			if (dying.isPresent() && !dying.get().visible()) return;
-			flash = Math.max(flash, dying.map(DyingComponent::flash).orElse(0f));
-			float alpha = dying.map(DyingComponent::alpha).orElse(1f);
-			boolean point = e.hasComponent(GroundDepthComponent.class);
-			e.getComponent(ShadowComponent.class).ifPresent(s -> queueShadow(t, s, alpha, point));
-			float depth = point
-					? Iso.depth(ground.set(t.pos.x, t.pos.y, level.topAt(t.pos.x, t.pos.y)))
-					: Iso.depth(t.pos);
-			queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
-					v.layer(), depth, flash, alpha));
-		});
-		queue.sort(ORDER);
+    /**
+     * Depth of a piece lying on top of tile (tf, tg): just after the tile's top block, so an actor in front of a raised
+     * tile still covers the piece there. Like {@link #raisedDepth}, a bigger {@code bias} draws earlier. A full top
+     * block sits a block under the top; a half one only half a block, so it is the next whole height up.
+     */
+    private static float pieceDepth(int tf, int tg, float top, float bias) {
+        return Iso.depth(new Vector3(tf, tg, (float) Math.ceil(top - 1))) + PIECE_OFFSET - bias;
+    }
 
-		viewport.apply();
-		batch.setProjectionMatrix(viewport.getCamera().combined);
-		float scale = Iso.scale(viewport);
-		batch.setShader(shader);
-		batch.begin();
-		flash = -1;
-		boolean shadowsDrawn = false;
-		for (var d : queue) {
-			if (!shadowsDrawn && d.layer() > VisualComponent.FLOOR) {
-				drawShadows(scale);
-				shadowsDrawn = true;
-			}
-			switch (d) {
-				case SpriteDraw s -> drawSprite(s, scale);
-				case ShadowDraw s -> {
-					flash(0);
-					drawShadow(s, scale);
-				}
-				case IndicatorDraw i -> {
-					flash(0);
-					drawIndicator(i, scale);
-				}
-			}
-		}
-		if (!shadowsDrawn) drawShadows(scale);
-		batch.end();
-		batch.setShader(null);
-	}
+    /**
+     * Radius in tiles of the circle on the ground that an ellipse {@code width} pixels wide shows: see drawIndicator.
+     */
+    private static float radius(int width) {
+        return width / (4 * (float) Math.sqrt(2) * Iso.UNIT);
+    }
 
-	/** The flash is a uniform, so flush only when it changes; unflashed sprites still draw in one batch. */
-	private void flash(float value) {
-		if (value == flash) return;
-		batch.flush();
-		flash = value;
-		shader.setUniformf("u_flash", flash);
-	}
+    /**
+     * Adds a level block at tile (f, g), {@code h} blocks up, drawn with the first frame of {@code animation}.
+     */
+    public void addBlock(int f, int g, float h, Animation<AtlasSprite> animation, int layer) {
+        var t = new TransformComponent(f, g, h);
+        blocks.add(new SpriteDraw(t, animation, 0, false, 0, layer, Iso.depth(t.pos), 0, 1));
+    }
 
-	private void drawSprite(SpriteDraw d, float scale) {
-		flash(d.flash);
-		// Looping is decided by each animation's PlayMode: one-shot clips use NORMAL and hold their last frame.
-		int frame = d.animation.getKeyFrameIndex(d.time);
-		var sprite = d.animation.getKeyFrames()[frame];
-		sprite.setFlip(d.flip, false);
-		Iso.toScreen(d.transformComponent.pos, screen);
-		float bob = frame % 2 == 1 ? d.bob : 0;
-		sprite.setPosition(Iso.snap(screen.x, scale), Iso.snap(screen.y + bob, scale));
-		// Sprites are shared between entities, so set the alpha on every draw.
-		sprite.setAlpha(d.alpha);
-		sprite.draw(batch);
-	}
+    @Override
+    public void update(World world, float delta) {
+        time += delta;
+        queue.clear();
+        queue.addAll(blocks);
+        shadows.clear();
+        indicators.clear();
+        world.each(AreaIndicatorComponent.class, a -> a.age += delta);
+        world.each(AreaIndicatorComponent.class, TransformComponent.class, (a, t) -> {
+            float f = t.pos.x, g = t.pos.y, h = level.topAt(f, g);
+            boolean split = split(f, g, a.radius, h, (tf, tg, top) ->
+                queueIndicator(new IndicatorDraw(f, g, top, a, pieceDepth(tf, tg, top, INDICATOR_BIAS), tf, tg)));
+            if (!split)
+                queueIndicator(new IndicatorDraw(f, g, h, a, raisedDepth(f, g, h, INDICATOR_BIAS), NO_TILE, NO_TILE));
+        });
+        world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
+            var direction = e.getComponent(FacingComponent.class).map(f -> f.direction).orElse(FacingComponent.Direction.DOWN_RIGHT);
+            var animator = e.getComponent(AnimatorComponent.class);
+            var clip = v.clip(animator.map(AnimatorComponent::action).orElse(Action.IDLE));
+            float clipTime = animator.map(AnimatorComponent::time).orElse(time);
+            float flash = e.getComponent(HitFlashComponent.class).map(HitFlashComponent::intensity).orElse(0f);
+            var dying = e.getComponent(DyingComponent.class);
+            if (dying.isPresent() && !dying.get().visible()) return;
+            flash = Math.max(flash, dying.map(DyingComponent::flash).orElse(0f));
+            float alpha = dying.map(DyingComponent::alpha).orElse(1f);
+            boolean point = e.hasComponent(GroundDepthComponent.class);
+            e.getComponent(ShadowComponent.class).ifPresent(s -> queueShadow(t, s, alpha, point));
+            float depth = point
+                ? Iso.depth(ground.set(t.pos.x, t.pos.y, level.topAt(t.pos.x, t.pos.y)))
+                : Iso.depth(t.pos);
+            queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
+                v.layer(), depth, flash, alpha));
+        });
+        queue.sort(ORDER);
 
-	/** Depth of a flat thing on the ground at height h, a little behind whatever stands at the same spot. */
-	private static float raisedDepth(float f, float g, float h, float bias) {
-		return Iso.depth(new Vector3(f, g, h)) - bias;
-	}
+        viewport.apply();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        float scale = Iso.scale(viewport);
+        batch.setShader(shader);
+        batch.begin();
+        flash = -1;
+        boolean shadowsDrawn = false;
+        for (var d : queue) {
+            if (!shadowsDrawn && d.layer() > VisualComponent.FLOOR) {
+                drawShadows(scale);
+                shadowsDrawn = true;
+            }
+            switch (d) {
+                case SpriteDraw s -> drawSprite(s, scale);
+                case ShadowDraw s -> {
+                    flash(0);
+                    drawShadow(s, scale);
+                }
+                case IndicatorDraw i -> {
+                    flash(0);
+                    drawIndicator(i, scale);
+                }
+            }
+        }
+        if (!shadowsDrawn) drawShadows(scale);
+        batch.end();
+        batch.setShader(null);
+    }
 
-	/**
-	 * Queues a shadow on the ground under the entity. An actor's ground is the highest tile under its footprint, where
-	 * it stands; a {@code point}, like an arrow, has no footprint, so its ground is the one tile under it, even right
-	 * beside a raised tile.
-	 */
-	private void queueShadow(TransformComponent t, ShadowComponent s, float alpha, boolean point) {
-		float h = point ? level.topAt(t.pos.x, t.pos.y) : Collision.ground(level, t.pos.x, t.pos.y);
-		float rise = Math.max(0, t.pos.z - h);
-		float shrink = Math.max(SHADOW_MIN_SCALE, 1 - rise / SHADOW_FADE_HEIGHT);
-		int width = Math.max(1, Math.round(s.width() * shrink));
-		float opacity = SHADOW_ALPHA * shrink * alpha;
-		float f = t.pos.x, g = t.pos.y;
-		boolean split = split(f, g, radius(width), h, (tf, tg, top) ->
-				queueShadow(new ShadowDraw(f, g, top, s.lift(), width, opacity, pieceDepth(tf, tg, top, SHADOW_BIAS), tf, tg)));
-		if (!split) queueShadow(new ShadowDraw(f, g, h, s.lift(), width, opacity, raisedDepth(f, g, h, SHADOW_BIAS), NO_TILE, NO_TILE));
-	}
+    /**
+     * The flash is a uniform, so flush only when it changes; unflashed sprites still draw in one batch.
+     */
+    private void flash(float value) {
+        if (value == flash) return;
+        batch.flush();
+        flash = value;
+        shader.setUniformf("u_flash", flash);
+    }
 
-	private void queueShadow(ShadowDraw draw) {
-		if (draw.h > Level.FLOOR_H) queue.add(draw);
-		else shadows.add(draw);
-	}
+    private void drawSprite(SpriteDraw d, float scale) {
+        flash(d.flash);
+        // Looping is decided by each animation's PlayMode: one-shot clips use NORMAL and hold their last frame.
+        int frame = d.animation.getKeyFrameIndex(d.time);
+        var sprite = d.animation.getKeyFrames()[frame];
+        sprite.setFlip(d.flip, false);
+        Iso.toScreen(d.transformComponent.pos, screen);
+        float bob = frame % 2 == 1 ? d.bob : 0;
+        sprite.setPosition(Iso.snap(screen.x, scale), Iso.snap(screen.y + bob, scale));
+        // Sprites are shared between entities, so set the alpha on every draw.
+        sprite.setAlpha(d.alpha);
+        sprite.draw(batch);
+    }
 
-	private void queueIndicator(IndicatorDraw draw) {
-		if (draw.h > Level.FLOOR_H) queue.add(draw);
-		else indicators.add(draw);
-	}
+    /**
+     * Queues a shadow on the ground under the entity. An actor's ground is the highest tile under its footprint, where
+     * it stands; a {@code point}, like an arrow, has no footprint, so its ground is the one tile under it, even right
+     * beside a raised tile.
+     */
+    private void queueShadow(TransformComponent t, ShadowComponent s, float alpha, boolean point) {
+        float h = point ? level.topAt(t.pos.x, t.pos.y) : Collision.ground(level, t.pos.x, t.pos.y);
+        float rise = Math.max(0, t.pos.z - h);
+        float shrink = Math.max(SHADOW_MIN_SCALE, 1 - rise / SHADOW_FADE_HEIGHT);
+        int width = Math.max(1, Math.round(s.width() * shrink));
+        float opacity = SHADOW_ALPHA * shrink * alpha;
+        float f = t.pos.x, g = t.pos.y;
+        boolean split = split(f, g, radius(width), h, (tf, tg, top) ->
+            queueShadow(new ShadowDraw(f, g, top, s.lift(), width, opacity, pieceDepth(tf, tg, top, SHADOW_BIAS), tf, tg)));
+        if (!split)
+            queueShadow(new ShadowDraw(f, g, h, s.lift(), width, opacity, raisedDepth(f, g, h, SHADOW_BIAS), NO_TILE, NO_TILE));
+    }
 
-	/**
-	 * For a circle of {@code radius} tiles on the ground around (f, g): returns false when every tile it covers has its
-	 * top at {@code h}, so it can be drawn whole. Otherwise calls {@code piece} with each tile in the grid it covers and
-	 * that tile's top, and returns true.
-	 */
-	private boolean split(float f, float g, float radius, float h, Piece piece) {
-		int f0 = Level.tile(f - radius), f1 = Level.tile(f + radius);
-		int g0 = Level.tile(g - radius), g1 = Level.tile(g + radius);
-		boolean flat = true;
-		for (int tf = f0; tf <= f1 && flat; tf++) {
-			for (int tg = g0; tg <= g1; tg++) {
-				if (level.inside(tf, tg) && level.top(tf, tg) != h) flat = false;
-			}
-		}
-		if (flat) return false;
-		for (int tf = f0; tf <= f1; tf++) {
-			for (int tg = g0; tg <= g1; tg++) {
-				if (level.inside(tf, tg)) piece.at(tf, tg, level.top(tf, tg));
-			}
-		}
-		return true;
-	}
+    private void queueShadow(ShadowDraw draw) {
+        if (draw.h > Level.FLOOR_H) queue.add(draw);
+        else shadows.add(draw);
+    }
 
-	/**
-	 * Depth of a piece lying on top of tile (tf, tg): just after the tile's top block, so an actor in front of a raised
-	 * tile still covers the piece there. Like {@link #raisedDepth}, a bigger {@code bias} draws earlier. A full top
-	 * block sits a block under the top; a half one only half a block, so it is the next whole height up.
-	 */
-	private static float pieceDepth(int tf, int tg, float top, float bias) {
-		return Iso.depth(new Vector3(tf, tg, (float) Math.ceil(top - 1))) + PIECE_OFFSET - bias;
-	}
+    private void queueIndicator(IndicatorDraw draw) {
+        if (draw.h > Level.FLOOR_H) queue.add(draw);
+        else indicators.add(draw);
+    }
 
-	/** Radius in tiles of the circle on the ground that an ellipse {@code width} pixels wide shows: see drawIndicator. */
-	private static float radius(int width) {
-		return width / (4 * (float) Math.sqrt(2) * Iso.UNIT);
-	}
+    /**
+     * For a circle of {@code radius} tiles on the ground around (f, g): returns false when every tile it covers has its
+     * top at {@code h}, so it can be drawn whole. Otherwise calls {@code piece} with each tile in the grid it covers and
+     * that tile's top, and returns true.
+     */
+    private boolean split(float f, float g, float radius, float h, Piece piece) {
+        int f0 = Level.tile(f - radius), f1 = Level.tile(f + radius);
+        int g0 = Level.tile(g - radius), g1 = Level.tile(g + radius);
+        boolean flat = true;
+        for (int tf = f0; tf <= f1 && flat; tf++) {
+            for (int tg = g0; tg <= g1; tg++) {
+                if (level.inside(tf, tg) && level.top(tf, tg) != h) flat = false;
+            }
+        }
+        if (flat) return false;
+        for (int tf = f0; tf <= f1; tf++) {
+            for (int tg = g0; tg <= g1; tg++) {
+                if (level.inside(tf, tg)) piece.at(tf, tg, level.top(tf, tg));
+            }
+        }
+        return true;
+    }
 
-	/** Draws the queued indicators and shadows flat on the floor, with the flash off. Call between begin and end. */
-	private void drawShadows(float scale) {
-		if (shadows.isEmpty() && indicators.isEmpty()) return;
-		flash(0);
-		for (var i : indicators) drawIndicator(i, scale);
-		for (var s : shadows) drawShadow(s, scale);
-	}
+    /**
+     * Draws the queued indicators and shadows flat on the floor, with the flash off. Call between begin and end.
+     */
+    private void drawShadows(float scale) {
+        if (shadows.isEmpty() && indicators.isEmpty()) return;
+        flash(0);
+        for (var i : indicators) drawIndicator(i, scale);
+        for (var s : shadows) drawShadow(s, scale);
+    }
 
-	private void drawShadow(ShadowDraw s, float scale) {
-		var texture = textures.ellipse(s.width);
-		Iso.toScreen(ground.set(s.f, s.g, s.h), screen);
-		float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
-		float y = screen.y + s.lift - texture.getHeight() / 2f;
-		if (s.tileF == NO_TILE) {
-			batch.setColor(0, 0, 0, s.alpha);
-			batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
-		} else {
-			drawPiece(x, y, texture.getWidth(), texture.getHeight(), s.lift, s.h, s.tileF, s.tileG, Color.BLACK, s.alpha,
-					GroundTextures::ellipseAlpha, scale);
-		}
-		batch.setColor(Color.WHITE);
-	}
+    private void drawShadow(ShadowDraw s, float scale) {
+        var texture = textures.ellipse(s.width);
+        Iso.toScreen(ground.set(s.f, s.g, s.h), screen);
+        float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
+        float y = screen.y + s.lift - texture.getHeight() / 2f;
+        if (s.tileF == NO_TILE) {
+            batch.setColor(0, 0, 0, s.alpha);
+            batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
+        } else {
+            drawPiece(x, y, texture.getWidth(), texture.getHeight(), s.lift, s.h, s.tileF, s.tileG, Color.BLACK, s.alpha,
+                GroundTextures::ellipseAlpha, scale);
+        }
+        batch.setColor(Color.WHITE);
+    }
 
-	/**
-	 * The pixels of a flat texture, placed at (x, y) like the whole one, whose ground point at height {@code h} is on
-	 * tile ({@code tileF}, {@code tileG}). {@code mask} gives each pixel's opacity as the texture has it, so the pieces
-	 * on each tile add up to the whole texture. {@code lift} is the y offset the texture was placed with above the
-	 * sprite anchor.
-	 */
-	private void drawPiece(float x, float y, int width, int height, float lift, float h, int tileF, int tileG,
-	                       Color color, float alpha, GroundTextures.PixelMask mask, float scale) {
-		float rx = width / 2f, ry = height / 2f;
-		for (int px = 0; px < width; px++) {
-			for (int py = 0; py < height; py++) {
-				float opacity = mask.alpha(px, py, rx, ry);
-				if (opacity <= 0) continue;
-				// Undo the sprite anchor and the lift before projecting back.
-				Iso.screenToWorld(x + px + 0.5f - Iso.SPRITE_CENTER, y + py + 0.5f - lift, h, world);
-				if (Level.tile(world.x) != tileF || Level.tile(world.y) != tileG) continue;
-				batch.setColor(color.r, color.g, color.b, alpha * opacity);
-				batch.draw(pixel, Iso.snap(x + px, scale), Iso.snap(y + py, scale), 1, 1);
-			}
-		}
-	}
+    /**
+     * The pixels of a flat texture, placed at (x, y) like the whole one, whose ground point at height {@code h} is on
+     * tile ({@code tileF}, {@code tileG}). {@code mask} gives each pixel's opacity as the texture has it, so the pieces
+     * on each tile add up to the whole texture. {@code lift} is the y offset the texture was placed with above the
+     * sprite anchor.
+     */
+    private void drawPiece(float x, float y, int width, int height, float lift, float h, int tileF, int tileG,
+                           Color color, float alpha, GroundTextures.PixelMask mask, float scale) {
+        float rx = width / 2f, ry = height / 2f;
+        for (int px = 0; px < width; px++) {
+            for (int py = 0; py < height; py++) {
+                float opacity = mask.alpha(px, py, rx, ry);
+                if (opacity <= 0) continue;
+                // Undo the sprite anchor and the lift before projecting back.
+                Iso.screenToWorld(x + px + 0.5f - Iso.SPRITE_CENTER, y + py + 0.5f - lift, h, world);
+                if (Level.tile(world.x) != tileF || Level.tile(world.y) != tileG) continue;
+                batch.setColor(color.r, color.g, color.b, alpha * opacity);
+                batch.draw(pixel, Iso.snap(x + px, scale), Iso.snap(y + py, scale), 1, 1);
+            }
+        }
+    }
 
-	private void drawIndicator(IndicatorDraw i, float scale) {
-		// A circle of radius r on the floor spans r * 2 * sqrt(2) tiles across the screen, each 8 pixels wide.
-		int width = Math.max(3, Math.round(i.indicator.radius * 2 * (float) Math.sqrt(2) * 2 * Iso.UNIT));
-		var texture = textures.ring(width);
-		Iso.toScreen(ground.set(i.f, i.g, i.h), screen);
-		float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
-		float y = screen.y + Iso.FEET - texture.getHeight() / 2f;
-		float age = i.indicator.age;
-		float fade = Math.min(1, age / INDICATOR_FADE_IN);
-		float pulse = 0.8f + 0.2f * MathUtils.sin(age * INDICATOR_PULSE * MathUtils.PI2);
-		if (i.tileF == NO_TILE) {
-			batch.setColor(INDICATOR.r, INDICATOR.g, INDICATOR.b, fade * pulse);
-			batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
-		} else {
-			drawPiece(x, y, texture.getWidth(), texture.getHeight(), Iso.FEET, i.h, i.tileF, i.tileG, INDICATOR,
-					fade * pulse, GroundTextures::ringAlpha, scale);
-		}
-		batch.setColor(Color.WHITE);
-	}
+    private void drawIndicator(IndicatorDraw i, float scale) {
+        // A circle of radius r on the floor spans r * 2 * sqrt(2) tiles across the screen, each 8 pixels wide.
+        int width = Math.max(3, Math.round(i.indicator.radius * 2 * (float) Math.sqrt(2) * 2 * Iso.UNIT));
+        var texture = textures.ring(width);
+        Iso.toScreen(ground.set(i.f, i.g, i.h), screen);
+        float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
+        float y = screen.y + Iso.FEET - texture.getHeight() / 2f;
+        float age = i.indicator.age;
+        float fade = Math.min(1, age / INDICATOR_FADE_IN);
+        float pulse = 0.8f + 0.2f * MathUtils.sin(age * INDICATOR_PULSE * MathUtils.PI2);
+        if (i.tileF == NO_TILE) {
+            batch.setColor(INDICATOR.r, INDICATOR.g, INDICATOR.b, fade * pulse);
+            batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
+        } else {
+            drawPiece(x, y, texture.getWidth(), texture.getHeight(), Iso.FEET, i.h, i.tileF, i.tileG, INDICATOR,
+                fade * pulse, GroundTextures::ringAlpha, scale);
+        }
+        batch.setColor(Color.WHITE);
+    }
 
-	@Override
-	public void dispose() {
-		shader.dispose();
-		textures.dispose();
-	}
+    @Override
+    public void dispose() {
+        shader.dispose();
+        textures.dispose();
+    }
 
-	/** One piece of a split circle: tile (tf, tg) and the height of its top. */
-	private interface Piece {
-		void at(int tf, int tg, float top);
-	}
+    /**
+     * One piece of a split circle: tile (tf, tg) and the height of its top.
+     */
+    private interface Piece {
+        void at(int tf, int tg, float top);
+    }
 
-	/** Something to draw, sorted by layer, then by depth. */
-	private sealed interface Drawable permits SpriteDraw, ShadowDraw, IndicatorDraw {
-		int layer();
+    /**
+     * Something to draw, sorted by layer, then by depth.
+     */
+    private sealed interface Drawable permits SpriteDraw, ShadowDraw, IndicatorDraw {
+        int layer();
 
-		float depth();
-	}
+        float depth();
+    }
 
-	/**
-	 * {@code h} is the height of the ground it lies on. Depth only matters when it is raised. A piece of a circle split
-	 * over tiles of different heights is drawn only on tile ({@code tileF}, {@code tileG}); a whole one has
-	 * {@link #NO_TILE} there.
-	 */
-	private record IndicatorDraw(float f, float g, float h, AreaIndicatorComponent indicator, float depth,
-	                             int tileF, int tileG) implements Drawable {
-		@Override
-		public int layer() {
-			return VisualComponent.ACTOR;
-		}
-	}
+    /**
+     * {@code h} is the height of the ground it lies on. Depth only matters when it is raised. A piece of a circle split
+     * over tiles of different heights is drawn only on tile ({@code tileF}, {@code tileG}); a whole one has
+     * {@link #NO_TILE} there.
+     */
+    private record IndicatorDraw(float f, float g, float h, AreaIndicatorComponent indicator, float depth,
+                                 int tileF, int tileG) implements Drawable {
+        @Override
+        public int layer() {
+            return VisualComponent.ACTOR;
+        }
+    }
 
-	/**
-	 * {@code h} is the height of the ground it lies on. Depth only matters when it is raised. A piece of a shadow split
-	 * over tiles of different heights is drawn only on tile ({@code tileF}, {@code tileG}); a whole one has
-	 * {@link #NO_TILE} there.
-	 */
-	private record ShadowDraw(float f, float g, float h, float lift, int width, float alpha, float depth,
-	                          int tileF, int tileG) implements Drawable {
-		@Override
-		public int layer() {
-			return VisualComponent.ACTOR;
-		}
-	}
+    /**
+     * {@code h} is the height of the ground it lies on. Depth only matters when it is raised. A piece of a shadow split
+     * over tiles of different heights is drawn only on tile ({@code tileF}, {@code tileG}); a whole one has
+     * {@link #NO_TILE} there.
+     */
+    private record ShadowDraw(float f, float g, float h, float lift, int width, float alpha, float depth,
+                              int tileF, int tileG) implements Drawable {
+        @Override
+        public int layer() {
+            return VisualComponent.ACTOR;
+        }
+    }
 
-	private record SpriteDraw(TransformComponent transformComponent, Animation<AtlasSprite> animation, float bob, boolean flip,
+    private record SpriteDraw(TransformComponent transformComponent, Animation<AtlasSprite> animation, float bob,
+                              boolean flip,
                               float time, int layer, float depth, float flash, float alpha) implements Drawable {
-	}
+    }
 }

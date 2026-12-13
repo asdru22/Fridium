@@ -14,26 +14,40 @@ import java.util.Set;
  * moves it and removes this component when the dash ends.
  */
 public final class DashComponent implements Component {
-	/** Unit vector of the dash, on the f and g axes. */
-	public final Vector2 dir;
-	/** Tiles per second. */
-	public final float speed;
-	/** What each entity passed through takes. */
-	public final Hit hit;
-	/** Distance the hit pushes, in tiles, along {@link #dir}. */
-	public final float knockback;
-	/** Seconds left. */
-	public float remaining;
-	/** Whether the dash kicks up dust this tick: only while the entity is on the floor. Clients draw the dust. */
-	public boolean dust;
-	/** Entities already hit by this dash, so none is hit twice. */
-	public final Set<Entity> struck = new HashSet<>();
+    /**
+     * Unit vector of the dash, on the f and g axes.
+     */
+    public final Vector2 dir;
+    /**
+     * Tiles per second.
+     */
+    public final float speed;
+    /**
+     * What each entity passed through takes.
+     */
+    public final Hit hit;
+    /**
+     * Distance the hit pushes, in tiles, along {@link #dir}.
+     */
+    public final float knockback;
+    /**
+     * Entities already hit by this dash, so none is hit twice.
+     */
+    public final Set<Entity> struck = new HashSet<>();
+    /**
+     * Seconds left.
+     */
+    public float remaining;
+    /**
+     * Whether the dash kicks up dust this tick: only while the entity is on the floor. Clients draw the dust.
+     */
+    public boolean dust;
 
-	public DashComponent(Vector2 dir, float speed, float seconds, Hit hit, float knockback) {
-		this.dir = dir;
-		this.speed = speed;
-		this.remaining = seconds;
-		this.hit = hit;
-		this.knockback = knockback;
-	}
+    public DashComponent(Vector2 dir, float speed, float seconds, Hit hit, float knockback) {
+        this.dir = dir;
+        this.speed = speed;
+        this.remaining = seconds;
+        this.hit = hit;
+        this.knockback = knockback;
+    }
 }

@@ -18,54 +18,60 @@ import io.github.asdru22.fridium.ecs.World;
  * after {@link HealthBarSystem} so numbers are on top of sprites and bars.
  */
 public final class DamagePopupSystem implements GameSystem {
-	private static final Color NORMAL = Color.WHITE;
-	private static final Color CRIT = new Color(1f, 0.55f, 0.08f, 1f);
-	/** Damage the player takes, crit or not, so it never reads as damage dealt. */
-	private static final Color PLAYER = new Color(1f, 0.2f, 0.2f, 1f);
-	/** Game pixels between the bottom of the target's sprite and where a popup appears. */
-	private static final float START_HEIGHT = 14;
-	/** Game pixels a popup lifts when it appears, and rises while fading out. */
-	private static final float EMERGE = 8;
-	private static final float RISE = 6;
+    private static final Color NORMAL = Color.WHITE;
+    private static final Color CRIT = new Color(1f, 0.55f, 0.08f, 1f);
+    /**
+     * Damage the player takes, crit or not, so it never reads as damage dealt.
+     */
+    private static final Color PLAYER = new Color(1f, 0.2f, 0.2f, 1f);
+    /**
+     * Game pixels between the bottom of the target's sprite and where a popup appears.
+     */
+    private static final float START_HEIGHT = 14;
+    /**
+     * Game pixels a popup lifts when it appears, and rises while fading out.
+     */
+    private static final float EMERGE = 8;
+    private static final float RISE = 6;
 
-	private final PixelKit kit;
-	private final SpriteBatch batch;
-	private final Viewport viewport;
-	private final PixelFont font;
-	private final Vector2 screen = new Vector2();
-	private final Vector3 window = new Vector3();
+    private final PixelKit kit;
+    private final SpriteBatch batch;
+    private final Viewport viewport;
+    private final PixelFont font;
+    private final Vector2 screen = new Vector2();
+    private final Vector3 window = new Vector3();
 
-	public DamagePopupSystem(PixelKit kit, Viewport viewport) {
-		this.kit = kit;
-		this.batch = kit.batch();
-		this.font = kit.font();
-		this.viewport = viewport;
-	}
+    public DamagePopupSystem(PixelKit kit, Viewport viewport) {
+        this.kit = kit;
+        this.batch = kit.batch();
+        this.font = kit.font();
+        this.viewport = viewport;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		world.eachEntity(DamagePopupComponent.class, (e, p) -> {
-			p.update(delta);
-			if (p.finished()) world.despawn(e);
-		});
+    @Override
+    public void update(World world, float delta) {
+        world.eachEntity(DamagePopupComponent.class, (e, p) -> {
+            p.update(delta);
+            if (p.finished()) world.despawn(e);
+        });
 
-		float pixel = Iso.scale(viewport);
+        float pixel = Iso.scale(viewport);
 
-		kit.beginScreen();
-		world.each(DamagePopupComponent.class, p -> {
-			Iso.toScreen(p.anchor, screen);
-			viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + START_HEIGHT + p.emerge() * EMERGE + p.fade() * RISE, 0));
-			var text = p.text();
-			var fill = p.target.hasComponent(PlayerComponent.class) ? PLAYER : p.crit() ? CRIT : NORMAL;
-			float alpha = p.alpha();
+        kit.beginScreen();
+        world.each(DamagePopupComponent.class, p -> {
+            Iso.toScreen(p.anchor, screen);
+            viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + START_HEIGHT + p.emerge() * EMERGE + p.fade() * RISE, 0));
+            var text = p.text();
+            var fill = p.target.hasComponent(PlayerComponent.class) ? PLAYER : p.crit() ? CRIT : NORMAL;
+            float alpha = p.alpha();
 
-			int size = Math.max(1, Math.round(pixel * p.scale()));
-			float x = Math.round(window.x - font.width(text) * size / 2f);
-			float y = Math.round(window.y - PixelFont.HEIGHT * size / 2f);
+            int size = Math.max(1, Math.round(pixel * p.scale()));
+            float x = Math.round(window.x - font.width(text) * size / 2f);
+            float y = Math.round(window.y - PixelFont.HEIGHT * size / 2f);
 
-			kit.text(text, x, y, size, fill, alpha);
-		});
-		batch.end();
-		batch.setColor(Color.WHITE);
-	}
+            kit.text(text, x, y, size, fill, alpha);
+        });
+        batch.end();
+        batch.setColor(Color.WHITE);
+    }
 }

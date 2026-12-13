@@ -29,73 +29,77 @@ import java.util.List;
  * for it, and reports the result to the player. Dying heroes ignore their input. Add it first.
  */
 public final class PlayerInputSystem implements GameSystem {
-	/** Casts found this tick, made after iterating because casting may spawn entities. */
-	private final List<Cast> casts = new ArrayList<>();
-	private final Level level;
+    /**
+     * Casts found this tick, made after iterating because casting may spawn entities.
+     */
+    private final List<Cast> casts = new ArrayList<>();
+    private final Level level;
 
-	public PlayerInputSystem(Level level) {
-		this.level = level;
-	}
+    public PlayerInputSystem(Level level) {
+        this.level = level;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		world.eachEntity(PlayerInputComponent.class, (e, in) -> {
-			if (!e.hasComponent(DyingComponent.class)) act(e, in);
-			in.jumps = 0;
-			in.attacks = 0;
-			in.combos.clear();
-		});
+    /**
+     * Queues a message for the hero's player, such as "Dash Cast".
+     */
+    private static void result(Entity hero, String text, boolean failed) {
+        hero.getComponent(PlayerInputComponent.class).ifPresent(in -> {
+            var r = new Protocol.CastResult();
+            r.text = text;
+            r.failed = failed;
+            in.results.add(r);
+        });
+    }
 
-		for (var c : casts) {
-			var aim = c.caster.getComponent(AimComponent.class);
-			if (aim.isEmpty()) continue;
-			Gdx.app.log("Ability", c.ability.name());
-			c.ability.cast(world, c.caster, aim.get().target);
-			result(c.caster, c.ability.name() + " Cast", false);
-		}
-		casts.clear();
-	}
+    @Override
+    public void update(World world, float delta) {
+        world.eachEntity(PlayerInputComponent.class, (e, in) -> {
+            if (!e.hasComponent(DyingComponent.class)) act(e, in);
+            in.jumps = 0;
+            in.attacks = 0;
+            in.combos.clear();
+        });
 
-	private void act(Entity e, PlayerInputComponent in) {
-		var vel = e.getComponent(VelocityComponent.class);
-		var t = e.getComponent(TransformComponent.class);
-		if (vel.isPresent() && t.isPresent()) {
-			Movement.steer(level, t.get().pos, vel.get().v, in.move.x, in.move.y, in.jumps > 0, Movement.Params.of(e));
-		}
+        for (var c : casts) {
+            var aim = c.caster.getComponent(AimComponent.class);
+            if (aim.isEmpty()) continue;
+            Gdx.app.log("Ability", c.ability.name());
+            c.ability.cast(world, c.caster, aim.get().target);
+            result(c.caster, c.ability.name() + " Cast", false);
+        }
+        casts.clear();
+    }
 
-		e.getComponent(AimComponent.class).ifPresent(aim -> {
-			aim.target.set(in.aim);
-			t.ifPresent(tr -> aim.pointAt(tr.pos));
-		});
+    private void act(Entity e, PlayerInputComponent in) {
+        var vel = e.getComponent(VelocityComponent.class);
+        var t = e.getComponent(TransformComponent.class);
+        if (vel.isPresent() && t.isPresent()) {
+            Movement.steer(level, t.get().pos, vel.get().v, in.move.x, in.move.y, in.jumps > 0, Movement.Params.of(e));
+        }
 
-		if (in.attacks > 0) {
-			e.getComponent(MeleeAttackComponent.class).ifPresent(m -> m.clock.queued = true);
-			e.getComponent(RangedAttackComponent.class).ifPresent(r -> r.clock.queued = true);
-		}
+        e.getComponent(AimComponent.class).ifPresent(aim -> {
+            aim.target.set(in.aim);
+            t.ifPresent(tr -> aim.pointAt(tr.pos));
+        });
 
-		var abilities = e.getComponent(AbilitiesComponent.class);
-		for (var combo : in.combos) {
-			var ability = abilities.map(a -> a.get(combo)).orElse(null);
-			if (ability == null) continue;
-			var mana = e.getComponent(ManaComponent.class);
-			if (mana.isEmpty() || !mana.get().spend(ability.manaCost())) {
-				result(e, "Not enough mana", true);
-				continue;
-			}
-			casts.add(new Cast(e, ability));
-		}
-	}
+        if (in.attacks > 0) {
+            e.getComponent(MeleeAttackComponent.class).ifPresent(m -> m.clock.queued = true);
+            e.getComponent(RangedAttackComponent.class).ifPresent(r -> r.clock.queued = true);
+        }
 
-	/** Queues a message for the hero's player, such as "Dash Cast". */
-	private static void result(Entity hero, String text, boolean failed) {
-		hero.getComponent(PlayerInputComponent.class).ifPresent(in -> {
-			var r = new Protocol.CastResult();
-			r.text = text;
-			r.failed = failed;
-			in.results.add(r);
-		});
-	}
+        var abilities = e.getComponent(AbilitiesComponent.class);
+        for (var combo : in.combos) {
+            var ability = abilities.map(a -> a.get(combo)).orElse(null);
+            if (ability == null) continue;
+            var mana = e.getComponent(ManaComponent.class);
+            if (mana.isEmpty() || !mana.get().spend(ability.manaCost())) {
+                result(e, "Not enough mana", true);
+                continue;
+            }
+            casts.add(new Cast(e, ability));
+        }
+    }
 
-	private record Cast(Entity caster, Ability ability) {
-	}
+    private record Cast(Entity caster, Ability ability) {
+    }
 }

@@ -18,46 +18,52 @@ import io.github.asdru22.fridium.ecs.World;
  * the view instead of snapping it.
  */
 public final class CameraSystem implements GameSystem {
-	/** How fast the followed height closes the gap to the target's, per second: higher is snappier. */
-	private static final float HEIGHT_FOLLOW_RATE = 12;
+    /**
+     * How fast the followed height closes the gap to the target's, per second: higher is snappier.
+     */
+    private static final float HEIGHT_FOLLOW_RATE = 12;
 
-	private final Viewport viewport;
-	private final Vector2 screen = new Vector2();
-	private final Vector3 focus = new Vector3();
-	/** The target followed last frame, so a new one, like a respawned hero, is jumped to rather than glided to. */
-	private Entity followed;
-	/** Height the camera centers on, in tiles; trails the target's. */
-	private float height;
+    private final Viewport viewport;
+    private final Vector2 screen = new Vector2();
+    private final Vector3 focus = new Vector3();
+    /**
+     * The target followed last frame, so a new one, like a respawned hero, is jumped to rather than glided to.
+     */
+    private Entity followed;
+    /**
+     * Height the camera centers on, in tiles; trails the target's.
+     */
+    private float height;
 
-	public CameraSystem(Viewport viewport) {
-		this.viewport = viewport;
-	}
+    public CameraSystem(Viewport viewport) {
+        this.viewport = viewport;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		float scale = Iso.scale(viewport);
-		float halfW = viewport.getScreenWidth() / 2f;
-		float halfH = viewport.getScreenHeight() / 2f;
-		var camera = viewport.getCamera();
-		world.eachEntity(CameraTargetComponent.class, TransformComponent.class, (e, c, t) -> {
-			if (e != followed) {
-				followed = e;
-				height = t.pos.z;
-			}
-			height += (t.pos.z - height) * (1 - (float) Math.exp(-HEIGHT_FOLLOW_RATE * delta));
-			Iso.toScreen(focus.set(t.pos.x, t.pos.y, height), screen);
-			e.getComponent(CameraShakeComponent.class).ifPresent(s -> {
-				s.tick(delta);
-				float r = s.strength();
-				screen.add(MathUtils.random(-r, r), MathUtils.random(-r, r));
-			});
-			// The camera sits at the center of the viewport. With an odd screen size that center is half a screen
-			// pixel off the grid, so offset by it: then every snapped sprite lands exactly on a screen pixel.
-			camera.position.set(
-					(Math.round((screen.x + Iso.SPRITE_CENTER) * scale - halfW) + halfW) / scale,
-					(Math.round((screen.y + Iso.SPRITE_CENTER) * scale - halfH) + halfH) / scale,
-					0);
-		});
-		camera.update();
-	}
+    @Override
+    public void update(World world, float delta) {
+        float scale = Iso.scale(viewport);
+        float halfW = viewport.getScreenWidth() / 2f;
+        float halfH = viewport.getScreenHeight() / 2f;
+        var camera = viewport.getCamera();
+        world.eachEntity(CameraTargetComponent.class, TransformComponent.class, (e, c, t) -> {
+            if (e != followed) {
+                followed = e;
+                height = t.pos.z;
+            }
+            height += (t.pos.z - height) * (1 - (float) Math.exp(-HEIGHT_FOLLOW_RATE * delta));
+            Iso.toScreen(focus.set(t.pos.x, t.pos.y, height), screen);
+            e.getComponent(CameraShakeComponent.class).ifPresent(s -> {
+                s.tick(delta);
+                float r = s.strength();
+                screen.add(MathUtils.random(-r, r), MathUtils.random(-r, r));
+            });
+            // The camera sits at the center of the viewport. With an odd screen size that center is half a screen
+            // pixel off the grid, so offset by it: then every snapped sprite lands exactly on a screen pixel.
+            camera.position.set(
+                (Math.round((screen.x + Iso.SPRITE_CENTER) * scale - halfW) + halfW) / scale,
+                (Math.round((screen.y + Iso.SPRITE_CENTER) * scale - halfH) + halfH) / scale,
+                0);
+        });
+        camera.update();
+    }
 }

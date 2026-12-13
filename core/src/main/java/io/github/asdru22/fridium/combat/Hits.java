@@ -18,37 +18,43 @@ import java.util.function.BiPredicate;
  * once is invulnerable for the rest of the iteration.
  */
 public final class Hits {
-	private Hits() {
-	}
+    private Hits() {
+    }
 
-	/** Whether {@code attacker} may hit {@code target} now. */
-	public static boolean hittable(Entity attacker, Entity target) {
-		return target != attacker
-				&& target.getComponent(HealthComponent.class).map(h -> !h.isDead()).orElse(false)
-				&& !Combat.invulnerable(target);
-	}
+    /**
+     * Whether {@code attacker} may hit {@code target} now.
+     */
+    public static boolean hittable(Entity attacker, Entity target) {
+        return target != attacker
+            && target.getComponent(HealthComponent.class).map(h -> !h.isDead()).orElse(false)
+            && !Combat.invulnerable(target);
+    }
 
-	/** Calls {@code visit} with every entity {@code attacker} may hit now and its transform. */
-	public static void eachTarget(World world, Entity attacker, BiConsumer<Entity, TransformComponent> visit) {
-		world.eachEntity(HealthComponent.class, TransformComponent.class, (target, health, t) -> {
-			if (hittable(attacker, target)) visit.accept(target, t);
-		});
-	}
+    /**
+     * Calls {@code visit} with every entity {@code attacker} may hit now and its transform.
+     */
+    public static void eachTarget(World world, Entity attacker, BiConsumer<Entity, TransformComponent> visit) {
+        world.eachEntity(HealthComponent.class, TransformComponent.class, (target, health, t) -> {
+            if (hittable(attacker, target)) visit.accept(target, t);
+        });
+    }
 
-	/** The first entity {@code attacker} may hit now that {@code inShape} accepts. */
-	public static Optional<Entity> first(World world, Entity attacker, BiPredicate<Entity, TransformComponent> inShape) {
-		return world.find(HealthComponent.class, TransformComponent.class,
-				(target, health, t) -> hittable(attacker, target) && inShape.test(target, t));
-	}
+    /**
+     * The first entity {@code attacker} may hit now that {@code inShape} accepts.
+     */
+    public static Optional<Entity> first(World world, Entity attacker, BiPredicate<Entity, TransformComponent> inShape) {
+        return world.find(HealthComponent.class, TransformComponent.class,
+            (target, health, t) -> hittable(attacker, target) && inShape.test(target, t));
+    }
 
-	/**
-	 * Lands {@code hit} on {@code target} through {@link Combat#land}, pushing it {@code knockback} tiles along
-	 * {@code away}, and logs it under {@code source}, such as "melee" or "arrow".
-	 */
-	public static void land(String source, Entity target, Hit hit, Vector2 away, float knockback) {
-		Combat.land(target, hit, away, knockback);
-		target.getComponent(HealthComponent.class).ifPresent(health -> Gdx.app.log("Combat",
-				"%s hit %.1f%s, target health %.1f"
-						.formatted(source, hit.amount(), hit.crit() ? " (crit)" : "", health.current())));
-	}
+    /**
+     * Lands {@code hit} on {@code target} through {@link Combat#land}, pushing it {@code knockback} tiles along
+     * {@code away}, and logs it under {@code source}, such as "melee" or "arrow".
+     */
+    public static void land(String source, Entity target, Hit hit, Vector2 away, float knockback) {
+        Combat.land(target, hit, away, knockback);
+        target.getComponent(HealthComponent.class).ifPresent(health -> Gdx.app.log("Combat",
+            "%s hit %.1f%s, target health %.1f"
+                .formatted(source, hit.amount(), hit.crit() ? " (crit)" : "", health.current())));
+    }
 }

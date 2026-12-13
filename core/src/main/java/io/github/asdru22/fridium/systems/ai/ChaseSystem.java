@@ -25,138 +25,164 @@ import java.util.List;
  * stacking on one spot. Knocked-back and dying chasers stand still.
  */
 public final class ChaseSystem implements GameSystem {
-	/** Chasers closer than this, in tiles, push each other apart. */
-	private static final float SEPARATION_RADIUS = 1.1f;
-	/** Strength of the push at zero distance, relative to the pull toward the player. */
-	private static final float SEPARATION_WEIGHT = 1.6f;
-	/** How far before {@code stopDistance} a chaser starts slowing down, in tiles. */
-	private static final float ARRIVAL_BAND = 0.5f;
-	/** Steering weaker than this, as a fraction of full speed, is dropped, so crowded chasers stand still. */
-	private static final float DEAD_ZONE = 0.15f;
-	/** Seconds between path recomputations while the player stays on one tile. */
-	private static final float REPATH_INTERVAL = 0.5f;
-	/** A waypoint closer than this, in tiles, counts as reached. */
-	private static final float WAYPOINT_REACHED = 0.2f;
+    /**
+     * Chasers closer than this, in tiles, push each other apart.
+     */
+    private static final float SEPARATION_RADIUS = 1.1f;
+    /**
+     * Strength of the push at zero distance, relative to the pull toward the player.
+     */
+    private static final float SEPARATION_WEIGHT = 1.6f;
+    /**
+     * How far before {@code stopDistance} a chaser starts slowing down, in tiles.
+     */
+    private static final float ARRIVAL_BAND = 0.5f;
+    /**
+     * Steering weaker than this, as a fraction of full speed, is dropped, so crowded chasers stand still.
+     */
+    private static final float DEAD_ZONE = 0.15f;
+    /**
+     * Seconds between path recomputations while the player stays on one tile.
+     */
+    private static final float REPATH_INTERVAL = 0.5f;
+    /**
+     * A waypoint closer than this, in tiles, counts as reached.
+     */
+    private static final float WAYPOINT_REACHED = 0.2f;
 
-	private final NavGrid grid;
-	/** Positions of the chasers this frame, for separation; reused between frames. */
-	private final List<Vector3> chasers = new ArrayList<>();
-	/** The living players this frame. */
-	private final Targeting players = new Targeting();
-	private final Vector2 steer = new Vector2();
-	private final Vector2 push = new Vector2();
-	private final GridPoint2 start = new GridPoint2();
-	private final GridPoint2 goal = new GridPoint2();
-	/** The player the chaser being steered goes for, or null if none is alive. */
-	private Vector3 target;
-	/** Highest step, in blocks, the chaser being updated gets up: see {@link Movement#climb}. */
-	private float climb;
+    private final NavGrid grid;
+    /**
+     * Positions of the chasers this frame, for separation; reused between frames.
+     */
+    private final List<Vector3> chasers = new ArrayList<>();
+    /**
+     * The living players this frame.
+     */
+    private final Targeting players = new Targeting();
+    private final Vector2 steer = new Vector2();
+    private final Vector2 push = new Vector2();
+    private final GridPoint2 start = new GridPoint2();
+    private final GridPoint2 goal = new GridPoint2();
+    /**
+     * The player the chaser being steered goes for, or null if none is alive.
+     */
+    private Vector3 target;
+    /**
+     * Highest step, in blocks, the chaser being updated gets up: see {@link Movement#climb}.
+     */
+    private float climb;
 
-	public ChaseSystem(NavGrid grid) {
-		this.grid = grid;
-	}
+    public ChaseSystem(NavGrid grid) {
+        this.grid = grid;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		players.refresh(world);
+    @Override
+    public void update(World world, float delta) {
+        players.refresh(world);
 
-		chasers.clear();
-		world.eachEntity(ChaseAIComponent.class, TransformComponent.class, (e, ai, t) -> {
-			if (!e.hasComponent(DyingComponent.class)) chasers.add(t.pos);
-		});
+        chasers.clear();
+        world.eachEntity(ChaseAIComponent.class, TransformComponent.class, (e, ai, t) -> {
+            if (!e.hasComponent(DyingComponent.class)) chasers.add(t.pos);
+        });
 
-		world.eachEntity(ChaseAIComponent.class, TransformComponent.class, (e, ai, t) -> e.getComponent(VelocityComponent.class).ifPresent(vel -> {
-			vel.v.x = 0;
-			vel.v.y = 0;
-			if (e.hasComponent(DyingComponent.class)) return;
-			if (e.getComponent(KnockbackComponent.class).map(KnockbackComponent::active).orElse(false)) return;
+        world.eachEntity(ChaseAIComponent.class, TransformComponent.class, (e, ai, t) -> e.getComponent(VelocityComponent.class).ifPresent(vel -> {
+            vel.v.x = 0;
+            vel.v.y = 0;
+            if (e.hasComponent(DyingComponent.class)) return;
+            if (e.getComponent(KnockbackComponent.class).map(KnockbackComponent::active).orElse(false)) return;
 
-			steer.setZero();
-			var nearest = players.nearest(t.pos);
-			target = nearest == null ? null : nearest.pos();
-			climb = Movement.climb(e);
-			updateChasing(ai, t.pos);
-			if (ai.chasing) seek(ai, t.pos, delta);
-			separate(t.pos);
-			steer.add(push.scl(SEPARATION_WEIGHT));
+            steer.setZero();
+            var nearest = players.nearest(t.pos);
+            target = nearest == null ? null : nearest.pos();
+            climb = Movement.climb(e);
+            updateChasing(ai, t.pos);
+            if (ai.chasing) seek(ai, t.pos, delta);
+            separate(t.pos);
+            steer.add(push.scl(SEPARATION_WEIGHT));
 
-			float strength = steer.len();
-			if (strength < DEAD_ZONE) return;
-			if (strength > 1) steer.scl(1 / strength);
-			vel.v.x = steer.x * ai.speed;
-			vel.v.y = steer.y * ai.speed;
-		}));
-	}
+            float strength = steer.len();
+            if (strength < DEAD_ZONE) return;
+            if (strength > 1) steer.scl(1 / strength);
+            vel.v.x = steer.x * ai.speed;
+            vel.v.y = steer.y * ai.speed;
+        }));
+    }
 
-	private void updateChasing(ChaseAIComponent ai, Vector3 pos) {
-		boolean was = ai.chasing;
-		if (target == null) {
-			ai.chasing = false;
-		} else {
-			float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
-			ai.chasing = dist <= (was ? ai.loseRange : ai.aggroRange);
-		}
-		if (was && !ai.chasing) ai.clearPath();
-	}
+    private void updateChasing(ChaseAIComponent ai, Vector3 pos) {
+        boolean was = ai.chasing;
+        if (target == null) {
+            ai.chasing = false;
+        } else {
+            float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
+            ai.chasing = dist <= (was ? ai.loseRange : ai.aggroRange);
+        }
+        if (was && !ai.chasing) ai.clearPath();
+    }
 
-	/** Sets {@link #steer} to the pull toward the player, scaled down as the chaser reaches its stop distance. */
-	private void seek(ChaseAIComponent ai, Vector3 pos, float delta) {
-		float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
-		float arrival = Math.clamp((dist - ai.stopDistance) / ARRIVAL_BAND, 0f, 1f);
-		if (arrival == 0) return;
+    /**
+     * Sets {@link #steer} to the pull toward the player, scaled down as the chaser reaches its stop distance.
+     */
+    private void seek(ChaseAIComponent ai, Vector3 pos, float delta) {
+        float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
+        float arrival = Math.clamp((dist - ai.stopDistance) / ARRIVAL_BAND, 0f, 1f);
+        if (arrival == 0) return;
 
-		if (grid.lineOfSight(pos.x, pos.y, target.x, target.y, climb)) {
-			ai.clearPath();
-			steer.set(target.x - pos.x, target.y - pos.y);
-		} else if (!followPath(ai, pos, delta)) {
-			// No path, for instance when the player stands off the floor: head straight for them.
-			steer.set(target.x - pos.x, target.y - pos.y);
-		}
-		steer.nor().scl(arrival);
-	}
+        if (grid.lineOfSight(pos.x, pos.y, target.x, target.y, climb)) {
+            ai.clearPath();
+            steer.set(target.x - pos.x, target.y - pos.y);
+        } else if (!followPath(ai, pos, delta)) {
+            // No path, for instance when the player stands off the floor: head straight for them.
+            steer.set(target.x - pos.x, target.y - pos.y);
+        }
+        steer.nor().scl(arrival);
+    }
 
-	/** Points {@link #steer} at the next waypoint of the path, recomputing it when stale. False if there is none. */
-	private boolean followPath(ChaseAIComponent ai, Vector3 pos, float delta) {
-		goal.set(NavGrid.tile(target.x), NavGrid.tile(target.y));
-		ai.repathTimer -= delta;
-		if (ai.repathTimer <= 0 || !goal.equals(ai.pathGoal) || ai.next >= ai.path.size) {
-			start.set(NavGrid.tile(pos.x), NavGrid.tile(pos.y));
-			grid.findPath(start, goal, climb, ai.path);
-			ai.next = 0;
-			ai.pathGoal.set(goal);
-			ai.repathTimer = REPATH_INTERVAL;
-		}
-		if (ai.path.isEmpty()) return false;
+    /**
+     * Points {@link #steer} at the next waypoint of the path, recomputing it when stale. False if there is none.
+     */
+    private boolean followPath(ChaseAIComponent ai, Vector3 pos, float delta) {
+        goal.set(NavGrid.tile(target.x), NavGrid.tile(target.y));
+        ai.repathTimer -= delta;
+        if (ai.repathTimer <= 0 || !goal.equals(ai.pathGoal) || ai.next >= ai.path.size) {
+            start.set(NavGrid.tile(pos.x), NavGrid.tile(pos.y));
+            grid.findPath(start, goal, climb, ai.path);
+            ai.next = 0;
+            ai.pathGoal.set(goal);
+            ai.repathTimer = REPATH_INTERVAL;
+        }
+        if (ai.path.isEmpty()) return false;
 
-		// Skip waypoints already reached, and any the chaser can walk to directly, so it does not zigzag tile by tile.
-		while (ai.next < ai.path.size - 1) {
-			var after = ai.path.get(ai.next + 1);
-			var current = ai.path.get(ai.next);
-			boolean reached = Vector2.dst(pos.x, pos.y, current.x, current.y) < WAYPOINT_REACHED;
-			if (!reached && !grid.lineOfSight(pos.x, pos.y, after.x, after.y, climb)) break;
-			ai.next++;
-		}
-		var waypoint = ai.path.get(ai.next);
-		steer.set(waypoint.x - pos.x, waypoint.y - pos.y);
-		return !steer.isZero();
-	}
+        // Skip waypoints already reached, and any the chaser can walk to directly, so it does not zigzag tile by tile.
+        while (ai.next < ai.path.size - 1) {
+            var after = ai.path.get(ai.next + 1);
+            var current = ai.path.get(ai.next);
+            boolean reached = Vector2.dst(pos.x, pos.y, current.x, current.y) < WAYPOINT_REACHED;
+            if (!reached && !grid.lineOfSight(pos.x, pos.y, after.x, after.y, climb)) break;
+            ai.next++;
+        }
+        var waypoint = ai.path.get(ai.next);
+        steer.set(waypoint.x - pos.x, waypoint.y - pos.y);
+        return !steer.isZero();
+    }
 
-	/** Sets {@link #push} to the sum of pushes away from nearby chasers, stronger the closer they are. */
-	private void separate(Vector3 pos) {
-		push.setZero();
-		for (var other : chasers) {
-			if (other == pos) continue;
-			float dx = pos.x - other.x;
-			float dy = pos.y - other.y;
-			float d = (float) Math.sqrt(dx * dx + dy * dy);
-			if (d >= SEPARATION_RADIUS) continue;
-			float weight = 1 - d / SEPARATION_RADIUS;
-			if (d < 1e-4f) {
-				// Exactly on top of each other: split along an arbitrary but stable axis.
-				push.add(System.identityHashCode(pos) < System.identityHashCode(other) ? weight : -weight, 0);
-				continue;
-			}
-			push.add(dx / d * weight, dy / d * weight);
-		}
-	}
+    /**
+     * Sets {@link #push} to the sum of pushes away from nearby chasers, stronger the closer they are.
+     */
+    private void separate(Vector3 pos) {
+        push.setZero();
+        for (var other : chasers) {
+            if (other == pos) continue;
+            float dx = pos.x - other.x;
+            float dy = pos.y - other.y;
+            float d = (float) Math.sqrt(dx * dx + dy * dy);
+            if (d >= SEPARATION_RADIUS) continue;
+            float weight = 1 - d / SEPARATION_RADIUS;
+            if (d < 1e-4f) {
+                // Exactly on top of each other: split along an arbitrary but stable axis.
+                push.add(System.identityHashCode(pos) < System.identityHashCode(other) ? weight : -weight, 0);
+                continue;
+            }
+            push.add(dx / d * weight, dy / d * weight);
+        }
+    }
 }

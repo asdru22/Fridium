@@ -8,36 +8,44 @@ import io.github.asdru22.fridium.ecs.Component;
  * Give it to enemies, not the player. {@link io.github.asdru22.fridium.systems.render.HealthBarSystem} updates and draws it.
  */
 public final class HealthBarComponent implements Component {
-	public static final float SHOW_AFTER_HIT = 2.5f;
-	/** Seconds to fade in or out. */
-	private static final float FADE = 0.2f;
-	/** Fraction of the bar the trail drains per second. */
-	private static final float TRAIL_SPEED = 0.8f;
+    public static final float SHOW_AFTER_HIT = 2.5f;
+    /**
+     * Seconds to fade in or out.
+     */
+    private static final float FADE = 0.2f;
+    /**
+     * Fraction of the bar the trail drains per second.
+     */
+    private static final float TRAIL_SPEED = 0.8f;
 
-	private final Trail trail = new Trail(TRAIL_SPEED);
-	private float shownFor;
-	private float alpha;
+    private final Trail trail = new Trail(TRAIL_SPEED);
+    private float shownFor;
+    private float alpha;
 
-	/** Shows the bar for a while and holds the trail; call when the entity is hit. */
-	public void reveal() {
-		shownFor = SHOW_AFTER_HIT;
-		trail.hold();
-	}
+    /**
+     * Shows the bar for a while and holds the trail; call when the entity is hit.
+     */
+    public void reveal() {
+        shownFor = SHOW_AFTER_HIT;
+        trail.hold();
+    }
 
-	public void update(float delta, boolean hovered, float fraction) {
-		shownFor = Math.max(0, shownFor - delta);
-		float target = hovered || shownFor > 0 ? 1 : 0;
-		float step = delta / FADE;
-		alpha = target > alpha ? Math.min(target, alpha + step) : Math.max(target, alpha - step);
-		trail.update(delta, fraction);
-	}
+    public void update(float delta, boolean hovered, float fraction) {
+        shownFor = Math.max(0, shownFor - delta);
+        float target = hovered || shownFor > 0 ? 1 : 0;
+        float step = delta / FADE;
+        alpha = target > alpha ? Math.min(target, alpha + step) : Math.max(target, alpha - step);
+        trail.update(delta, fraction);
+    }
 
-	public float alpha() {
-		return alpha;
-	}
+    public float alpha() {
+        return alpha;
+    }
 
-	/** The health fraction the trail still shows; at least the current fraction. */
-	public float trail() {
-		return trail.value();
-	}
+    /**
+     * The health fraction the trail still shows; at least the current fraction.
+     */
+    public float trail() {
+        return trail.value();
+    }
 }

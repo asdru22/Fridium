@@ -11,23 +11,29 @@ import io.github.asdru22.fridium.ecs.Entity;
  * a moment, then disappears. {@link io.github.asdru22.fridium.systems.combat.ProjectileSystem} handles both.
  */
 public final class ProjectileComponent implements Component {
-	public final Entity shooter;
-	/** Unit vector of the flight direction, on the f and g axes. */
-	public final Vector2 dir;
-	public final float knockback;
-	/** Fixed hit this arrow deals, such as an ability's; null to roll the shooter's own attack, with crits. */
-	public final Hit hit;
-	/** Seconds stuck in the floor; negative while flying. */
-	public float stuck = -1;
+    public final Entity shooter;
+    /**
+     * Unit vector of the flight direction, on the f and g axes.
+     */
+    public final Vector2 dir;
+    public final float knockback;
+    /**
+     * Fixed hit this arrow deals, such as an ability's; null to roll the shooter's own attack, with crits.
+     */
+    public final Hit hit;
+    /**
+     * Seconds stuck in the floor; negative while flying.
+     */
+    public float stuck = -1;
 
-	public ProjectileComponent(Entity shooter, Vector2 dir, float knockback, Hit hit) {
-		this.shooter = shooter;
-		this.dir = dir;
-		this.knockback = knockback;
-		this.hit = hit;
-	}
+    public ProjectileComponent(Entity shooter, Vector2 dir, float knockback, Hit hit) {
+        this.shooter = shooter;
+        this.dir = dir;
+        this.knockback = knockback;
+        this.hit = hit;
+    }
 
-	public boolean flying() {
-		return stuck < 0;
-	}
+    public boolean flying() {
+        return stuck < 0;
+    }
 }

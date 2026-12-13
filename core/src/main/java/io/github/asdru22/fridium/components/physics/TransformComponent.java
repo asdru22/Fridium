@@ -8,9 +8,9 @@ import io.github.asdru22.fridium.ecs.Component;
  * Logic works only in this space; {@link io.github.asdru22.fridium.systems.render.RenderSystem} projects it to the screen.
  */
 public final class TransformComponent implements Component {
-	public final Vector3 pos;
+    public final Vector3 pos;
 
-	public TransformComponent(float f, float g, float h) {
-		pos = new Vector3(f, g, h);
-	}
+    public TransformComponent(float f, float g, float h) {
+        pos = new Vector3(f, g, h);
+    }
 }

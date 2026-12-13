@@ -17,53 +17,59 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * the render thread.
  */
 public final class GameClient implements Disposable {
-	private final Client client = new Client(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
-	private final Queue<Object> inbox = new ConcurrentLinkedQueue<>();
-	private volatile boolean connected;
+    private final Client client = new Client(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
+    private final Queue<Object> inbox = new ConcurrentLinkedQueue<>();
+    private volatile boolean connected;
 
-	/** Connects to the host on localhost, waiting at most {@link Network#CONNECT_TIMEOUT} ms. */
-	public void connect() throws IOException {
-		Network.register(client.getKryo());
-		client.addListener(new Listener() {
-			@Override
-			public void received(Connection connection, Object message) {
-				// Keep-alives and other KryoNet internals are not game messages.
-				if (!(message instanceof FrameworkMessage)) inbox.add(message);
-			}
+    /**
+     * Connects to the host on localhost, waiting at most {@link Network#CONNECT_TIMEOUT} ms.
+     */
+    public void connect() throws IOException {
+        Network.register(client.getKryo());
+        client.addListener(new Listener() {
+            @Override
+            public void disconnected(Connection connection) {
+                connected = false;
+            }
 
-			@Override
-			public void disconnected(Connection connection) {
-				connected = false;
-			}
-		});
-		client.start();
-		connected = true;
-		try {
-			client.connect(Network.CONNECT_TIMEOUT, Network.HOST, Network.PORT);
-		} catch (IOException e) {
-			connected = false;
-			client.stop();
-			throw e;
-		}
-	}
+            @Override
+            public void received(Connection connection, Object message) {
+                // Keep-alives and other KryoNet internals are not game messages.
+                if (!(message instanceof FrameworkMessage)) inbox.add(message);
+            }
+        });
+        client.start();
+        connected = true;
+        try {
+            client.connect(Network.CONNECT_TIMEOUT, Network.HOST, Network.PORT);
+        } catch (IOException e) {
+            connected = false;
+            client.stop();
+            throw e;
+        }
+    }
 
-	/** The oldest message not yet taken, or null when there is none. */
-	public Object poll() {
-		return inbox.poll();
-	}
+    /**
+     * The oldest message not yet taken, or null when there is none.
+     */
+    public Object poll() {
+        return inbox.poll();
+    }
 
-	public void send(Object message) {
-		if (connected) client.sendTCP(message);
-	}
+    public void send(Object message) {
+        if (connected) client.sendTCP(message);
+    }
 
-	/** False once the server closed the connection or it was lost. */
-	public boolean connected() {
-		return connected;
-	}
+    /**
+     * False once the server closed the connection or it was lost.
+     */
+    public boolean connected() {
+        return connected;
+    }
 
-	@Override
-	public void dispose() {
-		connected = false;
-		client.stop();
-	}
+    @Override
+    public void dispose() {
+        connected = false;
+        client.stop();
+    }
 }

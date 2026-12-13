@@ -21,63 +21,67 @@ import io.github.asdru22.fridium.ecs.World;
  * line arrows and swings actually travel.
  */
 public final class AimSystem implements GameSystem {
-	private final Viewport viewport;
-	private final Level level;
-	private final Vector3 cursor = new Vector3();
-	private final Vector2 screen = new Vector2();
-	/** The frontmost hovered entity found so far by {@link #hovered}, and its depth. */
-	private TransformComponent best;
-	private float bestDepth;
+    private final Viewport viewport;
+    private final Level level;
+    private final Vector3 cursor = new Vector3();
+    private final Vector2 screen = new Vector2();
+    /**
+     * The frontmost hovered entity found so far by {@link #hovered}, and its depth.
+     */
+    private TransformComponent best;
+    private float bestDepth;
 
-	public AimSystem(Viewport viewport, Level level) {
-		this.viewport = viewport;
-		this.level = level;
-	}
+    public AimSystem(Viewport viewport, Level level) {
+        this.viewport = viewport;
+        this.level = level;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		viewport.unproject(cursor.set(Gdx.input.getX(), Gdx.input.getY(), 0));
-		world.eachEntity(MouseAimComponent.class, AimComponent.class, (self, m, aim) -> {
-			var t = self.getComponent(TransformComponent.class);
-			if (t.isEmpty()) return;
-			var locked = hovered(world, self);
-			if (locked != null) {
-				aim.target.set(locked.pos.x, locked.pos.y);
-			} else {
-				ground(cursor.x - Iso.SPRITE_CENTER, cursor.y - Iso.FEET, aim.target);
-			}
-			aim.pointAt(t.get().pos);
-		});
-	}
+    @Override
+    public void update(World world, float delta) {
+        viewport.unproject(cursor.set(Gdx.input.getX(), Gdx.input.getY(), 0));
+        world.eachEntity(MouseAimComponent.class, AimComponent.class, (self, m, aim) -> {
+            var t = self.getComponent(TransformComponent.class);
+            if (t.isEmpty()) return;
+            var locked = hovered(world, self);
+            if (locked != null) {
+                aim.target.set(locked.pos.x, locked.pos.y);
+            } else {
+                ground(cursor.x - Iso.SPRITE_CENTER, cursor.y - Iso.FEET, aim.target);
+            }
+            aim.pointAt(t.get().pos);
+        });
+    }
 
-	/**
-	 * The ground point drawn at screen point (x, y): tries each height from the highest top down, and takes the first
-	 * whose point lands on a tile with its top at that height. A higher top there usually hides the lower ground, as on
-	 * a hill, so the first is the one seen. Falls back to the floor.
-	 */
-	private void ground(float x, float y, Vector2 out) {
-		// Tops are multiples of half a block, so stepping down by halves tries every one.
-		for (float blocks = level.maxBlocks(); blocks > 0; blocks -= 0.5f) {
-			float h = Level.FLOOR_H + blocks;
-			Iso.screenToWorld(x, y, h, out);
-			if (!level.solidAt(out.x, out.y) && level.topAt(out.x, out.y) == h) return;
-		}
-		Iso.screenToWorld(x, y, Level.FLOOR_H, out);
-	}
+    /**
+     * The ground point drawn at screen point (x, y): tries each height from the highest top down, and takes the first
+     * whose point lands on a tile with its top at that height. A higher top there usually hides the lower ground, as on
+     * a hill, so the first is the one seen. Falls back to the floor.
+     */
+    private void ground(float x, float y, Vector2 out) {
+        // Tops are multiples of half a block, so stepping down by halves tries every one.
+        for (float blocks = level.maxBlocks(); blocks > 0; blocks -= 0.5f) {
+            float h = Level.FLOOR_H + blocks;
+            Iso.screenToWorld(x, y, h, out);
+            if (!level.solidAt(out.x, out.y) && level.topAt(out.x, out.y) == h) return;
+        }
+        Iso.screenToWorld(x, y, Level.FLOOR_H, out);
+    }
 
-	/** The frontmost living entity, other than {@code self}, whose sprite body is under the cursor, or null. */
-	private TransformComponent hovered(World world, Entity self) {
-		best = null;
-		bestDepth = Float.NEGATIVE_INFINITY;
-		world.eachEntity(HealthComponent.class, TransformComponent.class, (e, health, t) -> {
-			if (e == self || health.isDead()) return;
-			Iso.toScreen(t.pos, screen);
-			if (!Iso.onBody(cursor.x - screen.x, cursor.y - screen.y)) return;
-			float depth = Iso.depth(t.pos);
-			if (depth <= bestDepth) return;
-			bestDepth = depth;
-			best = t;
-		});
-		return best;
-	}
+    /**
+     * The frontmost living entity, other than {@code self}, whose sprite body is under the cursor, or null.
+     */
+    private TransformComponent hovered(World world, Entity self) {
+        best = null;
+        bestDepth = Float.NEGATIVE_INFINITY;
+        world.eachEntity(HealthComponent.class, TransformComponent.class, (e, health, t) -> {
+            if (e == self || health.isDead()) return;
+            Iso.toScreen(t.pos, screen);
+            if (!Iso.onBody(cursor.x - screen.x, cursor.y - screen.y)) return;
+            float depth = Iso.depth(t.pos);
+            if (depth <= bestDepth) return;
+            bestDepth = depth;
+            best = t;
+        });
+        return best;
+    }
 }

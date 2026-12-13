@@ -28,70 +28,76 @@ import io.github.asdru22.fridium.net.Protocol;
  * {@link io.github.asdru22.fridium.systems.net.PredictionSystem}. Add it after {@link AimSystem}.
  */
 public final class ClientInputSystem implements GameSystem {
-	/** Longest wait between two clicks of a combo, in seconds. */
-	public static final float COMBO_WINDOW = 0.8f;
+    /**
+     * Longest wait between two clicks of a combo, in seconds.
+     */
+    public static final float COMBO_WINDOW = 0.8f;
 
-	private final GameClient client;
-	/** Reused every frame: KryoNet serializes it as it is sent. */
-	private final Protocol.Input input = new Protocol.Input();
-	private final Vector2 dir = new Vector2();
-	private int seq;
+    private final GameClient client;
+    /**
+     * Reused every frame: KryoNet serializes it as it is sent.
+     */
+    private final Protocol.Input input = new Protocol.Input();
+    private final Vector2 dir = new Vector2();
+    private int seq;
 
-	public ClientInputSystem(GameClient client) {
-		this.client = client;
-	}
+    public ClientInputSystem(GameClient client) {
+        this.client = client;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		float up = axis(Keys.W, Keys.S);
-		float right = axis(Keys.D, Keys.A);
-		dir.set(up + right, up - right).nor();
-		input.moveF = dir.x;
-		input.moveG = dir.y;
-		input.seq = ++seq;
-		input.jumps = Gdx.input.isKeyJustPressed(Keys.SPACE) ? 1 : 0;
-		input.attacks = 0;
-		input.combo = null;
+    private static float axis(int positive, int negative) {
+        return (Gdx.input.isKeyPressed(positive) ? 1 : 0) - (Gdx.input.isKeyPressed(negative) ? 1 : 0);
+    }
 
-		boolean leftClick = Gdx.input.isButtonJustPressed(Buttons.LEFT);
-		boolean rightClick = !leftClick && Gdx.input.isButtonJustPressed(Buttons.RIGHT);
-		world.eachEntity(PlayerComponent.class, AimComponent.class, (e, p, aim) -> {
-			input.aimF = aim.target.x;
-			input.aimG = aim.target.y;
-			boolean taken = e.getComponent(AbilitiesComponent.class)
-					.map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
-			if (leftClick && !taken) input.attacks = 1;
-			e.getComponent(PredictionComponent.class).ifPresent(prediction -> {
-				var pending = prediction.pending;
-				pending.add(new PredictionComponent.PendingInput(input.seq, input.moveF, input.moveG, input.jumps > 0, delta));
-				if (pending.size > PredictionComponent.MAX_PENDING) {
-					pending.removeIndex(0);
-					prediction.applied = Math.max(0, prediction.applied - 1);
-				}
-			});
-		});
-		client.send(input);
-	}
+    @Override
+    public void update(World world, float delta) {
+        float up = axis(Keys.W, Keys.S);
+        float right = axis(Keys.D, Keys.A);
+        dir.set(up + right, up - right).nor();
+        input.moveF = dir.x;
+        input.moveG = dir.y;
+        input.seq = ++seq;
+        input.jumps = Gdx.input.isKeyJustPressed(Keys.SPACE) ? 1 : 0;
+        input.attacks = 0;
+        input.combo = null;
 
-	/** Adds this frame's click to the combo in progress; returns whether a left click went into it. */
-	private boolean combo(AbilitiesComponent a, boolean left, boolean right, float delta) {
-		a.idle += delta;
-		a.messageShown = Math.max(0, a.messageShown - delta);
-		if (a.idle > COMBO_WINDOW) a.combo.setLength(0);
-		if (!left && !right) return false;
-		// Only a right click starts a combo, so plain attacks never do.
-		if (a.combo.isEmpty() && !right) return false;
+        boolean leftClick = Gdx.input.isButtonJustPressed(Buttons.LEFT);
+        boolean rightClick = !leftClick && Gdx.input.isButtonJustPressed(Buttons.RIGHT);
+        world.eachEntity(PlayerComponent.class, AimComponent.class, (e, p, aim) -> {
+            input.aimF = aim.target.x;
+            input.aimG = aim.target.y;
+            boolean taken = e.getComponent(AbilitiesComponent.class)
+                .map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
+            if (leftClick && !taken) input.attacks = 1;
+            e.getComponent(PredictionComponent.class).ifPresent(prediction -> {
+                var pending = prediction.pending;
+                pending.add(new PredictionComponent.PendingInput(input.seq, input.moveF, input.moveG, input.jumps > 0, delta));
+                if (pending.size > PredictionComponent.MAX_PENDING) {
+                    pending.removeIndex(0);
+                    prediction.applied = Math.max(0, prediction.applied - 1);
+                }
+            });
+        });
+        client.send(input);
+    }
 
-		a.combo.append(left ? 'L' : 'R');
-		a.idle = 0;
-		if (a.combo.length() >= AbilitiesComponent.COMBO_LENGTH) {
-			input.combo = a.combo.toString();
-			a.combo.setLength(0);
-		}
-		return left;
-	}
+    /**
+     * Adds this frame's click to the combo in progress; returns whether a left click went into it.
+     */
+    private boolean combo(AbilitiesComponent a, boolean left, boolean right, float delta) {
+        a.idle += delta;
+        a.messageShown = Math.max(0, a.messageShown - delta);
+        if (a.idle > COMBO_WINDOW) a.combo.setLength(0);
+        if (!left && !right) return false;
+        // Only a right click starts a combo, so plain attacks never do.
+        if (a.combo.isEmpty() && !right) return false;
 
-	private static float axis(int positive, int negative) {
-		return (Gdx.input.isKeyPressed(positive) ? 1 : 0) - (Gdx.input.isKeyPressed(negative) ? 1 : 0);
-	}
+        a.combo.append(left ? 'L' : 'R');
+        a.idle = 0;
+        if (a.combo.length() >= AbilitiesComponent.COMBO_LENGTH) {
+            input.combo = a.combo.toString();
+            a.combo.setLength(0);
+        }
+        return left;
+    }
 }

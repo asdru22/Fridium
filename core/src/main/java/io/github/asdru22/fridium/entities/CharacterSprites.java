@@ -15,30 +15,32 @@ import java.util.Map;
  * plays the idle frames faster with a 1-pixel hop on every other frame.
  */
 public final class CharacterSprites {
-	/** Index of each character in the atlas's "entity" regions. */
-	public static final int WARRIOR = 0;
-	public static final int ARCHER = 2;
-	public static final int ORC = 4;
+    /**
+     * Index of each character in the atlas's "entity" regions.
+     */
+    public static final int WARRIOR = 0;
+    public static final int ARCHER = 2;
+    public static final int ORC = 4;
 
-	private final TextureAtlas atlas;
+    private final TextureAtlas atlas;
 
-	public CharacterSprites(TextureAtlas atlas) {
-		this.atlas = atlas;
-	}
+    public CharacterSprites(TextureAtlas atlas) {
+        this.atlas = atlas;
+    }
 
-	public VisualComponent visual(int character) {
-		int first = character * 8;
-		return new VisualComponent(Map.of(
-				Action.IDLE, new VisualComponent.Clip(frames(first, 0.4f, true), frames(first + 4, 0.4f, true), 0),
-				Action.WALK, new VisualComponent.Clip(frames(first, 0.15f, true), frames(first + 4, 0.15f, true), 1),
-				Action.ATTACK, new VisualComponent.Clip(frames(first + 2, 0.12f, false), frames(first + 6, 0.12f, false), 0)
-		), VisualComponent.ACTOR);
-	}
+    public VisualComponent visual(int character) {
+        int first = character * 8;
+        return new VisualComponent(Map.of(
+            Action.IDLE, new VisualComponent.Clip(frames(first, 0.4f, true), frames(first + 4, 0.4f, true), 0),
+            Action.WALK, new VisualComponent.Clip(frames(first, 0.15f, true), frames(first + 4, 0.15f, true), 1),
+            Action.ATTACK, new VisualComponent.Clip(frames(first + 2, 0.12f, false), frames(first + 6, 0.12f, false), 0)
+        ), VisualComponent.ACTOR);
+    }
 
-	private Animation<AtlasSprite> frames(int index, float frameDuration, boolean loop) {
-		var regions = atlas.findRegions("entity");
-		return new Animation<>(frameDuration,
-				Array.with(new AtlasSprite(regions.get(index)), new AtlasSprite(regions.get(index + 1))),
-				loop ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
-	}
+    private Animation<AtlasSprite> frames(int index, float frameDuration, boolean loop) {
+        var regions = atlas.findRegions("entity");
+        return new Animation<>(frameDuration,
+            Array.with(new AtlasSprite(regions.get(index)), new AtlasSprite(regions.get(index + 1))),
+            loop ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
+    }
 }

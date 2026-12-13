@@ -10,11 +10,13 @@ import io.github.asdru22.fridium.ecs.Component;
  * {@link StatsComponent}, and the hit kind from its {@link AttackerComponent}.
  */
 public final class RangedAttackComponent implements Component {
-	public final float speed;
-	/** The cooldown and the click waiting for it. */
-	public final AttackClock clock = new AttackClock();
+    public final float speed;
+    /**
+     * The cooldown and the click waiting for it.
+     */
+    public final AttackClock clock = new AttackClock();
 
-	public RangedAttackComponent(float speed) {
-		this.speed = speed;
-	}
+    public RangedAttackComponent(float speed) {
+        this.speed = speed;
+    }
 }

@@ -8,16 +8,20 @@ import io.github.asdru22.fridium.net.NetKind;
  * match the snapshots. The mutable fields remember what was last seen, to react once to changes.
  */
 public final class ReplicaComponent implements Component {
-	public final int id;
-	public final NetKind kind;
-	/** The last attack counter seen; a new one plays the attack animation. */
-	public int attackSeq;
-	/** Whether the entity was already seen dying. */
-	public boolean dying;
+    public final int id;
+    public final NetKind kind;
+    /**
+     * The last attack counter seen; a new one plays the attack animation.
+     */
+    public int attackSeq;
+    /**
+     * Whether the entity was already seen dying.
+     */
+    public boolean dying;
 
-	public ReplicaComponent(int id, NetKind kind, int attackSeq) {
-		this.id = id;
-		this.kind = kind;
-		this.attackSeq = attackSeq;
-	}
+    public ReplicaComponent(int id, NetKind kind, int attackSeq) {
+        this.id = id;
+        this.kind = kind;
+        this.attackSeq = attackSeq;
+    }
 }

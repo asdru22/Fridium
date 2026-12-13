@@ -23,43 +23,43 @@ import java.util.random.RandomGenerator;
  * {@link ChaseSystem}, so the wind-up's standstill wins over the chase velocity.
  */
 public final class EnemyAttackSystem implements GameSystem {
-	private final RandomGenerator rng;
-	private final Targeting players = new Targeting();
+    private final RandomGenerator rng;
+    private final Targeting players = new Targeting();
 
-	public EnemyAttackSystem(RandomGenerator rng) {
-		this.rng = rng;
-	}
+    public EnemyAttackSystem(RandomGenerator rng) {
+        this.rng = rng;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		players.refresh(world);
+    @Override
+    public void update(World world, float delta) {
+        players.refresh(world);
 
-		world.eachEntity(EnemyAttackComponent.class, TransformComponent.class, (e, attack, t) -> {
-			attack.timer = Math.max(0, attack.timer - delta);
-			var player = players.nearest(t.pos);
-			// Knockback does not cancel or block a wind-up: otherwise steady hits keep an enemy from ever striking back.
-			if (e.hasComponent(DyingComponent.class) || player == null) {
-				attack.windupLeft = -1;
-				return;
-			}
-			var offset = new Vector2(player.pos().x - t.pos.x, player.pos().y - t.pos.y);
-			boolean inReach = offset.len() <= attack.reach;
+        world.eachEntity(EnemyAttackComponent.class, TransformComponent.class, (e, attack, t) -> {
+            attack.timer = Math.max(0, attack.timer - delta);
+            var player = players.nearest(t.pos);
+            // Knockback does not cancel or block a wind-up: otherwise steady hits keep an enemy from ever striking back.
+            if (e.hasComponent(DyingComponent.class) || player == null) {
+                attack.windupLeft = -1;
+                return;
+            }
+            var offset = new Vector2(player.pos().x - t.pos.x, player.pos().y - t.pos.y);
+            boolean inReach = offset.len() <= attack.reach;
 
-			if (!attack.windingUp()) {
-				if (!inReach || attack.timer > 0) return;
-				attack.windupLeft = attack.windup;
-				Combat.playAttack(e, offset);
-			}
+            if (!attack.windingUp()) {
+                if (!inReach || attack.timer > 0) return;
+                attack.windupLeft = attack.windup;
+                Combat.playAttack(e, offset);
+            }
 
-			e.getComponent(VelocityComponent.class).ifPresent(v -> v.v.set(0, 0, v.v.z));
-			attack.windupLeft -= delta;
-			if (attack.windingUp()) return;
+            e.getComponent(VelocityComponent.class).ifPresent(v -> v.v.set(0, 0, v.v.z));
+            attack.windupLeft -= delta;
+            if (attack.windingUp()) return;
 
-			attack.windupLeft = -1;
-			attack.timer = attack.cooldown;
-			if (!inReach || !Hits.hittable(e, player.entity())) return;
-			var away = offset.isZero() ? new Vector2(1, 0) : offset;
-			Combat.attack(e, rng).ifPresent(hit -> Hits.land("enemy", player.entity(), hit, away, attack.knockback));
-		});
-	}
+            attack.windupLeft = -1;
+            attack.timer = attack.cooldown;
+            if (!inReach || !Hits.hittable(e, player.entity())) return;
+            var away = offset.isZero() ? new Vector2(1, 0) : offset;
+            Combat.attack(e, rng).ifPresent(hit -> Hits.land("enemy", player.entity(), hit, away, attack.knockback));
+        });
+    }
 }

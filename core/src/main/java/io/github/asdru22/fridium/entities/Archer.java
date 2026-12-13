@@ -17,22 +17,22 @@ import io.github.asdru22.fridium.stats.Stat;
  * {@link ArrowRainAbility} with left, right, right.
  */
 public final class Archer {
-	private Archer() {
-	}
+    private Archer() {
+    }
 
-	public static Entity spawn(World world, float f, float g) {
-		var stats = new StatsComponent()
-				.with(Stat.MAX_HEALTH, 70)
-				.with(Stat.DAMAGE, 8)
-				.with(Stat.CRIT_CHANCE, 0.3)
-				.with(Stat.CRIT_MULTIPLIER, 2)
-				.with(Stat.MAX_MANA, 100)
-				.with(Stat.MANA_REGEN, 5);
-		// The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
-		stats.equip(new Bow());
-		return Hero.spawn(world, NetKind.ARCHER, stats, new AttackerComponent(Hit.Kind.RANGED), f, g)
-				// Arrows fly at 16 tiles per second.
-				.addComponent(RangedAttackComponent.class, new RangedAttackComponent(16))
-				.addComponent(AbilitiesComponent.class, new AbilitiesComponent().bind("RRR", new ArrowRainAbility()));
-	}
+    public static Entity spawn(World world, float f, float g) {
+        var stats = new StatsComponent()
+            .with(Stat.MAX_HEALTH, 70)
+            .with(Stat.DAMAGE, 8)
+            .with(Stat.CRIT_CHANCE, 0.3)
+            .with(Stat.CRIT_MULTIPLIER, 2)
+            .with(Stat.MAX_MANA, 100)
+            .with(Stat.MANA_REGEN, 5);
+        // The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
+        stats.equip(new Bow());
+        return Hero.spawn(world, NetKind.ARCHER, stats, new AttackerComponent(Hit.Kind.RANGED), f, g)
+            // Arrows fly at 16 tiles per second.
+            .addComponent(RangedAttackComponent.class, new RangedAttackComponent(16))
+            .addComponent(AbilitiesComponent.class, new AbilitiesComponent().bind("RRR", new ArrowRainAbility()));
+    }
 }

@@ -22,35 +22,37 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
  * {@link DashComponent#dust}; clients see it in snapshots and kick up the dust themselves.
  */
 public final class DashSystem implements GameSystem {
-	/** How close a target must come to the dasher to be hit, in tiles. */
-	private static final float HIT_RADIUS = 0.6f;
+    /**
+     * How close a target must come to the dasher to be hit, in tiles.
+     */
+    private static final float HIT_RADIUS = 0.6f;
 
-	private final Level level;
+    private final Level level;
 
-	public DashSystem(Level level) {
-		this.level = level;
-	}
+    public DashSystem(Level level) {
+        this.level = level;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		world.eachEntity(DashComponent.class, TransformComponent.class, (e, dash, at) -> {
-			var vel = e.getComponent(VelocityComponent.class);
-			if (dash.remaining <= 0 || !Combat.alive(e)) {
-				vel.ifPresent(v -> v.v.set(0, 0, v.v.z));
-				e.removeComponent(DashComponent.class);
-				return;
-			}
-			dash.remaining -= delta;
-			vel.ifPresent(v -> v.v.set(dash.dir.x * dash.speed, dash.dir.y * dash.speed, v.v.z));
-			// Checked every tick, so a dash through the air leaves no dust until it touches down.
-			dash.dust = Collision.onGround(level, at.pos);
+    @Override
+    public void update(World world, float delta) {
+        world.eachEntity(DashComponent.class, TransformComponent.class, (e, dash, at) -> {
+            var vel = e.getComponent(VelocityComponent.class);
+            if (dash.remaining <= 0 || !Combat.alive(e)) {
+                vel.ifPresent(v -> v.v.set(0, 0, v.v.z));
+                e.removeComponent(DashComponent.class);
+                return;
+            }
+            dash.remaining -= delta;
+            vel.ifPresent(v -> v.v.set(dash.dir.x * dash.speed, dash.dir.y * dash.speed, v.v.z));
+            // Checked every tick, so a dash through the air leaves no dust until it touches down.
+            dash.dust = Collision.onGround(level, at.pos);
 
-			Hits.eachTarget(world, e, (target, t) -> {
-				if (dash.struck.contains(target)) return;
-				if (Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) > HIT_RADIUS) return;
-				dash.struck.add(target);
-				Hits.land("dash", target, dash.hit, dash.dir, dash.knockback);
-			});
-		});
-	}
+            Hits.eachTarget(world, e, (target, t) -> {
+                if (dash.struck.contains(target)) return;
+                if (Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) > HIT_RADIUS) return;
+                dash.struck.add(target);
+                Hits.land("dash", target, dash.hit, dash.dir, dash.knockback);
+            });
+        });
+    }
 }

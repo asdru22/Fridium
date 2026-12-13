@@ -21,57 +21,67 @@ import java.util.random.RandomGenerator;
  * once its last arrow is down. Clients draw the rain's circle from its radius in snapshots.
  */
 public final class ArrowRainSystem implements GameSystem {
-	/** Tiles above the floor that arrows start falling from. */
-	private static final float HEIGHT = 7;
-	/** Downward speed arrows start with, in tiles per second. */
-	private static final float FALL_SPEED = 13;
-	/** Sideways drift in tiles per second, so arrows come in at a slant, from behind the area as seen on screen. */
-	private static final Vector2 DRIFT = new Vector2(-1.2f, -1.2f);
-	/** Exponent on the random landing distance: 0.5 is uniform over the circle, 1 crowds the middle hard. */
-	private static final double CONVERGENCE = 0.8;
-	/** Seconds from an arrow's drop to its landing, under {@link Arrow#GRAVITY}. */
-	private static final float FALL_TIME = (-FALL_SPEED
-			+ (float) Math.sqrt(FALL_SPEED * FALL_SPEED + 2 * Arrow.GRAVITY * HEIGHT))
-			/ Arrow.GRAVITY;
+    /**
+     * Tiles above the floor that arrows start falling from.
+     */
+    private static final float HEIGHT = 7;
+    /**
+     * Downward speed arrows start with, in tiles per second.
+     */
+    private static final float FALL_SPEED = 13;
+    /**
+     * Sideways drift in tiles per second, so arrows come in at a slant, from behind the area as seen on screen.
+     */
+    private static final Vector2 DRIFT = new Vector2(-1.2f, -1.2f);
+    /**
+     * Exponent on the random landing distance: 0.5 is uniform over the circle, 1 crowds the middle hard.
+     */
+    private static final double CONVERGENCE = 0.8;
+    /**
+     * Seconds from an arrow's drop to its landing, under {@link Arrow#GRAVITY}.
+     */
+    private static final float FALL_TIME = (-FALL_SPEED
+        + (float) Math.sqrt(FALL_SPEED * FALL_SPEED + 2 * Arrow.GRAVITY * HEIGHT))
+        / Arrow.GRAVITY;
 
-	private final RandomGenerator rng;
-	private final List<Drop> drops = new ArrayList<>();
+    private final RandomGenerator rng;
+    private final List<Drop> drops = new ArrayList<>();
 
-	public ArrowRainSystem(RandomGenerator rng) {
-		this.rng = rng;
-	}
+    public ArrowRainSystem(RandomGenerator rng) {
+        this.rng = rng;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		world.eachEntity(ArrowRainComponent.class, TransformComponent.class, (e, rain, at) -> {
-			if (rain.remaining == 0) {
-				rain.linger -= delta;
-				if (rain.linger <= 0) world.despawn(e);
-				return;
-			}
-			rain.timer -= delta;
-			while (rain.remaining > 0 && rain.timer <= 0) {
-				// An exponent of 0.5 would spread the spots evenly over the circle; a higher one gathers them toward the middle.
-				float r = rain.radius * (float) Math.pow(rng.nextDouble(), CONVERGENCE);
-				float angle = (float) rng.nextDouble() * MathUtils.PI2;
-				var offset = new Vector2(MathUtils.cos(angle) * r, MathUtils.sin(angle) * r);
-				drops.add(new Drop(rain, at.pos.x + offset.x, at.pos.y + offset.y, offset));
-				rain.remaining--;
-				rain.timer += rain.interval;
-			}
-			if (rain.remaining == 0) rain.linger = FALL_TIME + 0.1f;
-		});
+    @Override
+    public void update(World world, float delta) {
+        world.eachEntity(ArrowRainComponent.class, TransformComponent.class, (e, rain, at) -> {
+            if (rain.remaining == 0) {
+                rain.linger -= delta;
+                if (rain.linger <= 0) world.despawn(e);
+                return;
+            }
+            rain.timer -= delta;
+            while (rain.remaining > 0 && rain.timer <= 0) {
+                // An exponent of 0.5 would spread the spots evenly over the circle; a higher one gathers them toward the middle.
+                float r = rain.radius * (float) Math.pow(rng.nextDouble(), CONVERGENCE);
+                float angle = (float) rng.nextDouble() * MathUtils.PI2;
+                var offset = new Vector2(MathUtils.cos(angle) * r, MathUtils.sin(angle) * r);
+                drops.add(new Drop(rain, at.pos.x + offset.x, at.pos.y + offset.y, offset));
+                rain.remaining--;
+                rain.timer += rain.interval;
+            }
+            if (rain.remaining == 0) rain.linger = FALL_TIME + 0.1f;
+        });
 
-		for (var d : drops) {
-			var start = new Vector3(d.f - DRIFT.x * FALL_TIME, d.g - DRIFT.y * FALL_TIME, Level.FLOOR_H + HEIGHT);
-			var vel = new Vector3(DRIFT.x, DRIFT.y, -FALL_SPEED);
-			// Push hit targets away from the middle of the area.
-			var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();
-			Arrow.spawn(world, d.rain.shooter, start, vel, away, d.rain.knockback, d.rain.hit);
-		}
-		drops.clear();
-	}
+        for (var d : drops) {
+            var start = new Vector3(d.f - DRIFT.x * FALL_TIME, d.g - DRIFT.y * FALL_TIME, Level.FLOOR_H + HEIGHT);
+            var vel = new Vector3(DRIFT.x, DRIFT.y, -FALL_SPEED);
+            // Push hit targets away from the middle of the area.
+            var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();
+            Arrow.spawn(world, d.rain.shooter, start, vel, away, d.rain.knockback, d.rain.hit);
+        }
+        drops.clear();
+    }
 
-	private record Drop(ArrowRainComponent rain, float f, float g, Vector2 offset) {
-	}
+    private record Drop(ArrowRainComponent rain, float f, float g, Vector2 offset) {
+    }
 }

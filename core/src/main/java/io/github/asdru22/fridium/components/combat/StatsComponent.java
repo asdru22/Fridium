@@ -10,44 +10,44 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class StatsComponent implements Component {
-	private final Map<Stat, Double> base = new EnumMap<>(Stat.class);
-	private final StatNode root = StatNode.group();
-	private final StatNode equipment = StatNode.group();
+    private final Map<Stat, Double> base = new EnumMap<>(Stat.class);
+    private final StatNode root = StatNode.group();
+    private final StatNode equipment = StatNode.group();
 
-	public StatsComponent() {
-		root.addChild(equipment);
-	}
+    public StatsComponent() {
+        root.addChild(equipment);
+    }
 
-	public StatsComponent with(Stat stat, double value) {
-		base.put(stat, value);
-		return this;
-	}
+    public StatsComponent with(Stat stat, double value) {
+        base.put(stat, value);
+        return this;
+    }
 
-	/**
-	 * The stat with every modifier applied. A stat without a base value starts from 0, so equipment alone can grant
-	 * stats such as {@link Stat#RANGE} or {@link Stat#KNOCKBACK}.
-	 */
-	public double value(Stat stat) {
-		return root.evaluate(stat, base.getOrDefault(stat, 0.0));
-	}
+    /**
+     * The stat with every modifier applied. A stat without a base value starts from 0, so equipment alone can grant
+     * stats such as {@link Stat#RANGE} or {@link Stat#KNOCKBACK}.
+     */
+    public double value(Stat stat) {
+        return root.evaluate(stat, base.getOrDefault(stat, 0.0));
+    }
 
-	public void equip(Equippable e) {
-		equipment.addChild(e.stats());
-	}
+    public void equip(Equippable e) {
+        equipment.addChild(e.stats());
+    }
 
-	public void unequip(Equippable e) {
-		root.removeAllFrom(e.source());
-	}
+    public void unequip(Equippable e) {
+        root.removeAllFrom(e.source());
+    }
 
-	public Optional<Double> damage(boolean crit) {
-		return Optional.ofNullable(base.get(Stat.DAMAGE)).map(b -> root.damage(b, base.getOrDefault(Stat.CRIT_MULTIPLIER, 1.0), crit));
-	}
+    public Optional<Double> damage(boolean crit) {
+        return Optional.ofNullable(base.get(Stat.DAMAGE)).map(b -> root.damage(b, base.getOrDefault(Stat.CRIT_MULTIPLIER, 1.0), crit));
+    }
 
-	/**
-	 * Damage of an ability that deals {@code abilityBase} flat damage, through {@link Stat#ABILITY_DAMAGE}. With no
-	 * base value or modifiers for that stat, this is {@code abilityBase}.
-	 */
-	public double abilityDamage(double abilityBase) {
-		return root.evaluate(Stat.ABILITY_DAMAGE, abilityBase + base.getOrDefault(Stat.ABILITY_DAMAGE, 0.0));
-	}
+    /**
+     * Damage of an ability that deals {@code abilityBase} flat damage, through {@link Stat#ABILITY_DAMAGE}. With no
+     * base value or modifiers for that stat, this is {@code abilityBase}.
+     */
+    public double abilityDamage(double abilityBase) {
+        return root.evaluate(Stat.ABILITY_DAMAGE, abilityBase + base.getOrDefault(Stat.ABILITY_DAMAGE, 0.0));
+    }
 }

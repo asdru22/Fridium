@@ -15,39 +15,54 @@ import java.util.Map;
  * HUD's message.
  */
 public final class AbilitiesComponent implements Component {
-	public static final int COMBO_LENGTH = 3;
-	/** Seconds the HUD shows the result of a combo: the ability cast, or that mana was short. */
-	public static final float MESSAGE_SHOWN = 1.2f;
+    public static final int COMBO_LENGTH = 3;
+    /**
+     * Seconds the HUD shows the result of a combo: the ability cast, or that mana was short.
+     */
+    public static final float MESSAGE_SHOWN = 1.2f;
+    /**
+     * Clicks of the combo in progress, such as {@code "LR"}; empty when none is.
+     */
+    public final StringBuilder combo = new StringBuilder();
+    private final Map<String, Ability> byCombo = new HashMap<>();
+    /**
+     * Seconds since the last click of the combo in progress.
+     */
+    public float idle;
+    /**
+     * Counts casts refused for lack of mana, so the HUD can react to each one.
+     */
+    public int denials;
+    /**
+     * Text the HUD shows about the last combo, such as "Arrow Rain Cast"; null before the first.
+     */
+    public String message;
+    /**
+     * Whether {@link #message} reports a failure, such as a cast refused for lack of mana.
+     */
+    public boolean messageFailed;
+    /**
+     * Seconds the HUD keeps showing {@link #message}.
+     */
+    public float messageShown;
 
-	private final Map<String, Ability> byCombo = new HashMap<>();
-	/** Clicks of the combo in progress, such as {@code "LR"}; empty when none is. */
-	public final StringBuilder combo = new StringBuilder();
-	/** Seconds since the last click of the combo in progress. */
-	public float idle;
-	/** Counts casts refused for lack of mana, so the HUD can react to each one. */
-	public int denials;
-	/** Text the HUD shows about the last combo, such as "Arrow Rain Cast"; null before the first. */
-	public String message;
-	/** Whether {@link #message} reports a failure, such as a cast refused for lack of mana. */
-	public boolean messageFailed;
-	/** Seconds the HUD keeps showing {@link #message}. */
-	public float messageShown;
+    /**
+     * Shows {@code text} on the HUD for {@link #MESSAGE_SHOWN} seconds.
+     */
+    public void show(String text, boolean failed) {
+        message = text;
+        messageFailed = failed;
+        messageShown = MESSAGE_SHOWN;
+    }
 
-	/** Shows {@code text} on the HUD for {@link #MESSAGE_SHOWN} seconds. */
-	public void show(String text, boolean failed) {
-		message = text;
-		messageFailed = failed;
-		messageShown = MESSAGE_SHOWN;
-	}
+    public AbilitiesComponent bind(String combo, Ability ability) {
+        if (!combo.matches("R[LR]{" + (COMBO_LENGTH - 1) + "}"))
+            throw new IllegalArgumentException("Combo must be R then " + (COMBO_LENGTH - 1) + " of L or R: " + combo);
+        byCombo.put(combo, ability);
+        return this;
+    }
 
-	public AbilitiesComponent bind(String combo, Ability ability) {
-		if (!combo.matches("R[LR]{" + (COMBO_LENGTH - 1) + "}"))
-			throw new IllegalArgumentException("Combo must be R then " + (COMBO_LENGTH - 1) + " of L or R: " + combo);
-		byCombo.put(combo, ability);
-		return this;
-	}
-
-	public Ability get(String combo) {
-		return byCombo.get(combo);
-	}
+    public Ability get(String combo) {
+        return byCombo.get(combo);
+    }
 }

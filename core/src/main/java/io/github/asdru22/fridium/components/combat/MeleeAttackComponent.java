@@ -12,11 +12,13 @@ import io.github.asdru22.fridium.ecs.Component;
  * {@link AttackerComponent}.
  */
 public final class MeleeAttackComponent implements Component {
-	public final Weapon weapon;
-	/** The cooldown and the click waiting for it. */
-	public final AttackClock clock = new AttackClock();
+    public final Weapon weapon;
+    /**
+     * The cooldown and the click waiting for it.
+     */
+    public final AttackClock clock = new AttackClock();
 
-	public MeleeAttackComponent(Weapon weapon) {
-		this.weapon = weapon;
-	}
+    public MeleeAttackComponent(Weapon weapon) {
+        this.weapon = weapon;
+    }
 }

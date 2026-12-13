@@ -10,19 +10,23 @@ import io.github.asdru22.fridium.ecs.Component;
  * {@link io.github.asdru22.fridium.stats.Stat#MANA_REGEN} per second.
  */
 public final class ManaComponent extends Gauge implements Component {
-	/** Starts full. */
-	public ManaComponent(double max) {
-		super(max);
-	}
+    /**
+     * Starts full.
+     */
+    public ManaComponent(double max) {
+        super(max);
+    }
 
-	/** Spends {@code amount} if there is that much and returns true; otherwise spends nothing and returns false. */
-	public boolean spend(double amount) {
-		if (current() < amount) return false;
-		set(current() - amount);
-		return true;
-	}
+    /**
+     * Spends {@code amount} if there is that much and returns true; otherwise spends nothing and returns false.
+     */
+    public boolean spend(double amount) {
+        if (current() < amount) return false;
+        set(current() - amount);
+        return true;
+    }
 
-	public void restore(double amount) {
-		set(current() + amount);
-	}
+    public void restore(double amount) {
+        set(current() + amount);
+    }
 }

@@ -16,61 +16,63 @@ import io.github.asdru22.fridium.ecs.World;
  * snapped to screen pixels. Add it after {@link RenderSystem} so particles are on top of sprites.
  */
 public final class ParticleSystem implements GameSystem {
-	private static final float GRAVITY = 25;
-	/** Share of vertical speed kept on a bounce, and of horizontal speed kept on each floor contact. */
-	private static final float BOUNCE = 0.35f;
-	private static final float FLOOR_FRICTION = 0.6f;
+    private static final float GRAVITY = 25;
+    /**
+     * Share of vertical speed kept on a bounce, and of horizontal speed kept on each floor contact.
+     */
+    private static final float BOUNCE = 0.35f;
+    private static final float FLOOR_FRICTION = 0.6f;
 
-	private final SpriteBatch batch;
-	private final Viewport viewport;
-	private final Texture pixel;
-	private final Vector2 screen = new Vector2();
-	private final Level level;
+    private final SpriteBatch batch;
+    private final Viewport viewport;
+    private final Texture pixel;
+    private final Vector2 screen = new Vector2();
+    private final Level level;
 
-	public ParticleSystem(PixelKit kit, Viewport viewport, Level level) {
-		this.batch = kit.batch();
-		this.viewport = viewport;
-		this.level = level;
-		this.pixel = kit.pixel();
-	}
+    public ParticleSystem(PixelKit kit, Viewport viewport, Level level) {
+        this.batch = kit.batch();
+        this.viewport = viewport;
+        this.level = level;
+        this.pixel = kit.pixel();
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		world.eachEntity(ParticleComponent.class, (e, p) -> {
-			p.age += delta;
-			if (p.finished()) {
-				world.despawn(e);
-				return;
-			}
-			p.vel.z -= GRAVITY * delta;
-			float wasZ = p.pos.z;
-			p.pos.mulAdd(p.vel, delta);
-			float top = level.topAt(p.pos.x, p.pos.y);
-			if (p.pos.z >= top) return;
-			if (wasZ >= top) {
-				p.pos.z = top;
-				p.vel.z = -p.vel.z * BOUNCE;
-				p.vel.x *= FLOOR_FRICTION;
-				p.vel.y *= FLOOR_FRICTION;
-			} else {
-				// Flew into a side: back out and rebound.
-				p.pos.sub(p.vel.x * delta, p.vel.y * delta, 0);
-				p.vel.x *= -BOUNCE;
-				p.vel.y *= -BOUNCE;
-			}
-		});
+    @Override
+    public void update(World world, float delta) {
+        world.eachEntity(ParticleComponent.class, (e, p) -> {
+            p.age += delta;
+            if (p.finished()) {
+                world.despawn(e);
+                return;
+            }
+            p.vel.z -= GRAVITY * delta;
+            float wasZ = p.pos.z;
+            p.pos.mulAdd(p.vel, delta);
+            float top = level.topAt(p.pos.x, p.pos.y);
+            if (p.pos.z >= top) return;
+            if (wasZ >= top) {
+                p.pos.z = top;
+                p.vel.z = -p.vel.z * BOUNCE;
+                p.vel.x *= FLOOR_FRICTION;
+                p.vel.y *= FLOOR_FRICTION;
+            } else {
+                // Flew into a side: back out and rebound.
+                p.pos.sub(p.vel.x * delta, p.vel.y * delta, 0);
+                p.vel.x *= -BOUNCE;
+                p.vel.y *= -BOUNCE;
+            }
+        });
 
-		float scale = Iso.scale(viewport);
-		viewport.apply();
-		batch.setProjectionMatrix(viewport.getCamera().combined);
-		batch.begin();
-		world.each(ParticleComponent.class, p -> {
-			Iso.toScreen(p.pos, screen);
-			batch.setColor(p.color.r, p.color.g, p.color.b, p.color.a * p.alpha());
-			batch.draw(pixel, Iso.snap(screen.x + Iso.SPRITE_CENTER - p.size / 2f, scale), Iso.snap(screen.y, scale),
-					p.size, p.size);
-		});
-		batch.end();
-		batch.setColor(Color.WHITE);
-	}
+        float scale = Iso.scale(viewport);
+        viewport.apply();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
+        world.each(ParticleComponent.class, p -> {
+            Iso.toScreen(p.pos, screen);
+            batch.setColor(p.color.r, p.color.g, p.color.b, p.color.a * p.alpha());
+            batch.draw(pixel, Iso.snap(screen.x + Iso.SPRITE_CENTER - p.size / 2f, scale), Iso.snap(screen.y, scale),
+                p.size, p.size);
+        });
+        batch.end();
+        batch.setColor(Color.WHITE);
+    }
 }

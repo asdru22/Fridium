@@ -22,18 +22,13 @@ import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
-import io.github.asdru22.fridium.systems.combat.DeathSystem;
-import io.github.asdru22.fridium.systems.combat.EnemyAttackSystem;
-import io.github.asdru22.fridium.systems.combat.HitReactionSystem;
-import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
-import io.github.asdru22.fridium.systems.combat.AttackInputSystem;
+import io.github.asdru22.fridium.systems.animation.AnimationSystem;
+import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
-import io.github.asdru22.fridium.systems.combat.ShootInputSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
-import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -49,164 +44,178 @@ import java.util.concurrent.TimeUnit;
  * message over through {@link #inbox}.
  */
 public final class GameServer implements Disposable {
-	private static final long TICK_NANOS = TimeUnit.SECONDS.toNanos(1) / Network.TICK_RATE;
-	/** Ticks the loop may fall behind before it stops catching up and drops them, after a stall. */
-	private static final int MAX_BEHIND = 5;
-	private final Server server = new Server(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
-	private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
-	/** Each client's player, by connection id. Tick thread only. */
-	private final IntMap<Player> players = new IntMap<>();
-	private final World world;
-	private final Level level;
-	private final SnapshotSystem snapshots;
-	private Thread thread;
-	private volatile boolean running;
-	private int joined;
+    private static final long TICK_NANOS = TimeUnit.SECONDS.toNanos(1) / Network.TICK_RATE;
+    /**
+     * Ticks the loop may fall behind before it stops catching up and drops them, after a stall.
+     */
+    private static final int MAX_BEHIND = 5;
+    private final Server server = new Server(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
+    private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
+    /**
+     * Each client's player, by connection id. Tick thread only.
+     */
+    private final IntMap<Player> players = new IntMap<>();
+    private final World world;
+    private final Level level;
+    private final SnapshotSystem snapshots;
+    private Thread thread;
+    private volatile boolean running;
+    private int joined;
 
-	/** Hosts {@code level}, which every client must build too: clients are not sent it. */
-	public GameServer(Level level) {
-		this.level = level;
-		var rng = new SplittableRandom();
-		var nav = NavGrid.of(level);
-		snapshots = new SnapshotSystem(server);
-		world = new World()
-				.addSystem(new PlayerInputSystem(level))
-				.addSystem(new ChaseSystem(nav))
-				.addSystem(new EnemyAttackSystem(rng))
-				.addSystem(new DashSystem(level))
-				.addSystem(new HopSystem(level))
-				.addSystem(new PhysicsSystem(level))
-				.addSystem(new ProjectileSystem(rng, level))
-				.addSystem(new HitReactionSystem(level))
-				.addSystem(new FacingSystem())
-				.addSystem(new ManaSystem())
-				.addSystem(new AttackInputSystem(rng))
-				.addSystem(new ShootInputSystem(level))
-				.addSystem(new ArrowRainSystem(rng))
-				.addSystem(new AnimationSystem())
-				.addSystem(new DeathSystem())
-				.addSystem(snapshots);
+    /**
+     * Hosts {@code level}, which every client must build too: clients are not sent it.
+     */
+    public GameServer(Level level) {
+        this.level = level;
+        var rng = new SplittableRandom();
+        var nav = NavGrid.of(level);
+        snapshots = new SnapshotSystem(server);
+        world = new World()
+            .addSystem(new PlayerInputSystem(level))
+            .addSystem(new ChaseSystem(nav))
+            .addSystem(new EnemyAttackSystem(rng))
+            .addSystem(new DashSystem(level))
+            .addSystem(new HopSystem(level))
+            .addSystem(new PhysicsSystem(level))
+            .addSystem(new ProjectileSystem(rng, level))
+            .addSystem(new HitReactionSystem(level))
+            .addSystem(new FacingSystem())
+            .addSystem(new ManaSystem())
+            .addSystem(new AttackInputSystem(rng))
+            .addSystem(new ShootInputSystem(level))
+            .addSystem(new ArrowRainSystem(rng))
+            .addSystem(new AnimationSystem())
+            .addSystem(new DeathSystem())
+            .addSystem(snapshots);
 
-		for (var at : level.orcSpawns()) Orc.spawn(world, at.x, at.y);
-	}
+        for (var at : level.orcSpawns()) Orc.spawn(world, at.x, at.y);
+    }
 
-	/** Opens the port on localhost and starts ticking. Throws if the port is taken, for instance by another host. */
-	public void start() throws IOException {
-		Network.register(server.getKryo());
-		server.addListener(new Listener() {
-			@Override
-			public void received(Connection connection, Object message) {
-				int id = connection.getID();
-				if (message instanceof Protocol.Join join) inbox.add(() -> join(id, join.hero));
-				else if (message instanceof Protocol.Input input) inbox.add(() -> input(id, input));
-			}
+    /**
+     * Opens the port on localhost and starts ticking. Throws if the port is taken, for instance by another host.
+     */
+    public void start() throws IOException {
+        Network.register(server.getKryo());
+        server.addListener(new Listener() {
+            @Override
+            public void disconnected(Connection connection) {
+                int id = connection.getID();
+                inbox.add(() -> leave(id));
+            }
 
-			@Override
-			public void disconnected(Connection connection) {
-				int id = connection.getID();
-				inbox.add(() -> leave(id));
-			}
-		});
-		server.start();
-		try {
-			server.bind(new InetSocketAddress(Network.HOST, Network.PORT), null);
-		} catch (IOException e) {
-			server.stop();
-			throw e;
-		}
-		running = true;
-		thread = new Thread(this::loop, "Fridium server");
-		thread.setDaemon(true);
-		thread.start();
-	}
+            @Override
+            public void received(Connection connection, Object message) {
+                int id = connection.getID();
+                if (message instanceof Protocol.Join join) inbox.add(() -> join(id, join.hero));
+                else if (message instanceof Protocol.Input input) inbox.add(() -> input(id, input));
+            }
+        });
+        server.start();
+        try {
+            server.bind(new InetSocketAddress(Network.HOST, Network.PORT), null);
+        } catch (IOException e) {
+            server.stop();
+            throw e;
+        }
+        running = true;
+        thread = new Thread(this::loop, "Fridium server");
+        thread.setDaemon(true);
+        thread.start();
+    }
 
-	private void loop() {
-		long next = System.nanoTime();
-		try {
-			while (running) {
-				for (Runnable r; (r = inbox.poll()) != null; ) r.run();
-				world.update(Network.TICK);
-				respawnDead();
-				next += TICK_NANOS;
-				long wait = next - System.nanoTime();
-				if (wait > 0) TimeUnit.NANOSECONDS.sleep(wait);
-				else if (-wait > MAX_BEHIND * TICK_NANOS) next = System.nanoTime();
-			}
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-		} catch (RuntimeException e) {
-			// Closing the port disconnects every client, which sends them back to the menu instead of freezing.
-			Gdx.app.error("Server", "Tick failed, stopping", e);
-			running = false;
-			server.stop();
-		}
-	}
+    private void loop() {
+        long next = System.nanoTime();
+        try {
+            while (running) {
+                for (Runnable r; (r = inbox.poll()) != null; ) r.run();
+                world.update(Network.TICK);
+                respawnDead();
+                next += TICK_NANOS;
+                long wait = next - System.nanoTime();
+                if (wait > 0) TimeUnit.NANOSECONDS.sleep(wait);
+                else if (-wait > MAX_BEHIND * TICK_NANOS) next = System.nanoTime();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (RuntimeException e) {
+            // Closing the port disconnects every client, which sends them back to the menu instead of freezing.
+            Gdx.app.error("Server", "Tick failed, stopping", e);
+            running = false;
+            server.stop();
+        }
+    }
 
-	private void join(int connection, NetKind kind) {
-		if (players.containsKey(connection) || kind == null || !kind.hero()) return;
-		var player = new Player(kind);
-		players.put(connection, player);
-		spawnHero(connection, player);
-		Gdx.app.log("Server", "Client " + connection + " joined as " + kind);
-	}
+    private void join(int connection, NetKind kind) {
+        if (players.containsKey(connection) || kind == null || !kind.hero()) return;
+        var player = new Player(kind);
+        players.put(connection, player);
+        spawnHero(connection, player);
+        Gdx.app.log("Server", "Client " + connection + " joined as " + kind);
+    }
 
-	/**
-	 * Gives the player a new hero at the next hero spawn and welcomes the client to it. The client then treats the
-	 * hero with that id as its own; a replica of an older hero of theirs is gone from snapshots by then.
-	 */
-	private void spawnHero(int connection, Player player) {
-		var spawns = level.heroSpawns();
-		var at = spawns.get(joined++ % spawns.size);
-		float f = at.x, g = at.y;
-		var hero = player.kind == NetKind.ARCHER ? Archer.spawn(world, f, g) : Warrior.spawn(world, f, g);
-		hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
-		player.hero = hero;
-		var welcome = new Protocol.Welcome();
-		welcome.heroId = snapshots.assignId(hero);
-		server.sendToTCP(connection, welcome);
-	}
+    /**
+     * Gives the player a new hero at the next hero spawn and welcomes the client to it. The client then treats the
+     * hero with that id as its own; a replica of an older hero of theirs is gone from snapshots by then.
+     */
+    private void spawnHero(int connection, Player player) {
+        var spawns = level.heroSpawns();
+        var at = spawns.get(joined++ % spawns.size);
+        float f = at.x, g = at.y;
+        var hero = player.kind == NetKind.ARCHER ? Archer.spawn(world, f, g) : Warrior.spawn(world, f, g);
+        hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
+        player.hero = hero;
+        var welcome = new Protocol.Welcome();
+        welcome.heroId = snapshots.assignId(hero);
+        server.sendToTCP(connection, welcome);
+    }
 
-	/** Respawns each hero that died and was despawned by {@link DeathSystem}. */
-	private void respawnDead() {
-		for (var entry : players) {
-			if (world.contains(entry.value.hero)) continue;
-			spawnHero(entry.key, entry.value);
-			Gdx.app.log("Server", "Client " + entry.key + " respawned");
-		}
-	}
+    /**
+     * Respawns each hero that died and was despawned by {@link DeathSystem}.
+     */
+    private void respawnDead() {
+        for (var entry : players) {
+            if (world.contains(entry.value.hero)) continue;
+            spawnHero(entry.key, entry.value);
+            Gdx.app.log("Server", "Client " + entry.key + " respawned");
+        }
+    }
 
-	private void input(int connection, Protocol.Input input) {
-		var player = players.get(connection);
-		if (player != null) player.hero.getComponent(PlayerInputComponent.class).ifPresent(in -> in.add(input));
-	}
+    private void input(int connection, Protocol.Input input) {
+        var player = players.get(connection);
+        if (player != null) player.hero.getComponent(PlayerInputComponent.class).ifPresent(in -> in.add(input));
+    }
 
-	private void leave(int connection) {
-		var player = players.remove(connection);
-		if (player != null) world.despawn(player.hero);
-		Gdx.app.log("Server", "Client " + connection + " left");
-	}
+    private void leave(int connection) {
+        var player = players.remove(connection);
+        if (player != null) world.despawn(player.hero);
+        Gdx.app.log("Server", "Client " + connection + " left");
+    }
 
-	/** A connected client: the hero kind it chose, and its current hero. */
-	private static final class Player {
-		final NetKind kind;
-		Entity hero;
+    /**
+     * Stops ticking and closes the port, disconnecting every client.
+     */
+    @Override
+    public void dispose() {
+        running = false;
+        if (thread != null) {
+            try {
+                thread.join(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        server.stop();
+    }
 
-		Player(NetKind kind) {
-			this.kind = kind;
-		}
-	}
+    /**
+     * A connected client: the hero kind it chose, and its current hero.
+     */
+    private static final class Player {
+        final NetKind kind;
+        Entity hero;
 
-	/** Stops ticking and closes the port, disconnecting every client. */
-	@Override
-	public void dispose() {
-		running = false;
-		if (thread != null) {
-			try {
-				thread.join(1000);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-			}
-		}
-		server.stop();
-	}
+        Player(NetKind kind) {
+            this.kind = kind;
+        }
+    }
 }

@@ -15,23 +15,23 @@ import io.github.asdru22.fridium.physics.Movement;
  * projectile system lands them.
  */
 public final class PhysicsSystem implements GameSystem {
-	private final Level level;
+    private final Level level;
 
-	public PhysicsSystem(Level level) {
-		this.level = level;
-	}
+    public PhysicsSystem(Level level) {
+        this.level = level;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		world.eachEntity(TransformComponent.class, VelocityComponent.class, (e, t, vel) -> {
-			var gravity = e.getComponent(GravityComponent.class);
-			float accel = gravity.map(GravityComponent::accel).orElse(0f);
-			if (e.hasComponent(ProjectileComponent.class)) {
-				vel.v.z -= accel * delta;
-				t.pos.mulAdd(vel.v, delta);
-			} else {
-				Movement.integrate(level, t.pos, vel.v, delta, accel, gravity.isPresent());
-			}
-		});
-	}
+    @Override
+    public void update(World world, float delta) {
+        world.eachEntity(TransformComponent.class, VelocityComponent.class, (e, t, vel) -> {
+            var gravity = e.getComponent(GravityComponent.class);
+            float accel = gravity.map(GravityComponent::accel).orElse(0f);
+            if (e.hasComponent(ProjectileComponent.class)) {
+                vel.v.z -= accel * delta;
+                t.pos.mulAdd(vel.v, delta);
+            } else {
+                Movement.integrate(level, t.pos, vel.v, delta, accel, gravity.isPresent());
+            }
+        });
+    }
 }

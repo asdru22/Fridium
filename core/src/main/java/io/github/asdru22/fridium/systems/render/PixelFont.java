@@ -15,63 +15,71 @@ import com.badlogic.gdx.utils.Disposable;
  * as the pixel art at any whole-number size.
  */
 public final class PixelFont implements Disposable {
-	/** Cap height in font pixels. */
-	public static final int HEIGHT = 5;
-	private static final int CELL = 8;
-	/** Cell rows below the baseline. */
-	private static final int DESCENT = 1;
-	private static final int SPACING = 1;
-	private static final int SPACE_WIDTH = 3;
-	private static final char FIRST = ' ';
-	private static final char LAST = '~';
+    /**
+     * Cap height in font pixels.
+     */
+    public static final int HEIGHT = 5;
+    private static final int CELL = 8;
+    /**
+     * Cell rows below the baseline.
+     */
+    private static final int DESCENT = 1;
+    private static final int SPACING = 1;
+    private static final int SPACE_WIDTH = 3;
+    private static final char FIRST = ' ';
+    private static final char LAST = '~';
 
-	private final Texture texture;
-	private final TextureRegion[] glyphs = new TextureRegion[LAST - FIRST + 1];
+    private final Texture texture;
+    private final TextureRegion[] glyphs = new TextureRegion[LAST - FIRST + 1];
 
-	public PixelFont() {
-		var pixmap = new Pixmap(Gdx.files.internal("font.png"));
-		texture = new Texture(pixmap);
-		for (char c = FIRST; c <= LAST; c++) {
-			int cx = (c % 16) * CELL, cy = (c / 16) * CELL;
-			int left = CELL, right = -1;
-			for (int x = 0; x < CELL; x++) {
-				for (int y = 0; y < CELL; y++) {
-					if ((pixmap.getPixel(cx + x, cy + y) & 0xff) != 0) {
-						left = Math.min(left, x);
-						right = Math.max(right, x);
-					}
-				}
-			}
-			if (right >= 0) glyphs[c - FIRST] = new TextureRegion(texture, cx + left, cy, right - left + 1, CELL);
-			else if (c == ' ') glyphs[c - FIRST] = new TextureRegion(texture, cx, cy, SPACE_WIDTH, CELL);
-		}
-		pixmap.dispose();
-	}
+    public PixelFont() {
+        var pixmap = new Pixmap(Gdx.files.internal("font.png"));
+        texture = new Texture(pixmap);
+        for (char c = FIRST; c <= LAST; c++) {
+            int cx = (c % 16) * CELL, cy = (c / 16) * CELL;
+            int left = CELL, right = -1;
+            for (int x = 0; x < CELL; x++) {
+                for (int y = 0; y < CELL; y++) {
+                    if ((pixmap.getPixel(cx + x, cy + y) & 0xff) != 0) {
+                        left = Math.min(left, x);
+                        right = Math.max(right, x);
+                    }
+                }
+            }
+            if (right >= 0) glyphs[c - FIRST] = new TextureRegion(texture, cx + left, cy, right - left + 1, CELL);
+            else if (c == ' ') glyphs[c - FIRST] = new TextureRegion(texture, cx, cy, SPACE_WIDTH, CELL);
+        }
+        pixmap.dispose();
+    }
 
-	/** Width of {@code text} in font pixels; multiply by the size for screen pixels. */
-	public int width(String text) {
-		int w = 0;
-		for (int i = 0; i < text.length(); i++) w += glyph(text.charAt(i)).getRegionWidth() + SPACING;
-		return Math.max(0, w - SPACING);
-	}
+    /**
+     * Width of {@code text} in font pixels; multiply by the size for screen pixels.
+     */
+    public int width(String text) {
+        int w = 0;
+        for (int i = 0; i < text.length(); i++) w += glyph(text.charAt(i)).getRegionWidth() + SPACING;
+        return Math.max(0, w - SPACING);
+    }
 
-	/** Draws {@code text} with its baseline-left corner at {@code x, y}, in the batch's current color. */
-	public void draw(SpriteBatch batch, String text, float x, float y, int size) {
-		for (int i = 0; i < text.length(); i++) {
-			var g = glyph(text.charAt(i));
-			batch.draw(g, x, y - DESCENT * size, g.getRegionWidth() * size, CELL * size);
-			x += (g.getRegionWidth() + SPACING) * size;
-		}
-	}
+    /**
+     * Draws {@code text} with its baseline-left corner at {@code x, y}, in the batch's current color.
+     */
+    public void draw(SpriteBatch batch, String text, float x, float y, int size) {
+        for (int i = 0; i < text.length(); i++) {
+            var g = glyph(text.charAt(i));
+            batch.draw(g, x, y - DESCENT * size, g.getRegionWidth() * size, CELL * size);
+            x += (g.getRegionWidth() + SPACING) * size;
+        }
+    }
 
-	private TextureRegion glyph(char c) {
-		var g = c >= FIRST && c <= LAST ? glyphs[c - FIRST] : null;
-		if (g == null) throw new IllegalArgumentException("No pixel glyph for '" + c + "'");
-		return g;
-	}
+    private TextureRegion glyph(char c) {
+        var g = c >= FIRST && c <= LAST ? glyphs[c - FIRST] : null;
+        if (g == null) throw new IllegalArgumentException("No pixel glyph for '" + c + "'");
+        return g;
+    }
 
-	@Override
-	public void dispose() {
-		texture.dispose();
-	}
+    @Override
+    public void dispose() {
+        texture.dispose();
+    }
 }

@@ -15,35 +15,41 @@ import io.github.asdru22.fridium.stats.Stat;
  * is pushed by the caster's {@link Stat#KNOCKBACK} along the dash.
  */
 public final class DashAbility implements Ability {
-	/** Farthest the dash goes, in tiles. */
-	public static final float RANGE = 4;
-	/** Tiles per second. */
-	public static final float SPEED = 20;
-	/** Flat damage, before {@link Stat#ABILITY_DAMAGE}. */
-	public static final double DAMAGE = 10;
-	private static final double COST = 40;
+    /**
+     * Farthest the dash goes, in tiles.
+     */
+    public static final float RANGE = 4;
+    /**
+     * Tiles per second.
+     */
+    public static final float SPEED = 20;
+    /**
+     * Flat damage, before {@link Stat#ABILITY_DAMAGE}.
+     */
+    public static final double DAMAGE = 10;
+    private static final double COST = 40;
 
-	@Override
-	public String name() {
-		return "Dash";
-	}
+    @Override
+    public String name() {
+        return "Dash";
+    }
 
-	@Override
-	public double manaCost() {
-		return COST;
-	}
+    @Override
+    public double manaCost() {
+        return COST;
+    }
 
-	@Override
-	public void cast(World world, Entity caster, Vector2 target) {
-		caster.getComponent(TransformComponent.class).ifPresent(t -> {
-			var dir = new Vector2(target).sub(t.pos.x, t.pos.y);
-			float distance = Math.min(dir.len(), RANGE);
-			if (distance < 1e-3f) return;
-			dir.nor();
-			float knockback = Combat.stat(caster, Stat.KNOCKBACK);
-			caster.addComponent(DashComponent.class,
-					new DashComponent(dir, SPEED, distance / SPEED, Combat.abilityHit(caster, DAMAGE), knockback));
-			caster.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(dir));
-		});
-	}
+    @Override
+    public void cast(World world, Entity caster, Vector2 target) {
+        caster.getComponent(TransformComponent.class).ifPresent(t -> {
+            var dir = new Vector2(target).sub(t.pos.x, t.pos.y);
+            float distance = Math.min(dir.len(), RANGE);
+            if (distance < 1e-3f) return;
+            dir.nor();
+            float knockback = Combat.stat(caster, Stat.KNOCKBACK);
+            caster.addComponent(DashComponent.class,
+                new DashComponent(dir, SPEED, distance / SPEED, Combat.abilityHit(caster, DAMAGE), knockback));
+            caster.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(dir));
+        });
+    }
 }

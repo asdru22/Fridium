@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.ecs.Component;
  *              since sprites have empty rows below them
  */
 public record ShadowComponent(float width, float lift) implements Component {
-	public ShadowComponent {
-		if (width < 1) throw new IllegalArgumentException("Shadow width must be at least 1");
-	}
+    public ShadowComponent {
+        if (width < 1) throw new IllegalArgumentException("Shadow width must be at least 1");
+    }
 }

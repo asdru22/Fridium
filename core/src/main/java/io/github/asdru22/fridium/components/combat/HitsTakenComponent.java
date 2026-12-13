@@ -9,5 +9,5 @@ import io.github.asdru22.fridium.ecs.Component;
  * {@link io.github.asdru22.fridium.systems.net.SnapshotSystem} sends each to clients, which show its feedback, and clears them.
  */
 public final class HitsTakenComponent implements Component {
-	public final Array<Hit> hits = new Array<>();
+    public final Array<Hit> hits = new Array<>();
 }

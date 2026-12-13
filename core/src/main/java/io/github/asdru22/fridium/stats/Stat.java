@@ -1,35 +1,45 @@
 package io.github.asdru22.fridium.stats;
 
 public enum Stat {
-	MAX_HEALTH(1),
-	DAMAGE(0),
-	CRIT_CHANCE(0),
-	CRIT_MULTIPLIER(0),
-	DEFENSE(0),
-	DODGE_CHANCE(0),
-	/** Reach of the weapon's {@link io.github.asdru22.fridium.combat.AttackShape}, in tiles. */
-	RANGE(0),
-	/** Distance a hit pushes its target, in tiles. */
-	KNOCKBACK(0),
-	/** Attacks per second. The wait after each attack is its inverse; at 0 the entity cannot attack. */
-	ATTACK_SPEED(0),
-	/** Most mana the entity can hold; like {@link #MAX_HEALTH}, read once when its {@link io.github.asdru22.fridium.components.ability.ManaComponent} is made. */
-	MAX_MANA(0),
-	/** Mana regained per second. */
-	MANA_REGEN(0),
-	/**
-	 * Scales the flat damage of abilities. Flat modifiers and a base value add to the ability's own damage, then
-	 * percent and multiplier modifiers scale it. Ability hits never crit.
-	 */
-	ABILITY_DAMAGE(0);
+    MAX_HEALTH(1),
+    DAMAGE(0),
+    CRIT_CHANCE(0),
+    CRIT_MULTIPLIER(0),
+    DEFENSE(0),
+    DODGE_CHANCE(0),
+    /**
+     * Reach of the weapon's {@link io.github.asdru22.fridium.combat.AttackShape}, in tiles.
+     */
+    RANGE(0),
+    /**
+     * Distance a hit pushes its target, in tiles.
+     */
+    KNOCKBACK(0),
+    /**
+     * Attacks per second. The wait after each attack is its inverse; at 0 the entity cannot attack.
+     */
+    ATTACK_SPEED(0),
+    /**
+     * Most mana the entity can hold; like {@link #MAX_HEALTH}, read once when its {@link io.github.asdru22.fridium.components.ability.ManaComponent} is made.
+     */
+    MAX_MANA(0),
+    /**
+     * Mana regained per second.
+     */
+    MANA_REGEN(0),
+    /**
+     * Scales the flat damage of abilities. Flat modifiers and a base value add to the ability's own damage, then
+     * percent and multiplier modifiers scale it. Ability hits never crit.
+     */
+    ABILITY_DAMAGE(0);
 
-	final double min;
+    final double min;
 
-	Stat(double min) {
-		this.min = min;
-	}
+    Stat(double min) {
+        this.min = min;
+    }
 
-	public double clamp(double v) {
-		return Math.max(v, min); // dont really care about max rn
-	}
+    public double clamp(double v) {
+        return Math.max(v, min); // dont really care about max rn
+    }
 }

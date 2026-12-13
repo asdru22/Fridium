@@ -8,55 +8,64 @@ import io.github.asdru22.fridium.ecs.Component;
  * switches between idle and walk; other systems start one-shot actions such as an attack with {@link #play}.
  */
 public final class AnimatorComponent implements Component {
-	public enum Action {IDLE, WALK, ATTACK}
+    /**
+     * Seconds a one-shot action lasts on an entity without a {@link VisualComponent}, as on the server: the attack clip's
+     * 2 frames of 0.12 s.
+     */
+    public static final float ACTION_TIME = 0.24f;
+    private Action action = Action.IDLE;
+    private float time;
+    private boolean oneShot;
+    private int seq;
 
-	/**
-	 * Seconds a one-shot action lasts on an entity without a {@link VisualComponent}, as on the server: the attack clip's
-	 * 2 frames of 0.12 s.
-	 */
-	public static final float ACTION_TIME = 0.24f;
+    public Action action() {
+        return action;
+    }
 
-	private Action action = Action.IDLE;
-	private float time;
-	private boolean oneShot;
-	private int seq;
+    /**
+     * Seconds since the current action started.
+     */
+    public float time() {
+        return time;
+    }
 
-	public Action action() {
-		return action;
-	}
+    /**
+     * True while an action started with {@link #play} runs; looping actions do not interrupt it.
+     */
+    public boolean oneShot() {
+        return oneShot;
+    }
 
-	/** Seconds since the current action started. */
-	public float time() {
-		return time;
-	}
+    /**
+     * Counts actions started with {@link #play}, so clients can tell a new attack from one still playing.
+     */
+    public int seq() {
+        return seq;
+    }
 
-	/** True while an action started with {@link #play} runs; looping actions do not interrupt it. */
-	public boolean oneShot() {
-		return oneShot;
-	}
+    /**
+     * Plays the action once, from the start, even if it is already playing.
+     */
+    public void play(Action a) {
+        action = a;
+        time = 0;
+        oneShot = true;
+        seq++;
+    }
 
-	/** Counts actions started with {@link #play}, so clients can tell a new attack from one still playing. */
-	public int seq() {
-		return seq;
-	}
+    /**
+     * Switches to a looping action. Keeps the current time if that action is already looping.
+     */
+    public void loop(Action a) {
+        if (action == a && !oneShot) return;
+        action = a;
+        time = 0;
+        oneShot = false;
+    }
 
-	/** Plays the action once, from the start, even if it is already playing. */
-	public void play(Action a) {
-		action = a;
-		time = 0;
-		oneShot = true;
-		seq++;
-	}
+    public void advance(float delta) {
+        time += delta;
+    }
 
-	/** Switches to a looping action. Keeps the current time if that action is already looping. */
-	public void loop(Action a) {
-		if (action == a && !oneShot) return;
-		action = a;
-		time = 0;
-		oneShot = false;
-	}
-
-	public void advance(float delta) {
-		time += delta;
-	}
+    public enum Action {IDLE, WALK, ATTACK}
 }

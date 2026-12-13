@@ -20,52 +20,58 @@ import java.io.IOException;
  * hosts a game or joins one on localhost.
  */
 public class Main extends Game {
-	private static final String ATLAS_FILE = "isometric-trpg.atlas";
+    private static final String ATLAS_FILE = "isometric-trpg.atlas";
 
-	private TextureAtlas atlas;
-	private CharacterSprites sprites;
-	private ArrowSprites arrows;
-	private SpriteBatch batch;
-	private PixelKit kit;
+    private TextureAtlas atlas;
+    private CharacterSprites sprites;
+    private ArrowSprites arrows;
+    private SpriteBatch batch;
+    private PixelKit kit;
 
-	@Override
-	public void create() {
-		atlas = new TextureAtlas(ATLAS_FILE);
-		sprites = new CharacterSprites(atlas);
-		arrows = new ArrowSprites();
-		batch = new SpriteBatch();
-		kit = new PixelKit(batch);
-		showMenu(null);
-	}
+    @Override
+    public void create() {
+        atlas = new TextureAtlas(ATLAS_FILE);
+        sprites = new CharacterSprites(atlas);
+        arrows = new ArrowSprites();
+        batch = new SpriteBatch();
+        kit = new PixelKit(batch);
+        showMenu(null);
+    }
 
-	/** Leaves the current screen, if any, for the menu, which shows {@code message} if not null. */
-	public void showMenu(String message) {
-		switchTo(new MenuScreen(this, kit, message));
-	}
+    /**
+     * Leaves the current screen, if any, for the menu, which shows {@code message} if not null.
+     */
+    public void showMenu(String message) {
+        switchTo(new MenuScreen(this, kit, message));
+    }
 
-	/** Starts a game as {@code hero}, hosting it if {@code host}; back to the menu with the reason if that fails. */
-	public void play(boolean host, NetKind hero) {
-		try {
-			switchTo(new GameScreen(this, kit, atlas, sprites, arrows, host, hero));
-		} catch (IOException e) {
-			Gdx.app.error("Main", host ? "Hosting failed" : "Joining failed", e);
-			showMenu(host ? "Could not host: port " + Network.PORT + " in use?" : "No host found");
-		}
-	}
+    /**
+     * Starts a game as {@code hero}, hosting it if {@code host}; back to the menu with the reason if that fails.
+     */
+    public void play(boolean host, NetKind hero) {
+        try {
+            switchTo(new GameScreen(this, kit, atlas, sprites, arrows, host, hero));
+        } catch (IOException e) {
+            Gdx.app.error("Main", host ? "Hosting failed" : "Joining failed", e);
+            showMenu(host ? "Could not host: port " + Network.PORT + " in use?" : "No host found");
+        }
+    }
 
-	/** Game.setScreen only hides the old screen; these screens own resources, so dispose it too. */
-	private void switchTo(Screen next) {
-		var old = getScreen();
-		setScreen(next);
-		if (old != null) old.dispose();
-	}
+    /**
+     * Game.setScreen only hides the old screen; these screens own resources, so dispose it too.
+     */
+    private void switchTo(Screen next) {
+        var old = getScreen();
+        setScreen(next);
+        if (old != null) old.dispose();
+    }
 
-	@Override
-	public void dispose() {
-		if (getScreen() != null) getScreen().dispose();
-		arrows.dispose();
-		kit.dispose();
-		batch.dispose();
-		atlas.dispose();
-	}
+    @Override
+    public void dispose() {
+        if (getScreen() != null) getScreen().dispose();
+        arrows.dispose();
+        kit.dispose();
+        batch.dispose();
+        atlas.dispose();
+    }
 }

@@ -9,24 +9,28 @@ import io.github.asdru22.fridium.ecs.Component;
  * kind from its {@link AttackerComponent}. {@link io.github.asdru22.fridium.systems.combat.EnemyAttackSystem} drives it.
  */
 public final class EnemyAttackComponent implements Component {
-	public final float reach;
-	public final float windup;
-	public final float cooldown;
-	public final float knockback;
+    public final float reach;
+    public final float windup;
+    public final float cooldown;
+    public final float knockback;
 
-	/** Seconds until the next attack may start. */
-	public float timer;
-	/** Seconds left in the current wind-up; negative when not winding up. */
-	public float windupLeft = -1;
+    /**
+     * Seconds until the next attack may start.
+     */
+    public float timer;
+    /**
+     * Seconds left in the current wind-up; negative when not winding up.
+     */
+    public float windupLeft = -1;
 
-	public EnemyAttackComponent(float reach, float windup, float cooldown, float knockback) {
-		this.reach = reach;
-		this.windup = windup;
-		this.cooldown = cooldown;
-		this.knockback = knockback;
-	}
+    public EnemyAttackComponent(float reach, float windup, float cooldown, float knockback) {
+        this.reach = reach;
+        this.windup = windup;
+        this.cooldown = cooldown;
+        this.knockback = knockback;
+    }
 
-	public boolean windingUp() {
-		return windupLeft >= 0;
-	}
+    public boolean windingUp() {
+        return windupLeft >= 0;
+    }
 }

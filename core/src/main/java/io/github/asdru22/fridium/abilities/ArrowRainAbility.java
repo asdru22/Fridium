@@ -10,45 +10,54 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
+
 /**
  * Rains {@link #ARROWS} arrows from the sky onto random spots within {@link #RADIUS} tiles of the cursor (at most {@link #RANGE} tiles from the caster), marked by a
  * red circle on the floor until the last one lands. Each arrow deals {@link #DAMAGE} flat damage, scaled by the caster's
  * {@link Stat#ABILITY_DAMAGE}, and never crits.
  */
 public final class ArrowRainAbility implements Ability {
-	public static final int ARROWS = 15;
-	/** Radius of the area, in tiles. */
-	public static final float RADIUS = 1.5f;
-	/** Farthest the area's center can be from the caster, in tiles. */
-	public static final float RANGE = 15;
-	/** Seconds between arrows. */
-	private static final float INTERVAL = 0.06f;
-	private static final double COST = 30;
-	/** Flat damage of each arrow, before {@link Stat#ABILITY_DAMAGE}. */
-	public static final double DAMAGE = 10;
+    public static final int ARROWS = 15;
+    /**
+     * Radius of the area, in tiles.
+     */
+    public static final float RADIUS = 1.5f;
+    /**
+     * Farthest the area's center can be from the caster, in tiles.
+     */
+    public static final float RANGE = 15;
+    /**
+     * Flat damage of each arrow, before {@link Stat#ABILITY_DAMAGE}.
+     */
+    public static final double DAMAGE = 10;
+    /**
+     * Seconds between arrows.
+     */
+    private static final float INTERVAL = 0.06f;
+    private static final double COST = 30;
 
-	@Override
-	public String name() {
-		return "Arrow Rain";
-	}
+    @Override
+    public String name() {
+        return "Arrow Rain";
+    }
 
-	@Override
-	public double manaCost() {
-		return COST;
-	}
+    @Override
+    public double manaCost() {
+        return COST;
+    }
 
-	@Override
-	public void cast(World world, Entity caster, Vector2 target) {
-		float knockback = Combat.stat(caster, Stat.KNOCKBACK);
-		var at = new Vector2(target);
-		// Out of range: cast at the edge of the range, toward the cursor.
-		caster.getComponent(TransformComponent.class).ifPresent(t -> {
-			var from = new Vector2(t.pos.x, t.pos.y);
-			at.sub(from).limit(RANGE).add(from);
-		});
-		world.spawn()
-				.addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
-				.addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS, RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
-				.addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ARROW_RAIN));
-	}
+    @Override
+    public void cast(World world, Entity caster, Vector2 target) {
+        float knockback = Combat.stat(caster, Stat.KNOCKBACK);
+        var at = new Vector2(target);
+        // Out of range: cast at the edge of the range, toward the cursor.
+        caster.getComponent(TransformComponent.class).ifPresent(t -> {
+            var from = new Vector2(t.pos.x, t.pos.y);
+            at.sub(from).limit(RANGE).add(from);
+        });
+        world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
+            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS, RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ARROW_RAIN));
+    }
 }

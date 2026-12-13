@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -19,7 +20,6 @@ import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
-import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.render.ArrowVisualComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
@@ -46,144 +46,150 @@ import java.util.random.RandomGenerator;
  * {@link PredictionComponent}. Add it first.
  */
 public final class NetSyncSystem implements GameSystem {
-	private final GameClient client;
-	private final ArrowSprites arrows;
-	private final ReplicaFactory factory;
-	private final RandomGenerator rng;
-	private final IntMap<Entity> replicas = new IntMap<>();
-	private final SnapshotTimeline timeline = new SnapshotTimeline();
-	private final Array<Protocol.HitEvent> pendingHits = new Array<>();
-	private final IntMap<Protocol.EntityState> before = new IntMap<>();
-	private final IntSet present = new IntSet();
-	private final Vector3 to = new Vector3();
-	private final Vector2 dir = new Vector2();
-	/** Network id of the client's own hero; -1 until the server welcomes us. */
-	private int heroId = -1;
-	/** The client's own hero in the newest snapshot, or null; and the tick of the last snapshot given to prediction. */
-	private Protocol.EntityState heroNow;
-	private int predictedTick = -1;
+    private final GameClient client;
+    private final ArrowSprites arrows;
+    private final ReplicaFactory factory;
+    private final RandomGenerator rng;
+    private final IntMap<Entity> replicas = new IntMap<>();
+    private final SnapshotTimeline timeline = new SnapshotTimeline();
+    private final Array<Protocol.HitEvent> pendingHits = new Array<>();
+    private final IntMap<Protocol.EntityState> before = new IntMap<>();
+    private final IntSet present = new IntSet();
+    private final Vector3 to = new Vector3();
+    private final Vector2 dir = new Vector2();
+    /**
+     * Network id of the client's own hero; -1 until the server welcomes us.
+     */
+    private int heroId = -1;
+    /**
+     * The client's own hero in the newest snapshot, or null; and the tick of the last snapshot given to prediction.
+     */
+    private Protocol.EntityState heroNow;
+    private int predictedTick = -1;
 
-	public NetSyncSystem(GameClient client, CharacterSprites sprites, ArrowSprites arrows, RandomGenerator rng) {
-		this.client = client;
-		this.arrows = arrows;
-		this.factory = new ReplicaFactory(sprites, arrows);
-		this.rng = rng;
-	}
+    public NetSyncSystem(GameClient client, CharacterSprites sprites, ArrowSprites arrows, RandomGenerator rng) {
+        this.client = client;
+        this.arrows = arrows;
+        this.factory = new ReplicaFactory(sprites, arrows);
+        this.rng = rng;
+    }
 
-	@Override
-	public void update(World world, float delta) {
-		receive(world);
-		if (timeline.isEmpty()) return;
-		timeline.advance(delta);
+    @Override
+    public void update(World world, float delta) {
+        receive(world);
+        if (timeline.isEmpty()) return;
+        timeline.advance(delta);
 
-		var newest = timeline.newest();
-		heroNow = null;
-		for (var s : newest.entities) if (s.id == heroId) heroNow = s;
-		apply(world, timeline.from(), timeline.to(), timeline.alpha(), delta);
-		predictedTick = newest.tick;
+        var newest = timeline.newest();
+        heroNow = null;
+        for (var s : newest.entities) if (s.id == heroId) heroNow = s;
+        apply(world, timeline.from(), timeline.to(), timeline.alpha(), delta);
+        predictedTick = newest.tick;
 
-		float drawn = timeline.renderTick();
-		while (!pendingHits.isEmpty() && pendingHits.first().tick <= drawn) showHit(world, pendingHits.removeIndex(0));
-	}
+        float drawn = timeline.renderTick();
+        while (!pendingHits.isEmpty() && pendingHits.first().tick <= drawn) showHit(world, pendingHits.removeIndex(0));
+    }
 
-	private void receive(World world) {
-		for (Object m; (m = client.poll()) != null; ) {
-			switch (m) {
-				case Protocol.Welcome w -> heroId = w.heroId;
-				case Protocol.Snapshot s -> timeline.add(s);
-				case Protocol.HitEvent h -> pendingHits.add(h);
-				case Protocol.CastResult r -> castResult(r);
-				default -> {
-				}
-			}
-		}
-	}
+    private void receive(World world) {
+        for (Object m; (m = client.poll()) != null; ) {
+            switch (m) {
+                case Protocol.Welcome w -> heroId = w.heroId;
+                case Protocol.Snapshot s -> timeline.add(s);
+                case Protocol.HitEvent h -> pendingHits.add(h);
+                case Protocol.CastResult r -> castResult(r);
+                default -> {
+                }
+            }
+        }
+    }
 
-	/** Spawns, moves and despawns replicas to match the moment {@code alpha} of the way from {@code a} to {@code b}. */
-	private void apply(World world, Protocol.Snapshot a, Protocol.Snapshot b, float alpha, float delta) {
-		before.clear();
-		for (var s : a.entities) before.put(s.id, s);
-		present.clear();
-		for (var s : b.entities) {
-			present.add(s.id);
-			var e = replicas.get(s.id);
-			if (e == null) replicas.put(s.id, e = factory.spawn(world, s, heroId));
-			follow(world, e, before.get(s.id, s), s, alpha, delta);
-		}
-		var entries = replicas.entries();
-		while (entries.hasNext()) {
-			var entry = entries.next();
-			if (present.contains(entry.key)) continue;
-			world.despawn(entry.value);
-			entries.remove();
-		}
-	}
+    /**
+     * Spawns, moves and despawns replicas to match the moment {@code alpha} of the way from {@code a} to {@code b}.
+     */
+    private void apply(World world, Protocol.Snapshot a, Protocol.Snapshot b, float alpha, float delta) {
+        before.clear();
+        for (var s : a.entities) before.put(s.id, s);
+        present.clear();
+        for (var s : b.entities) {
+            present.add(s.id);
+            var e = replicas.get(s.id);
+            if (e == null) replicas.put(s.id, e = factory.spawn(world, s, heroId));
+            follow(world, e, before.get(s.id, s), s, alpha, delta);
+        }
+        var entries = replicas.entries();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            if (present.contains(entry.key)) continue;
+            world.despawn(entry.value);
+            entries.remove();
+        }
+    }
 
-	private void follow(World world, Entity e, Protocol.EntityState a, Protocol.EntityState drawn, float alpha, float delta) {
-		var t = e.getComponent(TransformComponent.class).orElseThrow();
-		var v = e.getComponent(VelocityComponent.class).orElseThrow().v;
-		var prediction = e.getComponent(PredictionComponent.class);
-		var replica = e.getComponent(ReplicaComponent.class).orElseThrow();
-		// After a respawn the old hero keeps its prediction until it leaves the drawn snapshots; only the current one
-		// follows the newest state.
-		boolean predicted = prediction.isPresent() && heroNow != null && replica.id == heroId;
-		// The own hero skips the delay; prediction moves it, from the newest state.
-		var b = predicted ? heroNow : drawn;
-		if (predicted) {
-			var p = prediction.get();
-			p.serverPos.set(b.f, b.g, b.h);
-			p.serverVel.set(b.vf, b.vg, b.vh);
-			p.serverFacing = FacingComponent.Direction.of(b.facing);
-			p.ack = b.inputSeq;
-			p.dashing = b.dashing;
-			p.fresh |= predictedTick != timeline.newest().tick;
-			if (!p.started) {
-				p.started = true;
-				p.pos.set(p.serverPos);
-				t.pos.set(p.serverPos);
-			}
-		} else {
-			t.pos.set(a.f, a.g, a.h).lerp(to.set(b.f, b.g, b.h), alpha);
-			v.set(a.vf, a.vg, a.vh).lerp(to.set(b.vf, b.vg, b.vh), alpha);
-			e.getComponent(FacingComponent.class).ifPresent(f -> f.direction = FacingComponent.Direction.of(b.facing));
-		}
-		e.getComponent(HealthComponent.class).ifPresent(h -> h.set(b.health));
-		e.getComponent(ManaComponent.class).ifPresent(m -> m.set(b.mana));
+    private void follow(World world, Entity e, Protocol.EntityState a, Protocol.EntityState drawn, float alpha, float delta) {
+        var t = e.getComponent(TransformComponent.class).orElseThrow();
+        var v = e.getComponent(VelocityComponent.class).orElseThrow().v;
+        var prediction = e.getComponent(PredictionComponent.class);
+        var replica = e.getComponent(ReplicaComponent.class).orElseThrow();
+        // After a respawn the old hero keeps its prediction until it leaves the drawn snapshots; only the current one
+        // follows the newest state.
+        boolean predicted = prediction.isPresent() && heroNow != null && replica.id == heroId;
+        // The own hero skips the delay; prediction moves it, from the newest state.
+        var b = predicted ? heroNow : drawn;
+        if (predicted) {
+            var p = prediction.get();
+            p.serverPos.set(b.f, b.g, b.h);
+            p.serverVel.set(b.vf, b.vg, b.vh);
+            p.serverFacing = FacingComponent.Direction.of(b.facing);
+            p.ack = b.inputSeq;
+            p.dashing = b.dashing;
+            p.fresh |= predictedTick != timeline.newest().tick;
+            if (!p.started) {
+                p.started = true;
+                p.pos.set(p.serverPos);
+                t.pos.set(p.serverPos);
+            }
+        } else {
+            t.pos.set(a.f, a.g, a.h).lerp(to.set(b.f, b.g, b.h), alpha);
+            v.set(a.vf, a.vg, a.vh).lerp(to.set(b.vf, b.vg, b.vh), alpha);
+            e.getComponent(FacingComponent.class).ifPresent(f -> f.direction = FacingComponent.Direction.of(b.facing));
+        }
+        e.getComponent(HealthComponent.class).ifPresent(h -> h.set(b.health));
+        e.getComponent(ManaComponent.class).ifPresent(m -> m.set(b.mana));
 
-		if (b.attackSeq != replica.attackSeq) {
-			replica.attackSeq = b.attackSeq;
-			e.getComponent(AnimatorComponent.class).ifPresent(anim -> anim.play(AnimatorComponent.Action.ATTACK));
-		}
-		if (b.dying && !replica.dying) {
-			replica.dying = true;
-			e.addComponent(DyingComponent.class, new DyingComponent());
-			Dust.deathBurst(world, t.pos, rng);
-		}
-		e.getComponent(DyingComponent.class).ifPresent(d -> d.tick(delta));
-		// The server only marks dash ticks on the floor as dusty, so a dash through the air leaves none.
-		if (b.dashDust && !dir.set(v.x, v.y).isZero()) Dust.dashTrail(world, t.pos, dir.nor(), rng);
-		// An arrow stuck in the floor has no velocity and keeps pointing the way it fell.
-		e.getComponent(ArrowVisualComponent.class).ifPresent(arrow -> {
-			if (!v.isZero()) arrow.sprite().setRegion(arrows.pointingAlong(v));
-		});
-	}
+        if (b.attackSeq != replica.attackSeq) {
+            replica.attackSeq = b.attackSeq;
+            e.getComponent(AnimatorComponent.class).ifPresent(anim -> anim.play(AnimatorComponent.Action.ATTACK));
+        }
+        if (b.dying && !replica.dying) {
+            replica.dying = true;
+            e.addComponent(DyingComponent.class, new DyingComponent());
+            Dust.deathBurst(world, t.pos, rng);
+        }
+        e.getComponent(DyingComponent.class).ifPresent(d -> d.tick(delta));
+        // The server only marks dash ticks on the floor as dusty, so a dash through the air leaves none.
+        if (b.dashDust && !dir.set(v.x, v.y).isZero()) Dust.dashTrail(world, t.pos, dir.nor(), rng);
+        // An arrow stuck in the floor has no velocity and keeps pointing the way it fell.
+        e.getComponent(ArrowVisualComponent.class).ifPresent(arrow -> {
+            if (!v.isZero()) arrow.sprite().setRegion(arrows.pointingAlong(v));
+        });
+    }
 
-	private void showHit(World world, Protocol.HitEvent h) {
-		var target = replicas.get(h.targetId);
-		if (target == null) return;
-		target.getOrAdd(HitFlashComponent.class, HitFlashComponent::new).trigger(Combat.FLASH);
-		target.getComponent(HealthBarComponent.class).ifPresent(HealthBarComponent::reveal);
-		if (target.hasComponent(CameraTargetComponent.class))
-			target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(Combat.SHAKE, Combat.SHAKE_TIME);
-		DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind));
-	}
+    private void showHit(World world, Protocol.HitEvent h) {
+        var target = replicas.get(h.targetId);
+        if (target == null) return;
+        target.getOrAdd(HitFlashComponent.class, HitFlashComponent::new).trigger(Combat.FLASH);
+        target.getComponent(HealthBarComponent.class).ifPresent(HealthBarComponent::reveal);
+        if (target.hasComponent(CameraTargetComponent.class))
+            target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(Combat.SHAKE, Combat.SHAKE_TIME);
+        DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind));
+    }
 
-	private void castResult(Protocol.CastResult r) {
-		var hero = replicas.get(heroId);
-		if (hero == null) return;
-		hero.getComponent(AbilitiesComponent.class).ifPresent(a -> {
-			if (r.failed) a.denials++;
-			a.show(r.text, r.failed);
-		});
-	}
+    private void castResult(Protocol.CastResult r) {
+        var hero = replicas.get(heroId);
+        if (hero == null) return;
+        hero.getComponent(AbilitiesComponent.class).ifPresent(a -> {
+            if (r.failed) a.denials++;
+            a.show(r.text, r.failed);
+        });
+    }
 }

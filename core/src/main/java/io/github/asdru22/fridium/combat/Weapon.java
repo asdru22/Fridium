@@ -8,5 +8,5 @@ import io.github.asdru22.fridium.stats.Equippable;
  * so other items and effects can change them too.
  */
 public interface Weapon extends Equippable {
-	AttackShape shape();
+    AttackShape shape();
 }

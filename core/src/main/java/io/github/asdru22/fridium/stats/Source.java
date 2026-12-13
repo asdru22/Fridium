@@ -1,12 +1,12 @@
 package io.github.asdru22.fridium.stats;
 
 public sealed interface Source {
-	record Item(String name) implements Source {
-	}
+    record Item(String name) implements Source {
+    }
 
-	record Effect(String name) implements Source {
-	}
+    record Effect(String name) implements Source {
+    }
 
-	record Base() implements Source {
-	}
+    record Base() implements Source {
+    }
 }

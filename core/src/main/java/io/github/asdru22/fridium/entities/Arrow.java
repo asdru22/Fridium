@@ -18,26 +18,28 @@ import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
  * shadow.
  */
 public final class Arrow {
-	/** Tiles per second squared pulling arrows down: lower than actors', so arrows fly flat and far. */
-	public static final float GRAVITY = 12;
+    /**
+     * Tiles per second squared pulling arrows down: lower than actors', so arrows fly flat and far.
+     */
+    public static final float GRAVITY = 12;
 
-	private Arrow() {
-	}
+    private Arrow() {
+    }
 
-	/**
-	 * Spawns an arrow at {@code start} flying at {@code vel}, pushing what it hits by {@code knockback} tiles along
-	 * {@code dir}. It deals {@code hit}, or the shooter's own attack if {@code hit} is null. Call outside
-	 * {@link World} iteration.
-	 */
-	public static Entity spawn(World world, Entity shooter, Vector3 start, Vector3 vel, Vector2 dir, float knockback,
-	                           Hit hit) {
-		var velocity = new VelocityComponent();
-		velocity.v.set(vel);
-		return world.spawn()
-				.addComponent(TransformComponent.class, new TransformComponent(start.x, start.y, start.z))
-				.addComponent(VelocityComponent.class, velocity)
-				.addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
-				.addComponent(ProjectileComponent.class, new ProjectileComponent(shooter, dir, knockback, hit))
-				.addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ARROW));
-	}
+    /**
+     * Spawns an arrow at {@code start} flying at {@code vel}, pushing what it hits by {@code knockback} tiles along
+     * {@code dir}. It deals {@code hit}, or the shooter's own attack if {@code hit} is null. Call outside
+     * {@link World} iteration.
+     */
+    public static Entity spawn(World world, Entity shooter, Vector3 start, Vector3 vel, Vector2 dir, float knockback,
+                               Hit hit) {
+        var velocity = new VelocityComponent();
+        velocity.v.set(vel);
+        return world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(start.x, start.y, start.z))
+            .addComponent(VelocityComponent.class, velocity)
+            .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
+            .addComponent(ProjectileComponent.class, new ProjectileComponent(shooter, dir, knockback, hit))
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ARROW));
+    }
 }

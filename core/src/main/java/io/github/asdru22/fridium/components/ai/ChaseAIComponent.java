@@ -11,32 +11,39 @@ import io.github.asdru22.fridium.ecs.Component;
  * it; the path fields are that system's state.
  */
 public final class ChaseAIComponent implements Component {
-	public final float speed;
-	public final float aggroRange;
-	public final float loseRange;
-	public final float stopDistance;
+    public final float speed;
+    public final float aggroRange;
+    public final float loseRange;
+    public final float stopDistance;
+    /**
+     * Tile centers to walk through, from {@link io.github.asdru22.fridium.ai.NavGrid#findPath}.
+     */
+    public final Array<GridPoint2> path = new Array<>();
+    /**
+     * The player's tile when the path was last computed.
+     */
+    public final GridPoint2 pathGoal = new GridPoint2(Integer.MIN_VALUE, Integer.MIN_VALUE);
+    public boolean chasing;
+    /**
+     * Index in {@link #path} of the waypoint being walked to.
+     */
+    public int next;
+    /**
+     * Seconds until the path is computed again, even if the player stays on the same tile.
+     */
+    public float repathTimer;
 
-	public boolean chasing;
-	/** Tile centers to walk through, from {@link io.github.asdru22.fridium.ai.NavGrid#findPath}. */
-	public final Array<GridPoint2> path = new Array<>();
-	/** Index in {@link #path} of the waypoint being walked to. */
-	public int next;
-	/** The player's tile when the path was last computed. */
-	public final GridPoint2 pathGoal = new GridPoint2(Integer.MIN_VALUE, Integer.MIN_VALUE);
-	/** Seconds until the path is computed again, even if the player stays on the same tile. */
-	public float repathTimer;
+    public ChaseAIComponent(float speed, float aggroRange, float loseRange, float stopDistance) {
+        if (loseRange < aggroRange) throw new IllegalArgumentException("loseRange must be at least aggroRange");
+        this.speed = speed;
+        this.aggroRange = aggroRange;
+        this.loseRange = loseRange;
+        this.stopDistance = stopDistance;
+    }
 
-	public ChaseAIComponent(float speed, float aggroRange, float loseRange, float stopDistance) {
-		if (loseRange < aggroRange) throw new IllegalArgumentException("loseRange must be at least aggroRange");
-		this.speed = speed;
-		this.aggroRange = aggroRange;
-		this.loseRange = loseRange;
-		this.stopDistance = stopDistance;
-	}
-
-	public void clearPath() {
-		path.clear();
-		next = 0;
-		pathGoal.set(Integer.MIN_VALUE, Integer.MIN_VALUE);
-	}
+    public void clearPath() {
+        path.clear();
+        next = 0;
+        pathGoal.set(Integer.MIN_VALUE, Integer.MIN_VALUE);
+    }
 }
