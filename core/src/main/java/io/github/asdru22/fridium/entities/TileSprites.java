@@ -3,11 +3,12 @@ package io.github.asdru22.fridium.entities;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Client side: the sprite of each {@link Block}, one cell of row {@link #ROW} of the {@link SpriteSheet}. A new block is
- * a new cell in that row, a {@link Block} constant and an entry in {@link #COLUMN}.
+ * Client side: the sprite of each {@link Block}, {@code blocks/<name>} in the {@link SpriteAtlas}, the name being the
+ * constant's in lower case. A new block is a new {@link Block} constant and its sprite.
  */
 public final class TileSprites {
     /**
@@ -32,30 +33,16 @@ public final class TileSprites {
         WALL
     }
 
-    /**
-     * Sheet row holding the blocks.
-     */
-    private static final int ROW = 0;
-    /**
-     * Sheet column of each block.
-     */
-    private static final Map<Block, Integer> COLUMN = new EnumMap<>(Map.of(
-        Block.DIRT, 0,
-        Block.GRASS, 1,
-        Block.HALF_GRASS, 2,
-        Block.WALL, 3
-    ));
-
     private final Map<Block, AtlasRegion> sprites = new EnumMap<>(Block.class);
 
-    public TileSprites(SpriteSheet sheet) {
-        COLUMN.forEach((block, column) -> sprites.put(block, sheet.cell(column, ROW)));
+    public TileSprites(SpriteAtlas atlas) {
+        for (var block : Block.values()) sprites.put(block, atlas.region("blocks/" + block.name().toLowerCase(Locale.ROOT)));
     }
 
     /**
      * The sprite of {@code block}.
      *
-     * @throws IllegalArgumentException if no cell is mapped to that block
+     * @throws IllegalArgumentException if no sprite is mapped to that block
      */
     public AtlasRegion sprite(Block block) {
         var sprite = sprites.get(block);

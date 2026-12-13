@@ -7,7 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.InventorySprites;
-import io.github.asdru22.fridium.entities.SpriteSheet;
+import io.github.asdru22.fridium.entities.SpriteAtlas;
 import io.github.asdru22.fridium.entities.TileSprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
@@ -22,7 +22,7 @@ import java.io.IOException;
  * hosts a game or joins one on localhost.
  */
 public class Main extends Game {
-    private SpriteSheet sheet;
+    private SpriteAtlas atlas;
     private TileSprites tiles;
     private CharacterSprites sprites;
     private InventorySprites inventorySprites;
@@ -32,10 +32,10 @@ public class Main extends Game {
 
     @Override
     public void create() {
-        sheet = new SpriteSheet();
-        tiles = new TileSprites(sheet);
-        sprites = new CharacterSprites(sheet);
-        inventorySprites = new InventorySprites(sheet);
+        atlas = new SpriteAtlas();
+        tiles = new TileSprites(atlas);
+        sprites = new CharacterSprites(atlas);
+        inventorySprites = new InventorySprites(atlas);
         arrows = new ProjectileSprites();
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
@@ -76,6 +76,6 @@ public class Main extends Game {
         arrows.dispose();
         kit.dispose();
         batch.dispose();
-        sheet.dispose();
+        atlas.dispose();
     }
 }

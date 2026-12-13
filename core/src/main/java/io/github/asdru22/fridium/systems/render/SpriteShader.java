@@ -6,7 +6,6 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.GdxRuntimeException;
-import io.github.asdru22.fridium.entities.SpriteSheet;
 
 /**
  * The sprite shader of {@link RenderSystem}, {@code shaders/sprite.vert} and {@code shaders/sprite.frag}: it can
@@ -34,7 +33,6 @@ final class SpriteShader implements Disposable {
     void begin() {
         batch.setShader(program);
         program.bind();
-        program.setUniformf("u_cell", SpriteSheet.CELL_W, SpriteSheet.CELL_H);
         program.setUniformf("u_flash", flash = 0);
         program.setUniformf("u_outline", 0);
         outlined = null;
@@ -58,7 +56,8 @@ final class SpriteShader implements Disposable {
     }
 
     /**
-     * Outlines what is drawn next from {@code texture}, a sheet with {@link SpriteSheet} cells; null for no outline.
+     * Outlines what is drawn next from {@code texture}, an atlas whose sprites have empty pixels around them, like
+     * {@link io.github.asdru22.fridium.entities.SpriteAtlas}; null for no outline.
      */
     void outline(Texture texture) {
         if (texture == outlined) return;

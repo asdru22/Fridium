@@ -7,8 +7,33 @@ buildscript {
     maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
   }
   dependencies {
+    classpath "com.badlogicgames.gdx:gdx-tools:$gdxVersion"
+  }
+}
 
-
+// Packs every PNG under sprites/ into assets/sprites.atlas + assets/sprites.png. A region's name is its path under
+// sprites/ without the extension, and a trailing _N is its frame index (characters/orc/front_idle_0 is frame 0 of
+// characters/orc/front_idle). Whitespace is kept, so every frame keeps its full size, and 2 empty pixels between
+// regions keep the sprite shader's outline from reaching a neighbour.
+tasks.register('packSprites') {
+  def input = file('sprites')
+  def output = file('assets')
+  inputs.dir(input)
+  outputs.files(new File(output, 'sprites.atlas'), new File(output, 'sprites.png'))
+  doLast {
+    def settings = new com.badlogic.gdx.tools.texturepacker.TexturePacker.Settings()
+    settings.paddingX = 2
+    settings.paddingY = 2
+    settings.edgePadding = true
+    settings.duplicatePadding = false
+    settings.stripWhitespaceX = false
+    settings.stripWhitespaceY = false
+    settings.combineSubdirectories = true
+    settings.filterMin = com.badlogic.gdx.graphics.Texture.TextureFilter.Nearest
+    settings.filterMag = com.badlogic.gdx.graphics.Texture.TextureFilter.Nearest
+    settings.maxWidth = 2048
+    settings.maxHeight = 2048
+    com.badlogic.gdx.tools.texturepacker.TexturePacker.process(settings, input.path, output.path, 'sprites')
   }
 }
 
@@ -48,7 +73,7 @@ configure(subprojects) {
       assetsFile.append(it + "\n")
     }
   }
-  processResources.dependsOn 'generateAssetList'
+  processResources.dependsOn 'generateAssetList', ':packSprites'
 
   compileJava {
     options.incremental = true
