@@ -22,8 +22,8 @@ public final class DashAbility implements Ability {
 	/** Tiles per second. */
 	public static final float SPEED = 20;
 	/** Flat damage, before {@link Stat#ABILITY_DAMAGE}. */
-	public static final double DAMAGE = 5;
-	private static final double COST = 3;
+	public static final double DAMAGE = 10;
+	private static final double COST = 40;
 
 	@Override
 	public String name() {

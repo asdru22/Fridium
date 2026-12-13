@@ -79,7 +79,7 @@ public final class GameServer implements Disposable {
 				.addSystem(new FacingSystem())
 				.addSystem(new ManaSystem())
 				.addSystem(new AttackInputSystem(rng))
-				.addSystem(new ShootInputSystem())
+				.addSystem(new ShootInputSystem(level))
 				.addSystem(new ArrowRainSystem(rng))
 				.addSystem(new AnimationSystem())
 				.addSystem(new DeathSystem())

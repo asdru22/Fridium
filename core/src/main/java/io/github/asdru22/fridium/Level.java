@@ -141,7 +141,7 @@ public final class Level {
 		return Math.round(coordinate);
 	}
 
-	private boolean inside(int f, int g) {
+	public boolean inside(int f, int g) {
 		return f >= 0 && g >= 0 && f < width && g < height;
 	}
 

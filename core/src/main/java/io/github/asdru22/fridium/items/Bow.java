@@ -22,7 +22,7 @@ public final class Bow implements Equippable {
 		return setStats(
 				StatNode.flat(Stat.RANGE, 7, source),
 				StatNode.flat(Stat.KNOCKBACK, 0.2, source),
-				StatNode.flat(Stat.ATTACK_SPEED, 2.4, source)
+				StatNode.flat(Stat.ATTACK_SPEED, 1.2, source)
 		);
 	}
 }

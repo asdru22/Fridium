@@ -24,7 +24,7 @@ public final class ArrowRainAbility implements Ability {
 	public static final float RANGE = 15;
 	/** Seconds between arrows. */
 	private static final float INTERVAL = 0.06f;
-	private static final double COST = 3;
+	private static final double COST = 30;
 	/** Flat damage of each arrow, before {@link Stat#ABILITY_DAMAGE}. */
 	public static final double DAMAGE = 10;
 
