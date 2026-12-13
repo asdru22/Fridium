@@ -1,0 +1,157 @@
+package io.github.asdru22.fridium.systems;
+
+import com.badlogic.gdx.math.GridPoint2;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.components.ChaseAI;
+import io.github.asdru22.fridium.components.Dying;
+import io.github.asdru22.fridium.components.Health;
+import io.github.asdru22.fridium.components.Knockback;
+import io.github.asdru22.fridium.components.Player;
+import io.github.asdru22.fridium.components.Transform;
+import io.github.asdru22.fridium.components.Velocity;
+import io.github.asdru22.fridium.ecs.GameSystem;
+import io.github.asdru22.fridium.ecs.World;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Sets the horizontal velocity of {@link ChaseAI} entities. Within range of the player they walk straight at it
+ * when nothing is in the way, and follow an A* path over the {@link NavGrid} otherwise. Every chaser is also pushed
+ * away from chasers closer than {@link #SEPARATION_RADIUS}, so a pack spreads out around the player instead of
+ * stacking on one spot. Knocked-back and dying chasers stand still.
+ */
+public final class ChaseSystem implements GameSystem {
+	/** Chasers closer than this, in tiles, push each other apart. */
+	private static final float SEPARATION_RADIUS = 1.1f;
+	/** Strength of the push at zero distance, relative to the pull toward the player. */
+	private static final float SEPARATION_WEIGHT = 1.6f;
+	/** How far before {@code stopDistance} a chaser starts slowing down, in tiles. */
+	private static final float ARRIVAL_BAND = 0.5f;
+	/** Steering weaker than this, as a fraction of full speed, is dropped, so crowded chasers stand still. */
+	private static final float DEAD_ZONE = 0.15f;
+	/** Seconds between path recomputations while the player stays on one tile. */
+	private static final float REPATH_INTERVAL = 0.5f;
+	/** A waypoint closer than this, in tiles, counts as reached. */
+	private static final float WAYPOINT_REACHED = 0.2f;
+
+	private final NavGrid grid;
+	/** Positions of the chasers this frame, for separation; reused between frames. */
+	private final List<Vector3> chasers = new ArrayList<>();
+	private final Vector2 steer = new Vector2();
+	private final Vector2 push = new Vector2();
+	private final GridPoint2 start = new GridPoint2();
+	private final GridPoint2 goal = new GridPoint2();
+	private Vector3 target;
+
+	public ChaseSystem(NavGrid grid) {
+		this.grid = grid;
+	}
+
+	@Override
+	public void update(World world, float delta) {
+		target = null;
+		world.eachEntity(Player.class, Transform.class, (e, p, t) -> {
+			boolean alive = !e.hasComponent(Dying.class) && e.getComponent(Health.class).map(h -> !h.isDead()).orElse(true);
+			if (alive && target == null) target = t.pos;
+		});
+
+		chasers.clear();
+		world.eachEntity(ChaseAI.class, Transform.class, (e, ai, t) -> {
+			if (!e.hasComponent(Dying.class)) chasers.add(t.pos);
+		});
+
+		world.eachEntity(ChaseAI.class, Transform.class, (e, ai, t) -> e.getComponent(Velocity.class).ifPresent(vel -> {
+			vel.v.x = 0;
+			vel.v.y = 0;
+			if (e.hasComponent(Dying.class)) return;
+			if (e.getComponent(Knockback.class).map(Knockback::active).orElse(false)) return;
+
+			steer.setZero();
+			updateChasing(ai, t.pos);
+			if (ai.chasing) seek(ai, t.pos, delta);
+			separate(t.pos);
+			steer.add(push.scl(SEPARATION_WEIGHT));
+
+			float strength = steer.len();
+			if (strength < DEAD_ZONE) return;
+			if (strength > 1) steer.scl(1 / strength);
+			vel.v.x = steer.x * ai.speed;
+			vel.v.y = steer.y * ai.speed;
+		}));
+	}
+
+	private void updateChasing(ChaseAI ai, Vector3 pos) {
+		boolean was = ai.chasing;
+		if (target == null) {
+			ai.chasing = false;
+		} else {
+			float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
+			ai.chasing = dist <= (was ? ai.loseRange : ai.aggroRange);
+		}
+		if (was && !ai.chasing) ai.clearPath();
+	}
+
+	/** Sets {@link #steer} to the pull toward the player, scaled down as the chaser reaches its stop distance. */
+	private void seek(ChaseAI ai, Vector3 pos, float delta) {
+		float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
+		float arrival = Math.clamp((dist - ai.stopDistance) / ARRIVAL_BAND, 0f, 1f);
+		if (arrival == 0) return;
+
+		if (grid.lineOfSight(pos.x, pos.y, target.x, target.y)) {
+			ai.clearPath();
+			steer.set(target.x - pos.x, target.y - pos.y);
+		} else if (!followPath(ai, pos, delta)) {
+			// No path, for instance when the player stands off the floor: head straight for them.
+			steer.set(target.x - pos.x, target.y - pos.y);
+		}
+		steer.nor().scl(arrival);
+	}
+
+	/** Points {@link #steer} at the next waypoint of the path, recomputing it when stale. False if there is none. */
+	private boolean followPath(ChaseAI ai, Vector3 pos, float delta) {
+		goal.set(NavGrid.tile(target.x), NavGrid.tile(target.y));
+		ai.repathTimer -= delta;
+		if (ai.repathTimer <= 0 || !goal.equals(ai.pathGoal) || ai.next >= ai.path.size) {
+			start.set(NavGrid.tile(pos.x), NavGrid.tile(pos.y));
+			grid.findPath(start, goal, ai.path);
+			ai.next = 0;
+			ai.pathGoal.set(goal);
+			ai.repathTimer = REPATH_INTERVAL;
+		}
+		if (ai.path.isEmpty()) return false;
+
+		// Skip waypoints already reached, and any the chaser can walk to directly, so it does not zigzag tile by tile.
+		while (ai.next < ai.path.size - 1) {
+			var after = ai.path.get(ai.next + 1);
+			var current = ai.path.get(ai.next);
+			boolean reached = Vector2.dst(pos.x, pos.y, current.x, current.y) < WAYPOINT_REACHED;
+			if (!reached && !grid.lineOfSight(pos.x, pos.y, after.x, after.y)) break;
+			ai.next++;
+		}
+		var waypoint = ai.path.get(ai.next);
+		steer.set(waypoint.x - pos.x, waypoint.y - pos.y);
+		return !steer.isZero();
+	}
+
+	/** Sets {@link #push} to the sum of pushes away from nearby chasers, stronger the closer they are. */
+	private void separate(Vector3 pos) {
+		push.setZero();
+		for (var other : chasers) {
+			if (other == pos) continue;
+			float dx = pos.x - other.x;
+			float dy = pos.y - other.y;
+			float d = (float) Math.sqrt(dx * dx + dy * dy);
+			if (d >= SEPARATION_RADIUS) continue;
+			float weight = 1 - d / SEPARATION_RADIUS;
+			if (d < 1e-4f) {
+				// Exactly on top of each other: split along an arbitrary but stable axis.
+				push.add(System.identityHashCode(pos) < System.identityHashCode(other) ? weight : -weight, 0);
+				continue;
+			}
+			push.add(dx / d * weight, dy / d * weight);
+		}
+	}
+}

@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.Animator;
 import io.github.asdru22.fridium.components.Animator.Action;
+import io.github.asdru22.fridium.components.Dying;
 import io.github.asdru22.fridium.components.Facing;
 import io.github.asdru22.fridium.components.HitFlash;
 import io.github.asdru22.fridium.components.Transform;
@@ -25,7 +26,8 @@ import java.util.List;
 /**
  * Draws every entity with a {@link Visual}, back to front. The clip comes from the entity's {@link Animator}, the
  * front or back animation and mirroring from its {@link Facing}; entities without them play their idle clip.
- * Entities with a {@link HitFlash} are blended toward solid white by a shader.
+ * Entities with a {@link HitFlash} are blended toward solid white by a shader; {@link Dying} entities flash, flicker
+ * and fade out.
  */
 public final class RenderSystem implements GameSystem, Disposable {
 	private static final Comparator<Drawable> ORDER =
@@ -54,8 +56,12 @@ public final class RenderSystem implements GameSystem, Disposable {
 			var clip = v.clip(animator.map(Animator::action).orElse(Action.IDLE));
 			float clipTime = animator.map(Animator::time).orElse(time);
 			float flash = e.getComponent(HitFlash.class).map(HitFlash::intensity).orElse(0f);
+			var dying = e.getComponent(Dying.class);
+			if (dying.isPresent() && !dying.get().visible()) return;
+			flash = Math.max(flash, dying.map(Dying::flash).orElse(0f));
+			float alpha = dying.map(Dying::alpha).orElse(1f);
 			queue.add(new Drawable(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
-					v.layer(), Iso.depth(t.pos), flash));
+					v.layer(), Iso.depth(t.pos), flash, alpha));
 		});
 		queue.sort(ORDER);
 
@@ -79,6 +85,8 @@ public final class RenderSystem implements GameSystem, Disposable {
 			Iso.toScreen(d.transform.pos, screen);
 			float bob = frame % 2 == 1 ? d.bob : 0;
 			sprite.setPosition(Iso.snap(screen.x, scale), Iso.snap(screen.y + bob, scale));
+			// Sprites are shared between entities, so set the alpha on every draw.
+			sprite.setAlpha(d.alpha);
 			sprite.draw(batch);
 		}
 		batch.end();
@@ -126,6 +134,6 @@ public final class RenderSystem implements GameSystem, Disposable {
 	}
 
 	private record Drawable(Transform transform, Animation<AtlasSprite> animation, float bob, boolean flip,
-	                        float time, int layer, float depth, float flash) {
+	                        float time, int layer, float depth, float flash, float alpha) {
 	}
 }

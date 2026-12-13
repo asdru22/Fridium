@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.components.Attacker;
 import io.github.asdru22.fridium.components.DamagePopup;
 import io.github.asdru22.fridium.components.DamagePopupLink;
 import io.github.asdru22.fridium.components.Health;
+import io.github.asdru22.fridium.components.HealthBar;
 import io.github.asdru22.fridium.components.HitFlash;
 import io.github.asdru22.fridium.components.Invulnerable;
 import io.github.asdru22.fridium.components.Knockback;
@@ -24,6 +25,9 @@ public final class Combat {
 	/** Seconds the game freezes when a hit lands, and when a crit lands. */
 	public static final float HITSTOP = 0.05f;
 	public static final float CRIT_HITSTOP = 0.09f;
+	/** Hitstop and knockback multiplier of the hit that kills, so a kill reads as heavier than a hit. */
+	public static final float KILL_HITSTOP = 0.16f;
+	public static final float KILL_KNOCKBACK = 2f;
 
 	private Combat() {
 	}
@@ -45,14 +49,18 @@ public final class Combat {
 
 	/**
 	 * Applies a hit with all its feedback: damage, invulnerability frames, a white flash, knockback of
-	 * {@code knockback} tiles along {@code away}, a damage number and a short hitstop. Spawns an entity, so call it
+	 * {@code knockback} tiles along {@code away}, the target's health bar, a damage number and a short hitstop. A killing hit
+	 * freezes longer and knocks back further. Spawns an entity, so call it
 	 * outside {@link World} iteration.
 	 */
 	public static void land(World world, Entity target, Hit hit, Vector2 away, float knockback) {
 		applyHit(target, hit);
-		world.freeze(hit.crit() ? CRIT_HITSTOP : HITSTOP);
+		boolean kill = target.getComponent(Health.class).filter(Health::isDead).isPresent();
+		world.freeze(kill ? KILL_HITSTOP : hit.crit() ? CRIT_HITSTOP : HITSTOP);
+		if (kill) knockback *= KILL_KNOCKBACK;
 		target.getOrAdd(Invulnerable.class, Invulnerable::new).grant(INVULNERABILITY);
 		target.getOrAdd(HitFlash.class, HitFlash::new).trigger(FLASH);
+		target.getComponent(HealthBar.class).ifPresent(HealthBar::reveal);
 		if (knockback > 0) target.getOrAdd(Knockback.class, Knockback::new).push(away, knockback);
 		showDamage(world, target, hit);
 	}

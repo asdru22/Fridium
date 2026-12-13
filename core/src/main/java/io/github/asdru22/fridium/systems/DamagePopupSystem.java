@@ -9,23 +9,27 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.DamagePopup;
+import io.github.asdru22.fridium.components.Player;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 
 /**
- * Updates {@link DamagePopup}s, despawns finished ones and draws them above their target in a {@link PixelFont}:
- * white, or orange with "!" after a crit, with a soft shadow one font pixel below. Font pixels are whole screen
+ * Updates {@link DamagePopup}s, despawns finished ones and draws them above their target in a
+ * {@link PixelFont}: white, or orange with "!" after a crit, and red on the {@link Player}, with a soft shadow one font pixel below. Font pixels are whole screen
  * pixels the size of a game pixel, grown by the pop and crit scale, so numbers stay as sharp as the pixel art. Add it
- * after {@link RenderSystem} so numbers are on top.
+ * after {@link HealthBarSystem} so numbers are on top of sprites and bars.
  */
 public final class DamagePopupSystem implements GameSystem {
 	private static final Color NORMAL = Color.WHITE;
 	private static final Color CRIT = new Color(1f, 0.55f, 0.08f, 1f);
+	/** Damage the player takes, crit or not, so it never reads as damage dealt. */
+	private static final Color PLAYER = new Color(1f, 0.2f, 0.2f, 1f);
 	private static final Color SHADOW = new Color(0.08f, 0.05f, 0.1f, 0.55f);
-	/** Game pixels between the bottom of the target's sprite and the number. */
-	private static final float HEAD_HEIGHT = 19;
-	/** Game pixels a popup rises while fading out. */
-	private static final float RISE = 8;
+	/** Game pixels between the bottom of the target's sprite and where a popup appears. */
+	private static final float START_HEIGHT = 14;
+	/** Game pixels a popup lifts when it appears, and rises while fading out. */
+	private static final float EMERGE = 8;
+	private static final float RISE = 6;
 
 	private final SpriteBatch batch;
 	private final Viewport viewport;
@@ -56,9 +60,9 @@ public final class DamagePopupSystem implements GameSystem {
 		batch.begin();
 		world.each(DamagePopup.class, p -> {
 			Iso.toScreen(p.anchor, screen);
-			viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + HEAD_HEIGHT + p.fade() * RISE, 0));
+			viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + START_HEIGHT + p.emerge() * EMERGE + p.fade() * RISE, 0));
 			var text = p.text();
-			var fill = p.crit() ? CRIT : NORMAL;
+			var fill = p.target.hasComponent(Player.class) ? PLAYER : p.crit() ? CRIT : NORMAL;
 			float alpha = p.alpha();
 
 			int size = Math.max(1, Math.round(pixel * p.scale()));

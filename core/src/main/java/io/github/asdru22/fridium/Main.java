@@ -10,39 +10,15 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
+import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.Hit;
-import io.github.asdru22.fridium.components.Aim;
-import io.github.asdru22.fridium.components.Animator;
+import io.github.asdru22.fridium.components.*;
 import io.github.asdru22.fridium.components.Animator.Action;
-import io.github.asdru22.fridium.components.Attacker;
-import io.github.asdru22.fridium.components.CameraTarget;
-import io.github.asdru22.fridium.components.Facing;
-import io.github.asdru22.fridium.components.Gravity;
-import io.github.asdru22.fridium.components.Health;
-import io.github.asdru22.fridium.components.Jump;
-import io.github.asdru22.fridium.components.MeleeAttack;
-import io.github.asdru22.fridium.components.MouseAim;
-import io.github.asdru22.fridium.components.Stats;
-import io.github.asdru22.fridium.components.Transform;
-import io.github.asdru22.fridium.components.Velocity;
-import io.github.asdru22.fridium.components.Visual;
-import io.github.asdru22.fridium.components.WasdMovement;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.Amulet;
 import io.github.asdru22.fridium.items.Sword;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.systems.AimSystem;
-import io.github.asdru22.fridium.systems.AnimationSystem;
-import io.github.asdru22.fridium.systems.AttackInputSystem;
-import io.github.asdru22.fridium.systems.CameraSystem;
-import io.github.asdru22.fridium.systems.DamagePopupSystem;
-import io.github.asdru22.fridium.systems.DeathSystem;
-import io.github.asdru22.fridium.systems.FacingSystem;
-import io.github.asdru22.fridium.systems.HitReactionSystem;
-import io.github.asdru22.fridium.systems.JumpInputSystem;
-import io.github.asdru22.fridium.systems.MovementInputSystem;
-import io.github.asdru22.fridium.systems.PhysicsSystem;
-import io.github.asdru22.fridium.systems.RenderSystem;
+import io.github.asdru22.fridium.systems.*;
 
 import java.util.Map;
 import java.util.SplittableRandom;
@@ -59,7 +35,10 @@ public class Main extends ApplicationAdapter {
 	private TextureAtlas atlas;
 	private SpriteBatch batch;
 	private RenderSystem renderSystem;
+    private ParticleSystem particleSystem;
+    private HealthBarSystem healthBarSystem;
 	private DamagePopupSystem damagePopupSystem;
+	private PlayerHudSystem playerHudSystem;
 	private ExtendViewport viewport;
 	private World world;
 
@@ -73,19 +52,27 @@ public class Main extends ApplicationAdapter {
 		viewport = new ExtendViewport(240, 210, camera);
 		renderSystem = new RenderSystem(batch, viewport);
 
+        var rng = new SplittableRandom();
+		// Every floor tile is walkable for now; call nav.setBlocked for obstacles.
+		var nav = new NavGrid(FLOOR_SIZE, FLOOR_SIZE);
 		world = new World()
 				.addSystem(new MovementInputSystem())
+				.addSystem(new ChaseSystem(nav))
+				.addSystem(new EnemyAttackSystem(rng))
 				.addSystem(new JumpInputSystem())
 				.addSystem(new PhysicsSystem())
 				.addSystem(new HitReactionSystem())
 				.addSystem(new FacingSystem())
 				.addSystem(new AimSystem(viewport))
-				.addSystem(new AttackInputSystem(new SplittableRandom()))
+            .addSystem(new AttackInputSystem(rng))
 				.addSystem(new AnimationSystem())
-				.addSystem(new DeathSystem())
+            .addSystem(new DeathSystem(rng))
 				.addSystem(new CameraSystem(viewport))
 				.addSystem(renderSystem)
-				.addSystem(damagePopupSystem = new DamagePopupSystem(batch, viewport));
+            .addSystem(particleSystem = new ParticleSystem(batch, viewport))
+				.addSystem(healthBarSystem = new HealthBarSystem(batch, viewport))
+				.addSystem(damagePopupSystem = new DamagePopupSystem(batch, viewport))
+				.addSystem(playerHudSystem = new PlayerHudSystem(batch, viewport));
 
 		var grass = atlas.findRegions("tile").get(GRASS_TILE);
 		for (int f = 0; f < FLOOR_SIZE; f++) {
@@ -114,6 +101,7 @@ public class Main extends ApplicationAdapter {
 				.addComponent(WasdMovement.class, new WasdMovement(4))
 				.addComponent(Jump.class, new Jump(9))
 				.addComponent(CameraTarget.class, new CameraTarget())
+				.addComponent(Player.class, new Player())
 				.addComponent(Facing.class, new Facing(Facing.Direction.DOWN_RIGHT))
 				.addComponent(Stats.class, playerStats)
 				.addComponent(Health.class, new Health(playerStats.get(Stat.MAX_HEALTH).orElseThrow()))
@@ -126,20 +114,35 @@ public class Main extends ApplicationAdapter {
 				.addComponent(Animator.class, new Animator())
 				.addComponent(Visual.class, character(HUMAN));
 
-		world.spawn()
-				.addComponent(Transform.class, new Transform(center + 3, center + 3, PhysicsSystem.FLOOR_H))
-				.addComponent(Facing.class, new Facing(Facing.Direction.DOWN_LEFT))
-				.addComponent(Stats.class, new Stats().with(Stat.MAX_HEALTH, 50))
-				.addComponent(Health.class, new Health(500))
-				.addComponent(Animator.class, new Animator())
-				.addComponent(Visual.class, character(ORC));
-	}
+        spawnOrc(world, center, 3, 3);
+        spawnOrc(world, center, 3, 0);
+        spawnOrc(world, center, 0, 5);
+
+    }
 
 	/*
 	 * The animations of a character in the atlas. Each character has 8 regions, 2 frames each: front idle at 0-1,
 	 * front attack at 2-3, rear idle at 4-5 and rear attack at 6-7. There are no walk frames, so walking plays the
 	 * idle frames faster with a 1-pixel hop on every other frame.
 	 */
+
+    private void spawnOrc(World world, float center, int x, int y) {
+        world.spawn()
+            .addComponent(Transform.class, new Transform(center + x, center + y, PhysicsSystem.FLOOR_H))
+            .addComponent(Velocity.class, new Velocity())
+            // Slower than the player, so they can be outrun; they notice the player at 5 tiles and give up past 8.
+            .addComponent(ChaseAI.class, new ChaseAI(2.5f, 5, 8, 0.8f))
+            .addComponent(Facing.class, new Facing(Facing.Direction.DOWN_LEFT))
+            .addComponent(Stats.class, new Stats().with(Stat.MAX_HEALTH, 5).with(Stat.DAMAGE, 8))
+            .addComponent(Attacker.class, new Attacker(Hit.Kind.MELEE))
+            // Strikes within 1 tile after a 0.35 s wind-up, at most every 1.2 s.
+            .addComponent(EnemyAttack.class, new EnemyAttack(1.4f, 0.3f, 1.2f, 0.3f))
+            .addComponent(Health.class, new Health(500))
+            .addComponent(HealthBar.class, new HealthBar())
+            .addComponent(Animator.class, new Animator())
+            .addComponent(Visual.class, character(ORC));
+    }
+
 	private Visual character(int character) {
 		int first = character * 8;
 		return new Visual(Map.of(
@@ -174,7 +177,10 @@ public class Main extends ApplicationAdapter {
 	@Override
 	public void dispose() {
 		renderSystem.dispose();
+        particleSystem.dispose();
+		healthBarSystem.dispose();
 		damagePopupSystem.dispose();
+		playerHudSystem.dispose();
 		batch.dispose();
 		atlas.dispose();
 	}

@@ -25,6 +25,11 @@ public final class Entity {
 		});
 	}
 
+	public Entity removeComponent(Class<? extends Component> type) {
+		components.remove(type);
+		return this;
+	}
+
 	public boolean hasComponent(Class<? extends Component> type) {
 		return components.has(type);
 	}

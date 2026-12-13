@@ -9,7 +9,7 @@ import com.badlogic.gdx.utils.Disposable;
 import java.util.Map;
 
 /**
- * A tiny 3x5 pixel font for damage numbers: digits and "!". Each font pixel is drawn as a {@code size}-sized square,
+ * A tiny 3x5 pixel font for damage numbers and the HUD: digits, "!" and "/". Each font pixel is drawn as a {@code size}-sized square,
  * so it stays as sharp as the pixel art at any whole-number size.
  */
 public final class PixelFont implements Disposable {
@@ -26,7 +26,8 @@ public final class PixelFont implements Disposable {
 			Map.entry('7', new String[]{"###", "..#", "..#", ".#.", ".#."}),
 			Map.entry('8', new String[]{"###", "#.#", "###", "#.#", "###"}),
 			Map.entry('9', new String[]{"###", "#.#", "###", "..#", "###"}),
-			Map.entry('!', new String[]{"#", "#", "#", ".", "#"}));
+			Map.entry('!', new String[]{"#", "#", "#", ".", "#"}),
+			Map.entry('/', new String[]{"..#", "..#", ".#.", "#..", "#.."}));
 
 	private final Texture pixel;
 

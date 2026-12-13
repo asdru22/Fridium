@@ -65,7 +65,7 @@ public final class AttackInputSystem implements GameSystem {
 			float knockback = stats.map(s -> s.value(Stat.KNOCKBACK)).orElse(0.0).floatValue();
 
 			world.eachEntity(Health.class, Transform.class, (target, health, t) -> {
-				if (target == attacker || Combat.invulnerable(target)) return;
+				if (target == attacker || health.isDead() || Combat.invulnerable(target)) return;
 				offset.set(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
 				if (!melee.weapon.shape().hits(offset, dir, range, TARGET_RADIUS)) return;
 

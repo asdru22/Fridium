@@ -17,6 +17,10 @@ final class ComponentMap {
 		return Optional.ofNullable(type.cast(components.get(type)));
 	}
 
+	void remove(Class<? extends Component> type) {
+		components.remove(type);
+	}
+
 	boolean has(Class<? extends Component> type) {
 		return components.containsKey(type);
 	}

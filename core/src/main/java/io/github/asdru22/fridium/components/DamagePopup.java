@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 /**
  * A damage number, on its own entity, above {@code target}. Hits on the same target within {@link #MERGE_WINDOW} of
  * the previous one add to it: the number rolls from the old total to the new one and pops. Once a crit lands it
- * turns orange with a "!". When the window closes it stops following the target, rises and fades out.
+ * turns orange with a "!". It starts above the target's head and quickly lifts a little; when the window closes it stops following the target, rises and fades out.
  * {@link io.github.asdru22.fridium.systems.DamagePopupSystem} updates and draws it.
  */
 public final class DamagePopup implements Component {
@@ -16,6 +16,7 @@ public final class DamagePopup implements Component {
 	private static final float ROLL_TIME = 0.2f;
 	private static final float PUNCH_TIME = 0.15f;
 	private static final float FADE_TIME = 0.5f;
+	private static final float EMERGE_TIME = 0.18f;
 	private static final float PUNCH = 0.45f;
 	private static final float CRIT_SCALE = 1.2f;
 
@@ -28,6 +29,7 @@ public final class DamagePopup implements Component {
 	private double shown;
 	private boolean crit;
 	private float sinceHit;
+	private float age;
 	private float rollTime = ROLL_TIME;
 	private float punchTime = PUNCH_TIME;
 
@@ -48,6 +50,7 @@ public final class DamagePopup implements Component {
 	public void update(float delta) {
 		if (merging()) follow();
 		sinceHit += delta;
+		age += delta;
 		rollTime = Math.min(rollTime + delta, ROLL_TIME);
 		punchTime = Math.min(punchTime + delta, PUNCH_TIME);
 		float p = 1 - rollTime / ROLL_TIME;
@@ -65,6 +68,12 @@ public final class DamagePopup implements Component {
 
 	public boolean finished() {
 		return sinceHit >= MERGE_WINDOW + FADE_TIME;
+	}
+
+	/** From 0 to 1, easing out, over the popup's first moments: lifts it as it appears. */
+	public float emerge() {
+		float p = 1 - Math.min(age / EMERGE_TIME, 1);
+		return 1 - p * p * p;
 	}
 
 	/** 0 while merging, then from 0 to 1 while fading out. Drives the rise. */

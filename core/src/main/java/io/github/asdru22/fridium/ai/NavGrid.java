@@ -1,0 +1,132 @@
+package io.github.asdru22.fridium.ai;
+
+import com.badlogic.gdx.math.GridPoint2;
+import com.badlogic.gdx.utils.Array;
+
+import java.util.Arrays;
+import java.util.PriorityQueue;
+
+/**
+ * The walkable tiles of the floor, for pathfinding. Tile (f, g) is the floor tile drawn at that position, so it covers
+ * world positions within half a tile of (f, g): {@link #tile} rounds. Everything outside the grid is not walkable.
+ */
+public final class NavGrid {
+	private static final float SQRT2 = (float) Math.sqrt(2);
+	/** Neighbor offsets: the 4 straight ones first, then the 4 diagonals. */
+	private static final int[] DF = {1, -1, 0, 0, 1, 1, -1, -1};
+	private static final int[] DG = {0, 0, 1, -1, 1, -1, 1, -1};
+	/** Distance between samples when checking a straight line, in tiles. */
+	private static final float LINE_STEP = 0.25f;
+
+	private final int width;
+	private final int height;
+	private final boolean[] blocked;
+
+	// Reused A* buffers, indexed by tile.
+	private final float[] cost;
+	private final int[] cameFrom;
+	private final boolean[] closed;
+
+	public NavGrid(int width, int height) {
+		this.width = width;
+		this.height = height;
+		int n = width * height;
+		blocked = new boolean[n];
+		cost = new float[n];
+		cameFrom = new int[n];
+		closed = new boolean[n];
+	}
+
+	public void setBlocked(int f, int g, boolean value) {
+		if (inside(f, g)) blocked[index(f, g)] = value;
+	}
+
+	public boolean walkable(int f, int g) {
+		return inside(f, g) && !blocked[index(f, g)];
+	}
+
+	public static int tile(float coordinate) {
+		return Math.round(coordinate);
+	}
+
+	/** True if every point on the straight line between the two world positions is on a walkable tile. */
+	public boolean lineOfSight(float f0, float g0, float f1, float g1) {
+		float df = f1 - f0;
+		float dg = g1 - g0;
+		int steps = Math.max(1, (int) Math.ceil(Math.sqrt(df * df + dg * dg) / LINE_STEP));
+		for (int i = 0; i <= steps; i++) {
+			float t = (float) i / steps;
+			if (!walkable(tile(f0 + df * t), tile(g0 + dg * t))) return false;
+		}
+		return true;
+	}
+
+	/**
+	 * A* over the 8 neighbors of each tile. A diagonal step is only allowed when both straight tiles beside it are
+	 * walkable, so paths never cut a blocked corner. Fills {@code out} with the tiles after {@code start} up to and
+	 * including {@code goal}, and returns false, leaving {@code out} empty, when either end is not walkable or no
+	 * path exists.
+	 */
+	public boolean findPath(GridPoint2 start, GridPoint2 goal, Array<GridPoint2> out) {
+		out.clear();
+		if (!walkable(start.x, start.y) || !walkable(goal.x, goal.y)) return false;
+		if (start.equals(goal)) return true;
+
+		Arrays.fill(cost, Float.POSITIVE_INFINITY);
+		Arrays.fill(closed, false);
+		int startIndex = index(start.x, start.y);
+		int goalIndex = index(goal.x, goal.y);
+		cost[startIndex] = 0;
+		cameFrom[startIndex] = -1;
+
+		// Entries are {priority, tile}; stale entries are skipped through closed[].
+		var open = new PriorityQueue<float[]>((a, b) -> Float.compare(a[0], b[0]));
+		open.add(new float[]{heuristic(start.x, start.y, goal), startIndex});
+		while (!open.isEmpty()) {
+			int current = (int) open.poll()[1];
+			if (closed[current]) continue;
+			if (current == goalIndex) {
+				rebuild(goalIndex, out);
+				return true;
+			}
+			closed[current] = true;
+			int f = current % width;
+			int g = current / width;
+			for (int i = 0; i < DF.length; i++) {
+				int nf = f + DF[i];
+				int ng = g + DG[i];
+				if (!walkable(nf, ng)) continue;
+				boolean diagonal = i >= 4;
+				if (diagonal && (!walkable(nf, g) || !walkable(f, ng))) continue;
+				int neighbor = index(nf, ng);
+				if (closed[neighbor]) continue;
+				float newCost = cost[current] + (diagonal ? SQRT2 : 1);
+				if (newCost >= cost[neighbor]) continue;
+				cost[neighbor] = newCost;
+				cameFrom[neighbor] = current;
+				open.add(new float[]{newCost + heuristic(nf, ng, goal), neighbor});
+			}
+		}
+		return false;
+	}
+
+	private void rebuild(int goalIndex, Array<GridPoint2> out) {
+		for (int i = goalIndex; cameFrom[i] != -1; i = cameFrom[i]) out.add(new GridPoint2(i % width, i / width));
+		out.reverse();
+	}
+
+	/** Octile distance: exact on an open 8-connected grid, so A* stays optimal. */
+	private static float heuristic(int f, int g, GridPoint2 goal) {
+		int df = Math.abs(f - goal.x);
+		int dg = Math.abs(g - goal.y);
+		return Math.max(df, dg) + (SQRT2 - 1) * Math.min(df, dg);
+	}
+
+	private boolean inside(int f, int g) {
+		return f >= 0 && g >= 0 && f < width && g < height;
+	}
+
+	private int index(int f, int g) {
+		return g * width + f;
+	}
+}
