@@ -19,7 +19,7 @@ import io.github.asdru22.fridium.skillTree.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
-import io.github.asdru22.fridium.entities.ItemSprites;
+import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.entities.TileSprites;
 import io.github.asdru22.fridium.entities.TileSprites.Block;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -56,7 +56,7 @@ public final class GameScreen extends ScreenAdapter {
      * {@code kit} is what {@link Main} draws with, shared by the render systems.
      */
     public GameScreen(Main main, PixelKit kit, TileSprites tiles, CharacterSprites sprites,
-                      ItemSprites itemSprites, ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
+                      InventorySprites inventorySprites, ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
         this.main = main;
         var level = Level.tutorial();
         server = host ? new GameServer(level) : null;
@@ -78,7 +78,7 @@ public final class GameScreen extends ScreenAdapter {
         skillTree = new SkillTreeSystem(kit, viewport, client, skills);
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
-        inventory = new InventorySystem(kit, viewport, client, items, itemSprites, skillTree::isOpen);
+        inventory = new InventorySystem(kit, viewport, client, items, inventorySprites, skillTree::isOpen);
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, arrows, rng, skills, items))
             .addSystem(new AimSystem(viewport, level))

@@ -4,13 +4,14 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ItemSprites;
+import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.Item;
 import io.github.asdru22.fridium.net.Protocol;
@@ -56,7 +57,7 @@ public final class InventorySystem implements GameSystem {
     private final Viewport viewport;
     private final GameClient client;
     private final InventoryComponent inventory;
-    private final ItemSprites itemSprites;
+    private final InventorySprites sprites;
     /**
      * Whether another screen, such as the skill tree, is open: this one then closes and ignores I.
      */
@@ -78,12 +79,12 @@ public final class InventorySystem implements GameSystem {
     private int panelX, panelY;
 
     public InventorySystem(PixelKit kit, Viewport viewport, GameClient client, InventoryComponent inventory,
-                           ItemSprites itemSprites, BooleanSupplier blocked) {
+                           InventorySprites sprites, BooleanSupplier blocked) {
         this.kit = kit;
         this.viewport = viewport;
         this.client = client;
         this.inventory = inventory;
-        this.itemSprites = itemSprites;
+        this.sprites = sprites;
         this.blocked = blocked;
     }
 
@@ -217,11 +218,11 @@ public final class InventorySystem implements GameSystem {
         boolean hover = over(x, y, CELL, CELL);
         framed(x, y, CELL, CELL, CELL_BACK, hover ? TEXT : Palette.OUTLINE);
 
-        var item = inventory.get(index);
+        // The held item follows the mouse, so its cell already looks empty.
+        var item = index == held ? null : inventory.get(index);
         var slot = InventoryComponent.slotOf(index);
-        if (index == held) return hover;
         if (item != null) drawIcon(item, x, y);
-        else if (slot != null) center(slot.label, x + CELL / 2, y + (CELL - PixelFont.HEIGHT) / 2, Palette.LOCKED);
+        else if (slot != null) sprite(sprites.emptySlot(slot, inventory.hero()), x, y);
         return hover;
     }
 
@@ -230,8 +231,15 @@ public final class InventorySystem implements GameSystem {
      */
     private void drawIcon(Item item, int x, int y) {
         fill(SLOT_COLORS.get(item.type().slot), x + 1, y + 1, CELL - 2, CELL - 2);
+        sprite(sprites.item(item.type()), x, y);
+    }
+
+    /**
+     * A cell-sized sprite with its bottom-left corner at {@code x}, {@code y} in game pixels.
+     */
+    private void sprite(TextureRegion region, int x, int y) {
         kit.batch().setColor(Color.WHITE);
-        kit.batch().draw(itemSprites.icon(item.type()), x * size, y * size, CELL * size, CELL * size);
+        kit.batch().draw(region, x * size, y * size, CELL * size, CELL * size);
     }
 
     /**
