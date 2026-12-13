@@ -30,6 +30,8 @@ public final class Protocol {
 		public float moveF, moveG;
 		/** The floor point aimed at, on the f and g axes. */
 		public float aimF, aimG;
+		/** Counts messages; the server echoes the last one it applied, for the client's prediction. */
+		public int seq;
 		/** Presses since the previous message. */
 		public int jumps, attacks;
 		/** A click combo finished this frame, such as {@code "RRR"}, or null. */
@@ -53,6 +55,10 @@ public final class Protocol {
 		public byte facing;
 		public float health, maxHealth, mana, maxMana;
 		public boolean dying, dashing;
+		/** Whether a dash kicks up dust this tick: it is on the floor. */
+		public boolean dashDust;
+		/** For a hero: the last {@link Input#seq} of its player the server applied before this tick. */
+		public int inputSeq;
 		/** Counts attacks started, so a client plays one attack animation each time it changes. */
 		public int attackSeq;
 		/** Radius of an area, in tiles. */

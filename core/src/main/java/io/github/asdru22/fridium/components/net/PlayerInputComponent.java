@@ -14,6 +14,8 @@ public final class PlayerInputComponent implements Component {
 	public final Vector2 move = new Vector2();
 	/** The floor point aimed at, on the f and g axes. */
 	public final Vector2 aim = new Vector2();
+	/** The {@link Protocol.Input#seq} of the latest message added: snapshots echo it to the client. */
+	public int seq;
 	/** Presses not yet acted on. */
 	public int jumps, attacks;
 	/** Finished click combos not yet acted on. */
@@ -23,6 +25,7 @@ public final class PlayerInputComponent implements Component {
 
 	/** Adds one message: movement and aim are replaced, presses and combos pile up until the next tick. */
 	public void add(Protocol.Input in) {
+		seq = in.seq;
 		move.set(in.moveF, in.moveG);
 		aim.set(in.aimF, in.aimG);
 		jumps += in.jumps;

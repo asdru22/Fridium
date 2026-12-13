@@ -104,7 +104,11 @@ public final class SnapshotSystem implements GameSystem {
 			s.maxMana = (float) m.max();
 		});
 		s.dying = e.hasComponent(DyingComponent.class);
-		s.dashing = e.hasComponent(DashComponent.class);
+		e.getComponent(DashComponent.class).ifPresent(d -> {
+			s.dashing = true;
+			s.dashDust = d.dust;
+		});
+		e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);
 		e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());
 		e.getComponent(ArrowRainComponent.class).ifPresent(r -> s.radius = r.radius);
 		return s;

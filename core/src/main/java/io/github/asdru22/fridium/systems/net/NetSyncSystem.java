@@ -20,9 +20,13 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.MouseAimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.control.WasdMovementComponent;
+import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
+import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.AnimatorComponent;
@@ -37,10 +41,10 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ArrowSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import io.github.asdru22.fridium.systems.render.DamagePopupSystem;
 import io.github.asdru22.fridium.systems.render.ParticleSystem;
 
@@ -53,7 +57,9 @@ import java.util.random.RandomGenerator;
  * <p>
  * The world is drawn {@link Network#INTERPOLATION_DELAY} ticks behind the newest snapshot, interpolating between the
  * two snapshots around that moment, so movement stays smooth at any frame rate. Hits are shown, and deaths, attacks
- * and dashes played, when the drawn moment reaches the tick they happened on. Add it first.
+ * and dashes played, when the drawn moment reaches the tick they happened on. The client's own hero is the exception:
+ * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
+ * {@link PredictionComponent}. Add it first.
  */
 public final class NetSyncSystem implements GameSystem {
 	/** Ticks the drawn moment may drift from where it should be before it jumps there instead of easing. */
@@ -75,6 +81,9 @@ public final class NetSyncSystem implements GameSystem {
 	private final Vector2 dir = new Vector2();
 	/** Network id of the client's own hero; -1 until the server welcomes us. */
 	private int heroId = -1;
+	/** The client's own hero in the newest snapshot, or null; and the tick of the last snapshot given to prediction. */
+	private Protocol.EntityState heroNow;
+	private int predictedTick = -1;
 	/** The server tick being drawn, with a fraction; negative before the first snapshot. */
 	private float renderTick = -1;
 
@@ -101,7 +110,11 @@ public final class NetSyncSystem implements GameSystem {
 		}
 		while (snapshots.first() != a) snapshots.removeIndex(0);
 		float alpha = b.tick == a.tick ? 1 : Math.clamp((renderTick - a.tick) / (b.tick - a.tick), 0f, 1f);
+		var newest = snapshots.peek();
+		heroNow = null;
+		for (var s : newest.entities) if (s.id == heroId) heroNow = s;
 		apply(world, a, b, alpha, delta);
+		predictedTick = newest.tick;
 
 		while (!pendingHits.isEmpty() && pendingHits.first().tick <= renderTick) showHit(world, pendingHits.removeIndex(0));
 	}
@@ -147,12 +160,31 @@ public final class NetSyncSystem implements GameSystem {
 		}
 	}
 
-	private void follow(World world, Entity e, Protocol.EntityState a, Protocol.EntityState b, float alpha, float delta) {
+	private void follow(World world, Entity e, Protocol.EntityState a, Protocol.EntityState drawn, float alpha, float delta) {
 		var t = e.getComponent(TransformComponent.class).orElseThrow();
-		t.pos.set(a.f, a.g, a.h).lerp(to.set(b.f, b.g, b.h), alpha);
 		var v = e.getComponent(VelocityComponent.class).orElseThrow().v;
-		v.set(a.vf, a.vg, a.vh).lerp(to.set(b.vf, b.vg, b.vh), alpha);
-		e.getComponent(FacingComponent.class).ifPresent(f -> f.direction = FacingComponent.Direction.values()[b.facing]);
+		var prediction = e.getComponent(PredictionComponent.class);
+		boolean predicted = prediction.isPresent() && heroNow != null;
+		// The own hero skips the delay; prediction moves it, from the newest state.
+		var b = predicted ? heroNow : drawn;
+		if (predicted) {
+			var p = prediction.get();
+			p.serverPos.set(b.f, b.g, b.h);
+			p.serverVel.set(b.vf, b.vg, b.vh);
+			p.serverFacing = FacingComponent.Direction.values()[b.facing];
+			p.ack = b.inputSeq;
+			p.dashing = b.dashing;
+			p.fresh |= predictedTick != snapshots.peek().tick;
+			if (!p.started) {
+				p.started = true;
+				p.pos.set(p.serverPos);
+				t.pos.set(p.serverPos);
+			}
+		} else {
+			t.pos.set(a.f, a.g, a.h).lerp(to.set(b.f, b.g, b.h), alpha);
+			v.set(a.vf, a.vg, a.vh).lerp(to.set(b.vf, b.vg, b.vh), alpha);
+			e.getComponent(FacingComponent.class).ifPresent(f -> f.direction = FacingComponent.Direction.values()[b.facing]);
+		}
 		e.getComponent(HealthComponent.class).ifPresent(h -> h.set(b.health));
 		e.getComponent(ManaComponent.class).ifPresent(m -> m.set(b.mana));
 
@@ -167,8 +199,8 @@ public final class NetSyncSystem implements GameSystem {
 			ParticleSystem.deathBurst(world, t.pos, rng);
 		}
 		e.getComponent(DyingComponent.class).ifPresent(d -> d.tick(delta));
-		// A dash through the air leaves no dust until it touches down.
-		if (b.dashing && PhysicsSystem.onFloor(t) && !dir.set(v.x, v.y).isZero()) ParticleSystem.dashTrail(world, t.pos, dir.nor(), rng);
+		// The server only marks dash ticks on the floor as dusty, so a dash through the air leaves none.
+		if (b.dashDust && !dir.set(v.x, v.y).isZero()) ParticleSystem.dashTrail(world, t.pos, dir.nor(), rng);
 		// An arrow stuck in the floor has no velocity and keeps pointing the way it fell.
 		e.getComponent(ArrowVisualComponent.class).ifPresent(arrow -> {
 			if (!v.isZero()) arrow.sprite().setRegion(arrows.pointingAlong(v));
@@ -208,7 +240,12 @@ public final class NetSyncSystem implements GameSystem {
 				.addComponent(CameraTargetComponent.class, new CameraTargetComponent())
 				.addComponent(AimComponent.class, new AimComponent())
 				.addComponent(MouseAimComponent.class, new MouseAimComponent())
-				.addComponent(AbilitiesComponent.class, new AbilitiesComponent());
+				.addComponent(AbilitiesComponent.class, new AbilitiesComponent())
+				// What PredictionSystem moves it with; the values match the server's Hero.
+				.addComponent(PredictionComponent.class, new PredictionComponent())
+				.addComponent(WasdMovementComponent.class, new WasdMovementComponent(Hero.SPEED))
+				.addComponent(JumpComponent.class, new JumpComponent(Hero.JUMP_SPEED))
+				.addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY));
 	}
 
 	private Entity actor(Entity e, Protocol.EntityState s, int character) {

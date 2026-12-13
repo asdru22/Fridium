@@ -21,7 +21,14 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
  * the {@link PlayerInputComponent} its client fills. Clients add the sprite, shadow and camera themselves, from
  * {@code kind}.
  */
-final class Hero {
+public final class Hero {
+	/** Walking speed in tiles per second. Clients predict their own hero with these three, so keep them shared. */
+	public static final float SPEED = 4;
+	/** Upward speed of a jump, in tiles per second. */
+	public static final float JUMP_SPEED = 9;
+	/** Downward acceleration, in tiles per second squared. */
+	public static final float GRAVITY = 30;
+
 	private Hero() {
 	}
 
@@ -29,9 +36,9 @@ final class Hero {
 		return world.spawn()
 				.addComponent(TransformComponent.class, new TransformComponent(f, g, PhysicsSystem.FLOOR_H))
 				.addComponent(VelocityComponent.class, new VelocityComponent())
-				.addComponent(GravityComponent.class, new GravityComponent(30))
-				.addComponent(WasdMovementComponent.class, new WasdMovementComponent(4))
-				.addComponent(JumpComponent.class, new JumpComponent(9))
+				.addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
+				.addComponent(WasdMovementComponent.class, new WasdMovementComponent(SPEED))
+				.addComponent(JumpComponent.class, new JumpComponent(JUMP_SPEED))
 				.addComponent(PlayerComponent.class, new PlayerComponent())
 				.addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_RIGHT))
 				.addComponent(StatsComponent.class, stats)

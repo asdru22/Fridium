@@ -24,6 +24,8 @@ public final class DashComponent implements Component {
 	public final float knockback;
 	/** Seconds left. */
 	public float remaining;
+	/** Whether the dash kicks up dust this tick: only while the entity is on the floor. Clients draw the dust. */
+	public boolean dust;
 	/** Entities already hit by this dash, so none is hit twice. */
 	public final Set<Entity> struck = new HashSet<>();
 

@@ -26,6 +26,7 @@ import io.github.asdru22.fridium.systems.camera.CameraSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
+import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.AnimationSystem;
 import io.github.asdru22.fridium.systems.render.DamagePopupSystem;
 import io.github.asdru22.fridium.systems.render.HealthBarSystem;
@@ -78,6 +79,7 @@ public final class GameScreen extends ScreenAdapter {
 				.addSystem(new NetSyncSystem(client, sprites, arrows, rng))
 				.addSystem(new AimSystem(viewport))
 				.addSystem(new ClientInputSystem(client))
+				.addSystem(new PredictionSystem())
 				.addSystem(new AnimationSystem())
 				.addSystem(new HitFlashSystem())
 				.addSystem(new CameraSystem(viewport))

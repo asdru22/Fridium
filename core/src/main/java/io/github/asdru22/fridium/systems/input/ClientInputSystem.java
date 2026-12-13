@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
@@ -23,7 +24,8 @@ import io.github.asdru22.fridium.net.Protocol;
  * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. Left clicks inside a combo only count toward
  * it; any other left click is an attack.</li>
  * </ul>
- * Add it after {@link AimSystem}.
+ * Each input sent is also queued on the hero's {@link PredictionComponent}, for
+ * {@link io.github.asdru22.fridium.systems.net.PredictionSystem}. Add it after {@link AimSystem}.
  */
 public final class ClientInputSystem implements GameSystem {
 	/** Longest wait between two clicks of a combo, in seconds. */
@@ -35,6 +37,7 @@ public final class ClientInputSystem implements GameSystem {
 	/** Reused every frame: KryoNet serializes it as it is sent. */
 	private final Protocol.Input input = new Protocol.Input();
 	private final Vector2 dir = new Vector2();
+	private int seq;
 
 	public ClientInputSystem(GameClient client) {
 		this.client = client;
@@ -47,6 +50,7 @@ public final class ClientInputSystem implements GameSystem {
 		dir.set(up + right, up - right).nor();
 		input.moveF = dir.x;
 		input.moveG = dir.y;
+		input.seq = ++seq;
 		input.jumps = Gdx.input.isKeyJustPressed(Keys.SPACE) ? 1 : 0;
 		input.attacks = 0;
 		input.combo = null;
@@ -59,6 +63,14 @@ public final class ClientInputSystem implements GameSystem {
 			boolean taken = e.getComponent(AbilitiesComponent.class)
 					.map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
 			if (leftClick && !taken) input.attacks = 1;
+			e.getComponent(PredictionComponent.class).ifPresent(prediction -> {
+				var pending = prediction.pending;
+				pending.add(new PredictionComponent.PendingInput(input.seq, input.moveF, input.moveG, input.jumps > 0, delta));
+				if (pending.size > PredictionComponent.MAX_PENDING) {
+					pending.removeIndex(0);
+					prediction.applied = Math.max(0, prediction.applied - 1);
+				}
+			});
 		});
 		client.send(input);
 	}

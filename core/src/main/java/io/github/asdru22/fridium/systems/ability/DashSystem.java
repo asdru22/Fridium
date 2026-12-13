@@ -20,8 +20,8 @@ import java.util.List;
  * Drives {@link DashComponent}s: overrides the horizontal velocity with the dash's, and hits each living entity with
  * {@link HealthComponent} within {@link #HIT_RADIUS} tiles once per dash, through {@link Combat#land}. Removes the
  * component when the dash ends. Add it after {@link PlayerInputSystem}, so movement input does not steer the dash, and
- * before {@link PhysicsSystem}, which moves the entity. Clients see the {@link DashComponent} in snapshots and kick up
- * dust themselves.
+ * before {@link PhysicsSystem}, which moves the entity. Marks every tick of the dash that the entity is on the floor as
+ * {@link DashComponent#dust}; clients see it in snapshots and kick up the dust themselves.
  */
 public final class DashSystem implements GameSystem {
 	/** How close a target must come to the dasher to be hit, in tiles. */
@@ -41,6 +41,8 @@ public final class DashSystem implements GameSystem {
 			}
 			dash.remaining -= delta;
 			vel.ifPresent(v -> v.v.set(dash.dir.x * dash.speed, dash.dir.y * dash.speed, v.v.z));
+			// Checked every tick, so a dash through the air leaves no dust until it touches down.
+			dash.dust = PhysicsSystem.onFloor(at);
 
 			world.eachEntity(HealthComponent.class, TransformComponent.class, (target, health, t) -> {
 				if (target == e || health.isDead() || dash.struck.contains(target) || Combat.invulnerable(target)) return;
