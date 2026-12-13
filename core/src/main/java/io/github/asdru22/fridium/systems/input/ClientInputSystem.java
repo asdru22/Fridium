@@ -13,6 +13,8 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * Client side: reads the keyboard and mouse and sends them to the server as a {@link Protocol.Input}, every frame.
  * <ul>
@@ -35,14 +37,19 @@ public final class ClientInputSystem implements GameSystem {
 
     private final GameClient client;
     /**
+     * Whether a screen over the game, such as the skill tree, wants the mouse: clicks then neither attack nor start combos.
+     */
+    private final BooleanSupplier mouseTaken;
+    /**
      * Reused every frame: KryoNet serializes it as it is sent.
      */
     private final Protocol.Input input = new Protocol.Input();
     private final Vector2 dir = new Vector2();
     private int seq;
 
-    public ClientInputSystem(GameClient client) {
+    public ClientInputSystem(GameClient client, BooleanSupplier mouseTaken) {
         this.client = client;
+        this.mouseTaken = mouseTaken;
     }
 
     private static float axis(int positive, int negative) {
@@ -61,8 +68,9 @@ public final class ClientInputSystem implements GameSystem {
         input.attacks = 0;
         input.combo = null;
 
-        boolean leftClick = Gdx.input.isButtonJustPressed(Buttons.LEFT);
-        boolean rightClick = !leftClick && Gdx.input.isButtonJustPressed(Buttons.RIGHT);
+        boolean free = !mouseTaken.getAsBoolean();
+        boolean leftClick = free && Gdx.input.isButtonJustPressed(Buttons.LEFT);
+        boolean rightClick = free && !leftClick && Gdx.input.isButtonJustPressed(Buttons.RIGHT);
         world.eachEntity(PlayerComponent.class, AimComponent.class, (e, p, aim) -> {
             input.aimF = aim.target.x;
             input.aimG = aim.target.y;

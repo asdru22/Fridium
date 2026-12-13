@@ -17,6 +17,19 @@ class SkillTreeTest {
     }
 
     @Test
+    void layoutPutsChildrenOneColumnRight() {
+        var cells = SkillTrees.of(HeroClass.ARCHER).layout();
+        var byId = new java.util.HashMap<String, SkillTree.Cell>();
+        for (var c : cells) byId.put(c.node().id(), c);
+        assertEquals(0, byId.get("damage-1").col());
+        assertEquals(1, byId.get("arrow-rain").col());
+        assertEquals(1, byId.get("laser").col());
+        assertEquals(2, byId.get("laser-range").col());
+        assertNotEquals(byId.get("arrow-rain").row(), byId.get("laser").row());
+        assertEquals(byId.get("laser").row(), byId.get("laser-range").row());
+    }
+
+    @Test
     void damageSkillAddsOneDamage() {
         var stats = new StatsComponent().with(Stat.DAMAGE, 8);
         var skills = archerSkills();

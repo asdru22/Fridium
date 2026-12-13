@@ -23,6 +23,27 @@ public final class Palette {
      */
     public static final Color SHADOW = new Color(0.08f, 0.05f, 0.1f, 0.55f);
 
+    /**
+     * Background of windows drawn over the game, such as the skill tree.
+     */
+    public static final Color PANEL = new Color(0.1f, 0.1f, 0.16f, 0.96f);
+    /**
+     * Something earned or unlocked, and the headings over a window.
+     */
+    public static final Color GOLD = new Color(0.95f, 0.8f, 0.3f, 1f);
+    /**
+     * Something that can be done now.
+     */
+    public static final Color READY = new Color(0.45f, 0.85f, 0.5f, 1f);
+    /**
+     * Something out of reach for now.
+     */
+    public static final Color LOCKED = new Color(0.35f, 0.36f, 0.43f, 1f);
+    /**
+     * A refusal, such as a requirement not met.
+     */
+    public static final Color DENIED = new Color(1f, 0.4f, 0.4f, 1f);
+
     private Palette() {
     }
 }

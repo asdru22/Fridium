@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * The skill tree of each {@link HeroClass}. Every hero starts with no abilities: they are unlocked here, below
- * {@link #DAMAGE}.
+ * {@link #DAMAGE}. Both the server and the clients read these, so a client can draw the tree without being sent it.
  */
 public final class SkillTrees {
     /**
@@ -20,18 +20,24 @@ public final class SkillTrees {
     public static final int START_POINTS = 5;
     public static final String DAMAGE = "damage-1";
 
-    private static final SkillNode DAMAGE_NODE = SkillNode.of(DAMAGE, 1, s -> StatNode.flat(Stat.DAMAGE, 1, s));
+    private static final SkillNode DAMAGE_NODE = SkillNode.of(DAMAGE, "Damage +1",
+        "Your basic attacks deal 1 more damage.", 1, s -> StatNode.flat(Stat.DAMAGE, 1, s));
 
     private static final Map<HeroClass, SkillTree> TREES = Map.of(
         HeroClass.ARCHER, SkillTree.of(
             DAMAGE_NODE,
-            SkillNode.ability("arrow-rain", 2, "RRR", new ArrowRainAbility(), DAMAGE),
-            SkillNode.of("arrow-rain-arrows", 1, s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 5, s), "arrow-rain"),
-            SkillNode.ability("laser", 2, "RLL", new LaserAbility(), DAMAGE),
-            SkillNode.of("laser-range", 1, s -> StatNode.flat(Stat.LASER_RANGE, 5, s), "laser")),
+            SkillNode.ability("arrow-rain", "Calls down a rain of arrows around the cursor.", 2, "RRR",
+                new ArrowRainAbility(), DAMAGE),
+            SkillNode.of("arrow-rain-arrows", "Rain Arrows", "Arrow Rain drops 5 more arrows.", 1,
+                s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 5, s), "arrow-rain"),
+            SkillNode.ability("laser", "Fires a bolt of light that pierces through 5 enemies.", 2, "RLL",
+                new LaserAbility(), DAMAGE),
+            SkillNode.of("laser-range", "Laser Range", "Laser reaches 5 tiles farther.", 1,
+                s -> StatNode.flat(Stat.LASER_RANGE, 5, s), "laser")),
         HeroClass.WARRIOR, SkillTree.of(
             DAMAGE_NODE,
-            SkillNode.ability("dash", 2, "RRR", new DashAbility(), DAMAGE)));
+            SkillNode.ability("dash", "Dashes toward the cursor, hurting everything on the way.", 2, "RRR",
+                new DashAbility(), DAMAGE)));
 
     private SkillTrees() {
     }

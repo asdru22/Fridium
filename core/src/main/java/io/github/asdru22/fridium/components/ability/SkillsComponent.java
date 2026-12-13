@@ -4,6 +4,8 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.skillTree.SkillTree;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -24,8 +26,29 @@ public final class SkillsComponent implements Component {
         this.points = points;
     }
 
+    public SkillTree tree() {
+        return tree;
+    }
+
     public int points() {
         return points;
+    }
+
+    /**
+     * Ids in unlock order.
+     */
+    public Set<String> unlocked() {
+        return Collections.unmodifiableSet(unlocked);
+    }
+
+    /**
+     * Client side: replaces the state with what the server last reported. The skills' effects are the server's to
+     * apply, so this only changes what the skill tree screen shows.
+     */
+    public void sync(int points, String[] ids) {
+        this.points = points;
+        unlocked.clear();
+        unlocked.addAll(Arrays.asList(ids));
     }
 
     public boolean has(String id) {

@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
@@ -67,8 +68,15 @@ public final class NetSyncSystem implements GameSystem {
     private Protocol.EntityState heroNow;
     private int predictedTick = -1;
 
-    public NetSyncSystem(GameClient client, CharacterSprites sprites, ProjectileSprites arrows, RandomGenerator rng) {
+    /**
+     * Mirror of the player's skill points and unlocked skills, which the server reports.
+     */
+    private final SkillsComponent skills;
+
+    public NetSyncSystem(GameClient client, CharacterSprites sprites, ProjectileSprites arrows, RandomGenerator rng,
+                         SkillsComponent skills) {
         this.client = client;
+        this.skills = skills;
         this.arrows = arrows;
         this.factory = new ReplicaFactory(sprites, arrows, rng);
         this.rng = rng;
@@ -97,6 +105,7 @@ public final class NetSyncSystem implements GameSystem {
                 case Protocol.Snapshot s -> timeline.add(s);
                 case Protocol.HitEvent h -> pendingHits.add(h);
                 case Protocol.CastResult r -> castResult(r);
+                case Protocol.SkillState s -> skills.sync(s.points, s.unlocked);
                 default -> {
                 }
             }

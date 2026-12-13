@@ -175,6 +175,17 @@ public final class GameServer implements Disposable {
         var welcome = new Protocol.Welcome();
         welcome.heroId = snapshots.assignId(hero);
         server.sendToTCP(connection, welcome);
+        sendSkills(connection, player);
+    }
+
+    /**
+     * Tells the client its skill points and unlocked skills, for its skill tree screen.
+     */
+    private void sendSkills(int connection, Player player) {
+        var state = new Protocol.SkillState();
+        state.points = player.skills.points();
+        state.unlocked = player.skills.unlocked().toArray(new String[0]);
+        server.sendToTCP(connection, state);
     }
 
     /**
@@ -202,8 +213,10 @@ public final class GameServer implements Disposable {
         var hero = player.hero;
         hero.getComponent(StatsComponent.class).ifPresent(stats ->
             hero.getComponent(AbilitiesComponent.class).ifPresent(abilities -> {
-                if (player.skills.unlock(id, stats, abilities))
+                if (player.skills.unlock(id, stats, abilities)) {
                     Gdx.app.log("Server", "Client " + connection + " unlocked " + id);
+                    sendSkills(connection, player);
+                }
             }));
     }
 

@@ -127,6 +127,15 @@ public final class Protocol {
     }
 
     /**
+     * Server to one client: its skill points left and the ids of the skills it unlocked, in unlock order. Sent with
+     * each {@link Welcome} and after every unlock.
+     */
+    public static final class SkillState {
+        public int points;
+        public String[] unlocked;
+    }
+
+    /**
      * Server to one client: the result of its last combo, such as "Dash Cast" or "Not enough mana".
      */
     public static final class CastResult {

@@ -13,7 +13,9 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
+import io.github.asdru22.fridium.skillTree.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
@@ -53,6 +55,7 @@ public final class GameScreen extends ScreenAdapter {
     private final ExtendViewport viewport;
     private final World world;
     private final RenderSystem renderSystem;
+    private final SkillTreeSystem skillTree;
 
     /**
      * {@code kit} is what {@link Main} draws with, shared by the render systems.
@@ -75,10 +78,13 @@ public final class GameScreen extends ScreenAdapter {
         // the world instead of black bars.
         viewport = new ExtendViewport(240, 210, new OrthographicCamera());
         var rng = new SplittableRandom();
+        // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
+        var skills = new SkillsComponent(SkillTrees.of(hero), 0);
+        skillTree = new SkillTreeSystem(kit, viewport, client, skills);
         world = new World()
-            .addSystem(new NetSyncSystem(client, sprites, arrows, rng))
+            .addSystem(new NetSyncSystem(client, sprites, arrows, rng, skills))
             .addSystem(new AimSystem(viewport, level))
-            .addSystem(new ClientInputSystem(client))
+            .addSystem(new ClientInputSystem(client, skillTree::isOpen))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
@@ -87,7 +93,8 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new ParticleSystem(kit, viewport, level))
             .addSystem(new HealthBarSystem(kit, viewport))
             .addSystem(new DamagePopupSystem(kit, viewport))
-            .addSystem(new PlayerHudSystem(kit, viewport));
+            .addSystem(new PlayerHudSystem(kit, viewport))
+            .addSystem(skillTree);
 
         addBlocks(atlas, level);
 
@@ -120,7 +127,8 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        if (Gdx.input.isKeyJustPressed(Keys.ESCAPE)) {
+        // ESC first closes the skill tree's windows, and only then leaves the game.
+        if (Gdx.input.isKeyJustPressed(Keys.ESCAPE) && !skillTree.back()) {
             main.showMenu(null);
             return;
         }
