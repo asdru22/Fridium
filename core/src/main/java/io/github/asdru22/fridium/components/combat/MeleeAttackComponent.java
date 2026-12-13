@@ -9,10 +9,14 @@ import io.github.asdru22.fridium.ecs.Component;
  * allows. Every entity
  * with {@link HealthComponent} inside the weapon's shape is hit. The shape comes from {@code weapon}; its reach, the knockback
  * and the damage come from the entity's {@link StatsComponent} (equip the weapon there too), and the hit kind from its
- * {@link AttackerComponent}.
+ * {@link AttackerComponent}. A hero's weapon follows its inventory: {@link io.github.asdru22.fridium.entities.Hero#equipmentChanged}
+ * sets it.
  */
 public final class MeleeAttackComponent implements Component {
-    public final Weapon weapon;
+    /**
+     * Null when unarmed: no attack.
+     */
+    public Weapon weapon;
     /**
      * The cooldown and the click waiting for it.
      */

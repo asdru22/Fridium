@@ -1,0 +1,276 @@
+package io.github.asdru22.fridium.systems.render;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Buttons;
+import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.utils.viewport.Viewport;
+import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.ecs.GameSystem;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.items.EquipSlot;
+import io.github.asdru22.fridium.items.Item;
+import io.github.asdru22.fridium.net.Protocol;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Client side: the inventory screen. I opens and closes it; while it is open it takes the mouse ({@link #isOpen}).
+ * The equipment slots stand in a column on the left, the bag's {@link InventoryComponent#ROWS} by
+ * {@link InventoryComponent#COLUMNS} cells on the right. A left click picks an item up and a second one puts it down,
+ * swapping with whatever is there; a right click equips a bag item or puts an equipped one back in the bag. Each move is
+ * sent as {@link Protocol.MoveItem}; the server checks it and answers with the new {@link Protocol.InventoryState}, so
+ * nothing moves on screen until it agrees. A held item is only let go in a cell it fits; clicked elsewhere, it stays
+ * held. Hovering an item shows its {@link ItemTooltip}. Sizes are in game pixels, drawn as whole screen pixels like
+ * {@link SkillTreeSystem}. Add it before the skill tree, which closes it while open.
+ */
+public final class InventorySystem implements GameSystem {
+    private static final int CELL = 16, GAP = 2;
+    /**
+     * Game pixels between the equipment column and the bag.
+     */
+    private static final int GROUP_GAP = 10;
+    private static final int PAD = 6, MARGIN = 8;
+    /**
+     * Game pixels from one text line's top to the next's.
+     */
+    private static final int LINE = PixelFont.HEIGHT + 3;
+    private static final Color TEXT = Color.WHITE;
+    private static final Color CELL_BACK = new Color(0.16f, 0.16f, 0.24f, 1f);
+    /**
+     * Icon background of an item, by the slot it goes in.
+     */
+    private static final Map<EquipSlot, Color> SLOT_COLORS = new EnumMap<>(Map.of(
+        EquipSlot.WEAPON, new Color(0.7f, 0.3f, 0.25f, 1f),
+        EquipSlot.HELMET, new Color(0.45f, 0.5f, 0.6f, 1f),
+        EquipSlot.CHESTPLATE, new Color(0.4f, 0.45f, 0.55f, 1f),
+        EquipSlot.BOOTS, new Color(0.5f, 0.38f, 0.25f, 1f),
+        EquipSlot.AMULET, new Color(0.55f, 0.35f, 0.65f, 1f)));
+
+    private final PixelKit kit;
+    private final Viewport viewport;
+    private final GameClient client;
+    private final InventoryComponent inventory;
+    /**
+     * Whether another screen, such as the skill tree, is open: this one then closes and ignores I.
+     */
+    private final BooleanSupplier blocked;
+    private final Protocol.MoveItem move = new Protocol.MoveItem();
+
+    private boolean open;
+    /**
+     * Cell of the item picked up, or -1.
+     */
+    private int held = -1;
+
+    /**
+     * Per frame: the whole-number scale, the mouse in game pixels with the origin at the window's bottom-left corner,
+     * and the panel's bottom-left corner.
+     */
+    private int size;
+    private float mouseX, mouseY;
+    private int panelX, panelY;
+
+    public InventorySystem(PixelKit kit, Viewport viewport, GameClient client, InventoryComponent inventory,
+                           BooleanSupplier blocked) {
+        this.kit = kit;
+        this.viewport = viewport;
+        this.client = client;
+        this.inventory = inventory;
+        this.blocked = blocked;
+    }
+
+    public boolean isOpen() {
+        return open;
+    }
+
+    /**
+     * Goes back one step: drops the held item if there is one, else closes the screen. Returns false if neither applied.
+     */
+    public boolean back() {
+        if (held >= 0) {
+            held = -1;
+            return true;
+        }
+        if (open) {
+            open = false;
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void update(World world, float delta) {
+        if (blocked.getAsBoolean()) {
+            open = false;
+            held = -1;
+            return;
+        }
+        if (Gdx.input.isKeyJustPressed(Keys.I)) {
+            open = !open;
+            held = -1;
+        }
+        size = Math.max(1, Math.round(Iso.scale(viewport)));
+        int width = Gdx.graphics.getWidth() / size, height = Gdx.graphics.getHeight() / size;
+        mouseX = Gdx.input.getX() / (float) size;
+        mouseY = (Gdx.graphics.getHeight() - Gdx.input.getY()) / (float) size;
+        // The held item may be gone once the server answers, for instance after a respawn.
+        if (inventory.get(held) == null) held = -1;
+
+        kit.beginScreen();
+        if (open) drawScreen(width, height);
+        else drawHint(width, height);
+        kit.batch().end();
+        kit.batch().setColor(Color.WHITE);
+    }
+
+    private void drawHint(int width, int height) {
+        var text = "I: INVENTORY";
+        // Under the skill tree's points line, at the top-right corner.
+        text(text, width - MARGIN - kit.font().width(text), height - MARGIN - PixelFont.HEIGHT - LINE, TEXT);
+    }
+
+    private void drawScreen(int width, int height) {
+        int bagWidth = InventoryComponent.COLUMNS * (CELL + GAP) - GAP;
+        int columnHeight = EquipSlot.values().length * (CELL + GAP) - GAP;
+        int pw = PAD + CELL + GROUP_GAP + bagWidth + PAD;
+        int ph = PAD + PixelFont.HEIGHT + PAD + columnHeight + PAD + PixelFont.HEIGHT + PAD;
+        panelX = (width - pw) / 2;
+        panelY = (height - ph) / 2;
+        framed(panelX, panelY, pw, ph, Palette.PANEL, Palette.OUTLINE);
+        text("INVENTORY", panelX + PAD, panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
+        var hero = inventory.hero().name();
+        text(hero, panelX + pw - PAD - kit.font().width(hero), panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
+        var hint = "CLICK: MOVE   RIGHT CLICK: EQUIP   I: CLOSE";
+        text(hint, panelX + (pw - kit.font().width(hint)) / 2, panelY + PAD, Palette.LOCKED);
+
+        int hovered = -1;
+        for (int i = 0; i < InventoryComponent.CELLS; i++) {
+            if (drawCell(i)) hovered = i;
+        }
+        handleClicks(hovered, pw, ph);
+
+        if (held >= 0) drawIcon(inventory.get(held), Math.round(mouseX) - CELL / 2, Math.round(mouseY) - CELL / 2);
+        else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(inventory.get(hovered), width);
+    }
+
+    private void handleClicks(int hovered, int pw, int ph) {
+        boolean left = Gdx.input.isButtonJustPressed(Buttons.LEFT);
+        boolean right = !left && Gdx.input.isButtonJustPressed(Buttons.RIGHT);
+        if (left) {
+            if (hovered < 0) {
+                // A click outside the panel puts the item back; inside it, between cells, keeps holding it.
+                if (!over(panelX, panelY, pw, ph)) held = -1;
+            } else if (held < 0) {
+                if (inventory.get(hovered) != null) held = hovered;
+            } else if (hovered == held) {
+                held = -1;
+            } else if (inventory.canMove(held, hovered)) {
+                send(held, hovered);
+                held = -1;
+            }
+        } else if (right && held < 0 && hovered >= 0) {
+            var item = inventory.get(hovered);
+            if (item == null) return;
+            int to = InventoryComponent.slotOf(hovered) == null
+                ? InventoryComponent.slotCell(item.type().slot)
+                : inventory.firstFree();
+            if (to >= 0) send(hovered, to);
+        }
+    }
+
+    private void send(int from, int to) {
+        if (!inventory.canMove(from, to)) return;
+        move.from = from;
+        move.to = to;
+        client.send(move);
+    }
+
+    /**
+     * Bottom-left corner of cell {@code index}: slots in a column from the top, the bag in rows from the top.
+     */
+    private int cellX(int index) {
+        var slot = InventoryComponent.slotOf(index);
+        if (slot != null) return panelX + PAD;
+        return panelX + PAD + CELL + GROUP_GAP + (index % InventoryComponent.COLUMNS) * (CELL + GAP);
+    }
+
+    private int cellY(int index) {
+        int top = panelY + PAD + PixelFont.HEIGHT + PAD + EquipSlot.values().length * (CELL + GAP) - GAP;
+        var slot = InventoryComponent.slotOf(index);
+        int row = slot != null ? slot.ordinal() : index / InventoryComponent.COLUMNS;
+        return top - row * (CELL + GAP) - CELL;
+    }
+
+    /**
+     * Draws the cell and its item; returns whether the mouse is over it.
+     */
+    private boolean drawCell(int index) {
+        int x = cellX(index), y = cellY(index);
+        boolean hover = over(x, y, CELL, CELL);
+        framed(x, y, CELL, CELL, CELL_BACK, hover ? TEXT : Palette.OUTLINE);
+
+        var item = inventory.get(index);
+        var slot = InventoryComponent.slotOf(index);
+        if (index == held) return hover;
+        if (item != null) drawIcon(item, x, y);
+        else if (slot != null) center(slot.label, x + CELL / 2, y + (CELL - PixelFont.HEIGHT) / 2, Palette.LOCKED);
+        return hover;
+    }
+
+    private void drawIcon(Item item, int x, int y) {
+        fill(SLOT_COLORS.get(item.type().slot), x + 1, y + 1, CELL - 2, CELL - 2);
+        center(item.type().icon, x + CELL / 2, y + (CELL - PixelFont.HEIGHT) / 2, TEXT);
+    }
+
+    /**
+     * Beside the mouse, flipped to its left when it would leave the window.
+     */
+    private void drawTooltip(Item item, int width) {
+        var lines = ItemTooltip.of(item, inventory.hero());
+        int w = 0;
+        for (var line : lines) w = Math.max(w, kit.font().width(line.text()));
+        w += 2 * PAD;
+        int h = lines.size() * LINE - (LINE - PixelFont.HEIGHT) + 2 * PAD;
+        int x = Math.round(mouseX) + 8, y = Math.round(mouseY) - h - 4;
+        if (x + w > width) x = Math.round(mouseX) - 8 - w;
+        y = Math.max(1, y);
+        framed(x, y, w, h, Palette.PANEL, Palette.GOLD);
+        int top = y + h - PAD;
+        for (var line : lines) {
+            text(line.text(), x + PAD, top - PixelFont.HEIGHT, line.color());
+            top -= LINE;
+        }
+    }
+
+    private boolean over(int x, int y, int w, int h) {
+        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+    }
+
+    /**
+     * A rectangle in game pixels, origin at the window's bottom-left corner.
+     */
+    private void fill(Color c, int x, int y, int w, int h) {
+        kit.rect(c, 1, x * size, y * size, w * size, h * size);
+    }
+
+    /**
+     * {@code inside} with a one game pixel border of {@code border} around it.
+     */
+    private void framed(int x, int y, int w, int h, Color inside, Color border) {
+        fill(border, x - 1, y - 1, w + 2, h + 2);
+        fill(inside, x, y, w, h);
+    }
+
+    private void text(String text, int x, int baseline, Color color) {
+        kit.text(text, x * size, baseline * size, size, color, 1);
+    }
+
+    private void center(String text, int centerX, int baseline, Color color) {
+        text(text, centerX - kit.font().width(text) / 2, baseline, color);
+    }
+}

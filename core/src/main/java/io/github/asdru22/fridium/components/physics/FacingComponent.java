@@ -22,7 +22,7 @@ public final class FacingComponent implements Component {
     }
 
     /**
-     * The four diagonal directions on screen. The atlas only has front-facing (down-right) and rear-facing (up-right)
+     * The four diagonal directions on screen. The sprite sheet only has front-facing (down-right) and rear-facing (up-right)
      * frames; the left-facing directions draw those frames mirrored.
      */
     public enum Direction {
@@ -64,7 +64,7 @@ public final class FacingComponent implements Component {
         }
 
         /**
-         * True when the atlas frames must be mirrored to look this way.
+         * True when the sprite sheet frames must be mirrored to look this way.
          */
         public boolean flip() {
             return !right;

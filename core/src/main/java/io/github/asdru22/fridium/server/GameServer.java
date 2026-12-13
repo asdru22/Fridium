@@ -11,11 +11,13 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Archer;
+import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.Orc;
 import io.github.asdru22.fridium.entities.Warrior;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -113,6 +115,7 @@ public final class GameServer implements Disposable {
                 if (message instanceof Protocol.Join join) inbox.add(() -> join(id, join.hero));
                 else if (message instanceof Protocol.Input input) inbox.add(() -> input(id, input));
                 else if (message instanceof Protocol.UnlockSkill unlock) inbox.add(() -> unlockSkill(id, unlock.id));
+                else if (message instanceof Protocol.MoveItem move) inbox.add(() -> moveItem(id, move.from, move.to));
             }
         });
         server.start();
@@ -167,8 +170,8 @@ public final class GameServer implements Disposable {
         var at = spawns.get(joined++ % spawns.size);
         float f = at.x, g = at.y;
         var hero = switch (player.kind) {
-            case ARCHER -> Archer.spawn(world, f, g, player.skills);
-            case WARRIOR -> Warrior.spawn(world, f, g, player.skills);
+            case ARCHER -> Archer.spawn(world, f, g, player.skills, player.inventory);
+            case WARRIOR -> Warrior.spawn(world, f, g, player.skills, player.inventory);
         };
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
         player.hero = hero;
@@ -176,6 +179,16 @@ public final class GameServer implements Disposable {
         welcome.heroId = snapshots.assignId(hero);
         server.sendToTCP(connection, welcome);
         sendSkills(connection, player);
+        sendInventory(connection, player);
+    }
+
+    /**
+     * Tells the client what is in every cell of its inventory.
+     */
+    private void sendInventory(int connection, Player player) {
+        var state = new Protocol.InventoryState();
+        state.cells = player.inventory.ids();
+        server.sendToTCP(connection, state);
     }
 
     /**
@@ -220,6 +233,21 @@ public final class GameServer implements Disposable {
             }));
     }
 
+    /**
+     * Swaps two inventory cells of the player's living hero, if the items fit where they go; otherwise does nothing.
+     */
+    private void moveItem(int connection, int from, int to) {
+        var player = players.get(connection);
+        if (player == null || !world.contains(player.hero)) return;
+        var hero = player.hero;
+        hero.getComponent(StatsComponent.class).ifPresent(stats -> {
+            if (player.inventory.move(from, to, stats)) {
+                Hero.equipmentChanged(hero);
+                sendInventory(connection, player);
+            }
+        });
+    }
+
     private void leave(int connection) {
         var player = players.remove(connection);
         if (player != null) world.despawn(player.hero);
@@ -243,16 +271,18 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * A connected client: the hero kind it chose, its skills, which outlive each hero, and its current hero.
+     * A connected client: the hero kind it chose, its skills and items, which outlive each hero, and its current hero.
      */
     private static final class Player {
         final HeroClass kind;
         final SkillsComponent skills;
+        final InventoryComponent inventory;
         Entity hero;
 
         Player(HeroClass kind) {
             this.kind = kind;
             this.skills = new SkillsComponent(SkillTrees.of(kind), SkillTrees.START_POINTS);
+            this.inventory = InventoryComponent.starter(kind);
         }
     }
 }

@@ -27,7 +27,7 @@ public final class DashAbility implements Ability {
      * Flat damage, before {@link Stat#ABILITY_DAMAGE}.
      */
     public static final double DAMAGE = 10;
-    private static final double COST = 40;
+    private static final double COST = 30;
 
     @Override
     public String name() {

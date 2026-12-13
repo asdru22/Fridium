@@ -9,9 +9,24 @@ import io.github.asdru22.fridium.stats.StatNode;
 /**
  * A 120-degree sweep.
  */
-public final class Sword implements Weapon {
+public final class Sword implements Item, Weapon {
     private static final Source source = new Source.Item("Sword");
     private static final AttackShape shape = new AttackShape.Arc(120);
+
+    @Override
+    public String id() {
+        return "sword";
+    }
+
+    @Override
+    public String name() {
+        return "Sword";
+    }
+
+    @Override
+    public ItemType type() {
+        return ItemType.SWORD;
+    }
 
     @Override
     public Source source() {

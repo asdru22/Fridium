@@ -118,6 +118,15 @@ public final class StatNode {
         invalidate();
     }
 
+    /**
+     * Every modifier in this node and below, depth first, such as the stats an item's tooltip lists.
+     */
+    public List<Modifier> modifiers() {
+        var all = new ArrayList<>(modifiers);
+        for (var child : children) all.addAll(child.modifiers());
+        return all;
+    }
+
     public double evaluate(Stat stat, double base) {
         return stat.clamp(totals().get(stat).calculate(base));
     }

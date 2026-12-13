@@ -9,9 +9,24 @@ import io.github.asdru22.fridium.stats.StatNode;
 /**
  * A narrow, long pierce that pushes harder than the {@link Sword}.
  */
-public final class Spear implements Weapon {
+public final class Spear implements Item, Weapon {
     private static final Source source = new Source.Item("Spear");
     private static final AttackShape shape = new AttackShape.Line(0.6f);
+
+    @Override
+    public String id() {
+        return "spear";
+    }
+
+    @Override
+    public String name() {
+        return "Spear";
+    }
+
+    @Override
+    public ItemType type() {
+        return ItemType.SPEAR;
+    }
 
     @Override
     public Source source() {

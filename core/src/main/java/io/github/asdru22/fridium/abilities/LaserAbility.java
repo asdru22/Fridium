@@ -2,21 +2,19 @@ package io.github.asdru22.fridium.abilities;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Arrow;
 import io.github.asdru22.fridium.entities.Projectile;
 import io.github.asdru22.fridium.stats.Stat;
 
 public final class LaserAbility implements Ability {
     public static final float RANGE = 15;
     public static final double DAMAGE = 20;
-    private static final double COST = 3;
+    private static final double COST = 30;
     /** Tiles per second: a blaster bolt, much faster than a shot arrow. */
-    private static final float SPEED = 30;
+    private static final float SPEED = 35;
     /** Same launch offsets as ShootInputSystem, in tiles. */
     private static final float HEIGHT = 0.6f, AHEAD = 0.35f;
     /**

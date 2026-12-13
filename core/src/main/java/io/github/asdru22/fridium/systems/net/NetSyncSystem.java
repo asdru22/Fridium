@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
@@ -73,11 +74,16 @@ public final class NetSyncSystem implements GameSystem {
      * Mirror of the player's skill points and unlocked skills, which the server reports.
      */
     private final SkillsComponent skills;
+    /**
+     * Mirror of the player's items, which the server reports.
+     */
+    private final InventoryComponent inventory;
 
     public NetSyncSystem(GameClient client, CharacterSprites sprites, ProjectileSprites arrows, RandomGenerator rng,
-                         SkillsComponent skills) {
+                         SkillsComponent skills, InventoryComponent inventory) {
         this.client = client;
         this.skills = skills;
+        this.inventory = inventory;
         this.arrows = arrows;
         this.factory = new ReplicaFactory(sprites, arrows, rng);
         this.rng = rng;
@@ -110,6 +116,7 @@ public final class NetSyncSystem implements GameSystem {
                 case Protocol.Impact i -> pendingImpacts.add(i);
                 case Protocol.CastResult r -> castResult(r);
                 case Protocol.SkillState s -> skills.sync(s.points, s.unlocked);
+                case Protocol.InventoryState s -> inventory.sync(s.cells);
                 default -> {
                 }
             }
@@ -166,8 +173,15 @@ public final class NetSyncSystem implements GameSystem {
             v.set(a.vf, a.vg, a.vh).lerp(to.set(b.vf, b.vg, b.vh), alpha);
             e.getComponent(FacingComponent.class).ifPresent(f -> f.direction = FacingComponent.Direction.of(b.facing));
         }
-        e.getComponent(HealthComponent.class).ifPresent(h -> h.set(b.health));
-        e.getComponent(ManaComponent.class).ifPresent(m -> m.set(b.mana));
+        // Maxima first: equipment changes them, and the new value may be above the old maximum.
+        e.getComponent(HealthComponent.class).ifPresent(h -> {
+            h.setMax(b.maxHealth);
+            h.set(b.health);
+        });
+        e.getComponent(ManaComponent.class).ifPresent(m -> {
+            m.setMax(b.maxMana);
+            m.set(b.mana);
+        });
 
         if (b.attackSeq != replica.attackSeq) {
             replica.attackSeq = b.attackSeq;

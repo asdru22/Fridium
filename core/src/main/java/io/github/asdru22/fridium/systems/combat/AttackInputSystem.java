@@ -40,7 +40,8 @@ public final class AttackInputSystem implements GameSystem {
 
         world.eachEntity(MeleeAttackComponent.class, TransformComponent.class, (attacker, melee, at) -> {
             var aim = attacker.getComponent(AimComponent.class);
-            if (aim.isEmpty()) return;
+            var weapon = melee.weapon;
+            if (aim.isEmpty() || weapon == null) return;
             var dir = aim.get().dir;
             if (!Combat.startAttack(attacker, melee.clock, dir)) return;
 
@@ -48,7 +49,7 @@ public final class AttackInputSystem implements GameSystem {
             float knockback = Combat.stat(attacker, Stat.KNOCKBACK);
             Hits.eachTarget(world, attacker, (target, t) -> {
                 offset.set(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
-                if (!melee.weapon.shape().hits(offset, dir, range, TARGET_RADIUS)) return;
+                if (!weapon.shape().hits(offset, dir, range, TARGET_RADIUS)) return;
                 // Push away from the attacker; straight along the aim if they overlap exactly.
                 var away = offset.isZero() ? dir : offset;
                 Combat.attack(attacker, rng).ifPresent(hit -> Hits.land("melee", target, hit, away, knockback));

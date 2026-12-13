@@ -1,0 +1,113 @@
+package io.github.asdru22.fridium.inventory;
+
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.entities.Warrior;
+import io.github.asdru22.fridium.items.EquipSlot;
+import io.github.asdru22.fridium.items.Items;
+import io.github.asdru22.fridium.items.Spear;
+import io.github.asdru22.fridium.items.Sword;
+import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.skillTree.SkillTrees;
+import io.github.asdru22.fridium.stats.Stat;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class InventoryComponentTest {
+    private static int bagCellOf(InventoryComponent inventory, String id) {
+        for (int i = 0; i < InventoryComponent.BAG; i++) {
+            var item = inventory.get(i);
+            if (item != null && item.id().equals(id)) return i;
+        }
+        return -1;
+    }
+
+    @Test
+    void starterEquipsUsableItemsAndBagsTheRest() {
+        var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
+        assertEquals("sword", warrior.equipped(EquipSlot.WEAPON).id());
+        assertEquals("amulet", warrior.equipped(EquipSlot.AMULET).id());
+        assertNull(warrior.equipped(EquipSlot.HELMET));
+        assertTrue(bagCellOf(warrior, "spear") >= 0);
+        assertTrue(bagCellOf(warrior, "bow") >= 0);
+    }
+
+    @Test
+    void warriorCannotEquipBow() {
+        var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
+        var stats = new StatsComponent();
+        int bow = bagCellOf(warrior, "bow");
+        assertFalse(warrior.canMove(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
+        assertFalse(warrior.move(bow, InventoryComponent.slotCell(EquipSlot.WEAPON), stats));
+        assertEquals("sword", warrior.equipped(EquipSlot.WEAPON).id());
+    }
+
+    @Test
+    void itemOnlyFitsItsOwnSlot() {
+        var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
+        int spear = bagCellOf(warrior, "spear");
+        assertFalse(warrior.canMove(spear, InventoryComponent.slotCell(EquipSlot.HELMET)));
+        // Swapping the equipped sword with a bag item that cannot go in its slot is refused too.
+        int helmetSlot = InventoryComponent.slotCell(EquipSlot.HELMET);
+        assertFalse(warrior.canMove(InventoryComponent.slotCell(EquipSlot.WEAPON), helmetSlot));
+    }
+
+    @Test
+    void swappingWeaponMovesStats() {
+        var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
+        var stats = new StatsComponent();
+        warrior.apply(stats);
+        assertEquals(1.5, stats.value(Stat.RANGE), 1e-9);
+        int spear = bagCellOf(warrior, "spear");
+        assertTrue(warrior.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON), stats));
+        assertEquals(3, stats.value(Stat.RANGE), 1e-9);
+        assertInstanceOf(Spear.class, warrior.weapon());
+        assertInstanceOf(Sword.class, warrior.get(spear));
+    }
+
+    @Test
+    void unequippingIntoBagRemovesStats() {
+        var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
+        var stats = new StatsComponent();
+        warrior.apply(stats);
+        assertTrue(warrior.move(InventoryComponent.slotCell(EquipSlot.WEAPON), warrior.firstFree(), stats));
+        assertEquals(0, stats.value(Stat.RANGE), 1e-9);
+        assertNull(warrior.weapon());
+    }
+
+    @Test
+    void heroFollowsEquipmentChanges() {
+        var world = new World();
+        var inventory = InventoryComponent.starter(HeroClass.WARRIOR);
+        var skills = new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), 0);
+        var hero = Warrior.spawn(world, 1, 1, skills, inventory);
+        var stats = hero.getComponent(StatsComponent.class).orElseThrow();
+        var health = hero.getComponent(HealthComponent.class).orElseThrow();
+        double before = health.max();
+
+        // Putting the chestplate on raises the maximum health; equipping the spear changes the melee weapon.
+        int chest = bagCellOf(inventory, "chestplate");
+        assertTrue(inventory.move(chest, InventoryComponent.slotCell(EquipSlot.CHESTPLATE), stats));
+        int spear = bagCellOf(inventory, "spear");
+        assertTrue(inventory.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON), stats));
+        Hero.equipmentChanged(hero);
+
+        assertEquals(before + 25, health.max(), 1e-9);
+        assertInstanceOf(Spear.class, hero.getComponent(MeleeAttackComponent.class).orElseThrow().weapon);
+    }
+
+    @Test
+    void syncRoundTrips() {
+        var server = InventoryComponent.starter(HeroClass.ARCHER);
+        var client = new InventoryComponent(HeroClass.ARCHER);
+        client.sync(server.ids());
+        for (int i = 0; i < InventoryComponent.CELLS; i++) assertSame(server.get(i), client.get(i));
+        assertSame(Items.get("bow"), client.equipped(EquipSlot.WEAPON));
+    }
+}

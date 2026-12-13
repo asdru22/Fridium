@@ -1,11 +1,11 @@
 package io.github.asdru22.fridium.components;
 
 /**
- * A value between 0 and a maximum fixed when made, such as health or mana. Starts full. Clients copy the server's
- * value with {@link #set}.
+ * A value between 0 and a maximum, such as health or mana. Starts full. The maximum changes only through
+ * {@link #setMax}, when equipment changes. Clients copy the server's value with {@link #set}.
  */
 public abstract class Gauge {
-    private final double max;
+    private double max;
     private double current;
 
     protected Gauge(double max) {
@@ -26,6 +26,14 @@ public abstract class Gauge {
      */
     public float fraction() {
         return max <= 0 ? 0 : (float) Math.clamp(current / max, 0, 1);
+    }
+
+    /**
+     * Changes the maximum, keeping the current value but clamping it to the new maximum.
+     */
+    public void setMax(double max) {
+        this.max = max;
+        set(current);
     }
 
     /**

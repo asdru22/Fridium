@@ -6,7 +6,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 
 /**
  * Projection from isometric world space (f, g, h in tiles) to screen pixels.
- * Matches the atlas: tiles are 16x8 pixels on top and 8 pixels tall.
+ * Matches the sprite sheet: tiles are 16x8 pixels on top and 8 pixels tall.
  */
 public final class Iso {
     // Half the height of a tile's top face, in pixels

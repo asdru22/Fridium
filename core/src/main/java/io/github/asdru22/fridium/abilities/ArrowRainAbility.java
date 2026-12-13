@@ -34,7 +34,7 @@ public final class ArrowRainAbility implements Ability {
      * Seconds between arrows.
      */
     private static final float INTERVAL = 0.06f;
-    private static final double COST = 30;
+    private static final double COST = 25;
 
     @Override
     public String name() {

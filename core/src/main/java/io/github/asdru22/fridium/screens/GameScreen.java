@@ -5,7 +5,6 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -14,11 +13,13 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.skillTree.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.entities.SpriteSheet;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.GameServer;
@@ -41,13 +42,17 @@ import java.util.SplittableRandom;
  */
 public final class GameScreen extends ScreenAdapter {
     /**
-     * Indices in the atlas's "tile" regions: a grass-topped block, a plain dirt block and a stone brick block.
+     * Columns in the {@link SpriteSheet}'s block row: a grass-topped block, a plain dirt block and a stone brick block.
      */
-    private static final int GRASS_TILE = 1, DIRT_TILE = 0, WALL_TILE = 89;
+    private static final int GRASS_TILE = 1, DIRT_TILE = 0, WALL_TILE = 3;
     /**
      * A grass block half as tall, its top half a block lower than a full one's.
      */
-    private static final int HALF_GRASS_TILE = 12;
+    private static final int HALF_GRASS_TILE = 2;
+    /**
+     * The {@link SpriteSheet} row holding the level's blocks.
+     */
+    private static final int TILE_ROW = 0;
 
     private final Main main;
     private final GameServer server;
@@ -56,11 +61,12 @@ public final class GameScreen extends ScreenAdapter {
     private final World world;
     private final RenderSystem renderSystem;
     private final SkillTreeSystem skillTree;
+    private final InventorySystem inventory;
 
     /**
      * {@code kit} is what {@link Main} draws with, shared by the render systems.
      */
-    public GameScreen(Main main, PixelKit kit, TextureAtlas atlas, CharacterSprites sprites,
+    public GameScreen(Main main, PixelKit kit, SpriteSheet sheet, CharacterSprites sprites,
                       ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
         this.main = main;
         var level = Level.tutorial();
@@ -81,10 +87,13 @@ public final class GameScreen extends ScreenAdapter {
         // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
         var skills = new SkillsComponent(SkillTrees.of(hero), 0);
         skillTree = new SkillTreeSystem(kit, viewport, client, skills);
+        // Empty until the server reports the player's items.
+        var items = new InventoryComponent(hero);
+        inventory = new InventorySystem(kit, viewport, client, items, skillTree::isOpen);
         world = new World()
-            .addSystem(new NetSyncSystem(client, sprites, arrows, rng, skills))
+            .addSystem(new NetSyncSystem(client, sprites, arrows, rng, skills, items))
             .addSystem(new AimSystem(viewport, level))
-            .addSystem(new ClientInputSystem(client, skillTree::isOpen))
+            .addSystem(new ClientInputSystem(client, () -> skillTree.isOpen() || inventory.isOpen()))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
@@ -94,9 +103,10 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new HealthBarSystem(kit, viewport))
             .addSystem(new DamagePopupSystem(kit, viewport))
             .addSystem(new PlayerHudSystem(kit, viewport))
+            .addSystem(inventory)
             .addSystem(skillTree);
 
-        addBlocks(atlas, level);
+        addBlocks(sheet, level);
 
         var join = new Protocol.Join();
         join.hero = hero;
@@ -107,28 +117,27 @@ public final class GameScreen extends ScreenAdapter {
      * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above it among the actors, so
      * a hill hides what stands behind it. Grass tops the ground, dirt fills the hill under its grass, walls are stone.
      */
-    private void addBlocks(TextureAtlas atlas, Level level) {
-        var tiles = atlas.findRegions("tile");
+    private void addBlocks(SpriteSheet sheet, Level level) {
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) {
                 float top = level.blocks(f, g);
                 // Whole blocks from the floor up, then, on a half-block top, a half block on them.
-                for (int h = 0; h <= top; h++) addBlock(tiles, level, f, g, h, h == top ? GRASS_TILE : DIRT_TILE);
-                if (top != (int) top) addBlock(tiles, level, f, g, (int) top + 1, HALF_GRASS_TILE);
+                for (int h = 0; h <= top; h++) addBlock(sheet, level, f, g, h, h == top ? GRASS_TILE : DIRT_TILE);
+                if (top != (int) top) addBlock(sheet, level, f, g, (int) top + 1, HALF_GRASS_TILE);
             }
         }
     }
 
-    private void addBlock(Array<TextureAtlas.AtlasRegion> tiles, Level level, int f, int g, int h, int tile) {
+    private void addBlock(SpriteSheet sheet, Level level, int f, int g, int h, int tile) {
         if (level.solid(f, g)) tile = WALL_TILE;
         int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-        renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(new AtlasSprite(tiles.get(tile)))), layer);
+        renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(new AtlasSprite(sheet.cell(tile, TILE_ROW)))), layer);
     }
 
     @Override
     public void render(float delta) {
-        // ESC first closes the skill tree's windows, and only then leaves the game.
-        if (Gdx.input.isKeyJustPressed(Keys.ESCAPE) && !skillTree.back()) {
+        // ESC first closes the skill tree's and inventory's windows, and only then leaves the game.
+        if (Gdx.input.isKeyJustPressed(Keys.ESCAPE) && !skillTree.back() && !inventory.back()) {
             main.showMenu(null);
             return;
         }

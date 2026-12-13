@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Projectile frames drawn at load time, since the atlas has none: each {@link ProjectileLook} in {@link #LOOKS} drawn in
+ * Projectile frames drawn at load time, since the sprite sheet has none: each {@link ProjectileLook} in {@link #LOOKS} drawn in
  * {@link #DIRECTIONS} screen angles, so a flying projectile can point along its velocity and stay pixel-crisp. Each
  * frame is 16x16 with the projectile's middle at its centre; the region's offset puts that centre {@link Iso#FEET}
  * pixels above the entity's position, where an actor standing on the same spot has its feet, so an arrow drawn over a

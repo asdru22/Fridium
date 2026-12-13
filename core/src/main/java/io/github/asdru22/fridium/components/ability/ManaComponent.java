@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Mana spent on abilities. Like {@link io.github.asdru22.fridium.components.combat.HealthComponent}, the maximum is
- * fixed when made, from {@link io.github.asdru22.fridium.stats.Stat#MAX_MANA};
+ * read from {@link io.github.asdru22.fridium.stats.Stat#MAX_MANA} when made and when equipment changes;
  * {@link io.github.asdru22.fridium.systems.ability.ManaSystem} refills it by
  * {@link io.github.asdru22.fridium.stats.Stat#MANA_REGEN} per second.
  */

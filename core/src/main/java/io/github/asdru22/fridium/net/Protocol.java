@@ -162,6 +162,23 @@ public final class Protocol {
     }
 
     /**
+     * Client to server: swap the items in two inventory cells, numbered as in
+     * {@link io.github.asdru22.fridium.components.inventory.InventoryComponent}. The server checks the move and ignores
+     * it if an item would land in a slot it does not fit or its hero cannot use.
+     */
+    public static final class MoveItem {
+        public int from, to;
+    }
+
+    /**
+     * Server to one client: the item id in every inventory cell, null for empty ones. Sent with each {@link Welcome}
+     * and after every move.
+     */
+    public static final class InventoryState {
+        public String[] cells;
+    }
+
+    /**
      * Server to one client: the result of its last combo, such as "Dash Cast" or "Not enough mana".
      */
     public static final class CastResult {
