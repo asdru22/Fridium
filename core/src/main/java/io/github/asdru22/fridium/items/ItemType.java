@@ -11,7 +11,7 @@ public enum ItemType {
     HELMET("Helmet", EquipSlot.HELMET),
     CHESTPLATE("Chestplate", EquipSlot.CHESTPLATE),
     BOOTS("Boots", EquipSlot.BOOTS),
-    AMULET("Amulet", EquipSlot.AMULET);
+    ARTEFACT("Artefact", EquipSlot.ARTEFACT);
 
     public final String displayName;
     public final EquipSlot slot;

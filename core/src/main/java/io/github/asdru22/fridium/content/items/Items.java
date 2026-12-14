@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Every item in the game, by {@link ItemDef#id}, for what arrives over the network. The items themselves are constants in
  * their group: {@link WarriorWeapons}, {@link ArcherWeapons}, {@link Helmets}, {@link Chestplates}, {@link Boots} and
- * {@link Amulets}. Add a new item to its group, then list it here to make it known to both server and clients; the
+ * {@link Artefacts}. Add a new item to its group, then list it here to make it known to both server and clients; the
  * order here is the order of {@link #all}, so of the starting inventory.
  */
 public final class Items {
@@ -18,7 +18,7 @@ public final class Items {
     static {
         // Items register themselves in ItemDef.of; this only makes sure every group class has been initialized.
         for (var group : List.of(WarriorWeapons.class, ArcherWeapons.class, Helmets.class, Chestplates.class, Boots.class,
-            Amulets.class)) {
+            Artefacts.class)) {
             try {
                 Class.forName(group.getName());
             } catch (ClassNotFoundException e) {

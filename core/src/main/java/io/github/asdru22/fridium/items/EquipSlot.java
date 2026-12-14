@@ -15,7 +15,7 @@ public enum EquipSlot {
     HELMET(Sprites.INVENTORY_SLOT_HELMET),
     CHESTPLATE(Sprites.INVENTORY_SLOT_CHESTPLATE),
     BOOTS(Sprites.INVENTORY_SLOT_BOOTS),
-    AMULET(Sprites.INVENTORY_SLOT_AMULET);
+    ARTEFACT(Sprites.INVENTORY_SLOT_ARTEFACT);
 
     /**
      * Silhouette the inventory screen draws while the slot is empty. A name only: the server holds no textures.

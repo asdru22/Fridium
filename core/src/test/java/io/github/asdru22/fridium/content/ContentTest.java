@@ -48,7 +48,7 @@ class ContentTest {
     void everyItemConstantIsRegistered() throws IllegalAccessException {
         int found = 0;
         for (var group : List.of(WarriorWeapons.class, ArcherWeapons.class, Helmets.class, Chestplates.class, Boots.class,
-            Amulets.class)) {
+            Artefacts.class)) {
             for (var field : group.getDeclaredFields()) {
                 if (field.getType() != ItemDef.class) continue;
                 var item = (ItemDef) field.get(null);
@@ -61,8 +61,8 @@ class ContentTest {
 
     @Test
     void itemStatsAreFreshEachCall() {
-        assertNotSame(Amulets.AMULET.stats(), Amulets.AMULET.stats());
-        assertEquals(2, Amulets.AMULET.stats().modifiers().size());
+        assertNotSame(Artefacts.AMULET.stats(), Artefacts.AMULET.stats());
+        assertEquals(2, Artefacts.AMULET.stats().modifiers().size());
     }
 
     /**

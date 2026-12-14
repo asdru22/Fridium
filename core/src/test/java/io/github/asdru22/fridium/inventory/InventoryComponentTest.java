@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.Helmets;
-import io.github.asdru22.fridium.content.items.Amulets;
+import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
@@ -34,7 +34,7 @@ class InventoryComponentTest {
     void starterEquipsUsableItemsAndBagsTheRest() {
         var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
         assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON));
-        assertSame(Amulets.AMULET, warrior.equipped(EquipSlot.AMULET));
+        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.AMULET));
         assertSame(Helmets.IRON_HELMET, warrior.equipped(EquipSlot.HELMET));
         assertTrue(bagCellOf(warrior, WarriorWeapons.SPEAR) >= 0);
         assertTrue(bagCellOf(warrior, ArcherWeapons.BOW) >= 0);

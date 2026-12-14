@@ -8,11 +8,11 @@ import io.github.asdru22.fridium.stats.Stat;
 /**
  * Items worn around the neck.
  */
-public final class Amulets {
-    public static final ItemDef AMULET = ItemDef.of("amulet", "Amulet", Sprites.MISSING, ItemType.AMULET,
+public final class Artefacts {
+    public static final ItemDef AMULET = ItemDef.of("amulet", "Amulet", Sprites.MISSING, ItemType.ARTEFACT,
         Bonus.flat(Stat.MAX_HEALTH, 30),
         Bonus.percent(Stat.DAMAGE, 40));
 
-    private Amulets() {
+    private Artefacts() {
     }
 }
