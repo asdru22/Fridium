@@ -36,10 +36,18 @@ public final class CharacterSprites {
     /**
      * The animations of the character the server calls {@code look}.
      *
-     * @throws IllegalArgumentException if no character has that name
+     * A character without a sprite strip is the atlas' {@code missing} sprite in every pose.
      */
     public VisualComponent visual(String look) {
         var strip = atlas.region("characters/" + look);
+        if (strip == atlas.missing()) {
+            var still = new Animation<>(1f, Array.with(new AtlasSprite(strip)), Animation.PlayMode.LOOP);
+            return new VisualComponent(Map.of(
+                Action.IDLE, new VisualComponent.Clip(still, still, 0),
+                Action.WALK, new VisualComponent.Clip(still, still, 1),
+                Action.ATTACK, new VisualComponent.Clip(still, still, 0)
+            ), VisualComponent.ACTOR, true);
+        }
         return new VisualComponent(Map.of(
             Action.IDLE, new VisualComponent.Clip(frames(strip, FRONT_IDLE, 0.4f, true), frames(strip, REAR_IDLE, 0.4f, true), 0),
             Action.WALK, new VisualComponent.Clip(frames(strip, FRONT_IDLE, 0.15f, true), frames(strip, REAR_IDLE, 0.15f, true), 1),

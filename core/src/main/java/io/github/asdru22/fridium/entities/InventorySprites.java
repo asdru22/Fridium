@@ -14,7 +14,7 @@ import java.util.Map;
  * pixels square. Each equipment slot shows a silhouette while empty, {@code slot_<slot>}; the weapon slot's is
  * {@code weapon_<hero>}, since each hero has its own weapon ({@code weapon_assassin} waits for a hero not in the game
  * yet). An item's icon is {@code item_<type>}. Names are the constants' in lower case; a slot, hero or item without a
- * sprite shows {@code missing}. Kept apart from {@link ItemType} and {@link EquipSlot}, which the server uses too and so
+ * sprite shows the atlas' {@code missing}. Kept apart from {@link ItemType} and {@link EquipSlot}, which the server uses too and so
  * must not hold textures.
  */
 public final class InventorySprites {
@@ -32,7 +32,7 @@ public final class InventorySprites {
     private final TextureRegion missing;
 
     public InventorySprites(SpriteAtlas atlas) {
-        missing = atlas.region(FOLDER + "missing");
+        missing = atlas.missing();
         for (var hero : HeroClass.values()) {
             var heroSlots = new EnumMap<EquipSlot, TextureRegion>(EquipSlot.class);
             for (var slot : EquipSlot.values())
@@ -43,7 +43,7 @@ public final class InventorySprites {
     }
 
     private TextureRegion sprite(SpriteAtlas atlas, String prefix, Enum<?> constant) {
-        return atlas.find(FOLDER + prefix + constant.name().toLowerCase(Locale.ROOT)).<TextureRegion>map(r -> r).orElse(missing);
+        return atlas.region(FOLDER + prefix + constant.name().toLowerCase(Locale.ROOT));
     }
 
     /**
