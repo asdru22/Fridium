@@ -21,7 +21,7 @@ public final class InventorySprites {
     /**
      * Sprite size in pixels.
      */
-    public static final int SIZE = 16;
+    public static final int SIZE = 11;
     private static final String FOLDER = "inventory/";
 
     /**

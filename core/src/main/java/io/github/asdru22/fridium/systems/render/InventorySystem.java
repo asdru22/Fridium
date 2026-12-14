@@ -31,7 +31,7 @@ import java.util.function.BooleanSupplier;
  * {@link SkillTreeSystem}. Add it before the skill tree, which closes it while open.
  */
 public final class InventorySystem implements GameSystem {
-    private static final int CELL = 16, GAP = 2;
+    private static final int CELL = 11, GAP = 2;
     /**
      * Game pixels between the equipment column and the bag.
      */
