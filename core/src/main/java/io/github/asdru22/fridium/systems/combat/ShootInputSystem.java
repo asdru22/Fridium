@@ -10,7 +10,8 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Arrow;
+import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.entities.ProjectileSpawner;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
@@ -67,7 +68,7 @@ public final class ShootInputSystem implements GameSystem {
             float knockback = Combat.stat(shooter, Stat.KNOCKBACK);
             // Upward speed that brings the arrow back to the floor after flying `range` tiles.
             float flight = Math.max(range - LAUNCH_AHEAD, 0.1f) / ranged.speed;
-            float lift = (Arrow.GRAVITY * flight * flight / 2 - LAUNCH_HEIGHT) / flight;
+            float lift = (Projectiles.ARROW.gravity() * flight * flight / 2 - LAUNCH_HEIGHT) / flight;
             // Tilt: shifts the arrow's height when it reaches the target by exactly the drop or rise to the ground there.
             var target = aim.get().target;
             float distance = Vector2.dst(at.pos.x, at.pos.y, target.x, target.y);
@@ -83,7 +84,7 @@ public final class ShootInputSystem implements GameSystem {
         });
 
         for (var s : shots) {
-            Arrow.spawn(world, s.shooter, s.start, s.vel, s.dir, s.knockback, null);
+            ProjectileSpawner.spawn(world, Projectiles.ARROW, s.shooter, s.start, s.vel, s.dir, s.knockback, null);
         }
         shots.clear();
     }

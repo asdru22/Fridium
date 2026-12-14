@@ -108,7 +108,7 @@ public final class SnapshotSystem implements GameSystem {
         world.eachEntity(ImpactComponent.class, (e, impact) -> {
             var event = new Protocol.Impact();
             event.tick = tick;
-            event.look = impact.look();
+            event.look = impact.style().name();
             event.f = impact.pos().x;
             event.g = impact.pos().y;
             event.h = impact.pos().z;

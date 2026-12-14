@@ -16,10 +16,11 @@ import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Archer;
 import io.github.asdru22.fridium.entities.Hero;
-import io.github.asdru22.fridium.entities.Orc;
-import io.github.asdru22.fridium.entities.Warrior;
+import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
@@ -94,7 +95,7 @@ public final class GameServer implements Disposable {
             .addSystem(new DeathSystem())
             .addSystem(snapshots);
 
-        for (var at : level.orcSpawns()) Orc.spawn(world, at.x, at.y);
+        for (var at : level.orcSpawns()) EnemySpawner.spawn(world, Enemies.ORC, at.x, at.y);
     }
 
     /**
@@ -169,10 +170,7 @@ public final class GameServer implements Disposable {
         var spawns = level.heroSpawns();
         var at = spawns.get(joined++ % spawns.size);
         float f = at.x, g = at.y;
-        var hero = switch (player.kind) {
-            case ARCHER -> Archer.spawn(world, f, g, player.skills, player.inventory);
-            case WARRIOR -> Warrior.spawn(world, f, g, player.skills, player.inventory);
-        };
+        var hero = Hero.spawn(world, Heroes.of(player.kind), f, g, player.skills, player.inventory);
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
         player.hero = hero;
         var welcome = new Protocol.Welcome();
@@ -197,7 +195,7 @@ public final class GameServer implements Disposable {
     private void sendSkills(int connection, Player player) {
         var state = new Protocol.SkillState();
         state.points = player.skills.points();
-        state.unlocked = player.skills.unlocked().toArray(new String[0]);
+        state.unlocked = player.skills.unlockedIds();
         server.sendToTCP(connection, state);
     }
 
@@ -226,7 +224,7 @@ public final class GameServer implements Disposable {
         var hero = player.hero;
         hero.getComponent(StatsComponent.class).ifPresent(stats ->
             hero.getComponent(AbilitiesComponent.class).ifPresent(abilities -> {
-                if (player.skills.unlock(id, stats, abilities)) {
+                if (player.skills.unlockById(id, stats, abilities)) {
                     Gdx.app.log("Server", "Client " + connection + " unlocked " + id);
                     sendSkills(connection, player);
                 }

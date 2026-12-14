@@ -1,14 +1,14 @@
 package io.github.asdru22.fridium.entities;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
+import io.github.asdru22.fridium.sprites.SpriteRef;
+import io.github.asdru22.fridium.sprites.Sprites;
 
 import java.util.EnumMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**
- * Client side: the sprite of each {@link Block}, {@code blocks/<name>} in the {@link SpriteAtlas}, the name being the
- * constant's in lower case. A new block is a new {@link Block} constant and its sprite.
+ * Client side: the sprite of each {@link Block}, in the {@link SpriteAtlas}. A new block is a new {@link Block} constant and its sprite file.
  */
 public final class TileSprites {
     /**
@@ -18,25 +18,31 @@ public final class TileSprites {
         /**
          * Dirt topped with grass: the top block of a tile.
          */
-        GRASS,
+        GRASS(Sprites.BLOCKS_GRASS),
         /**
          * Plain dirt: the blocks under a hill's grass.
          */
-        DIRT,
+        DIRT(Sprites.BLOCKS_DIRT),
         /**
          * A grass block half as tall, its top half a block lower than a full one's.
          */
-        HALF_GRASS,
+        HALF_GRASS(Sprites.BLOCKS_HALF_GRASS),
         /**
          * Stone brick: every block of a wall.
          */
-        WALL
+        WALL(Sprites.BLOCKS_WALL);
+
+        final SpriteRef sprite;
+
+        Block(SpriteRef sprite) {
+            this.sprite = sprite;
+        }
     }
 
     private final Map<Block, AtlasRegion> sprites = new EnumMap<>(Block.class);
 
     public TileSprites(SpriteAtlas atlas) {
-        for (var block : Block.values()) sprites.put(block, atlas.region("blocks/" + block.name().toLowerCase(Locale.ROOT)));
+        for (var block : Block.values()) sprites.put(block, atlas.region(block.sprite));
     }
 
     /**

@@ -8,7 +8,8 @@ import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Arrow;
+import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.entities.ProjectileSpawner;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 
 import java.util.ArrayList;
@@ -38,11 +39,11 @@ public final class ArrowRainSystem implements GameSystem {
      */
     private static final double CONVERGENCE = 0.8;
     /**
-     * Seconds from an arrow's drop to its landing, under {@link Arrow#GRAVITY}.
+     * Seconds from an arrow's drop to its landing, under the {@link Projectiles#ARROW} gravity.
      */
     private static final float FALL_TIME = (-FALL_SPEED
-        + (float) Math.sqrt(FALL_SPEED * FALL_SPEED + 2 * Arrow.GRAVITY * HEIGHT))
-        / Arrow.GRAVITY;
+        + (float) Math.sqrt(FALL_SPEED * FALL_SPEED + 2 * Projectiles.ARROW.gravity() * HEIGHT))
+        / Projectiles.ARROW.gravity();
 
     private final RandomGenerator rng;
     private final List<Drop> drops = new ArrayList<>();
@@ -77,7 +78,7 @@ public final class ArrowRainSystem implements GameSystem {
             var vel = new Vector3(DRIFT.x, DRIFT.y, -FALL_SPEED);
             // Push hit targets away from the middle of the area.
             var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();
-            Arrow.spawn(world, d.rain.shooter, start, vel, away, d.rain.knockback, d.rain.hit);
+            ProjectileSpawner.spawn(world, Projectiles.ARROW, d.rain.shooter, start, vel, away, d.rain.knockback, d.rain.hit);
         }
         drops.clear();
     }

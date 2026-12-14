@@ -26,9 +26,9 @@ import java.util.random.RandomGenerator;
  * flying projectile hits each living, vulnerable entity with {@link HealthComponent} it
  * overlaps, other than its shooter, through {@link Combat#land} with its fixed hit or the shooter's damage and crit
  * roll. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next; each target it hits
- * also lands the same hit on others within {@link io.github.asdru22.fridium.entities.Projectile#splash} tiles, pushed away from the impact. A
+ * also lands the same hit on others within {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#splash} tiles, pushed away from the impact. A
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
- * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.entities.Projectile#sticks}
+ * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#sticks}
  * despawns there at once. Each target struck and each ground or wall reached spawns an {@link ImpactComponent}, so clients
  * can show it. Add it after {@link PhysicsSystem}.
  */
@@ -71,7 +71,7 @@ public final class ProjectileSystem implements GameSystem {
                 var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);
                 if (at.pos.z - vel.z * delta > top) at.pos.z = top;
                 else at.pos.mulAdd(vel, -delta);
-                impacts.add(new ImpactComponent(p.type.look(), new Vector3(at.pos), p.dir));
+                impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), p.dir));
                 if (!p.type.sticks()) {
                     world.despawn(arrow);
                     return;
@@ -89,7 +89,7 @@ public final class ProjectileSystem implements GameSystem {
                     && at.pos.z <= t.pos.z + HIT_HEIGHT);
                 if (target.isEmpty()) return;
                 p.struck.add(target.get());
-                impacts.add(new ImpactComponent(p.type.look(), new Vector3(at.pos), p.dir));
+                impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), p.dir));
                 var hit = p.hit != null ? Optional.of(p.hit) : Combat.attack(p.shooter, rng);
                 hit.ifPresent(h -> {
                     Hits.land("projectile", target.get(), h, p.dir, p.knockback);

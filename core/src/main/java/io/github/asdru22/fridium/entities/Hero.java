@@ -1,12 +1,15 @@
 package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
@@ -22,8 +25,9 @@ import io.github.asdru22.fridium.stats.Stat;
 /**
  * The server-side components every player character shares: movement, jumping, health, mana and aim, all driven by
  * the {@link PlayerInputComponent} its client fills. Clients add the sprite, shadow and camera themselves, from
- * {@code look}, the name of its character sprite. Its {@link InventoryComponent} belongs to the player; build its stats
- * with {@link InventoryComponent#apply} before spawning.
+ * the {@link HeroDef} named in its {@link NetKindComponent}. Its {@link InventoryComponent} and
+ * {@link SkillsComponent} belong to the player, who keeps them from hero to hero; both are applied to its stats while
+ * it is being built.
  */
 public final class Hero {
     /**
@@ -42,9 +46,24 @@ public final class Hero {
     private Hero() {
     }
 
-    static Entity spawn(World world, String look, StatsComponent stats, InventoryComponent inventory,
-                        AttackerComponent attackerComponent, float f, float g) {
-        return world.spawn()
+    /**
+     * Spawns a hero of {@code def} with the starting items. It casts nothing until its skills grant it.
+     */
+    public static Entity spawn(World world, HeroDef def, float f, float g, SkillsComponent skills) {
+        return spawn(world, def, f, g, skills, InventoryComponent.starter(def.heroClass()));
+    }
+
+    /**
+     * Spawns a hero of {@code def} with the skills the player has unlocked so far and their items. It casts nothing
+     * until its skills grant it, and cannot attack without a weapon equipped.
+     */
+    public static Entity spawn(World world, HeroDef def, float f, float g, SkillsComponent skills,
+                               InventoryComponent inventory) {
+        var stats = def.newStats();
+        inventory.apply(stats);
+        var abilities = new AbilitiesComponent();
+        skills.apply(stats, abilities);
+        var hero = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
@@ -56,11 +75,15 @@ public final class Hero {
             .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
             .addComponent(ManaComponent.class, new ManaComponent(stats.value(Stat.MAX_MANA)))
             .addComponent(InventoryComponent.class, inventory)
-            .addComponent(AttackerComponent.class, attackerComponent)
+            .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
             .addComponent(AimComponent.class, new AimComponent())
             .addComponent(PlayerInputComponent.class, new PlayerInputComponent())
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.HERO, look));
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.HERO, def.heroClass().name()))
+            .addComponent(AbilitiesComponent.class, abilities)
+            .addComponent(SkillsComponent.class, skills);
+        def.attack().accept(hero, inventory);
+        return hero;
     }
 
     /**

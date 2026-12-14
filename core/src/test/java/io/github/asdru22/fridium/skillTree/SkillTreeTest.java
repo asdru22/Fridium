@@ -4,7 +4,8 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Archer;
+import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
@@ -12,21 +13,24 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkillTreeTest {
+    /**
+     * Five points, so what the tests below can afford does not change when the starting points do.
+     */
     private static SkillsComponent archerSkills() {
-        return new SkillsComponent(SkillTrees.of(HeroClass.ARCHER), SkillTrees.START_POINTS);
+        return new SkillsComponent(SkillTrees.of(HeroClass.ARCHER), 5);
     }
 
     @Test
     void layoutPutsChildrenOneColumnRight() {
         var cells = SkillTrees.of(HeroClass.ARCHER).layout();
-        var byId = new java.util.HashMap<String, SkillTree.Cell>();
-        for (var c : cells) byId.put(c.node().id(), c);
-        assertEquals(0, byId.get("damage-1").col());
-        assertEquals(1, byId.get("arrow-rain").col());
-        assertEquals(1, byId.get("laser").col());
-        assertEquals(2, byId.get("laser-range").col());
-        assertNotEquals(byId.get("arrow-rain").row(), byId.get("laser").row());
-        assertEquals(byId.get("laser").row(), byId.get("laser-range").row());
+        var byNode = new java.util.HashMap<SkillNode, SkillTree.Cell>();
+        for (var c : cells) byNode.put(c.node(), c);
+        assertEquals(0, byNode.get(SkillTrees.DAMAGE).col());
+        assertEquals(1, byNode.get(SkillTrees.ARROW_RAIN).col());
+        assertEquals(1, byNode.get(SkillTrees.LIGHT_BEAM).col());
+        assertEquals(2, byNode.get(SkillTrees.LIGHT_BEAM_RANGE).col());
+        assertNotEquals(byNode.get(SkillTrees.ARROW_RAIN).row(), byNode.get(SkillTrees.LIGHT_BEAM).row());
+        assertEquals(byNode.get(SkillTrees.LIGHT_BEAM).row(), byNode.get(SkillTrees.LIGHT_BEAM_RANGE).row());
     }
 
     @Test
@@ -34,7 +38,7 @@ class SkillTreeTest {
         var stats = new StatsComponent().with(Stat.DAMAGE, 8);
         var skills = archerSkills();
         assertEquals(5, skills.points());
-        assertTrue(skills.unlock("damage-1", stats, new AbilitiesComponent()));
+        assertTrue(skills.unlock(SkillTrees.DAMAGE, stats, new AbilitiesComponent()));
         assertEquals(9, stats.value(Stat.DAMAGE), 1e-9);
         assertEquals(4, skills.points());
     }
@@ -44,35 +48,38 @@ class SkillTreeTest {
         var stats = new StatsComponent();
         var abilities = new AbilitiesComponent();
         var skills = archerSkills();
-        assertFalse(skills.unlock("arrow-rain", stats, abilities), "needs damage-1 first");
+        assertFalse(skills.unlock(SkillTrees.ARROW_RAIN, stats, abilities), "needs damage-1 first");
         assertNull(abilities.get("RRR"));
 
-        skills.unlock("damage-1", stats, abilities);
-        assertTrue(skills.unlock("arrow-rain", stats, abilities));
+        skills.unlock(SkillTrees.DAMAGE, stats, abilities);
+        assertTrue(skills.unlock(SkillTrees.ARROW_RAIN, stats, abilities));
         assertNotNull(abilities.get("RRR"));
-        assertTrue(skills.unlock("arrow-rain-arrows", stats, abilities));
+        assertTrue(skills.unlock(SkillTrees.ARROW_RAIN_ARROWS, stats, abilities));
         assertEquals(5, stats.value(Stat.ARROW_RAIN_ARROWS), 1e-9);
 
         // 1 + 2 + 1 spent, 1 left: laser costs 2.
         assertEquals(1, skills.points());
-        assertFalse(skills.unlock("laser", stats, abilities));
-        assertFalse(skills.unlock("damage-1", stats, abilities), "already unlocked");
+        assertFalse(skills.unlock(SkillTrees.LIGHT_BEAM, stats, abilities));
+        assertFalse(skills.unlock(SkillTrees.DAMAGE, stats, abilities), "already unlocked");
     }
 
     @Test
     void skillsSurviveRespawn() {
         var world = new World();
         var skills = archerSkills();
-        var first = Archer.spawn(world, 1, 1, skills);
+        var first = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills);
         var stats = first.getComponent(StatsComponent.class).orElseThrow();
         var abilities = first.getComponent(AbilitiesComponent.class).orElseThrow();
         assertNull(abilities.get("RLL"));
         double before = stats.value(Stat.DAMAGE);
-        skills.unlock("damage-1", stats, abilities);
-        skills.unlock("laser", stats, abilities);
+        skills.unlock(SkillTrees.DAMAGE, stats, abilities);
+        skills.unlock(SkillTrees.LIGHT_BEAM, stats, abilities);
+        // Percent bonuses from the starting items scale the flat skill, so compare with the first hero, not before + 1.
+        double withSkills = stats.value(Stat.DAMAGE);
+        assertTrue(withSkills > before);
 
-        var second = Archer.spawn(world, 1, 1, skills);
-        assertEquals(before + 1, second.getComponent(StatsComponent.class).orElseThrow().value(Stat.DAMAGE), 1e-9);
+        var second = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills);
+        assertEquals(withSkills, second.getComponent(StatsComponent.class).orElseThrow().value(Stat.DAMAGE), 1e-9);
         assertNotNull(second.getComponent(AbilitiesComponent.class).orElseThrow().get("RLL"));
         assertEquals(2, skills.points());
     }

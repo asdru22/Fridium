@@ -131,7 +131,7 @@ public final class Protocol {
          */
         public int tick;
         /**
-         * Name of the projectile's look, such as {@code "laser"}.
+         * Name of the projectile's {@link io.github.asdru22.fridium.content.projectiles.ProjectileStyle}.
          */
         public String look;
         /**

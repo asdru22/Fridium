@@ -13,7 +13,7 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.EquipSlot;
-import io.github.asdru22.fridium.items.Item;
+import io.github.asdru22.fridium.content.items.Item;
 import io.github.asdru22.fridium.net.Protocol;
 
 import java.util.function.BooleanSupplier;

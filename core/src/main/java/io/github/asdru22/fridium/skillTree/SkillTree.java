@@ -20,8 +20,8 @@ public final class SkillTree {
         var tree = new SkillTree();
         for (var s : skills) {
             for (var r : s.requires()) {
-                if (!tree.nodes.containsKey(r))
-                    throw new IllegalArgumentException(s.id() + " requires " + r + ", which is not listed before it");
+                if (tree.nodes.get(r.id()) != r)
+                    throw new IllegalArgumentException(s.id() + " requires " + r.id() + ", which is not listed before it");
             }
             if (tree.nodes.put(s.id(), s) != null) throw new IllegalArgumentException("Duplicate skill " + s.id());
         }
@@ -29,7 +29,7 @@ public final class SkillTree {
     }
 
     /**
-     * The skill with that id, or null.
+     * The skill with that id, or null; for ids that came over the network, since code names skills by constant.
      */
     public SkillNode get(String id) {
         return nodes.get(id);
@@ -55,7 +55,7 @@ public final class SkillTree {
         var cells = new ArrayList<Cell>();
         for (var n : nodes.values()) {
             int d = 0;
-            for (var r : n.requires()) d = Math.max(d, depth.get(r) + 1);
+            for (var r : n.requires()) d = Math.max(d, depth.get(r.id()) + 1);
             depth.put(n.id(), d);
             cells.add(new Cell(n, d, rows.merge(d, 1, Integer::sum) - 1));
         }

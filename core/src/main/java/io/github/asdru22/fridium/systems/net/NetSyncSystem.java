@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
+import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
@@ -197,7 +198,7 @@ public final class NetSyncSystem implements GameSystem {
         if (b.dashDust && !dir.set(v.x, v.y).isZero()) Dust.dashTrail(world, t.pos, dir.nor(), rng);
         // An arrow stuck in the floor has no velocity and keeps pointing the way it fell.
         e.getComponent(ProjectileVisualComponent.class).ifPresent(arrow -> {
-            if (!v.isZero()) arrow.sprite().setRegion(arrows.pointingAlong(arrow.look(), v));
+            if (!v.isZero()) arrow.sprite().setRegion(arrows.pointingAlong(arrow.style(), v));
         });
     }
 
@@ -212,7 +213,7 @@ public final class NetSyncSystem implements GameSystem {
     }
 
     private void showImpact(World world, Protocol.Impact i) {
-        arrows.look(i.look).impact(world, new Vector3(i.f, i.g, i.h), new Vector2(i.df, i.dg), rng);
+        arrows.look(ProjectileStyle.valueOf(i.look)).impact(world, new Vector3(i.f, i.g, i.h), new Vector2(i.df, i.dg), rng);
     }
 
     private void castResult(Protocol.CastResult r) {

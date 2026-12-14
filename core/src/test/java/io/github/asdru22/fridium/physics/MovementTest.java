@@ -8,8 +8,10 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Orc;
-import io.github.asdru22.fridium.entities.Warrior;
+import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.skillTree.SkillTrees;
@@ -46,7 +48,7 @@ class MovementTest {
 				.addSystem(new PlayerInputSystem(LEVEL))
 				.addSystem(new PhysicsSystem(LEVEL));
 		var spawn = LEVEL.heroSpawns().first();
-		var hero = Warrior.spawn(world, spawn.x, spawn.y,
+		var hero = Hero.spawn(world, Heroes.WARRIOR, spawn.x, spawn.y,
 				new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), SkillTrees.START_POINTS));
 		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
 		var params = Movement.Params.of(hero);
@@ -113,7 +115,7 @@ class MovementTest {
 		var world = new World()
 				.addSystem(new HopSystem(level))
 				.addSystem(new PhysicsSystem(level));
-		var orc = Orc.spawn(world, 1, 1);
+		var orc = EnemySpawner.spawn(world, Enemies.ORC, 1, 1);
 		var pos = orc.getComponent(TransformComponent.class).orElseThrow().pos;
 		var vel = orc.getComponent(VelocityComponent.class).orElseThrow().v;
 		float previous = pos.z, biggestRise = 0;

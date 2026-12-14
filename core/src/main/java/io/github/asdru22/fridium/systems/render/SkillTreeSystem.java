@@ -184,7 +184,7 @@ public final class SkillTreeSystem implements GameSystem {
         int x1 = nodeX(from) + NODE, y1 = nodeY(from) + NODE / 2;
         int x2 = nodeX(to), y2 = nodeY(to) + NODE / 2;
         int mid = x1 + (x2 - x1) / 2;
-        var color = skills.has(from.node().id()) ? Palette.GOLD : Palette.LOCKED;
+        var color = skills.has(from.node()) ? Palette.GOLD : Palette.LOCKED;
         fill(color, x1, y1, Math.max(1, mid - x1), 1);
         fill(color, mid, Math.min(y1, y2), 1, Math.abs(y2 - y1) + 1);
         fill(color, mid, y2, Math.max(1, x2 - mid), 1);
@@ -199,11 +199,11 @@ public final class SkillTreeSystem implements GameSystem {
         boolean hover = pickable && over(x, y, NODE, NODE);
         Color fill;
         String mark;
-        if (skills.has(node.id())) {
+        if (skills.has(node)) {
             fill = Palette.GOLD;
             mark = "OK";
         } else {
-            fill = skills.canUnlock(node.id()) ? Palette.READY : Palette.LOCKED;
+            fill = skills.canUnlock(node) ? Palette.READY : Palette.LOCKED;
             mark = String.valueOf(node.cost());
         }
         framed(x, y, NODE, NODE, fill, hover ? TEXT : Palette.OUTLINE);
@@ -216,10 +216,10 @@ public final class SkillTreeSystem implements GameSystem {
         var node = selected;
         var lines = wrap(node.description().toUpperCase(), POPUP_WIDTH - 2 * PAD);
         var missing = node.requires().stream().filter(r -> !skills.has(r))
-            .map(r -> skills.tree().get(r).name().toUpperCase()).collect(Collectors.joining(", "));
-        boolean unlocked = skills.has(node.id());
+            .map(r -> r.name().toUpperCase()).collect(Collectors.joining(", "));
+        boolean unlocked = skills.has(node);
         boolean affordable = skills.points() >= node.cost();
-        boolean canConfirm = skills.canUnlock(node.id());
+        boolean canConfirm = skills.canUnlock(node);
 
         int h = PAD + PixelFont.HEIGHT + 5 + lines.size() * LINE + 4 + 2 * LINE + 5 + BUTTON_HEIGHT + PAD;
         int x = (width - POPUP_WIDTH) / 2, y = (height - h) / 2;

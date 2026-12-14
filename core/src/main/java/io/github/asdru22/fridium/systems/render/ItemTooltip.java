@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
-import io.github.asdru22.fridium.items.Item;
+import io.github.asdru22.fridium.content.items.Item;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.StatNode;
 

@@ -3,12 +3,13 @@ package io.github.asdru22.fridium.entities;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.World;
 
 import java.util.random.RandomGenerator;
 
 /**
- * Client side: how one kind of projectile looks, named by {@link Projectile#look}. {@link ProjectileSprites} asks it to
+ * Client side: how one kind of projectile looks, named by a {@link ProjectileStyle}. {@link ProjectileSprites} asks it to
  * draw one frame per screen angle, and the replica asks it for any effect when the projectile appears. A new look is a
  * new implementation registered in {@link ProjectileSprites}, with no change to the code that draws projectiles.
  */

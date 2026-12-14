@@ -20,13 +20,18 @@ import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.*;
 import io.github.asdru22.fridium.components.render.*;
+import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.sprites.SpriteRef;
 
 import java.util.random.RandomGenerator;
 
@@ -59,13 +64,14 @@ final class ReplicaFactory {
             .addComponent(ReplicaComponent.class, new ReplicaComponent(s.id, s.kind, s.attackSeq));
         switch (s.kind) {
             case HERO -> hero(e, s, s.id == heroId);
-            case ACTOR -> actor(e, s).addComponent(HealthBarComponent.class, new HealthBarComponent());
+            case ACTOR -> actor(e, s, Enemies.byId(s.look).look()).addComponent(HealthBarComponent.class, new HealthBarComponent());
             case PROJECTILE -> {
-                var sprite = new AtlasSprite(arrows.pointingAlong(s.look, vel.set(s.vf, s.vg, s.vh)));
+                var style = ProjectileStyle.valueOf(s.look);
+                var sprite = new AtlasSprite(arrows.pointingAlong(style, vel.set(s.vf, s.vg, s.vh)));
                 sprite.setScale(s.scale);
                 if (!dir.set(s.vf, s.vg).isZero())
-                    arrows.look(s.look).launched(world, new Vector3(s.f, s.g, s.h), dir.nor(), rng);
-                e.addComponent(ProjectileVisualComponent.class, new ProjectileVisualComponent(sprite, s.look))
+                    arrows.look(style).launched(world, new Vector3(s.f, s.g, s.h), dir.nor(), rng);
+                e.addComponent(ProjectileVisualComponent.class, new ProjectileVisualComponent(sprite, style))
                     .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
                     .addComponent(ShadowComponent.class, new ShadowComponent(3.6f * s.scale, Iso.FEET))
                     .addComponent(VisualComponent.class,
@@ -77,7 +83,7 @@ final class ReplicaFactory {
     }
 
     private void hero(Entity e, Protocol.EntityState s, boolean own) {
-        actor(e, s).addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
+        actor(e, s, Heroes.of(HeroClass.valueOf(s.look)).look()).addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
         if (!own) {
             e.addComponent(HealthBarComponent.class, new HealthBarComponent());
             return;
@@ -94,12 +100,12 @@ final class ReplicaFactory {
             .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY));
     }
 
-    private Entity actor(Entity e, Protocol.EntityState s) {
+    private Entity actor(Entity e, Protocol.EntityState s, SpriteRef look) {
         if (s.level > 0) e.addComponent(LevelComponent.class, new LevelComponent(s.level));
         return e.addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
             .addComponent(HealthComponent.class, new HealthComponent(s.maxHealth))
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(9, 3))
-            .addComponent(VisualComponent.class, sprites.visual(s.look));
+            .addComponent(VisualComponent.class, sprites.visual(look));
     }
 }

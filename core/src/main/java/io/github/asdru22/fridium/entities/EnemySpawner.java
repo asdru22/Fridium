@@ -1,0 +1,54 @@
+package io.github.asdru22.fridium.entities;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
+import io.github.asdru22.fridium.components.animation.AnimatorComponent;
+import io.github.asdru22.fridium.components.combat.AttackerComponent;
+import io.github.asdru22.fridium.components.combat.EnemyAttackComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.LevelComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.net.NetKindComponent;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.HopComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.stats.Stat;
+
+/**
+ * Server side: turns an {@link EnemyDef} into an enemy that chases the nearest player and strikes in melee. Clients
+ * add its sprite and health bar.
+ */
+public final class EnemySpawner {
+    private EnemySpawner() {
+    }
+
+    public static Entity spawn(World world, EnemyDef def, float f, float g) {
+        var stats = def.newStats();
+        var chase = def.chase();
+        var strike = def.strike();
+        var hop = def.hop();
+        return world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
+            .addComponent(VelocityComponent.class, new VelocityComponent())
+            // Same fall as a hero's.
+            .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY))
+            .addComponent(HopComponent.class, new HopComponent(hop.speed(), hop.maxStep()))
+            .addComponent(ChaseAIComponent.class,
+                new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance()))
+            .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_LEFT))
+            .addComponent(StatsComponent.class, stats)
+            .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
+            .addComponent(EnemyAttackComponent.class,
+                new EnemyAttackComponent(strike.reach(), strike.windup(), strike.cooldown(), strike.knockback()))
+            .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
+            .addComponent(LevelComponent.class, new LevelComponent(def.level()))
+            .addComponent(AnimatorComponent.class, new AnimatorComponent())
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, def.id()));
+    }
+}

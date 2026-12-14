@@ -2,9 +2,9 @@ package io.github.asdru22.fridium.components.ability;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.skillTree.SkillNode;
 import io.github.asdru22.fridium.skillTree.SkillTree;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -16,9 +16,9 @@ import java.util.Set;
 public final class SkillsComponent implements Component {
     private final SkillTree tree;
     /**
-     * Ids in unlock order.
+     * Unlocked skills, in unlock order.
      */
-    private final Set<String> unlocked = new LinkedHashSet<>();
+    private final Set<SkillNode> unlocked = new LinkedHashSet<>();
     private int points;
 
     public SkillsComponent(SkillTree tree, int points) {
@@ -35,42 +35,62 @@ public final class SkillsComponent implements Component {
     }
 
     /**
-     * Ids in unlock order.
+     * Unlocked skills, in unlock order.
      */
-    public Set<String> unlocked() {
+    public Set<SkillNode> unlocked() {
         return Collections.unmodifiableSet(unlocked);
     }
 
     /**
-     * Client side: replaces the state with what the server last reported. The skills' effects are the server's to
-     * apply, so this only changes what the skill tree screen shows.
+     * The ids of {@link #unlocked}, in the same order, for sending over the network.
+     */
+    public String[] unlockedIds() {
+        return unlocked.stream().map(SkillNode::id).toArray(String[]::new);
+    }
+
+    /**
+     * Client side: replaces the state with what the server last reported, as ids. The skills' effects are the
+     * server's to apply, so this only changes what the skill tree screen shows.
+     *
+     * @throws IllegalArgumentException for an id the tree does not have
      */
     public void sync(int points, String[] ids) {
         this.points = points;
         unlocked.clear();
-        unlocked.addAll(Arrays.asList(ids));
+        for (var id : ids) {
+            var node = tree.get(id);
+            if (node == null) throw new IllegalArgumentException("Unknown skill " + id);
+            unlocked.add(node);
+        }
     }
 
-    public boolean has(String id) {
-        return unlocked.contains(id);
+    public boolean has(SkillNode node) {
+        return unlocked.contains(node);
     }
 
-    public boolean canUnlock(String id) {
-        var node = tree.get(id);
-        return node != null && !unlocked.contains(id) && points >= node.cost() && unlocked.containsAll(node.requires());
+    public boolean canUnlock(SkillNode node) {
+        return !unlocked.contains(node) && points >= node.cost() && unlocked.containsAll(node.requires());
     }
 
     /**
      * Unlocks the skill on a living hero, spending its points; false and no change if {@link #canUnlock} says no.
      */
-    public boolean unlock(String id, StatsComponent stats, AbilitiesComponent abilities) {
-        if (!canUnlock(id)) return false;
-        var node = tree.get(id);
+    public boolean unlock(SkillNode node, StatsComponent stats, AbilitiesComponent abilities) {
+        if (!canUnlock(node)) return false;
         points -= node.cost();
-        unlocked.add(id);
+        unlocked.add(node);
         stats.learn(node.build());
         node.grant().accept(abilities);
         return true;
+    }
+
+    /**
+     * {@link #unlock} for a skill a client asked for by id, the only form it can arrive in; false for an id the tree
+     * does not have.
+     */
+    public boolean unlockById(String id, StatsComponent stats, AbilitiesComponent abilities) {
+        var node = tree.get(id);
+        return node != null && unlock(node, stats, abilities);
     }
 
     /**
@@ -78,8 +98,7 @@ public final class SkillsComponent implements Component {
      * {@link io.github.asdru22.fridium.stats.Stat#MAX_HEALTH} count.
      */
     public void apply(StatsComponent stats, AbilitiesComponent abilities) {
-        for (var id : unlocked) {
-            var node = tree.get(id);
+        for (var node : unlocked) {
             stats.learn(node.build());
             node.grant().accept(abilities);
         }

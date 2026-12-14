@@ -4,7 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.entities.Projectile;
+import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -14,14 +14,14 @@ import java.util.Set;
  * entities with {@link HealthComponent} it touches, other than its shooter: the first one, plus {@link #pierce} more.
  * When it reaches the floor it sticks there for a moment, then disappears.
  * {@link io.github.asdru22.fridium.systems.combat.ProjectileSystem} handles both. Spawn through
- * {@link io.github.asdru22.fridium.entities.Projectile#spawn}.
+ * {@link io.github.asdru22.fridium.entities.ProjectileSpawner#spawn}.
  */
 public final class ProjectileComponent implements Component {
     public final Entity shooter;
     /**
      * What kind of projectile it is: its look, splash and whether it sticks.
      */
-    public final Projectile type;
+    public final ProjectileDef type;
     /**
      * Unit vector of the flight direction, on the f and g axes.
      */
@@ -33,7 +33,7 @@ public final class ProjectileComponent implements Component {
      */
     public final Hit hit;
     /**
-     * Targets it can still fly through, starting at {@link Projectile#pierce}; it despawns on the hit that brings this
+     * Targets it can still fly through, starting at {@link ProjectileDef#pierce}; it despawns on the hit that brings this
      * below 0.
      */
     public int pierce;
@@ -46,7 +46,7 @@ public final class ProjectileComponent implements Component {
      */
     public float stuck = -1;
 
-    public ProjectileComponent(Entity shooter, Projectile type, Vector2 dir, float knockback, Hit hit) {
+    public ProjectileComponent(Entity shooter, ProjectileDef type, Vector2 dir, float knockback, Hit hit) {
         this.shooter = shooter;
         this.type = type;
         this.dir = dir;

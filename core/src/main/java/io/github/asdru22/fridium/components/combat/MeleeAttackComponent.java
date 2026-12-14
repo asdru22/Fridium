@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.components.combat;
 
 import io.github.asdru22.fridium.combat.AttackClock;
-import io.github.asdru22.fridium.combat.Weapon;
+import io.github.asdru22.fridium.content.items.Item;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
@@ -14,15 +14,15 @@ import io.github.asdru22.fridium.ecs.Component;
  */
 public final class MeleeAttackComponent implements Component {
     /**
-     * Null when unarmed: no attack.
+     * A weapon with a {@link Item#shape}; null when unarmed: no attack.
      */
-    public Weapon weapon;
+    public Item weapon;
     /**
      * The cooldown and the click waiting for it.
      */
     public final AttackClock clock = new AttackClock();
 
-    public MeleeAttackComponent(Weapon weapon) {
+    public MeleeAttackComponent(Item weapon) {
         this.weapon = weapon;
     }
 }

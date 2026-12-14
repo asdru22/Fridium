@@ -1,0 +1,89 @@
+package io.github.asdru22.fridium.content.items;
+
+import io.github.asdru22.fridium.combat.AttackShape;
+import io.github.asdru22.fridium.items.ItemType;
+import io.github.asdru22.fridium.sprites.SpriteRef;
+import io.github.asdru22.fridium.stats.Equippable;
+import io.github.asdru22.fridium.stats.Source;
+import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.stats.StatNode;
+
+import java.util.List;
+
+/**
+ * An equippable a player can carry in their inventory: data only, one instance per id in {@link Items}. Items hold no
+ * state of their own, so server and clients look them up there by {@link #id}, the only thing sent over the network.
+ *
+ * @param id      unique key in {@link Items}
+ * @param name    shown in the tooltip
+ * @param sprite  the icon the inventory screen draws; {@code Sprites.MISSING} for an item nobody drew yet. A name only:
+ *                the server holds no textures.
+ * @param type    the slot it is worn in, and for weapons what a hero checks to allow it
+ * @param bonuses what it adds to its wearer's stats
+ * @param shape   for a melee weapon, the shape of its attacks; null for anything else, a bow included. How far they
+ *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
+ *                other items and effects can change them too.
+ */
+public record Item(String id, String name, SpriteRef sprite, ItemType type, List<Bonus> bonuses, AttackShape shape)
+    implements Equippable {
+    public Item {
+        bonuses = List.copyOf(bonuses);
+    }
+
+    /**
+     * An item with {@code bonuses} that does not shape melee attacks; add a shape with {@link #withShape}.
+     */
+    public static Item of(String id, String name, SpriteRef sprite, ItemType type, Bonus... bonuses) {
+        return new Item(id, name, sprite, type, List.of(bonuses), null);
+    }
+
+    /**
+     * This item as a melee weapon with attacks of {@code shape}.
+     */
+    public Item withShape(AttackShape shape) {
+        return new Item(id, name, sprite, type, bonuses, shape);
+    }
+
+    /**
+     * Tags this item's stat modifiers with its {@link #id}, so they are removed together on unequip.
+     */
+    @Override
+    public Source source() {
+        return new Source.Item(id);
+    }
+
+    /**
+     * A fresh tree of its modifiers each call: the stats that wear it own and change theirs.
+     */
+    @Override
+    public StatNode stats() {
+        var source = source();
+        return StatNode.of(bonuses.stream().map(b -> b.build(source)).toArray(StatNode[]::new));
+    }
+
+    /**
+     * One stat modifier an item gives, as {@link StatNode#flat}, {@link StatNode#percent} or
+     * {@link StatNode#multiplier} would build it.
+     */
+    public record Bonus(Stat stat, StatNode.Type type, double value) {
+        public static Bonus flat(Stat stat, double value) {
+            return new Bonus(stat, StatNode.Type.FLAT, value);
+        }
+
+        public static Bonus percent(Stat stat, double percent) {
+            return new Bonus(stat, StatNode.Type.PERCENT, percent);
+        }
+
+        public static Bonus multiplier(Stat stat, double value) {
+            return new Bonus(stat, StatNode.Type.MULTIPLIER, value);
+        }
+
+        StatNode build(Source source) {
+            return switch (type) {
+                case FLAT -> StatNode.flat(stat, value, source);
+                case PERCENT -> StatNode.percent(stat, value, source);
+                case MULTIPLIER -> StatNode.multiplier(stat, value, source);
+            };
+        }
+    }
+}

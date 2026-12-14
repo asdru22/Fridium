@@ -1,11 +1,10 @@
 package io.github.asdru22.fridium.components.inventory;
 
-import io.github.asdru22.fridium.combat.Weapon;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.items.EquipSlot;
-import io.github.asdru22.fridium.items.Item;
-import io.github.asdru22.fridium.items.Items;
+import io.github.asdru22.fridium.content.items.Item;
+import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.net.HeroClass;
 
 /**
@@ -72,8 +71,9 @@ public final class InventoryComponent implements Component {
     /**
      * The equipped weapon if it shapes attacks, or null: a hero without one cannot melee.
      */
-    public Weapon weapon() {
-        return equipped(EquipSlot.WEAPON) instanceof Weapon w ? w : null;
+    public Item weapon() {
+        var item = equipped(EquipSlot.WEAPON);
+        return item != null && item.shape() != null ? item : null;
     }
 
     /**

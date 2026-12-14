@@ -6,7 +6,8 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Projectile;
+import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.entities.ProjectileSpawner;
 import io.github.asdru22.fridium.stats.Stat;
 
 public final class LightBeamAbility implements Ability {
@@ -17,11 +18,6 @@ public final class LightBeamAbility implements Ability {
     private static final float SPEED = 35;
     /** Same launch offsets as ShootInputSystem, in tiles. */
     private static final float HEIGHT = 0.6f, AHEAD = 0.35f;
-    /**
-     * A bolt of light: no gravity, so it flies straight, and it vanishes where it hits the floor or a wall instead of
-     * sticking there. Flies through 5 targets, stops on the 6th.
-     */
-    public static final Projectile TYPE = new Projectile("laser", 1, 0, 5, 0, false);
 
     @Override public String name() { return "Laser"; }
     @Override public double manaCost() { return COST; }
@@ -37,7 +33,7 @@ public final class LightBeamAbility implements Ability {
             float flight = (RANGE + Combat.stat(caster, Stat.LIGHT_BEAM_RANGE)) / SPEED;
             var start = new Vector3(t.pos.x + dir.x * AHEAD, t.pos.y + dir.y * AHEAD, t.pos.z + HEIGHT);
             var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, -HEIGHT / flight);
-            TYPE.spawn(world, caster, start, vel, dir, Combat.stat(caster, Stat.KNOCKBACK),
+            ProjectileSpawner.spawn(world, Projectiles.LASER, caster, start, vel, dir, Combat.stat(caster, Stat.KNOCKBACK),
                 Combat.abilityHit(caster, DAMAGE));
         });
     }

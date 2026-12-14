@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.render.VisualComponent;
+import io.github.asdru22.fridium.sprites.SpriteRef;
 
 import java.util.Map;
 
@@ -13,7 +14,7 @@ import java.util.Map;
  * The animations of a character in the {@link SpriteAtlas}: one strip, {@code characters/<look>}, of 8 frames of
  * {@link #FRAME_W} by {@link #FRAME_H} pixels, 2 frames each: front idle at frames 0-1, front attack at 2-3, rear idle
  * at 4-5 and rear attack at 6-7. Rear frames face up-right, front frames down-right; left is mirrored. A new character is
- * a new strip named after the look the server sends. Frames have no outline: the renderer's shader draws it, so leave a
+ * a new strip, which {@code Sprites} names for its definition to use. Frames have no outline: the renderer's shader draws it, so leave a
  * 1-pixel empty border inside each frame for it, which also keeps the outline from reaching the next frame. There are no
  * walk frames, so walking plays the idle frames faster with a 1-pixel hop on every other frame.
  */
@@ -34,12 +35,12 @@ public final class CharacterSprites {
     }
 
     /**
-     * The animations of the character the server calls {@code look}.
+     * The animations of the character whose strip is {@code look}.
      *
      * A character without a sprite strip is the atlas' {@code missing} sprite in every pose.
      */
-    public VisualComponent visual(String look) {
-        var strip = atlas.region("characters/" + look);
+    public VisualComponent visual(SpriteRef look) {
+        var strip = atlas.region(look);
         if (strip == atlas.missing()) {
             var still = new Animation<>(1f, Array.with(new AtlasSprite(strip)), Animation.PlayMode.LOOP);
             return new VisualComponent(Map.of(
