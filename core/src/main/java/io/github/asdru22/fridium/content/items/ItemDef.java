@@ -31,17 +31,22 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, L
     }
 
     /**
-     * An item with {@code bonuses} that does not shape melee attacks; add a shape with {@link #withShape}.
+     * An item with {@code bonuses} that does not shape melee attacks; add a shape with {@link #withShape}. Registers
+     * itself in {@link Items}, so only call it for the constant of an item, in a group class listed there.
      */
     public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Bonus... bonuses) {
-        return new ItemDef(id, name, sprite, type, List.of(bonuses), null);
+        var item = new ItemDef(id, name, sprite, type, List.of(bonuses), null);
+        Items.register(item);
+        return item;
     }
 
     /**
-     * This item as a melee weapon with attacks of {@code shape}.
+     * This item as a melee weapon with attacks of {@code shape}; the copy takes the place of this item in {@link Items}.
      */
     public ItemDef withShape(AttackShape shape) {
-        return new ItemDef(id, name, sprite, type, bonuses, shape);
+        var item = new ItemDef(id, name, sprite, type, bonuses, shape);
+        Items.replace(item);
+        return item;
     }
 
     /**

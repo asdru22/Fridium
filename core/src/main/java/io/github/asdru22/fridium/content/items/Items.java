@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.items;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -15,20 +16,33 @@ public final class Items {
     private static final Map<String, ItemDef> BY_ID = new LinkedHashMap<>();
 
     static {
-        register(WarriorWeapons.DULL_SWORD);
-        register(WarriorWeapons.SPEAR);
-        register(ArcherWeapons.BOW);
-        register(Helmets.IRON_HELMET);
-        register(Chestplates.IRON_CHESTPLATE);
-        register(Boots.LEATHER_BOOTS);
-        register(Amulets.AMULET);
+        // Items register themselves in ItemDef.of; this only makes sure every group class has been initialized.
+        for (var group : List.of(WarriorWeapons.class, ArcherWeapons.class, Helmets.class, Chestplates.class, Boots.class,
+            Amulets.class)) {
+            try {
+                Class.forName(group.getName());
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+        }
     }
 
     private Items() {
     }
 
-    private static void register(ItemDef itemDef) {
+    /**
+     * Called by {@link ItemDef#of}; the order of registration is the order of {@link #all}.
+     */
+    static void register(ItemDef itemDef) {
         if (BY_ID.put(itemDef.id(), itemDef) != null) throw new IllegalStateException("Duplicate item id " + itemDef.id());
+    }
+
+    /**
+     * Swaps the item registered under the same id for {@code itemDef}, keeping its place in the order; used by
+     * {@link ItemDef#withShape}, which makes a changed copy of an item that {@link ItemDef#of} already registered.
+     */
+    static void replace(ItemDef itemDef) {
+        if (BY_ID.replace(itemDef.id(), itemDef) == null) throw new IllegalStateException("Unregistered item " + itemDef.id());
     }
 
     /**
