@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.entities;
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.items.EquipSlot;
-import io.github.asdru22.fridium.content.items.Item;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.net.HeroClass;
 
@@ -14,8 +14,8 @@ import java.util.Map;
  * Client side: what the inventory screen draws, from {@code inventory/} in the {@link SpriteAtlas}, each {@link #SIZE}
  * pixels square. Each equipment slot shows a silhouette while empty, {@link EquipSlot#empty}; the weapon slot's is
  * {@link HeroClass#emptySlot}, since each hero has its own weapon ({@code weapon_assassin} waits for a hero not in the
- * game yet). An item's icon is {@link Item#sprite}. A slot, hero or item without a sprite file shows the atlas'
- * {@code missing}. Kept apart from {@link Item} and {@link EquipSlot}, which the server uses too and so
+ * game yet). An item's icon is {@link ItemDef#sprite}. A slot, hero or item without a sprite file shows the atlas'
+ * {@code missing}. Kept apart from {@link ItemDef} and {@link EquipSlot}, which the server uses too and so
  * must not hold textures.
  */
 public final class InventorySprites {
@@ -28,7 +28,7 @@ public final class InventorySprites {
      * Empty-slot silhouettes each hero sees: the shared ones plus its own weapon's.
      */
     private final Map<HeroClass, Map<EquipSlot, TextureRegion>> slots = new EnumMap<>(HeroClass.class);
-    private final Map<Item, TextureRegion> items = new HashMap<>();
+    private final Map<ItemDef, TextureRegion> items = new HashMap<>();
     private final TextureRegion missing;
 
     public InventorySprites(SpriteAtlas atlas) {
@@ -44,8 +44,8 @@ public final class InventorySprites {
     /**
      * The icon of {@code item}, or the missing texture if it has none.
      */
-    public TextureRegion item(Item item) {
-        return items.getOrDefault(item, missing);
+    public TextureRegion item(ItemDef itemDef) {
+        return items.getOrDefault(itemDef, missing);
     }
 
     /**

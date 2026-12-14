@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.items.EquipSlot;
-import io.github.asdru22.fridium.content.items.Item;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.Helmets;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class InventoryComponentTest {
-    private static int bagCellOf(InventoryComponent inventory, Item wanted) {
+    private static int bagCellOf(InventoryComponent inventory, ItemDef wanted) {
         for (int i = 0; i < InventoryComponent.BAG; i++) {
             var item = inventory.get(i);
             if (item == wanted) return i;

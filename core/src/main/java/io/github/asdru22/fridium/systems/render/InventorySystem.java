@@ -9,11 +9,11 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.EquipSlot;
-import io.github.asdru22.fridium.content.items.Item;
 import io.github.asdru22.fridium.net.Protocol;
 
 import java.util.function.BooleanSupplier;
@@ -217,8 +217,8 @@ public final class InventorySystem implements GameSystem {
     /**
      * The item's sprite.
      */
-    private void drawIcon(Item item, int x, int y) {
-        sprite(sprites.item(item), x, y);
+    private void drawIcon(ItemDef itemDef, int x, int y) {
+        sprite(sprites.item(itemDef), x, y);
     }
 
     /**
@@ -232,8 +232,8 @@ public final class InventorySystem implements GameSystem {
     /**
      * Beside the mouse, flipped to its left when it would leave the window.
      */
-    private void drawTooltip(Item item, int width) {
-        var lines = ItemTooltip.of(item, inventory.hero());
+    private void drawTooltip(ItemDef itemDef, int width) {
+        var lines = ItemTooltip.of(itemDef, inventory.hero());
         int w = 0;
         for (var line : lines) w = Math.max(w, kit.font().width(line.text()));
         w += 2 * PAD;

@@ -2,14 +2,7 @@ package io.github.asdru22.fridium.content;
 
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
-import io.github.asdru22.fridium.content.items.Amulets;
-import io.github.asdru22.fridium.content.items.Boots;
-import io.github.asdru22.fridium.content.items.ArcherWeapons;
-import io.github.asdru22.fridium.content.items.Chestplates;
-import io.github.asdru22.fridium.content.items.Helmets;
-import io.github.asdru22.fridium.content.items.Item;
-import io.github.asdru22.fridium.content.items.Items;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.*;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
@@ -57,8 +50,8 @@ class ContentTest {
         for (var group : List.of(WarriorWeapons.class, ArcherWeapons.class, Helmets.class, Chestplates.class, Boots.class,
             Amulets.class)) {
             for (var field : group.getDeclaredFields()) {
-                if (field.getType() != Item.class) continue;
-                var item = (Item) field.get(null);
+                if (field.getType() != ItemDef.class) continue;
+                var item = (ItemDef) field.get(null);
                 assertSame(item, Items.get(item.id()), group.getSimpleName() + "." + field.getName());
                 found++;
             }

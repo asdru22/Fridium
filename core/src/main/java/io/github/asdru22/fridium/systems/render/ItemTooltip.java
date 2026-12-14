@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
-import io.github.asdru22.fridium.content.items.Item;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.StatNode;
 
@@ -17,12 +17,12 @@ public final class ItemTooltip {
     private ItemTooltip() {
     }
 
-    public static List<Line> of(Item item, HeroClass hero) {
+    public static List<Line> of(ItemDef itemDef, HeroClass hero) {
         var lines = new ArrayList<Line>();
-        var type = item.type();
-        lines.add(new Line(item.name().toUpperCase(Locale.ROOT), Palette.GOLD));
+        var type = itemDef.type();
+        lines.add(new Line(itemDef.name().toUpperCase(Locale.ROOT), Palette.GOLD));
         lines.add(new Line(type.displayName.toUpperCase(Locale.ROOT), Palette.LOCKED));
-        for (var m : item.stats().modifiers()) lines.add(new Line(describe(m), Palette.READY));
+        for (var m : itemDef.stats().modifiers()) lines.add(new Line(describe(m), Palette.READY));
         if (!hero.canUse(type)) lines.add(new Line(hero.name() + " CANNOT USE", Palette.DENIED));
         return lines;
     }

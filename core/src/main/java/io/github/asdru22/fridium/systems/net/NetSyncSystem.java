@@ -80,13 +80,13 @@ public final class NetSyncSystem implements GameSystem {
      */
     private final InventoryComponent inventory;
 
-    public NetSyncSystem(GameClient client, CharacterSprites sprites, ProjectileSprites arrows, RandomGenerator rng,
+    public NetSyncSystem(GameClient client, CharacterSprites sprites, ProjectileSprites arrows,ItemSprites items, RandomGenerator rng,
                          SkillsComponent skills, InventoryComponent inventory) {
         this.client = client;
         this.skills = skills;
         this.inventory = inventory;
         this.arrows = arrows;
-        this.factory = new ReplicaFactory(sprites, arrows, rng);
+        this.factory = new ReplicaFactory(sprites, arrows, items, rng);
         this.rng = rng;
     }
 

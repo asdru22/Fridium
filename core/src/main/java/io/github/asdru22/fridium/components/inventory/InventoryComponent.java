@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.components.inventory;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.items.EquipSlot;
-import io.github.asdru22.fridium.content.items.Item;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.net.HeroClass;
 
@@ -20,7 +20,7 @@ public final class InventoryComponent implements Component {
     public static final int CELLS = BAG + EquipSlot.values().length;
 
     private final HeroClass hero;
-    private final Item[] cells = new Item[CELLS];
+    private final ItemDef[] cells = new ItemDef[CELLS];
 
     public InventoryComponent(HeroClass hero) {
         this.hero = hero;
@@ -60,18 +60,18 @@ public final class InventoryComponent implements Component {
     /**
      * The item in cell {@code index}, or null if it is empty or out of range.
      */
-    public Item get(int index) {
+    public ItemDef get(int index) {
         return index >= 0 && index < CELLS ? cells[index] : null;
     }
 
-    public Item equipped(EquipSlot slot) {
+    public ItemDef equipped(EquipSlot slot) {
         return cells[slotCell(slot)];
     }
 
     /**
      * The equipped weapon if it shapes attacks, or null: a hero without one cannot melee.
      */
-    public Item weapon() {
+    public ItemDef weapon() {
         var item = equipped(EquipSlot.WEAPON);
         return item != null && item.shape() != null ? item : null;
     }
@@ -87,10 +87,10 @@ public final class InventoryComponent implements Component {
     /**
      * Puts {@code item} in the first free bag cell; false if the bag is full.
      */
-    public boolean store(Item item) {
+    public boolean store(ItemDef itemDef) {
         int free = firstFree();
         if (free < 0) return false;
-        cells[free] = item;
+        cells[free] = itemDef;
         return true;
     }
 
@@ -98,9 +98,9 @@ public final class InventoryComponent implements Component {
      * Whether {@code item} may sit in cell {@code index}: anything goes in the bag, a slot takes only its own type of
      * item, and only one the hero may use.
      */
-    public boolean fits(int index, Item item) {
+    public boolean fits(int index, ItemDef itemDef) {
         var slot = slotOf(index);
-        return item == null || slot == null || (item.type().slot == slot && hero.canUse(item.type()));
+        return itemDef == null || slot == null || (itemDef.type().slot == slot && hero.canUse(itemDef.type()));
     }
 
     /**

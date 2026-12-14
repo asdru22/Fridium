@@ -24,24 +24,24 @@ import java.util.List;
  *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
  *                other items and effects can change them too.
  */
-public record Item(String id, String name, SpriteRef sprite, ItemType type, List<Bonus> bonuses, AttackShape shape)
+public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, List<Bonus> bonuses, AttackShape shape)
     implements Equippable {
-    public Item {
+    public ItemDef {
         bonuses = List.copyOf(bonuses);
     }
 
     /**
      * An item with {@code bonuses} that does not shape melee attacks; add a shape with {@link #withShape}.
      */
-    public static Item of(String id, String name, SpriteRef sprite, ItemType type, Bonus... bonuses) {
-        return new Item(id, name, sprite, type, List.of(bonuses), null);
+    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Bonus... bonuses) {
+        return new ItemDef(id, name, sprite, type, List.of(bonuses), null);
     }
 
     /**
      * This item as a melee weapon with attacks of {@code shape}.
      */
-    public Item withShape(AttackShape shape) {
-        return new Item(id, name, sprite, type, bonuses, shape);
+    public ItemDef withShape(AttackShape shape) {
+        return new ItemDef(id, name, sprite, type, bonuses, shape);
     }
 
     /**

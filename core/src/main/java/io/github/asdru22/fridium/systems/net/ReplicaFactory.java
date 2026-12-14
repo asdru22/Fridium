@@ -48,9 +48,9 @@ final class ReplicaFactory {
     private final Vector3 vel = new Vector3();
     private final Vector2 dir = new Vector2();
 
-    ReplicaFactory(CharacterSprites sprites, ProjectileSprites arrows, RandomGenerator rng) {
-        this.sprites = sprites;
-        this.arrows = arrows;
+    ReplicaFactory(CharacterSprites characters, ProjectileSprites projectiles, RandomGenerator rng) {
+        this.sprites = characters;
+        this.arrows = projectiles;
         this.rng = rng;
     }
 
