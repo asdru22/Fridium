@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.entities.Warrior;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.Items;
 import io.github.asdru22.fridium.items.Spear;
-import io.github.asdru22.fridium.items.Sword;
+import io.github.asdru22.fridium.items.DullSword;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.skillTree.SkillTrees;
@@ -31,7 +31,7 @@ class InventoryComponentTest {
     @Test
     void starterEquipsUsableItemsAndBagsTheRest() {
         var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
-        assertEquals("sword", warrior.equipped(EquipSlot.WEAPON).id());
+        assertEquals("dull_sword", warrior.equipped(EquipSlot.WEAPON).id());
         assertEquals("amulet", warrior.equipped(EquipSlot.AMULET).id());
         assertNull(warrior.equipped(EquipSlot.HELMET));
         assertTrue(bagCellOf(warrior, "spear") >= 0);
@@ -45,7 +45,7 @@ class InventoryComponentTest {
         int bow = bagCellOf(warrior, "bow");
         assertFalse(warrior.canMove(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         assertFalse(warrior.move(bow, InventoryComponent.slotCell(EquipSlot.WEAPON), stats));
-        assertEquals("sword", warrior.equipped(EquipSlot.WEAPON).id());
+        assertEquals("dull_sword", warrior.equipped(EquipSlot.WEAPON).id());
     }
 
     @Test
@@ -68,7 +68,7 @@ class InventoryComponentTest {
         assertTrue(warrior.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON), stats));
         assertEquals(3, stats.value(Stat.RANGE), 1e-9);
         assertInstanceOf(Spear.class, warrior.weapon());
-        assertInstanceOf(Sword.class, warrior.get(spear));
+        assertInstanceOf(DullSword.class, warrior.get(spear));
     }
 
     @Test

@@ -14,11 +14,11 @@ import static io.github.asdru22.fridium.items.ItemType.*;
  */
 public enum HeroClass {
     WARRIOR(EnumSet.of(SWORD, SPEAR, HELMET, CHESTPLATE, BOOTS, AMULET),
-        List.of("sword", "amulet"),
+        List.of("dull_sword", "amulet"),
         List.of("spear", "helmet", "chestplate", "boots", "bow")),
     ARCHER(EnumSet.of(BOW, HELMET, CHESTPLATE, BOOTS, AMULET),
         List.of("bow"),
-        List.of("helmet", "chestplate", "boots", "amulet", "sword"));
+        List.of("helmet", "chestplate", "boots", "amulet", "dull_sword"));
 
     private final Set<ItemType> usable;
     /**

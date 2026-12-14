@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.items;
 
 import io.github.asdru22.fridium.stats.Equippable;
+import io.github.asdru22.fridium.stats.Source;
 
 /**
  * An equippable a player can carry in their inventory. Items hold no state of their own, so one instance per id lives
@@ -18,4 +19,12 @@ public interface Item extends Equippable {
     String name();
 
     ItemType type();
+
+    /**
+     * Tags this item's stat modifiers with its {@link #id}, so they are removed together on unequip.
+     */
+    @Override
+    default Source source() {
+        return new Source.Item(id());
+    }
 }

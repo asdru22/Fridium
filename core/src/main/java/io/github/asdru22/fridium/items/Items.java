@@ -12,7 +12,7 @@ public final class Items {
     private static final Map<String, Item> BY_ID = new LinkedHashMap<>();
 
     static {
-        register(new Sword());
+        register(new DullSword());
         register(new Spear());
         register(new Bow());
         register(new Helmet());

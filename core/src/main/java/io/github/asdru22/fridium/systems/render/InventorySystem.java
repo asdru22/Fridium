@@ -231,7 +231,7 @@ public final class InventorySystem implements GameSystem {
      */
     private void drawIcon(Item item, int x, int y) {
         fill(SLOT_COLORS.get(item.type().slot), x + 1, y + 1, CELL - 2, CELL - 2);
-        sprite(sprites.item(item.type()), x, y);
+        sprite(sprites.item(item), x, y);
     }
 
     /**
