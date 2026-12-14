@@ -36,10 +36,9 @@ public final class Warrior {
             .with(Stat.MAX_HEALTH, 100)
             .with(Stat.DAMAGE, 10)
             .with(Stat.CRIT_CHANCE, 0.2)
-            .with(Stat.CRIT_MULTIPLIER, 2)
-            .with(Stat.MAX_MANA, 100)
+            .with(Stat.CRIT_MULTIPLIER, 1.2)
+            .with(Stat.MAX_MANA, 80)
             .with(Stat.MANA_REGEN, 5);
-        // The weapon decides the attack's shape; its stats set the range, knockback and attack speed.
         inventory.apply(stats);
         var abilities = new AbilitiesComponent();
         skills.apply(stats, abilities);

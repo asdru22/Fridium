@@ -31,8 +31,7 @@ public final class DullSword implements Item, Weapon {
         return StatNode.of(
             StatNode.flat(Stat.RANGE, 1.5, source()),
             StatNode.flat(Stat.KNOCKBACK, 0.4, source()),
-            // A swing every 0.83 s.
-            StatNode.flat(Stat.ATTACK_SPEED, 1.2, source())
+            StatNode.flat(Stat.ATTACK_SPEED, 1.1, source())
         );
     }
 
