@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
-import io.github.asdru22.fridium.skillTree.SkillTrees;
+import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;

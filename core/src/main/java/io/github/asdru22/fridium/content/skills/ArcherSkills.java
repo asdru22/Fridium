@@ -1,0 +1,25 @@
+package io.github.asdru22.fridium.content.skills;
+
+import io.github.asdru22.fridium.abilities.Abilities;
+import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.stats.StatNode;
+
+/**
+ * The archer's skills and the {@link #TREE} they form.
+ */
+public final class ArcherSkills {
+    public static final SkillNode ARROW_RAIN = SkillNode.ability("arrow-rain",
+        "Calls down a rain of arrows around the cursor.", 2, "RRR", Abilities.ARROW_RAIN, CommonSkills.DAMAGE);
+    public static final SkillNode ARROW_RAIN_ARROWS = SkillNode.of("arrow-rain-arrows", "Rain Arrows",
+        "Arrow Rain drops 5 more arrows.", 1, s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 30, s), ARROW_RAIN);
+    public static final SkillNode LIGHT_BEAM = SkillNode.ability("light-beam",
+        "Fires a bolt of light that pierces through 5 enemies.", 2, "RLL", Abilities.LIGHT_BEAM, CommonSkills.DAMAGE);
+    public static final SkillNode LIGHT_BEAM_RANGE = SkillNode.of("light-beam-range", "Light Beam Range",
+        "Laser reaches 5 tiles farther.", 1, s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), LIGHT_BEAM);
+
+    public static final SkillTree TREE = SkillTree.of(CommonSkills.DAMAGE, ARROW_RAIN, ARROW_RAIN_ARROWS, LIGHT_BEAM,
+        LIGHT_BEAM_RANGE);
+
+    private ArcherSkills() {
+    }
+}

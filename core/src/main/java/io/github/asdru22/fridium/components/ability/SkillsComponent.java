@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.components.ability;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.skillTree.SkillNode;
-import io.github.asdru22.fridium.skillTree.SkillTree;
+import io.github.asdru22.fridium.content.skills.SkillNode;
+import io.github.asdru22.fridium.content.skills.SkillTree;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;

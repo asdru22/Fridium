@@ -11,8 +11,8 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.skillTree.SkillNode;
-import io.github.asdru22.fridium.skillTree.SkillTree;
+import io.github.asdru22.fridium.content.skills.SkillNode;
+import io.github.asdru22.fridium.content.skills.SkillTree;
 
 import java.util.ArrayList;
 import java.util.HashMap;

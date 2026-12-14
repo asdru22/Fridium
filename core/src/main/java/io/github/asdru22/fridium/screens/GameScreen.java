@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
-import io.github.asdru22.fridium.skillTree.SkillTrees;
+import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;

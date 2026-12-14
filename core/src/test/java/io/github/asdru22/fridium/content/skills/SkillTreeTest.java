@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.skillTree;
+package io.github.asdru22.fridium.content.skills;
 
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
@@ -25,12 +25,12 @@ class SkillTreeTest {
         var cells = SkillTrees.of(HeroClass.ARCHER).layout();
         var byNode = new java.util.HashMap<SkillNode, SkillTree.Cell>();
         for (var c : cells) byNode.put(c.node(), c);
-        assertEquals(0, byNode.get(SkillTrees.DAMAGE).col());
-        assertEquals(1, byNode.get(SkillTrees.ARROW_RAIN).col());
-        assertEquals(1, byNode.get(SkillTrees.LIGHT_BEAM).col());
-        assertEquals(2, byNode.get(SkillTrees.LIGHT_BEAM_RANGE).col());
-        assertNotEquals(byNode.get(SkillTrees.ARROW_RAIN).row(), byNode.get(SkillTrees.LIGHT_BEAM).row());
-        assertEquals(byNode.get(SkillTrees.LIGHT_BEAM).row(), byNode.get(SkillTrees.LIGHT_BEAM_RANGE).row());
+        assertEquals(0, byNode.get(CommonSkills.DAMAGE).col());
+        assertEquals(1, byNode.get(ArcherSkills.ARROW_RAIN).col());
+        assertEquals(1, byNode.get(ArcherSkills.LIGHT_BEAM).col());
+        assertEquals(2, byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).col());
+        assertNotEquals(byNode.get(ArcherSkills.ARROW_RAIN).row(), byNode.get(ArcherSkills.LIGHT_BEAM).row());
+        assertEquals(byNode.get(ArcherSkills.LIGHT_BEAM).row(), byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).row());
     }
 
     @Test
@@ -38,7 +38,7 @@ class SkillTreeTest {
         var stats = new StatsComponent().with(Stat.DAMAGE, 8);
         var skills = archerSkills();
         assertEquals(5, skills.points());
-        assertTrue(skills.unlock(SkillTrees.DAMAGE, stats, new AbilitiesComponent()));
+        assertTrue(skills.unlock(CommonSkills.DAMAGE, stats, new AbilitiesComponent()));
         assertEquals(9, stats.value(Stat.DAMAGE), 1e-9);
         assertEquals(4, skills.points());
     }
@@ -48,19 +48,19 @@ class SkillTreeTest {
         var stats = new StatsComponent();
         var abilities = new AbilitiesComponent();
         var skills = archerSkills();
-        assertFalse(skills.unlock(SkillTrees.ARROW_RAIN, stats, abilities), "needs damage-1 first");
+        assertFalse(skills.unlock(ArcherSkills.ARROW_RAIN, stats, abilities), "needs damage-1 first");
         assertNull(abilities.get("RRR"));
 
-        skills.unlock(SkillTrees.DAMAGE, stats, abilities);
-        assertTrue(skills.unlock(SkillTrees.ARROW_RAIN, stats, abilities));
+        skills.unlock(CommonSkills.DAMAGE, stats, abilities);
+        assertTrue(skills.unlock(ArcherSkills.ARROW_RAIN, stats, abilities));
         assertNotNull(abilities.get("RRR"));
-        assertTrue(skills.unlock(SkillTrees.ARROW_RAIN_ARROWS, stats, abilities));
+        assertTrue(skills.unlock(ArcherSkills.ARROW_RAIN_ARROWS, stats, abilities));
         assertEquals(5, stats.value(Stat.ARROW_RAIN_ARROWS), 1e-9);
 
         // 1 + 2 + 1 spent, 1 left: laser costs 2.
         assertEquals(1, skills.points());
-        assertFalse(skills.unlock(SkillTrees.LIGHT_BEAM, stats, abilities));
-        assertFalse(skills.unlock(SkillTrees.DAMAGE, stats, abilities), "already unlocked");
+        assertFalse(skills.unlock(ArcherSkills.LIGHT_BEAM, stats, abilities));
+        assertFalse(skills.unlock(CommonSkills.DAMAGE, stats, abilities), "already unlocked");
     }
 
     @Test
@@ -72,8 +72,8 @@ class SkillTreeTest {
         var abilities = first.getComponent(AbilitiesComponent.class).orElseThrow();
         assertNull(abilities.get("RLL"));
         double before = stats.value(Stat.DAMAGE);
-        skills.unlock(SkillTrees.DAMAGE, stats, abilities);
-        skills.unlock(SkillTrees.LIGHT_BEAM, stats, abilities);
+        skills.unlock(CommonSkills.DAMAGE, stats, abilities);
+        skills.unlock(ArcherSkills.LIGHT_BEAM, stats, abilities);
         // Percent bonuses from the starting items scale the flat skill, so compare with the first hero, not before + 1.
         double withSkills = stats.value(Stat.DAMAGE);
         assertTrue(withSkills > before);

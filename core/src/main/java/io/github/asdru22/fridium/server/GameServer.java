@@ -24,7 +24,7 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.skillTree.SkillTrees;
+import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;

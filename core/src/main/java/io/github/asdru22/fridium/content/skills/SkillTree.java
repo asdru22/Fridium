@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.skillTree;
+package io.github.asdru22.fridium.content.skills;
 
 import java.util.ArrayList;
 import java.util.Collection;

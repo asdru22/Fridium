@@ -13,7 +13,7 @@ import io.github.asdru22.fridium.content.items.Item;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
-import io.github.asdru22.fridium.skillTree.SkillTrees;
+import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 
