@@ -16,8 +16,6 @@ import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.Item;
 import io.github.asdru22.fridium.net.Protocol;
 
-import java.util.EnumMap;
-import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -43,16 +41,6 @@ public final class InventorySystem implements GameSystem {
     private static final int LINE = PixelFont.HEIGHT + 3;
     private static final Color TEXT = Color.WHITE;
     private static final Color CELL_BACK = new Color(0.16f, 0.16f, 0.24f, 1f);
-    /**
-     * Icon background of an item, by the slot it goes in.
-     */
-    private static final Map<EquipSlot, Color> SLOT_COLORS = new EnumMap<>(Map.of(
-        EquipSlot.WEAPON, new Color(0.7f, 0.3f, 0.25f, 1f),
-        EquipSlot.HELMET, new Color(0.45f, 0.5f, 0.6f, 1f),
-        EquipSlot.CHESTPLATE, new Color(0.4f, 0.45f, 0.55f, 1f),
-        EquipSlot.BOOTS, new Color(0.5f, 0.38f, 0.25f, 1f),
-        EquipSlot.AMULET, new Color(0.55f, 0.35f, 0.65f, 1f)));
-
     private final PixelKit kit;
     private final Viewport viewport;
     private final GameClient client;
@@ -227,10 +215,9 @@ public final class InventorySystem implements GameSystem {
     }
 
     /**
-     * The item's sprite on a square of its slot's colour.
+     * The item's sprite.
      */
     private void drawIcon(Item item, int x, int y) {
-        fill(SLOT_COLORS.get(item.type().slot), x + 1, y + 1, CELL - 2, CELL - 2);
         sprite(sprites.item(item), x, y);
     }
 

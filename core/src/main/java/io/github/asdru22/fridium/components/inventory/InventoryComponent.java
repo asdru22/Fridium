@@ -28,22 +28,17 @@ public final class InventoryComponent implements Component {
     }
 
     /**
-     * An inventory holding {@code hero}'s starting items: {@link HeroClass#equipped} worn, {@link HeroClass#bag} in the
-     * bag.
+     * An inventory holding every {@link Items item}: the first one {@code hero} may use for each slot is worn (in
+     * registration order), the rest go in the bag.
      *
-     * @throws IllegalStateException if a worn item does not fit its slot
+     * @throws IllegalStateException if the bag is too small
      */
     public static InventoryComponent starter(HeroClass hero) {
         var inventory = new InventoryComponent(hero);
-        for (var id : hero.equipped) {
-            var item = Items.get(id);
+        for (var item : Items.all()) {
             int slot = slotCell(item.type().slot);
-            if (inventory.cells[slot] != null || !inventory.fits(slot, item))
-                throw new IllegalStateException(hero + " cannot start wearing " + id);
-            inventory.cells[slot] = item;
-        }
-        for (var id : hero.bag) {
-            if (!inventory.store(Items.get(id))) throw new IllegalStateException(hero + "'s starting bag is too full");
+            if (inventory.cells[slot] == null && inventory.fits(slot, item)) inventory.cells[slot] = item;
+            else if (!inventory.store(item)) throw new IllegalStateException(hero + "'s starting bag is too full");
         }
         return inventory;
     }

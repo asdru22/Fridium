@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.items;
 
 /**
- * What kind of thing an item is: the slot it is worn in, and what a {@link io.github.asdru22.fridium.net.HeroClass}
- * checks to allow it.
+ * What kind of thing an item is: the slot it is worn in, and, for weapons, what a
+ * {@link io.github.asdru22.fridium.net.HeroClass} checks to allow it.
  */
 public enum ItemType {
     SWORD("Sword", EquipSlot.WEAPON),

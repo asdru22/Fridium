@@ -33,7 +33,7 @@ class InventoryComponentTest {
         var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
         assertEquals("dull_sword", warrior.equipped(EquipSlot.WEAPON).id());
         assertEquals("amulet", warrior.equipped(EquipSlot.AMULET).id());
-        assertNull(warrior.equipped(EquipSlot.HELMET));
+        assertEquals("helmet", warrior.equipped(EquipSlot.HELMET).id());
         assertTrue(bagCellOf(warrior, "spear") >= 0);
         assertTrue(bagCellOf(warrior, "bow") >= 0);
     }
@@ -91,14 +91,13 @@ class InventoryComponentTest {
         var health = hero.getComponent(HealthComponent.class).orElseThrow();
         double before = health.max();
 
-        // Putting the chestplate on raises the maximum health; equipping the spear changes the melee weapon.
-        int chest = bagCellOf(inventory, "chestplate");
-        assertTrue(inventory.move(chest, InventoryComponent.slotCell(EquipSlot.CHESTPLATE), stats));
+        // Taking the chestplate off lowers the maximum health; equipping the spear changes the melee weapon.
+        assertTrue(inventory.move(InventoryComponent.slotCell(EquipSlot.CHESTPLATE), inventory.firstFree(), stats));
         int spear = bagCellOf(inventory, "spear");
         assertTrue(inventory.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON), stats));
         Hero.equipmentChanged(hero);
 
-        assertEquals(before + 25, health.max(), 1e-9);
+        assertEquals(before - 25, health.max(), 1e-9);
         assertInstanceOf(Spear.class, hero.getComponent(MeleeAttackComponent.class).orElseThrow().weapon);
     }
 
