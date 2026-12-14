@@ -33,6 +33,7 @@ import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.DamagePopups;
 import io.github.asdru22.fridium.entities.Dust;
+import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 
@@ -80,7 +81,8 @@ public final class NetSyncSystem implements GameSystem {
      */
     private final InventoryComponent inventory;
 
-    public NetSyncSystem(GameClient client, CharacterSprites sprites, ProjectileSprites arrows,ItemSprites items, RandomGenerator rng,
+    public NetSyncSystem(GameClient client, CharacterSprites sprites, ProjectileSprites arrows, InventorySprites items,
+                         RandomGenerator rng,
                          SkillsComponent skills, InventoryComponent inventory) {
         this.client = client;
         this.skills = skills;

@@ -80,7 +80,7 @@ public final class GameScreen extends ScreenAdapter {
         var items = new InventoryComponent(hero);
         inventory = new InventorySystem(kit, viewport, client, items, inventorySprites, skillTree::isOpen);
         world = new World()
-            .addSystem(new NetSyncSystem(client, sprites, arrows, rng, skills, items))
+            .addSystem(new NetSyncSystem(client, sprites, arrows, inventorySprites, rng, skills, items))
             .addSystem(new AimSystem(viewport, level))
             .addSystem(new ClientInputSystem(client, () -> skillTree.isOpen() || inventory.isOpen()))
             .addSystem(new PredictionSystem(level))

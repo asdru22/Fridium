@@ -30,6 +30,7 @@ public final class Level {
     private final boolean[] solid;
     private final Array<Vector2> heroSpawns = new Array<>();
     private final Array<Vector2> orcSpawns = new Array<>();
+    private final Array<Vector2> itemSpawns = new Array<>();
     private float maxBlocks;
 
     private Level(int width, int height) {
@@ -60,7 +61,7 @@ public final class Level {
             "#................#",
             "#..P.........11..#",
             "#.PPP........11..#",
-            "#..P.............#",
+            "#..P.I...........#",
             "#................#",
             "##################");
     }
@@ -69,7 +70,7 @@ public final class Level {
      * Builds a level from rows of text. Each character is a tile along f; the first row has the highest g, so the
      * text reads like the map seen from above with g pointing up. {@code #} is a wall, {@code .} floor, a digit floor
      * raised by that many blocks, a letter floor raised by half a block more than the digit at its place in the
-     * alphabet ({@code a} = 0.5, {@code b} = 1.5, {@code c} = 2.5, ...), {@code P} floor where a hero appears and {@code O} floor where an orc appears.
+     * alphabet ({@code a} = 0.5, {@code b} = 1.5, {@code c} = 2.5, ...), {@code P} floor where a hero appears and {@code O} floor where an orc appears and {@code I} floor where an item lies.
      */
     public static Level parse(String... rows) {
         int width = rows[0].length();
@@ -90,6 +91,7 @@ public final class Level {
                     }
                     case 'P' -> level.heroSpawns.add(new Vector2(f, g));
                     case 'O' -> level.orcSpawns.add(new Vector2(f, g));
+                    case 'I' -> level.itemSpawns.add(new Vector2(f, g));
                     default -> {
                         if (c >= '0' && c <= '9') level.blocks[i] = c - '0';
                         else if (c >= 'a' && c <= 'j') level.blocks[i] = c - 'a' + 0.5f;
@@ -152,6 +154,13 @@ public final class Level {
 
     public Array<Vector2> orcSpawns() {
         return orcSpawns;
+    }
+
+    /**
+     * Where an item lies when the level starts; which item is up to the server.
+     */
+    public Array<Vector2> itemSpawns() {
+        return itemSpawns;
     }
 
     /**

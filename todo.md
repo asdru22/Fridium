@@ -6,4 +6,5 @@ loot from mobs and chests exists only on the dedicated receivers side, dropped i
 potion effects, displayed below entities (including heroes except your own), timer is built in the square as a "A clockwise radial wipe overlay built into the status effect icon that progressively fills with a translucent white wedge as the effect nears expiration"
 itemDef enchantments
 set bonuses
-pressiing ctrl on a hovered itemDef shows detailed information: what an enchantment does, what it set bonus does... can be scrollable if it goes out of the screen.
+pressing ctrl on a hovered itemDef shows detailed information: what an enchantment does, what it set bonus does... can be scrollable if it goes out of the screen.
+remove the "attack queue" system. When you should attack only when cooldown is 0 and holding click triggers only once when pressing down for the first time.

@@ -22,12 +22,14 @@ import io.github.asdru22.fridium.components.physics.*;
 import io.github.asdru22.fridium.components.render.*;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
@@ -44,13 +46,16 @@ import java.util.random.RandomGenerator;
 final class ReplicaFactory {
     private final CharacterSprites sprites;
     private final ProjectileSprites arrows;
+    private final InventorySprites items;
     private final RandomGenerator rng;
     private final Vector3 vel = new Vector3();
     private final Vector2 dir = new Vector2();
 
-    ReplicaFactory(CharacterSprites characters, ProjectileSprites projectiles, RandomGenerator rng) {
+    ReplicaFactory(CharacterSprites characters, ProjectileSprites projectiles, InventorySprites items,
+                   RandomGenerator rng) {
         this.sprites = characters;
         this.arrows = projectiles;
+        this.items = items;
         this.rng = rng;
     }
 
@@ -78,6 +83,13 @@ final class ReplicaFactory {
                         VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR));
             }
             case AREA -> e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(s.radius));
+            case ITEM -> {
+                var sprite = new AtlasSprite(items.item(Items.get(s.look)));
+                e.addComponent(GroundDepthComponent.class, new GroundDepthComponent())
+                    .addComponent(ShadowComponent.class, new ShadowComponent(6, Iso.FEET))
+                    .addComponent(VisualComponent.class,
+                        VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR));
+            }
         }
         return e;
     }

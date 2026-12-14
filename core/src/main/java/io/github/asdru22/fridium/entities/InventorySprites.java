@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.entities;
 
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.content.items.Items;
@@ -27,14 +27,14 @@ public final class InventorySprites {
     /**
      * Empty-slot silhouettes each hero sees: the shared ones plus its own weapon's.
      */
-    private final Map<HeroClass, Map<EquipSlot, TextureRegion>> slots = new EnumMap<>(HeroClass.class);
-    private final Map<ItemDef, TextureRegion> items = new HashMap<>();
-    private final TextureRegion missing;
+    private final Map<HeroClass, Map<EquipSlot, AtlasRegion>> slots = new EnumMap<>(HeroClass.class);
+    private final Map<ItemDef, AtlasRegion> items = new HashMap<>();
+    private final AtlasRegion missing;
 
     public InventorySprites(SpriteAtlas atlas) {
         missing = atlas.missing();
         for (var hero : HeroClass.values()) {
-            var heroSlots = new EnumMap<EquipSlot, TextureRegion>(EquipSlot.class);
+            var heroSlots = new EnumMap<EquipSlot, AtlasRegion>(EquipSlot.class);
             for (var slot : EquipSlot.values()) heroSlots.put(slot, atlas.region(hero.emptySlot(slot)));
             slots.put(hero, heroSlots);
         }
@@ -44,14 +44,14 @@ public final class InventorySprites {
     /**
      * The icon of {@code item}, or the missing texture if it has none.
      */
-    public TextureRegion item(ItemDef itemDef) {
+    public AtlasRegion item(ItemDef itemDef) {
         return items.getOrDefault(itemDef, missing);
     }
 
     /**
      * The silhouette {@code hero} sees in its empty {@code slot}, or the missing texture if there is none.
      */
-    public TextureRegion emptySlot(EquipSlot slot, HeroClass hero) {
+    public AtlasRegion emptySlot(EquipSlot slot, HeroClass hero) {
         return slots.get(hero).getOrDefault(slot, missing);
     }
 }

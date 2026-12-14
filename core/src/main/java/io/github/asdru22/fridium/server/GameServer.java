@@ -16,11 +16,12 @@ import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
@@ -32,6 +33,7 @@ import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
+import io.github.asdru22.fridium.systems.inventory.PickupSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
@@ -84,6 +86,7 @@ public final class GameServer implements Disposable {
             .addSystem(new DashSystem(level))
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))
+            .addSystem(new PickupSystem(server))
             .addSystem(new ProjectileSystem(rng, level))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())
@@ -96,6 +99,7 @@ public final class GameServer implements Disposable {
             .addSystem(snapshots);
 
         for (var at : level.orcSpawns()) EnemySpawner.spawn(world, Enemies.ORC, at.x, at.y);
+        for (var at : level.itemSpawns()) Item.spawn(world, WarriorWeapons.DULL_SWORD, at.x, at.y);
     }
 
     /**
