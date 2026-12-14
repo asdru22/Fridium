@@ -19,7 +19,7 @@ public final class LightBeamAbility implements Ability {
     /** Same launch offsets as ShootInputSystem, in tiles. */
     private static final float HEIGHT = 0.6f, AHEAD = 0.35f;
 
-    @Override public String name() { return "Laser"; }
+    @Override public String name() { return "Light Beam"; }
     @Override public double manaCost() { return COST; }
 
     @Override
@@ -33,7 +33,7 @@ public final class LightBeamAbility implements Ability {
             float flight = (RANGE + Combat.stat(caster, Stat.LIGHT_BEAM_RANGE)) / SPEED;
             var start = new Vector3(t.pos.x + dir.x * AHEAD, t.pos.y + dir.y * AHEAD, t.pos.z + HEIGHT);
             var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, -HEIGHT / flight);
-            ProjectileSpawner.spawn(world, Projectiles.LASER, caster, start, vel, dir, Combat.stat(caster, Stat.KNOCKBACK),
+            ProjectileSpawner.spawn(world, Projectiles.LIGHT_BEAM, caster, start, vel, dir, Combat.stat(caster, Stat.KNOCKBACK),
                 Combat.abilityHit(caster, DAMAGE));
         });
     }

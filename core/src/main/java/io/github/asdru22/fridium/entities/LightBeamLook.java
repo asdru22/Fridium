@@ -12,7 +12,7 @@ import java.util.random.RandomGenerator;
  * Client side: the {@code "laser"} look, a blaster bolt: a white-hot core inside a cyan glow, which thins out toward
  * the tail. It bursts into {@link Sparks} where it leaves its shooter and where it strikes.
  */
-public final class LaserLook implements ProjectileLook {
+public final class LightBeamLook implements ProjectileLook {
     /**
      * Half the bolt's length, and how far from its middle line the core and the glow reach, in game pixels.
      */

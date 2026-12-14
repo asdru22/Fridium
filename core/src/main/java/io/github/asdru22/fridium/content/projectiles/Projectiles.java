@@ -13,7 +13,7 @@ public final class Projectiles {
      * A bolt of light: no gravity, so it flies straight, and it vanishes where it hits the floor or a wall instead of
      * sticking there. Flies through 5 targets, stops on the 6th.
      */
-    public static final ProjectileDef LASER = new ProjectileDef(ProjectileStyle.LASER, 1, 0, 5, 0, false);
+    public static final ProjectileDef LIGHT_BEAM = new ProjectileDef(ProjectileStyle.LIGHT_BEAM, 1, 0, 5, 0, false);
 
     private Projectiles() {
     }

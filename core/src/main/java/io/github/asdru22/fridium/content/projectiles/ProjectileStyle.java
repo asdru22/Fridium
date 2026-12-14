@@ -13,5 +13,5 @@ public enum ProjectileStyle {
     /**
      * A blaster bolt: a white-hot core inside a cyan glow.
      */
-    LASER
+    LIGHT_BEAM
 }

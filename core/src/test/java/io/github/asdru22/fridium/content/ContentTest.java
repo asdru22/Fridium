@@ -2,7 +2,14 @@ package io.github.asdru22.fridium.content;
 
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.items.Amulets;
+import io.github.asdru22.fridium.content.items.Boots;
+import io.github.asdru22.fridium.content.items.ArcherWeapons;
+import io.github.asdru22.fridium.content.items.Chestplates;
+import io.github.asdru22.fridium.content.items.Helmets;
+import io.github.asdru22.fridium.content.items.Item;
 import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
@@ -36,14 +43,33 @@ class ContentTest {
         for (var item : Items.all()) {
             if (item.shape() != null) assertEquals(EquipSlot.WEAPON, item.type().slot, item.id());
         }
-        assertNull(Items.BOW.shape(), "a bow shoots, it does not swing");
-        assertNotNull(Items.SPEAR.shape());
+        assertNull(ArcherWeapons.BOW.shape(), "a bow shoots, it does not swing");
+        assertNotNull(WarriorWeapons.SPEAR.shape());
+    }
+
+    /**
+     * An item in a group class that {@link Items} does not list would exist but never reach the network or the
+     * starting inventory.
+     */
+    @Test
+    void everyItemConstantIsRegistered() throws IllegalAccessException {
+        int found = 0;
+        for (var group : List.of(WarriorWeapons.class, ArcherWeapons.class, Helmets.class, Chestplates.class, Boots.class,
+            Amulets.class)) {
+            for (var field : group.getDeclaredFields()) {
+                if (field.getType() != Item.class) continue;
+                var item = (Item) field.get(null);
+                assertSame(item, Items.get(item.id()), group.getSimpleName() + "." + field.getName());
+                found++;
+            }
+        }
+        assertEquals(Items.all().size(), found, "an item is listed in Items but not in a group, or the reverse");
     }
 
     @Test
     void itemStatsAreFreshEachCall() {
-        assertNotSame(Items.AMULET.stats(), Items.AMULET.stats());
-        assertEquals(2, Items.AMULET.stats().modifiers().size());
+        assertNotSame(Amulets.AMULET.stats(), Amulets.AMULET.stats());
+        assertEquals(2, Amulets.AMULET.stats().modifiers().size());
     }
 
     /**

@@ -1,0 +1,23 @@
+package io.github.asdru22.fridium.content.items;
+
+import io.github.asdru22.fridium.content.items.Item.Bonus;
+import io.github.asdru22.fridium.items.ItemType;
+import io.github.asdru22.fridium.sprites.Sprites;
+import io.github.asdru22.fridium.stats.Stat;
+
+/**
+ * Weapons that shoot arrows: no {@link Item#shape}, since nothing is swung.
+ */
+public final class ArcherWeapons {
+    /**
+     * {@link Stat#RANGE} is how far arrows fly, {@link Stat#KNOCKBACK} how hard they push and
+     * {@link Stat#ATTACK_SPEED} how many are shot per second.
+     */
+    public static final Item BOW = Item.of("bow", "Bow", Sprites.MISSING, ItemType.BOW,
+        Bonus.flat(Stat.RANGE, 7),
+        Bonus.flat(Stat.KNOCKBACK, 0.2),
+        Bonus.flat(Stat.ATTACK_SPEED, 1.2));
+
+    private ArcherWeapons() {
+    }
+}

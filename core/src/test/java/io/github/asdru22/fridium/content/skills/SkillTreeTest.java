@@ -33,6 +33,20 @@ class SkillTreeTest {
         assertEquals(byNode.get(ArcherSkills.LIGHT_BEAM).row(), byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).row());
     }
 
+    /**
+     * The skill tree screen joins each cell to the cells of what it requires, so those must be in the layout.
+     */
+    @Test
+    void everyRequirementHasACellToDrawFrom() {
+        for (var heroClass : HeroClass.values()) {
+            var cells = SkillTrees.of(heroClass).layout();
+            var nodes = cells.stream().map(SkillTree.Cell::node).collect(java.util.stream.Collectors.toSet());
+            for (var cell : cells)
+                for (var need : cell.node().requires())
+                    assertTrue(nodes.contains(need), cell.node().id() + " needs " + need.id());
+        }
+    }
+
     @Test
     void damageSkillAddsOneDamage() {
         var stats = new StatsComponent().with(Stat.DAMAGE, 8);

@@ -51,7 +51,7 @@ public final class SkillTreeSystem implements GameSystem {
     private final GameClient client;
     private final SkillsComponent skills;
     private final List<SkillTree.Cell> cells;
-    private final Map<String, SkillTree.Cell> byId = new HashMap<>();
+    private final Map<SkillNode, SkillTree.Cell> byNode = new HashMap<>();
     private final int cols;
     private final int rows;
     /**
@@ -82,7 +82,7 @@ public final class SkillTreeSystem implements GameSystem {
         cells = skills.tree().layout();
         int c = 0;
         for (var cell : cells) {
-            byId.put(cell.node().id(), cell);
+            byNode.put(cell.node(), cell);
             c = Math.max(c, cell.col() + 1);
         }
         cols = c;
@@ -154,7 +154,7 @@ public final class SkillTreeSystem implements GameSystem {
 
         // Lines first, so skills cover their ends.
         for (var cell : cells) {
-            for (var need : cell.node().requires()) line(byId.get(need), cell);
+            for (var need : cell.node().requires()) line(byNode.get(need), cell);
         }
         // The window of an open skill takes the click; a click that closes it must not also pick the skill under it.
         boolean modal = selected != null;

@@ -28,7 +28,7 @@ public final class ProjectileSprites implements Disposable {
      */
     private static final Map<ProjectileStyle, ProjectileLook> LOOKS = new EnumMap<>(Map.of(
         ProjectileStyle.ARROW, new ArrowLook(),
-        ProjectileStyle.LASER, new LaserLook()));
+        ProjectileStyle.LIGHT_BEAM, new LightBeamLook()));
 
     private final Texture texture;
     private final Map<ProjectileStyle, AtlasRegion[]> frames = new EnumMap<>(ProjectileStyle.class);

@@ -13,12 +13,12 @@ import java.util.random.RandomGenerator;
 /**
  * Client-side sparks of light, as {@link ParticleComponent} entities that
  * {@link io.github.asdru22.fridium.systems.render.ParticleSystem} moves and draws, in the colours of the laser bolt from
- * {@link LaserLook}. Each spawns entities: call outside iteration.
+ * {@link LightBeamLook}. Each spawns entities: call outside iteration.
  */
 public final class Sparks {
     private static final Color[] COLORS = {
-        LaserLook.CORE_COLOR,
-        LaserLook.GLOW_COLOR,
+        LightBeamLook.CORE_COLOR,
+        LightBeamLook.GLOW_COLOR,
         new Color(0.55f, 0.95f, 1f, 1f)};
     /**
      * Tiles from a projectile's position up to where its sprite's middle is drawn, {@link Iso#FEET} pixels higher.
