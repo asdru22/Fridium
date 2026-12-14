@@ -19,7 +19,7 @@ public final class Heroes {
      * Swings a sword on left click; cannot attack without a weapon equipped.
      */
     public static final HeroDef WARRIOR = new HeroDef(HeroClass.WARRIOR, Sprites.CHARACTERS_WARRIOR,
-        Map.of(Stat.MAX_HEALTH, 100.0, Stat.DAMAGE, 10.0, Stat.CRIT_CHANCE, 0.2, Stat.CRIT_MULTIPLIER, 1.2,
+        Map.of(Stat.MAX_HEALTH, 100.0, Stat.DAMAGE, 0.0, Stat.CRIT_CHANCE, 0.2, Stat.CRIT_MULTIPLIER, 1.2,
             Stat.MAX_MANA, 80.0, Stat.MANA_REGEN, 5.0),
         Hit.Kind.MELEE,
         (hero, inventory) -> hero.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(inventory.weapon())));

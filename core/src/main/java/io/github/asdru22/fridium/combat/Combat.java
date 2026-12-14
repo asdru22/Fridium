@@ -89,8 +89,18 @@ public final class Combat {
         attacker.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(dir));
     }
 
-    public static void applyHit(Entity target, Hit hit) {
-        target.getComponent(HealthComponent.class).ifPresent(h -> h.hurt(hit.amount()));
+    // K is the defense value needed for 50% damage reduction
+    private static final double K = 100;
+
+    /**
+     * Hurts the target by the hit's amount reduced by its {@link Stat#DEFENSE}. Returns the hit as it landed, with
+     * the reduced amount, so clients show the damage actually dealt.
+     */
+    public static Hit applyHit(Entity target, Hit hit) {
+        var defense = Combat.stat(target, Stat.DEFENSE);
+        var finalDamage = hit.amount() * K / (K + defense);
+        target.getComponent(HealthComponent.class).ifPresent(h -> h.hurt(finalDamage));
+        return new Hit(finalDamage, hit.crit(), hit.hitKind());
     }
 
     /**
@@ -111,11 +121,11 @@ public final class Combat {
      * health bar, damage number and camera shake themselves.
      */
     public static void land(Entity target, Hit hit, Vector2 away, float knockback) {
-        applyHit(target, hit);
+        var landed = applyHit(target, hit);
         boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
         if (kill) knockback *= KILL_KNOCKBACK;
         target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(INVULNERABILITY);
         if (knockback > 0) target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
-        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(hit);
+        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
     }
 }

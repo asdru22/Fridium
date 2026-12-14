@@ -14,6 +14,7 @@ public final class WarriorWeapons {
      * A 120-degree sweep.
      */
     public static final ItemDef DULL_SWORD = ItemDef.of("dull_sword", "Dull Sword", Sprites.ITEMS_DULL_SWORD, ItemType.SWORD,
+            Bonus.flat(Stat.DAMAGE, 11),
             Bonus.flat(Stat.RANGE, 1.5),
             Bonus.flat(Stat.KNOCKBACK, 0.4),
             Bonus.flat(Stat.ATTACK_SPEED, 1.1))

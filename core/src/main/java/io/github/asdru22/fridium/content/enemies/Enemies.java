@@ -21,7 +21,7 @@ public final class Enemies {
      * about 1.35 blocks up under a hero's gravity.
      */
     public static final EnemyDef ORC = register(new EnemyDef("orc", Sprites.CHARACTERS_ORC,
-        Map.of(Stat.MAX_HEALTH, 400.0, Stat.DAMAGE, 8.0), 1, Hit.Kind.MELEE,
+        Map.of(Stat.MAX_HEALTH, 400.0, Stat.DAMAGE, 8.0, Stat.DEFENSE, 5.0), 1, Hit.Kind.MELEE,
         new EnemyDef.Chase(2.5f, 7, 9, 0.8f),
         new EnemyDef.Strike(1.4f, 0.3f, 1.2f, 0.3f),
         new EnemyDef.Hop(9, 1)));
