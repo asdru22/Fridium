@@ -99,6 +99,18 @@ public final class Editor implements Disposable {
     }
 
     /**
+     * The map as it is now, as a level to play, or null after saying why it cannot be played (no hero spawn, say).
+     */
+    public Level playable() {
+        try {
+            return session.map.toLevel();
+        } catch (IllegalArgumentException e) {
+            session.say("Cannot play: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Closes the save prompt; false if it was not open, so ESC goes on to leave.
      */
     public boolean back() {

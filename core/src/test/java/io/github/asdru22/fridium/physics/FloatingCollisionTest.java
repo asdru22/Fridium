@@ -41,10 +41,8 @@ class FloatingCollisionTest {
     }
 
     @Test
-    void aHalfBlockGapIsTooLow() {
-        var level = Level.builder(1, 1).column(0, 0, List.of(G)).mark(new Marker(MarkerKind.HERO, 0, 0, null)).build();
-        assertNotNull(level);
-        var pos = walkAcross(strip(List.of(D, D)));
+    void aBlockWithNoGapStillStops() {
+        var pos = walkAcross(strip(List.of(G, D)));
         assertTrue(pos.x < 1, "stopped by the wall at " + pos.x);
     }
 

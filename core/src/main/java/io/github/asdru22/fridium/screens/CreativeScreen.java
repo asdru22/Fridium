@@ -14,12 +14,14 @@ import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.editor.Editor;
 import io.github.asdru22.fridium.editor.EditorMap;
 import io.github.asdru22.fridium.entities.ClientSprites;
+import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 
 /**
  * Creative mode: builds a map block by block and marks where heroes, mobs, chests and items appear, then saves it as
  * JSON for hosting. The {@link Editor} does the work; this screen feeds it the window's input. ESC goes back to the
- * menu, asking twice when there are unsaved changes.
+ * menu, asking twice when there are unsaved changes. P plays the map as it is as a warrior, without saving it; P or
+ * ESC in that game comes back here.
  */
 public final class CreativeScreen extends ScreenAdapter {
     private final Main main;
@@ -58,6 +60,13 @@ public final class CreativeScreen extends ScreenAdapter {
     public CreativeScreen(Main main, PixelKit kit, ClientSprites sprites, EditorMap map, String name) {
         this.main = main;
         editor = new Editor(kit, sprites, map, name);
+    }
+
+    /**
+     * Shows {@code message} over the editor, such as why a game played from here ended.
+     */
+    public void say(String message) {
+        editor.say(message);
     }
 
     @Override
@@ -102,6 +111,11 @@ public final class CreativeScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(Keys.Q)) editor.turn(-1);
         if (Gdx.input.isKeyJustPressed(Keys.E)) editor.turn(1);
         if (Gdx.input.isKeyJustPressed(Keys.I)) editor.toggleGrid();
+        if (Gdx.input.isKeyJustPressed(Keys.P)) {
+            var level = editor.playable();
+            if (level != null) main.playFromCreative(this, level, HeroClass.WARRIOR);
+            return;
+        }
         if (Gdx.input.isKeyJustPressed(Keys.TAB)) {
             boolean shift = Gdx.input.isKeyPressed(Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Keys.SHIFT_RIGHT);
             editor.cycle(shift ? -1 : 1);

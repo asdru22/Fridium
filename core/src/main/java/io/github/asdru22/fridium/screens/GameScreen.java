@@ -40,7 +40,7 @@ import java.util.function.BooleanSupplier;
  * Its world holds only what is drawn: replicas of the server's entities, with every bar, number and particle made
  * here. The level's blocks are not entities: {@link RenderSystem} draws them. The host sends the level when the game
  * starts, so a joining player needs no copy of the map. Q and E turn the {@link IsoView}. ESC, or losing the server,
- * goes back to the menu.
+ * goes back to the menu (to creative mode, as P does, for a game played from there).
  */
 public final class GameScreen extends ScreenAdapter {
     private final Main main;
@@ -135,6 +135,11 @@ public final class GameScreen extends ScreenAdapter {
     public void render(float delta) {
         // ESC first closes the skill tree's and inventory's windows, and only then leaves the game.
         if (Gdx.input.isKeyJustPressed(Keys.ESCAPE) && !skillTree.back() && !inventory.back()) {
+            main.showMenu(null);
+            return;
+        }
+        // P toggles back to creative mode when the game was played from it.
+        if (main.playingFromCreative() && Gdx.input.isKeyJustPressed(Keys.P)) {
             main.showMenu(null);
             return;
         }

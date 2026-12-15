@@ -38,6 +38,11 @@ public class Main extends Game {
     private SpriteBatch batch;
     private PixelKit kit;
     private LaunchMode mode;
+    /**
+     * The creative screen a game played from it goes back to, null when no such game is on. Kept, not disposed,
+     * meanwhile, so the editor's unsaved map, undo steps and camera are still there.
+     */
+    private CreativeScreen editing;
 
     @Override
     public void create() {
@@ -58,7 +63,21 @@ public class Main extends Game {
      * {@code message} if not null.
      */
     public void showMenu(String message) {
-        mode.menu(this, message);
+        if (editing == null) {
+            mode.menu(this, message);
+            return;
+        }
+        var back = editing;
+        editing = null;
+        switchTo(back);
+        if (message != null) back.say(message);
+    }
+
+    /**
+     * Whether the game on is one played from creative mode, which goes back to it when it ends.
+     */
+    public boolean playingFromCreative() {
+        return editing != null;
     }
 
     /**
@@ -85,8 +104,20 @@ public class Main extends Game {
      */
     public void playtest(String map, HeroClass hero) {
         var level = load(map);
-        if (level == null) return;
-        open(() -> Session.host(new GameServer(level, 1, map.equals(MapFiles.TESTROOM))), TESTER, hero,
+        if (level != null) playtest(level, hero, map.equals(MapFiles.TESTROOM));
+    }
+
+    /**
+     * Plays {@code level}, the map {@code from} is editing, alone as {@code hero}, as {@link #playtest} does. Leaving
+     * that game goes back to {@code from} as it was left.
+     */
+    public void playFromCreative(CreativeScreen from, Level level, HeroClass hero) {
+        editing = from;
+        playtest(level, hero, false);
+    }
+
+    private void playtest(Level level, HeroClass hero, boolean fullKit) {
+        open(() -> Session.host(new GameServer(level, 1, fullKit)), TESTER, hero,
             "Could not host: port " + Network.PORT + " in use?");
     }
 
@@ -157,12 +188,14 @@ public class Main extends Game {
     public void switchTo(Screen next) {
         var old = getScreen();
         setScreen(next);
-        if (old != null) old.dispose();
+        // The creative screen waits for its game to end.
+        if (old != null && old != editing) old.dispose();
     }
 
     @Override
     public void dispose() {
         if (getScreen() != null) getScreen().dispose();
+        if (editing != null) editing.dispose();
         sprites.dispose();
         kit.dispose();
         batch.dispose();

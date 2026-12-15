@@ -71,6 +71,11 @@ public final class Blocks {
      * An empty place in a stack, left where a block under others was taken out, so they float. Not offered by the
      * creative mode's palette, and missing from {@link #all}: nothing draws it.
      */
+
+    public static final BlockDef BRIDGE_NS = register(new BlockDef("bridge_ns", Sprites.BLOCKS_BRIDGE_NS, 1).asSolid());
+    public static final BlockDef BRIDGE_WE = register(new BlockDef("bridge_we", Sprites.BLOCKS_BRIDGE_WE, 1).asSolid());
+
+
     public static final BlockDef AIR = register(new BlockDef("air", Sprites.MISSING, 1).asAir());
 
     private static final List<BlockDef> PALETTE = BY_ID.values().stream().filter(b -> !b.air()).toList();
