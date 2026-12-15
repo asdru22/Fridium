@@ -25,7 +25,12 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.combat.AttackInputSystem;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
+import io.github.asdru22.fridium.combat.perks.HealOnHit;
+import io.github.asdru22.fridium.combat.perks.Thorns;
+import io.github.asdru22.fridium.components.combat.PerksComponent;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import java.util.SplittableRandom;
 
@@ -106,6 +111,64 @@ class HitResolverTest {
         var recorded = monster.getComponent(HitsTakenComponent.class).orElseThrow().hits.first();
         assertTrue(recorded.dodged());
         assertEquals(0, recorded.amount(), 1e-9);
+    }
+
+    private static Entity withPerks(Entity e, Perk... perks) {
+        return e.addComponent(PerksComponent.class, new PerksComponent(List.of(perks)));
+    }
+
+    @Test
+    void healOnHitHealsTheAttackerWhenItsHitLands() {
+        var hero = withPerks(actor(Team.HEROES, 1, 1), new HealOnHit(3));
+        var monster = actor(Team.MONSTERS, 2, 1);
+        hero.getComponent(HealthComponent.class).orElseThrow().hurt(10);
+        hits.land(hero, monster, TEN, new Vector2(1, 0), 0);
+        assertEquals(93, health(hero), 1e-9);
+    }
+
+    @Test
+    void thornsHurtTheAttackerBack() {
+        var hero = withPerks(actor(Team.HEROES, 1, 1), new Thorns(4));
+        var monster = actor(Team.MONSTERS, 2, 1);
+        hits.land(monster, hero, TEN, new Vector2(1, 0), 0);
+        assertEquals(90, health(hero), 1e-9);
+        assertEquals(96, health(monster), 1e-9);
+    }
+
+    @Test
+    void twoThornyFoesStopAfterOneHitBack() {
+        var hero = withPerks(actor(Team.HEROES, 1, 1), new Thorns(4));
+        var monster = withPerks(actor(Team.MONSTERS, 2, 1), new Thorns(4));
+        hits.land(monster, hero, TEN, new Vector2(1, 0), 0);
+        assertEquals(90, health(hero), 1e-9);
+        assertEquals(96, health(monster), 1e-9);
+    }
+
+    @Test
+    void aDodgedHitRunsNoPerks() {
+        var hero = withPerks(actor(Team.HEROES, 1, 1), new HealOnHit(3));
+        var monster = withPerks(actor(Team.MONSTERS, 2, 1)
+            .addComponent(StatsComponent.class, new StatsComponent().with(Stat.DODGE_CHANCE, 1)), new Thorns(4));
+        hero.getComponent(HealthComponent.class).orElseThrow().hurt(10);
+        hits.land(hero, monster, TEN, new Vector2(1, 0), 0);
+        assertEquals(90, health(hero), 1e-9);
+    }
+
+    @Test
+    void onKillRunsOnlyOnTheKillingHit() {
+        int[] kills = {0};
+        var hero = withPerks(actor(Team.HEROES, 1, 1), new Perk() {
+            @Override
+            public void onKill(HitResolver hits, Entity self, Entity victim) {
+                kills[0]++;
+            }
+        });
+        var monster = actor(Team.MONSTERS, 2, 1);
+        hits.land(hero, monster, TEN, new Vector2(1, 0), 0);
+        assertEquals(0, kills[0]);
+        monster.getComponent(InvulnerableComponent.class).orElseThrow().tick(1000);
+        hits.land(hero, monster, new Hit(1000, false, Hit.Kind.MELEE), new Vector2(1, 0), 0);
+        assertEquals(1, kills[0]);
     }
 
     @Test

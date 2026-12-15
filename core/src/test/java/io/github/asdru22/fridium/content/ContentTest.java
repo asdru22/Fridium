@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content;
 
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.*;
@@ -30,6 +31,31 @@ class ContentTest {
         for (var item : Items.all()) assertSame(item, Items.get(item.id()));
         assertThrows(IllegalArgumentException.class, () -> Enemies.byId("no-such-enemy"));
         assertThrows(IllegalArgumentException.class, () -> Items.get("no-such-item"));
+    }
+
+    @Test
+    void enchantmentsHaveUniqueIdsAndWorkAtEveryLevel() {
+        var ids = new java.util.HashSet<String>();
+        for (var e : Enchantments.all()) {
+            assertTrue(ids.add(e.id()), "duplicate " + e.id());
+            assertSame(e, Enchantments.get(e.id()));
+            assertTrue(e.maxLevel() >= 1, e.id());
+            for (int level = 1; level <= e.maxLevel(); level++) {
+                assertNotNull(e.bonuses(level), e.id());
+                assertNotNull(e.perks(level), e.id());
+            }
+        }
+        assertThrows(IllegalArgumentException.class, () -> Enchantments.get("no-such-enchantment"));
+    }
+
+    @Test
+    void enchantmentCompatibilityIsSymmetricAndNeverExcludesItself() {
+        for (var a : Enchantments.all()) {
+            assertTrue(Enchantments.compatible(a, a), a.id());
+            for (var b : Enchantments.all())
+                assertEquals(Enchantments.compatible(a, b), Enchantments.compatible(b, a), a.id() + " " + b.id());
+        }
+        assertFalse(Enchantments.compatible(Enchantments.PROTECTION, Enchantments.THORNS));
     }
 
     @Test

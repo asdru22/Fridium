@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.combat.Team;
@@ -24,6 +25,8 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
+
+import java.util.List;
 
 /**
  * The server-side components every player character shares: movement, jumping, health, mana and aim, all driven by
@@ -63,7 +66,8 @@ public final class Hero {
     public static Entity spawn(World world, HeroDef def, float f, float g, SkillsComponent skills,
                                InventoryComponent inventory) {
         var stats = def.newStats();
-        inventory.apply(stats);
+        var loadout = inventory.loadout();
+        stats.setEquipment(loadout);
         var abilities = new AbilitiesComponent();
         skills.apply(stats, abilities);
         var hero = world.spawn()
@@ -76,6 +80,7 @@ public final class Hero {
             .addComponent(TeamComponent.class, new TeamComponent(Team.HEROES))
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_RIGHT))
             .addComponent(StatsComponent.class, stats)
+            .addComponent(PerksComponent.class, new PerksComponent(loadout.perks()))
             .addComponent(EffectsComponent.class, new EffectsComponent())
             .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
             .addComponent(ManaComponent.class, new ManaComponent(stats.value(Stat.MAX_MANA)))
@@ -92,10 +97,16 @@ public final class Hero {
     }
 
     /**
-     * Brings the hero in line with its inventory after an item moved in or out of a slot: health and mana maxima from
-     * the new stats, and the melee weapon from the weapon slot.
+     * Brings the hero in line with its inventory after a worn item changed (moved in or out of a slot, or enchanted):
+     * stats and perks from its new {@link InventoryComponent#loadout}, health and mana maxima from the new stats, and
+     * the melee weapon from the weapon slot.
      */
     public static void equipmentChanged(Entity hero) {
+        hero.getComponent(InventoryComponent.class).ifPresent(inventory -> {
+            var loadout = inventory.loadout();
+            hero.getComponent(StatsComponent.class).ifPresent(stats -> stats.setEquipment(loadout));
+            hero.getOrAdd(PerksComponent.class, () -> new PerksComponent(List.of())).perks = loadout.perks();
+        });
         hero.getComponent(StatsComponent.class).ifPresent(stats -> {
             hero.getComponent(HealthComponent.class).ifPresent(h -> h.setMax(stats.value(Stat.MAX_HEALTH)));
             hero.getComponent(ManaComponent.class).ifPresent(m -> m.setMax(stats.value(Stat.MAX_MANA)));

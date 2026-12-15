@@ -52,6 +52,10 @@ public final class Palette {
      */
     public static final Color LOCKED = new Color(0.35f, 0.36f, 0.43f, 1f);
     /**
+     * An enchantment, in an item's tooltip.
+     */
+    public static final Color ENCHANT = new Color(0.75f, 0.55f, 1f, 1f);
+    /**
      * A refusal, such as a requirement not met.
      */
     public static final Color DENIED = new Color(1f, 0.4f, 0.4f, 1f);

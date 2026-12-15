@@ -39,6 +39,10 @@ public final class GameServer implements Disposable {
     private final Level first;
     private final boolean fullKit;
     /**
+     * Whether testing shortcuts are allowed: only when one player tests a map, never in a real game.
+     */
+    private final boolean playtest;
+    /**
      * Each player of the started game, by connection id; empty before. Tick thread only.
      */
     private final IntMap<Player> players = new IntMap<>();
@@ -58,11 +62,13 @@ public final class GameServer implements Disposable {
 
     /**
      * A game for at most {@code capacity} players, who all enter {@code first} when it starts, with the full test kit
-     * (every item, skill points) if {@code fullKit}, else only a weapon.
+     * (every item, skill points) if {@code fullKit}, else only a weapon. A {@code playtest} accepts testing shortcuts
+     * such as {@link Protocol.DebugEnchant}.
      */
-    public GameServer(Level first, int capacity, boolean fullKit) {
+    public GameServer(Level first, int capacity, boolean fullKit, boolean playtest) {
         this.first = first;
         this.fullKit = fullKit;
+        this.playtest = playtest;
         this.room = new Room(capacity);
     }
 
@@ -149,7 +155,7 @@ public final class GameServer implements Disposable {
         if (!room.start(connection)) return;
         sendRoom();
         for (int id : room.connections()) players.put(id, new Player(room.name(id), room.hero(id), fullKit));
-        match = new Match(first, server, players, rng);
+        match = new Match(first, server, players, rng, playtest);
         for (int id : room.connections()) match.enter(id);
         Gdx.app.log("Server", "Game started with " + players.size + " players");
     }

@@ -11,7 +11,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ItemInstanceTest {
-    private static final EnchantmentDef FOURTH = new EnchantmentDef("test_fourth", "Fourth", 2);
+    private static final EnchantmentDef FOURTH = new EnchantmentDef("test_fourth", "Fourth", 2, "",
+        level -> List.of(), level -> List.of());
 
     private static ItemInstance threeEnchants() {
         return ItemInstance.plain(Chestplates.IRON_CHESTPLATE)
@@ -76,5 +77,22 @@ class ItemInstanceTest {
         var item = threeEnchants();
         assertEquals(List.of(Enchantments.PROTECTION, Enchantments.GROWTH, Enchantments.LEECH),
             item.enchants().stream().map(Enchant::def).toList());
+    }
+
+    @Test
+    void incompatibleEnchantmentIsRefused() {
+        var item = ItemInstance.plain(Chestplates.IRON_CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 1));
+        assertFalse(item.canEnchant(Enchantments.THORNS));
+        assertSame(Enchantments.PROTECTION, item.conflict(Enchantments.THORNS));
+        assertThrows(IllegalStateException.class, () -> item.withEnchant(new Enchant(Enchantments.THORNS, 1)));
+        assertTrue(item.canEnchant(Enchantments.GROWTH));
+        assertNull(item.conflict(Enchantments.GROWTH));
+    }
+
+    @Test
+    void reapplyingAnEnchantmentIsNeverAConflict() {
+        var item = ItemInstance.plain(Chestplates.IRON_CHESTPLATE).withEnchant(new Enchant(Enchantments.THORNS, 1));
+        assertTrue(item.canEnchant(Enchantments.THORNS));
+        assertEquals(2, item.withEnchant(new Enchant(Enchantments.THORNS, 2)).level(Enchantments.THORNS));
     }
 }

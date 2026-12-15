@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.components.combat;
 
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.stats.Equippable;
+import io.github.asdru22.fridium.stats.Loadout;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 
@@ -43,12 +43,12 @@ public final class StatsComponent implements Component {
         return root.evaluate(stat, base.getOrDefault(stat, 0.0));
     }
 
-    public void equip(Equippable e) {
-        equipment.addChild(e.stats());
-    }
-
-    public void unequip(Equippable e) {
-        root.removeAllFrom(e.source());
+    /**
+     * Replaces every equipment modifier with those of {@code loadout}.
+     */
+    public void setEquipment(Loadout loadout) {
+        equipment.clearChildren();
+        equipment.addChild(loadout.stats());
     }
 
     /**

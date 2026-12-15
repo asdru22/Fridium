@@ -10,6 +10,8 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
+import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
@@ -18,6 +20,7 @@ import io.github.asdru22.fridium.entities.Chest;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -60,15 +63,21 @@ final class Match {
         .on(Protocol.Input.class, this::input)
         .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
         .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
-        .on(Protocol.Interact.class, (id, m) -> interact(id, m.id));
+        .on(Protocol.Interact.class, (id, m) -> interact(id, m.id))
+        .on(Protocol.DebugEnchant.class, this::debugEnchant);
     private final World world;
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
     private final ChestSystem chests;
+    /**
+     * Whether this is a playtest, where testing shortcuts such as {@link Protocol.DebugEnchant} are allowed.
+     */
+    private final boolean playtest;
     private int joined;
 
-    Match(Level level, Server server, IntMap<Player> players, SplittableRandom rng) {
+    Match(Level level, Server server, IntMap<Player> players, SplittableRandom rng, boolean playtest) {
         this.level = level;
+        this.playtest = playtest;
         this.server = server;
         this.players = players;
         var nav = NavGrid.of(level);
@@ -224,12 +233,47 @@ final class Match {
         var player = livingPlayer(connection);
         if (player == null) return;
         var hero = player.hero;
-        hero.getComponent(StatsComponent.class).ifPresent(stats -> {
-            if (player.inventory.move(from, to, stats)) {
-                Hero.equipmentChanged(hero);
-                sendInventory(connection, player);
-            }
-        });
+        if (player.inventory.move(from, to)) {
+            Hero.equipmentChanged(hero);
+            sendInventory(connection, player);
+        }
+    }
+
+    /**
+     * Applies {@code enchant} to the item in inventory cell {@code cell} of the player of {@code connection}, as
+     * {@link io.github.asdru22.fridium.components.inventory.InventoryComponent#enchant} does, and tells its client. On
+     * a worn item the hero's stats and perks change at once. The one way enchanting happens during play, whatever
+     * offers it. Returns false and changes nothing if the cell is empty or its item cannot take {@code enchant}.
+     */
+    boolean enchant(int connection, int cell, Enchant enchant) {
+        var player = players.get(connection);
+        if (player == null || !player.inventory.enchant(cell, enchant)) return false;
+        if (player.hero != null && world.contains(player.hero)) Hero.equipmentChanged(player.hero);
+        sendInventory(connection, player);
+        Gdx.app.log("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().name() + " "
+            + enchant.level());
+        return true;
+    }
+
+    /**
+     * Playtest only: raises the enchantment by one level on the item in the cell, or adds it at level 1.
+     */
+    private void debugEnchant(int connection, Protocol.DebugEnchant message) {
+        var player = players.get(connection);
+        if (!playtest || player == null || message.enchant == null) return;
+        EnchantmentDef def;
+        try {
+            def = Enchantments.get(message.enchant);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        var item = player.inventory.get(message.cell);
+        int level = Math.min(def.maxLevel(), (item == null ? 0 : item.level(def)) + 1);
+        if (!enchant(connection, message.cell, new Enchant(def, level)) && item != null) {
+            var conflict = item.conflict(def);
+            Gdx.app.log("Server", item.def().name() + " refused " + def.name()
+                + (conflict != null ? ": incompatible with " + conflict.name() : ": no room"));
+        }
     }
 
     /**

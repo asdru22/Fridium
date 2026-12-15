@@ -5,11 +5,13 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
+import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.stats.Stat;
 
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
@@ -57,7 +59,10 @@ public final class HitResolver {
      * no damage or knockback, only invulnerability frames. Otherwise damage reduced by the target's {@link Stat#DEFENSE},
      * invulnerability frames, and knockback of {@code knockback} tiles along {@code away}, further on a killing hit.
      * The hit as it landed is kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
-     * health bar, damage number and camera shake themselves. Callers check {@link #canHit} first.
+     * health bar, damage number and camera shake themselves. Then the {@link Perk}s run: the attacker's
+     * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a dodged hit
+     * runs none. The target is invulnerable by then, so a perk that hits back cannot start an endless exchange.
+     * Callers check {@link #canHit} first.
      */
     public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
         if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
@@ -76,6 +81,14 @@ public final class HitResolver {
         if (knockback > 0) target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
         target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
         log(landed, target);
+        for (var perk : perks(attacker)) perk.onHit(this, attacker, target, landed);
+        if (kill) for (var perk : perks(attacker)) perk.onKill(this, attacker, target);
+        for (var perk : perks(target)) perk.onHurt(this, target, attacker, landed);
+    }
+
+    private static List<Perk> perks(Entity e) {
+        if (e == null) return List.of();
+        return e.getComponent(PerksComponent.class).map(p -> p.perks).orElse(List.of());
     }
 
     /**

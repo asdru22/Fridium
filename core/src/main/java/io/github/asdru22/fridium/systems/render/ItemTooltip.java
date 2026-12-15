@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
-import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.StatNode;
 
@@ -10,21 +10,36 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Client side: the lines of an item's tooltip, top to bottom: its name, its type, one line per stat modifier,
- * and a warning when the player's hero cannot equip it. {@link InventorySystem} draws them.
+ * Client side: the lines of an item's tooltip, top to bottom: its name, its type, one line per stat modifier, one
+ * per enchantment (such as "Protection II"), and a warning when the player's hero cannot equip it. {@link InventorySystem} draws them.
  */
 public final class ItemTooltip {
     private ItemTooltip() {
     }
 
-    public static List<Line> of(ItemDef itemDef, HeroClass hero) {
+    public static List<Line> of(ItemInstance item, HeroClass hero) {
+        var itemDef = item.def();
         var lines = new ArrayList<Line>();
         var type = itemDef.type();
         lines.add(new Line(itemDef.name().toUpperCase(Locale.ROOT), RarityLooks.color(itemDef.rarity())));
         lines.add(new Line(type.displayName.toUpperCase(Locale.ROOT), Palette.LOCKED));
         for (var m : itemDef.stats().modifiers()) lines.add(new Line(describe(m), Palette.READY));
+        for (var e : item.enchants())
+            lines.add(new Line((e.def().name() + " " + roman(e.level())).toUpperCase(Locale.ROOT), Palette.ENCHANT));
         if (!hero.canUse(type)) lines.add(new Line(hero.name() + " CANNOT USE", Palette.DENIED));
         return lines;
+    }
+
+    /**
+     * {@code level} in roman numerals, such as {@code IV}; levels stay small.
+     */
+    static String roman(int level) {
+        int[] values = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+        String[] numerals = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+        var s = new StringBuilder();
+        for (int i = 0; i < values.length; i++)
+            for (; level >= values[i]; level -= values[i]) s.append(numerals[i]);
+        return s.toString();
     }
 
     /**

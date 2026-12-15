@@ -1,13 +1,16 @@
 package io.github.asdru22.fridium.components.inventory;
 
-import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.stats.Loadout;
+
+import java.util.ArrayList;
 
 /**
  * A player's items: a bag of {@link #ROWS} by {@link #COLUMNS} cells holding anything, then one cell per
@@ -133,38 +136,39 @@ public final class InventoryComponent implements Component {
     }
 
     /**
-     * Swaps cells {@code from} and {@code to}, moving the stats of whatever leaves or enters a slot on {@code stats}.
-     * Returns false and changes nothing if {@link #canMove} says no.
+     * Swaps cells {@code from} and {@code to}. Returns false and changes nothing if {@link #canMove} says no. The
+     * wearer's stats and perks follow only through a new {@link #loadout}.
      */
-    public boolean move(int from, int to, StatsComponent stats) {
+    public boolean move(int from, int to) {
         if (!canMove(from, to)) return false;
-        unequipAt(from, stats);
-        unequipAt(to, stats);
         var item = cells[from];
         cells[from] = cells[to];
         cells[to] = item;
-        equipAt(from, stats);
-        equipAt(to, stats);
         return true;
     }
 
-    private void unequipAt(int index, StatsComponent stats) {
-        if (slotOf(index) != null && cells[index] != null) stats.unequip(cells[index]);
-    }
-
-    private void equipAt(int index, StatsComponent stats) {
-        if (slotOf(index) != null && cells[index] != null) stats.equip(cells[index]);
+    /**
+     * Applies {@code enchant} to the item in cell {@code index}, bag or slot alike, as
+     * {@link ItemInstance#withEnchant} does. Returns false and changes nothing for an empty cell or an item that cannot
+     * take it ({@link ItemInstance#canEnchant}). On a worn item it counts from the next {@link #loadout}.
+     */
+    public boolean enchant(int index, Enchant enchant) {
+        var item = get(index);
+        if (item == null || !item.canEnchant(enchant.def())) return false;
+        cells[index] = item.withEnchant(enchant);
+        return true;
     }
 
     /**
-     * Gives a new hero the stats of every equipped item. Call before its health and mana are made, so items that raise
-     * {@link io.github.asdru22.fridium.stats.Stat#MAX_HEALTH} count.
+     * What the worn items give their wearer. Bag items count for nothing.
      */
-    public void apply(StatsComponent stats) {
+    public Loadout loadout() {
+        var worn = new ArrayList<ItemInstance>();
         for (var slot : EquipSlot.values()) {
             var item = equipped(slot);
-            if (item != null) stats.equip(item);
+            if (item != null) worn.add(item);
         }
+        return Loadout.of(worn);
     }
 
     /**

@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.InventorySprites;
@@ -147,7 +148,7 @@ public final class InventorySystem implements GameSystem {
         handleClicks(hovered, pw, ph);
 
         if (held >= 0) drawIcon(inventory.get(held).def(), Math.round(mouseX) - CELL / 2, Math.round(mouseY) - CELL / 2);
-        else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(inventory.get(hovered).def(), width);
+        else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(inventory.get(hovered), width);
     }
 
     private void handleClicks(int hovered, int pw, int ph) {
@@ -232,8 +233,8 @@ public final class InventorySystem implements GameSystem {
     /**
      * Beside the mouse, flipped to its left when it would leave the window.
      */
-    private void drawTooltip(ItemDef itemDef, int width) {
-        var lines = ItemTooltip.of(itemDef, inventory.hero());
+    private void drawTooltip(ItemInstance item, int width) {
+        var lines = ItemTooltip.of(item, inventory.hero());
         int w = 0;
         for (var line : lines) w = Math.max(w, kit.font().width(line.text()));
         w += 2 * PAD;

@@ -40,10 +40,21 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants) implements Equip
     }
 
     /**
-     * Whether {@link #withEnchant} accepts {@code enchantment}: the item already has it, or has room for another.
+     * Whether {@link #withEnchant} accepts {@code enchantment}: the item already has it, or has room for another and
+     * holds none it is incompatible with ({@link Enchantments#compatible}).
      */
     public boolean canEnchant(EnchantmentDef enchantment) {
-        return level(enchantment) > 0 || enchants.size() < MAX_ENCHANTS;
+        if (level(enchantment) > 0) return true;
+        return enchants.size() < MAX_ENCHANTS && conflict(enchantment) == null;
+    }
+
+    /**
+     * The enchantment on this item that {@code enchantment} cannot share it with, or null if there is none: for telling
+     * the player why enchanting was refused.
+     */
+    public EnchantmentDef conflict(EnchantmentDef enchantment) {
+        for (var e : enchants) if (!Enchantments.compatible(e.def(), enchantment)) return e.def();
+        return null;
     }
 
     /**
@@ -58,10 +69,11 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants) implements Equip
      * This item with {@code enchant} added, or in place of the same enchantment at another level. The level is capped at
      * the enchantment's {@link EnchantmentDef#maxLevel}.
      *
-     * @throws IllegalStateException if the item already holds {@link #MAX_ENCHANTS} others: check {@link #canEnchant}
+     * @throws IllegalStateException if the item already holds {@link #MAX_ENCHANTS} others, or one incompatible with it:
+     *                               check {@link #canEnchant}
      */
     public ItemInstance withEnchant(Enchant enchant) {
-        if (!canEnchant(enchant.def())) throw new IllegalStateException(def.id() + " holds no more enchantments");
+        if (!canEnchant(enchant.def())) throw new IllegalStateException(def.id() + " cannot take " + enchant.def().id());
         var capped = new Enchant(enchant.def(), Math.min(enchant.level(), enchant.def().maxLevel()));
         var next = new ArrayList<Enchant>(enchants.size() + 1);
         boolean replaced = false;

@@ -87,7 +87,7 @@ public class Main extends Game {
     public void host(String name) {
         var lobby = load(MapFiles.LOBBY);
         if (lobby == null) return;
-        open(() -> Session.host(new GameServer(lobby, Room.capacity(), false)), name, null,
+        open(() -> Session.host(new GameServer(lobby, Room.capacity(), false, false)), name, null,
             "Could not host: port " + Network.PORT + " in use?");
     }
 
@@ -117,7 +117,7 @@ public class Main extends Game {
     }
 
     private void playtest(Level level, HeroClass hero, boolean fullKit) {
-        open(() -> Session.host(new GameServer(level, 1, fullKit)), TESTER, hero,
+        open(() -> Session.host(new GameServer(level, 1, fullKit, true)), TESTER, hero,
             "Could not host: port " + Network.PORT + " in use?");
     }
 
