@@ -2,27 +2,32 @@ package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
+import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EffectSprites;
 
 /**
- * Draws the {@link EffectIconsComponent} of every entity as a row of icons centred under its feet. Each icon sits in a
+ * Draws the {@link EffectIconsComponent} of every entity as a row of icons centred under its feet, shown and faded like
+ * its health bar: while the cursor is over it or it was just hit, fading with its body as it dies, and see-through where
+ * the row covers the player. Each icon sits in a
  * dark outlined slot, with a clockwise radial wipe over it: a translucent white wedge, starting at twelve o'clock, that
  * grows as the effect runs out and covers the whole icon when it ends. Add it after {@link HealthBarSystem}.
  */
 public final class EffectIconSystem implements GameSystem {
     private static final int SIZE = EffectSprites.SIZE;
     /**
-     * Drawn size of an icon pixel, in game pixels: 0.5 draws the icons at half size.
+     * Drawn size of an icon pixel, in game pixels: 0.45 draws the icons at 45% of their size.
      */
-    private static final float SCALE = 0.5f;
+    private static final float SCALE = 1/3f;
     /**
      * Drawn size of a slot's icon, and of its outline.
      */
@@ -62,6 +67,9 @@ public final class EffectIconSystem implements GameSystem {
     private final Viewport viewport;
     private final EffectSprites sprites;
     private final Vector2 screen = new Vector2();
+    private final Rectangle rowRect = new Rectangle();
+    private final Rectangle playerRect = new Rectangle();
+    private boolean hasPlayer;
 
     public EffectIconSystem(PixelKit kit, Viewport viewport, EffectSprites sprites) {
         this.kit = kit;
@@ -73,21 +81,31 @@ public final class EffectIconSystem implements GameSystem {
     @Override
     public void update(World world, float delta) {
         float scale = Iso.scale(viewport);
+        hasPlayer = false;
+        world.each(CameraTargetComponent.class, TransformComponent.class, (c, t) -> {
+            Iso.toScreen(t.pos, screen);
+            playerRect.set(screen.x + Iso.BODY_LEFT, screen.y + Iso.BODY_BOTTOM,
+                Iso.BODY_RIGHT - Iso.BODY_LEFT, Iso.BODY_TOP - Iso.BODY_BOTTOM);
+            hasPlayer = true;
+        });
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         world.eachEntity(EffectIconsComponent.class, TransformComponent.class, (e, icons, t) -> {
             int n = icons.size();
-            if (n == 0) return;
+            var bar = e.getComponent(HealthBarComponent.class);
+            if (n == 0 || bar.isEmpty() || bar.get().alpha() <= 0) return;
             var dying = e.getComponent(DyingComponent.class);
             if (dying.isPresent() && !dying.get().visible()) return;
-            float a = dying.map(DyingComponent::alpha).orElse(1f);
-
             Iso.toScreen(t.pos, screen);
             // Each slot is its icon plus an outline, side by side.
             float pitch = DRAWN + 2 * OUTLINE;
             float left = Iso.snap(screen.x + Iso.SPRITE_CENTER - n * pitch / 2, scale) + OUTLINE;
             float y = Iso.snap(screen.y + Iso.FEET - SHADOW_DEPTH - GAP - DRAWN - OUTLINE, scale);
+            rowRect.set(left - OUTLINE, y - OUTLINE, n * pitch, DRAWN + 2 * OUTLINE);
+            boolean overPlayer = hasPlayer && rowRect.overlaps(playerRect);
+            float a = bar.get().alpha() * dying.map(DyingComponent::alpha).orElse(1f)
+                * (overPlayer ? HealthBarSystem.OVER_PLAYER_ALPHA : 1);
             for (int i = 0; i < n; i++) {
                 float x = left + i * pitch;
                 kit.rect(Palette.OUTLINE, a, x - OUTLINE, y - OUTLINE, DRAWN + 2 * OUTLINE, DRAWN + 2 * OUTLINE);

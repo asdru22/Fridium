@@ -49,7 +49,7 @@ public final class HealthBarSystem implements GameSystem {
     /**
      * Opacity of a bar that covers the player.
      */
-    private static final float OVER_PLAYER_ALPHA = 0.35f;
+    static final float OVER_PLAYER_ALPHA = 0.35f;
 
     private final PixelKit kit;
     private final SpriteBatch batch;
