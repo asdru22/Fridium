@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
@@ -24,7 +25,8 @@ import java.util.random.RandomGenerator;
 /**
  * Lands {@link ProjectileComponent}s. {@link PhysicsSystem} moves them by their {@link VelocityComponent} and {@link GravityComponent}; here a
  * flying projectile hits each living, vulnerable entity with {@link HealthComponent} it
- * overlaps, other than its shooter, through {@link Combat#land} with its fixed hit or the shooter's damage and crit
+ * overlaps, other than its shooter and the shooter's allies, which it flies through, through {@link HitResolver#land}
+ * with its fixed hit or the shooter's damage and crit
  * roll. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next; each target it hits
  * also lands the same hit on others within {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#splash} tiles, pushed away from the impact. A
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
@@ -50,9 +52,12 @@ public final class ProjectileSystem implements GameSystem {
      */
     private final List<ImpactComponent> impacts = new ArrayList<>();
 
-    public ProjectileSystem(RandomGenerator rng, Level level) {
+    private final HitResolver hits;
+
+    public ProjectileSystem(RandomGenerator rng, Level level, HitResolver hits) {
         this.rng = rng;
         this.level = level;
+        this.hits = hits;
     }
 
     @Override
@@ -88,7 +93,7 @@ public final class ProjectileSystem implements GameSystem {
             // Several targets may overlap it this tick: hit them in turn until it runs out of pierce. Each target
             // joins `struck`, so the loop ends.
             while (true) {
-                var target = Hits.first(world, p.shooter, (e, t) -> !p.struck.contains(e)
+                var target = Hits.first(world, hits, p.shooter, (e, t) -> !p.struck.contains(e)
                     && Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) <= HIT_RADIUS
                     && at.pos.z <= t.pos.z + HIT_HEIGHT);
                 if (target.isEmpty()) return;
@@ -96,7 +101,7 @@ public final class ProjectileSystem implements GameSystem {
                 impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), p.dir));
                 var hit = p.hit != null ? Optional.of(p.hit) : Combat.attack(p.shooter, rng);
                 hit.ifPresent(h -> {
-                    Hits.land("projectile", target.get(), h, p.dir, p.knockback);
+                    hits.land(p.shooter, target.get(), h, p.dir, p.knockback);
                     if (p.type.splash() > 0) splash(world, p, at, h);
                 });
                 if (--p.pierce < 0) {
@@ -112,16 +117,16 @@ public final class ProjectileSystem implements GameSystem {
 
     /**
      * Lands {@code hit} on every target within the projectile's splash radius of where it is now, pushed away from
-     * there. The target hit directly is already invulnerable, so it is skipped.
+     * there. The target hit directly is already invulnerable, and the shooter's allies are never hit, so both are skipped.
      */
-    private static void splash(World world, ProjectileComponent p, TransformComponent at, Hit hit) {
-        Hits.eachTarget(world, p.shooter, (target, t) -> {
+    private void splash(World world, ProjectileComponent p, TransformComponent at, Hit hit) {
+        Hits.eachTarget(world, hits, p.shooter, (target, t) -> {
             if (Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) > p.type.splash()) return;
             // Its body spans its feet to HIT_HEIGHT above them; it must come within the radius of the impact height.
             if (t.pos.z > at.pos.z + p.type.splash() || at.pos.z > t.pos.z + HIT_HEIGHT + p.type.splash()) return;
             var away = new Vector2(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
             if (away.isZero(0.01f)) away.set(p.dir);
-            Hits.land("splash", target, hit, away.nor(), p.knockback);
+            hits.land(p.shooter, target, hit, away.nor(), p.knockback);
         });
     }
 }

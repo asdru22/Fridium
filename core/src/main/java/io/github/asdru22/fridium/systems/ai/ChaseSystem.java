@@ -18,7 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Sets the horizontal velocity of {@link ChaseAIComponent} entities. Each chases the nearest living player. Within range
+ * Sets the horizontal velocity of {@link ChaseAIComponent} entities. Each chases the nearest living foe, of another
+ * {@link io.github.asdru22.fridium.components.combat.TeamComponent team}. Within range
  * of it they walk straight at it
  * when nothing is in the way, and follow an A* path over the {@link NavGrid} otherwise. Every chaser is also pushed
  * away from chasers closer than {@link #SEPARATION_RADIUS}, so a pack spreads out around the player instead of
@@ -56,15 +57,15 @@ public final class ChaseSystem implements GameSystem {
      */
     private final List<Vector3> chasers = new ArrayList<>();
     /**
-     * The living players this frame.
+     * The living entities with a team this frame.
      */
-    private final Targeting players = new Targeting();
+    private final Targeting targets = new Targeting();
     private final Vector2 steer = new Vector2();
     private final Vector2 push = new Vector2();
     private final GridPoint2 start = new GridPoint2();
     private final GridPoint2 goal = new GridPoint2();
     /**
-     * The player the chaser being steered goes for, or null if none is alive.
+     * The foe the chaser being steered goes for, or null if none is alive.
      */
     private Vector3 target;
     /**
@@ -78,7 +79,7 @@ public final class ChaseSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        players.refresh(world);
+        targets.refresh(world);
 
         chasers.clear();
         world.eachEntity(ChaseAIComponent.class, TransformComponent.class, (e, ai, t) -> {
@@ -92,7 +93,7 @@ public final class ChaseSystem implements GameSystem {
             if (e.getComponent(KnockbackComponent.class).map(KnockbackComponent::active).orElse(false)) return;
 
             steer.setZero();
-            var nearest = players.nearest(t.pos);
+            var nearest = targets.nearestHostile(e, t.pos);
             target = nearest == null ? null : nearest.pos();
             climb = Movement.climb(e);
             updateChasing(ai, t.pos);

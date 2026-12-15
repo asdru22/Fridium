@@ -249,11 +249,27 @@ public final class Protocol {
     }
 
     /**
-     * Server to one client: the item id in every inventory cell, null for empty ones. Sent with each {@link Welcome}
+     * One item instance, as {@link io.github.asdru22.fridium.items.ItemInstance#toData} writes it and
+     * {@link io.github.asdru22.fridium.items.ItemInstance#of} reads it back.
+     */
+    public static final class ItemData {
+        /**
+         * {@link io.github.asdru22.fridium.content.items.ItemDef#id}.
+         */
+        public String id;
+        /**
+         * Enchantment ids, and the level of each at the same index.
+         */
+        public String[] enchants;
+        public int[] levels;
+    }
+
+    /**
+     * Server to one client: the item in every inventory cell, null for empty ones. Sent with each {@link Welcome}
      * and after every move.
      */
     public static final class InventoryState {
-        public String[] cells;
+        public ItemData[] cells;
     }
 
     /**

@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
+import io.github.asdru22.fridium.items.ItemInstance;
 import org.junit.jupiter.api.Test;
 
 import java.util.SplittableRandom;
@@ -45,7 +46,7 @@ class LootVisibilityTest {
 
     private static int bows(InventoryComponent inventory) {
         int n = 0;
-        for (int i = 0; i < InventoryComponent.BAG; i++) if (inventory.get(i) == ArcherWeapons.BOW) n++;
+        for (int i = 0; i < InventoryComponent.BAG; i++) if (inventory.get(i) != null && inventory.get(i).def() == ArcherWeapons.BOW) n++;
         return n;
     }
 
@@ -63,7 +64,7 @@ class LootVisibilityTest {
         var heroA = lastHero;
         var b = hero(2, 0.1f, 0);
         var heroB = lastHero;
-        Item.spawnFor(world, ArcherWeapons.BOW, 0, 0, 1, 2).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
+        Item.spawnFor(world, ItemInstance.plain(ArcherWeapons.BOW), 0, 0, 1, 2).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
         pickups.request(heroA, ITEM_ID);
         world.update(0.1f);
@@ -76,7 +77,7 @@ class LootVisibilityTest {
     @Test
     void publicItemGoesToAnyHero() {
         var a = hero(1, 0, 0);
-        Item.spawn(world, ArcherWeapons.BOW, 0, 0).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
+        Item.spawn(world, ItemInstance.plain(ArcherWeapons.BOW), 0, 0).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
         pickups.request(lastHero, ITEM_ID);
         world.update(0.1f);

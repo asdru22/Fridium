@@ -83,7 +83,7 @@ public final class PickupSystem implements GameSystem {
         var t = drop.getComponent(TransformComponent.class);
         if (t.isEmpty() || item.taken || item.delay > 0 || !mayTake(drop, hero)) return;
         if (!Reach.within(at.get().pos, t.get().pos, RADIUS, REACH_H)) return;
-        if (!inventory.get().store(item.def)) return;
+        if (!inventory.get().store(item.item)) return;
         item.taken = true;
         world.despawn(drop);
         int itemId = drop.getComponent(NetIdComponent.class).orElseThrow().id();

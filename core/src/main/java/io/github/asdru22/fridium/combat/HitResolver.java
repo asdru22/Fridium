@@ -1,0 +1,87 @@
+package io.github.asdru22.fridium.combat;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
+import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
+import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.components.physics.KnockbackComponent;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.stats.Stat;
+
+import java.util.random.RandomGenerator;
+
+/**
+ * Server side: the one place that decides who can hit whom and what a hit does when it lands, for every kind of hit:
+ * melee swings, projectiles and their splash, enemy strikes and dashes. Everything that changes every hit hangs here,
+ * so systems that deal hits stay unaware of it. Only changes components, so hits land while iterating; a target hit
+ * once is invulnerable for the rest of the iteration. One per match, handed to systems through their constructors.
+ */
+public final class HitResolver {
+    /**
+     * {@link Stat#DEFENSE} that halves damage: a hit deals {@code amount * K / (K + defense)}.
+     */
+    private static final double K = 100;
+
+    /**
+     * Rolls the chances a hit meets as it lands, such as a dodge.
+     */
+    private final RandomGenerator rng;
+
+    public HitResolver(RandomGenerator rng) {
+        this.rng = rng;
+    }
+
+    /**
+     * Whether {@code attacker} may hit {@code target} now: the target is someone else, has health and is alive, is not
+     * {@link Combat#invulnerable} and is not on the attacker's {@link Team}. An entity without a team is hostile to all.
+     */
+    public boolean canHit(Entity attacker, Entity target) {
+        return target != attacker
+            && target.getComponent(HealthComponent.class).map(h -> !h.isDead()).orElse(false)
+            && !Combat.invulnerable(target)
+            && !allied(attacker, target);
+    }
+
+    /**
+     * Whether both are on the same team. Allies never hurt each other.
+     */
+    public static boolean allied(Entity a, Entity b) {
+        var team = a.getComponent(TeamComponent.class);
+        return team.isPresent() && b.getComponent(TeamComponent.class).filter(team.get()::equals).isPresent();
+    }
+
+    /**
+     * Lands {@code hit} from {@code attacker} on {@code target}: damage reduced by the target's {@link Stat#DEFENSE},
+     * invulnerability frames, and knockback of {@code knockback} tiles along {@code away}, further on a killing hit.
+     * The hit as it landed is kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
+     * health bar, damage number and camera shake themselves. Callers check {@link #canHit} first.
+     */
+    public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
+        var landed = applyDefense(target, hit);
+        target.getComponent(HealthComponent.class).ifPresent(h -> h.hurt(landed.amount()));
+        boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
+        if (kill) knockback *= Combat.KILL_KNOCKBACK;
+        target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);
+        if (knockback > 0) target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
+        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
+        log(landed, target);
+    }
+
+    /**
+     * The hit with its amount reduced by the target's {@link Stat#DEFENSE}, so clients show the damage actually dealt.
+     */
+    private static Hit applyDefense(Entity target, Hit hit) {
+        var defense = Combat.stat(target, Stat.DEFENSE);
+        return new Hit(hit.amount() * K / (K + defense), hit.crit(), hit.hitKind());
+    }
+
+    private static void log(Hit hit, Entity target) {
+        // Tests run without a libGDX application.
+        if (Gdx.app == null) return;
+        target.getComponent(HealthComponent.class).ifPresent(health -> Gdx.app.log("Combat",
+            "%s hit %.1f%s, target health %.1f"
+                .formatted(hit.hitKind(), hit.amount(), hit.crit() ? " (crit)" : "", health.current())));
+    }
+}

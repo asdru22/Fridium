@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.stats.Stat;
 import java.util.Map;
 
 /**
- * A kind of enemy that chases the nearest player and strikes: data only, built into an entity by
+ * A kind of enemy that chases the nearest foe and strikes: data only, built into an entity by
  * {@link io.github.asdru22.fridium.entities.EnemySpawner}.
  *
  * @param id         name the server sends so clients find this def again, unique among enemies

@@ -3,10 +3,9 @@ package io.github.asdru22.fridium.systems.combat;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
-import io.github.asdru22.fridium.combat.Hits;
+import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.EnemyAttackComponent;
-import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -16,33 +15,36 @@ import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import java.util.random.RandomGenerator;
 
 /**
- * Runs {@link EnemyAttackComponent}s: an enemy within reach of its nearest living {@link PlayerComponent} turns to it and winds
- * up, standing still; when the wind-up ends and the nearest player is in reach, the hit lands through {@link Combat#land}, with the
+ * Runs {@link EnemyAttackComponent}s: an enemy within reach of its nearest living foe ({@link Targeting#nearestHostile})
+ * turns to it and winds up, standing still; when the wind-up ends and the nearest foe is in reach, the hit lands through
+ * {@link HitResolver#land}, with the
  * same feedback as the player's hits. Dying cancels a wind-up; being knocked back does not, so an enemy under steady
  * hits can still strike back. Add it after
  * {@link ChaseSystem}, so the wind-up's standstill wins over the chase velocity.
  */
 public final class EnemyAttackSystem implements GameSystem {
     private final RandomGenerator rng;
-    private final Targeting players = new Targeting();
+    private final HitResolver hits;
+    private final Targeting targets = new Targeting();
 
-    public EnemyAttackSystem(RandomGenerator rng) {
+    public EnemyAttackSystem(RandomGenerator rng, HitResolver hits) {
         this.rng = rng;
+        this.hits = hits;
     }
 
     @Override
     public void update(World world, float delta) {
-        players.refresh(world);
+        targets.refresh(world);
 
         world.eachEntity(EnemyAttackComponent.class, TransformComponent.class, (e, attack, t) -> {
             attack.timer = Math.max(0, attack.timer - delta);
-            var player = players.nearest(t.pos);
+            var foe = targets.nearestHostile(e, t.pos);
             // Knockback does not cancel or block a wind-up: otherwise steady hits keep an enemy from ever striking back.
-            if (e.hasComponent(DyingComponent.class) || player == null) {
+            if (e.hasComponent(DyingComponent.class) || foe == null) {
                 attack.windupLeft = -1;
                 return;
             }
-            var offset = new Vector2(player.pos().x - t.pos.x, player.pos().y - t.pos.y);
+            var offset = new Vector2(foe.pos().x - t.pos.x, foe.pos().y - t.pos.y);
             boolean inReach = offset.len() <= attack.reach;
 
             if (!attack.windingUp()) {
@@ -57,9 +59,9 @@ public final class EnemyAttackSystem implements GameSystem {
 
             attack.windupLeft = -1;
             attack.timer = attack.cooldown;
-            if (!inReach || !Hits.hittable(e, player.entity())) return;
+            if (!inReach || !hits.canHit(e, foe.entity())) return;
             var away = offset.isZero() ? new Vector2(1, 0) : offset;
-            Combat.attack(e, rng).ifPresent(hit -> Hits.land("enemy", player.entity(), hit, away, attack.knockback));
+            Combat.attack(e, rng).ifPresent(hit -> hits.land(e, foe.entity(), hit, away, attack.knockback));
         });
     }
 }

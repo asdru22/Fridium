@@ -9,6 +9,8 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
@@ -23,7 +25,8 @@ import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
 
 /**
- * Server side: turns an {@link EnemyDef} into an enemy that chases the nearest player and strikes in melee. Clients
+ * Server side: turns an {@link EnemyDef} into a {@link Team#MONSTERS} enemy that chases its nearest foe and strikes
+ * in melee. Clients
  * add its sprite and health bar.
  */
 public final class EnemySpawner {
@@ -47,6 +50,7 @@ public final class EnemySpawner {
                 new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance()))
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_LEFT))
             .addComponent(StatsComponent.class, stats)
+            .addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS))
             .addComponent(EffectsComponent.class, effects)
             .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
             .addComponent(EnemyAttackComponent.class,

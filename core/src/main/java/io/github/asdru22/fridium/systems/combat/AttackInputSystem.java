@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
@@ -18,8 +19,8 @@ import java.util.random.RandomGenerator;
  * When their player attacks ({@link MeleeAttackComponent#clock}, set by {@link PlayerInputSystem}), entities with
  * {@link MeleeAttackComponent} and {@link AimComponent} attack toward their aim and hit every entity with
  * {@link HealthComponent} inside the weapon's shape, sized by the attacker's {@link Stat#RANGE}. Each target gets its own
- * damage and crit roll, then {@link Combat#land} applies it with knockback ({@link Stat#KNOCKBACK}), invulnerability
- * frames, a flash and a damage number. Invulnerable targets are skipped.
+ * damage and crit roll, then {@link HitResolver#land} applies it with knockback ({@link Stat#KNOCKBACK}),
+ * invulnerability frames, a flash and a damage number. Invulnerable targets and allies are skipped.
  */
 public final class AttackInputSystem implements GameSystem {
     /**
@@ -28,10 +29,12 @@ public final class AttackInputSystem implements GameSystem {
     private static final float TARGET_RADIUS = 0.3f;
 
     private final RandomGenerator rng;
+    private final HitResolver hits;
     private final Vector2 offset = new Vector2();
 
-    public AttackInputSystem(RandomGenerator rng) {
+    public AttackInputSystem(RandomGenerator rng, HitResolver hits) {
         this.rng = rng;
+        this.hits = hits;
     }
 
     @Override
@@ -47,12 +50,12 @@ public final class AttackInputSystem implements GameSystem {
 
             float range = Combat.stat(attacker, Stat.RANGE);
             float knockback = Combat.stat(attacker, Stat.KNOCKBACK);
-            Hits.eachTarget(world, attacker, (target, t) -> {
+            Hits.eachTarget(world, hits, attacker, (target, t) -> {
                 offset.set(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
                 if (!weapon.shape().hits(offset, dir, range, TARGET_RADIUS)) return;
                 // Push away from the attacker; straight along the aim if they overlap exactly.
                 var away = offset.isZero() ? dir : offset;
-                Combat.attack(attacker, rng).ifPresent(hit -> Hits.land("melee", target, hit, away, knockback));
+                Combat.attack(attacker, rng).ifPresent(hit -> hits.land(attacker, target, hit, away, knockback));
             });
         });
     }

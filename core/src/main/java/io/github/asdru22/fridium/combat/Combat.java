@@ -4,7 +4,6 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.*;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
-import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -90,22 +89,6 @@ public final class Combat {
     }
 
     /**
-     * {@link Stat#DEFENSE} that halves damage: a hit deals {@code amount * K / (K + defense)}.
-     */
-    private static final double K = 100;
-
-    /**
-     * Hurts the target by the hit's amount reduced by its {@link Stat#DEFENSE}. Returns the hit as it landed, with
-     * the reduced amount, so clients show the damage actually dealt.
-     */
-    public static Hit applyHit(Entity target, Hit hit) {
-        var defense = Combat.stat(target, Stat.DEFENSE);
-        var finalDamage = hit.amount() * K / (K + defense);
-        target.getComponent(HealthComponent.class).ifPresent(h -> h.hurt(finalDamage));
-        return new Hit(finalDamage, hit.crit(), hit.hitKind());
-    }
-
-    /**
      * Not dying and not at 0 health; an entity without health counts as alive.
      */
     public static boolean alive(Entity e) {
@@ -115,19 +98,5 @@ public final class Combat {
 
     public static boolean invulnerable(Entity e) {
         return e.getComponent(InvulnerableComponent.class).filter(InvulnerableComponent::active).isPresent();
-    }
-
-    /**
-     * Applies a hit on the server: damage, invulnerability frames and knockback of {@code knockback} tiles along
-     * {@code away}. A killing hit knocks back further. Only changes components, so it is safe while iterating. The hit is also kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
-     * health bar, damage number and camera shake themselves.
-     */
-    public static void land(Entity target, Hit hit, Vector2 away, float knockback) {
-        var landed = applyHit(target, hit);
-        boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
-        if (kill) knockback *= KILL_KNOCKBACK;
-        target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(INVULNERABILITY);
-        if (knockback > 0) target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
-        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
     }
 }

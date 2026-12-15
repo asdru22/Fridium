@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
-import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
@@ -41,34 +41,34 @@ public final class Item {
     /**
      * A public item: every client sees it and any hero may take it, like one a player dropped for others.
      */
-    public static Entity spawn(World world, ItemDef def, float f, float g) {
-        return spawn(world, def, f, g, Level.FLOOR_H);
+    public static Entity spawn(World world, ItemInstance item, float f, float g) {
+        return spawn(world, item, f, g, Level.FLOOR_H);
     }
 
     /**
      * Loot for one player: only the client with {@code connectionId} is sent it, and only its hero may take it.
      */
-    public static Entity spawnFor(World world, ItemDef def, float f, float g, float h, int connectionId) {
-        return spawn(world, def, f, g, h).addComponent(VisibilityComponent.class, VisibilityComponent.only(connectionId));
+    public static Entity spawnFor(World world, ItemInstance item, float f, float g, float h, int connectionId) {
+        return spawn(world, item, f, g, h).addComponent(VisibilityComponent.class, VisibilityComponent.only(connectionId));
     }
 
     /**
      * Loot for one player, as {@link #spawnFor}, thrown up out of {@code from} in an arc that lands {@code df},
      * {@code dg} tiles away, if the floor there is level with {@code from}.
      */
-    public static Entity popOutFor(World world, ItemDef def, Vector3 from, float df, float dg, int connectionId) {
-        var item = spawnFor(world, def, from.x, from.y, from.z, connectionId);
-        item.getComponent(VelocityComponent.class).orElseThrow().v.set(df / POP_TIME, dg / POP_TIME, POP_SPEED);
-        return item;
+    public static Entity popOutFor(World world, ItemInstance item, Vector3 from, float df, float dg, int connectionId) {
+        var drop = spawnFor(world, item, from.x, from.y, from.z, connectionId);
+        drop.getComponent(VelocityComponent.class).orElseThrow().v.set(df / POP_TIME, dg / POP_TIME, POP_SPEED);
+        return drop;
     }
 
-    private static Entity spawn(World world, ItemDef def, float f, float g, float h) {
+    private static Entity spawn(World world, ItemInstance item, float f, float g, float h) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
             .addComponent(StopsOnLandingComponent.class, new StopsOnLandingComponent())
-            .addComponent(ItemComponent.class, new ItemComponent(def, PICKUP_DELAY))
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ITEM, def.id()));
+            .addComponent(ItemComponent.class, new ItemComponent(item, PICKUP_DELAY))
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ITEM, item.def().id()));
     }
 }

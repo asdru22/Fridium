@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.items.ItemInstance;
 
 import java.util.SplittableRandom;
 
@@ -39,7 +40,7 @@ final class LootDrops {
         for (var item : table.roll(rng)) {
             float f = at.x + (float) (rng.nextDouble() * 2 - 1) * SCATTER;
             float g = at.y + (float) (rng.nextDouble() * 2 - 1) * SCATTER;
-            Item.spawnFor(world, item, f, g, at.z, connectionId);
+            Item.spawnFor(world, ItemInstance.plain(item), f, g, at.z, connectionId);
         }
     }
 
@@ -50,7 +51,7 @@ final class LootDrops {
         for (var item : table.roll(rng)) {
             double angle = rng.nextDouble() * Math.PI * 2;
             float distance = POP_MIN + (float) rng.nextDouble() * (POP_MAX - POP_MIN);
-            Item.popOutFor(world, item, at, (float) Math.cos(angle) * distance, (float) Math.sin(angle) * distance,
+            Item.popOutFor(world, ItemInstance.plain(item), at, (float) Math.cos(angle) * distance, (float) Math.sin(angle) * distance,
                 connectionId);
         }
     }

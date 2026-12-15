@@ -5,6 +5,7 @@ import com.badlogic.gdx.utils.IntMap;
 import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
@@ -17,6 +18,7 @@ import io.github.asdru22.fridium.entities.Chest;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.MessageHandlers;
@@ -73,20 +75,21 @@ final class Match {
         snapshots = new SnapshotSystem(server);
         pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(rng);
+        var hits = new HitResolver(rng);
         world = new World()
             .addSystem(new PlayerInputSystem(level))
             .addSystem(new ChaseSystem(nav))
-            .addSystem(new EnemyAttackSystem(rng))
-            .addSystem(new DashSystem(level))
+            .addSystem(new EnemyAttackSystem(rng, hits))
+            .addSystem(new DashSystem(level, hits))
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))
             .addSystem(pickups)
-            .addSystem(new ProjectileSystem(rng, level))
+            .addSystem(new ProjectileSystem(rng, level, hits))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())
             .addSystem(new ManaSystem())
             .addSystem(new EffectSystem())
-            .addSystem(new AttackInputSystem(rng))
+            .addSystem(new AttackInputSystem(rng, hits))
             .addSystem(new ShootInputSystem(level))
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new AnimationSystem())
@@ -97,7 +100,7 @@ final class Match {
 
         for (var at : level.markers(MarkerKind.MOB))
             EnemySpawner.spawn(world, level.pool(at.pool()).roll(rng), at.f(), at.g());
-        for (var at : level.markers(MarkerKind.ITEM)) Item.spawn(world, WarriorWeapons.DULL_SWORD, at.f(), at.g());
+        for (var at : level.markers(MarkerKind.ITEM)) Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g());
         for (var at : level.markers(MarkerKind.CHEST)) Chest.spawn(world, LootTables.CHEST, at.f(), at.g());
     }
 
@@ -156,7 +159,7 @@ final class Match {
      */
     private void sendInventory(int connection, Player player) {
         var state = new Protocol.InventoryState();
-        state.cells = player.inventory.ids();
+        state.cells = player.inventory.data();
         server.sendToTCP(connection, state);
     }
 

@@ -25,7 +25,7 @@ class InventoryComponentTest {
     private static int bagCellOf(InventoryComponent inventory, ItemDef wanted) {
         for (int i = 0; i < InventoryComponent.BAG; i++) {
             var item = inventory.get(i);
-            if (item == wanted) return i;
+            if (item != null && item.def() == wanted) return i;
         }
         return -1;
     }
@@ -33,9 +33,9 @@ class InventoryComponentTest {
     @Test
     void starterEquipsUsableItemsAndBagsTheRest() {
         var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
-        assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON));
-        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT));
-        assertSame(Helmets.IRON_HELMET, warrior.equipped(EquipSlot.HELMET));
+        assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON).def());
+        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT).def());
+        assertSame(Helmets.IRON_HELMET, warrior.equipped(EquipSlot.HELMET).def());
         assertTrue(bagCellOf(warrior, WarriorWeapons.SPEAR) >= 0);
         assertTrue(bagCellOf(warrior, ArcherWeapons.BOW) >= 0);
     }
@@ -47,7 +47,7 @@ class InventoryComponentTest {
         int bow = bagCellOf(warrior, ArcherWeapons.BOW);
         assertFalse(warrior.canMove(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         assertFalse(warrior.move(bow, InventoryComponent.slotCell(EquipSlot.WEAPON), stats));
-        assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON));
+        assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON).def());
     }
 
     @Test
@@ -70,7 +70,7 @@ class InventoryComponentTest {
         assertTrue(warrior.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON), stats));
         assertEquals(3, stats.value(Stat.RANGE), 1e-9);
         assertSame(WarriorWeapons.SPEAR, warrior.weapon());
-        assertSame(WarriorWeapons.DULL_SWORD, warrior.get(spear));
+        assertSame(WarriorWeapons.DULL_SWORD, warrior.get(spear).def());
     }
 
     @Test
@@ -107,8 +107,8 @@ class InventoryComponentTest {
     void syncRoundTrips() {
         var server = InventoryComponent.starter(HeroClass.ARCHER);
         var client = new InventoryComponent(HeroClass.ARCHER);
-        client.sync(server.ids());
-        for (int i = 0; i < InventoryComponent.CELLS; i++) assertSame(server.get(i), client.get(i));
-        assertSame(ArcherWeapons.BOW, client.equipped(EquipSlot.WEAPON));
+        client.sync(server.data());
+        for (int i = 0; i < InventoryComponent.CELLS; i++) assertEquals(server.get(i), client.get(i));
+        assertSame(ArcherWeapons.BOW, client.equipped(EquipSlot.WEAPON).def());
     }
 }

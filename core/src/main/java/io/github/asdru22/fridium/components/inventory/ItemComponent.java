@@ -1,13 +1,13 @@
 package io.github.asdru22.fridium.components.inventory;
 
-import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * Server side, on an item lying in the world: what it is, and when a hero may pick it up.
+ * Server side, on an item lying in the world: what it is, enchantments included, so they survive a drop, and when a hero may pick it up.
  */
 public final class ItemComponent implements Component {
-    public final ItemDef def;
+    public final ItemInstance item;
     /**
      * Seconds until it can be picked up, so a dropped item is not grabbed back at once.
      */
@@ -18,8 +18,8 @@ public final class ItemComponent implements Component {
      */
     public boolean taken;
 
-    public ItemComponent(ItemDef def, float delay) {
-        this.def = def;
+    public ItemComponent(ItemInstance item, float delay) {
+        this.item = item;
         this.delay = delay;
     }
 }

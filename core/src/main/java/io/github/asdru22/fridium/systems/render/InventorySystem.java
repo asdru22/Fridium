@@ -146,8 +146,8 @@ public final class InventorySystem implements GameSystem {
         }
         handleClicks(hovered, pw, ph);
 
-        if (held >= 0) drawIcon(inventory.get(held), Math.round(mouseX) - CELL / 2, Math.round(mouseY) - CELL / 2);
-        else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(inventory.get(hovered), width);
+        if (held >= 0) drawIcon(inventory.get(held).def(), Math.round(mouseX) - CELL / 2, Math.round(mouseY) - CELL / 2);
+        else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(inventory.get(hovered).def(), width);
     }
 
     private void handleClicks(int hovered, int pw, int ph) {
@@ -169,7 +169,7 @@ public final class InventorySystem implements GameSystem {
             var item = inventory.get(hovered);
             if (item == null) return;
             int to = InventoryComponent.slotOf(hovered) == null
-                ? InventoryComponent.slotCell(item.type().slot)
+                ? InventoryComponent.slotCell(item.def().type().slot)
                 : inventory.firstFree();
             if (to >= 0) send(hovered, to);
         }
@@ -209,7 +209,7 @@ public final class InventorySystem implements GameSystem {
         // The held item follows the mouse, so its cell already looks empty.
         var item = index == held ? null : inventory.get(index);
         var slot = InventoryComponent.slotOf(index);
-        if (item != null) drawIcon(item, x, y);
+        if (item != null) drawIcon(item.def(), x, y);
         else if (slot != null) sprite(sprites.emptySlot(slot, inventory.hero()), x, y);
         return hover;
     }

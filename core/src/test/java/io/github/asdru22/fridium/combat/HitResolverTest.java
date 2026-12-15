@@ -1,0 +1,157 @@
+package io.github.asdru22.fridium.combat;
+
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.ai.Targeting;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
+import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
+import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
+import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
+import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.content.skills.SkillTrees;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.entities.ProjectileSpawner;
+import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.systems.combat.AttackInputSystem;
+import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
+import org.junit.jupiter.api.Test;
+
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class HitResolverTest {
+    private static final Level LEVEL = Level.parse(
+        "........",
+        "........",
+        "........",
+        "P.......");
+    private static final float AIR = Level.FLOOR_H + 0.5f;
+    private static final Hit TEN = new Hit(10, false, Hit.Kind.RANGED);
+
+    private final SplittableRandom rng = new SplittableRandom(1);
+    private final HitResolver hits = new HitResolver(rng);
+    private final World world = new World();
+
+    private Entity actor(Team team, float f, float g) {
+        var e = world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
+            .addComponent(HealthComponent.class, new HealthComponent(100));
+        if (team != null) e.addComponent(TeamComponent.class, new TeamComponent(team));
+        return e;
+    }
+
+    private static double health(Entity e) {
+        return e.getComponent(HealthComponent.class).orElseThrow().current();
+    }
+
+    private Entity arrow(ProjectileDef def, Entity shooter, float f, float g) {
+        return ProjectileSpawner.spawn(world, def, shooter, new Vector3(f, g, AIR), new Vector3(), new Vector2(1, 0), 0,
+            TEN);
+    }
+
+    @Test
+    void foesCanBeHitButAlliesSelfAndTheDeadCannot() {
+        var hero = actor(Team.HEROES, 1, 1);
+        var ally = actor(Team.HEROES, 2, 1);
+        var monster = actor(Team.MONSTERS, 3, 1);
+        var teamless = actor(null, 4, 1);
+        assertTrue(hits.canHit(hero, monster));
+        assertTrue(hits.canHit(monster, hero));
+        assertFalse(hits.canHit(hero, ally));
+        assertFalse(hits.canHit(hero, hero));
+        assertTrue(hits.canHit(hero, teamless), "an entity without a team is hostile to all");
+        assertTrue(hits.canHit(teamless, hero));
+
+        monster.getComponent(HealthComponent.class).orElseThrow().hurt(1000);
+        assertFalse(hits.canHit(hero, monster));
+    }
+
+    @Test
+    void landReducesByDefenseGrantsIFramesAndRecordsTheHit() {
+        var hero = actor(Team.HEROES, 1, 1);
+        var monster = actor(Team.MONSTERS, 2, 1)
+            .addComponent(StatsComponent.class, new StatsComponent().with(Stat.DEFENSE, 100));
+        hits.land(hero, monster, new Hit(20, true, Hit.Kind.MELEE), new Vector2(1, 0), 0);
+
+        assertEquals(90, health(monster), 1e-9);
+        assertTrue(monster.getComponent(InvulnerableComponent.class).orElseThrow().active());
+        assertFalse(hits.canHit(hero, monster), "invulnerable right after a hit");
+        var recorded = monster.getComponent(HitsTakenComponent.class).orElseThrow().hits.first();
+        assertEquals(10, recorded.amount(), 1e-9);
+        assertTrue(recorded.crit());
+    }
+
+    @Test
+    void arrowFliesThroughAnAllyAndHitsAFoe() {
+        world.addSystem(new ProjectileSystem(rng, LEVEL, hits));
+        var shooter = actor(Team.HEROES, 1.5f, 1.5f);
+        var ally = actor(Team.HEROES, 3.5f, 1.5f);
+        var monster = actor(Team.MONSTERS, 5.5f, 1.5f);
+        var arrow = arrow(Projectiles.ARROW, shooter, 3.5f, 1.5f);
+
+        world.update(0.01f);
+        assertEquals(100, health(ally), 1e-9);
+        assertTrue(world.contains(arrow), "it flies on");
+
+        arrow.getComponent(TransformComponent.class).orElseThrow().pos.set(5.5f, 1.5f, AIR);
+        world.update(0.01f);
+        assertEquals(90, health(monster), 1e-9);
+        assertFalse(world.contains(arrow));
+    }
+
+    @Test
+    void splashSkipsAlliesAndStillHitsFoes() {
+        world.addSystem(new ProjectileSystem(rng, LEVEL, hits));
+        var bomb = new ProjectileDef(ProjectileStyle.ARROW, 1, 0, 0, 2, false);
+        var shooter = actor(Team.HEROES, 1.5f, 1.5f);
+        var struck = actor(Team.MONSTERS, 4.5f, 1.5f);
+        var nearbyFoe = actor(Team.MONSTERS, 5.5f, 1.5f);
+        var nearbyAlly = actor(Team.HEROES, 4.5f, 2.5f);
+        arrow(bomb, shooter, 4.5f, 1.5f);
+
+        world.update(0.01f);
+        assertEquals(90, health(struck), 1e-9);
+        assertEquals(90, health(nearbyFoe), 1e-9);
+        assertEquals(100, health(nearbyAlly), 1e-9);
+    }
+
+    @Test
+    void swordArcSkipsAnAllyAndHitsAFoe() {
+        world.addSystem(new AttackInputSystem(rng, hits));
+        var warrior = Hero.spawn(world, Heroes.WARRIOR, 3.5f, 3.5f,
+            new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), 0));
+        // Both stand in the arc, straight along the default aim.
+        var ally = actor(Team.HEROES, 3.5f, 2.9f);
+        var monster = actor(Team.MONSTERS, 3.6f, 2.8f);
+        warrior.getComponent(MeleeAttackComponent.class).orElseThrow().clock.pressed = true;
+
+        world.update(0.01f);
+        assertEquals(100, health(ally), 1e-9);
+        assertTrue(health(monster) < 100);
+    }
+
+    @Test
+    void monstersTargetTheNearestFoeNotTheNearestAlly() {
+        var monster = actor(Team.MONSTERS, 1, 1);
+        actor(Team.MONSTERS, 1.2f, 1);
+        var hero = actor(Team.HEROES, 5, 1);
+        var targeting = new Targeting();
+        targeting.refresh(world);
+
+        var pos = monster.getComponent(TransformComponent.class).orElseThrow().pos;
+        assertSame(hero, targeting.nearestHostile(monster, pos).entity());
+        assertSame(monster, targeting.nearestHostile(Team.HEROES, new Vector3(1.1f, 1, 0)).entity());
+    }
+}
