@@ -48,7 +48,7 @@ public enum PopupStyle {
     HEAL {
         @Override
         public String text(long shown, boolean crit) {
-            return "+" + Math.max(1, shown); // a sliver of health never reads "+0"
+            return String.valueOf(Math.max(1, shown)); // a sliver of health never reads "+0"
         }
 
         @Override

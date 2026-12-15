@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.entities;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.render.DamagePopupComponent;
 import io.github.asdru22.fridium.components.render.DamagePopupLinkComponent;
+import io.github.asdru22.fridium.components.render.PopupStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
@@ -22,7 +23,7 @@ public final class DamagePopups {
      */
     public static void show(World world, Entity target, Hit hit) {
         var link = target.getOrAdd(DamagePopupLinkComponent.class, DamagePopupLinkComponent::new);
-        link.popup = merged(world, target, link.popup, false);
+        link.popup = merged(world, target, link.popup, PopupStyle.DAMAGE);
         link.popup.add(hit);
     }
 
@@ -31,15 +32,15 @@ public final class DamagePopups {
      */
     public static void showHeal(World world, Entity target, double amount) {
         var link = target.getOrAdd(DamagePopupLinkComponent.class, DamagePopupLinkComponent::new);
-        link.healPopup = merged(world, target, link.healPopup, true);
+        link.healPopup = merged(world, target, link.healPopup, PopupStyle.HEAL);
         link.healPopup.heal(amount);
     }
 
-    private static DamagePopupComponent merged(World world, Entity target, DamagePopupComponent newest, boolean healing) {
+    private static DamagePopupComponent merged(World world, Entity target, DamagePopupComponent newest, PopupStyle style) {
         return Optional.ofNullable(newest)
-            .filter(DamagePopupComponent::merging)
+            .filter(p -> p.clock.merging())
             .orElseGet(() -> {
-                var p = new DamagePopupComponent(target, healing);
+                var p = new DamagePopupComponent(target, style);
                 world.spawn().addComponent(DamagePopupComponent.class, p);
                 return p;
             });

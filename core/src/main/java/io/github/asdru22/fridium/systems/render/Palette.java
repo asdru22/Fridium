@@ -27,6 +27,22 @@ public final class Palette {
      */
     public static final Color HEAL = new Color(0.4f, 0.95f, 0.45f, 1f);
     /**
+     * Number of damage dealt.
+     */
+    public static final Color POPUP_DAMAGE = Color.WHITE;
+    /**
+     * Number of damage dealt once a crit landed.
+     */
+    public static final Color POPUP_CRIT = new Color(1f, 0.55f, 0.08f, 1f);
+    /**
+     * Number of damage the player takes, crit or not, so it never reads as damage dealt.
+     */
+    public static final Color POPUP_PLAYER_HURT = new Color(1f, 0.2f, 0.2f, 1f);
+    /**
+     * "DODGE!" over a dodged hit.
+     */
+    public static final Color POPUP_DODGE = new Color(0.55f, 0.85f, 1f, 1f);
+    /**
      * Fill of the bar of the time a totem has left.
      */
     public static final Color LIFETIME = new Color(0.3f, 0.55f, 1f, 1f);

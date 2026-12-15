@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.ecs.World;
 
 /**
  * Updates {@link DamagePopupComponent}s, spawned by {@link io.github.asdru22.fridium.entities.DamagePopups}, despawns finished ones and draws them above their target in a
- * {@link PixelFont}: white, or orange with "!" after a crit, light blue "DODGE!" for a dodge, green "+N" for a heal, and red on the {@link PlayerComponent}, with a soft shadow one font pixel below. Font pixels are whole screen
+ * {@link PixelFont}, in the text and colour of its {@link io.github.asdru22.fridium.components.render.PopupStyle}, with a soft shadow one font pixel below. Font pixels are whole screen
  * pixels the size of a game pixel, grown by the pop and crit scale, so numbers stay as sharp as the pixel art. Add it
  * after {@link OverheadBarSystem} so numbers are on top of sprites and bars.
  */
@@ -23,13 +23,6 @@ public final class DamagePopupSystem implements GameSystem {
      * How the player sees the world, turned or not.
      */
     private final IsoView view;
-    private static final Color NORMAL = Color.WHITE;
-    private static final Color DODGE = new Color(0.55f, 0.85f, 1f, 1f);
-    private static final Color CRIT = new Color(1f, 0.55f, 0.08f, 1f);
-    /**
-     * Damage the player takes, crit or not, so it never reads as damage dealt.
-     */
-    private static final Color PLAYER = new Color(1f, 0.2f, 0.2f, 1f);
     /**
      * Game pixels between the bottom of the target's sprite and where a popup appears.
      */
@@ -59,7 +52,7 @@ public final class DamagePopupSystem implements GameSystem {
     public void update(World world, float delta) {
         world.eachEntity(DamagePopupComponent.class, (e, p) -> {
             p.update(delta);
-            if (p.finished()) world.despawn(e);
+            if (p.clock.finished()) world.despawn(e);
         });
 
         float pixel = Iso.scale(viewport);
@@ -67,10 +60,10 @@ public final class DamagePopupSystem implements GameSystem {
         kit.beginScreen();
         world.each(DamagePopupComponent.class, p -> {
             view.toScreen(p.anchor, screen);
-            viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + START_HEIGHT + p.emerge() * EMERGE + p.fade() * RISE, 0));
+            viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + START_HEIGHT + p.clock.emerge() * EMERGE + p.clock.fade() * RISE, 0));
             var text = p.text();
-            var fill = p.healing ? Palette.HEAL : p.dodged() ? DODGE : p.target.hasComponent(PlayerComponent.class) ? PLAYER : p.crit() ? CRIT : NORMAL;
-            float alpha = p.alpha();
+            var fill = p.fill(p.target.hasComponent(PlayerComponent.class));
+            float alpha = p.clock.alpha();
 
             int size = Math.max(1, Math.round(pixel * p.scale()));
             float x = Math.round(window.x - font.width(text) * size / 2f);
