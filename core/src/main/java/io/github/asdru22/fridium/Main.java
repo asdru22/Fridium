@@ -6,6 +6,7 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.entities.EffectSprites;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.entities.SpriteAtlas;
 import io.github.asdru22.fridium.entities.TileSprites;
@@ -26,6 +27,7 @@ public class Main extends Game {
     private TileSprites tiles;
     private CharacterSprites sprites;
     private InventorySprites inventorySprites;
+    private EffectSprites effectSprites;
     private ProjectileSprites arrows;
     private SpriteBatch batch;
     private PixelKit kit;
@@ -36,6 +38,7 @@ public class Main extends Game {
         tiles = new TileSprites(atlas);
         sprites = new CharacterSprites(atlas);
         inventorySprites = new InventorySprites(atlas);
+        effectSprites = new EffectSprites(atlas);
         arrows = new ProjectileSprites();
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
@@ -54,7 +57,7 @@ public class Main extends Game {
      */
     public void play(boolean host, HeroClass hero) {
         try {
-            switchTo(new GameScreen(this, kit, tiles, sprites, inventorySprites, arrows, host, hero));
+            switchTo(new GameScreen(this, kit, tiles, sprites, inventorySprites, effectSprites, arrows, host, hero));
         } catch (IOException e) {
             Gdx.app.error("Main", host ? "Hosting failed" : "Joining failed", e);
             showMenu(host ? "Could not host: port " + Network.PORT + " in use?" : "No host found");

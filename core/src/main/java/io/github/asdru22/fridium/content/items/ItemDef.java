@@ -83,7 +83,7 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, L
             return new Bonus(stat, StatNode.Type.MULTIPLIER, value);
         }
 
-        StatNode build(Source source) {
+        public StatNode build(Source source) {
             return switch (type) {
                 case FLAT -> StatNode.flat(stat, value, source);
                 case PERCENT -> StatNode.percent(stat, value, source);

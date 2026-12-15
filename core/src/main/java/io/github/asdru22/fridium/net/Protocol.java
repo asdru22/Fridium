@@ -106,6 +106,13 @@ public final class Protocol {
          * Radius of an area, in tiles.
          */
         public float radius;
+        /**
+         * Ids of the {@link io.github.asdru22.fridium.content.effects.Effects} it has, with how far each is through its
+         * time, from 0 to 1 ({@link io.github.asdru22.fridium.components.combat.EffectsComponent.Active#progress}). Null
+         * while it has none.
+         */
+        public String[] effects;
+        public float[] effectProgress;
     }
 
     /**

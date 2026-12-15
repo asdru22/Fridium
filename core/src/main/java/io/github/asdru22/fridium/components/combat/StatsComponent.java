@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.components.combat;
 
+import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.stats.Equippable;
 import io.github.asdru22.fridium.stats.Stat;
@@ -14,10 +15,12 @@ public final class StatsComponent implements Component {
     private final StatNode root = StatNode.group();
     private final StatNode equipment = StatNode.group();
     private final StatNode skills = StatNode.group();
+    private final StatNode effects = StatNode.group();
 
     public StatsComponent() {
         root.addChild(equipment);
         root.addChild(skills);
+        root.addChild(effects);
     }
 
     /**
@@ -46,6 +49,17 @@ public final class StatsComponent implements Component {
 
     public void unequip(Equippable e) {
         root.removeAllFrom(e.source());
+    }
+
+    /**
+     * Adds the modifiers of a timed effect, until {@link #removeEffect}.
+     */
+    public void addEffect(EffectDef effect) {
+        effects.addChild(effect.stats());
+    }
+
+    public void removeEffect(EffectDef effect) {
+        root.removeAllFrom(effect.source());
     }
 
     public Optional<Double> damage(boolean crit) {

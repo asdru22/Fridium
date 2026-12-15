@@ -34,7 +34,7 @@ class InventoryComponentTest {
     void starterEquipsUsableItemsAndBagsTheRest() {
         var warrior = InventoryComponent.starter(HeroClass.WARRIOR);
         assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON));
-        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.AMULET));
+        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT));
         assertSame(Helmets.IRON_HELMET, warrior.equipped(EquipSlot.HELMET));
         assertTrue(bagCellOf(warrior, WarriorWeapons.SPEAR) >= 0);
         assertTrue(bagCellOf(warrior, ArcherWeapons.BOW) >= 0);

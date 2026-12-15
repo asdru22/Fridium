@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -72,6 +73,7 @@ public final class Hero {
             .addComponent(PlayerComponent.class, new PlayerComponent())
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_RIGHT))
             .addComponent(StatsComponent.class, stats)
+            .addComponent(EffectsComponent.class, new EffectsComponent())
             .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
             .addComponent(ManaComponent.class, new ManaComponent(stats.value(Stat.MAX_MANA)))
             .addComponent(InventoryComponent.class, inventory)

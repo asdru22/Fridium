@@ -10,10 +10,12 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -91,6 +93,7 @@ public final class GameServer implements Disposable {
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())
             .addSystem(new ManaSystem())
+            .addSystem(new EffectSystem())
             .addSystem(new AttackInputSystem(rng))
             .addSystem(new ShootInputSystem(level))
             .addSystem(new ArrowRainSystem(rng))
@@ -98,7 +101,11 @@ public final class GameServer implements Disposable {
             .addSystem(new DeathSystem())
             .addSystem(snapshots);
 
-        for (var at : level.orcSpawns()) EnemySpawner.spawn(world, Enemies.ORC, at.x, at.y);
+        for (var at : level.orcSpawns()) {
+            var e = EnemySpawner.spawn(world, Enemies.ORC, at.x, at.y);
+            e.getComponent(EffectsComponent.class).orElseThrow()
+                .apply(e.getComponent(StatsComponent.class).orElseThrow(), Effects.STRENGTH, 600f);
+        }
         for (var at : level.itemSpawns()) Item.spawn(world, WarriorWeapons.DULL_SWORD, at.x, at.y);
     }
 

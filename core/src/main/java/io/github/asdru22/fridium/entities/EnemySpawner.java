@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.EnemyAttackComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
@@ -43,6 +44,7 @@ public final class EnemySpawner {
                 new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance()))
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_LEFT))
             .addComponent(StatsComponent.class, stats)
+            .addComponent(EffectsComponent.class, new EffectsComponent())
             .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
             .addComponent(EnemyAttackComponent.class,
                 new EnemyAttackComponent(strike.reach(), strike.windup(), strike.cooldown(), strike.knockback()))

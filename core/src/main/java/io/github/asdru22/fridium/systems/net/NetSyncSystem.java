@@ -22,6 +22,7 @@ import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
@@ -185,6 +186,8 @@ public final class NetSyncSystem implements GameSystem {
             m.setMax(b.maxMana);
             m.set(b.mana);
         });
+
+        e.getComponent(EffectIconsComponent.class).ifPresent(icons -> icons.sync(b.effects, b.effectProgress));
 
         if (b.attackSeq != replica.attackSeq) {
             replica.attackSeq = b.attackSeq;

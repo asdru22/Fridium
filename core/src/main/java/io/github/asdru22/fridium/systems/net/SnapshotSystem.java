@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
@@ -73,6 +74,11 @@ public final class SnapshotSystem implements GameSystem {
         e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);
         e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());
         e.getComponent(ArrowRainComponent.class).ifPresent(r -> s.radius = r.radius);
+        e.getComponent(EffectsComponent.class).map(EffectsComponent::active).filter(a -> !a.isEmpty()).ifPresent(active -> {
+            s.effects = active.stream().map(a -> a.def.id()).toArray(String[]::new);
+            s.effectProgress = new float[active.size()];
+            for (int i = 0; i < s.effectProgress.length; i++) s.effectProgress[i] = active.get(i).progress();
+        });
         return s;
     }
 

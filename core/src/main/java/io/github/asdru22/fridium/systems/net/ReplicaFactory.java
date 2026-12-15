@@ -69,7 +69,8 @@ final class ReplicaFactory {
             .addComponent(ReplicaComponent.class, new ReplicaComponent(s.id, s.kind, s.attackSeq));
         switch (s.kind) {
             case HERO -> hero(e, s, s.id == heroId);
-            case ACTOR -> actor(e, s, Enemies.byId(s.look).look()).addComponent(HealthBarComponent.class, new HealthBarComponent());
+            case ACTOR -> actor(e, s, Enemies.byId(s.look).look()).addComponent(HealthBarComponent.class, new HealthBarComponent())
+                .addComponent(EffectIconsComponent.class, new EffectIconsComponent());
             case PROJECTILE -> {
                 var style = ProjectileStyle.valueOf(s.look);
                 var sprite = new AtlasSprite(arrows.pointingAlong(style, vel.set(s.vf, s.vg, s.vh)));
@@ -97,7 +98,8 @@ final class ReplicaFactory {
     private void hero(Entity e, Protocol.EntityState s, boolean own) {
         actor(e, s, Heroes.of(HeroClass.valueOf(s.look)).look()).addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
         if (!own) {
-            e.addComponent(HealthBarComponent.class, new HealthBarComponent());
+            e.addComponent(HealthBarComponent.class, new HealthBarComponent())
+                .addComponent(EffectIconsComponent.class, new EffectIconsComponent());
             return;
         }
         e.addComponent(PlayerComponent.class, new PlayerComponent())

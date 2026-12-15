@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.entities.EffectSprites;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.entities.TileSprites;
 import io.github.asdru22.fridium.entities.TileSprites.Block;
@@ -56,7 +57,7 @@ public final class GameScreen extends ScreenAdapter {
      * {@code kit} is what {@link Main} draws with, shared by the render systems.
      */
     public GameScreen(Main main, PixelKit kit, TileSprites tiles, CharacterSprites sprites,
-                      InventorySprites inventorySprites, ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
+                      InventorySprites inventorySprites, EffectSprites effectSprites, ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
         this.main = main;
         var level = Level.tutorial();
         server = host ? new GameServer(level) : null;
@@ -90,6 +91,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level))
             .addSystem(new ParticleSystem(kit, viewport, level))
             .addSystem(new HealthBarSystem(kit, viewport))
+            .addSystem(new EffectIconSystem(kit, viewport, effectSprites))
             .addSystem(new DamagePopupSystem(kit, viewport))
             .addSystem(new PlayerHudSystem(kit, viewport))
             .addSystem(inventory)
