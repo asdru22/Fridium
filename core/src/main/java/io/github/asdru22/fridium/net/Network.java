@@ -67,5 +67,6 @@ public final class Network {
         kryo.register(Protocol.PickUp.class);
         kryo.register(Protocol.Interact.class);
         kryo.register(Protocol.InventoryState.class);
+        kryo.register(Protocol.PickedUp.class);
     }
 }

@@ -15,13 +15,12 @@ import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
-import java.util.function.IntConsumer;
 
 /**
  * Server side: a hero clicks an item in the world, a {@link Protocol.PickUp} that {@link #request} queues; if the item
  * is within {@link #RADIUS} of the hero, the hero may take it and the bag has room, it goes in the first free bag cell
- * and the item despawns, and {@code inventoryChanged} is told the player's connection id so its client can be sent
- * the new {@link Protocol.InventoryState}. A full bag, or an item
+ * and the item despawns, and {@code pickedUp} is told the player's connection id and the item's network id, so its
+ * client can be sent the new {@link Protocol.InventoryState} and show the item flying to the hero. A full bag, or an item
  * out of reach, leaves the item where it is. Each item goes to one hero only: the first request. Add it after physics,
  * so items have landed.
  */
@@ -36,16 +35,16 @@ public final class PickupSystem implements GameSystem {
     public static final float REACH_H = 1f;
 
     /**
-     * Called with the connection id of a player whose hero took an item.
+     * Told of every item a player's hero took.
      */
-    private final IntConsumer inventoryChanged;
+    private final Listener pickedUp;
     /**
      * Clicks not handled yet. Filled and drained on the tick thread.
      */
     private final Queue<Request> requests = new ArrayDeque<>();
 
-    public PickupSystem(IntConsumer inventoryChanged) {
-        this.inventoryChanged = inventoryChanged;
+    public PickupSystem(Listener pickedUp) {
+        this.pickedUp = pickedUp;
     }
 
     /**
@@ -87,9 +86,18 @@ public final class PickupSystem implements GameSystem {
         if (!inventory.get().store(item.def)) return;
         item.taken = true;
         world.despawn(drop);
-        hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> inventoryChanged.accept(c.connectionId()));
+        int itemId = drop.getComponent(NetIdComponent.class).orElseThrow().id();
+        hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> pickedUp.pickedUp(c.connectionId(), itemId));
     }
 
     private record Request(Entity hero, int itemId) {
+    }
+
+    @FunctionalInterface
+    public interface Listener {
+        /**
+         * The hero of the player with {@code connectionId} took the item with network id {@code itemId}.
+         */
+        void pickedUp(int connectionId, int itemId);
     }
 }

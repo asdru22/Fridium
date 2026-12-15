@@ -18,6 +18,10 @@ final class LootDrops {
      * Tiles, in each direction, items are scattered from the drop point, so one drop is not a single stack.
      */
     private static final float SCATTER = 0.3f;
+    /**
+     * Least and most tiles from the chest an item popping out of it lands.
+     */
+    private static final float POP_MIN = 0.6f, POP_MAX = 1.1f;
 
     private LootDrops() {
     }
@@ -36,6 +40,18 @@ final class LootDrops {
             float f = at.x + (float) (rng.nextDouble() * 2 - 1) * SCATTER;
             float g = at.y + (float) (rng.nextDouble() * 2 - 1) * SCATTER;
             Item.spawnFor(world, item, f, g, at.z, connectionId);
+        }
+    }
+
+    /**
+     * As {@link #dropFor}, but the items pop up out of {@code at} and land around it, each in its own direction.
+     */
+    static void popFor(World world, SplittableRandom rng, LootTable table, Vector3 at, int connectionId) {
+        for (var item : table.roll(rng)) {
+            double angle = rng.nextDouble() * Math.PI * 2;
+            float distance = POP_MIN + (float) rng.nextDouble() * (POP_MAX - POP_MIN);
+            Item.popOutFor(world, item, at, (float) Math.cos(angle) * distance, (float) Math.sin(angle) * distance,
+                connectionId);
         }
     }
 }

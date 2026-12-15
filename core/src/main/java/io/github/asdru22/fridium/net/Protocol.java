@@ -194,6 +194,14 @@ public final class Protocol {
     }
 
     /**
+     * Server to one client: its hero took the item lying in the world with this network id. The client shows it flying
+     * to the hero; the item is gone from the snapshots that follow.
+     */
+    public static final class PickedUp {
+        public int id;
+    }
+
+    /**
      * Server to one client: the item id in every inventory cell, null for empty ones. Sent with each {@link Welcome}
      * and after every move.
      */

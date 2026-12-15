@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PickupSystemTest {
     private static final int ITEM_ID = 7;
-    private final PickupSystem pickups = new PickupSystem(connection -> { });
+    private final PickupSystem pickups = new PickupSystem((connection, item) -> { });
     private final World world = new World().addSystem(pickups);
 
     private Entity hero(float f, float g, InventoryComponent inventory) {

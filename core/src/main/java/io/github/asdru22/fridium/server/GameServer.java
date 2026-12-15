@@ -96,7 +96,7 @@ public final class GameServer implements Disposable {
         var rng = new SplittableRandom();
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(server);
-        pickups = new PickupSystem(this::inventoryChanged);
+        pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(rng);
         world = new World()
             .addSystem(new PlayerInputSystem(level))
@@ -218,6 +218,17 @@ public final class GameServer implements Disposable {
     private void inventoryChanged(int connection) {
         var player = players.get(connection);
         if (player != null) sendInventory(connection, player);
+    }
+
+    /**
+     * Tells the client whose hero took the item with network id {@code itemId}, so it can show the item flying to the
+     * hero, and sends its new inventory. Other clients just see the item gone from the next snapshot.
+     */
+    private void pickedUp(int connection, int itemId) {
+        var message = new Protocol.PickedUp();
+        message.id = itemId;
+        server.sendToTCP(connection, message);
+        inventoryChanged(connection);
     }
 
     /**

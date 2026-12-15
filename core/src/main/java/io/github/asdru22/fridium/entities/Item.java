@@ -1,10 +1,12 @@
 package io.github.asdru22.fridium.entities;
 
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.items.ItemDef;
@@ -24,6 +26,14 @@ public final class Item {
      * Seconds after it appears before a hero may take it, so a dropped item is not grabbed back at once.
      */
     private static final float PICKUP_DELAY = 0.5f;
+    /**
+     * Upward speed, in tiles per second, of an item popping out of a chest.
+     */
+    private static final float POP_SPEED = 7;
+    /**
+     * Seconds a popped item is in the air before it lands back at the height it left from.
+     */
+    private static final float POP_TIME = 2 * POP_SPEED / GRAVITY;
 
     private Item() {
     }
@@ -42,11 +52,22 @@ public final class Item {
         return spawn(world, def, f, g, h).addComponent(VisibilityComponent.class, VisibilityComponent.only(connectionId));
     }
 
+    /**
+     * Loot for one player, as {@link #spawnFor}, thrown up out of {@code from} in an arc that lands {@code df},
+     * {@code dg} tiles away, if the floor there is level with {@code from}.
+     */
+    public static Entity popOutFor(World world, ItemDef def, Vector3 from, float df, float dg, int connectionId) {
+        var item = spawnFor(world, def, from.x, from.y, from.z, connectionId);
+        item.getComponent(VelocityComponent.class).orElseThrow().v.set(df / POP_TIME, dg / POP_TIME, POP_SPEED);
+        return item;
+    }
+
     private static Entity spawn(World world, ItemDef def, float f, float g, float h) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
+            .addComponent(StopsOnLandingComponent.class, new StopsOnLandingComponent())
             .addComponent(ItemComponent.class, new ItemComponent(def, PICKUP_DELAY))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ITEM, def.id()));
     }

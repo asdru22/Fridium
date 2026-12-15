@@ -26,6 +26,8 @@ import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
+import io.github.asdru22.fridium.components.render.ItemLabelComponent;
+import io.github.asdru22.fridium.components.render.PickupFlightComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -61,6 +63,11 @@ public final class NetSyncSystem implements GameSystem {
     private final Array<Protocol.Impact> pendingImpacts = new Array<>();
     private final IntMap<Protocol.EntityState> before = new IntMap<>();
     private final IntSet present = new IntSet();
+    /**
+     * Network ids of items the own hero picked up, whose replicas fly off on their own: older snapshots still holding
+     * them must not bring a replica back. Forgotten once the drawn snapshot no longer has them.
+     */
+    private final IntSet pickedUp = new IntSet();
     private final Vector3 to = new Vector3();
     private final Vector2 dir = new Vector2();
     /**
@@ -101,7 +108,8 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.Impact.class, (world, m) -> pendingImpacts.add(m))
             .on(Protocol.CastResult.class, (world, m) -> castResult(m))
             .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
-            .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells));
+            .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
+            .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id));
     }
 
     @Override
@@ -135,10 +143,13 @@ public final class NetSyncSystem implements GameSystem {
         present.clear();
         for (var s : b.entities) {
             present.add(s.id);
+            if (pickedUp.contains(s.id)) continue;
             var e = replicas.get(s.id);
             if (e == null) replicas.put(s.id, e = factory.spawn(world, s, heroId));
             follow(world, e, before.get(s.id, s), s, alpha, delta);
         }
+        var picked = pickedUp.iterator();
+        while (picked.hasNext) if (!present.contains(picked.next())) picked.remove();
         var entries = replicas.entries();
         while (entries.hasNext()) {
             var entry = entries.next();
@@ -218,6 +229,24 @@ public final class NetSyncSystem implements GameSystem {
 
     private void showImpact(World world, Protocol.Impact i) {
         arrows.look(ProjectileStyle.valueOf(i.look)).impact(world, new Vector3(i.f, i.g, i.h), new Vector2(i.df, i.dg), rng);
+    }
+
+    /**
+     * The own hero took the item with network id {@code id}: its replica stops following snapshots, can no longer be
+     * hovered or clicked, and flies to the hero ({@link io.github.asdru22.fridium.systems.render.PickupFlightSystem}).
+     */
+    private void pickedUp(World world, int id) {
+        var item = replicas.remove(id);
+        if (item == null) return;
+        pickedUp.add(id);
+        var hero = replicas.get(heroId);
+        if (hero == null) {
+            world.despawn(item);
+            return;
+        }
+        item.removeComponent(ReplicaComponent.class);
+        item.removeComponent(ItemLabelComponent.class);
+        item.addComponent(PickupFlightComponent.class, new PickupFlightComponent(hero));
     }
 
     private void castResult(Protocol.CastResult r) {

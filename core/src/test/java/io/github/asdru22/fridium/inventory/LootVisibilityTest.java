@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class LootVisibilityTest {
     private static final LootTable BOW = LootTable.builder().item(1, ArcherWeapons.BOW).build();
     private static final int ITEM_ID = 7;
-    private final PickupSystem pickups = new PickupSystem(connection -> { });
+    private final PickupSystem pickups = new PickupSystem((connection, item) -> { });
     private final ChestSystem chests = new ChestSystem(new SplittableRandom(1));
     private final World world = new World()
         .addSystem(new MobLootSystem(new SplittableRandom(1)))

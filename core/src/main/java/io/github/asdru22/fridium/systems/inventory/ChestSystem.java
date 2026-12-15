@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.inventory;
 
-import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
@@ -18,7 +17,7 @@ import java.util.SplittableRandom;
 /**
  * Server side: a living hero opens a chest for their player when the player presses the interact key over it (a
  * {@link io.github.asdru22.fridium.net.Protocol.Interact} that {@link #request} queues) and the hero is in reach. It
- * opens once per player: that player's own roll of the chest's table drops beside it, for them only, and the chest
+ * opens once per player: that player's own roll of the chest's table pops out of it, for them only, and the chest
  * disappears from their view ({@link io.github.asdru22.fridium.entities.Chest}). Other players still see it and open it
  * for their own roll. Add it after physics, so the drops land.
  */
@@ -68,7 +67,7 @@ public final class ChestSystem implements GameSystem {
         if (at.isEmpty() || contents.openedBy.contains(id)) return;
         if (!Reach.within(from.get().pos, at.get().pos, RADIUS, REACH_H)) return;
         contents.openedBy.add(id);
-        LootDrops.dropFor(world, rng, contents.table, new Vector3(at.get().pos), id);
+        LootDrops.popFor(world, rng, contents.table, at.get().pos, id);
     }
 
     private record Request(Entity hero, int chestId) {

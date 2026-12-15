@@ -3,10 +3,12 @@ package io.github.asdru22.fridium.systems.physics;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
 
 /**
@@ -31,6 +33,11 @@ public final class PhysicsSystem implements GameSystem {
                 t.pos.mulAdd(vel.v, delta);
             } else {
                 Movement.integrate(level, t.pos, vel.v, delta, accel, gravity.isPresent());
+                if (e.hasComponent(StopsOnLandingComponent.class) && vel.v.z <= 0
+                    && t.pos.z <= Collision.ground(level, t.pos.x, t.pos.y)) {
+                    vel.v.x = 0;
+                    vel.v.y = 0;
+                }
             }
         });
     }
