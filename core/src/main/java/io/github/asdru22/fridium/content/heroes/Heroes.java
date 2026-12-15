@@ -28,7 +28,7 @@ public final class Heroes {
      * The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
      */
     public static final HeroDef ARCHER = new HeroDef(HeroClass.ARCHER, Sprites.CHARACTERS_ARCHER,
-        Map.of(Stat.MAX_HEALTH, 70.0, Stat.DAMAGE, 8.0, Stat.CRIT_CHANCE, 0.3, Stat.CRIT_MULTIPLIER, 2.0,
+        Map.of(Stat.MAX_HEALTH, 70.0, Stat.DAMAGE, 0.0, Stat.CRIT_CHANCE, 0.3, Stat.CRIT_MULTIPLIER, 2.0,
             Stat.MAX_MANA, 100.0, Stat.MANA_REGEN, 5.0),
         Hit.Kind.RANGED,
         // Arrows fly at 16 tiles per second.

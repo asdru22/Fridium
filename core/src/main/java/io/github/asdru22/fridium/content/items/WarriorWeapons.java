@@ -16,9 +16,9 @@ public final class WarriorWeapons {
     public static final ItemDef DULL_SWORD = ItemDef.of("dull_sword", "Dull Sword", Sprites.ITEMS_DULL_SWORD, ItemType.SWORD,
             Bonus.flat(Stat.DAMAGE, 11),
             Bonus.flat(Stat.RANGE, 1.5),
-            Bonus.flat(Stat.KNOCKBACK, 0.4),
+            Bonus.flat(Stat.KNOCKBACK, 0.3),
             Bonus.flat(Stat.ATTACK_SPEED, 1.1))
-        .withShape(new AttackShape.Arc(120));
+        .withShape(new AttackShape.Arc(110));
     /**
      * A narrow, long pierce that pushes harder than the {@link #DULL_SWORD}, and is faster: a thrust every 0.4 s.
      */

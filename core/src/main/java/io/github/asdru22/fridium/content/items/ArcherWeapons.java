@@ -13,7 +13,8 @@ public final class ArcherWeapons {
      * {@link Stat#RANGE} is how far arrows fly, {@link Stat#KNOCKBACK} how hard they push and
      * {@link Stat#ATTACK_SPEED} how many are shot per second.
      */
-    public static final ItemDef BOW = ItemDef.of("bow", "Bow", Sprites.MISSING, ItemType.BOW,
+    public static final ItemDef BOW = ItemDef.of("bow", "Bow", Sprites.ITEMS_BOW, ItemType.BOW,
+        Bonus.flat(Stat.DAMAGE, 8),
         Bonus.flat(Stat.RANGE, 7),
         Bonus.flat(Stat.KNOCKBACK, 0.2),
         Bonus.flat(Stat.ATTACK_SPEED, 1.2));
