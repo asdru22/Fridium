@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.HealsTakenComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.combat.Combat;
@@ -36,8 +37,8 @@ import java.util.function.Predicate;
 
 /**
  * Server side: tells clients what happened this tick. Gives a {@link NetIdComponent} to every new entity with a
- * {@link NetKindComponent}, sends each hit in a {@link HitsTakenComponent} to every client and each combo result to its
- * player, and every {@link Network#SNAPSHOT_EVERY} ticks sends a {@link Protocol.Snapshot} of all networked entities,
+ * {@link NetKindComponent}, sends each hit in a {@link HitsTakenComponent} and heal in a {@link HealsTakenComponent} to every
+ * client and each combo result to its player, and every {@link Network#SNAPSHOT_EVERY} ticks sends a {@link Protocol.Snapshot} of all networked entities,
  * each client only those its {@link VisibilityComponent} lets it see.
  * Add it last, so snapshots show the finished tick.
  */
@@ -129,6 +130,16 @@ public final class SnapshotSystem implements GameSystem {
                 server.sendToAllTCP(event);
             }
             taken.hits.clear();
+        });
+
+        world.each(HealsTakenComponent.class, NetIdComponent.class, (taken, id) -> {
+            if (taken.amount == 0) return;
+            var event = new Protocol.HealEvent();
+            event.tick = tick;
+            event.targetId = id.id();
+            event.amount = (float) taken.amount;
+            server.sendToAllTCP(event);
+            taken.amount = 0;
         });
 
         world.eachEntity(ImpactComponent.class, (e, impact) -> {

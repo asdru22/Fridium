@@ -201,6 +201,18 @@ public final class Protocol {
     }
 
     /**
+     * Server to clients: an entity got health back, for the heal number.
+     */
+    public static final class HealEvent {
+        /**
+         * Server tick it was healed on, so clients show it when they draw that tick.
+         */
+        public int tick;
+        public int targetId;
+        public float amount;
+    }
+
+    /**
      * Server to clients: a projectile struck a target, the ground or a wall, for the look's impact effect.
      */
     public static final class Impact {

@@ -23,6 +23,10 @@ public final class Palette {
      */
     public static final Color ALLY_HEALTH = new Color(0.35f, 0.8f, 0.35f, 1f);
     /**
+     * Number of health given back.
+     */
+    public static final Color HEAL = new Color(0.4f, 0.95f, 0.45f, 1f);
+    /**
      * Fill of the bar of the time a totem has left.
      */
     public static final Color LIFETIME = new Color(0.3f, 0.55f, 1f, 1f);

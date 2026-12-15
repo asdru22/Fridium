@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
 
 /**
- * A damage number, on its own entity, above {@code target}. Hits on the same target within {@link #MERGE_WINDOW} of
+ * A damage or heal number, on its own entity, above {@code target}. Hits on the same target within {@link #MERGE_WINDOW} of
  * the previous one add to it: the number rolls from the old total to the new one and pops. Once a crit lands it
  * turns orange with a "!". It starts above the target's head and quickly lifts a little; when the window closes it stops following the target, rises and fades out.
  * {@link io.github.asdru22.fridium.systems.render.DamagePopupSystem} updates and draws it.
@@ -23,6 +23,10 @@ public final class DamagePopupComponent implements Component {
     private static final float CRIT_SCALE = 1.2f;
 
     public final Entity target;
+    /**
+     * Counts health given back, shown with a "+", instead of damage.
+     */
+    public final boolean healing;
     /**
      * Where the target stands, in world space; frozen once the popup stops merging.
      */
@@ -41,16 +45,25 @@ public final class DamagePopupComponent implements Component {
     private float rollTime = ROLL_TIME;
     private float punchTime = PUNCH_TIME;
 
-    public DamagePopupComponent(Entity target) {
+    public DamagePopupComponent(Entity target, boolean healing) {
         this.target = target;
+        this.healing = healing;
         follow();
     }
 
     public void add(Hit hit) {
         if (hit.dodged()) dodged = true;
-        from = total == 0 ? hit.amount() : shown; // the first hit shows at once, later ones roll up
-        total += hit.amount();
         crit |= hit.crit();
+        count(hit.amount());
+    }
+
+    public void heal(double amount) {
+        count(amount);
+    }
+
+    private void count(double amount) {
+        from = total == 0 ? amount : shown; // the first one shows at once, later ones roll up
+        total += amount;
         sinceHit = 0;
         rollTime = 0;
         punchTime = 0;
@@ -116,6 +129,7 @@ public final class DamagePopupComponent implements Component {
 
     public String text() {
         if (dodged) return DODGE_TEXT;
+        if (healing) return "+" + Math.max(1, Math.round(shown)); // a sliver of health never reads "+0"
         return Math.round(shown) + (crit ? "!" : "");
     }
 }

@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.ecs.World;
 import java.util.Optional;
 
 /**
- * Client-side damage numbers, as {@link DamagePopupComponent} entities that
+ * Client-side damage and heal numbers, as {@link DamagePopupComponent} entities that
  * {@link io.github.asdru22.fridium.systems.render.DamagePopupSystem} updates and draws.
  */
 public final class DamagePopups {
@@ -22,14 +22,26 @@ public final class DamagePopups {
      */
     public static void show(World world, Entity target, Hit hit) {
         var link = target.getOrAdd(DamagePopupLinkComponent.class, DamagePopupLinkComponent::new);
-        var popup = Optional.ofNullable(link.popup)
+        link.popup = merged(world, target, link.popup, false);
+        link.popup.add(hit);
+    }
+
+    /**
+     * Like {@link #show} for health given back: heals only merge with heals.
+     */
+    public static void showHeal(World world, Entity target, double amount) {
+        var link = target.getOrAdd(DamagePopupLinkComponent.class, DamagePopupLinkComponent::new);
+        link.healPopup = merged(world, target, link.healPopup, true);
+        link.healPopup.heal(amount);
+    }
+
+    private static DamagePopupComponent merged(World world, Entity target, DamagePopupComponent newest, boolean healing) {
+        return Optional.ofNullable(newest)
             .filter(DamagePopupComponent::merging)
             .orElseGet(() -> {
-                var p = new DamagePopupComponent(target);
+                var p = new DamagePopupComponent(target, healing);
                 world.spawn().addComponent(DamagePopupComponent.class, p);
-                link.popup = p;
                 return p;
             });
-        popup.add(hit);
     }
 }

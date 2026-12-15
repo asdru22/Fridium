@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.combat.perks;
 
+import io.github.asdru22.fridium.combat.Healing;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Perk;
-import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 
 /**
@@ -13,8 +13,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 public record HealOnHit(double amount) implements Perk {
     @Override
     public void onHit(HitResolver hits, Entity self, Entity target, Hit landed) {
-        self.getComponent(HealthComponent.class)
-            .filter(health -> !health.isDead())
-            .ifPresent(health -> health.set(health.current() + amount));
+        Healing.heal(self, amount);
     }
 }
