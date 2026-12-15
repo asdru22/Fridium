@@ -19,7 +19,8 @@ public final class ArmorSets {
     /**
      * Iron helmet, chestplate and boots: extra defense worn together.
      */
-    public static final ArmorSetDef IRON = ArmorSetDef.of("iron", "Iron", Bonus.flat(Stat.DEFENSE, 5));
+    public static final ArmorSetDef IRON = ArmorSetDef.of("iron", "Iron", "+5 defense",
+        Bonus.flat(Stat.DEFENSE, 5));
 
     private ArmorSets() {
     }

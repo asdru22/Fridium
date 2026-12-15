@@ -143,7 +143,7 @@ Dodge, enchantment perks, set bonuses, pets, totems and friendly fire all act on
 ## Item 4. Ctrl detailed tooltip — Sonnet 5.5
 
 - `ItemTooltip.of(ItemInstance, HeroClass, InventoryComponent, boolean detailed)`. Detailed (Ctrl held) adds each
-  enchantment's description and every set tier with progress "(2/4)", inactive tiers greyed.
+  enchantment's description, the set bonus description (grayed out if not active, displays the pieces of that set worn)
 - `InventorySystem` keeps the tooltip on screen; if taller than the screen, the mouse wheel scrolls it. The wheel needs
   an `InputProcessor` in an `InputMultiplexer` (`Gdx.input` cannot poll it).
 

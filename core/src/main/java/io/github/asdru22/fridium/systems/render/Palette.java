@@ -56,6 +56,10 @@ public final class Palette {
      */
     public static final Color ENCHANT = new Color(0.75f, 0.55f, 1f, 1f);
     /**
+     * Explaining text under a line, such as what an enchantment does in the detailed tooltip.
+     */
+    public static final Color DETAIL = new Color(0.72f, 0.73f, 0.8f, 1f);
+    /**
      * A refusal, such as a requirement not met.
      */
     public static final Color DENIED = new Color(1f, 0.4f, 0.4f, 1f);

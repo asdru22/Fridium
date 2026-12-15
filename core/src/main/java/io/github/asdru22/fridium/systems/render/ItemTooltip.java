@@ -1,8 +1,11 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.ArrayList;
@@ -11,23 +14,68 @@ import java.util.Locale;
 
 /**
  * Client side: the lines of an item's tooltip, top to bottom: its name, its type, one line per stat modifier, one
- * per enchantment (such as "Protection II"), and a warning when the player's hero cannot equip it. {@link InventorySystem} draws them.
+ * per enchantment (such as "Protection II"), its armor set with how many of its pieces are worn, and a warning when the
+ * player's hero cannot equip it. The detailed tooltip (Ctrl held) adds what each enchantment does, what the set gives
+ * (grayed out until all its pieces are worn) and the set's pieces, those worn brighter. {@link InventorySystem} draws
+ * them.
  */
 public final class ItemTooltip {
+    /**
+     * Leading spaces of a line that belongs to the one above it.
+     */
+    private static final String INDENT = "  ";
+
     private ItemTooltip() {
     }
 
-    public static List<Line> of(ItemInstance item, HeroClass hero) {
+    /**
+     * The tooltip of {@code item}, as seen by the owner of {@code inventory}: its hero decides whether the item can be
+     * used, its worn items how much of a set is on.
+     */
+    public static List<Line> of(ItemInstance item, InventoryComponent inventory, boolean detailed) {
         var itemDef = item.def();
+        var hero = inventory.hero();
         var lines = new ArrayList<Line>();
         var type = itemDef.type();
-        lines.add(new Line(itemDef.name().toUpperCase(Locale.ROOT), RarityLooks.color(itemDef.rarity())));
-        lines.add(new Line(type.displayName.toUpperCase(Locale.ROOT), Palette.LOCKED));
+        lines.add(new Line(upper(itemDef.name()), RarityLooks.color(itemDef.rarity())));
+        lines.add(new Line(upper(type.displayName), Palette.LOCKED));
         for (var m : itemDef.stats().modifiers()) lines.add(new Line(describe(m), Palette.READY));
-        for (var e : item.enchants())
-            lines.add(new Line((e.def().name() + " " + roman(e.level())).toUpperCase(Locale.ROOT), Palette.ENCHANT));
+        for (var e : item.enchants()) {
+            lines.add(new Line(upper(e.def().name() + " " + roman(e.level())), Palette.ENCHANT));
+            if (detailed) lines.add(new Line(INDENT + upper(e.def().description()), Palette.DETAIL));
+        }
+        if (itemDef.set() != null) addSet(lines, itemDef.set(), inventory, detailed);
         if (!hero.canUse(type)) lines.add(new Line(hero.name() + " CANNOT USE", Palette.DENIED));
+        if (!detailed && (!item.enchants().isEmpty() || itemDef.set() != null))
+            lines.add(new Line("CTRL: DETAILS", Palette.LOCKED));
         return lines;
+    }
+
+    /**
+     * The set's name with its pieces worn, such as "IRON SET (2/3)"; detailed, what it gives and each of its pieces.
+     */
+    private static void addSet(List<Line> lines, ArmorSetDef set, InventoryComponent inventory, boolean detailed) {
+        var pieces = Items.all().stream().filter(i -> i.set() == set).toList();
+        int worn = (int) pieces.stream().filter(p -> worn(p, inventory)).count();
+        boolean active = worn >= ArmorSetDef.PIECES;
+        lines.add(new Line(upper(set.name()) + " SET (" + worn + "/" + ArmorSetDef.PIECES + ")",
+            active ? Palette.GOLD : Palette.LOCKED));
+        if (!detailed) return;
+        lines.add(new Line(INDENT + upper(set.description()), active ? Palette.READY : Palette.LOCKED));
+        for (var piece : pieces)
+            lines.add(new Line(INDENT + upper(piece.name()), worn(piece, inventory) ? Palette.DETAIL : Palette.LOCKED));
+    }
+
+    /**
+     * Whether {@code piece} is equipped in its slot.
+     */
+    private static boolean worn(ItemDef piece, InventoryComponent inventory) {
+        var equipped = inventory.equipped(piece.type().slot);
+        return equipped != null && equipped.def() == piece;
+    }
+
+    private static String upper(String text) {
+        return text.toUpperCase(Locale.ROOT);
     }
 
     /**
@@ -43,14 +91,15 @@ public final class ItemTooltip {
     }
 
     /**
-     * Such as {@code +7 RANGE}, {@code +40% DAMAGE} or {@code X1.5 DAMAGE}.
+     * Such as {@code +7 RANGE}, {@code +40% DAMAGE} or {@code *1.5 DAMAGE}: flat values signed, percents signed and
+     * times 100 (the modifier holds a fraction), multipliers after a {@code *}.
      */
     static String describe(StatNode.Modifier m) {
         var stat = m.stat().name().replace('_', ' ');
         return switch (m.type()) {
             case FLAT -> signed(m.value()) + " " + stat;
             case PERCENT -> signed(m.value() * 100) + "% " + stat;
-            case MULTIPLIER -> "X" + number(m.value()) + " " + stat;
+            case MULTIPLIER -> "*" + number(m.value()) + " " + stat;
         };
     }
 
@@ -59,12 +108,13 @@ public final class ItemTooltip {
     }
 
     /**
-     * Whole numbers without a decimal point, others with at most two decimals.
+     * At most two decimals, without trailing zeros: {@code 40}, {@code 1.5}, {@code 0.25}. Rounding first keeps a
+     * fraction times 100, such as {@code 0.4 * 100}, from showing as {@code 40.0}.
      */
-    private static String number(double v) {
-        if (v == Math.rint(v)) return Long.toString((long) v);
+    static String number(double v) {
         var s = String.format(Locale.ROOT, "%.2f", v);
-        return s.endsWith("0") ? s.substring(0, s.length() - 1) : s;
+        s = s.replaceAll("0+$", "");
+        return s.endsWith(".") ? s.substring(0, s.length() - 1) : s;
     }
 
     public record Line(String text, Color color) {

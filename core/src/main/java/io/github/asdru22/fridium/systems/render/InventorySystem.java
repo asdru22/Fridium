@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
@@ -10,7 +12,6 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.items.ItemDef;
-import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.InventorySprites;
@@ -26,8 +27,9 @@ import java.util.function.BooleanSupplier;
  * swapping with whatever is there; a right click equips a bag item or puts an equipped one back in the bag. Each move is
  * sent as {@link Protocol.MoveItem}; the server checks it and answers with the new {@link Protocol.InventoryState}, so
  * nothing moves on screen until it agrees. A held item is only let go in a cell it fits; clicked elsewhere, it stays
- * held. Hovering an item shows its {@link ItemTooltip}. Sizes are in game pixels, drawn as whole screen pixels like
- * {@link SkillTreeSystem}. Add it before the skill tree, which closes it while open.
+ * held. Hovering an item shows its {@link ItemTooltip}, detailed while Ctrl is held; one taller than the window scrolls
+ * with the mouse wheel, which only an {@link InputProcessor} hears ({@link #input}). Sizes are in game pixels, drawn as
+ * whole screen pixels like {@link SkillTreeSystem}. Add it before the skill tree, which closes it while open.
  */
 public final class InventorySystem implements GameSystem {
     private static final int CELL = 11, GAP = 2;
@@ -67,6 +69,29 @@ public final class InventorySystem implements GameSystem {
     private float mouseX, mouseY;
     private int panelX, panelY;
 
+    /**
+     * The cell whose tooltip is shown, or -1, and whether it is detailed: either changing scrolls back to the top.
+     */
+    private int tooltipCell = -1;
+    private boolean tooltipDetailed;
+    /**
+     * Game pixels the tooltip is scrolled up by, and whether it is taller than the window, so the wheel scrolls it.
+     */
+    private int tooltipScroll;
+    private boolean tooltipScrolls;
+    /**
+     * Wheel clicks heard since the last frame, down positive.
+     */
+    private float wheel;
+    private final InputProcessor input = new InputAdapter() {
+        @Override
+        public boolean scrolled(float amountX, float amountY) {
+            if (!tooltipScrolls) return false;
+            wheel += amountY;
+            return true;
+        }
+    };
+
     public InventorySystem(PixelKit kit, Viewport viewport, GameClient client, InventoryComponent inventory,
                            InventorySprites sprites, BooleanSupplier blocked) {
         this.kit = kit;
@@ -75,6 +100,13 @@ public final class InventorySystem implements GameSystem {
         this.inventory = inventory;
         this.sprites = sprites;
         this.blocked = blocked;
+    }
+
+    /**
+     * Hears the mouse wheel; the screen adds it to its input processors.
+     */
+    public InputProcessor input() {
+        return input;
     }
 
     public boolean isOpen() {
@@ -98,6 +130,7 @@ public final class InventorySystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
+        tooltipScrolls = false;
         if (blocked.getAsBoolean()) {
             open = false;
             held = -1;
@@ -119,6 +152,8 @@ public final class InventorySystem implements GameSystem {
         else drawHint(width, height);
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
+        // Heard while no tooltip took it, the wheel scrolls nothing later.
+        wheel = 0;
     }
 
     private void drawHint(int width, int height) {
@@ -148,7 +183,8 @@ public final class InventorySystem implements GameSystem {
         handleClicks(hovered, pw, ph);
 
         if (held >= 0) drawIcon(inventory.get(held).def(), Math.round(mouseX) - CELL / 2, Math.round(mouseY) - CELL / 2);
-        else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(inventory.get(hovered), width);
+        else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(hovered, width, height);
+        else tooltipCell = -1;
     }
 
     private void handleClicks(int hovered, int pw, int ph) {
@@ -231,17 +267,35 @@ public final class InventorySystem implements GameSystem {
     }
 
     /**
-     * Beside the mouse, flipped to its left when it would leave the window.
+     * The tooltip of the item in {@code cell}, beside the mouse, flipped to its left when it would leave the window and
+     * moved to stay inside it. One taller than the window starts at its top and scrolls with the wheel.
      */
-    private void drawTooltip(ItemInstance item, int width) {
-        var lines = ItemTooltip.of(item, inventory.hero());
+    private void drawTooltip(int cell, int width, int height) {
+        boolean detailed = Gdx.input.isKeyPressed(Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Keys.CONTROL_RIGHT);
+        if (cell != tooltipCell || detailed != tooltipDetailed) {
+            tooltipCell = cell;
+            tooltipDetailed = detailed;
+            tooltipScroll = 0;
+            wheel = 0;
+        }
+        var lines = ItemTooltip.of(inventory.get(cell), inventory, detailed);
         int w = 0;
         for (var line : lines) w = Math.max(w, kit.font().width(line.text()));
         w += 2 * PAD;
         int h = lines.size() * LINE - (LINE - PixelFont.HEIGHT) + 2 * PAD;
         int x = Math.round(mouseX) + 8, y = Math.round(mouseY) - h - 4;
         if (x + w > width) x = Math.round(mouseX) - 8 - w;
-        y = Math.max(1, y);
+        x = Math.max(1, x);
+        // A one game pixel border stays inside the window on every side.
+        int overflow = h - (height - 2);
+        if (overflow > 0) {
+            tooltipScrolls = true;
+            tooltipScroll = Math.clamp(tooltipScroll + Math.round(wheel * LINE), 0, overflow);
+            y = height - 1 - h + tooltipScroll;
+        } else {
+            tooltipScroll = 0;
+            y = Math.clamp(y, 1, height - 1 - h);
+        }
         framed(x, y, w, h, Palette.PANEL, Palette.GOLD);
         int top = y + h - PAD;
         for (var line : lines) {

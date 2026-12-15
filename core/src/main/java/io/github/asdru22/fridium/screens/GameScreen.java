@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Animation;
@@ -59,6 +60,10 @@ public final class GameScreen extends ScreenAdapter {
      * How this player sees the world: Q and E turn it.
      */
     private final IsoView view;
+    /**
+     * What hears input events while this screen shows, such as the mouse wheel; keys and buttons are polled instead.
+     */
+    private final InputMultiplexer input = new InputMultiplexer();
 
     /**
      * {@code kit} is what {@link Main} draws with, shared by the render systems. Plays {@code level}, which the server
@@ -108,7 +113,18 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(inventory)
             .addSystem(skillTree);
 
+        input.addProcessor(inventory.input());
         addScenery(sprites, level);
+    }
+
+    @Override
+    public void show() {
+        Gdx.input.setInputProcessor(input);
+    }
+
+    @Override
+    public void hide() {
+        if (Gdx.input.getInputProcessor() == input) Gdx.input.setInputProcessor(null);
     }
 
     /**
