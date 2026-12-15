@@ -10,10 +10,20 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
  *               lower
  * @param height in blocks: 1, or 0.5 for a half block, which only ever tops a stack
  * @param solid  whether a tile with this block anywhere in it is a wall that actors never enter
+ * @param hidden whether only creative mode draws it, so a level's edge can be walled off without a visible wall
+ * @param sealed whether projectiles never enter a tile with this block anywhere in it, at any height, instead of
+ *               flying over its top
  */
-public record BlockDef(String id, SpriteRef sprite, float height, boolean solid) {
+public record BlockDef(String id, SpriteRef sprite, float height, boolean solid, boolean hidden, boolean sealed) {
     public BlockDef {
         if (height != 1 && height != 0.5f) throw new IllegalArgumentException("Block height must be 1 or 0.5: " + id);
+    }
+
+    /**
+     * A block drawn everywhere, in creative mode and in game, that projectiles fly over.
+     */
+    public BlockDef(String id, SpriteRef sprite, float height, boolean solid) {
+        this(id, sprite, height, solid, false, false);
     }
 
     /**

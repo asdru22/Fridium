@@ -106,7 +106,8 @@ public final class GameScreen extends ScreenAdapter {
     /**
      * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above
      * it among the actors, so a hill hides what stands behind it. A tile's decoration goes among the actors too, drawn
-     * as a block on top of the stack would be, moved a little off the tile's center by {@link DecoOffsets}.
+     * as a block on top of the stack would be, moved a little off the tile's center by {@link DecoOffsets}. Hidden
+     * blocks, such as barriers, are left out: only creative mode draws them.
      */
     private void addScenery(ClientSprites sprites, Level level) {
         var offset = new Vector2();
@@ -115,7 +116,7 @@ public final class GameScreen extends ScreenAdapter {
                 float h = 0;
                 for (var block : level.column(f, g)) {
                     int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-                    addSprite(f, g, h, new AtlasSprite(sprites.tiles().sprite(block)), layer);
+                    if (!block.hidden()) addSprite(f, g, h, new AtlasSprite(sprites.tiles().sprite(block)), layer);
                     h += block.height();
                 }
                 var deco = level.deco(f, g);

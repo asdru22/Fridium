@@ -53,6 +53,10 @@ public final class Level {
     private final float[] tops;
     private final boolean[] solid;
     /**
+     * Per tile: whether projectiles stop at its edge at any height, see {@link BlockDef#sealed}.
+     */
+    private final boolean[] sealed;
+    /**
      * Each tile's decoration by {@link #index}, null for none.
      */
     private final DecoDef[] decos;
@@ -68,6 +72,7 @@ public final class Level {
         columns = new ArrayList<>(b.columns.size());
         tops = new float[width * height];
         solid = new boolean[width * height];
+        sealed = new boolean[width * height];
         decos = b.decos.clone();
         float highest = 0;
         for (int i = 0; i < b.columns.size(); i++) {
@@ -78,6 +83,7 @@ public final class Level {
             for (var block : stack) {
                 top += block.height();
                 wall |= block.solid();
+                sealed[i] |= block.sealed();
             }
             if (decos[i] != null && stack.isEmpty())
                 throw new IllegalArgumentException("Deco " + decos[i].id() + " over a hole at " + i % width + ", " + i / width);
@@ -272,6 +278,14 @@ public final class Level {
      */
     public float topAt(float f, float g) {
         return top(tile(f), tile(g));
+    }
+
+    /**
+     * Whether projectiles never enter the tile under the point (f, g), at any height; false outside the grid.
+     */
+    public boolean sealedAt(float f, float g) {
+        int tf = tile(f), tg = tile(g);
+        return inside(tf, tg) && sealed[index(tf, tg)];
     }
 
     public boolean solidAt(float f, float g) {

@@ -63,8 +63,10 @@ public final class ProjectileSystem implements GameSystem {
                 if (p.stuck >= STICK_TIME) world.despawn(arrow);
                 return;
             }
-            // Arrows fly over walls lower than them, unlike actors, which no wall lets through.
-            float top = level.topAt(at.pos.x, at.pos.y);
+            // Arrows fly over walls lower than them, unlike actors, which no wall lets through. A sealed tile, such
+            // as a barrier, reaches up forever, so they always fly into its side.
+            boolean sealed = level.sealedAt(at.pos.x, at.pos.y);
+            float top = sealed ? Float.POSITIVE_INFINITY : level.topAt(at.pos.x, at.pos.y);
             if (at.pos.z <= top) {
                 // Where it was before this tick's move: above the top means it came down onto the tile, below means it
                 // flew into its side, and then it goes back there so it sticks out of the face.
@@ -72,7 +74,8 @@ public final class ProjectileSystem implements GameSystem {
                 if (at.pos.z - vel.z * delta > top) at.pos.z = top;
                 else at.pos.mulAdd(vel, -delta);
                 impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), p.dir));
-                if (!p.type.sticks()) {
+                // A sealed tile may be invisible, so an arrow stuck in it would hang in the air.
+                if (!p.type.sticks() || sealed) {
                     world.despawn(arrow);
                     return;
                 }

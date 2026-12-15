@@ -62,6 +62,11 @@ public final class Blocks {
      * Stone brick: a tile with one is a wall, whatever its height.
      */
     public static final BlockDef WALL = register(new BlockDef("wall", Sprites.BLOCKS_WALL, 1, true));
+    /**
+     * An invisible wall: its tile is solid at every height, like a {@link #WALL}, but only creative mode draws it.
+     * Projectiles never pass it either, however high they fly.
+     */
+    public static final BlockDef BARRIER = register(new BlockDef("barrier", Sprites.BLOCKS_BARRIER, 1, true, true, true));
 
     private Blocks() {
     }
