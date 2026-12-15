@@ -13,17 +13,21 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Client side: the lines of an item's tooltip, top to bottom: its name, its type, one line per stat modifier, one
+ * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, one line per stat modifier, one
  * per enchantment (such as "Protection II"), its armor set with how many of its pieces are worn, and a warning when the
  * player's hero cannot equip it. The detailed tooltip (Ctrl held) adds what each enchantment does, what the set gives
  * (grayed out until all its pieces are worn) and the set's pieces, those worn brighter. {@link InventorySystem} draws
- * them.
+ * them. An empty line comes before the stats, the enchantments and the set, each only when the item has some.
  */
 public final class ItemTooltip {
     /**
      * Leading spaces of a line that belongs to the one above it.
      */
     private static final String INDENT = "  ";
+    /**
+     * How many times bigger than other lines the item's name is drawn.
+     */
+    private static final float NAME_SCALE = 1.2f;
 
     private ItemTooltip() {
     }
@@ -37,18 +41,34 @@ public final class ItemTooltip {
         var hero = inventory.hero();
         var lines = new ArrayList<Line>();
         var type = itemDef.type();
-        lines.add(new Line(upper(itemDef.name()), RarityLooks.color(itemDef.rarity())));
+        lines.add(new Line(upper(itemDef.name()), RarityLooks.color(itemDef.rarity()), NAME_SCALE));
         lines.add(new Line(upper(type.displayName), Palette.LOCKED));
-        for (var m : itemDef.stats().modifiers()) lines.add(new Line(describe(m), Palette.READY));
+        var stats = new ArrayList<Line>();
+        for (var m : itemDef.stats().modifiers()) stats.add(new Line(describe(m), Palette.READY));
+        addSection(lines, stats);
+        var enchants = new ArrayList<Line>();
         for (var e : item.enchants()) {
-            lines.add(new Line(upper(e.def().name() + " " + roman(e.level())), Palette.ENCHANT));
-            if (detailed) lines.add(new Line(INDENT + upper(e.def().description()), Palette.DETAIL));
+            enchants.add(new Line(upper(e.def().name() + " " + roman(e.level())), Palette.ENCHANT));
+            if (detailed) enchants.add(new Line(INDENT + upper(e.def().description()), Palette.DETAIL));
         }
-        if (itemDef.set() != null) addSet(lines, itemDef.set(), inventory, detailed);
+        addSection(lines, enchants);
+        var set = new ArrayList<Line>();
+        if (itemDef.set() != null) addSet(set, itemDef.set(), inventory, detailed);
+        addSection(lines, set);
         if (!hero.canUse(type)) lines.add(new Line(hero.name() + " CANNOT USE", Palette.DENIED));
         if (!detailed && (!item.enchants().isEmpty() || itemDef.set() != null))
             lines.add(new Line("CTRL: DETAILS", Palette.LOCKED));
         return lines;
+    }
+
+    /**
+     * Appends {@code section} after an empty line, so stats, enchantments and set read apart; an empty section adds
+     * nothing, not even the empty line.
+     */
+    private static void addSection(List<Line> lines, List<Line> section) {
+        if (section.isEmpty()) return;
+        lines.add(Line.BLANK);
+        lines.addAll(section);
     }
 
     /**
@@ -117,6 +137,17 @@ public final class ItemTooltip {
         return s.endsWith(".") ? s.substring(0, s.length() - 1) : s;
     }
 
-    public record Line(String text, Color color) {
+    /**
+     * One line of text, {@code scale} times the font's size (the item's name is drawn bigger).
+     */
+    public record Line(String text, Color color, float scale) {
+        /**
+         * An empty line between sections.
+         */
+        static final Line BLANK = new Line("", Palette.LOCKED);
+
+        public Line(String text, Color color) {
+            this(text, color, 1);
+        }
     }
 }

@@ -280,9 +280,13 @@ public final class InventorySystem implements GameSystem {
         }
         var lines = ItemTooltip.of(inventory.get(cell), inventory, detailed);
         int w = 0;
-        for (var line : lines) w = Math.max(w, kit.font().width(line.text()));
+        int h = 0;
+        for (var line : lines) {
+            w = Math.max(w, Math.round(kit.font().width(line.text()) * line.scale()));
+            h += lineHeight(line);
+        }
         w += 2 * PAD;
-        int h = lines.size() * LINE - (LINE - PixelFont.HEIGHT) + 2 * PAD;
+        h += -(LINE - PixelFont.HEIGHT) + 2 * PAD;
         int x = Math.round(mouseX) + 8, y = Math.round(mouseY) - h - 4;
         if (x + w > width) x = Math.round(mouseX) - 8 - w;
         x = Math.max(1, x);
@@ -299,9 +303,23 @@ public final class InventorySystem implements GameSystem {
         framed(x, y, w, h, Palette.PANEL, Palette.GOLD);
         int top = y + h - PAD;
         for (var line : lines) {
-            text(line.text(), x + PAD, top - PixelFont.HEIGHT, line.color());
-            top -= LINE;
+            kit.text(line.text(), (x + PAD) * size, (top - textHeight(line)) * size, size * line.scale(), line.color(), 1);
+            top -= lineHeight(line);
         }
+    }
+
+    /**
+     * Game pixels {@code line} takes in a tooltip, the gap below it included: taller for a scaled line.
+     */
+    private static int lineHeight(ItemTooltip.Line line) {
+        return textHeight(line) + (LINE - PixelFont.HEIGHT);
+    }
+
+    /**
+     * Height of {@code line}'s letters in whole game pixels.
+     */
+    private static int textHeight(ItemTooltip.Line line) {
+        return Math.round(PixelFont.HEIGHT * line.scale());
     }
 
     private boolean over(int x, int y, int w, int h) {
