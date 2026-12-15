@@ -26,8 +26,8 @@ import io.github.asdru22.fridium.net.Protocol;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 
 /**
  * Server side: tells clients what happened this tick. Gives a {@link NetIdComponent} to every new entity with a
@@ -38,11 +38,10 @@ import java.util.function.IntPredicate;
  */
 public final class SnapshotSystem implements GameSystem {
     private final Server server;
-    private final List<Protocol.EntityState> states = new ArrayList<>();
     /**
-     * Parallel to {@link #states}: who may see each, null for everyone.
+     * The networked entities of this tick's snapshot, each with who may see it.
      */
-    private final List<IntPredicate> filters = new ArrayList<>();
+    private final List<Sent> sent = new ArrayList<>();
     private int tick;
     private int nextId = 1;
 
@@ -139,36 +138,38 @@ public final class SnapshotSystem implements GameSystem {
 
         if (tick % Network.SNAPSHOT_EVERY != 0) return;
         world.eachEntity(NetIdComponent.class, NetKindComponent.class, (e, id, kind) ->
-            e.getComponent(TransformComponent.class).ifPresent(t -> {
-                states.add(state(e, id, kind, t));
-                filters.add(e.getComponent(VisibilityComponent.class).map(VisibilityComponent::visibleTo).orElse(null));
-            }));
-        if (filters.stream().allMatch(Objects::isNull)) {
-            server.sendToAllTCP(snapshot(states));
+            e.getComponent(TransformComponent.class).ifPresent(t -> sent.add(new Sent(state(e, id, kind, t),
+                e.getComponent(VisibilityComponent.class).map(VisibilityComponent::visibleTo).orElse(null)))));
+        if (sent.stream().allMatch(Sent::isPublic)) {
+            server.sendToAllTCP(snapshot(s -> true));
         } else {
-            for (var connection : server.getConnections()) server.sendToTCP(connection.getID(), snapshot(visibleTo(connection.getID())));
+            // Loot rolled for one player is never sent to the others, so their clients cannot show or learn of it.
+            for (var connection : server.getConnections()) {
+                int connectionId = connection.getID();
+                server.sendToTCP(connectionId, snapshot(s -> s.visibleTo(connectionId)));
+            }
         }
-        states.clear();
-        filters.clear();
+        sent.clear();
+    }
+
+    private Protocol.Snapshot snapshot(Predicate<Sent> include) {
+        var snapshot = new Protocol.Snapshot();
+        snapshot.tick = tick;
+        snapshot.entities = sent.stream().filter(include).map(Sent::state).toArray(Protocol.EntityState[]::new);
+        return snapshot;
     }
 
     /**
-     * What a client sees: the public entities and those whose {@link VisibilityComponent} accepts it. Loot rolled for
-     * one player is never sent to the others, so their clients cannot show or learn of it.
+     * One entity's state in this tick's snapshot, and who may see it: the clients {@code filter} accepts, or everyone
+     * when it is null ({@link VisibilityComponent}).
      */
-    private List<Protocol.EntityState> visibleTo(int connectionId) {
-        var visible = new ArrayList<Protocol.EntityState>(states.size());
-        for (int i = 0; i < states.size(); i++) {
-            var filter = filters.get(i);
-            if (filter == null || filter.test(connectionId)) visible.add(states.get(i));
+    private record Sent(Protocol.EntityState state, IntPredicate filter) {
+        boolean isPublic() {
+            return filter == null;
         }
-        return visible;
-    }
 
-    private Protocol.Snapshot snapshot(List<Protocol.EntityState> entities) {
-        var snapshot = new Protocol.Snapshot();
-        snapshot.tick = tick;
-        snapshot.entities = entities.toArray(new Protocol.EntityState[0]);
-        return snapshot;
+        boolean visibleTo(int connectionId) {
+            return filter == null || filter.test(connectionId);
+        }
     }
 }

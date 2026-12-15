@@ -39,7 +39,7 @@ public enum Stat {
      */
     ARROW_RAIN_ARROWS(0),
     /**
-     * Tiles added to the reach of each Laser, on top of {@link LightBeamAbility#RANGE}.
+     * Tiles added to the reach of each Light Beam, on top of {@link LightBeamAbility#RANGE}.
      */
     LIGHT_BEAM_RANGE(0);
 

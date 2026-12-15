@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.inventory;
 
-import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -14,13 +14,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PickupSystemTest {
-    private final World world = new World().addSystem(new PickupSystem(new Server()));
+    private static final int ITEM_ID = 7;
+    private final PickupSystem pickups = new PickupSystem(connection -> { });
+    private final World world = new World().addSystem(pickups);
 
-    private InventoryComponent hero(float f, float g, InventoryComponent inventory) {
-        world.spawn()
+    private Entity hero(float f, float g, InventoryComponent inventory) {
+        return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, 0))
             .addComponent(InventoryComponent.class, inventory);
-        return inventory;
+    }
+
+    private Entity drop(float f, float g) {
+        return Item.spawn(world, ArcherWeapons.BOW, f, g).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
     }
 
     private static int count(InventoryComponent inventory) {
@@ -33,37 +38,53 @@ class PickupSystemTest {
         return new InventoryComponent(HeroClass.ARCHER);
     }
 
-    private static boolean live(World world, Entity e) {
-        return world.contains(e);
+    @Test
+    void walkingOverItemDoesNotTakeIt() {
+        var inventory = empty();
+        hero(0, 0, inventory);
+        var drop = drop(0, 0);
+        world.update(1f);
+        assertTrue(world.contains(drop));
+        assertEquals(0, count(inventory));
     }
 
     @Test
-    void heroInRangeTakesItemAfterDelay() {
-        var inventory = hero(0, 0, empty());
-        var drop = Item.spawn(world, ArcherWeapons.BOW, 0.2f, 0);
+    void clickTakesItemAfterDelay() {
+        var inventory = empty();
+        var hero = hero(0, 0, inventory);
+        var drop = drop(0.2f, 0);
+        pickups.request(hero, ITEM_ID);
         world.update(0.1f);
-        assertTrue(live(world, drop), "delay not over");
-        assertEquals(0, count(inventory));
+        assertTrue(world.contains(drop), "delay not over");
+        pickups.request(hero, ITEM_ID);
         world.update(0.5f);
-        assertFalse(live(world, drop));
+        assertFalse(world.contains(drop));
         assertEquals(1, count(inventory));
     }
 
     @Test
-    void twoHeroesInRangeShareNothing() {
-        var a = hero(0, 0, empty());
-        var b = hero(0.1f, 0, empty());
-        Item.spawn(world, ArcherWeapons.BOW, 0.05f, 0);
+    void twoHeroesClickingShareNothing() {
+        var a = empty();
+        var b = empty();
+        var heroA = hero(0, 0, a);
+        var heroB = hero(0.1f, 0, b);
+        drop(0.05f, 0);
         world.update(1f);
+        pickups.request(heroA, ITEM_ID);
+        pickups.request(heroB, ITEM_ID);
+        world.update(0.1f);
         assertEquals(1, count(a) + count(b));
     }
 
     @Test
-    void farHeroIgnoresItem() {
-        var inventory = hero(5, 5, empty());
-        var drop = Item.spawn(world, ArcherWeapons.BOW, 0, 0);
+    void farHeroCannotTakeItem() {
+        var inventory = empty();
+        var hero = hero(5, 5, inventory);
+        var drop = drop(0, 0);
         world.update(1f);
-        assertTrue(live(world, drop));
+        pickups.request(hero, ITEM_ID);
+        world.update(0.1f);
+        assertTrue(world.contains(drop));
         assertEquals(0, count(inventory));
     }
 
@@ -73,9 +94,11 @@ class PickupSystemTest {
         while (full.store(ArcherWeapons.BOW)) {
             // fill
         }
-        hero(0, 0, full);
-        var drop = Item.spawn(world, ArcherWeapons.BOW, 0, 0);
+        var hero = hero(0, 0, full);
+        var drop = drop(0, 0);
         world.update(1f);
-        assertTrue(live(world, drop));
+        pickups.request(hero, ITEM_ID);
+        world.update(0.1f);
+        assertTrue(world.contains(drop));
     }
 }

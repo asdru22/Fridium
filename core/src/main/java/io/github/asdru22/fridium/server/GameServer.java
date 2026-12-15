@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
@@ -70,9 +71,19 @@ public final class GameServer implements Disposable {
      * Each client's player, by connection id. Tick thread only.
      */
     private final IntMap<Player> players = new IntMap<>();
+    /**
+     * What each client message does, by connection id. Run on the tick thread, through {@link #inbox}.
+     */
+    private final MessageHandlers<Integer> handlers = new MessageHandlers<Integer>()
+        .on(Protocol.Join.class, (id, m) -> join(id, m.hero))
+        .on(Protocol.Input.class, this::input)
+        .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
+        .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
+        .on(Protocol.PickUp.class, (id, m) -> pickUp(id, m.id));
     private final World world;
     private final Level level;
     private final SnapshotSystem snapshots;
+    private final PickupSystem pickups;
     private Thread thread;
     private volatile boolean running;
     private int joined;
@@ -85,6 +96,7 @@ public final class GameServer implements Disposable {
         var rng = new SplittableRandom();
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(server);
+        pickups = new PickupSystem(this::inventoryChanged);
         world = new World()
             .addSystem(new PlayerInputSystem(level))
             .addSystem(new ChaseSystem(nav))
@@ -92,7 +104,7 @@ public final class GameServer implements Disposable {
             .addSystem(new DashSystem(level))
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))
-            .addSystem(new PickupSystem(server))
+            .addSystem(pickups)
             .addSystem(new ProjectileSystem(rng, level))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())
@@ -130,11 +142,7 @@ public final class GameServer implements Disposable {
 
             @Override
             public void received(Connection connection, Object message) {
-                int id = connection.getID();
-                if (message instanceof Protocol.Join join) inbox.add(() -> join(id, join.hero));
-                else if (message instanceof Protocol.Input input) inbox.add(() -> input(id, input));
-                else if (message instanceof Protocol.UnlockSkill unlock) inbox.add(() -> unlockSkill(id, unlock.id));
-                else if (message instanceof Protocol.MoveItem move) inbox.add(() -> moveItem(id, move.from, move.to));
+                handlers.bind(connection.getID(), message).ifPresent(inbox::add);
             }
         });
         server.start();
@@ -208,6 +216,14 @@ public final class GameServer implements Disposable {
     }
 
     /**
+     * Sends the player's inventory again after a system other than {@link #moveItem} changed it.
+     */
+    private void inventoryChanged(int connection) {
+        var player = players.get(connection);
+        if (player != null) sendInventory(connection, player);
+    }
+
+    /**
      * Tells the client its skill points and unlocked skills, for its skill tree screen.
      */
     private void sendSkills(int connection, Player player) {
@@ -237,8 +253,8 @@ public final class GameServer implements Disposable {
      * Spends the player's points on a skill of its hero, if its requirements and cost allow; otherwise does nothing.
      */
     private void unlockSkill(int connection, String id) {
-        var player = players.get(connection);
-        if (player == null || id == null || !world.contains(player.hero)) return;
+        var player = livingPlayer(connection);
+        if (player == null || id == null) return;
         var hero = player.hero;
         hero.getComponent(StatsComponent.class).ifPresent(stats ->
             hero.getComponent(AbilitiesComponent.class).ifPresent(abilities -> {
@@ -253,8 +269,8 @@ public final class GameServer implements Disposable {
      * Swaps two inventory cells of the player's living hero, if the items fit where they go; otherwise does nothing.
      */
     private void moveItem(int connection, int from, int to) {
-        var player = players.get(connection);
-        if (player == null || !world.contains(player.hero)) return;
+        var player = livingPlayer(connection);
+        if (player == null) return;
         var hero = player.hero;
         hero.getComponent(StatsComponent.class).ifPresent(stats -> {
             if (player.inventory.move(from, to, stats)) {
@@ -262,6 +278,23 @@ public final class GameServer implements Disposable {
                 sendInventory(connection, player);
             }
         });
+    }
+
+    /**
+     * Queues the player's click on a world item for {@link PickupSystem}, which checks reach and room.
+     */
+    private void pickUp(int connection, int itemId) {
+        var player = players.get(connection);
+        if (player != null) pickups.request(player.hero, itemId);
+    }
+
+    /**
+     * The player of {@code connection} if its hero is in the world, or null: between a death and the respawn there is
+     * no hero to change.
+     */
+    private Player livingPlayer(int connection) {
+        var player = players.get(connection);
+        return player != null && world.contains(player.hero) ? player : null;
     }
 
     private void leave(int connection) {

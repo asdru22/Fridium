@@ -1,10 +1,10 @@
 package io.github.asdru22.fridium.inventory;
 
-import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
@@ -25,14 +25,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LootVisibilityTest {
     private static final LootTable BOW = LootTable.builder().item(1, ArcherWeapons.BOW).build();
+    private static final int ITEM_ID = 7;
+    private final PickupSystem pickups = new PickupSystem(connection -> { });
     private final World world = new World()
         .addSystem(new MobLootSystem(new SplittableRandom(1)))
         .addSystem(new ChestSystem(new SplittableRandom(1)))
-        .addSystem(new PickupSystem(new Server()));
+        .addSystem(pickups);
+    private Entity lastHero;
 
     private InventoryComponent hero(int connection, float f, float g) {
         var inventory = new InventoryComponent(HeroClass.ARCHER);
-        world.spawn()
+        lastHero = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, 1))
             .addComponent(InventoryComponent.class, inventory)
             .addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
@@ -56,18 +59,26 @@ class LootVisibilityTest {
     @Test
     void lootForOnePlayerIsNotTakenByAnother() {
         var a = hero(1, 0, 0);
+        var heroA = lastHero;
         var b = hero(2, 0.1f, 0);
-        Item.spawnFor(world, ArcherWeapons.BOW, 0, 0, 1, 2);
+        var heroB = lastHero;
+        Item.spawnFor(world, ArcherWeapons.BOW, 0, 0, 1, 2).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
+        pickups.request(heroA, ITEM_ID);
+        world.update(0.1f);
         assertEquals(0, bows(a));
+        pickups.request(heroB, ITEM_ID);
+        world.update(0.1f);
         assertEquals(1, bows(b));
     }
 
     @Test
     void publicItemGoesToAnyHero() {
         var a = hero(1, 0, 0);
-        Item.spawn(world, ArcherWeapons.BOW, 0, 0);
+        Item.spawn(world, ArcherWeapons.BOW, 0, 0).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
+        pickups.request(lastHero, ITEM_ID);
+        world.update(0.1f);
         assertEquals(1, bows(a));
     }
 
@@ -90,13 +101,13 @@ class LootVisibilityTest {
 
     @Test
     void eachPlayerOpensAChestOnce() {
-        var a = hero(1, 0, 0);
-        var b = hero(2, 5, 5);
+        hero(1, 0, 0);
+        hero(2, 5, 5);
         Entity chest = Chest.spawn(world, BOW, 0, 0);
         world.update(1f);
         world.update(1f);
-        assertEquals(1, bows(a));
-        assertEquals(0, bows(b));
+        assertEquals(1, drops(1));
+        assertEquals(0, drops(2));
         var visibility = chest.getComponent(VisibilityComponent.class).orElseThrow();
         assertFalse(visibility.visibleTo().test(1), "gone for the opener");
         assertTrue(visibility.visibleTo().test(2), "still there for the others");

@@ -1,37 +1,51 @@
 package io.github.asdru22.fridium.systems.inventory;
 
-import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.physics.Reach;
+
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.util.function.IntConsumer;
 
 /**
- * Server side: a living hero walking over an item in the world puts it in the first free bag cell and the item
- * despawns; the player's client is sent the new {@link Protocol.InventoryState}. A full bag leaves the item where it
- * is. Each item goes to one hero only, the first in spawn order within {@link #RADIUS}. Add it after physics, so
- * items have landed.
+ * Server side: a hero clicks an item in the world, a {@link Protocol.PickUp} that {@link #request} queues; if the item
+ * is within {@link #RADIUS} of the hero, the hero may take it and the bag has room, it goes in the first free bag cell
+ * and the item despawns, and {@code inventoryChanged} is told the player's connection id so its client can be sent
+ * the new {@link Protocol.InventoryState}. A full bag, or an item
+ * out of reach, leaves the item where it is. Each item goes to one hero only: the first request. Add it after physics,
+ * so items have landed.
  */
 public final class PickupSystem implements GameSystem {
     /**
-     * Tiles, horizontally, within which a hero picks an item up.
+     * Tiles, horizontally, within which a hero can take an item it clicked.
      */
-    public static final float RADIUS = 0.75f;
+    public static final float RADIUS = 1.5f;
     /**
-     * Tiles, vertically, within which a hero picks an item up: not one a floor above.
+     * Tiles, vertically, within which a hero can take an item: not one a floor above.
      */
     public static final float REACH_H = 1f;
 
-    private final Server server;
+    /**
+     * Called with the connection id of a player whose hero took an item.
+     */
+    private final IntConsumer inventoryChanged;
+    /**
+     * Clicks not handled yet. Filled and drained on the tick thread.
+     */
+    private final Queue<Request> requests = new ArrayDeque<>();
 
-    public PickupSystem(Server server) {
-        this.server = server;
+    public PickupSystem(IntConsumer inventoryChanged) {
+        this.inventoryChanged = inventoryChanged;
     }
 
     /**
@@ -44,24 +58,38 @@ public final class PickupSystem implements GameSystem {
             .map(c -> visibility.get().visibleTo().test(c.connectionId())).orElse(false);
     }
 
+    /**
+     * Queues {@code hero}'s click on the item with network id {@code itemId}, for the next update.
+     */
+    public void request(Entity hero, int itemId) {
+        requests.add(new Request(hero, itemId));
+    }
+
     @Override
     public void update(World world, float delta) {
-        world.eachEntity(ItemComponent.class, TransformComponent.class, (drop, item, at) -> {
-            item.delay -= delta;
-            if (item.delay > 0) return;
-            world.eachEntity(InventoryComponent.class, TransformComponent.class, (hero, inventory, t) -> {
-                if (item.taken || hero.hasComponent(DyingComponent.class) || !mayTake(drop, hero)) return;
-                float df = t.pos.x - at.pos.x, dg = t.pos.y - at.pos.y;
-                if (df * df + dg * dg > RADIUS * RADIUS || Math.abs(t.pos.z - at.pos.z) > REACH_H) return;
-                if (!inventory.store(item.def)) return;
-                item.taken = true;
-                world.despawn(drop);
-                hero.getComponent(ClientConnectionComponent.class).ifPresent(connection -> {
-                    var state = new Protocol.InventoryState();
-                    state.cells = inventory.ids();
-                    server.sendToTCP(connection.connectionId(), state);
-                });
-            });
-        });
+        world.each(ItemComponent.class, item -> item.delay -= delta);
+        for (Request r; (r = requests.poll()) != null; ) handle(world, r);
+    }
+
+    private void handle(World world, Request request) {
+        var hero = request.hero();
+        if (!world.contains(hero) || hero.hasComponent(DyingComponent.class)) return;
+        var inventory = hero.getComponent(InventoryComponent.class);
+        var at = hero.getComponent(TransformComponent.class);
+        if (inventory.isEmpty() || at.isEmpty()) return;
+        var found = world.find(ItemComponent.class, NetIdComponent.class, (drop, item, id) -> id.id() == request.itemId());
+        if (found.isEmpty()) return;
+        var drop = found.get();
+        var item = drop.getComponent(ItemComponent.class).orElseThrow();
+        var t = drop.getComponent(TransformComponent.class);
+        if (t.isEmpty() || item.taken || item.delay > 0 || !mayTake(drop, hero)) return;
+        if (!Reach.within(at.get().pos, t.get().pos, RADIUS, REACH_H)) return;
+        if (!inventory.get().store(item.def)) return;
+        item.taken = true;
+        world.despawn(drop);
+        hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> inventoryChanged.accept(c.connectionId()));
+    }
+
+    private record Request(Entity hero, int itemId) {
     }
 }

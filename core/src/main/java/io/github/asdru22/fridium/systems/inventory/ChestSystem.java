@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +42,7 @@ public final class ChestSystem implements GameSystem {
             world.eachEntity(ClientConnectionComponent.class, TransformComponent.class, (hero, connection, t) -> {
                 int id = connection.connectionId();
                 if (contents.openedBy.contains(id) || hero.hasComponent(DyingComponent.class)) return;
-                float df = t.pos.x - at.pos.x, dg = t.pos.y - at.pos.y;
-                if (df * df + dg * dg > RADIUS * RADIUS || Math.abs(t.pos.z - at.pos.z) > REACH_H) return;
+                if (!Reach.within(at.pos, t.pos, RADIUS, REACH_H)) return;
                 contents.openedBy.add(id);
                 openings.add(new Opening(contents.table, new Vector3(at.pos), id));
             }));

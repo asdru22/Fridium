@@ -87,10 +87,10 @@ public final class InventoryComponent implements Component {
     /**
      * Puts {@code item} in the first free bag cell; false if the bag is full.
      */
-    public boolean store(ItemDef itemDef) {
+    public boolean store(ItemDef item) {
         int free = firstFree();
         if (free < 0) return false;
-        cells[free] = itemDef;
+        cells[free] = item;
         return true;
     }
 
@@ -98,9 +98,9 @@ public final class InventoryComponent implements Component {
      * Whether {@code item} may sit in cell {@code index}: anything goes in the bag, a slot takes only its own type of
      * item, and only one the hero may use.
      */
-    public boolean fits(int index, ItemDef itemDef) {
+    public boolean fits(int index, ItemDef item) {
         var slot = slotOf(index);
-        return itemDef == null || slot == null || (itemDef.type().slot == slot && hero.canUse(itemDef.type()));
+        return item == null || slot == null || (item.type().slot == slot && hero.canUse(item.type()));
     }
 
     /**

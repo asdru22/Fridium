@@ -31,18 +31,10 @@ public final class Items {
     }
 
     /**
-     * Called by {@link ItemDef#of}; the order of registration is the order of {@link #all}.
+     * Called by {@link ItemDef#of} and {@link ItemDef#weapon}; the order of registration is the order of {@link #all}.
      */
     static void register(ItemDef itemDef) {
         if (BY_ID.put(itemDef.id(), itemDef) != null) throw new IllegalStateException("Duplicate item id " + itemDef.id());
-    }
-
-    /**
-     * Swaps the item registered under the same id for {@code itemDef}, keeping its place in the order; used by
-     * {@link ItemDef#withShape}, which makes a changed copy of an item that {@link ItemDef#of} already registered.
-     */
-    static void replace(ItemDef itemDef) {
-        if (BY_ID.replace(itemDef.id(), itemDef) == null) throw new IllegalStateException("Unregistered item " + itemDef.id());
     }
 
     /**

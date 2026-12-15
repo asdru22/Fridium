@@ -12,7 +12,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * Client-side sparks of light, as {@link ParticleComponent} entities that
- * {@link io.github.asdru22.fridium.systems.render.ParticleSystem} moves and draws, in the colours of the laser bolt from
+ * {@link io.github.asdru22.fridium.systems.render.ParticleSystem} moves and draws, in the colours of the light beam from
  * {@link LightBeamLook}. Each spawns entities: call outside iteration.
  */
 public final class Sparks {
@@ -29,7 +29,7 @@ public final class Sparks {
     }
 
     /**
-     * A flash of sparks where a laser bolt at {@code pos} leaves its shooter, spraying forward along {@code dir}, the
+     * A flash of sparks where a light beam at {@code pos} leaves its shooter, spraying forward along {@code dir}, the
      * bolt's unit vector on the f and g axes, with a few flying back and to the sides.
      */
     public static void muzzle(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
@@ -47,7 +47,7 @@ public final class Sparks {
     }
 
     /**
-     * A splash of sparks where a laser bolt at {@code pos} strikes something, flying along {@code dir}, the bolt's unit
+     * A splash of sparks where a light beam at {@code pos} strikes something, flying along {@code dir}, the bolt's unit
      * vector on the f and g axes: most bounce back off the surface in a wide fan, a few carry on, and they fly higher
      * and live longer than the muzzle flash.
      */

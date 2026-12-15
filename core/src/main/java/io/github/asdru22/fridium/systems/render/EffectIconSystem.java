@@ -25,7 +25,7 @@ import io.github.asdru22.fridium.entities.EffectSprites;
 public final class EffectIconSystem implements GameSystem {
     private static final int SIZE = EffectSprites.SIZE;
     /**
-     * Drawn size of an icon pixel, in game pixels: 0.45 draws the icons at 45% of their size.
+     * Drawn size of an icon pixel, in game pixels: 1/3 draws the icons at a third of their size.
      */
     private static final float SCALE = 1/3f;
     /**

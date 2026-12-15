@@ -89,7 +89,9 @@ public final class Combat {
         attacker.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(dir));
     }
 
-    // K is the defense value needed for 50% damage reduction
+    /**
+     * {@link Stat#DEFENSE} that halves damage: a hit deals {@code amount * K / (K + defense)}.
+     */
     private static final double K = 100;
 
     /**

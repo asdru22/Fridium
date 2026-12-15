@@ -35,6 +35,7 @@ import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.DamagePopups;
 import io.github.asdru22.fridium.entities.Dust;
 import io.github.asdru22.fridium.entities.InventorySprites;
+import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 
@@ -64,6 +65,10 @@ public final class NetSyncSystem implements GameSystem {
     private final Vector3 to = new Vector3();
     private final Vector2 dir = new Vector2();
     /**
+     * What each server message does.
+     */
+    private final MessageHandlers<World> handlers;
+    /**
      * Network id of the client's own hero; -1 until the server welcomes us.
      */
     private int heroId = -1;
@@ -91,6 +96,14 @@ public final class NetSyncSystem implements GameSystem {
         this.arrows = arrows;
         this.factory = new ReplicaFactory(sprites, arrows, items, rng);
         this.rng = rng;
+        handlers = new MessageHandlers<World>()
+            .on(Protocol.Welcome.class, (world, m) -> heroId = m.heroId)
+            .on(Protocol.Snapshot.class, (world, m) -> timeline.add(m))
+            .on(Protocol.HitEvent.class, (world, m) -> pendingHits.add(m))
+            .on(Protocol.Impact.class, (world, m) -> pendingImpacts.add(m))
+            .on(Protocol.CastResult.class, (world, m) -> castResult(m))
+            .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
+            .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells));
     }
 
     @Override
@@ -112,19 +125,7 @@ public final class NetSyncSystem implements GameSystem {
     }
 
     private void receive(World world) {
-        for (Object m; (m = client.poll()) != null; ) {
-            switch (m) {
-                case Protocol.Welcome w -> heroId = w.heroId;
-                case Protocol.Snapshot s -> timeline.add(s);
-                case Protocol.HitEvent h -> pendingHits.add(h);
-                case Protocol.Impact i -> pendingImpacts.add(i);
-                case Protocol.CastResult r -> castResult(r);
-                case Protocol.SkillState s -> skills.sync(s.points, s.unlocked);
-                case Protocol.InventoryState s -> inventory.sync(s.cells);
-                default -> {
-                }
-            }
-        }
+        for (Object m; (m = client.poll()) != null; ) handlers.handle(world, m);
     }
 
     /**

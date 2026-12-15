@@ -22,6 +22,9 @@ public enum NetKind {
      * A circle on the floor, {@link Protocol.EntityState#radius} tiles wide.
      */
     AREA,
+    /**
+     * An item lying on the floor; {@link Protocol.EntityState#look} is its item id.
+     */
     ITEM,
     /**
      * A chest standing on the floor.

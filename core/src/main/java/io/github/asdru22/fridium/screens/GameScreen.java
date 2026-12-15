@@ -80,10 +80,11 @@ public final class GameScreen extends ScreenAdapter {
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
         inventory = new InventorySystem(kit, viewport, client, items, inventorySprites, skillTree::isOpen);
+        var itemHover = new ItemHoverSystem(kit, viewport, client, () -> skillTree.isOpen() || inventory.isOpen());
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, arrows, inventorySprites, rng, skills, items))
             .addSystem(new AimSystem(viewport, level))
-            .addSystem(new ClientInputSystem(client, () -> skillTree.isOpen() || inventory.isOpen()))
+            .addSystem(new ClientInputSystem(client, () -> skillTree.isOpen() || inventory.isOpen() || itemHover.hovering()))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
@@ -91,6 +92,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level))
             .addSystem(new ParticleSystem(kit, viewport, level))
             .addSystem(new HealthBarSystem(kit, viewport))
+            .addSystem(itemHover)
             .addSystem(new EffectIconSystem(kit, viewport, effectSprites))
             .addSystem(new DamagePopupSystem(kit, viewport))
             .addSystem(new PlayerHudSystem(kit, viewport))

@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.ecs.World;
 import java.util.random.RandomGenerator;
 
 /**
- * Client side: the {@code "laser"} look, a blaster bolt: a white-hot core inside a cyan glow, which thins out toward
+ * Client side: the {@code LIGHT_BEAM} look, a bolt of light: a white-hot core inside a cyan glow, which thins out toward
  * the tail. It bursts into {@link Sparks} where it leaves its shooter and where it strikes.
  */
 public final class LightBeamLook implements ProjectileLook {
