@@ -1,0 +1,30 @@
+package io.github.asdru22.fridium.entities;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.inventory.ChestComponent;
+import io.github.asdru22.fridium.components.net.NetKindComponent;
+import io.github.asdru22.fridium.components.net.VisibilityComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.loot.LootTable;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.net.NetKind;
+
+/**
+ * Server side: a chest on the floor that every player opens once, for their own {@code table} roll, by walking up to
+ * it ({@link io.github.asdru22.fridium.systems.inventory.ChestSystem}).
+ */
+public final class Chest {
+    private Chest() {
+    }
+
+    public static Entity spawn(World world, LootTable table, float f, float g) {
+        var chest = new ChestComponent(table);
+        return world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
+            .addComponent(ChestComponent.class, chest)
+            // A chest a player opened is gone for them only.
+            .addComponent(VisibilityComponent.class, new VisibilityComponent(id -> !chest.openedBy.contains(id)))
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.CHEST, null));
+    }
+}

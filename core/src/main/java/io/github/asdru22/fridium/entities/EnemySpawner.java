@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
@@ -50,6 +51,7 @@ public final class EnemySpawner {
                 new EnemyAttackComponent(strike.reach(), strike.windup(), strike.cooldown(), strike.knockback()))
             .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
             .addComponent(LevelComponent.class, new LevelComponent(def.level()))
+            .addComponent(LootComponent.class, new LootComponent(def.loot()))
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, def.id()));
     }

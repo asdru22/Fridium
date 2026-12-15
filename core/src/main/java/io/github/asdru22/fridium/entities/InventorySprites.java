@@ -42,6 +42,13 @@ public final class InventorySprites {
     }
 
     /**
+     * What a chest looks like in the world: the missing texture until someone draws {@code sprites/props/chest}.
+     */
+    public AtlasRegion chest() {
+        return missing;
+    }
+
+    /**
      * The icon of {@code item}, or the missing texture if it has none.
      */
     public AtlasRegion item(ItemDef itemDef) {

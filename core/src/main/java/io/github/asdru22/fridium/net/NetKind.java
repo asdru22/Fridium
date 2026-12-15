@@ -22,5 +22,9 @@ public enum NetKind {
      * A circle on the floor, {@link Protocol.EntityState#radius} tiles wide.
      */
     AREA,
-    ITEM
+    ITEM,
+    /**
+     * A chest standing on the floor.
+     */
+    CHEST
 }

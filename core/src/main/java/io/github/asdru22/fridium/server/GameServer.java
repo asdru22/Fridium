@@ -35,7 +35,11 @@ import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
+import io.github.asdru22.fridium.systems.inventory.ChestSystem;
+import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
+import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.entities.Chest;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
@@ -99,6 +103,8 @@ public final class GameServer implements Disposable {
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem())
+            .addSystem(new MobLootSystem(rng))
+            .addSystem(new ChestSystem(rng))
             .addSystem(snapshots);
 
         for (var at : level.orcSpawns()) {
@@ -107,6 +113,7 @@ public final class GameServer implements Disposable {
                 .apply(e.getComponent(StatsComponent.class).orElseThrow(), Effects.STRENGTH, 600f);
         }
         for (var at : level.itemSpawns()) Item.spawn(world, WarriorWeapons.DULL_SWORD, at.x, at.y);
+        for (var at : level.chestSpawns()) Chest.spawn(world, LootTables.CHEST, at.x, at.y);
     }
 
     /**

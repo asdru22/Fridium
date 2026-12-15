@@ -91,6 +91,10 @@ final class ReplicaFactory {
                     .addComponent(VisualComponent.class,
                         VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR));
             }
+            case CHEST -> e.addComponent(GroundDepthComponent.class, new GroundDepthComponent())
+                .addComponent(ShadowComponent.class, new ShadowComponent(12, Iso.FEET))
+                .addComponent(VisualComponent.class,
+                    VisualComponent.of(new Animation<>(1f, Array.with(new AtlasSprite(items.chest()))), VisualComponent.ACTOR));
         }
         return e;
     }

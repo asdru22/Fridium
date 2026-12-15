@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.enemies;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -19,9 +20,10 @@ import java.util.Map;
  * @param chase      how it walks after players
  * @param strike     how it attacks them
  * @param hop        how it gets up steps; heroes must jump
+ * @param loot       what it drops for every player when it dies, rolled for each separately
  */
 public record EnemyDef(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,
-                       Strike strike, Hop hop) {
+                       Strike strike, Hop hop, LootTable loot) {
     /**
      * @param speed        tiles per second
      * @param aggroRange   tiles within which it notices a player
