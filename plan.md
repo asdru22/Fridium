@@ -1,9 +1,9 @@
 # Plan: todo.md
 
-Implementation plan for every item in `todo.md`. Three foundations come first (F0-F3); features hang on them. Each step
-names the Claude model best suited to it:
+Implementation plan for every item in `todo.md`. Two foundations come first, P (hero progress) and C (damage credit);
+levels, XP, inventory and currency hang on them. Each step names the Claude model best suited to it:
 
-- **Opus 5.5** (`claude-opus-5-5`): cross-cutting changes, new seams, network protocol, refactors many systems depend on.
+- **Opus 5.5** (`claude-opus-5-5`): new seams, network protocol, changes many systems depend on.
 - **Sonnet 5.5** (`claude-sonnet-5-5`): a feature that follows an existing pattern, touching a handful of files.
 - **Haiku 5.5** (`claude-haiku-5-5`): small, mechanical, well-specified edits.
 
@@ -12,159 +12,155 @@ run for anything networked).
 
 ## Decisions
 
-- Enchantment definitions are fixed constants; they are applied to an item during play (by an NPC later). No item is
-  created with one: loot, chests and starter kits give plain items.
-- An item holds at most **3** different enchantments. Applying one it already has replaces its level.
-- Enchantments boost stats and can also do things (heal on hit, ...).
-- Dodge applies to every hit, ability hits included.
-- Pets and enemies fight each other.
-- PvP is always off: allies never hurt each other, with no toggle.
-- Rarity is new, per `ItemDef`: common white, rare blue, epic red, legendary orange, mythic cyan. Every rarity gets a
-  light beam, common included. Enchanting does not change rarity.
+- Level, XP and coins belong to a player's hero for the current game session: kept on death (the respawned hero takes
+  them over), across levels of the session, never saved to disk. They live on `server/Player`, which outlives each hero
+  entity and each `Match`, like skills and inventory.
+- Skill points come from levels: 1 per level-up. The test kit keeps `START_POINTS`.
+- XP curve `xpToNext(level) = 20 * (level + 1)^1.5`, rounded; level cap 30. Both in one content class for tuning.
+- Heroes start at level 0.
+- Pet and totem damage count towards their owner's XP share.
+- Coins are not items: an `int` on the hero's progress. They drop as world pickups and are taken by walking over them.
+- Selling: Shift + right click on a bag item sells it at once. A shop NPC replaces this later.
+- The inventory shows every stat whose value is not 0, like `HeroCards`.
+- Attack readiness: a custom cursor per hero with a cooldown bar under it (not a bar under the hero).
 
 ## Order
 
 | Step | Work | Model |
 |---|---|---|
-| 1 | F0 Item instances | Opus 5.5 |
-| 2 | F1 Hit pipeline + F2 Teams + item 9 (no friendly fire) | Opus 5.5 |
-| 3 | Item 7 Dodge | Sonnet 5.5 |
-| 4 | Item 1 Melee area indicator | Sonnet 5.5 |
-| 5 | Item 8 Rarity + light beams | Sonnet 5.5 (rarity enum and colours alone: Haiku 5.5) |
-| 6 | F3 Loadout + perks + item 2 enchantments | Opus 5.5 |
-| 7 | Item 3 Set bonuses | Sonnet 5.5 |
-| 8 | Item 4 Ctrl detailed tooltip | Sonnet 5.5 |
-| 9 | Item 5 Turrets/totems | Sonnet 5.5 |
-| 10 | Item 6 Summons/pets | Opus 5.5 |
+| 1 | Item 7 Test room with maxed skill tree | Haiku 5.5 |
+| 2 | Item 6 Heal popups | Sonnet 5.5 |
+| 3 | Item 3 Skill point icon | Haiku 5.5 |
+| 4 | P Hero progress (level, XP, coins) + item 1 heroes level 0 | Opus 5.5 |
+| 5 | C Damage credit + item 2 XP on kill + XP orbs | Opus 5.5 |
+| 6 | Item 1 Item level lock | Sonnet 5.5 |
+| 7 | S Stats sent to client + derived stats | Sonnet 5.5 |
+| 8 | Item 5 Inventory revamp | Sonnet 5.5 |
+| 9 | Item 4 Attack-ready cursor | Sonnet 5.5 |
+| 10 | Item 8 Currency | Opus 5.5 |
 
-Steps 3, 4 and 5 depend only on steps 1-2 and touch different files, so they can run in parallel.
+Steps 1, 2 and 3 touch different files and depend on nothing: they can run in parallel. Steps 6 and 7 both need only
+step 4 and can run in parallel. Step 6 extends step 1: once items have levels, the test kit must be max level too.
+
+Sprites to draw (code uses `Sprites.MISSING` until they exist): `ui/skill_point`, `fx/xp_orb_N`, `ui/cursor_<hero>`,
+`fx/coin_N` (world pickup), `ui/coin` (HUD icon).
 
 ---
 
-## F0. Item instances — Opus 5.5
+## 1. Test room with maxed skill tree — Haiku 5.5
 
-Today an inventory cell, the network and a dropped item carry only an item id. Enchantments live on one item, so each
-of those must carry an instance.
+- `SkillsComponent.unlockAll()`: unlocks every node of its tree, requirements before what needs them (topological order
+  over `requires`), spending no points.
+- `Player` constructor: with `fullKit`, call `unlockAll()`; `apply` then gives every new hero all skills.
+- Test: after `unlockAll`, every node `has`; no node unlocked before one it requires.
 
-- `items/Enchant(EnchantmentDef def, int level)`: record.
-- `items/ItemInstance(ItemDef def, List<Enchant> enchants)`: immutable record, implements `Equippable`.
-  - `withEnchant(Enchant e)` returns a new instance. An enchantment it already has gets the new level; level is capped
-    at `EnchantmentDef.maxLevel`. A 4th different enchantment is refused (`MAX_ENCHANTS = 3`): return
-    `Optional<ItemInstance>` or throw, caller checks `canEnchant` first.
-  - `canEnchant(EnchantmentDef def)`: already has it, or fewer than 3.
-  - `ItemInstance.plain(ItemDef)` for loot, chests and kits.
-- `InventoryComponent` cells hold `ItemInstance`. `starter`/`basic` wrap defs with `plain`.
-- `ItemComponent` (item lying in the world) holds the instance, so drop and pickup keep enchantments.
-- Network: `Protocol.ItemData { String id; String[] enchants; int[] levels; }`, registered in `Network.register`.
-  `InventoryState.cells` becomes `ItemData[]`. Only `ItemInstance.toData()` / `ItemInstance.of(ItemData)` convert.
-- Floor items keep `EntityState.look` = def id: beam and hover label need only the def.
-- Tests: update `InventoryComponentTest`, `PickupSystemTest`, `LootVisibilityTest`. New: `ItemData` round trip,
-  `withEnchant` cap at 3, level replace, level cap.
+## 2. Heal popups — Sonnet 5.5
 
-Done: game behaves exactly as before; all tests pass.
+Today healing is raw `health.set(...)` in `HealOnHit` and `HealAllies`; clients never hear of it.
 
-## F1. Hit pipeline — Opus 5.5
+- `combat/Healing.heal(Entity target, double amount)`: the one place healing happens server side. Skips the dead, clamps
+  to max, records the amount actually healed (0 at full health records nothing) in a new
+  `components/combat/HealsTakenComponent`. Both callers move to it.
+- `Protocol.HealEvent { int id; double amount; }`, registered in `Network.register`. `SnapshotSystem` sends and clears
+  heals like `HitsTakenComponent`.
+- Client: `NetSyncSystem` plays heals at the drawn tick, like hits. `DamagePopups.showHeal` shows a green `+N`
+  (`Palette.HEAL`); heal popups only merge with heal popups.
+- Test: `Healing` clamps, leaves the dead alone, records only the real amount.
 
-Today `Hits.hittable` decides who can be hit and `Combat.land`/`applyHit` lands it, without knowing the attacker.
-Dodge, enchantment perks, set bonuses, pets, totems and friendly fire all act on every hit, so one deep module owns it.
+## 3. Skill point icon — Haiku 5.5
 
-- `combat/HitResolver`, built with the rng, handed to systems through their constructors:
-  - `boolean canHit(Entity attacker, Entity target)`: alive, not invulnerable, not allied (F2).
-  - `void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback)`, in order: dodge roll (item 7),
-    defense, attacker perks `onHit`, target perks `onHurt`, i-frames, knockback, record in `HitsTakenComponent`.
-- Callers move to it: `AttackInputSystem`, `ProjectileSystem` (direct and splash), `EnemyAttackSystem`, `DashSystem`,
-  `ArrowRainSystem`. `Hits.eachTarget`/`first` take the resolver for their filter.
-- `HitResolverTest` tests through this interface only.
+- New sprite `sprites/ui/skill_point.png` (new `ui/` folder; 1 px empty border).
+- `SkillTreeSystem`: icon before the point count in the closed hint, before "POINTS:" in the panel, beside each node's
+  cost.
+- Add the `ui/` folder to the sprite folder list in `CLAUDE.md`.
 
-## F2. Teams + item 9 (friendly fire off) — Opus 5.5 (with F1)
+## P. Hero progress + heroes level 0 — Opus 5.5
 
-- `components/combat/TeamComponent(Team)`, `Team { HEROES, MONSTERS }`. `Hero.spawn` and `EnemySpawner` add it; pets
-  and totems copy their owner's.
-- `HitResolver.canHit` rejects allies. Projectiles already skip non-targets in `Hits.first`, so arrows fly through
-  allies; splash and arcs skip them too.
-- `ai/Targeting` generalised: `refresh(world)` collects every living entity with a team; `nearestHostile(Team, pos)`
-  replaces "nearest player". Enemies then target pets as well.
-- Tests: an arrow passes through an allied hero, a sword arc skips one, splash skips one, an enemy still gets hit.
+- `progression/Progress`: level, XP, coins. Interface: `gainXp(int) -> int levelsGained`, `level()`, `xp()`,
+  `xpToNext()`, `coins()`, `addCoins(int)`, `spend(int) -> boolean`. Pure, tested alone: XP carried over through several
+  level-ups, cap, no overspend.
+- `content/progression/LevelCurve`: XP per level and the cap.
+- `Player.progress`, starting at level 0; a level-up adds skill points through `SkillsComponent.grantPoints(n)` and sends
+  `SkillState`.
+- Hero gets `LevelComponent(progress.level())` when spawned and updated on level-up; `SnapshotSystem` already sends it,
+  so the badge shows from level 1.
+- `Protocol.ProgressState { int level, xp, xpToNext, coins; }`, sent on change and on `Welcome`. HUD: thin XP bar under
+  the mana bar in `PlayerHudSystem`, with the level number.
 
-## Item 7. Dodge with DODGE! popup — Sonnet 5.5
+## C. Damage credit + XP on kill — Opus 5.5
 
-- `HitResolver.land` rolls the target's `Stat.DODGE_CHANCE` (exists, unread today). A dodge deals no damage and no
-  knockback, but grants i-frames. Applies to every hit kind.
-- `Protocol.HitEvent.dodged`; `SnapshotSystem` sends it; `DamagePopups` shows `DODGE!` instead of a number.
-- Test: dodge chance 1 → health unchanged, recorded hit is dodged.
+Not too much data: a mob keeps one number per player who hurt it, at most `Room.MAX_PLAYERS` entries.
 
-## Item 1. Melee attack area indicator — Sonnet 5.5
+- `combat/Credit.ownerOf(Entity attacker) -> OptionalInt connection`: hero = its `ClientConnectionComponent`; pet =
+  `FollowOwnerComponent.owner`; totem = `TotemComponent.owner`; repeat on the owner. Projectiles already land with
+  `shooter` as attacker. Credit by connection, not hero entity, so damage before a respawn still counts.
+- `components/combat/DamageLedgerComponent`: connection to damage. `HitResolver.land` records
+  `min(landed.amount, health before the hit)`, so overkill does not inflate a share. Thorns counts.
+- `EnemyDef.xp` (new field), set per enemy in `Enemies`.
+- `systems/progression/XpRewardSystem`, after `DeathSystem` beside `MobLootSystem`: when a mob starts dying, each connected
+  player gets `round(xp * share)`; no damage = no XP; a player who left gets nothing.
+- `Protocol.XpGained { float x, y, z; int amount; }` to that player only. The server grants XP at once; orbs are only a
+  look.
+- Client orbs: generalise `PickupFlightComponent` into a flight towards a `FlightTarget` (an entity: own hero; or a HUD
+  point: step 10). `Orbs.spawn` spawns a few small orbs at the mob that fly to the own hero whatever the distance.
+- Tests: `Credit` follows pet and totem owners; `XpRewardSystem` splits 55/45 and gives 0 to non-damagers; overkill
+  capped.
 
-- `AttackShape.outline(Vector2 aim, float range) -> float[]`: world-space polygon, pure math (server safe). Each shape
-  outlines itself, so a new shape needs no drawing code.
-- `Protocol.Swing { int tick; int attackerId; String itemId; float aimF, aimG, range; }`, sent by `AttackInputSystem`
-  on each swing; `NetSyncSystem` plays it at the drawn tick.
-- Client `SwingIndicatorComponent` (polygon, age) fades out; drawn on the floor by `RenderSystem` through `IsoView`,
-  like `AreaIndicatorComponent`.
-- Test: points inside `outline` satisfy `hits()`.
+## 6. Item level lock — Sonnet 5.5
 
-## Item 8. Rarity + vertical light beams — Sonnet 5.5
+- `ItemDef.level` (default 0 through the factory), set per item in the group classes.
+- `Match`: a `MoveItem` that would equip an item is refused when `progress.level() < def.level`; it may still sit in the
+  bag.
+- `ItemTooltip` shows "LEVEL N", red when above the hero's level; `InventorySystem` dims equip slots the held item cannot
+  go in.
+- Test kit (`fullKit`) starts at the level cap so its gear is usable.
+- Test: server refuses equipping above level, accepts at level.
 
-- `items/Rarity { COMMON, RARE, EPIC, LEGENDARY, MYTHIC }`, field on `ItemDef`; every item constant gets one.
-- Client only: `RarityLooks` maps rarity to colour (white, blue, red, orange, cyan) and beam height, rising with rarity.
-  Content never holds colours.
-- `ItemVisuals` adds `LightBeamComponent(rarity)`; new `LootBeamSystem` draws an additive vertical gradient over each
-  floor item, after `RenderSystem`. Disposed in `GameScreen.dispose()` if it owns a texture.
-- Tooltip name and hover label use the rarity colour.
-- `ContentTest`: every item has a rarity.
+## S. Stats on the client + derived stats — Sonnet 5.5
 
-## F3 + Item 2. Loadout, perks, enchantments — Opus 5.5
+Clients have no stats today; the inventory and the cursor need them.
 
-- `stats/Loadout.of(List<ItemInstance> equipped)`: pure function returning one `StatNode` (item bonuses + enchantment
-  bonuses + active set tiers, item 3) and a `List<Perk>`.
-- `StatsComponent.setEquipment(Loadout)` rebuilds the equipment group whole; `PerksComponent` holds the perks.
-  `InventoryComponent.move`/`apply` call it, replacing `unequipAt`/`equipAt`.
-- `Perk` interface, default no-op hooks `onHit`, `onHurt`, `onKill`, called by `HitResolver`. Server only.
-- `content/enchantments/Enchantments` + `EnchantmentDef(id, name, maxLevel, description)` with
-  `List<Bonus> bonuses(int level)` and `List<Perk> perks(int level)`. Seed: `PROTECTION` (+DEFENSE per level),
-  `GROWTH` (+MAX_HEALTH per level), one heal-on-hit (`HealOnHit` perk).
-- Enchanting during play: `InventoryComponent.enchant(int cell, Enchant e, StatsComponent stats)` swaps in
-  `withEnchant`; on an equip slot it rebuilds the `Loadout`. `Match` wraps it and resends `InventoryState`: the single
-  entry point the future NPC calls.
-- Until the NPC exists: playtest-only `Protocol.DebugEnchant`; keys F1-F4 enchant the weapon / helmet / chestplate /
-  boots slot with a test enchantment. Server ignores it outside `-Dfridium.room=`.
-- Tooltip lists enchantments as "Protection II".
-- Tests: `LoadoutTest`; enchanting an equipped chestplate raises DEFENSE at once, a bag item changes nothing until worn;
-  4th enchantment refused. `ContentTest`: unique ids, `maxLevel >= 1`.
+- `Protocol.StatState { String[] stats; double[] values; }`, sent by `Match` after `Hero.equipmentChanged`, after a skill
+  unlock and on `Welcome`.
+- Client `components/combat/StatsViewComponent` on the own hero: read only, replaced whole.
+- `stats/DerivedStats`, pure: `dps` = damage * (1 + crit chance * (crit multiplier - 1)) * attacks per second;
+  `effectiveHealth` = max health * (K + defense) / K / (1 - dodge). Move `K` out of `HitResolver` into one shared formula
+  (e.g. `Combat.damageTaken(amount, defense)`) so both read it.
+- Test: `DerivedStats` on hand-picked values; defense 100 doubles effective health.
 
-## Item 3. Set bonuses — Sonnet 5.5
+## 8. Inventory revamp — Sonnet 5.5
 
-- `content/sets/ArmorSets` + `ArmorSetDef(id, name, tiers)`: each tier = pieces needed → bonuses + perks.
-  `ItemDef.set` (nullable).
-- `Loadout` counts equipped pieces per set and adds every reached tier.
-- Tests in `LoadoutTest`: tier on at 2 pieces, off on unequip. `ContentTest`: each set has at least as many items as its
-  top tier needs.
+`InventorySystem` is already 351 lines: new parts get their own classes.
 
-## Item 4. Ctrl detailed tooltip — Sonnet 5.5
+- `systems/render/HeroPortrait`: idle animation from a `HeroDef`, taken out of `HeroCards`, which then uses it.
+- `systems/render/StatsPanel`: every stat not 0 from `StatsViewComponent`, then DPS and effective HP from
+  `DerivedStats`.
+- `InventorySystem` lays out portrait (above the equipment column) and panel, and only delegates to them.
 
-- `ItemTooltip.of(ItemInstance, HeroClass, InventoryComponent, boolean detailed)`. Detailed (Ctrl held) adds each
-  enchantment's description, the set bonus description (grayed out if not active, displays the pieces of that set worn)
-- `InventorySystem` keeps the tooltip on screen; if taller than the screen, the mouse wheel scrolls it. The wheel needs
-  an `InputProcessor` in an `InputMultiplexer` (`Gdx.input` cannot poll it).
+## 9. Attack-ready cursor — Sonnet 5.5
 
-## Item 5. Turrets/totems — Sonnet 5.5
+- In game the system cursor is hidden (restored in `GameScreen.dispose` and menus); the last screen-space render system
+  draws a sprite cursor at the mouse.
+- Look: `HeroDef.cursor` (`SpriteRef`, `ui/cursor_<hero>`); later an optional `ItemDef.cursor` on weapons overrides it.
+- Readiness: a client `AttackClock` mirror. When `ClientInputSystem` sends an attack click while the mirror is ready, it
+  starts the cooldown from `ATTACK_SPEED` in `StatsViewComponent`, using the same `Combat` cooldown formula as the server.
+  A bar under the cursor fills until ready. Small drift from the server is fine: it is a cue only.
+- Test: the shared cooldown formula gives the same timer both sides.
 
-- `content/totems/Totems` + `TotemDef(id, sprite, lifetime, period, radius, TotemAction action)`. No health.
-- `TotemAction` interface, one class per behaviour: `PulseDamage`, `ShootNearest`, `HealAllies`; they hit through
-  `HitResolver` and find targets through `Targeting`.
-- Server `TotemSystem`: counts lifetime, despawns at the end, runs the action every period. `entities/TotemSpawner`
-  copies the owner's team. Spawned by a new `Ability` in `Abilities`.
-- Client: `NetKind.TOTEM` + `TotemVisuals` (sprite + radius ring).
-- Test: fires every period, despawns at lifetime, never hits allies.
+## 10. Currency — Opus 5.5
 
-## Item 6. Summons/pets — Opus 5.5
+Coins are not items: an `int` in `Progress` (step P), kept on death, per session.
 
-- `content/pets/Pets` + `PetDef(id, look, stats, strike, aggroRange, leash)`. Has health.
-- `entities/PetSpawner`: owner's team, `FollowOwnerComponent(owner, leash)`, no `LootComponent`.
-- Generalise `EnemyAttackSystem` into `StrikeSystem` using `nearestHostile`, so enemies hit pets and pets hit enemies.
-- Server `PetAISystem`: chase the nearest hostile within aggro range (reuse `NavGrid`), otherwise follow the owner;
-  teleport back past the leash.
-- Drawn as `NetKind.ACTOR`, health bar coloured by team.
-- Despawn when the owner leaves or the match ends; decide whether pets survive the owner's death.
-- Spawned by an ability (an enchantment perk can spawn one later).
-- Tests: pet follows the owner, attacks an enemy in range, enemy targets a pet nearer than the hero.
+- Drops: `EnemyDef.coins` (min, max), rolled per player like loot in `MobLootSystem` and spawned as coin pickups with
+  `VisibilityComponent.only(connection)`. Coin pickups are their own entities (`components/inventory/CoinComponent
+  { int amount }`), never `ItemComponent`, never in a `LootTable` or the inventory.
+- `NetKind.COIN` + `CoinVisuals` (`fx/coin_N`, bobbing).
+- Pickup: `CoinPickupSystem` gives the coins when the owning hero's footprint touches one (no click), despawns it, and
+  sends `Protocol.CoinsGained { int id; int amount; }` plus `ProgressState`.
+- Client: the coin flies (`FlightTarget` from step C) to a coin HUD icon (`ui/coin`) with the count. The icon fades in on
+  the first coin and out a few seconds after the last; the count ticks up as each coin arrives.
+- Selling: `ItemDef.value` (default from `Rarity`, overridable). `Protocol.SellItem { int cell; }`; `Match.sell` checks
+  the cell, empties it, adds `value` to coins, sends `InventoryState` + `ProgressState`. UI: Shift + right click on a bag
+  item; tooltip shows the sell value. A shop NPC replaces this later.
+- Tests: `Match.sell` empties the cell and pays; selling an empty cell changes nothing; only the owning player's hero
+  takes a coin.
