@@ -11,4 +11,10 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
  * @param sprite drawn as a block would be on top of its tile's stack, so it stands on the tile's top
  */
 public record DecoDef(String id, SpriteRef sprite) {
+    /**
+     * A decoration that registers itself in {@link Decos}, so only call it for a constant there.
+     */
+    static DecoDef of(String id, SpriteRef sprite) {
+        return Decos.REGISTRY.register(new DecoDef(id, sprite));
+    }
 }

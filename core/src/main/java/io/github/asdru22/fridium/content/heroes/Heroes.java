@@ -3,11 +3,11 @@ package io.github.asdru22.fridium.content.heroes;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
+import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
-import java.util.EnumMap;
 import java.util.Map;
 
 /**
@@ -16,9 +16,16 @@ import java.util.Map;
  */
 public final class Heroes {
     /**
+     * Declared before the constants: each registers itself here as {@link HeroDef#of} builds it. Every
+     * {@link HeroClass} needs one.
+     */
+    static final Registry<HeroClass, HeroDef> REGISTRY = new Registry<>("hero", HeroDef::heroClass)
+        .requiring(HeroClass.values());
+
+    /**
      * Swings a sword on left click; cannot attack without a weapon equipped.
      */
-    public static final HeroDef WARRIOR = new HeroDef(HeroClass.WARRIOR, Sprites.CHARACTERS_WARRIOR,
+    public static final HeroDef WARRIOR = HeroDef.of(HeroClass.WARRIOR, Sprites.CHARACTERS_WARRIOR,
         Map.of(Stat.MAX_HEALTH, 100.0,
             Stat.DAMAGE, 0.0,
             Stat.CRIT_CHANCE, 0.2,
@@ -31,7 +38,7 @@ public final class Heroes {
      * Shoots arrows toward the mouse on left click; frailer than the warrior, and cannot shoot without a bow equipped.
      * The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
      */
-    public static final HeroDef ARCHER = new HeroDef(HeroClass.ARCHER, Sprites.CHARACTERS_ARCHER,
+    public static final HeroDef ARCHER = HeroDef.of(HeroClass.ARCHER, Sprites.CHARACTERS_ARCHER,
         Map.of(
             Stat.MAX_HEALTH, 70.0,
             Stat.DAMAGE, 0.0,
@@ -43,14 +50,6 @@ public final class Heroes {
         // Arrows fly at 16 tiles per second.
         (hero, inventory) -> hero.addComponent(RangedAttackComponent.class, new RangedAttackComponent(16)));
 
-    private static final Map<HeroClass, HeroDef> BY_CLASS = new EnumMap<>(HeroClass.class);
-
-    static {
-        for (var def : new HeroDef[]{WARRIOR, ARCHER}) BY_CLASS.put(def.heroClass(), def);
-        for (var heroClass : HeroClass.values())
-            if (!BY_CLASS.containsKey(heroClass)) throw new IllegalStateException("No hero for " + heroClass);
-    }
-
     private Heroes() {
     }
 
@@ -58,6 +57,6 @@ public final class Heroes {
      * The hero a player gets for {@code heroClass}.
      */
     public static HeroDef of(HeroClass heroClass) {
-        return BY_CLASS.get(heroClass);
+        return REGISTRY.get(heroClass);
     }
 }

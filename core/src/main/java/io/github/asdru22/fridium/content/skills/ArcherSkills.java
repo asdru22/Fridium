@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.skills;
 
 import io.github.asdru22.fridium.abilities.Abilities;
+import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 
@@ -17,7 +18,7 @@ public final class ArcherSkills {
     public static final SkillNode LIGHT_BEAM_RANGE = SkillNode.of("light-beam-range", "Light Beam Range",
         "Light Beam reaches 5 tiles farther.", 1, s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), LIGHT_BEAM);
 
-    public static final SkillTree TREE = SkillTree.of(CommonSkills.DAMAGE, ARROW_RAIN, ARROW_RAIN_ARROWS, LIGHT_BEAM,
+    public static final SkillTree TREE = SkillTree.of(HeroClass.ARCHER, CommonSkills.DAMAGE, ARROW_RAIN, ARROW_RAIN_ARROWS, LIGHT_BEAM,
         LIGHT_BEAM_RANGE);
 
     private ArcherSkills() {

@@ -27,9 +27,7 @@ public record EffectDef(String id, String name, SpriteRef sprite, List<Bonus> bo
      * An effect with {@code bonuses}. Registers itself in {@link Effects}, so only call it for a constant there.
      */
     static EffectDef of(String id, String name, SpriteRef sprite, Bonus... bonuses) {
-        var effect = new EffectDef(id, name, sprite, List.of(bonuses));
-        Effects.register(effect);
-        return effect;
+        return Effects.REGISTRY.register(new EffectDef(id, name, sprite, List.of(bonuses)));
     }
 
     /**

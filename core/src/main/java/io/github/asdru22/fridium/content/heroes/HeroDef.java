@@ -26,6 +26,14 @@ import java.util.function.BiConsumer;
 public record HeroDef(HeroClass heroClass, SpriteRef look, Map<Stat, Double> stats, Hit.Kind attackKind,
                       BiConsumer<Entity, InventoryComponent> attack) {
     /**
+     * A hero that registers itself in {@link Heroes}, so only call it for a constant there.
+     */
+    static HeroDef of(HeroClass heroClass, SpriteRef look, Map<Stat, Double> stats, Hit.Kind attackKind,
+                      BiConsumer<Entity, InventoryComponent> attack) {
+        return Heroes.REGISTRY.register(new HeroDef(heroClass, look, stats, attackKind, attack));
+    }
+
+    /**
      * A fresh {@link StatsComponent} with {@link #stats}: stats belong to one hero, so each spawn gets its own.
      */
     public StatsComponent newStats() {

@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.content.blocks;
 
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
+import java.util.List;
+
 /**
  * One kind of block a level is built from. A tile of a {@link io.github.asdru22.fridium.Level} is a stack of them.
  *
@@ -24,39 +26,27 @@ public record BlockDef(String id, SpriteRef sprite, float height, boolean solid,
     }
 
     /**
-     * A plain block: drawn everywhere, walkable, and projectiles fly over it. Add properties with the {@code as...}
-     * methods.
+     * What sets a block apart from a plain one, which is drawn everywhere, walkable, and flown over by projectiles.
      */
-    public BlockDef(String id, SpriteRef sprite, float height) {
-        this(id, sprite, height, false, false, false, false);
+    public enum Trait {
+        /** Actors never enter its tile. */
+        SOLID,
+        /** Only creative mode draws it. */
+        HIDDEN,
+        /** Projectiles never enter its tile, at any height. */
+        SEALED,
+        /** An empty place in a stack; implies {@link #HIDDEN}. */
+        AIR
     }
 
     /**
-     * Copy of this block that actors never enter.
+     * A block with {@code traits}. Registers itself in {@link Blocks}, so only call it for a constant there.
      */
-    public BlockDef asSolid() {
-        return new BlockDef(id, sprite, height, true, hidden, sealed, air);
-    }
-
-    /**
-     * Copy of this block that only creative mode draws.
-     */
-    public BlockDef asHidden() {
-        return new BlockDef(id, sprite, height, solid, true, sealed, air);
-    }
-
-    /**
-     * Copy of this block that projectiles never enter, at any height.
-     */
-    public BlockDef asSealed() {
-        return new BlockDef(id, sprite, height, solid, hidden, true, air);
-    }
-
-    /**
-     * Copy of this block that is an empty place in a stack, hidden everywhere.
-     */
-    public BlockDef asAir() {
-        return new BlockDef(id, sprite, height, solid, true, sealed, true);
+    static BlockDef of(String id, SpriteRef sprite, float height, Trait... traits) {
+        var set = List.of(traits);
+        boolean air = set.contains(Trait.AIR);
+        return Blocks.REGISTRY.register(new BlockDef(id, sprite, height, set.contains(Trait.SOLID),
+            air || set.contains(Trait.HIDDEN), set.contains(Trait.SEALED), air));
     }
 
     /**

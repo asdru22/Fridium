@@ -1,9 +1,7 @@
 package io.github.asdru22.fridium.content.skills;
 
+import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.net.HeroClass;
-
-import java.util.EnumMap;
-import java.util.Map;
 
 /**
  * The skill tree of each {@link HeroClass}, from {@link ArcherSkills} and {@link WarriorSkills}. Every hero starts
@@ -16,19 +14,18 @@ public final class SkillTrees {
      */
     public static final int START_POINTS = 60;
 
-    private static final Map<HeroClass, SkillTree> TREES = new EnumMap<>(HeroClass.class);
-
-    static {
-        TREES.put(HeroClass.ARCHER, ArcherSkills.TREE);
-        TREES.put(HeroClass.WARRIOR, WarriorSkills.TREE);
-        for (var heroClass : HeroClass.values())
-            if (!TREES.containsKey(heroClass)) throw new IllegalStateException("No skill tree for " + heroClass);
-    }
+    /**
+     * Each tree registers itself as {@link SkillTree#of} builds it; every class holding one is listed here so a lookup
+     * sees them all. Every {@link HeroClass} needs one.
+     */
+    static final Registry<HeroClass, SkillTree> REGISTRY = new Registry<>("skill tree", SkillTree::hero)
+        .loadedFrom(ArcherSkills.class, WarriorSkills.class)
+        .requiring(HeroClass.values());
 
     private SkillTrees() {
     }
 
     public static SkillTree of(HeroClass hero) {
-        return TREES.get(hero);
+        return REGISTRY.get(hero);
     }
 }

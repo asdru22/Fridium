@@ -1,21 +1,35 @@
 package io.github.asdru22.fridium.content;
 
+import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.DecoDef;
+import io.github.asdru22.fridium.content.decos.Decos;
+import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.*;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.sets.ArmorSets;
+import io.github.asdru22.fridium.content.skills.ArcherSkills;
+import io.github.asdru22.fridium.content.skills.SkillTree;
+import io.github.asdru22.fridium.content.skills.SkillTrees;
+import io.github.asdru22.fridium.content.skills.WarriorSkills;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -88,22 +102,43 @@ class ContentTest {
     }
 
     /**
-     * An item in a group class that {@link Items} does not list would exist but never reach the network or the
-     * starting inventory.
+     * A constant built with a record constructor instead of its registering factory, or an item in a group class that
+     * {@link Items} does not list, would exist but never be found by id from the network or a saved map.
      */
     @Test
-    void everyItemConstantIsRegistered() throws IllegalAccessException {
+    void everyContentConstantIsRegistered() throws IllegalAccessException {
+        assertConstantsFound(BlockDef.class, Blocks::byId, BlockDef::id, Blocks.class);
+        assertConstantsFound(DecoDef.class, Decos::byId, DecoDef::id, Decos.class);
+        assertConstantsFound(EffectDef.class, Effects::get, EffectDef::id, Effects.class);
+        assertConstantsFound(EnemyDef.class, Enemies::byId, EnemyDef::id, Enemies.class);
+        assertConstantsFound(EnchantmentDef.class, Enchantments::get, EnchantmentDef::id, Enchantments.class);
+        assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass, Heroes.class);
+        assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero, ArcherSkills.class,
+            WarriorSkills.class);
+        int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id, WarriorWeapons.class,
+            ArcherWeapons.class, Helmets.class, Chestplates.class, Boots.class, Artefacts.class);
+        assertEquals(Items.all().size(), items, "an item is listed in Items but not in a group, or the reverse");
+    }
+
+    /**
+     * Checks every static field of {@code type} in {@code holders} is what {@code lookup} finds by its key.
+     *
+     * @return how many there were
+     */
+    private static <K, T> int assertConstantsFound(Class<T> type, Function<K, T> lookup, Function<T, K> key,
+                                                    Class<?>... holders) throws IllegalAccessException {
         int found = 0;
-        for (var group : List.of(WarriorWeapons.class, ArcherWeapons.class, Helmets.class, Chestplates.class, Boots.class,
-            Artefacts.class)) {
-            for (var field : group.getDeclaredFields()) {
-                if (field.getType() != ItemDef.class) continue;
-                var item = (ItemDef) field.get(null);
-                assertSame(item, Items.get(item.id()), group.getSimpleName() + "." + field.getName());
+        for (var holder : holders) {
+            for (var field : holder.getDeclaredFields()) {
+                if (field.getType() != type || !Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                var def = type.cast(field.get(null));
+                assertSame(def, lookup.apply(key.apply(def)), holder.getSimpleName() + "." + field.getName());
                 found++;
             }
         }
-        assertEquals(Items.all().size(), found, "an item is listed in Items but not in a group, or the reverse");
+        assertTrue(found > 0, type.getSimpleName() + ": no constants found");
+        return found;
     }
 
     @Test

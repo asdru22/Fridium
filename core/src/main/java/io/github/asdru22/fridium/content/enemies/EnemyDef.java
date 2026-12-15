@@ -27,6 +27,15 @@ import java.util.Map;
 public record EnemyDef(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,
                        Strike strike, Hop hop, LootTable loot, Map<EffectDef, Float> effects) {
     /**
+     * An enemy that registers itself in {@link Enemies}, so only call it for a constant there.
+     */
+    static EnemyDef of(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,
+                       Strike strike, Hop hop, LootTable loot, Map<EffectDef, Float> effects) {
+        return Enemies.REGISTRY.register(new EnemyDef(id, look, stats, level, attackKind, chase, strike, hop, loot,
+            effects));
+    }
+
+    /**
      * @param speed        tiles per second
      * @param aggroRange   tiles within which it notices a player
      * @param loseRange    tiles beyond which it gives up, at least {@code aggroRange}

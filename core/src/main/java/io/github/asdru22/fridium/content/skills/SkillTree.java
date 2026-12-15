@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.content.skills;
 
+import io.github.asdru22.fridium.net.HeroClass;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -11,13 +13,20 @@ import java.util.Map;
  * The skills one kind of hero can unlock, by id, in the order they were listed.
  */
 public final class SkillTree {
+    private final HeroClass hero;
     private final Map<String, SkillNode> nodes = new LinkedHashMap<>();
 
+    private SkillTree(HeroClass hero) {
+        this.hero = hero;
+    }
+
     /**
-     * A tree of {@code skills}. Each skill's requirements must be listed before it, which also rules out cycles.
+     * The tree of {@code hero}, holding {@code skills}. Each skill's requirements must be listed before it, which also
+     * rules out cycles. Registers itself in {@link SkillTrees}, so only call it for a hero's {@code TREE} constant, in
+     * a class listed there.
      */
-    public static SkillTree of(SkillNode... skills) {
-        var tree = new SkillTree();
+    static SkillTree of(HeroClass hero, SkillNode... skills) {
+        var tree = new SkillTree(hero);
         for (var s : skills) {
             for (var r : s.requires()) {
                 if (tree.nodes.get(r.id()) != r)
@@ -25,7 +34,14 @@ public final class SkillTree {
             }
             if (tree.nodes.put(s.id(), s) != null) throw new IllegalArgumentException("Duplicate skill " + s.id());
         }
-        return tree;
+        return SkillTrees.REGISTRY.register(tree);
+    }
+
+    /**
+     * The hero this tree belongs to.
+     */
+    public HeroClass hero() {
+        return hero;
     }
 
     /**

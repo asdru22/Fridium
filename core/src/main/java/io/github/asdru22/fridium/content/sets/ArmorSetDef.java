@@ -28,9 +28,10 @@ public record ArmorSetDef(String id, String name, List<Bonus> bonuses, List<Perk
     }
 
     /**
-     * A set whose bonus only changes stats.
+     * A set whose bonus only changes stats. Registers itself in {@link ArmorSets}, so only call it for a constant
+     * there.
      */
-    public static ArmorSetDef of(String id, String name, Bonus... bonuses) {
-        return new ArmorSetDef(id, name, List.of(bonuses), List.of());
+    static ArmorSetDef of(String id, String name, Bonus... bonuses) {
+        return ArmorSets.REGISTRY.register(new ArmorSetDef(id, name, List.of(bonuses), List.of()));
     }
 }

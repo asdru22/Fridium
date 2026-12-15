@@ -25,19 +25,22 @@ public record EnchantmentDef(String id, String name, int maxLevel, String descri
     }
 
     /**
-     * An enchantment that only changes stats.
+     * An enchantment that only changes stats. Registers itself in {@link Enchantments}, so only call it for a constant
+     * there.
      */
-    public static EnchantmentDef ofBonuses(String id, String name, int maxLevel, String description,
-                                           IntFunction<List<Bonus>> bonusesAt) {
-        return new EnchantmentDef(id, name, maxLevel, description, bonusesAt, level -> List.of());
+    static EnchantmentDef ofBonuses(String id, String name, int maxLevel, String description,
+                                    IntFunction<List<Bonus>> bonusesAt) {
+        return Enchantments.REGISTRY.register(
+            new EnchantmentDef(id, name, maxLevel, description, bonusesAt, level -> List.of()));
     }
 
     /**
-     * An enchantment that only does things when hits land.
+     * An enchantment that only does things when hits land; registers itself like {@link #ofBonuses}.
      */
-    public static EnchantmentDef ofPerks(String id, String name, int maxLevel, String description,
-                                         IntFunction<List<Perk>> perksAt) {
-        return new EnchantmentDef(id, name, maxLevel, description, level -> List.of(), perksAt);
+    static EnchantmentDef ofPerks(String id, String name, int maxLevel, String description,
+                                  IntFunction<List<Perk>> perksAt) {
+        return Enchantments.REGISTRY.register(
+            new EnchantmentDef(id, name, maxLevel, description, level -> List.of(), perksAt));
     }
 
     /**

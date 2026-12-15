@@ -2,12 +2,12 @@ package io.github.asdru22.fridium.content.enchantments;
 
 import io.github.asdru22.fridium.combat.perks.HealOnHit;
 import io.github.asdru22.fridium.combat.perks.Thorns;
+import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,6 +17,12 @@ import java.util.Set;
  * to an item during play.
  */
 public final class Enchantments {
+    /**
+     * Declared before the constants: each registers itself here as {@link EnchantmentDef#ofBonuses} or
+     * {@link EnchantmentDef#ofPerks} builds it.
+     */
+    static final Registry<String, EnchantmentDef> REGISTRY = new Registry<>("enchantment", EnchantmentDef::id);
+
     /**
      * Raises defense by 5 per level.
      */
@@ -38,16 +44,12 @@ public final class Enchantments {
     public static final EnchantmentDef THORNS = EnchantmentDef.ofPerks("thorns", "Thorns", 3,
         "Deals 2 damage per level back to attackers", level -> List.of(new Thorns(2 * level)));
 
-    private static final Map<String, EnchantmentDef> BY_ID = new LinkedHashMap<>();
     /**
      * For each enchantment, those that cannot share an item with it. Symmetric.
      */
     private static final Map<EnchantmentDef, Set<EnchantmentDef>> EXCLUDED = new HashMap<>();
 
     static {
-        for (var def : new EnchantmentDef[]{PROTECTION, GROWTH, LEECH, THORNS}) {
-            if (BY_ID.put(def.id(), def) != null) throw new IllegalStateException("Duplicate enchantment id " + def.id());
-        }
         // Armour either hardens or bristles.
         exclusive(PROTECTION, THORNS);
     }
@@ -78,12 +80,10 @@ public final class Enchantments {
      * @throws IllegalArgumentException for an unknown id
      */
     public static EnchantmentDef get(String id) {
-        var def = BY_ID.get(id);
-        if (def == null) throw new IllegalArgumentException("Unknown enchantment " + id);
-        return def;
+        return REGISTRY.get(id);
     }
 
     public static List<EnchantmentDef> all() {
-        return List.copyOf(BY_ID.values());
+        return REGISTRY.all();
     }
 }

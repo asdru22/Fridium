@@ -62,8 +62,7 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
     }
 
     private static ItemDef register(ItemDef item) {
-        Items.register(item);
-        return item;
+        return Items.REGISTRY.register(item);
     }
 
     /**
