@@ -4,12 +4,8 @@ import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import io.github.asdru22.fridium.entities.ProjectileSprites;
-import io.github.asdru22.fridium.entities.CharacterSprites;
-import io.github.asdru22.fridium.entities.EffectSprites;
-import io.github.asdru22.fridium.entities.InventorySprites;
+import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.SpriteAtlas;
-import io.github.asdru22.fridium.entities.TileSprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.screens.GameScreen;
@@ -24,22 +20,14 @@ import java.io.IOException;
  */
 public class Main extends Game {
     private SpriteAtlas atlas;
-    private TileSprites tiles;
-    private CharacterSprites sprites;
-    private InventorySprites inventorySprites;
-    private EffectSprites effectSprites;
-    private ProjectileSprites arrows;
+    private ClientSprites sprites;
     private SpriteBatch batch;
     private PixelKit kit;
 
     @Override
     public void create() {
         atlas = new SpriteAtlas();
-        tiles = new TileSprites(atlas);
-        sprites = new CharacterSprites(atlas);
-        inventorySprites = new InventorySprites(atlas);
-        effectSprites = new EffectSprites(atlas);
-        arrows = new ProjectileSprites();
+        sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
         showMenu(null);
@@ -57,7 +45,7 @@ public class Main extends Game {
      */
     public void play(boolean host, HeroClass hero) {
         try {
-            switchTo(new GameScreen(this, kit, tiles, sprites, inventorySprites, effectSprites, arrows, host, hero));
+            switchTo(new GameScreen(this, kit, sprites, host, hero));
         } catch (IOException e) {
             Gdx.app.error("Main", host ? "Hosting failed" : "Joining failed", e);
             showMenu(host ? "Could not host: port " + Network.PORT + " in use?" : "No host found");
@@ -76,7 +64,7 @@ public class Main extends Game {
     @Override
     public void dispose() {
         if (getScreen() != null) getScreen().dispose();
-        arrows.dispose();
+        sprites.dispose();
         kit.dispose();
         batch.dispose();
         atlas.dispose();

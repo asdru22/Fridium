@@ -6,8 +6,6 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
-import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
-import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
@@ -68,8 +66,7 @@ public final class EffectIconSystem implements GameSystem {
     private final EffectSprites sprites;
     private final Vector2 screen = new Vector2();
     private final Rectangle rowRect = new Rectangle();
-    private final Rectangle playerRect = new Rectangle();
-    private boolean hasPlayer;
+    private final OverheadFade fade = new OverheadFade();
 
     public EffectIconSystem(PixelKit kit, Viewport viewport, EffectSprites sprites) {
         this.kit = kit;
@@ -81,31 +78,22 @@ public final class EffectIconSystem implements GameSystem {
     @Override
     public void update(World world, float delta) {
         float scale = Iso.scale(viewport);
-        hasPlayer = false;
-        world.each(CameraTargetComponent.class, TransformComponent.class, (c, t) -> {
-            Iso.toScreen(t.pos, screen);
-            playerRect.set(screen.x + Iso.BODY_LEFT, screen.y + Iso.BODY_BOTTOM,
-                Iso.BODY_RIGHT - Iso.BODY_LEFT, Iso.BODY_TOP - Iso.BODY_BOTTOM);
-            hasPlayer = true;
-        });
+        fade.findPlayer(world);
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         world.eachEntity(EffectIconsComponent.class, TransformComponent.class, (e, icons, t) -> {
             int n = icons.size();
             var bar = e.getComponent(HealthBarComponent.class);
-            if (n == 0 || bar.isEmpty() || bar.get().alpha() <= 0) return;
-            var dying = e.getComponent(DyingComponent.class);
-            if (dying.isPresent() && !dying.get().visible()) return;
+            if (n == 0 || bar.isEmpty()) return;
             Iso.toScreen(t.pos, screen);
             // Each slot is its icon plus an outline, side by side.
             float pitch = DRAWN + 2 * OUTLINE;
             float left = Iso.snap(screen.x + Iso.SPRITE_CENTER - n * pitch / 2, scale) + OUTLINE;
             float y = Iso.snap(screen.y + Iso.FEET - SHADOW_DEPTH - GAP - DRAWN - OUTLINE, scale);
             rowRect.set(left - OUTLINE, y - OUTLINE, n * pitch, DRAWN + 2 * OUTLINE);
-            boolean overPlayer = hasPlayer && rowRect.overlaps(playerRect);
-            float a = bar.get().alpha() * dying.map(DyingComponent::alpha).orElse(1f)
-                * (overPlayer ? HealthBarSystem.OVER_PLAYER_ALPHA : 1);
+            float a = fade.alpha(e, bar.get().alpha(), rowRect);
+            if (a <= 0) return;
             for (int i = 0; i < n; i++) {
                 float x = left + i * pitch;
                 kit.rect(Palette.OUTLINE, a, x - OUTLINE, y - OUTLINE, DRAWN + 2 * OUTLINE, DRAWN + 2 * OUTLINE);

@@ -10,12 +10,10 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
-import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
-import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -79,11 +77,13 @@ public final class GameServer implements Disposable {
         .on(Protocol.Input.class, this::input)
         .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
         .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
-        .on(Protocol.PickUp.class, (id, m) -> pickUp(id, m.id));
+        .on(Protocol.PickUp.class, (id, m) -> pickUp(id, m.id))
+        .on(Protocol.Interact.class, (id, m) -> interact(id, m.id));
     private final World world;
     private final Level level;
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
+    private final ChestSystem chests;
     private Thread thread;
     private volatile boolean running;
     private int joined;
@@ -97,6 +97,7 @@ public final class GameServer implements Disposable {
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(server);
         pickups = new PickupSystem(this::inventoryChanged);
+        chests = new ChestSystem(rng);
         world = new World()
             .addSystem(new PlayerInputSystem(level))
             .addSystem(new ChaseSystem(nav))
@@ -116,14 +117,10 @@ public final class GameServer implements Disposable {
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem())
             .addSystem(new MobLootSystem(rng))
-            .addSystem(new ChestSystem(rng))
+            .addSystem(chests)
             .addSystem(snapshots);
 
-        for (var at : level.orcSpawns()) {
-            var e = EnemySpawner.spawn(world, Enemies.ORC, at.x, at.y);
-            e.getComponent(EffectsComponent.class).orElseThrow()
-                .apply(e.getComponent(StatsComponent.class).orElseThrow(), Effects.STRENGTH, 600f);
-        }
+        for (var at : level.orcSpawns()) EnemySpawner.spawn(world, Enemies.ORC, at.x, at.y);
         for (var at : level.itemSpawns()) Item.spawn(world, WarriorWeapons.DULL_SWORD, at.x, at.y);
         for (var at : level.chestSpawns()) Chest.spawn(world, LootTables.CHEST, at.x, at.y);
     }
@@ -286,6 +283,14 @@ public final class GameServer implements Disposable {
     private void pickUp(int connection, int itemId) {
         var player = players.get(connection);
         if (player != null) pickups.request(player.hero, itemId);
+    }
+
+    /**
+     * Queues the player's interact key press over a prop for {@link ChestSystem}, which checks reach.
+     */
+    private void interact(int connection, int propId) {
+        var player = players.get(connection);
+        if (player != null) chests.request(player.hero, propId);
     }
 
     /**

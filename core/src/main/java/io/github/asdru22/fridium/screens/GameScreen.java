@@ -17,10 +17,7 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ProjectileSprites;
-import io.github.asdru22.fridium.entities.CharacterSprites;
-import io.github.asdru22.fridium.entities.EffectSprites;
-import io.github.asdru22.fridium.entities.InventorySprites;
+import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.TileSprites;
 import io.github.asdru22.fridium.entities.TileSprites.Block;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -30,12 +27,15 @@ import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
+import io.github.asdru22.fridium.systems.input.InteractSystem;
+import io.github.asdru22.fridium.systems.input.ItemPickupSystem;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
 
 import java.io.IOException;
 import java.util.SplittableRandom;
+import java.util.function.BooleanSupplier;
 
 /**
  * A game in progress, seen by one player. When hosting it also runs the {@link GameServer}; either way it joins over
@@ -56,8 +56,7 @@ public final class GameScreen extends ScreenAdapter {
     /**
      * {@code kit} is what {@link Main} draws with, shared by the render systems.
      */
-    public GameScreen(Main main, PixelKit kit, TileSprites tiles, CharacterSprites sprites,
-                      InventorySprites inventorySprites, EffectSprites effectSprites, ProjectileSprites arrows, boolean host, HeroClass hero) throws IOException {
+    public GameScreen(Main main, PixelKit kit, ClientSprites sprites, boolean host, HeroClass hero) throws IOException {
         this.main = main;
         var level = Level.tutorial();
         server = host ? new GameServer(level) : null;
@@ -79,12 +78,16 @@ public final class GameScreen extends ScreenAdapter {
         skillTree = new SkillTreeSystem(kit, viewport, client, skills);
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
-        inventory = new InventorySystem(kit, viewport, client, items, inventorySprites, skillTree::isOpen);
-        var itemHover = new ItemHoverSystem(kit, viewport, client, () -> skillTree.isOpen() || inventory.isOpen());
+        inventory = new InventorySystem(kit, viewport, client, items, sprites.inventory(), skillTree::isOpen);
+        // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
+        BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
+        var itemHover = new ItemHoverSystem(kit, viewport, menuOpen);
         world = new World()
-            .addSystem(new NetSyncSystem(client, sprites, arrows, inventorySprites, rng, skills, items))
+            .addSystem(new NetSyncSystem(client, sprites, rng, skills, items))
             .addSystem(new AimSystem(viewport, level))
-            .addSystem(new ClientInputSystem(client, () -> skillTree.isOpen() || inventory.isOpen() || itemHover.hovering()))
+            .addSystem(new ItemPickupSystem(client, itemHover::hoveredId, menuOpen))
+            .addSystem(new InteractSystem(client, itemHover::hoveredId, menuOpen))
+            .addSystem(new ClientInputSystem(client, () -> menuOpen.getAsBoolean() || itemHover.hovering()))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
@@ -93,13 +96,13 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new ParticleSystem(kit, viewport, level))
             .addSystem(new HealthBarSystem(kit, viewport))
             .addSystem(itemHover)
-            .addSystem(new EffectIconSystem(kit, viewport, effectSprites))
+            .addSystem(new EffectIconSystem(kit, viewport, sprites.effects()))
             .addSystem(new DamagePopupSystem(kit, viewport))
             .addSystem(new PlayerHudSystem(kit, viewport))
             .addSystem(inventory)
             .addSystem(skillTree);
 
-        addBlocks(tiles, level);
+        addBlocks(sprites.tiles(), level);
 
         var join = new Protocol.Join();
         join.hero = hero;

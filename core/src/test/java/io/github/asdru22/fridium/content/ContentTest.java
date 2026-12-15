@@ -60,6 +60,13 @@ class ContentTest {
     }
 
     @Test
+    void itemsComeInTypeOrder() {
+        var all = Items.all();
+        for (int i = 1; i < all.size(); i++)
+            assertTrue(all.get(i - 1).type().compareTo(all.get(i).type()) <= 0, all.get(i).id());
+    }
+
+    @Test
     void itemStatsAreFreshEachCall() {
         assertNotSame(Artefacts.AMULET.stats(), Artefacts.AMULET.stats());
         assertEquals(2, Artefacts.AMULET.stats().modifiers().size());

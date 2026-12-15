@@ -9,7 +9,6 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
-import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -46,10 +45,6 @@ public final class HealthBarSystem implements GameSystem {
      * Game pixels between the top of the sprite's body and the bottom of the bar's outline.
      */
     private static final float OFFSET = 1;
-    /**
-     * Opacity of a bar that covers the player.
-     */
-    static final float OVER_PLAYER_ALPHA = 0.35f;
 
     private final PixelKit kit;
     private final SpriteBatch batch;
@@ -57,8 +52,7 @@ public final class HealthBarSystem implements GameSystem {
     private final Vector3 cursor = new Vector3();
     private final Vector2 screen = new Vector2();
     private final Rectangle barRect = new Rectangle();
-    private final Rectangle playerRect = new Rectangle();
-    private boolean hasPlayer;
+    private final OverheadFade fade = new OverheadFade();
 
     public HealthBarSystem(PixelKit kit, Viewport viewport) {
         this.kit = kit;
@@ -71,13 +65,7 @@ public final class HealthBarSystem implements GameSystem {
         viewport.unproject(cursor.set(Gdx.input.getX(), Gdx.input.getY(), 0));
         float scale = Iso.scale(viewport);
 
-        hasPlayer = false;
-        world.each(CameraTargetComponent.class, TransformComponent.class, (c, t) -> {
-            Iso.toScreen(t.pos, screen);
-            playerRect.set(screen.x + Iso.BODY_LEFT, screen.y + Iso.BODY_BOTTOM,
-                Iso.BODY_RIGHT - Iso.BODY_LEFT, Iso.BODY_TOP - Iso.BODY_BOTTOM);
-            hasPlayer = true;
-        });
+        fade.findPlayer(world);
 
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
@@ -91,10 +79,6 @@ public final class HealthBarSystem implements GameSystem {
             bar.update(delta, hovered, fraction);
             if (bar.alpha() <= 0) return;
 
-            // While dying the bar stays up, drains to empty and fades with the body.
-            var dying = e.getComponent(DyingComponent.class);
-            if (dying.isPresent() && !dying.get().visible()) return;
-
             // Level badge at the left end, as in Clash Royale; the bar tucks under its edge.
             var level = e.getComponent(LevelComponent.class).map(l -> Integer.toString(l.level)).orElse(null);
             float badgeW = level == null ? 0 : Math.max(BADGE_SIZE, kit.font().width(level) * DIGIT_SIZE + 2 * DIGIT_SIZE);
@@ -104,8 +88,9 @@ public final class HealthBarSystem implements GameSystem {
             float barX = left + 1 + badgeW;
             float barY = bottom + (BADGE_SIZE - HEIGHT) / 2;
             barRect.set(left, bottom - 1, total, BADGE_SIZE + 2);
-            boolean overPlayer = hasPlayer && barRect.overlaps(playerRect);
-            float a = bar.alpha() * dying.map(DyingComponent::alpha).orElse(1f) * (overPlayer ? OVER_PLAYER_ALPHA : 1);
+            // While dying the bar stays up, drains to empty and fades with the body.
+            float a = fade.alpha(e, bar.alpha(), barRect);
+            if (a <= 0) return;
 
             // Widths snap to screen pixels; a sliver stays while alive, so a nearly dead enemy never looks dead.
             float filled = kit.bar(barX, barY, WIDTH, HEIGHT, 1, 1 / scale, fraction, bar.trail(), Palette.BAR_BACK,

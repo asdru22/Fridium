@@ -1,27 +1,32 @@
 package io.github.asdru22.fridium.content.items;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.lang.invoke.MethodHandles;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Every item in the game, by {@link ItemDef#id}, for what arrives over the network. The items themselves are constants in
  * their group: {@link WarriorWeapons}, {@link ArcherWeapons}, {@link Helmets}, {@link Chestplates}, {@link Boots} and
- * {@link Artefacts}. Add a new item to its group, then list it here to make it known to both server and clients; the
- * order here is the order of {@link #all}, so of the starting inventory.
+ * {@link Artefacts}. Add a new item to its group; it registers itself in {@link ItemDef#of}, and a new group is listed
+ * in {@link #GROUPS}.
  */
 public final class Items {
-    private static final Map<String, ItemDef> BY_ID = new LinkedHashMap<>();
+    private static final Map<String, ItemDef> BY_ID = new HashMap<>();
+    /**
+     * Every class of item constants. Items register as their class is initialized, which may be before this one or
+     * during it, so this only makes sure each has been.
+     */
+    private static final List<Class<?>> GROUPS = List.of(WarriorWeapons.class, ArcherWeapons.class, Helmets.class,
+        Chestplates.class, Boots.class, Artefacts.class);
 
     static {
-        // Items register themselves in ItemDef.of; this only makes sure every group class has been initialized.
-        for (var group : List.of(WarriorWeapons.class, ArcherWeapons.class, Helmets.class, Chestplates.class, Boots.class,
-            Artefacts.class)) {
+        var lookup = MethodHandles.lookup();
+        for (var group : GROUPS) {
             try {
-                Class.forName(group.getName());
-            } catch (ClassNotFoundException e) {
+                lookup.ensureInitialized(group);
+            } catch (IllegalAccessException e) {
                 throw new IllegalStateException(e);
             }
         }
@@ -31,10 +36,10 @@ public final class Items {
     }
 
     /**
-     * Called by {@link ItemDef#of} and {@link ItemDef#weapon}; the order of registration is the order of {@link #all}.
+     * Called by {@link ItemDef#of} and {@link ItemDef#weapon}.
      */
-    static void register(ItemDef itemDef) {
-        if (BY_ID.put(itemDef.id(), itemDef) != null) throw new IllegalStateException("Duplicate item id " + itemDef.id());
+    static void register(ItemDef item) {
+        if (BY_ID.put(item.id(), item) != null) throw new IllegalStateException("Duplicate item id " + item.id());
     }
 
     /**
@@ -50,7 +55,14 @@ public final class Items {
         return item;
     }
 
-    public static Collection<ItemDef> all() {
-        return Collections.unmodifiableCollection(BY_ID.values());
+    /**
+     * Every item, in {@link io.github.asdru22.fridium.items.ItemType} order and by id within a type, so the starting
+     * inventory is the same whichever group class the game happened to touch first. Registration order is not used:
+     * it follows class initialization.
+     */
+    public static List<ItemDef> all() {
+        return BY_ID.values().stream()
+            .sorted(Comparator.comparing((ItemDef item) -> item.type()).thenComparing(ItemDef::id))
+            .toList();
     }
 }

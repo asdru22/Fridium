@@ -35,6 +35,8 @@ public final class EnemySpawner {
         var chase = def.chase();
         var strike = def.strike();
         var hop = def.hop();
+        var effects = new EffectsComponent();
+        def.effects().forEach((effect, seconds) -> effects.apply(stats, effect, seconds));
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VelocityComponent.class, new VelocityComponent())
@@ -45,7 +47,7 @@ public final class EnemySpawner {
                 new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance()))
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_LEFT))
             .addComponent(StatsComponent.class, stats)
-            .addComponent(EffectsComponent.class, new EffectsComponent())
+            .addComponent(EffectsComponent.class, effects)
             .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
             .addComponent(EnemyAttackComponent.class,
                 new EnemyAttackComponent(strike.reach(), strike.windup(), strike.cooldown(), strike.knockback()))

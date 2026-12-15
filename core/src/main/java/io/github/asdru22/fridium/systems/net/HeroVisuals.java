@@ -1,0 +1,54 @@
+package io.github.asdru22.fridium.systems.net;
+
+import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.control.MouseAimComponent;
+import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.control.WasdMovementComponent;
+import io.github.asdru22.fridium.components.net.PredictionComponent;
+import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.JumpComponent;
+import io.github.asdru22.fridium.components.render.EffectIconsComponent;
+import io.github.asdru22.fridium.components.render.HealthBarComponent;
+import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.net.Protocol;
+
+/**
+ * {@link NetKind#HERO}: another player's hero gets a health bar and effect icons; the client's own hero gets the
+ * camera, mouse aim, combo state and what {@link PredictionSystem} moves it with instead, since the HUD shows the rest.
+ */
+final class HeroVisuals implements ReplicaVisuals {
+    private final ActorVisuals actors;
+
+    HeroVisuals(ActorVisuals actors) {
+        this.actors = actors;
+    }
+
+    @Override
+    public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
+        actors.add(e, s, Heroes.of(HeroClass.valueOf(s.look)).look())
+            .addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
+        if (!own) {
+            e.addComponent(HealthBarComponent.class, new HealthBarComponent())
+                .addComponent(EffectIconsComponent.class, new EffectIconsComponent());
+            return;
+        }
+        e.addComponent(PlayerComponent.class, new PlayerComponent())
+            .addComponent(CameraTargetComponent.class, new CameraTargetComponent())
+            .addComponent(AimComponent.class, new AimComponent())
+            .addComponent(MouseAimComponent.class, new MouseAimComponent())
+            .addComponent(AbilitiesComponent.class, new AbilitiesComponent())
+            // What PredictionSystem moves it with; the values match the server's Hero.
+            .addComponent(PredictionComponent.class, new PredictionComponent())
+            .addComponent(WasdMovementComponent.class, new WasdMovementComponent(Hero.SPEED))
+            .addComponent(JumpComponent.class, new JumpComponent(Hero.JUMP_SPEED))
+            .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY));
+    }
+}

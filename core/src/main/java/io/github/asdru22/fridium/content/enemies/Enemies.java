@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.enemies;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
@@ -25,7 +26,8 @@ public final class Enemies {
         Map.of(Stat.MAX_HEALTH, 50.0, Stat.DAMAGE, 8.0, Stat.DEFENSE, 5.0), 1, Hit.Kind.MELEE,
         new EnemyDef.Chase(2.5f, 7, 9, 0.8f),
         new EnemyDef.Strike(1.4f, 0.3f, 1.2f, 0.3f),
-        new EnemyDef.Hop(9, 1), LootTables.ORC));
+        new EnemyDef.Hop(9, 1), LootTables.ORC,
+        Map.of(Effects.STRENGTH, 600f)));
 
     private Enemies() {
     }

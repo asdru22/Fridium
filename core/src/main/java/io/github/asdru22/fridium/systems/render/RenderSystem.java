@@ -242,10 +242,13 @@ public final class RenderSystem implements GameSystem, Disposable {
         int width = Math.max(1, Math.round(s.width() * shrink));
         float opacity = SHADOW_ALPHA * shrink * alpha;
         float f = t.pos.x, g = t.pos.y;
-        boolean split = split(f, g, radius(width), h, (tf, tg, top) ->
-            queueShadow(new ShadowDraw(f, g, top, s.lift(), width, opacity, pieceDepth(tf, tg, top, SHADOW_BIAS), tf, tg)));
+        // Tiles higher than the ground get no piece: the shadow would climb onto their top instead of stopping at the wall.
+        boolean split = split(f, g, radius(width), h, (tf, tg, top) -> {
+            if (top > h) return;
+            queueShadow(new ShadowDraw(f, g, top, s.lift(), s.shift(), width, opacity, pieceDepth(tf, tg, top, SHADOW_BIAS), tf, tg));
+        });
         if (!split)
-            queueShadow(new ShadowDraw(f, g, h, s.lift(), width, opacity, raisedDepth(f, g, h, SHADOW_BIAS), NO_TILE, NO_TILE));
+            queueShadow(new ShadowDraw(f, g, h, s.lift(), s.shift(), width, opacity, raisedDepth(f, g, h, SHADOW_BIAS), NO_TILE, NO_TILE));
     }
 
     private void queueShadow(ShadowDraw draw) {
@@ -294,13 +297,13 @@ public final class RenderSystem implements GameSystem, Disposable {
     private void drawShadow(ShadowDraw s, float scale) {
         var texture = textures.ellipse(s.width);
         Iso.toScreen(ground.set(s.f, s.g, s.h), screen);
-        float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
+        float x = screen.x + Iso.SPRITE_CENTER + s.shift - texture.getWidth() / 2f;
         float y = screen.y + s.lift - texture.getHeight() / 2f;
         if (s.tileF == NO_TILE) {
             batch.setColor(0, 0, 0, s.alpha);
             batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
         } else {
-            drawPiece(x, y, texture.getWidth(), texture.getHeight(), s.lift, s.h, s.tileF, s.tileG, Color.BLACK, s.alpha,
+            drawPiece(x, y, texture.getWidth(), texture.getHeight(), s.lift, s.shift, s.h, s.tileF, s.tileG, Color.BLACK, s.alpha,
                 GroundTextures::ellipseAlpha, scale);
         }
         batch.setColor(Color.WHITE);
@@ -309,10 +312,10 @@ public final class RenderSystem implements GameSystem, Disposable {
     /**
      * The pixels of a flat texture, placed at (x, y) like the whole one, whose ground point at height {@code h} is on
      * tile ({@code tileF}, {@code tileG}). {@code mask} gives each pixel's opacity as the texture has it, so the pieces
-     * on each tile add up to the whole texture. {@code lift} is the y offset the texture was placed with above the
-     * sprite anchor.
+     * on each tile add up to the whole texture. {@code lift} and {@code shift} are the y and x offsets the texture was
+     * placed with from the sprite anchor.
      */
-    private void drawPiece(float x, float y, int width, int height, float lift, float h, int tileF, int tileG,
+    private void drawPiece(float x, float y, int width, int height, float lift, float shift, float h, int tileF, int tileG,
                            Color color, float alpha, GroundTextures.PixelMask mask, float scale) {
         float rx = width / 2f, ry = height / 2f;
         for (int px = 0; px < width; px++) {
@@ -320,7 +323,7 @@ public final class RenderSystem implements GameSystem, Disposable {
                 float opacity = mask.alpha(px, py, rx, ry);
                 if (opacity <= 0) continue;
                 // Undo the sprite anchor and the lift before projecting back.
-                Iso.screenToWorld(x + px + 0.5f - Iso.SPRITE_CENTER, y + py + 0.5f - lift, h, world);
+                Iso.screenToWorld(x + px + 0.5f - Iso.SPRITE_CENTER - shift, y + py + 0.5f - lift, h, world);
                 if (Level.tile(world.x) != tileF || Level.tile(world.y) != tileG) continue;
                 batch.setColor(color.r, color.g, color.b, alpha * opacity);
                 batch.draw(pixel, Iso.snap(x + px, scale), Iso.snap(y + py, scale), 1, 1);
@@ -342,7 +345,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             batch.setColor(INDICATOR.r, INDICATOR.g, INDICATOR.b, fade * pulse);
             batch.draw(texture, Iso.snap(x, scale), Iso.snap(y, scale));
         } else {
-            drawPiece(x, y, texture.getWidth(), texture.getHeight(), Iso.FEET, i.h, i.tileF, i.tileG, INDICATOR,
+            drawPiece(x, y, texture.getWidth(), texture.getHeight(), Iso.FEET, 0, i.h, i.tileF, i.tileG, INDICATOR,
                 fade * pulse, GroundTextures::ringAlpha, scale);
         }
         batch.setColor(Color.WHITE);
@@ -388,7 +391,7 @@ public final class RenderSystem implements GameSystem, Disposable {
      * over tiles of different heights is drawn only on tile ({@code tileF}, {@code tileG}); a whole one has
      * {@link #NO_TILE} there.
      */
-    private record ShadowDraw(float f, float g, float h, float lift, int width, float alpha, float depth,
+    private record ShadowDraw(float f, float g, float h, float lift, float shift, int width, float alpha, float depth,
                               int tileF, int tileG) implements Drawable {
         @Override
         public int layer() {

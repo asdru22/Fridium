@@ -16,7 +16,14 @@ import io.github.asdru22.fridium.net.NetKind;
  * Server side: an item lying in the world, for {@link io.github.asdru22.fridium.systems.inventory.PickupSystem}.
  */
 public final class Item {
-    public static final float GRAVITY = 30;
+    /**
+     * Fall acceleration of a dropped item, in tiles per second squared.
+     */
+    private static final float GRAVITY = 30;
+    /**
+     * Seconds after it appears before a hero may take it, so a dropped item is not grabbed back at once.
+     */
+    private static final float PICKUP_DELAY = 0.5f;
 
     private Item() {
     }
@@ -40,8 +47,7 @@ public final class Item {
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
-            .addComponent(ItemComponent.class, new ItemComponent(def, 0.5f))
+            .addComponent(ItemComponent.class, new ItemComponent(def, PICKUP_DELAY))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ITEM, def.id()));
     }
-
 }

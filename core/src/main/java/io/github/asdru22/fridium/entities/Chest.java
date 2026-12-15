@@ -11,8 +11,8 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 
 /**
- * Server side: a chest on the floor that every player opens once, for their own {@code table} roll, by walking up to
- * it ({@link io.github.asdru22.fridium.systems.inventory.ChestSystem}).
+ * Server side: a chest on the floor that every player opens once, for their own {@code table} roll, by pressing the
+ * interact key next to it ({@link io.github.asdru22.fridium.systems.inventory.ChestSystem}).
  */
 public final class Chest {
     private Chest() {

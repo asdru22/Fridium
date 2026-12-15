@@ -27,9 +27,10 @@ class LootVisibilityTest {
     private static final LootTable BOW = LootTable.builder().item(1, ArcherWeapons.BOW).build();
     private static final int ITEM_ID = 7;
     private final PickupSystem pickups = new PickupSystem(connection -> { });
+    private final ChestSystem chests = new ChestSystem(new SplittableRandom(1));
     private final World world = new World()
         .addSystem(new MobLootSystem(new SplittableRandom(1)))
-        .addSystem(new ChestSystem(new SplittableRandom(1)))
+        .addSystem(chests)
         .addSystem(pickups);
     private Entity lastHero;
 
@@ -102,9 +103,18 @@ class LootVisibilityTest {
     @Test
     void eachPlayerOpensAChestOnce() {
         hero(1, 0, 0);
+        var near = lastHero;
         hero(2, 5, 5);
-        Entity chest = Chest.spawn(world, BOW, 0, 0);
+        var far = lastHero;
+        Entity chest = Chest.spawn(world, BOW, 0, 0).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
+        assertEquals(0, drops(1), "walking up does not open it");
+        chests.request(far, ITEM_ID);
+        world.update(1f);
+        assertEquals(0, drops(2), "out of reach");
+        chests.request(near, ITEM_ID);
+        world.update(1f);
+        chests.request(near, ITEM_ID);
         world.update(1f);
         assertEquals(1, drops(1));
         assertEquals(0, drops(2));

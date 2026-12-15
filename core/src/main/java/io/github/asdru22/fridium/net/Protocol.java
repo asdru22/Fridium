@@ -186,6 +186,14 @@ public final class Protocol {
     }
 
     /**
+     * Client to server: the player pressed the interact key over the prop (such as a chest) with this network id. The
+     * server checks that its hero is close enough and ignores the press if not.
+     */
+    public static final class Interact {
+        public int id;
+    }
+
+    /**
      * Server to one client: the item id in every inventory cell, null for empty ones. Sent with each {@link Welcome}
      * and after every move.
      */
