@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.Marker;
@@ -23,7 +24,8 @@ import java.util.Map;
  * The play area: a grid of tiles, each a stack of {@link BlockDef blocks} from h = 0 up, so a plain floor tile is one
  * block whose top is at {@link #FLOOR_H}; every extra block raises the top by its height. A tile with a solid block,
  * such as a wall, is solid: actors never enter it, whatever its height. So is a tile with no block at all, a hole in
- * the map. Tile (f, g) covers world positions within half a tile of (f, g). Everything outside the grid counts as
+ * the map. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
+ * collides or blocks. Tile (f, g) covers world positions within half a tile of (f, g). Everything outside the grid counts as
  * solid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
  * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
  * {@link LevelFormat JSON}, which is also how maps are saved.
@@ -50,6 +52,10 @@ public final class Level {
     private final List<List<BlockDef>> columns;
     private final float[] tops;
     private final boolean[] solid;
+    /**
+     * Each tile's decoration by {@link #index}, null for none.
+     */
+    private final DecoDef[] decos;
     private final List<Marker> markers;
     private final Map<MarkerKind, List<Marker>> byKind = new EnumMap<>(MarkerKind.class);
     private final Map<String, SpawnPool> pools;
@@ -62,6 +68,7 @@ public final class Level {
         columns = new ArrayList<>(b.columns.size());
         tops = new float[width * height];
         solid = new boolean[width * height];
+        decos = b.decos.clone();
         float highest = 0;
         for (int i = 0; i < b.columns.size(); i++) {
             var stack = List.copyOf(b.columns.get(i));
@@ -72,6 +79,8 @@ public final class Level {
                 top += block.height();
                 wall |= block.solid();
             }
+            if (decos[i] != null && stack.isEmpty())
+                throw new IllegalArgumentException("Deco " + decos[i].id() + " over a hole at " + i % width + ", " + i / width);
             tops[i] = top;
             solid[i] = wall;
             highest = Math.max(highest, top - FLOOR_H);
@@ -196,6 +205,13 @@ public final class Level {
     }
 
     /**
+     * The decoration on top of tile (f, g), or null for none and outside the grid.
+     */
+    public DecoDef deco(int f, int g) {
+        return inside(f, g) ? decos[index(f, g)] : null;
+    }
+
+    /**
      * Blocks above the floor block on tile (f, g), a multiple of 0.5; 0 outside the grid, -1 for a hole.
      */
     public float blocks(int f, int g) {
@@ -277,6 +293,7 @@ public final class Level {
         private final int width;
         private final int height;
         private final List<List<BlockDef>> columns;
+        private final DecoDef[] decos;
         private final List<Marker> markers = new ArrayList<>();
         private final Map<String, SpawnPool> pools = new LinkedHashMap<>();
 
@@ -286,6 +303,7 @@ public final class Level {
             this.height = height;
             columns = new ArrayList<>(width * height);
             for (int i = 0; i < width * height; i++) columns.add(List.of());
+            decos = new DecoDef[width * height];
         }
 
         /**
@@ -302,6 +320,16 @@ public final class Level {
             return this;
         }
 
+        /**
+         * Puts {@code deco}, or nothing for null, on top of tile (f, g), which must have blocks by {@link #build}.
+         */
+        public Builder deco(int f, int g, DecoDef deco) {
+            if (f < 0 || g < 0 || f >= width || g >= height)
+                throw new IllegalArgumentException("Deco outside the level at " + f + ", " + g);
+            decos[g * width + f] = deco;
+            return this;
+        }
+
         public Builder mark(Marker marker) {
             markers.add(marker);
             return this;
@@ -314,8 +342,8 @@ public final class Level {
         }
 
         /**
-         * @throws IllegalArgumentException if a marker is outside the grid or names a pool the level lacks, or
-         *                                  there is no hero spawn
+         * @throws IllegalArgumentException if a marker is outside the grid or names a pool the level lacks, a
+         *                                  decoration is over a hole, or there is no hero spawn
          */
         public Level build() {
             return new Level(this);

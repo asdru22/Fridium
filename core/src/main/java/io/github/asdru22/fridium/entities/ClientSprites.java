@@ -7,10 +7,10 @@ import com.badlogic.gdx.utils.Disposable;
  * from one {@link SpriteAtlas} and handed around as one, so a new set is one more field here and not one more parameter
  * on every constructor between {@code Main} and the system that draws it.
  */
-public record ClientSprites(TileSprites tiles, CharacterSprites characters, InventorySprites inventory,
+public record ClientSprites(TileSprites tiles, DecoSprites decos, CharacterSprites characters, InventorySprites inventory,
                             EffectSprites effects, ProjectileSprites projectiles, PropSprites props) implements Disposable {
     public static ClientSprites load(SpriteAtlas atlas) {
-        return new ClientSprites(new TileSprites(atlas), new CharacterSprites(atlas), new InventorySprites(atlas),
+        return new ClientSprites(new TileSprites(atlas), new DecoSprites(atlas), new CharacterSprites(atlas), new InventorySprites(atlas),
             new EffectSprites(atlas), new ProjectileSprites(), new PropSprites(atlas));
     }
 

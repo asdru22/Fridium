@@ -19,7 +19,6 @@ import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ClientSprites;
-import io.github.asdru22.fridium.entities.TileSprites;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
@@ -111,7 +110,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(inventory)
             .addSystem(skillTree);
 
-        addBlocks(sprites.tiles(), level);
+        addScenery(sprites, level);
 
         var join = new Protocol.Join();
         join.hero = hero;
@@ -120,20 +119,26 @@ public final class GameScreen extends ScreenAdapter {
 
     /**
      * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above
-     * it among the actors, so a hill hides what stands behind it.
+     * it among the actors, so a hill hides what stands behind it. A tile's decoration goes among the actors too, drawn
+     * as a block on top of the stack would be.
      */
-    private void addBlocks(TileSprites tiles, Level level) {
+    private void addScenery(ClientSprites sprites, Level level) {
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) {
                 float h = 0;
                 for (var block : level.column(f, g)) {
                     int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-                    var sprite = new AtlasSprite(tiles.sprite(block));
-                    renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(sprite)), layer);
+                    addSprite(f, g, h, new AtlasSprite(sprites.tiles().sprite(block)), layer);
                     h += block.height();
                 }
+                var deco = level.deco(f, g);
+                if (deco != null) addSprite(f, g, h, new AtlasSprite(sprites.decos().sprite(deco)), VisualComponent.ACTOR);
             }
         }
+    }
+
+    private void addSprite(int f, int g, float h, AtlasSprite sprite, int layer) {
+        renderSystem.addScenery(f, g, h, new Animation<>(1f, Array.with(sprite)), layer);
     }
 
     @Override

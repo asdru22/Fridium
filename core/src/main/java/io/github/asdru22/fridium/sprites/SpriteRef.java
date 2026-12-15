@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.sprites;
 
 /**
  * The name of a sprite in the atlas: its path under {@code sprites/} without the extension, such as
- * {@code blocks/grass}. Only a name, no texture, so the server may hold one. Take them from {@link Sprites}, which the
+ * {@code blocks/grass_block}. Only a name, no texture, so the server may hold one. Take them from {@link Sprites}, which the
  * build generates from the files, so a sprite that does not exist is a compile error. A sprite nobody drew yet is
  * {@link Sprites#MISSING}, written out where it is used.
  *

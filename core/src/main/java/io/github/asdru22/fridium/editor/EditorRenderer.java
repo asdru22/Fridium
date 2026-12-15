@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.entities.DecoSprites;
 import io.github.asdru22.fridium.entities.TileSprites;
 
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Draws the map the creative mode edits through its {@link IsoView}: every block, every marker as a picture of
+ * Draws the map the creative mode edits through its {@link IsoView}: every block and decoration, every marker as a picture of
  * what appears there, back to front, and a faint diamond on each tile of the canvas with no block so its edges show.
  * The block under the cursor is lit, and what a click would put down is drawn faintly where it would go.
  */
@@ -40,6 +41,7 @@ final class EditorRenderer implements Disposable {
 
     private final SpriteBatch batch;
     private final TileSprites tiles;
+    private final DecoSprites decos;
     private final MarkerLooks looks;
     /**
      * Outline of a tile's top face, 16x8 pixels, for holes.
@@ -48,9 +50,10 @@ final class EditorRenderer implements Disposable {
     private final List<Draw> queue = new ArrayList<>();
     private final Vector2 view = new Vector2();
 
-    EditorRenderer(SpriteBatch batch, TileSprites tiles, MarkerLooks looks) {
+    EditorRenderer(SpriteBatch batch, TileSprites tiles, DecoSprites decos, MarkerLooks looks) {
         this.batch = batch;
         this.tiles = tiles;
+        this.decos = decos;
         this.looks = looks;
         diamond = diamond();
     }
@@ -90,6 +93,10 @@ final class EditorRenderer implements Disposable {
                     queue.add(new Draw(tiles.sprite(stack.get(i)), view.x, view.y, h, Iso.depth(view.x, view.y, h), 1, lit));
                     h += stack.get(i).height();
                 }
+                var deco = map.deco(f, g);
+                // Drawn as a block on top of the stack would be: its sprite stands on the tile's top.
+                if (deco != null)
+                    queue.add(new Draw(decos.sprite(deco), view.x, view.y, h, Iso.depth(view.x, view.y, h), 1, false));
             }
         }
         for (var m : map.markers()) {

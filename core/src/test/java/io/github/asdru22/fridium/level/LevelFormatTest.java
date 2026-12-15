@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.level;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +29,19 @@ class LevelFormatTest {
             assertEquals(level.markers(), read.markers());
             assertEquals(level.pool(Level.PARSED_POOL).entries(), read.pool(Level.PARSED_POOL).entries());
         }
+    }
+
+    @Test
+    void decosSurviveARoundTripWithoutChangingTheGround() {
+        var level = LevelFormat.read("""
+            {"width": 2, "height": 1, "rows": [["grass", "grass_path_we"]],
+             "markers": [{"kind": "hero", "f": 0, "g": 0}], "decos": [{"deco": "shrub", "f": 1, "g": 0}]}""");
+        var read = LevelFormat.read(LevelFormat.write(level));
+        assertNull(read.deco(0, 0));
+        assertSame(Decos.SHRUB, read.deco(1, 0));
+        assertEquals(List.of(Blocks.GRASS_PATH_WE), read.column(1, 0));
+        assertFalse(read.solid(1, 0));
+        assertEquals(Level.FLOOR_H, read.top(1, 0));
     }
 
     @Test
@@ -69,6 +83,10 @@ class LevelFormatTest {
              "markers": [{"kind": "hero", "f": 0, "g": 0}]}"""));
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
             {"width": 1, "height": 1, "rows": [["lava"]], "markers": [{"kind": "hero", "f": 0, "g": 0}]}"""));
+        // A deco over a hole.
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
+            {"width": 2, "height": 1, "rows": [["grass", ""]],
+             "markers": [{"kind": "hero", "f": 0, "g": 0}], "decos": [{"deco": "bush", "f": 1, "g": 0}]}"""));
     }
 
     @Test

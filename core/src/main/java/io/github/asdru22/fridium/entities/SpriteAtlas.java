@@ -12,7 +12,7 @@ import java.util.Optional;
 /**
  * The game's own sprites, {@code sprites.atlas}: packed at build time by the {@code packSprites} Gradle task from one
  * PNG per sprite under {@code sprites/}, so a new sprite is a new file, looked up by the {@link SpriteRef} the build generates for it,
- * such as {@code Sprites.BLOCKS_GRASS}. Animation frames end in {@code _N} and are looked up together with {@link #frames}.
+ * such as {@code Sprites.BLOCKS_GRASS_BLOCK}. Animation frames end in {@code _N} and are looked up together with {@link #frames}.
  * Sprites have no outline, which the renderer's shader adds; the packer leaves empty pixels between them so the outline
  * never reaches a neighbour. A sprite nobody drew yet shows {@code missing}, at the root of {@code sprites/}.
  */

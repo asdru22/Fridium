@@ -90,10 +90,10 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final Level level;
     private final List<Drawable> queue = new ArrayList<>();
     /**
-     * The level's blocks, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
+     * The level's blocks and decorations, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
      * every query down. They never move or animate; only their depth changes, when the view turns.
      */
-    private final List<Block> blocks = new ArrayList<>();
+    private final List<Scenery> scenery = new ArrayList<>();
     private final Vector2 screen = new Vector2();
     private final Vector3 ground = new Vector3();
     private final SpriteShader shader;
@@ -143,18 +143,19 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Adds a level block at tile (f, g), {@code h} blocks up, drawn with the first frame of {@code animation}.
+     * Adds a level block or decoration at tile (f, g), {@code h} blocks up, drawn with the first frame of
+     * {@code animation}.
      */
-    public void addBlock(int f, int g, float h, Animation<AtlasSprite> animation, int layer) {
+    public void addScenery(int f, int g, float h, Animation<AtlasSprite> animation, int layer) {
         var t = new TransformComponent(f, g, h);
-        blocks.add(new Block(t, animation, layer));
+        scenery.add(new Scenery(t, animation, layer));
     }
 
     @Override
     public void update(World world, float delta) {
         time += delta;
         queue.clear();
-        for (var b : blocks)
+        for (var b : scenery)
             queue.add(new SpriteDraw(b.transform, b.animation, 0, false, 0, b.layer, view.depth(b.transform.pos), 0, 1, false));
         shadows.clear();
         indicators.clear();
@@ -409,9 +410,9 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * A level block: a sprite that never moves.
+     * A level block or decoration: a sprite that never moves.
      */
-    private record Block(TransformComponent transform, Animation<AtlasSprite> animation, int layer) {
+    private record Scenery(TransformComponent transform, Animation<AtlasSprite> animation, int layer) {
     }
 
     private record SpriteDraw(TransformComponent transformComponent, Animation<AtlasSprite> animation, float bob,

@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.editor;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -16,7 +17,7 @@ import java.util.Map;
 
 /**
  * The map the creative mode edits: a canvas of tiles larger than the level, so it can grow in any direction, each a
- * stack of blocks; at most one {@link Marker} per tile; and the spawn pools mob markers name, each an enemy weight
+ * stack of blocks; at most one {@link DecoDef decoration} and one {@link Marker} per tile; and the spawn pools mob markers name, each an enemy weight
  * table. {@link #toLevel} cuts the canvas down to what was built. Changes only ever add or take the top block of a
  * stack, so stacks never have gaps, as {@link Level} needs.
  */
@@ -43,6 +44,7 @@ public final class EditorMap {
     private final int height;
     private final List<List<BlockDef>> columns;
     private final Map<Integer, Marker> markers = new LinkedHashMap<>();
+    private final Map<Integer, DecoDef> decos = new LinkedHashMap<>();
     /**
      * Each pool's weight per enemy, by name, in the order they were made; a weight is at least 1.
      */
@@ -75,7 +77,10 @@ public final class EditorMap {
             Math.max(MIN_CANVAS, level.height() + 2 * MARGIN));
         int df = (map.width - level.width()) / 2, dg = (map.height - level.height()) / 2;
         for (int f = 0; f < level.width(); f++) {
-            for (int g = 0; g < level.height(); g++) map.column(f + df, g + dg).addAll(level.column(f, g));
+            for (int g = 0; g < level.height(); g++) {
+                map.column(f + df, g + dg).addAll(level.column(f, g));
+                map.decorate(f + df, g + dg, level.deco(f, g));
+            }
         }
         for (var pool : level.pools()) {
             var weights = new LinkedHashMap<EnemyDef, Integer>();
@@ -128,12 +133,36 @@ public final class EditorMap {
     }
 
     /**
-     * Takes the top block off tile (f, g); false if it has none.
+     * Takes the top block off tile (f, g), and its decoration with the last block; false if it has none.
      */
     public boolean breakTop(int f, int g) {
         if (!inside(f, g) || column(f, g).isEmpty()) return false;
         column(f, g).removeLast();
+        if (column(f, g).isEmpty()) decos.remove(index(f, g));
         return true;
+    }
+
+    /**
+     * The decoration on top of tile (f, g), or null.
+     */
+    public DecoDef deco(int f, int g) {
+        return inside(f, g) ? decos.get(index(f, g)) : null;
+    }
+
+    /**
+     * Puts {@code deco} on top of tile (f, g), replacing the one there. False, changing nothing, outside the canvas,
+     * over a hole, for null, or for the decoration already there.
+     */
+    public boolean decorate(int f, int g, DecoDef deco) {
+        if (deco == null || !inside(f, g) || column(f, g).isEmpty()) return false;
+        return decos.put(index(f, g), deco) != deco;
+    }
+
+    /**
+     * Takes the decoration off tile (f, g); false if it has none.
+     */
+    public boolean undecorate(int f, int g) {
+        return inside(f, g) && decos.remove(index(f, g)) != null;
     }
 
     /**
@@ -237,7 +266,10 @@ public final class EditorMap {
         if (f1 < 0) throw new IllegalArgumentException("Map is empty");
         var b = Level.builder(f1 - f0 + 1, g1 - g0 + 1);
         for (int f = f0; f <= f1; f++) {
-            for (int g = g0; g <= g1; g++) b.column(f - f0, g - g0, column(f, g));
+            for (int g = g0; g <= g1; g++) {
+                b.column(f - f0, g - g0, column(f, g));
+                b.deco(f - f0, g - g0, deco(f, g));
+            }
         }
         for (var entry : pools.entrySet()) {
             if (entry.getValue().isEmpty()) continue;

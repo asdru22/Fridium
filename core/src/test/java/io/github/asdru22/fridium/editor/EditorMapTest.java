@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -34,6 +35,22 @@ class EditorMapTest {
         assertTrue(map.breakTop(f, g));
         assertFalse(map.breakTop(f, g));
         assertEquals(0, map.top(f, g));
+    }
+
+    @Test
+    void decosSitOnBlocksAndGoWithTheLast() {
+        var map = EditorMap.blank();
+        int f = 16, g = 16;
+        assertFalse(map.decorate(0, 0, Decos.BUSH));
+        assertTrue(map.decorate(f, g, Decos.BUSH));
+        assertFalse(map.decorate(f, g, Decos.BUSH));
+        assertTrue(map.place(f, g, Blocks.DIRT));
+        assertSame(Decos.BUSH, map.deco(f, g));
+        assertEquals(2, map.top(f, g));
+        assertTrue(map.breakTop(f, g));
+        assertSame(Decos.BUSH, map.deco(f, g));
+        assertTrue(map.breakTop(f, g));
+        assertNull(map.deco(f, g));
     }
 
     @Test

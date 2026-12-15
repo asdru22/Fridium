@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -76,11 +77,12 @@ public final class Editor implements Disposable {
         var looks = new MarkerLooks(sprites);
         var tools = new ArrayList<Tool>();
         for (var block : Blocks.all()) tools.add(new BlockTool(block, sprites.tiles().sprite(block)));
+        for (var deco : Decos.all()) tools.add(new DecoTool(deco, sprites.decos().sprite(deco)));
         for (var kind : MarkerKind.values()) tools.add(new MarkerTool(kind, looks));
         session = new EditorSession(map, tools, name);
         rotation = new IsoView((map.width() - 1) / 2f, (map.height() - 1) / 2f);
         focus = new Vector2((map.width() - 1) / 2f, (map.height() - 1) / 2f);
-        renderer = new EditorRenderer(kit.batch(), sprites.tiles(), looks);
+        renderer = new EditorRenderer(kit.batch(), sprites.tiles(), sprites.decos(), looks);
         hud = new EditorHud(kit);
     }
 

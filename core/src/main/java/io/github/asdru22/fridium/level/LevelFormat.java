@@ -7,6 +7,7 @@ import com.badlogic.gdx.utils.SerializationException;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 
 import java.util.ArrayList;
@@ -15,13 +16,15 @@ import java.util.List;
 /**
  * A {@link Level} as JSON: how maps are saved and how the host sends its level to clients. {@code rows} reads like
  * the map seen from above with g pointing up, as {@link Level#parse}: the first row has the highest g, and each cell
- * of a row is a tile along f, its block ids bottom first, separated by spaces; an empty cell is a hole. Content is
+ * of a row is a tile along f, its block ids bottom first, separated by spaces; an empty cell is a hole. {@code decos}
+ * lists the tiles with a decoration on top; maps without it have none. Content is
  * named by id, so a map stays readable and survives new blocks and enemies.
  * <pre>
  * { "width": 2, "height": 1,
  *   "rows": [ ["grass", "dirt grass"] ],
  *   "pools": [ { "name": "orcs", "mobs": [ { "enemy": "orc", "weight": 1 } ] } ],
- *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ] }
+ *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ],
+ *   "decos": [ { "deco": "bush", "f": 1, "g": 0 } ] }
  * </pre>
  */
 public final class LevelFormat {
@@ -55,6 +58,7 @@ public final class LevelFormat {
         file.width = level.width();
         file.height = level.height();
         file.rows = new String[level.height()][level.width()];
+        var decos = new ArrayList<DecoFile>();
         for (int g = 0; g < level.height(); g++) {
             for (int f = 0; f < level.width(); f++) {
                 var ids = new StringBuilder();
@@ -63,6 +67,14 @@ public final class LevelFormat {
                     ids.append(block.id());
                 }
                 file.rows[level.height() - 1 - g][f] = ids.toString();
+                var deco = level.deco(f, g);
+                if (deco != null) {
+                    var d = new DecoFile();
+                    d.deco = deco.id();
+                    d.f = f;
+                    d.g = g;
+                    decos.add(d);
+                }
             }
         }
         file.pools = level.pools().stream().map(pool -> {
@@ -84,6 +96,7 @@ public final class LevelFormat {
             m.pool = marker.pool();
             return m;
         }).toArray(MarkerFile[]::new);
+        file.decos = decos.toArray(DecoFile[]::new);
         return file;
     }
 
@@ -120,6 +133,7 @@ public final class LevelFormat {
                 b.mark(new Marker(kind, m.f, m.g, kind.pooled ? m.pool : null));
             }
         }
+        if (file.decos != null) for (var d : file.decos) b.deco(d.f, d.g, Decos.byId(d.deco));
         return b.build();
     }
 
@@ -144,6 +158,7 @@ public final class LevelFormat {
         public String[][] rows;
         public PoolFile[] pools;
         public MarkerFile[] markers;
+        public DecoFile[] decos;
     }
 
     public static final class PoolFile {
@@ -160,5 +175,10 @@ public final class LevelFormat {
         public String kind;
         public int f, g;
         public String pool;
+    }
+
+    public static final class DecoFile {
+        public String deco;
+        public int f, g;
     }
 }
