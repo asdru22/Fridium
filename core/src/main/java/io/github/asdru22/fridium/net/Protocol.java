@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.net;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.Team;
 
 /**
  * Messages between the server and its clients, sent over TCP by KryoNet. Each is a plain class with public fields
@@ -143,6 +144,10 @@ public final class Protocol {
          * {@link io.github.asdru22.fridium.components.combat.LevelComponent#level}; 0 for an entity without a level.
          */
         public int level;
+        /**
+         * The side it fights on, or null for an entity without a team.
+         */
+        public Team team;
         public boolean dying, dashing;
         /**
          * Whether a dash kicks up dust this tick: it is on the floor.

@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.systems.render.TeamLooks;
 
 /**
  * {@link NetKind#HERO}: another player's hero gets a health bar and effect icons; the client's own hero gets the
@@ -36,7 +37,7 @@ final class HeroVisuals implements ReplicaVisuals {
         actors.add(e, s, Heroes.of(HeroClass.valueOf(s.look)).look())
             .addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
         if (!own) {
-            e.addComponent(HealthBarComponent.class, new HealthBarComponent())
+            e.addComponent(HealthBarComponent.class, new HealthBarComponent(TeamLooks.health(s.team)))
                 .addComponent(EffectIconsComponent.class, new EffectIconsComponent());
             return;
         }

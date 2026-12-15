@@ -4,6 +4,7 @@ import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
@@ -12,6 +13,7 @@ import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
+import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
@@ -76,6 +78,7 @@ public final class SnapshotSystem implements GameSystem {
             s.mana = (float) m.current();
             s.maxMana = (float) m.max();
         });
+        e.getComponent(TeamComponent.class).ifPresent(team -> s.team = team.team());
         s.dying = e.hasComponent(DyingComponent.class);
         e.getComponent(DashComponent.class).ifPresent(d -> {
             s.dashing = true;
@@ -84,6 +87,7 @@ public final class SnapshotSystem implements GameSystem {
         e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);
         e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());
         e.getComponent(ArrowRainComponent.class).ifPresent(r -> s.radius = r.radius);
+        e.getComponent(TotemComponent.class).ifPresent(totem -> s.radius = totem.def.radius());
         if (e.hasComponent(MeleeAttackComponent.class)) s.reach = Combat.stat(e, Stat.RANGE);
         e.getComponent(EffectsComponent.class).map(EffectsComponent::active).filter(a -> !a.isEmpty()).ifPresent(active -> {
             s.effects = active.stream().map(a -> a.def.id()).toArray(String[]::new);

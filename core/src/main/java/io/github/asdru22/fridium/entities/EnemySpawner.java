@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
-import io.github.asdru22.fridium.components.combat.EnemyAttackComponent;
+import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
@@ -26,8 +26,7 @@ import io.github.asdru22.fridium.stats.Stat;
 
 /**
  * Server side: turns an {@link EnemyDef} into a {@link Team#MONSTERS} enemy that chases its nearest foe and strikes
- * in melee. Clients
- * add its sprite and health bar.
+ * in melee. Clients add its sprite, from the strip named in its {@link NetKindComponent}, and health bar.
  */
 public final class EnemySpawner {
     private EnemySpawner() {
@@ -36,7 +35,6 @@ public final class EnemySpawner {
     public static Entity spawn(World world, EnemyDef def, float f, float g) {
         var stats = def.newStats();
         var chase = def.chase();
-        var strike = def.strike();
         var hop = def.hop();
         var effects = new EffectsComponent();
         def.effects().forEach((effect, seconds) -> effects.apply(stats, effect, seconds));
@@ -53,12 +51,12 @@ public final class EnemySpawner {
             .addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS))
             .addComponent(EffectsComponent.class, effects)
             .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
-            .addComponent(EnemyAttackComponent.class,
-                new EnemyAttackComponent(strike.reach(), strike.windup(), strike.cooldown(), strike.knockback()))
+            .addComponent(StrikeComponent.class,
+                new StrikeComponent(def.strike()))
             .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
             .addComponent(LevelComponent.class, new LevelComponent(def.level()))
             .addComponent(LootComponent.class, new LootComponent(def.loot()))
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, def.id()));
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, def.look().name()));
     }
 }

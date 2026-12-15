@@ -1,9 +1,5 @@
-- melee attack area indicator on attack
-- itemDef enchantments
-- set bonuses
-- pressing ctrl on a hovered itemDef shows detailed information: what an enchantment does, what it set bonus does... can be scrollable if it goes out of the screen.
-- turrets/totems (no hp), disappears after fixed amount of time. Does something every x seconds
-- summons/pets ( has hp), follows owner, attacks nearby enemies
-- dodge stat with DODGE! popup
-- vertical light beams for items on ground that change with rarity`
-- disable friendly fire, projectiles, pets, and offensive totem abilities completely ignore them/pass trouh them
+- level system (lock items behind levels, make heros level 0 by default)
+- killing enemies grants experience (amount depends on damage dealt, shared by players. ie player A deals 55% of overall damage so they get 55% the xp, a player that deals no damage gets no xp. is that too much data for an enemy? ) Pets count towards their owners xp
+- real icon for skill points
+- bar below the player that shows when they can attack again, or maybe a custom mouse cursor that changes based on weapon and has a bar below it is better?
+- revamp inventory, show idle character like in character selection, display all stats that arent their default values, and damage per second (damage * attack speed or smth like that) and true HP (max health * defense or smth like that)

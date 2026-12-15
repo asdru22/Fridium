@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.net;
 
 import com.esotericsoftware.kryo.Kryo;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.Team;
 
 /**
  * Settings both the server and its clients share, and the KryoNet registration of every {@link Protocol} message.
@@ -50,6 +51,7 @@ public final class Network {
         kryo.register(NetKind.class);
         kryo.register(HeroClass.class);
         kryo.register(Hit.Kind.class);
+        kryo.register(Team.class);
         kryo.register(Protocol.LevelData.class);
         kryo.register(Protocol.Join.class);
         kryo.register(HeroClass[].class);

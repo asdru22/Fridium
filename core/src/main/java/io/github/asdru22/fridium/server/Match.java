@@ -29,7 +29,9 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
+import io.github.asdru22.fridium.systems.ability.TotemSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
+import io.github.asdru22.fridium.systems.ai.LeashSystem;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
@@ -87,8 +89,9 @@ final class Match {
         var hits = new HitResolver(rng);
         world = new World()
             .addSystem(new PlayerInputSystem(level))
+            .addSystem(new LeashSystem())
             .addSystem(new ChaseSystem(nav))
-            .addSystem(new EnemyAttackSystem(rng, hits))
+            .addSystem(new StrikeSystem(rng, hits))
             .addSystem(new DashSystem(level, hits))
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))
@@ -101,6 +104,7 @@ final class Match {
             .addSystem(new AttackInputSystem(rng, hits))
             .addSystem(new ShootInputSystem(level))
             .addSystem(new ArrowRainSystem(rng))
+            .addSystem(new TotemSystem(hits))
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem())
             .addSystem(new MobLootSystem(rng))

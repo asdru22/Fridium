@@ -15,6 +15,11 @@ public final class Projectiles {
      */
     public static final ProjectileDef LIGHT_BEAM = new ProjectileDef(ProjectileStyle.LIGHT_BEAM, 1, 0, 5, 0, false);
 
+    /**
+     * A small bolt of light, as a sentry totem shoots: no gravity, stops at the first target and vanishes where it lands.
+     */
+    public static final ProjectileDef BOLT = new ProjectileDef(ProjectileStyle.LIGHT_BEAM, 0.6f, 0, 0, 0, false);
+
     private Projectiles() {
     }
 }

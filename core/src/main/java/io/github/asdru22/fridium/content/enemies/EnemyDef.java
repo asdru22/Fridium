@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.enemies;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.loot.LootTable;
@@ -42,15 +43,6 @@ public record EnemyDef(String id, SpriteRef look, Map<Stat, Double> stats, int l
      * @param stopDistance tiles from the player where it stops
      */
     public record Chase(float speed, float aggroRange, float loseRange, float stopDistance) {
-    }
-
-    /**
-     * @param reach     tiles within which it strikes
-     * @param windup    seconds before the strike lands, in which the player may step out of reach
-     * @param cooldown  seconds between strikes
-     * @param knockback tiles it pushes its target
-     */
-    public record Strike(float reach, float windup, float cooldown, float knockback) {
     }
 
     /**

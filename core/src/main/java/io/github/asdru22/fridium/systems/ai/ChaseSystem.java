@@ -5,7 +5,9 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.ai.Targeting;
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
+import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -21,7 +23,9 @@ import java.util.List;
  * Sets the horizontal velocity of {@link ChaseAIComponent} entities. Each chases the nearest living foe, of another
  * {@link io.github.asdru22.fridium.components.combat.TeamComponent team}. Within range
  * of it they walk straight at it
- * when nothing is in the way, and follow an A* path over the {@link NavGrid} otherwise. Every chaser is also pushed
+ * when nothing is in the way, and follow an A* path over the {@link NavGrid} otherwise. A pet
+ * ({@link FollowOwnerComponent}) with no foe to chase walks after its owner the same way, stopping
+ * {@link #FOLLOW_DISTANCE} tiles short. Every chaser is also pushed
  * away from chasers closer than {@link #SEPARATION_RADIUS}, so a pack spreads out around the player instead of
  * stacking on one spot. Knocked-back and dying chasers stand still.
  */
@@ -50,6 +54,10 @@ public final class ChaseSystem implements GameSystem {
      * A waypoint closer than this, in tiles, counts as reached.
      */
     private static final float WAYPOINT_REACHED = 0.2f;
+    /**
+     * Tiles from its owner where a pet with nothing to chase stops.
+     */
+    private static final float FOLLOW_DISTANCE = 1.2f;
 
     private final NavGrid grid;
     /**
@@ -97,7 +105,17 @@ public final class ChaseSystem implements GameSystem {
             target = nearest == null ? null : nearest.pos();
             climb = Movement.climb(e);
             updateChasing(ai, t.pos);
-            if (ai.chasing) seek(ai, t.pos, delta);
+            if (ai.chasing) {
+                seek(ai, t.pos, ai.stopDistance, delta);
+            } else {
+                e.getComponent(FollowOwnerComponent.class).ifPresent(follow -> {
+                    if (!world.contains(follow.owner()) || !Combat.alive(follow.owner())) return;
+                    follow.owner().getComponent(TransformComponent.class).ifPresent(owner -> {
+                        target = owner.pos;
+                        seek(ai, t.pos, FOLLOW_DISTANCE, delta);
+                    });
+                });
+            }
             separate(t.pos);
             steer.add(push.scl(SEPARATION_WEIGHT));
 
@@ -121,11 +139,12 @@ public final class ChaseSystem implements GameSystem {
     }
 
     /**
-     * Sets {@link #steer} to the pull toward the player, scaled down as the chaser reaches its stop distance.
+     * Sets {@link #steer} to the pull toward {@link #target}, scaled down as the chaser gets within {@code stopDistance}
+     * tiles of it.
      */
-    private void seek(ChaseAIComponent ai, Vector3 pos, float delta) {
+    private void seek(ChaseAIComponent ai, Vector3 pos, float stopDistance, float delta) {
         float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
-        float arrival = Math.clamp((dist - ai.stopDistance) / ARRIVAL_BAND, 0f, 1f);
+        float arrival = Math.clamp((dist - stopDistance) / ARRIVAL_BAND, 0f, 1f);
         if (arrival == 0) return;
 
         if (grid.lineOfSight(pos.x, pos.y, target.x, target.y, climb)) {

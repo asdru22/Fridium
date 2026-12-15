@@ -2,26 +2,28 @@ package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
-import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.sprites.SpriteRef;
+import io.github.asdru22.fridium.systems.render.TeamLooks;
 
 /**
- * {@link NetKind#ACTOR}: an enemy, drawn with its def's strip, a health bar and effect icons.
+ * {@link NetKind#ACTOR}: a creature that is not a hero, an enemy or a pet, drawn with the strip its
+ * {@link Protocol.EntityState#look} names, a health bar in its team's colour and effect icons.
  */
-final class EnemyVisuals implements ReplicaVisuals {
+final class CreatureVisuals implements ReplicaVisuals {
     private final ActorVisuals actors;
 
-    EnemyVisuals(ActorVisuals actors) {
+    CreatureVisuals(ActorVisuals actors) {
         this.actors = actors;
     }
 
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
-        actors.add(e, s, Enemies.byId(s.look).look())
-            .addComponent(HealthBarComponent.class, new HealthBarComponent())
+        actors.add(e, s, new SpriteRef(s.look))
+            .addComponent(HealthBarComponent.class, new HealthBarComponent(TeamLooks.health(s.team)))
             .addComponent(EffectIconsComponent.class, new EffectIconsComponent());
     }
 }

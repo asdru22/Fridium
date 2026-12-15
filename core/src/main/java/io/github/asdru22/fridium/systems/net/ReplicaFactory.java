@@ -24,11 +24,12 @@ final class ReplicaFactory {
     ReplicaFactory(ClientSprites sprites, RandomGenerator rng) {
         var actors = new ActorVisuals(sprites.characters());
         visuals.put(NetKind.HERO, new HeroVisuals(actors));
-        visuals.put(NetKind.ACTOR, new EnemyVisuals(actors));
+        visuals.put(NetKind.ACTOR, new CreatureVisuals(actors));
         visuals.put(NetKind.PROJECTILE, new ProjectileVisuals(sprites.projectiles(), rng));
         visuals.put(NetKind.AREA, new AreaVisuals());
         visuals.put(NetKind.ITEM, new ItemVisuals(sprites.inventory()));
         visuals.put(NetKind.CHEST, new ChestVisuals(sprites.props()));
+        visuals.put(NetKind.TOTEM, new TotemVisuals(sprites.props()));
         for (var kind : NetKind.values())
             if (!visuals.containsKey(kind)) throw new IllegalStateException("No replica visuals for " + kind);
     }

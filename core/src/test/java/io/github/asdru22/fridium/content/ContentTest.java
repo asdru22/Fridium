@@ -13,12 +13,16 @@ import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.*;
+import io.github.asdru22.fridium.content.pets.PetDef;
+import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.sets.ArmorSets;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.content.skills.WarriorSkills;
+import io.github.asdru22.fridium.content.totems.TotemDef;
+import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
@@ -113,6 +117,8 @@ class ContentTest {
         assertConstantsFound(EnemyDef.class, Enemies::byId, EnemyDef::id, Enemies.class);
         assertConstantsFound(EnchantmentDef.class, Enchantments::get, EnchantmentDef::id, Enchantments.class);
         assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass, Heroes.class);
+        assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id, Totems.class);
+        assertConstantsFound(PetDef.class, Pets::get, PetDef::id, Pets.class);
         assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero, ArcherSkills.class,
             WarriorSkills.class);
         int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id, WarriorWeapons.class,

@@ -101,7 +101,7 @@ public final class HealthBarSystem implements GameSystem {
 
             // Widths snap to screen pixels; a sliver stays while alive, so a nearly dead enemy never looks dead.
             float filled = kit.bar(barX, barY, WIDTH, HEIGHT, 1, 1 / scale, fraction, bar.trail(), Palette.BAR_BACK,
-                Palette.HEALTH, a);
+                bar.fill, a);
             kit.rect(Color.WHITE, a * HIGHLIGHT_ALPHA, barX, barY + HEIGHT - 1, filled, 1);
 
             if (level != null) {

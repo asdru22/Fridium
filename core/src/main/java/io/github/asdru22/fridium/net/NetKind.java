@@ -11,7 +11,8 @@ public enum NetKind {
      */
     HERO,
     /**
-     * Any other animated character, such as an enemy, with a health bar.
+     * Any other animated character, an enemy or a pet, with a health bar in its team's colour;
+     * {@link Protocol.EntityState#look} is the name of its {@code characters/} strip.
      */
     ACTOR,
     /**
@@ -29,5 +30,10 @@ public enum NetKind {
     /**
      * A chest standing on the floor.
      */
-    CHEST
+    CHEST,
+    /**
+     * A totem standing on the floor, with a ring {@link Protocol.EntityState#radius} tiles wide;
+     * {@link Protocol.EntityState#look} is its totem id.
+     */
+    TOTEM
 }
