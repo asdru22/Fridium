@@ -29,7 +29,11 @@ public final class Palette {
     /**
      * Soft shadow one font pixel under text.
      */
+    public static final Color BLACK_TEXT = new Color(0.08f, 0.05f, 0.1f, 1);
+
+
     public static final Color SHADOW = new Color(0.08f, 0.05f, 0.1f, 0.55f);
+    public static final Color WHITE_SHADOW = new Color(0.92f, 0.95f, 0.9f, 0.55f);
 
     /**
      * Background of windows drawn over the game, such as the skill tree.

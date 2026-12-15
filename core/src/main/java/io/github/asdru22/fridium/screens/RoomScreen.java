@@ -101,7 +101,8 @@ public final class RoomScreen extends ScreenAdapter {
             if (hosting()) {
                 kit.rect(state.ready ? Palette.READY : Palette.LOCKED, 1, startButton.x, startButton.y, startButton.width,
                     startButton.height);
-                centered(start, startY, size, Palette.SHADOW, w);
+                if (state.ready) centered(start, startY, size, Palette.OUTLINE, Palette.WHITE_SHADOW, w);
+                else centered(start, startY, size, DIM, w);
                 if (!state.ready) centered("EVERYONE PICKS A HERO FIRST", startY - line * 2, size, DIM, w);
             } else {
                 centered(state.ready ? "WAITING FOR THE HOST" : "EVERYONE PICKS A HERO", startY, size, DIM, w);
@@ -200,7 +201,11 @@ public final class RoomScreen extends ScreenAdapter {
     }
 
     private void centered(String text, float y, int size, Color color, int w) {
-        kit.text(text, Math.round((w - kit.font().width(text) * size) / 2f), y, size, color, 1);
+        centered(text, y, size, color, Palette.SHADOW, w);
+    }
+
+    private void centered(String text, float y, int size, Color color, Color shadow, int w) {
+        kit.text(text, Math.round((w - kit.font().width(text) * size) / 2f), y, size, color, shadow, 1);
     }
 
     @Override

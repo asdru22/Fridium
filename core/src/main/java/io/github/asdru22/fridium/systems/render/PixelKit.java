@@ -72,7 +72,14 @@ public final class PixelKit implements Disposable {
      * {@code alpha}. Leaves the batch's colour changed.
      */
     public void text(String text, float x, float y, float size, Color color, float alpha) {
-        var shadow = Palette.SHADOW;
+        text(text, x, y, size, color, Palette.SHADOW, alpha);
+    }
+
+    /**
+     * Like {@link #text(String, float, float, float, Color, float)} with a chosen {@code shadow} colour, e.g.
+     * {@link Palette#WHITE_SHADOW} under dark text, where a dark shadow would only smudge it.
+     */
+    public void text(String text, float x, float y, float size, Color color, Color shadow, float alpha) {
         batch.setColor(shadow.r, shadow.g, shadow.b, shadow.a * alpha);
         font.draw(batch, text, x, y - size, size);
         batch.setColor(color.r, color.g, color.b, color.a * alpha);
