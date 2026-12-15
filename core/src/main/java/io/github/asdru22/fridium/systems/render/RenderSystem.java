@@ -153,12 +153,16 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Adds a level block or decoration at (f, g), in tiles, {@code h} blocks up, drawn with the first frame of
-     * {@code animation}. A block stands on whole (f, g); a decoration may stand a little off its tile's center.
+     * Adds a level block or decoration at (f, g), in tiles, {@code h} blocks up, drawn with the first frame of one of
+     * {@code looks}: the one for the view's {@link IsoView#quarters}, so a block with a direction, like a bridge, keeps
+     * pointing the same way in the world as the view turns. One look serves every quarter. A block stands on whole
+     * (f, g); a decoration may stand a little off its tile's center.
      */
-    public void addScenery(float f, float g, float h, Animation<AtlasSprite> animation, int layer) {
+    public void addScenery(float f, float g, float h, List<Animation<AtlasSprite>> looks, int layer) {
+        if (looks.size() != 1 && looks.size() != 4)
+            throw new IllegalArgumentException("Scenery needs 1 look or 4, got " + looks.size());
         var t = new TransformComponent(f, g, h);
-        scenery.add(new Scenery(t, animation, layer));
+        scenery.add(new Scenery(t, looks, layer));
     }
 
     @Override
@@ -166,7 +170,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         time += delta;
         queue.clear();
         for (var b : scenery)
-            queue.add(new SpriteDraw(b.transform, b.animation, 0, false, 0, b.layer, view.depth(b.transform.pos), 0, 1, false));
+            queue.add(new SpriteDraw(b.transform, b.looks.get(view.quarters() % b.looks.size()), 0, false, 0, b.layer, view.depth(b.transform.pos), 0, 1, false));
         for (var s : floatShadows.all()) {
             queue.add(new FloatShadowDraw(s.f(), s.g(), s.surface(), floatMasks.mask(floatShadows, s, view),
                 floatMasks.alpha(s), pieceDepth(s.f(), s.g(), s.surface(), SHADOW_BIAS)));
@@ -459,9 +463,9 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * A level block or decoration: a sprite that never moves.
+     * A level block or decoration: a sprite that never moves, with one look per view quarter or one for all.
      */
-    private record Scenery(TransformComponent transform, Animation<AtlasSprite> animation, int layer) {
+    private record Scenery(TransformComponent transform, List<Animation<AtlasSprite>> looks, int layer) {
     }
 
     private record SpriteDraw(TransformComponent transformComponent, Animation<AtlasSprite> animation, float bob,

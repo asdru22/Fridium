@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.entities.DecoSprites;
 import io.github.asdru22.fridium.entities.TileSprites;
@@ -104,7 +105,8 @@ final class EditorRenderer implements Disposable {
                         continue;
                     }
                     boolean lit = hover != null && hover.f() == f && hover.g() == g && hover.index() == i;
-                    queue.add(new Draw(tiles.sprite(stack.get(i)), view.x, view.y, h, Iso.depth(view.x, view.y, h), 1, lit));
+                    var look = Blocks.inView(stack.get(i), rotation.quarters());
+                    queue.add(new Draw(tiles.sprite(look), view.x, view.y, h, Iso.depth(view.x, view.y, h), 1, lit));
                     h += stack.get(i).height();
                 }
                 var deco = map.deco(f, g);

@@ -20,6 +20,8 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -32,6 +34,8 @@ import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.SplittableRandom;
 import java.util.function.BooleanSupplier;
 
@@ -116,19 +120,30 @@ public final class GameScreen extends ScreenAdapter {
                 float h = 0;
                 for (var block : level.column(f, g)) {
                     int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-                    if (!block.hidden()) addSprite(f, g, h, new AtlasSprite(sprites.tiles().sprite(block)), layer);
+                    if (!block.hidden()) addBlock(sprites, f, g, h, block, layer);
                     h += block.height();
                 }
                 var deco = level.deco(f, g);
                 if (deco == null) continue;
                 DecoOffsets.of(f, g, offset);
-                addSprite(f + offset.x, g + offset.y, h, new AtlasSprite(sprites.decos().sprite(deco)), VisualComponent.ACTOR);
+                var sprite = new AtlasSprite(sprites.decos().sprite(deco));
+                renderSystem.addScenery(f + offset.x, g + offset.y, h, List.of(still(sprite)), VisualComponent.ACTOR);
             }
         }
     }
 
-    private void addSprite(float f, float g, float h, AtlasSprite sprite, int layer) {
-        renderSystem.addScenery(f, g, h, new Animation<>(1f, Array.with(sprite)), layer);
+    /**
+     * One look of {@code block} per view quarter, so a path or a bridge keeps its direction in the world as the view
+     * turns.
+     */
+    private void addBlock(ClientSprites sprites, int f, int g, float h, BlockDef block, int layer) {
+        var looks = new ArrayList<Animation<AtlasSprite>>(4);
+        for (int q = 0; q < 4; q++) looks.add(still(new AtlasSprite(sprites.tiles().sprite(Blocks.inView(block, q)))));
+        renderSystem.addScenery(f, g, h, looks, layer);
+    }
+
+    private static Animation<AtlasSprite> still(AtlasSprite sprite) {
+        return new Animation<>(1f, Array.with(sprite));
     }
 
     @Override

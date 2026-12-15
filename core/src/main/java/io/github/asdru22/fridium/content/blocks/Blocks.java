@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.blocks;
 import io.github.asdru22.fridium.sprites.Sprites;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,12 @@ import java.util.Map;
  */
 public final class Blocks {
     private static final Map<String, BlockDef> BY_ID = new LinkedHashMap<>();
+    /**
+     * For each directional block, the block whose sprite shows it once the view turns one quarter turn
+     * counterclockwise. Letters name the edges of a tile's top in the unturned view: n upper right (+f), e lower
+     * right (-g), s lower left (-f), w upper left (+g); a quarter turn draws n as w, e as n, s as e and w as s.
+     */
+    private static final Map<BlockDef, BlockDef> TURNED = new HashMap<>();
 
     /**
      * Dirt topped with grass: the top block of a tile.
@@ -47,6 +54,10 @@ public final class Blocks {
      */
     public static final BlockDef GRASS_PATH_SE = register(new BlockDef("grass_path_se", Sprites.BLOCKS_GRASS_PATH_SE, 1));
     /**
+     * Grass with a dirt path leading off its south and west edges, as drawn in the unturned view.
+     */
+    public static final BlockDef GRASS_PATH_SW = register(new BlockDef("grass_path_sw", Sprites.BLOCKS_GRASS_PATH_SW, 1));
+    /**
      * Grass with a dirt path leading off its north, south and west edges, as drawn in the unturned view.
      */
     public static final BlockDef GRASS_PATH_NSW = register(new BlockDef("grass_path_nsw", Sprites.BLOCKS_GRASS_PATH_NSW, 1));
@@ -54,6 +65,14 @@ public final class Blocks {
      * Grass with a dirt path leading off its east, south and west edges, as drawn in the unturned view.
      */
     public static final BlockDef GRASS_PATH_ESW = register(new BlockDef("grass_path_esw", Sprites.BLOCKS_GRASS_PATH_ESW, 1));
+    /**
+     * Grass with a dirt path leading off its north, east and south edges, as drawn in the unturned view.
+     */
+    public static final BlockDef GRASS_PATH_NES = register(new BlockDef("grass_path_nes", Sprites.BLOCKS_GRASS_PATH_NES, 1));
+    /**
+     * Grass with a dirt path leading off its north, east and west edges, as drawn in the unturned view.
+     */
+    public static final BlockDef GRASS_PATH_NEW = register(new BlockDef("grass_path_new", Sprites.BLOCKS_GRASS_PATH_NEW, 1));
     /**
      * Grass with a dirt path crossing it, leading off all four edges, as drawn in the unturned view.
      */
@@ -75,10 +94,16 @@ public final class Blocks {
     public static final BlockDef BRIDGE_NS = register(new BlockDef("bridge_ns", Sprites.BLOCKS_BRIDGE_NS, 1).asSolid());
     public static final BlockDef BRIDGE_WE = register(new BlockDef("bridge_we", Sprites.BLOCKS_BRIDGE_WE, 1).asSolid());
 
-
     public static final BlockDef AIR = register(new BlockDef("air", Sprites.MISSING, 1).asAir());
 
     private static final List<BlockDef> PALETTE = BY_ID.values().stream().filter(b -> !b.air()).toList();
+
+    static {
+        turns(GRASS_PATH_NS, GRASS_PATH_WE); // straight
+        turns(GRASS_PATH_NE, GRASS_PATH_NW, GRASS_PATH_SW, GRASS_PATH_SE); // 90 degree turn
+        turns(GRASS_PATH_NSW, GRASS_PATH_ESW, GRASS_PATH_NES, GRASS_PATH_NEW); // T
+        turns(BRIDGE_NS, BRIDGE_WE);
+    }
 
     private Blocks() {
     }
@@ -86,6 +111,25 @@ public final class Blocks {
     private static BlockDef register(BlockDef def) {
         if (BY_ID.put(def.id(), def) != null) throw new IllegalStateException("Duplicate block id " + def.id());
         return def;
+    }
+
+    /**
+     * Each of {@code looks} is drawn as the next once the view turns a quarter turn, the last as the first.
+     */
+    private static void turns(BlockDef... looks) {
+        for (int i = 0; i < looks.length; i++) {
+            if (TURNED.put(looks[i], looks[(i + 1) % looks.length]) != null)
+                throw new IllegalStateException("Block " + looks[i].id() + " turns twice");
+        }
+    }
+
+    /**
+     * The block whose sprite shows {@code block} in a view turned {@code quarters} quarter turns counterclockwise:
+     * itself unless it has a direction, like a path or a bridge. The world keeps {@code block}; only drawing changes.
+     */
+    public static BlockDef inView(BlockDef block, int quarters) {
+        for (int i = 0; i < Math.floorMod(quarters, 4); i++) block = TURNED.getOrDefault(block, block);
+        return block;
     }
 
     /**

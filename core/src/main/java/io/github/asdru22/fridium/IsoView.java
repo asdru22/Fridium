@@ -143,11 +143,19 @@ public final class IsoView {
     }
 
     /**
+     * Quarter turns counterclockwise from the unturned view, 0 to 3: the nearest one while a turn is under way, so
+     * sprites that show a direction switch halfway through it.
+     */
+    public int quarters() {
+        return Math.floorMod(Math.round(angle / 90), 4);
+    }
+
+    /**
      * How an entity facing {@code facing}, a direction in the unturned view as the server keeps it, looks in this
      * view: the facing of its world direction turned by the nearest quarter turn.
      */
     public Direction facing(Direction facing) {
-        int quarters = Math.floorMod(Math.round(angle / 90), 4);
+        int quarters = quarters();
         float f = facing.worldF, g = facing.worldG;
         for (int i = 0; i < quarters; i++) {
             float turned = -g;
