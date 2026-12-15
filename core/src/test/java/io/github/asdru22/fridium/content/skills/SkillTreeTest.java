@@ -47,6 +47,26 @@ class SkillTreeTest {
         }
     }
 
+    /**
+     * The test kit starts with every skill: each node is unlocked, and none comes before a node it requires.
+     */
+    @Test
+    void unlockAllUnlocksEveryNodeRequirementsFirst() {
+        for (var heroClass : HeroClass.values()) {
+            var tree = SkillTrees.of(heroClass);
+            var skills = new SkillsComponent(tree, 0);
+            skills.unlockAll();
+            assertEquals(0, skills.points(), "unlockAll spends no points");
+            var order = java.util.List.of(skills.unlockedIds());
+            for (var node : tree.nodes()) {
+                assertTrue(skills.has(node), node.id() + " unlocked");
+                for (var need : node.requires())
+                    assertTrue(order.indexOf(need.id()) < order.indexOf(node.id()),
+                        node.id() + " after " + need.id());
+            }
+        }
+    }
+
     @Test
     void damageSkillAddsOneDamage() {
         var stats = new StatsComponent().with(Stat.DAMAGE, 8);

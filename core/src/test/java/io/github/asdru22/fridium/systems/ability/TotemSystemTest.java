@@ -39,7 +39,7 @@ class TotemSystemTest {
     }
 
     private static TotemDef totem(float lifetime, float period, float radius, TotemAction action) {
-        return new TotemDef("test", "Test Totem", Sprites.MISSING, lifetime, period, radius, action);
+        return new TotemDef("test", "Test Totem", Sprites.MISSING_ENTITY, lifetime, period, radius, action);
     }
 
     private Entity plant(TotemDef def, Entity owner) {

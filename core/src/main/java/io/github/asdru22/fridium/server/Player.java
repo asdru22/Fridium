@@ -18,13 +18,14 @@ final class Player {
     Entity hero;
 
     /**
-     * @param fullKit true for the test kit: every item (the first usable per slot worn) and {@link SkillTrees#START_POINTS}
-     *                skill points; false for the basic one: only a weapon and no skill points
+     * @param fullKit true for the test kit: every item (the first usable per slot worn), every skill unlocked and
+     *                {@link SkillTrees#START_POINTS} skill points; false for the basic one: only a weapon and no skill points
      */
     Player(String name, HeroClass kind, boolean fullKit) {
         this.name = name;
         this.kind = kind;
         this.skills = new SkillsComponent(SkillTrees.of(kind), fullKit ? SkillTrees.START_POINTS : 0);
+        if (fullKit) skills.unlockAll();
         this.inventory = fullKit ? InventoryComponent.starter(kind) : InventoryComponent.basic(kind);
     }
 }

@@ -94,6 +94,15 @@ public final class SkillsComponent implements Component {
     }
 
     /**
+     * Unlocks every skill of the tree without spending points, for the test kit. {@link SkillTree} lists each skill's
+     * requirements before it, so tree order is an order where nothing comes before what it requires. Heroes get the
+     * skills' effects through {@link #apply}, as for any unlocked skill.
+     */
+    public void unlockAll() {
+        for (var node : tree.nodes()) unlocked.add(node);
+    }
+
+    /**
      * Gives a new hero every skill already unlocked. Call before its health and mana are made, so skills that raise
      * {@link io.github.asdru22.fridium.stats.Stat#MAX_HEALTH} count.
      */
