@@ -50,29 +50,6 @@ public final class GameClient implements Disposable {
     }
 
     /**
-     * Waits at most {@link Network#CONNECT_TIMEOUT} ms for the first message, which must be a {@code type}, and takes
-     * it, for what the server sends before anything else.
-     *
-     * @throws IOException if none came in time, the connection was lost, or another message came first
-     */
-    public <T> T await(Class<T> type) throws IOException {
-        long end = System.nanoTime() + Network.CONNECT_TIMEOUT * 1_000_000L;
-        while (inbox.isEmpty()) {
-            if (!connected || System.nanoTime() > end) throw new IOException("No " + type.getSimpleName() + " from host");
-            try {
-                Thread.sleep(5);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IOException("Interrupted waiting for host", e);
-            }
-        }
-        var message = inbox.poll();
-        if (!type.isInstance(message))
-            throw new IOException("Expected " + type.getSimpleName() + " from host, got " + message.getClass().getSimpleName());
-        return type.cast(message);
-    }
-
-    /**
      * The oldest message not yet taken, or null when there is none.
      */
     public Object poll() {

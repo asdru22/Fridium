@@ -35,10 +35,12 @@ public final class MessageHandlers<C> {
     }
 
     /**
-     * Handles {@code message} now, or does nothing if nothing handles it.
+     * Handles {@code message} now, or does nothing if nothing handles it. True if something handled it.
      */
-    public void handle(C context, Object message) {
+    public boolean handle(C context, Object message) {
         var handler = handlers.get(message.getClass());
-        if (handler != null) handler.accept(context, message);
+        if (handler == null) return false;
+        handler.accept(context, message);
+        return true;
     }
 }

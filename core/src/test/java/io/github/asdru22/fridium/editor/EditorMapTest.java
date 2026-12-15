@@ -14,14 +14,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EditorMapTest {
     @Test
-    void editedTutorialSavesTheSameLevel() {
-        var tutorial = Level.tutorial();
-        var level = EditorMap.of(tutorial).toLevel();
-        assertEquals(tutorial.width(), level.width());
-        assertEquals(tutorial.height(), level.height());
+    void editedTestRoomSavesTheSameLevel() {
+        var testRoom = Level.testRoom();
+        var level = EditorMap.of(testRoom).toLevel();
+        assertEquals(testRoom.width(), level.width());
+        assertEquals(testRoom.height(), level.height());
         for (int f = 0; f < level.width(); f++)
-            for (int g = 0; g < level.height(); g++) assertEquals(tutorial.column(f, g), level.column(f, g));
-        assertEquals(tutorial.markers().size(), level.markers().size());
+            for (int g = 0; g < level.height(); g++) assertEquals(testRoom.column(f, g), level.column(f, g));
+        assertEquals(testRoom.markers().size(), level.markers().size());
     }
 
     @Test

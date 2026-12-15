@@ -9,60 +9,92 @@ import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.SpriteAtlas;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.client.Session;
+import io.github.asdru22.fridium.launch.LaunchMode;
+import io.github.asdru22.fridium.launch.LaunchModes;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.screens.CreativeScreen;
 import io.github.asdru22.fridium.screens.GameScreen;
-import io.github.asdru22.fridium.screens.MenuScreen;
+import io.github.asdru22.fridium.screens.RoomScreen;
+import io.github.asdru22.fridium.server.GameServer;
+import io.github.asdru22.fridium.server.Room;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 
 import java.io.IOException;
 
 /**
- * Loads what every screen draws with and switches between the {@link MenuScreen}, a {@link GameScreen}, which hosts a
- * game or joins one on localhost, and the {@link CreativeScreen}, which builds maps.
+ * Loads what every screen draws with and switches between screens: the menu of the {@link LaunchMode} the JVM
+ * properties picked, the {@link RoomScreen} where players pick heroes, a {@link GameScreen} for each level and the
+ * {@link CreativeScreen}, which builds maps.
  */
 public class Main extends Game {
+    /**
+     * Name a playtest plays under.
+     */
+    private static final String TESTER = "tester";
     private SpriteAtlas atlas;
     private ClientSprites sprites;
     private SpriteBatch batch;
     private PixelKit kit;
+    private LaunchMode mode;
 
     @Override
     public void create() {
+        mode = LaunchModes.fromSystemProperties();
         atlas = new SpriteAtlas();
         sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
-        showMenu(null);
+        mode.start(this);
+    }
+
+    public PixelKit kit() {
+        return kit;
     }
 
     /**
-     * Leaves the current screen, if any, for the menu, which shows {@code message} if not null.
+     * Leaves the current screen, if any, for where the launch mode goes when a game or the editor ends, which shows
+     * {@code message} if not null.
      */
     public void showMenu(String message) {
-        switchTo(new MenuScreen(this, kit, message));
+        mode.menu(this, message);
     }
 
     /**
-     * Hosts a game on the saved map {@code map}, playing {@code hero}; back to the menu with the reason if that fails.
+     * Hosts a game on localhost as {@code name}: players gather in the room, then play the lobby,
+     * {@value MapFiles#LOBBY} in {@link MapFiles#FOLDER}. Back to the menu with the reason if that fails.
      */
-    public void host(String map, HeroClass hero) {
-        Level level;
-        try {
-            level = MapFiles.load(map);
-        } catch (RuntimeException e) {
-            Gdx.app.error("Main", "Loading map " + map + " failed", e);
-            showMenu("Bad map " + map + ": " + e.getMessage());
-            return;
-        }
-        play(level, hero);
+    public void host(String name) {
+        var lobby = load(MapFiles.LOBBY);
+        if (lobby == null) return;
+        open(() -> Session.host(new GameServer(lobby, Room.capacity())), name, null,
+            "Could not host: port " + Network.PORT + " in use?");
     }
 
     /**
-     * Joins the game hosted on localhost, playing {@code hero}; back to the menu if there is none.
+     * Joins the game hosted on localhost as {@code name}; back to the menu if there is none.
      */
-    public void join(HeroClass hero) {
-        play(null, hero);
+    public void join(String name) {
+        open(Session::join, name, null, "No host found");
+    }
+
+    /**
+     * Plays the saved map {@code map} alone as {@code hero}: hosts it for one player, who picks {@code hero} and starts
+     * at once, so a playtest goes through the same room and server as a game.
+     */
+    public void playtest(String map, HeroClass hero) {
+        var level = load(map);
+        if (level == null) return;
+        open(() -> Session.host(new GameServer(level, 1)), TESTER, hero,
+            "Could not host: port " + Network.PORT + " in use?");
+    }
+
+    /**
+     * Plays {@code level} as {@code hero} in {@code session}, which the new screen takes over.
+     */
+    public void play(Session session, Level level, HeroClass hero) {
+        switchTo(new GameScreen(this, kit, sprites, session, level, hero));
     }
 
     /**
@@ -80,19 +112,49 @@ public class Main extends Game {
         switchTo(new CreativeScreen(this, kit, sprites, editing, map));
     }
 
-    private void play(Level hosted, HeroClass hero) {
+    /**
+     * The saved map {@code map}, or null after going back to the menu with why it could not be loaded.
+     */
+    private Level load(String map) {
         try {
-            switchTo(new GameScreen(this, kit, sprites, hosted, hero));
-        } catch (IOException e) {
-            Gdx.app.error("Main", hosted != null ? "Hosting failed" : "Joining failed", e);
-            showMenu(hosted != null ? "Could not host: port " + Network.PORT + " in use?" : "No host found");
+            return MapFiles.load(map);
+        } catch (RuntimeException e) {
+            Gdx.app.error("Main", "Loading map " + map + " failed", e);
+            showMenu("Bad map " + map + ": " + e.getMessage());
+            return null;
         }
+    }
+
+    /**
+     * Opens a session, sits down in its room as {@code name} and shows the room; when {@code hero} is not null, also
+     * picks it and starts the game, which a lone host may do at once. Back to the menu with {@code failure} if the
+     * session cannot open.
+     */
+    private void open(Connect connect, String name, HeroClass hero, String failure) {
+        Session session;
+        try {
+            session = connect.open();
+        } catch (IOException e) {
+            Gdx.app.error("Main", failure, e);
+            showMenu(failure);
+            return;
+        }
+        var join = new Protocol.Join();
+        join.name = name;
+        session.client().send(join);
+        if (hero != null) {
+            var pick = new Protocol.PickHero();
+            pick.hero = hero;
+            session.client().send(pick);
+            session.client().send(new Protocol.StartMatch());
+        }
+        switchTo(new RoomScreen(this, kit, sprites, session));
     }
 
     /**
      * Game.setScreen only hides the old screen; these screens own resources, so dispose it too.
      */
-    private void switchTo(Screen next) {
+    public void switchTo(Screen next) {
         var old = getScreen();
         setScreen(next);
         if (old != null) old.dispose();
@@ -105,5 +167,9 @@ public class Main extends Game {
         kit.dispose();
         batch.dispose();
         atlas.dispose();
+    }
+
+    private interface Connect {
+        Session open() throws IOException;
     }
 }

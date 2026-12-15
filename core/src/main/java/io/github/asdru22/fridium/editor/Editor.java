@@ -112,7 +112,7 @@ public final class Editor implements Disposable {
      */
     public void prompt() {
         var name = session.name();
-        prompt = new StringBuilder(name == null || name.equals(MapFiles.TUTORIAL) ? "" : name);
+        prompt = new StringBuilder(name == null || name.equals(MapFiles.TESTROOM) ? "" : name);
     }
 
     /**

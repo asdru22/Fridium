@@ -58,6 +58,9 @@ def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
 run {
   workingDir = rootProject.file('assets').path
+// Hands the game the fridium.* properties given to Gradle, such as -Dfridium.room=testroom or -Dfridium.creative,
+// which pick how it launches (see LaunchModes), and -Dfridium.port.
+  System.properties.findAll { it.key.toString().startsWith('fridium.') }.each { systemProperty it.key.toString(), it.value }
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)
 // The next two jvmArgs additions help LWJGL3 on JDK 24 and higher.

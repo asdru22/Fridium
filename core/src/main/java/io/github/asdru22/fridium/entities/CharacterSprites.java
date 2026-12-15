@@ -57,6 +57,16 @@ public final class CharacterSprites {
     }
 
     /**
+     * The front idle animation of the character whose strip is {@code look}, looping, as menus show it; the
+     * {@code missing} sprite without a strip.
+     */
+    public Animation<AtlasSprite> idle(SpriteRef look) {
+        var strip = atlas.region(look);
+        if (strip == atlas.missing()) return new Animation<>(1f, Array.with(new AtlasSprite(strip)), Animation.PlayMode.LOOP);
+        return frames(strip, FRONT_IDLE, 0.4f, true);
+    }
+
+    /**
      * The first front idle frame of the character whose strip is {@code look}, as a still picture of it; the
      * {@code missing} sprite without a strip.
      */

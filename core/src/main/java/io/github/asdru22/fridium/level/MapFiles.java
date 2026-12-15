@@ -12,30 +12,35 @@ import java.util.Locale;
 
 /**
  * Saved maps: one {@link LevelFormat JSON} file each in the {@value #FOLDER} folder beside the game, which is
- * {@code assets/maps} when run from Gradle. The built-in {@link Level#tutorial()} is always offered first.
+ * {@code assets/maps} when run from Gradle, the {@value #LOBBY} every multiplayer game starts in among them. The built-in
+ * {@link Level#testRoom()} is always offered first.
  */
 public final class MapFiles {
     public static final String FOLDER = "maps";
     /**
      * Name of the built-in map, which is never read from a file.
      */
-    public static final String TUTORIAL = "tutorial";
+    public static final String TESTROOM = "testroom";
+    /**
+     * Name of the saved map every multiplayer game starts in, built in creative mode like any other.
+     */
+    public static final String LOBBY = "lobby";
     private static final String EXTENSION = ".json";
 
     private MapFiles() {
     }
 
     /**
-     * The tutorial, then every saved map by name.
+     * The test room, then every saved map by name.
      */
     public static List<String> names() {
         var names = new ArrayList<String>();
-        names.add(TUTORIAL);
+        names.add(TESTROOM);
         var folder = Gdx.files.local(FOLDER);
         if (folder.isDirectory()) {
             Arrays.stream(folder.list(EXTENSION))
                 .map(FileHandle::nameWithoutExtension)
-                .filter(name -> !name.equals(TUTORIAL))
+                .filter(name -> !name.equals(TESTROOM))
                 .sorted(Comparator.naturalOrder())
                 .forEach(names::add);
         }
@@ -46,7 +51,7 @@ public final class MapFiles {
      * @throws IllegalArgumentException if the file is missing or not a valid level
      */
     public static Level load(String name) {
-        if (name.equals(TUTORIAL)) return Level.tutorial();
+        if (name.equals(TESTROOM)) return Level.testRoom();
         var file = file(name);
         if (!file.exists()) throw new IllegalArgumentException("No map " + name);
         return LevelFormat.read(file.readString("UTF-8"));

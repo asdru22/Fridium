@@ -121,8 +121,8 @@ final class EditorSession {
             say("Name it with letters or digits");
             return;
         }
-        if (clean.equals(MapFiles.TUTORIAL)) {
-            say("The tutorial is built in: pick another name");
+        if (clean.equals(MapFiles.TESTROOM)) {
+            say("The test room is built in: pick another name");
             return;
         }
         try {

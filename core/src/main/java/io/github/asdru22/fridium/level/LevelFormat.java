@@ -7,24 +7,32 @@ import com.badlogic.gdx.utils.SerializationException;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * A {@link Level} as JSON: how maps are saved and how the host sends its level to clients. {@code rows} reads like
- * the map seen from above with g pointing up, as {@link Level#parse}: the first row has the highest g, and each cell
- * of a row is a tile along f, its block ids bottom first, separated by spaces; an empty cell is a hole. {@code decos}
- * lists the tiles with a decoration on top; maps without it have none. Content is
- * named by id, so a map stays readable and survives new blocks and enemies.
+ * A {@link Level} as JSON: how maps are saved and how the host sends its level to clients. Each grid cell is a number
+ * indexing a palette, so a map stays small however long its block and deco ids grow. {@code tiles} lists every kind
+ * of tile the map uses: its block ids bottom first, separated by spaces; "" is a hole. {@code rows} reads like the
+ * map seen from above with g pointing up, as {@link Level#parse}: the first row has the highest g, and each cell of a
+ * row is the index in {@code tiles} of a tile along f. {@code decos} lists every decoration the map uses, "" for none,
+ * and {@code decoRows}, laid out as {@code rows}, picks one per tile; maps without them have no decorations. Palettes
+ * name content by id, so a map stays readable and survives new blocks and enemies. Index 0 of each palette is written
+ * as "", so 0 always means nothing there.
  * <pre>
  * { "width": 2, "height": 1,
- *   "rows": [ ["grass", "dirt grass"] ],
+ *   "tiles": [ "", "grass", "dirt grass" ],
+ *   "rows": [ [ 1, 2 ] ],
+ *   "decos": [ "", "bush" ],
+ *   "decoRows": [ [ 0, 1 ] ],
  *   "pools": [ { "name": "orcs", "mobs": [ { "enemy": "orc", "weight": 1 } ] } ],
- *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ],
- *   "decos": [ { "deco": "bush", "f": 1, "g": 0 } ] }
+ *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ] }
  * </pre>
  */
 public final class LevelFormat {
@@ -57,26 +65,30 @@ public final class LevelFormat {
         var file = new LevelFile();
         file.width = level.width();
         file.height = level.height();
-        file.rows = new String[level.height()][level.width()];
-        var decos = new ArrayList<DecoFile>();
+        var tiles = new Palette();
+        var decos = new Palette();
+        file.rows = new int[level.height()][level.width()];
+        file.decoRows = new int[level.height()][level.width()];
+        boolean decorated = false;
         for (int g = 0; g < level.height(); g++) {
+            int row = level.height() - 1 - g;
             for (int f = 0; f < level.width(); f++) {
                 var ids = new StringBuilder();
                 for (var block : level.column(f, g)) {
                     if (!ids.isEmpty()) ids.append(' ');
                     ids.append(block.id());
                 }
-                file.rows[level.height() - 1 - g][f] = ids.toString();
+                file.rows[row][f] = tiles.index(ids.toString());
                 var deco = level.deco(f, g);
                 if (deco != null) {
-                    var d = new DecoFile();
-                    d.deco = deco.id();
-                    d.f = f;
-                    d.g = g;
-                    decos.add(d);
+                    file.decoRows[row][f] = decos.index(deco.id());
+                    decorated = true;
                 }
             }
         }
+        file.tiles = tiles.ids();
+        if (decorated) file.decos = decos.ids();
+        else file.decoRows = null;
         file.pools = level.pools().stream().map(pool -> {
             var p = new PoolFile();
             p.name = pool.name();
@@ -96,7 +108,6 @@ public final class LevelFormat {
             m.pool = marker.pool();
             return m;
         }).toArray(MarkerFile[]::new);
-        file.decos = decos.toArray(DecoFile[]::new);
         return file;
     }
 
@@ -112,12 +123,24 @@ public final class LevelFormat {
         }
         if (file == null || file.rows == null || file.rows.length != file.height)
             throw new IllegalArgumentException("Level needs " + (file == null ? "rows" : file.height + " rows"));
+        if (file.decoRows != null && file.decoRows.length != file.height)
+            throw new IllegalArgumentException("Level needs " + file.height + " deco rows");
+        var tiles = new ArrayList<List<BlockDef>>();
+        if (file.tiles != null) for (var ids : file.tiles) tiles.add(stack(ids));
+        var decos = new ArrayList<DecoDef>();
+        if (file.decos != null)
+            for (var id : file.decos) decos.add(id == null || id.isBlank() ? null : Decos.byId(id.trim()));
         var b = Level.builder(file.width, file.height);
         for (int r = 0; r < file.height; r++) {
-            var row = file.rows[r];
-            if (row == null || row.length != file.width)
-                throw new IllegalArgumentException("Level row " + r + " is not " + file.width + " wide");
-            for (int f = 0; f < file.width; f++) b.column(f, file.height - 1 - r, stack(row[f]));
+            int g = file.height - 1 - r;
+            var row = row(file.rows, r, file.width, "Level row");
+            for (int f = 0; f < file.width; f++) b.column(f, g, entry(tiles, row[f], "tile"));
+            if (file.decoRows == null) continue;
+            var decoRow = row(file.decoRows, r, file.width, "Deco row");
+            for (int f = 0; f < file.width; f++) {
+                var deco = entry(decos, decoRow[f], "deco");
+                if (deco != null) b.deco(f, g, deco);
+            }
         }
         if (file.pools != null) {
             for (var p : file.pools) {
@@ -133,8 +156,25 @@ public final class LevelFormat {
                 b.mark(new Marker(kind, m.f, m.g, kind.pooled ? m.pool : null));
             }
         }
-        if (file.decos != null) for (var d : file.decos) b.deco(d.f, d.g, Decos.byId(d.deco));
         return b.build();
+    }
+
+    private static int[] row(int[][] rows, int r, int width, String what) {
+        var row = rows[r];
+        if (row == null || row.length != width)
+            throw new IllegalArgumentException(what + " " + r + " is not " + width + " wide");
+        return row;
+    }
+
+    /**
+     * Entry {@code index} of {@code palette}; a palette entry of nothing (a hole, no decoration) may be null.
+     *
+     * @throws IllegalArgumentException if the palette has no such entry
+     */
+    private static <T> T entry(List<T> palette, int index, String what) {
+        if (index < 0 || index >= palette.size())
+            throw new IllegalArgumentException("No " + what + " number " + index + " in the palette");
+        return palette.get(index);
     }
 
     private static List<BlockDef> stack(String ids) {
@@ -151,14 +191,47 @@ public final class LevelFormat {
         return json;
     }
 
+    /**
+     * Numbers ids in the order they are first met, after "" at 0.
+     */
+    private static final class Palette {
+        private final Map<String, Integer> indices = new LinkedHashMap<>();
+
+        Palette() {
+            indices.put("", 0);
+        }
+
+        int index(String id) {
+            return indices.computeIfAbsent(id, k -> indices.size());
+        }
+
+        String[] ids() {
+            return indices.keySet().toArray(String[]::new);
+        }
+    }
+
     // What the JSON holds, as Json reads and writes it: public fields and no-argument constructors.
 
     public static final class LevelFile {
         public int width, height;
-        public String[][] rows;
+        /**
+         * Palette of tiles: block ids bottom first, separated by spaces; "" is a hole.
+         */
+        public String[] tiles;
+        /**
+         * Index in {@link #tiles} of each tile, highest g first.
+         */
+        public int[][] rows;
+        /**
+         * Palette of decorations by id; "" is none.
+         */
+        public String[] decos;
+        /**
+         * Index in {@link #decos} of each tile's decoration, laid out as {@link #rows}.
+         */
+        public int[][] decoRows;
         public PoolFile[] pools;
         public MarkerFile[] markers;
-        public DecoFile[] decos;
     }
 
     public static final class PoolFile {
@@ -175,10 +248,5 @@ public final class LevelFormat {
         public String kind;
         public int f, g;
         public String pool;
-    }
-
-    public static final class DecoFile {
-        public String deco;
-        public int f, g;
     }
 }

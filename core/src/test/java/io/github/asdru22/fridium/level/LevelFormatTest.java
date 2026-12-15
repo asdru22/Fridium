@@ -13,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LevelFormatTest {
     @Test
-    void tutorialSurvivesARoundTrip() {
-        var level = Level.tutorial();
+    void testRoomSurvivesARoundTrip() {
+        var level = Level.testRoom();
         for (var text : List.of(LevelFormat.write(level), LevelFormat.writeCompact(level))) {
             var read = LevelFormat.read(text);
             assertEquals(level.width(), read.width());
@@ -34,8 +34,9 @@ class LevelFormatTest {
     @Test
     void decosSurviveARoundTripWithoutChangingTheGround() {
         var level = LevelFormat.read("""
-            {"width": 2, "height": 1, "rows": [["grass", "grass_path_we"]],
-             "markers": [{"kind": "hero", "f": 0, "g": 0}], "decos": [{"deco": "shrub", "f": 1, "g": 0}]}""");
+            {"width": 2, "height": 1, "tiles": ["", "grass", "grass_path_we"], "rows": [[1, 2]],
+             "decos": ["", "shrub"], "decoRows": [[0, 1]],
+             "markers": [{"kind": "hero", "f": 0, "g": 0}]}""");
         var read = LevelFormat.read(LevelFormat.write(level));
         assertNull(read.deco(0, 0));
         assertSame(Decos.SHRUB, read.deco(1, 0));
@@ -60,7 +61,7 @@ class LevelFormatTest {
     @Test
     void holesAreSolid() {
         var level = LevelFormat.read("""
-            {"width": 2, "height": 1, "rows": [["grass", ""]],
+            {"width": 2, "height": 1, "tiles": ["", "grass"], "rows": [[1, 0]],
              "markers": [{"kind": "hero", "f": 0, "g": 0}]}""");
         assertFalse(level.solid(0, 0));
         assertTrue(level.solid(1, 0));
@@ -72,21 +73,24 @@ class LevelFormatTest {
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("not json"));
         // No hero spawn.
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
-            {"width": 1, "height": 1, "rows": [["grass"]]}"""));
+            {"width": 1, "height": 1, "tiles": ["grass"], "rows": [[0]]}"""));
         // A mob marker naming a pool the level lacks.
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
-            {"width": 2, "height": 1, "rows": [["grass", "grass"]],
+            {"width": 2, "height": 1, "tiles": ["grass"], "rows": [[0, 0]],
              "markers": [{"kind": "hero", "f": 0, "g": 0}, {"kind": "mob", "f": 1, "g": 0, "pool": "nope"}]}"""));
         // Something on a half block.
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
-            {"width": 1, "height": 1, "rows": [["half_grass grass"]],
+            {"width": 1, "height": 1, "tiles": ["half_grass grass"], "rows": [[0]],
              "markers": [{"kind": "hero", "f": 0, "g": 0}]}"""));
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
-            {"width": 1, "height": 1, "rows": [["lava"]], "markers": [{"kind": "hero", "f": 0, "g": 0}]}"""));
+            {"width": 1, "height": 1, "tiles": ["lava"], "rows": [[0]], "markers": [{"kind": "hero", "f": 0, "g": 0}]}"""));
+        // A number missing from the palette.
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
+            {"width": 1, "height": 1, "tiles": ["grass"], "rows": [[3]], "markers": [{"kind": "hero", "f": 0, "g": 0}]}"""));
         // A deco over a hole.
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
-            {"width": 2, "height": 1, "rows": [["grass", ""]],
-             "markers": [{"kind": "hero", "f": 0, "g": 0}], "decos": [{"deco": "bush", "f": 1, "g": 0}]}"""));
+            {"width": 2, "height": 1, "tiles": ["", "grass"], "rows": [[1, 0]],
+             "markers": [{"kind": "hero", "f": 0, "g": 0}], "decos": ["", "bush"], "decoRows": [[0, 1]]}"""));
     }
 
     @Test

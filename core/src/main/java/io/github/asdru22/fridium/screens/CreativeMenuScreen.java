@@ -1,0 +1,92 @@
+package io.github.asdru22.fridium.screens;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.utils.ScreenUtils;
+import io.github.asdru22.fridium.Main;
+import io.github.asdru22.fridium.level.MapFiles;
+import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.systems.render.PixelKit;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The menu of creative mode: 1 builds a new map, 2 edits the chosen one. Left and right choose the map, from the
+ * built-in test room and those saved in {@link MapFiles#FOLDER}, the lobby among them. Shows why the editor closed,
+ * if it did for a reason, in red.
+ */
+public final class CreativeMenuScreen extends ScreenAdapter {
+    private static final String[] OPTIONS = {"1 NEW MAP", "2 EDIT MAP"};
+    private static final Color TITLE = new Color(1f, 0.85f, 0.4f, 1f);
+    private static final Color ERROR = new Color(1f, 0.4f, 0.4f, 1f);
+    private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
+    /**
+     * Screen pixels per font pixel at the default 720x630 window.
+     */
+    private static final int MIN_SIZE = 3;
+    /**
+     * The map last chosen, kept for the next menu.
+     */
+    private static String chosen = MapFiles.LOBBY;
+
+    private final Main main;
+    private final SpriteBatch batch;
+    private final PixelFont font;
+    private final PixelKit kit;
+    private final String message;
+    private final List<String> maps;
+    private int map;
+
+    public CreativeMenuScreen(Main main, PixelKit kit, String message) {
+        this.main = main;
+        this.kit = kit;
+        this.batch = kit.batch();
+        this.font = kit.font();
+        this.message = message;
+        maps = MapFiles.names();
+        map = Math.max(0, maps.indexOf(chosen));
+    }
+
+    @Override
+    public void render(float delta) {
+        if (Gdx.input.isKeyJustPressed(Keys.LEFT)) map = Math.floorMod(map - 1, maps.size());
+        if (Gdx.input.isKeyJustPressed(Keys.RIGHT)) map = Math.floorMod(map + 1, maps.size());
+        chosen = maps.get(map);
+        if (Gdx.input.isKeyJustPressed(Keys.NUM_1)) main.create(null);
+        else if (Gdx.input.isKeyJustPressed(Keys.NUM_2)) main.create(chosen);
+        // Switching screens disposed this one: draw nothing more with it.
+        if (main.getScreen() != this) return;
+
+        ScreenUtils.clear(.14f, .15f, .2f, 1f);
+        int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
+        int size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
+        int line = (PixelFont.HEIGHT + 4) * size;
+        kit.beginScreen();
+        int y = h / 2 + line * 4;
+        text("CREATIVE", TITLE, w, y, size * 2);
+        y -= line * 2;
+        for (var option : OPTIONS) {
+            text(option, Color.WHITE, w, y, size);
+            y -= line;
+        }
+        y -= line / 2;
+        text("< MAP: " + chosen.toUpperCase(Locale.ROOT) + " >", TITLE, w, y, size);
+        y -= line;
+        text("LEFT / RIGHT TO CHOOSE", DIM, w, y, size);
+        if (message != null) text(message.toUpperCase(Locale.ROOT), ERROR, w, y - line * 2, size);
+        batch.end();
+        batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * Draws {@code text} centered across a screen {@code w} pixels wide, with its baseline at {@code y}.
+     */
+    private void text(String text, Color color, int w, int y, int size) {
+        batch.setColor(color);
+        font.draw(batch, text, Math.round((w - font.width(text) * size) / 2f), y, size);
+    }
+}

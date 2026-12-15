@@ -6,6 +6,7 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
@@ -13,16 +14,15 @@ import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ClientSprites;
-import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.server.GameServer;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
@@ -32,21 +32,19 @@ import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
 
-import java.io.IOException;
 import java.util.SplittableRandom;
 import java.util.function.BooleanSupplier;
 
 /**
- * A game in progress, seen by one player. When hosting it also runs the {@link GameServer}; either way it joins over
- * localhost as a client, whose world holds only what is drawn: replicas of the server's entities, with every bar,
- * number and particle made here. The level's blocks are not entities: {@link RenderSystem} draws them. The host sends
- * the level first thing, so a joining player needs no copy of the map. Q and E turn the {@link IsoView}. ESC, or losing
- * the server, goes back to the menu.
+ * One level being played, seen by one player through its {@link Session}, which this screen disposes when it ends.
+ * Its world holds only what is drawn: replicas of the server's entities, with every bar, number and particle made
+ * here. The level's blocks are not entities: {@link RenderSystem} draws them. The host sends the level when the game
+ * starts, so a joining player needs no copy of the map. Q and E turn the {@link IsoView}. ESC, or losing the server,
+ * goes back to the menu.
  */
 public final class GameScreen extends ScreenAdapter {
     private final Main main;
-    private final GameServer server;
-    private final GameClient client = new GameClient();
+    private final Session session;
     private final ExtendViewport viewport;
     private final World world;
     private final RenderSystem renderSystem;
@@ -58,22 +56,14 @@ public final class GameScreen extends ScreenAdapter {
     private final IsoView view;
 
     /**
-     * {@code kit} is what {@link Main} draws with, shared by the render systems. Hosts {@code hosted}, or joins the
-     * game on localhost when it is null.
+     * {@code kit} is what {@link Main} draws with, shared by the render systems. Plays {@code level}, which the server
+     * just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
+     * client.
      */
-    public GameScreen(Main main, PixelKit kit, ClientSprites sprites, Level hosted, HeroClass hero) throws IOException {
+    public GameScreen(Main main, PixelKit kit, ClientSprites sprites, Session session, Level level, HeroClass hero) {
         this.main = main;
-        server = hosted != null ? new GameServer(hosted) : null;
-        Level level;
-        try {
-            if (server != null) server.start();
-            client.connect();
-            level = LevelFormat.read(client.await(Protocol.LevelData.class).json);
-        } catch (IOException | IllegalArgumentException e) {
-            client.dispose();
-            if (server != null) server.dispose();
-            throw e instanceof IOException io ? io : new IOException("Bad level from host", e);
-        }
+        this.session = session;
+        GameClient client = session.client();
 
         // At least 240x210 pixels, shown at 3x in the default 720x630 window. A wider or taller window shows more of
         // the world instead of black bars.
@@ -111,18 +101,15 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(skillTree);
 
         addScenery(sprites, level);
-
-        var join = new Protocol.Join();
-        join.hero = hero;
-        client.send(join);
     }
 
     /**
      * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above
      * it among the actors, so a hill hides what stands behind it. A tile's decoration goes among the actors too, drawn
-     * as a block on top of the stack would be.
+     * as a block on top of the stack would be, moved a little off the tile's center by {@link DecoOffsets}.
      */
     private void addScenery(ClientSprites sprites, Level level) {
+        var offset = new Vector2();
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) {
                 float h = 0;
@@ -132,12 +119,14 @@ public final class GameScreen extends ScreenAdapter {
                     h += block.height();
                 }
                 var deco = level.deco(f, g);
-                if (deco != null) addSprite(f, g, h, new AtlasSprite(sprites.decos().sprite(deco)), VisualComponent.ACTOR);
+                if (deco == null) continue;
+                DecoOffsets.of(f, g, offset);
+                addSprite(f + offset.x, g + offset.y, h, new AtlasSprite(sprites.decos().sprite(deco)), VisualComponent.ACTOR);
             }
         }
     }
 
-    private void addSprite(int f, int g, float h, AtlasSprite sprite, int layer) {
+    private void addSprite(float f, float g, float h, AtlasSprite sprite, int layer) {
         renderSystem.addScenery(f, g, h, new Animation<>(1f, Array.with(sprite)), layer);
     }
 
@@ -148,7 +137,7 @@ public final class GameScreen extends ScreenAdapter {
             main.showMenu(null);
             return;
         }
-        if (!client.connected()) {
+        if (!session.client().connected()) {
             main.showMenu("Disconnected");
             return;
         }
@@ -169,8 +158,7 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
-        client.dispose();
-        if (server != null) server.dispose();
+        session.dispose();
         renderSystem.dispose();
     }
 }

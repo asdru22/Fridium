@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.entities.DecoSprites;
 import io.github.asdru22.fridium.entities.TileSprites;
 
@@ -49,6 +50,7 @@ final class EditorRenderer implements Disposable {
     private final Texture diamond;
     private final List<Draw> queue = new ArrayList<>();
     private final Vector2 view = new Vector2();
+    private final Vector2 offset = new Vector2();
 
     EditorRenderer(SpriteBatch batch, TileSprites tiles, DecoSprites decos, MarkerLooks looks) {
         this.batch = batch;
@@ -94,9 +96,13 @@ final class EditorRenderer implements Disposable {
                     h += stack.get(i).height();
                 }
                 var deco = map.deco(f, g);
-                // Drawn as a block on top of the stack would be: its sprite stands on the tile's top.
-                if (deco != null)
+                // Drawn as a block on top of the stack would be: its sprite stands on the tile's top, a little off
+                // its center as in game.
+                if (deco != null) {
+                    DecoOffsets.of(f, g, offset);
+                    rotation.toView(f + offset.x, g + offset.y, view);
                     queue.add(new Draw(decos.sprite(deco), view.x, view.y, h, Iso.depth(view.x, view.y, h), 1, false));
+                }
             }
         }
         for (var m : map.markers()) {

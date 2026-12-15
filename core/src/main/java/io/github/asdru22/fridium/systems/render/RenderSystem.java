@@ -143,10 +143,10 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Adds a level block or decoration at tile (f, g), {@code h} blocks up, drawn with the first frame of
-     * {@code animation}.
+     * Adds a level block or decoration at (f, g), in tiles, {@code h} blocks up, drawn with the first frame of
+     * {@code animation}. A block stands on whole (f, g); a decoration may stand a little off its tile's center.
      */
-    public void addScenery(int f, int g, float h, Animation<AtlasSprite> animation, int layer) {
+    public void addScenery(float f, float g, float h, Animation<AtlasSprite> animation, int layer) {
         var t = new TransformComponent(f, g, h);
         scenery.add(new Scenery(t, animation, layer));
     }

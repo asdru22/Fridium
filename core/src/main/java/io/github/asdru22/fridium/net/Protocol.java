@@ -12,22 +12,68 @@ public final class Protocol {
     }
 
     /**
-     * Server to client, first thing after connecting: the level being played, as
-     * {@link io.github.asdru22.fridium.level.LevelFormat} JSON. The client builds its world from it before joining.
+     * Server to client, when the game starts and whenever its player moves to another level: the level, as
+     * {@link io.github.asdru22.fridium.level.LevelFormat} JSON. The client builds its world from it; a {@link Welcome}
+     * to its hero follows.
      */
     public static final class LevelData {
         public String json;
     }
 
     /**
-     * Client to server, once after connecting: the hero to play.
+     * Client to server, once after connecting: take a seat in the room under this name, which the server cleans with
+     * {@link PlayerNames#clean}. Answered with a {@link RoomState}, or a {@link Refused}.
      */
     public static final class Join {
+        public String name;
+    }
+
+    /**
+     * Server to one client: it may not join, and why. The client leaves.
+     */
+    public static final class Refused {
+        public String reason;
+    }
+
+    /**
+     * Server to every seated client, whenever someone sits, picks, drops a hero or leaves before the game starts: the
+     * players in join order. Each client gets its own copy, with {@link #you} its index.
+     */
+    public static final class RoomState {
+        public String[] names;
+        /**
+         * Each player's hero, null for one not picked yet.
+         */
+        public HeroClass[] heroes;
+        /**
+         * Index of the host, who starts the game, and of the client this copy went to.
+         */
+        public int host, you;
+        /**
+         * Whether everyone has a hero, so the host may start.
+         */
+        public boolean ready;
+        /**
+         * Whether the host started: a {@link LevelData} follows.
+         */
+        public boolean started;
+    }
+
+    /**
+     * Client to server, in the room: play this hero, or none when null. Ignored if another player has it.
+     */
+    public static final class PickHero {
         public HeroClass hero;
     }
 
     /**
-     * Server to client, answering {@link Join}: the network id of the client's own hero.
+     * Host's client to server: start the game. Ignored from anyone else, or until every player has a hero.
+     */
+    public static final class StartMatch {
+    }
+
+    /**
+     * Server to client, after its {@link LevelData}: the network id of the client's own hero.
      */
     public static final class Welcome {
         public int heroId;

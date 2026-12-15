@@ -107,9 +107,9 @@ public final class Level {
 
     /**
      * A walled 16x16 grass room with a hill in the middle, climbed by half steps, and a full block near the spawn
-     * that takes a jump.
+     * that takes a jump: a bit of everything, to try heroes and content in.
      */
-    public static Level tutorial() {
+    public static Level testRoom() {
         return parse(
             "##################",
             "#...O............#",
