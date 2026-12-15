@@ -3,8 +3,8 @@ package io.github.asdru22.fridium.content.blocks;
 import io.github.asdru22.fridium.sprites.Sprites;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -67,6 +67,13 @@ public final class Blocks {
      * Projectiles never pass it either, however high they fly.
      */
     public static final BlockDef BARRIER = register(new BlockDef("barrier", Sprites.BLOCKS_BARRIER, 1).asSolid().asHidden().asSealed());
+    /**
+     * An empty place in a stack, left where a block under others was taken out, so they float. Not offered by the
+     * creative mode's palette, and missing from {@link #all}: nothing draws it.
+     */
+    public static final BlockDef AIR = register(new BlockDef("air", Sprites.MISSING, 1).asAir());
+
+    private static final List<BlockDef> PALETTE = BY_ID.values().stream().filter(b -> !b.air()).toList();
 
     private Blocks() {
     }
@@ -87,7 +94,10 @@ public final class Blocks {
         return def;
     }
 
+    /**
+     * Every block that is drawn, in palette order: all but {@link #AIR}.
+     */
     public static Collection<BlockDef> all() {
-        return Collections.unmodifiableCollection(BY_ID.values());
+        return PALETTE;
     }
 }

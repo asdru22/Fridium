@@ -24,7 +24,8 @@ import java.util.Map;
  * The play area: a grid of tiles, each a stack of {@link BlockDef blocks} from h = 0 up, so a plain floor tile is one
  * block whose top is at {@link #FLOOR_H}; every extra block raises the top by its height. A tile with a solid block,
  * such as a wall, is solid: actors never enter it, whatever its height. So is a tile with no block at all, a hole in
- * the map. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
+ * the map. A stack may hold {@link BlockDef#air air} under its top, so blocks above float; actors still treat the
+ * tile as filled up to its top, so nobody walks under a floating block. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
  * collides or blocks. Tile (f, g) covers world positions within half a tile of (f, g). Everything outside the grid counts as
  * solid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
  * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
@@ -321,11 +322,14 @@ public final class Level {
         }
 
         /**
-         * Sets the blocks of tile (f, g), bottom first. Only the top one may {@link BlockDef#capsStack cap} the stack.
+         * Sets the blocks of tile (f, g), bottom first. Only the top one may {@link BlockDef#capsStack cap} the stack,
+         * and it may not be {@link BlockDef#air air}.
          */
         public Builder column(int f, int g, List<BlockDef> stack) {
             if (f < 0 || g < 0 || f >= width || g >= height)
                 throw new IllegalArgumentException("Tile outside the level at " + f + ", " + g);
+            if (!stack.isEmpty() && stack.getLast().air())
+                throw new IllegalArgumentException("Stack topped by air at " + f + ", " + g);
             for (int i = 0; i < stack.size() - 1; i++) {
                 if (stack.get(i).capsStack())
                     throw new IllegalArgumentException("Block " + stack.get(i).id() + " must top its stack at " + f + ", " + g);

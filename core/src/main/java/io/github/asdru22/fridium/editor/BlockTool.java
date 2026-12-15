@@ -4,8 +4,9 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 
 /**
- * Stacks one kind of block: on the tile clicked, or next to the side face clicked. Right click takes the block
- * clicked out of its stack, whatever its kind; the blocks above drop down.
+ * Stacks one kind of block: on the tile clicked, or next to the side face clicked, level with it: filling the gap
+ * there, or floating over air when that stack is lower. Right click takes the block clicked out of its stack, whatever its kind; blocks above it stay,
+ * floating.
  */
 final class BlockTool implements Tool {
     private final BlockDef block;
@@ -22,13 +23,23 @@ final class BlockTool implements Tool {
     }
 
     @Override
+    public String group() {
+        return "blocks";
+    }
+
+    @Override
     public TextureRegion icon(EditorMap map, String pool) {
         return sprite;
     }
 
     @Override
+    public boolean shows(EditorMap map, BlockPicker.Hit hit) {
+        return !hit.ground() && map.stack(hit.f(), hit.g()).get(hit.index()) == block;
+    }
+
+    @Override
     public boolean apply(EditorMap map, Target target) {
-        return map.place(target.f(), target.g(), block);
+        return map.placeAt(target.f(), target.g(), target.slot(), block);
     }
 
     @Override
@@ -39,9 +50,7 @@ final class BlockTool implements Tool {
 
     @Override
     public Ghost ghost(EditorMap map, Target target) {
-        if (!map.inside(target.f(), target.g())) return null;
-        var stack = map.stack(target.f(), target.g());
-        if (stack.size() >= EditorMap.MAX_STACK || !stack.isEmpty() && stack.getLast().capsStack()) return null;
-        return new Ghost(sprite, target.f(), target.g(), map.top(target.f(), target.g()), true);
+        float h = map.landing(target.f(), target.g(), target.slot(), block);
+        return Float.isNaN(h) ? null : new Ghost(sprite, target.f(), target.g(), h, true);
     }
 }

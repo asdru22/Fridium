@@ -16,7 +16,7 @@ import java.util.Locale;
 /**
  * The creative mode's overlay, in window pixels: help and what is under the cursor at the top left, the palette of
  * {@link Tool tools} along the bottom, the spawn pool panel at the top right, the last message, and the prompt for
- * the name to save as. Its buttons act on the {@link EditorSession}; they are laid out again every frame, so
+ * the name to save as, and the {@link ToolGrid} under the pools when open. Its buttons act on the {@link EditorSession}; they are laid out again every frame, so
  * {@link #click} and {@link #covers} use where they were last drawn.
  */
 final class EditorHud {
@@ -32,17 +32,27 @@ final class EditorHud {
     private static final int SLOT = 20;
     private static final String[] HELP = {
         "LMB PLACE   RMB REMOVE   HOLD TO PAINT A LAYER",
-        "1-9 / TAB TOOL   Q E ROTATE   WASD / MMB MOVE   WHEEL ZOOM",
-        "CTRL+S SAVE   ESC MENU"};
+        "1-9 / TAB TOOL   CTRL PICK   Q E ROTATE   WASD / MMB MOVE   WHEEL ZOOM",
+        "I BLOCK GRID   CTRL+S SAVE   ESC MENU"};
 
     private final PixelKit kit;
     private final SpriteBatch batch;
     private final PixelFont font;
     private final List<Button> buttons = new ArrayList<>();
     private final List<Rectangle> panels = new ArrayList<>();
+    private final ToolGrid grid;
+    /**
+     * Right edge of the palette at the last {@link #draw}, in window pixels.
+     */
+    private int paletteRight;
+    /**
+     * Window pixels per font pixel at the last {@link #draw}.
+     */
+    private int size = 1;
 
     EditorHud(PixelKit kit) {
         this.kit = kit;
+        this.grid = new ToolGrid(kit);
         this.batch = kit.batch();
         this.font = kit.font();
     }
@@ -52,13 +62,18 @@ final class EditorHud {
      * or null; {@code prompt} the name being typed to save as, or null when not saving.
      */
     void draw(EditorSession session, BlockPicker.Hit hover, String prompt, int size) {
+        this.size = size;
         buttons.clear();
         panels.clear();
         int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
         kit.beginScreen();
         info(session, hover, size, h);
         int paletteTop = palette(session, size, w);
-        pools(session, size, w, h);
+        int poolsBottom = pools(session, size, w, h);
+        int gridLeft = w - ToolGrid.WIDTH * size - 3 * size;
+        int gridBottom = paletteRight > gridLeft ? paletteTop + size : 3 * size;
+        grid.draw(session, size, gridLeft, gridBottom, poolsBottom - 2 * size, Gdx.input.getX(),
+            h - 1 - Gdx.input.getY(), panels);
         var message = session.message();
         if (message != null) centered(message, Palette.GOLD, w, paletteTop + 2 * size + LINE * size, size);
         if (prompt != null) prompt(prompt, size, w, h);
@@ -69,7 +84,8 @@ final class EditorHud {
     /**
      * Runs the button at window point (x, y), y up; false if there is none.
      */
-    boolean click(float x, float y) {
+    boolean click(EditorSession session, float x, float y) {
+        if (grid.click(session, x, y)) return true;
         for (var b : buttons) {
             if (b.area.contains(x, y)) {
                 b.action.run();
@@ -77,6 +93,17 @@ final class EditorHud {
             }
         }
         return false;
+    }
+
+    void toggleGrid() {
+        grid.toggle();
+    }
+
+    /**
+     * Scrolls the tool grid by {@code notches} if window point (x, y), y up, is on it; false otherwise.
+     */
+    boolean scroll(float x, float y, float notches) {
+        return grid.scroll(x, y, notches, size);
     }
 
     /**
@@ -117,6 +144,7 @@ final class EditorHud {
         int slot = SLOT * size, gap = 2 * size;
         int total = tools.size() * slot + (tools.size() - 1) * gap;
         int x = (w - total) / 2, y = 3 * size;
+        paletteRight = x + total + gap;
         panels.add(new Rectangle(x - gap, y - gap, total + 2 * gap, slot + 2 * gap));
         kit.rect(Palette.PANEL, 1, x - gap, y - gap, total + 2 * gap, slot + 2 * gap);
         for (int i = 0; i < tools.size(); i++) {
@@ -137,7 +165,10 @@ final class EditorHud {
         return y + slot + gap;
     }
 
-    private void pools(EditorSession session, int size, int w, int h) {
+    /**
+     * Draws the spawn pool panel at the top right and returns its bottom edge.
+     */
+    private int pools(EditorSession session, int size, int w, int h) {
         var enemies = List.copyOf(Enemies.all());
         int width = 96 * size, line = LINE * size;
         int height = (4 + enemies.size()) * line + 4 * size;
@@ -157,7 +188,7 @@ final class EditorHud {
         y -= line;
         if (pool == null) {
             text("MOB MARKERS NEED ONE", DIM, x, y, size);
-            return;
+            return top - height;
         }
         for (var enemy : enemies) {
             int weight = session.map.weight(pool, enemy);
@@ -169,6 +200,7 @@ final class EditorHud {
             button("-", right - 24 * size, y, size, () -> session.weigh(enemy, -1));
             y -= line;
         }
+        return top - height;
     }
 
     private void prompt(String name, int size, int w, int h) {

@@ -43,7 +43,7 @@ public final class CreativeScreen extends ScreenAdapter {
 
         @Override
         public boolean scrolled(float amountX, float amountY) {
-            editor.zoom(amountY > 0 ? -1 : 1);
+            editor.scroll(amountY, Gdx.input.getX(), Gdx.graphics.getHeight() - 1 - Gdx.input.getY());
             return true;
         }
     };
@@ -92,6 +92,8 @@ public final class CreativeScreen extends ScreenAdapter {
     }
 
     private void keys(float delta, boolean ctrl) {
+        if (Gdx.input.isKeyJustPressed(Keys.CONTROL_LEFT) || Gdx.input.isKeyJustPressed(Keys.CONTROL_RIGHT))
+            editor.pick();
         if (ctrl && Gdx.input.isKeyJustPressed(Keys.S)) {
             editor.prompt();
             return;
@@ -99,6 +101,7 @@ public final class CreativeScreen extends ScreenAdapter {
         if (ctrl && Gdx.input.isKeyJustPressed(Keys.Z)) editor.undo();
         if (Gdx.input.isKeyJustPressed(Keys.Q)) editor.turn(-1);
         if (Gdx.input.isKeyJustPressed(Keys.E)) editor.turn(1);
+        if (Gdx.input.isKeyJustPressed(Keys.I)) editor.toggleGrid();
         if (Gdx.input.isKeyJustPressed(Keys.TAB)) {
             boolean shift = Gdx.input.isKeyPressed(Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Keys.SHIFT_RIGHT);
             editor.cycle(shift ? -1 : 1);

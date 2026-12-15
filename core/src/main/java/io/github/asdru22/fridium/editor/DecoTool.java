@@ -22,8 +22,18 @@ final class DecoTool implements Tool {
     }
 
     @Override
+    public String group() {
+        return "deco";
+    }
+
+    @Override
     public TextureRegion icon(EditorMap map, String pool) {
         return sprite;
+    }
+
+    @Override
+    public boolean shows(EditorMap map, BlockPicker.Hit hit) {
+        return Tool.onTop(map, hit) && map.deco(hit.f(), hit.g()) == deco;
     }
 
     @Override

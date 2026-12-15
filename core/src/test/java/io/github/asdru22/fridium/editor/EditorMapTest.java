@@ -75,6 +75,51 @@ class EditorMapTest {
     }
 
     @Test
+    void breakingUnderOthersLeavesAirAndTheyFloat() {
+        var map = EditorMap.blank();
+        int f = 16, g = 16;
+        map.place(f, g, Blocks.DIRT);
+        map.place(f, g, Blocks.WALL);
+        assertTrue(map.breakAt(f, g, 1));
+        assertEquals(List.of(Blocks.GRASS, Blocks.AIR, Blocks.WALL), map.stack(f, g));
+        assertEquals(3, map.top(f, g));
+        assertFalse(map.breakAt(f, g, 1), "air is not a block to break");
+
+        assertTrue(Float.isNaN(map.landing(f, g, 1, Blocks.HALF_GRASS)), "a half block never goes under others");
+        assertEquals(1, map.landing(f, g, 1, Blocks.DIRT));
+        assertTrue(map.placeAt(f, g, 1, Blocks.DIRT));
+        assertEquals(List.of(Blocks.GRASS, Blocks.DIRT, Blocks.WALL), map.stack(f, g));
+
+        assertTrue(map.breakAt(f, g, 1));
+        assertTrue(map.breakTop(f, g), "the air under the top goes with it");
+        assertEquals(List.of(Blocks.GRASS), map.stack(f, g));
+    }
+
+    @Test
+    void placingBesideAFloatingBlockFloatsToo() {
+        var map = EditorMap.blank();
+        int f = 0, g = 0;
+        assertEquals(2, map.landing(f, g, 2, Blocks.DIRT));
+        assertTrue(map.placeAt(f, g, 2, Blocks.DIRT));
+        assertEquals(List.of(Blocks.AIR, Blocks.AIR, Blocks.DIRT), map.stack(f, g));
+        assertEquals(3, map.top(f, g));
+        assertTrue(Float.isNaN(map.landing(f, g, EditorMap.MAX_STACK, Blocks.DIRT)));
+    }
+
+    @Test
+    void floatingBlocksSurviveSaving() {
+        var map = EditorMap.blank();
+        int f = 16, g = 16;
+        map.mark(new Marker(MarkerKind.HERO, 10, 10, null));
+        map.place(f, g, Blocks.DIRT);
+        map.breakAt(f, g, 0);
+        var level = map.toLevel();
+        var read = io.github.asdru22.fridium.level.LevelFormat.read(io.github.asdru22.fridium.level.LevelFormat.writeCompact(level));
+        assertEquals(List.of(Blocks.AIR, Blocks.DIRT), read.column(8, 8));
+        assertEquals(2, read.top(8, 8));
+    }
+
+    @Test
     void markersOverHolesAreRefused() {
         var map = EditorMap.blank();
         map.mark(new Marker(MarkerKind.HERO, 10, 10, null));

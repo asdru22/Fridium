@@ -18,8 +18,8 @@ import java.util.Map;
 /**
  * The map the creative mode edits: a canvas of tiles larger than the level, so it can grow in any direction, each a
  * stack of blocks; at most one {@link DecoDef decoration} and one {@link Marker} per tile; and the spawn pools mob markers name, each an enemy weight
- * table. {@link #toLevel} cuts the canvas down to what was built. Changes only ever add or take the top block of a
- * stack, so stacks never have gaps, as {@link Level} needs.
+ * table. {@link #toLevel} cuts the canvas down to what was built. A block taken from under others leaves
+ * {@link Blocks#AIR}, so those float; a stack is never topped by air, as {@link Level} needs.
  */
 public final class EditorMap {
     /**
@@ -136,21 +136,67 @@ public final class EditorMap {
      * Takes the top block off tile (f, g), and its decoration with the last block; false if it has none.
      */
     public boolean breakTop(int f, int g) {
-        if (!inside(f, g) || column(f, g).isEmpty()) return false;
-        column(f, g).removeLast();
-        if (column(f, g).isEmpty()) decos.remove(index(f, g));
+        return inside(f, g) && breakAt(f, g, column(f, g).size() - 1);
+    }
+
+    /**
+     * Takes block {@code index} (bottom is 0) off tile (f, g). Under other blocks it leaves {@link Blocks#AIR}, so
+     * they float where they are; on top, the air under it goes too. The decoration goes with the last block. False if
+     * there is no such block, or it is air.
+     */
+    public boolean breakAt(int f, int g, int index) {
+        if (!inside(f, g)) return false;
+        var stack = column(f, g);
+        if (index < 0 || index >= stack.size() || stack.get(index).air()) return false;
+        if (index < stack.size() - 1) {
+            stack.set(index, Blocks.AIR);
+            return true;
+        }
+        stack.removeLast();
+        while (!stack.isEmpty() && stack.getLast().air()) stack.removeLast();
+        if (stack.isEmpty()) decos.remove(index(f, g));
         return true;
     }
 
     /**
-     * Takes block {@code index} (bottom is 0) off tile (f, g); the blocks above it drop down one place, so the stack
-     * stays gapless. The decoration goes with the last block. False if there is no such block.
+     * Height at which {@code block} would go if put in place {@code slot} (bottom is 0) of tile (f, g): into that
+     * place if it is air; above the stack, floating over air put under it, if the place is higher than the stack;
+     * else, the place being taken, on top of the stack. NaN where it cannot go: outside the canvas, a half block under
+     * others, past {@link #MAX_STACK}, or over a block that {@link BlockDef#capsStack caps} the stack.
      */
-    public boolean breakAt(int f, int g, int index) {
-        if (!inside(f, g) || index < 0 || index >= column(f, g).size()) return false;
-        column(f, g).remove(index);
-        if (column(f, g).isEmpty()) decos.remove(index(f, g));
+    public float landing(int f, int g, int slot, BlockDef block) {
+        if (!inside(f, g)) return Float.NaN;
+        var stack = column(f, g);
+        if (fillsGap(stack, slot)) {
+            if (block.capsStack()) return Float.NaN;
+            float h = 0;
+            for (int i = 0; i < slot; i++) h += stack.get(i).height();
+            return h;
+        }
+        int at = Math.max(slot, stack.size());
+        if (at >= MAX_STACK || !stack.isEmpty() && stack.getLast().capsStack()) return Float.NaN;
+        // Every place under the top holds a whole block or air, so each added air place is one block tall.
+        return top(f, g) + (at - stack.size());
+    }
+
+    /**
+     * Puts {@code block} in place {@code slot} of tile (f, g) as {@link #landing} says; false, changing nothing, where
+     * it cannot go.
+     */
+    public boolean placeAt(int f, int g, int slot, BlockDef block) {
+        if (Float.isNaN(landing(f, g, slot, block))) return false;
+        var stack = column(f, g);
+        if (fillsGap(stack, slot)) {
+            stack.set(slot, block);
+            return true;
+        }
+        while (stack.size() < slot) stack.add(Blocks.AIR);
+        stack.add(block);
         return true;
+    }
+
+    private static boolean fillsGap(List<BlockDef> stack, int slot) {
+        return slot >= 0 && slot < stack.size() && stack.get(slot).air();
     }
 
     /**

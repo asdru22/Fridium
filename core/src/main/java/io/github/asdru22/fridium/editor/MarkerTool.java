@@ -23,8 +23,19 @@ final class MarkerTool implements Tool {
     }
 
     @Override
+    public String group() {
+        return "markers";
+    }
+
+    @Override
     public TextureRegion icon(EditorMap map, String pool) {
         return looks.of(kind, map, pool);
+    }
+
+    @Override
+    public boolean shows(EditorMap map, BlockPicker.Hit hit) {
+        var marker = map.marker(hit.f(), hit.g());
+        return Tool.onTop(map, hit) && marker != null && marker.kind() == kind;
     }
 
     @Override

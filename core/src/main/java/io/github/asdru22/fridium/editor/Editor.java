@@ -23,8 +23,8 @@ import java.util.Set;
 /**
  * The creative mode's workings, fed input by {@link io.github.asdru22.fridium.screens.CreativeScreen}: moves, zooms
  * and turns the camera, finds what is under the cursor, and puts down or takes away with the chosen {@link Tool}.
- * Holding a mouse button paints: the stroke goes on over every tile whose top is at the height of the first one, so
- * a drag lays or clears one layer. It finds those tiles on that height's plane, not by what is in front, so a block
+ * Holding a mouse button paints: when the click was on a tile's top face, the stroke goes on over every tile whose top
+ * is at the height of the first one, so a drag lays or clears one layer. It finds those tiles on that height's plane, not by what is in front, so a block
  * the stroke just placed never turns it toward its neighbours. Zoom keeps a whole number of window pixels per game pixel, so blocks stay crisp.
  */
 public final class Editor implements Disposable {
@@ -68,6 +68,10 @@ public final class Editor implements Disposable {
      */
     private Boolean strokeApplies;
     private float strokeTop;
+    /**
+     * Whether the stroke goes on past its first tile: only when it began on a tile's top face.
+     */
+    private boolean strokeLayer;
     private final Set<Long> stroked = new HashSet<>();
 
     /**
@@ -156,12 +160,33 @@ public final class Editor implements Disposable {
         session.say(session.undo() ? "Undone" : "Nothing to undo");
     }
 
+    /**
+     * Chooses the tool for what is under the cursor, like a pick block.
+     */
+    public void pick() {
+        if (hover != null) session.pick(hover);
+    }
+
     public void cycle(int step) {
         session.cycle(step);
     }
 
     public void select(int index) {
         session.select(index);
+    }
+
+    /**
+     * Opens or closes the grid of every tool at the side.
+     */
+    public void toggleGrid() {
+        hud.toggleGrid();
+    }
+
+    /**
+     * Scrolls the tool grid when window point (x, y), y up, is on it, else zooms out by {@code notches}.
+     */
+    public void scroll(float notches, int x, int y) {
+        if (!hud.scroll(x, y, notches)) zoom(notches > 0 ? -1 : 1);
     }
 
     /**
@@ -200,7 +225,7 @@ public final class Editor implements Disposable {
         hover = onHud || prompt != null || rotation.turning() ? null : picker.pick(session.map, rotation, gameX, gameY);
         target = hover == null ? null : target(hover);
         if (prompt != null) return;
-        if ((buttons.leftPressed() || buttons.rightPressed()) && hud.click(windowX, windowY)) return;
+        if ((buttons.leftPressed() || buttons.rightPressed()) && hud.click(session, windowX, windowY)) return;
         if (!buttons.left() && !buttons.right()) strokeApplies = null;
         if (target == null) return;
         if (buttons.leftPressed()) startStroke(true);
@@ -248,6 +273,10 @@ public final class Editor implements Disposable {
         session.checkpoint();
         stroked.clear();
         strokeTop = session.map.top(tileF(target), tileG(target));
+        // Only a click on a tile's top face lies on the plane the stroke paints along; from a side face or a block
+        // under the top, that plane passes under the cursor at another tile, which would change too.
+        strokeLayer = Tool.onTop(session.map, target.hit()) && target.f() == target.hit().f()
+            && target.g() == target.hit().g();
         act(target);
     }
 
@@ -255,6 +284,7 @@ public final class Editor implements Disposable {
      * Goes on with the stroke on the tile at its height under game point (x, y).
      */
     private void stroke(float x, float y) {
+        if (!strokeLayer) return;
         var hit = picker.onPlane(session.map, rotation, x, y, strokeTop);
         if (hit == null) return;
         var on = new Tool.Target(hit, hit.f(), hit.g(), session.pool());

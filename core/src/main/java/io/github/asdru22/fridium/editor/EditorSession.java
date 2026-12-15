@@ -65,6 +65,20 @@ final class EditorSession {
     }
 
     /**
+     * Chooses the tool for what {@code hit} points at; false if none has it. Later palette entries win, so a marker
+     * or decoration is picked over the block it sits on.
+     */
+    boolean pick(BlockPicker.Hit hit) {
+        for (int i = tools.size() - 1; i >= 0; i--) {
+            if (tools.get(i).shows(map, hit)) {
+                selected = i;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Moves the choice by {@code step} palette entries, wrapping around.
      */
     void cycle(int step) {

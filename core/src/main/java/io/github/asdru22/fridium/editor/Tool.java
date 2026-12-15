@@ -13,9 +13,26 @@ interface Tool {
     String name();
 
     /**
+     * The heading this tool is listed under in the {@link ToolGrid}; tools of one kind share it.
+     */
+    String group();
+
+    /**
      * Drawn in the palette.
      */
     TextureRegion icon(EditorMap map, String pool);
+
+    /**
+     * Whether what {@code hit} points at is this tool's thing, so Ctrl picks this tool.
+     */
+    boolean shows(EditorMap map, BlockPicker.Hit hit);
+
+    /**
+     * Whether {@code hit} points at the top face of its tile's top block, where decorations and markers sit.
+     */
+    static boolean onTop(EditorMap map, BlockPicker.Hit hit) {
+        return hit.face() == BlockPicker.Face.TOP && hit.index() == map.stack(hit.f(), hit.g()).size() - 1;
+    }
 
     /**
      * Puts this tool's thing down at {@code target}; false if nothing changed.
@@ -37,6 +54,13 @@ interface Tool {
      * {@code pool} the spawn pool chosen for mob markers, or null.
      */
     record Target(BlockPicker.Hit hit, int f, int g, String pool) {
+        /**
+         * The place in the stack at (f, g), bottom 0, that a block put down here goes in: the one above the block hit
+         * on its top face, or level with it next to a side face.
+         */
+        int slot() {
+            return hit.index() + (hit.face() == BlockPicker.Face.TOP ? 1 : 0);
+        }
     }
 
     /**

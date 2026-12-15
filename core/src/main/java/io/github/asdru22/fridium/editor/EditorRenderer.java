@@ -85,12 +85,16 @@ final class EditorRenderer implements Disposable {
             for (int g = 0; g < map.height(); g++) {
                 rotation.toView(f, g, view);
                 var stack = map.stack(f, g);
-                if (stack.isEmpty()) {
+                // A floating stack shows the hole under it too.
+                if (stack.isEmpty() || stack.getFirst().air())
                     queue.add(new Draw(null, view.x, view.y, 0, Iso.depth(view.x, view.y, -1), HOLE_ALPHA, false));
-                    continue;
-                }
+                if (stack.isEmpty()) continue;
                 float h = 0;
                 for (int i = 0; i < stack.size(); i++) {
+                    if (stack.get(i).air()) {
+                        h += stack.get(i).height();
+                        continue;
+                    }
                     boolean lit = hover != null && hover.f() == f && hover.g() == g && hover.index() == i;
                     queue.add(new Draw(tiles.sprite(stack.get(i)), view.x, view.y, h, Iso.depth(view.x, view.y, h), 1, lit));
                     h += stack.get(i).height();
