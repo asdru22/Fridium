@@ -18,8 +18,9 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.entities.Item;
-import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -80,6 +81,10 @@ public final class GameServer implements Disposable {
         .on(Protocol.Interact.class, (id, m) -> interact(id, m.id));
     private final World world;
     private final Level level;
+    /**
+     * {@link #level} as sent to every client that connects.
+     */
+    private final Protocol.LevelData levelData = new Protocol.LevelData();
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
     private final ChestSystem chests;
@@ -88,10 +93,11 @@ public final class GameServer implements Disposable {
     private int joined;
 
     /**
-     * Hosts {@code level}, which every client must build too: clients are not sent it.
+     * Hosts {@code level}, sent to each client as it connects.
      */
     public GameServer(Level level) {
         this.level = level;
+        levelData.json = LevelFormat.writeCompact(level);
         var rng = new SplittableRandom();
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(server);
@@ -119,9 +125,10 @@ public final class GameServer implements Disposable {
             .addSystem(chests)
             .addSystem(snapshots);
 
-        for (var at : level.orcSpawns()) EnemySpawner.spawn(world, Enemies.ORC, at.x, at.y);
-        for (var at : level.itemSpawns()) Item.spawn(world, WarriorWeapons.DULL_SWORD, at.x, at.y);
-        for (var at : level.chestSpawns()) Chest.spawn(world, LootTables.CHEST, at.x, at.y);
+        for (var at : level.markers(MarkerKind.MOB))
+            EnemySpawner.spawn(world, level.pool(at.pool()).roll(rng), at.f(), at.g());
+        for (var at : level.markers(MarkerKind.ITEM)) Item.spawn(world, WarriorWeapons.DULL_SWORD, at.f(), at.g());
+        for (var at : level.markers(MarkerKind.CHEST)) Chest.spawn(world, LootTables.CHEST, at.f(), at.g());
     }
 
     /**
@@ -130,6 +137,12 @@ public final class GameServer implements Disposable {
     public void start() throws IOException {
         Network.register(server.getKryo());
         server.addListener(new Listener() {
+            @Override
+            public void connected(Connection connection) {
+                // Before anything else, so the client has its world before the first snapshot.
+                connection.sendTCP(levelData);
+            }
+
             @Override
             public void disconnected(Connection connection) {
                 int id = connection.getID();

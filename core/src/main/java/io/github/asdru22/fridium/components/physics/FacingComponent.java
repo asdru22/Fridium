@@ -26,10 +26,10 @@ public final class FacingComponent implements Component {
      * frames; the left-facing directions draw those frames mirrored.
      */
     public enum Direction {
-        DOWN_LEFT(false, false),
-        DOWN_RIGHT(false, true),
-        UP_LEFT(true, false),
-        UP_RIGHT(true, true);
+        DOWN_LEFT(false, false, -1, 0),
+        DOWN_RIGHT(false, true, 0, -1),
+        UP_LEFT(true, false, 0, 1),
+        UP_RIGHT(true, true, 1, 0);
 
         /**
          * {@link #values()} makes a new array on every call, so keep one.
@@ -42,10 +42,16 @@ public final class FacingComponent implements Component {
 
         public final boolean back;
         public final boolean right;
+        /**
+         * The world axis that looks this way on screen without a turned view, on the f and g axes.
+         */
+        public final int worldF, worldG;
 
-        Direction(boolean back, boolean right) {
+        Direction(boolean back, boolean right, int worldF, int worldG) {
             this.back = back;
             this.right = right;
+            this.worldF = worldF;
+            this.worldG = worldG;
         }
 
         static Direction of(boolean back, boolean right) {

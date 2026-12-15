@@ -1,0 +1,26 @@
+package io.github.asdru22.fridium.content.blocks;
+
+import io.github.asdru22.fridium.sprites.SpriteRef;
+
+/**
+ * One kind of block a level is built from. A tile of a {@link io.github.asdru22.fridium.Level} is a stack of them.
+ *
+ * @param id     name in saved maps and over the network
+ * @param sprite drawn at the block's place; its cube sits at the bottom of the sprite, so a half block's top is
+ *               lower
+ * @param height in blocks: 1, or 0.5 for a half block, which only ever tops a stack
+ * @param solid  whether a tile with this block anywhere in it is a wall that actors never enter
+ */
+public record BlockDef(String id, SpriteRef sprite, float height, boolean solid) {
+    public BlockDef {
+        if (height != 1 && height != 0.5f) throw new IllegalArgumentException("Block height must be 1 or 0.5: " + id);
+    }
+
+    /**
+     * Whether nothing may be stacked on this block, as on a half block, so every stack keeps whole-block steps under
+     * its top.
+     */
+    public boolean capsStack() {
+        return height < 1;
+    }
+}

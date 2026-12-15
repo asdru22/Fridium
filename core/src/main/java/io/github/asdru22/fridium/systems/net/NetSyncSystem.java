@@ -213,7 +213,7 @@ public final class NetSyncSystem implements GameSystem {
         if (b.dashDust && !dir.set(v.x, v.y).isZero()) Dust.dashTrail(world, t.pos, dir.nor(), rng);
         // An arrow stuck in the floor has no velocity and keeps pointing the way it fell.
         e.getComponent(ProjectileVisualComponent.class).ifPresent(arrow -> {
-            if (!v.isZero()) arrow.sprite().setRegion(arrows.pointingAlong(arrow.style(), v));
+            if (!v.isZero()) arrow.along().set(v);
         });
     }
 

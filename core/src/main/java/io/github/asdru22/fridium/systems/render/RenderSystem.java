@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
@@ -32,7 +33,7 @@ import java.util.List;
 
 /**
  * Draws every entity with a {@link VisualComponent}, back to front. The clip comes from the entity's {@link AnimatorComponent}, the
- * front or back animation and mirroring from its {@link FacingComponent}; entities without them play their idle clip.
+ * front or back animation and mirroring from its {@link FacingComponent}, turned with the {@link IsoView}; entities without them play their idle clip.
  * Visuals marked {@code outlined} get a black outline from the {@link SpriteShader}, which also blends entities with a
  * {@link HitFlashComponent} toward solid white; {@link DyingComponent} entities flash, flicker
  * and fade out. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
@@ -43,6 +44,10 @@ import java.util.List;
  * so the blocks of a hill in front of them still hide them.
  */
 public final class RenderSystem implements GameSystem, Disposable {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     private static final Comparator<Drawable> ORDER =
         Comparator.comparingInt(Drawable::layer).thenComparingDouble(Drawable::depth);
     /**
@@ -86,9 +91,9 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final List<Drawable> queue = new ArrayList<>();
     /**
      * The level's blocks, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
-     * every query down. They never move or animate, so their draws are made once.
+     * every query down. They never move or animate; only their depth changes, when the view turns.
      */
-    private final List<SpriteDraw> blocks = new ArrayList<>();
+    private final List<Block> blocks = new ArrayList<>();
     private final Vector2 screen = new Vector2();
     private final Vector3 ground = new Vector3();
     private final SpriteShader shader;
@@ -105,7 +110,8 @@ public final class RenderSystem implements GameSystem, Disposable {
      */
     private float time;
 
-    public RenderSystem(PixelKit kit, Viewport viewport, Level level) {
+    public RenderSystem(PixelKit kit, Viewport viewport, Level level, IsoView view) {
+        this.view = view;
         this.batch = kit.batch();
         this.shader = new SpriteShader(batch);
         this.viewport = viewport;
@@ -116,8 +122,8 @@ public final class RenderSystem implements GameSystem, Disposable {
     /**
      * Depth of a flat thing on the ground at height h, a little behind whatever stands at the same spot.
      */
-    private static float raisedDepth(float f, float g, float h, float bias) {
-        return Iso.depth(new Vector3(f, g, h)) - bias;
+    private float raisedDepth(float f, float g, float h, float bias) {
+        return view.depth(new Vector3(f, g, h)) - bias;
     }
 
     /**
@@ -125,8 +131,8 @@ public final class RenderSystem implements GameSystem, Disposable {
      * tile still covers the piece there. Like {@link #raisedDepth}, a bigger {@code bias} draws earlier. A full top
      * block sits a block under the top; a half one only half a block, so it is the next whole height up.
      */
-    private static float pieceDepth(int tf, int tg, float top, float bias) {
-        return Iso.depth(new Vector3(tf, tg, (float) Math.ceil(top - 1))) + PIECE_OFFSET - bias;
+    private float pieceDepth(int tf, int tg, float top, float bias) {
+        return view.depth(new Vector3(tf, tg, (float) Math.ceil(top - 1))) + PIECE_OFFSET - bias;
     }
 
     /**
@@ -141,14 +147,15 @@ public final class RenderSystem implements GameSystem, Disposable {
      */
     public void addBlock(int f, int g, float h, Animation<AtlasSprite> animation, int layer) {
         var t = new TransformComponent(f, g, h);
-        blocks.add(new SpriteDraw(t, animation, 0, false, 0, layer, Iso.depth(t.pos), 0, 1, false));
+        blocks.add(new Block(t, animation, layer));
     }
 
     @Override
     public void update(World world, float delta) {
         time += delta;
         queue.clear();
-        queue.addAll(blocks);
+        for (var b : blocks)
+            queue.add(new SpriteDraw(b.transform, b.animation, 0, false, 0, b.layer, view.depth(b.transform.pos), 0, 1, false));
         shadows.clear();
         indicators.clear();
         world.each(AreaIndicatorComponent.class, a -> a.age += delta);
@@ -160,7 +167,9 @@ public final class RenderSystem implements GameSystem, Disposable {
                 queueIndicator(new IndicatorDraw(f, g, h, a, raisedDepth(f, g, h, INDICATOR_BIAS), NO_TILE, NO_TILE));
         });
         world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
-            var direction = e.getComponent(FacingComponent.class).map(f -> f.direction).orElse(FacingComponent.Direction.DOWN_RIGHT);
+            // The server's facing is for the unturned view; things without one always show their front.
+            var direction = e.getComponent(FacingComponent.class).map(f -> view.facing(f.direction))
+                .orElse(FacingComponent.Direction.DOWN_RIGHT);
             var animator = e.getComponent(AnimatorComponent.class);
             var clip = v.clip(animator.map(AnimatorComponent::action).orElse(Action.IDLE));
             float clipTime = animator.map(AnimatorComponent::time).orElse(time);
@@ -172,8 +181,8 @@ public final class RenderSystem implements GameSystem, Disposable {
             boolean point = e.hasComponent(GroundDepthComponent.class);
             e.getComponent(ShadowComponent.class).ifPresent(s -> queueShadow(t, s, alpha, point));
             float depth = point
-                ? Iso.depth(ground.set(t.pos.x, t.pos.y, level.topAt(t.pos.x, t.pos.y)))
-                : Iso.depth(t.pos);
+                ? view.depth(ground.set(t.pos.x, t.pos.y, level.topAt(t.pos.x, t.pos.y)))
+                : view.depth(t.pos);
             queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
                 v.layer(), depth, flash, alpha, v.outlined()));
         });
@@ -222,7 +231,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         shader.flash(d.flash);
         shader.outline(d.outlined ? sprite.getTexture() : null);
         sprite.setFlip(d.flip, false);
-        Iso.toScreen(d.transformComponent.pos, screen);
+        view.toScreen(d.transformComponent.pos, screen);
         float bob = frame % 2 == 1 ? d.bob : 0;
         sprite.setPosition(Iso.snap(screen.x, scale), Iso.snap(screen.y + bob, scale));
         // Sprites are shared between entities, so set the alpha on every draw.
@@ -296,7 +305,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 
     private void drawShadow(ShadowDraw s, float scale) {
         var texture = textures.ellipse(s.width);
-        Iso.toScreen(ground.set(s.f, s.g, s.h), screen);
+        view.toScreen(ground.set(s.f, s.g, s.h), screen);
         float x = screen.x + Iso.SPRITE_CENTER + s.shift - texture.getWidth() / 2f;
         float y = screen.y + s.lift - texture.getHeight() / 2f;
         if (s.tileF == NO_TILE) {
@@ -323,7 +332,7 @@ public final class RenderSystem implements GameSystem, Disposable {
                 float opacity = mask.alpha(px, py, rx, ry);
                 if (opacity <= 0) continue;
                 // Undo the sprite anchor and the lift before projecting back.
-                Iso.screenToWorld(x + px + 0.5f - Iso.SPRITE_CENTER - shift, y + py + 0.5f - lift, h, world);
+                view.screenToWorld(x + px + 0.5f - Iso.SPRITE_CENTER - shift, y + py + 0.5f - lift, h, world);
                 if (Level.tile(world.x) != tileF || Level.tile(world.y) != tileG) continue;
                 batch.setColor(color.r, color.g, color.b, alpha * opacity);
                 batch.draw(pixel, Iso.snap(x + px, scale), Iso.snap(y + py, scale), 1, 1);
@@ -335,7 +344,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         // A circle of radius r on the floor spans r * 2 * sqrt(2) tiles across the screen, each 8 pixels wide.
         int width = Math.max(3, Math.round(i.indicator.radius * 2 * (float) Math.sqrt(2) * 2 * Iso.UNIT));
         var texture = textures.ring(width);
-        Iso.toScreen(ground.set(i.f, i.g, i.h), screen);
+        view.toScreen(ground.set(i.f, i.g, i.h), screen);
         float x = screen.x + Iso.SPRITE_CENTER - texture.getWidth() / 2f;
         float y = screen.y + Iso.FEET - texture.getHeight() / 2f;
         float age = i.indicator.age;
@@ -397,6 +406,12 @@ public final class RenderSystem implements GameSystem, Disposable {
         public int layer() {
             return VisualComponent.ACTOR;
         }
+    }
+
+    /**
+     * A level block: a sprite that never moves.
+     */
+    private record Block(TransformComponent transform, Animation<AtlasSprite> animation, int layer) {
     }
 
     private record SpriteDraw(TransformComponent transformComponent, Animation<AtlasSprite> animation, float bob,

@@ -26,7 +26,6 @@ import java.util.random.RandomGenerator;
 final class ProjectileVisuals implements ReplicaVisuals {
     private final ProjectileSprites projectiles;
     private final RandomGenerator rng;
-    private final Vector3 vel = new Vector3();
     private final Vector2 dir = new Vector2();
 
     ProjectileVisuals(ProjectileSprites projectiles, RandomGenerator rng) {
@@ -37,11 +36,13 @@ final class ProjectileVisuals implements ReplicaVisuals {
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         var style = ProjectileStyle.valueOf(s.look);
-        var sprite = new AtlasSprite(projectiles.pointingAlong(style, vel.set(s.vf, s.vg, s.vh)));
+        // Pointed by ProjectilePointingSystem before it is first drawn.
+        var sprite = new AtlasSprite(projectiles.pointing(style, 1, 0));
         sprite.setScale(s.scale);
         if (!dir.set(s.vf, s.vg).isZero())
             projectiles.look(style).launched(world, new Vector3(s.f, s.g, s.h), dir.nor(), rng);
-        e.addComponent(ProjectileVisualComponent.class, new ProjectileVisualComponent(sprite, style))
+        e.addComponent(ProjectileVisualComponent.class,
+                new ProjectileVisualComponent(sprite, style, new Vector3(s.vf, s.vg, s.vh)))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(3.6f * s.scale, Iso.FEET))
             .addComponent(VisualComponent.class,

@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
@@ -21,6 +22,10 @@ import io.github.asdru22.fridium.entities.EffectSprites;
  * grows as the effect runs out and covers the whole icon when it ends. Add it after {@link HealthBarSystem}.
  */
 public final class EffectIconSystem implements GameSystem {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     private static final int SIZE = EffectSprites.SIZE;
     /**
      * Drawn size of an icon pixel, in game pixels: 1/3 draws the icons at a third of their size.
@@ -66,9 +71,11 @@ public final class EffectIconSystem implements GameSystem {
     private final EffectSprites sprites;
     private final Vector2 screen = new Vector2();
     private final Rectangle rowRect = new Rectangle();
-    private final OverheadFade fade = new OverheadFade();
+    private final OverheadFade fade;
 
-    public EffectIconSystem(PixelKit kit, Viewport viewport, EffectSprites sprites) {
+    public EffectIconSystem(PixelKit kit, Viewport viewport, EffectSprites sprites, IsoView view) {
+        this.view = view;
+        fade = new OverheadFade(view);
         this.kit = kit;
         this.batch = kit.batch();
         this.viewport = viewport;
@@ -86,7 +93,7 @@ public final class EffectIconSystem implements GameSystem {
             int n = icons.size();
             var bar = e.getComponent(HealthBarComponent.class);
             if (n == 0 || bar.isEmpty()) return;
-            Iso.toScreen(t.pos, screen);
+            view.toScreen(t.pos, screen);
             // Each slot is its icon plus an outline, side by side.
             float pitch = DRAWN + 2 * OUTLINE;
             float left = Iso.snap(screen.x + Iso.SPRITE_CENTER - n * pitch / 2, scale) + OUTLINE;

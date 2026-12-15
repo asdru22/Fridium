@@ -12,6 +12,14 @@ public final class Protocol {
     }
 
     /**
+     * Server to client, first thing after connecting: the level being played, as
+     * {@link io.github.asdru22.fridium.level.LevelFormat} JSON. The client builds its world from it before joining.
+     */
+    public static final class LevelData {
+        public String json;
+    }
+
+    /**
      * Client to server, once after connecting: the hero to play.
      */
     public static final class Join {

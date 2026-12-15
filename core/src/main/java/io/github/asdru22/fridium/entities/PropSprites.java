@@ -12,7 +12,7 @@ public final class PropSprites {
 
     public PropSprites(SpriteAtlas atlas) {
         // Sprites.PROPS_CHEST once someone draws sprites/props/chest.png.
-        chest = atlas.region(Sprites.MISSING);
+        chest = atlas.region(Sprites.PROPS_CHEST);
     }
 
     public AtlasRegion chest() {

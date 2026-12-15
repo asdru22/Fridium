@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.input;
 
+import io.github.asdru22.fridium.IsoView;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
@@ -19,7 +20,7 @@ import java.util.function.BooleanSupplier;
  * Client side: reads the keyboard and mouse and sends them to the server as a {@link Protocol.Input}, every frame.
  * <ul>
  * <li>W, A, S, D are relative to the screen, so the direction is rotated 45 degrees into the isometric f and g axes:
- * up on screen is +f +g, right on screen is +f -g.</li>
+ * up on screen is +f +g, right on screen is +f -g, in the {@link IsoView}'s turned axes.</li>
  * <li>SPACE jumps; the aim is the {@link AimComponent} target that {@link AimSystem} set on the client's own hero.</li>
  * <li>Mouse combos are read here, into the hero's {@link AbilitiesComponent}, so the HUD shows them at once: a right
  * click starts one, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
@@ -30,6 +31,10 @@ import java.util.function.BooleanSupplier;
  * {@link io.github.asdru22.fridium.systems.net.PredictionSystem}. Add it after {@link AimSystem}.
  */
 public final class ClientInputSystem implements GameSystem {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     /**
      * Longest wait between two clicks of a combo, in seconds.
      */
@@ -47,7 +52,8 @@ public final class ClientInputSystem implements GameSystem {
     private final Vector2 dir = new Vector2();
     private int seq;
 
-    public ClientInputSystem(GameClient client, BooleanSupplier mouseTaken) {
+    public ClientInputSystem(GameClient client, BooleanSupplier mouseTaken, IsoView view) {
+        this.view = view;
         this.client = client;
         this.mouseTaken = mouseTaken;
     }
@@ -60,7 +66,8 @@ public final class ClientInputSystem implements GameSystem {
     public void update(World world, float delta) {
         float up = axis(Keys.W, Keys.S);
         float right = axis(Keys.D, Keys.A);
-        dir.set(up + right, up - right).nor();
+        // Up and right on screen, in the view's f and g, then turned into the world's.
+        view.dirFromView(up + right, up - right, dir).nor();
         input.moveF = dir.x;
         input.moveG = dir.y;
         input.seq = ++seq;

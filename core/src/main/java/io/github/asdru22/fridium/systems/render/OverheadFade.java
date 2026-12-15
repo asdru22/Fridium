@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.systems.render;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -21,9 +22,14 @@ final class OverheadFade {
      */
     private static final float OVER_PLAYER_ALPHA = 0.35f;
 
+    private final IsoView view;
     private final Rectangle playerRect = new Rectangle();
     private final Vector2 screen = new Vector2();
     private boolean hasPlayer;
+
+    OverheadFade(IsoView view) {
+        this.view = view;
+    }
 
     /**
      * Finds where the player's body is drawn this frame.
@@ -31,7 +37,7 @@ final class OverheadFade {
     void findPlayer(World world) {
         hasPlayer = false;
         world.each(CameraTargetComponent.class, TransformComponent.class, (c, t) -> {
-            Iso.toScreen(t.pos, screen);
+            view.toScreen(t.pos, screen);
             playerRect.set(screen.x + Iso.BODY_LEFT, screen.y + Iso.BODY_BOTTOM,
                 Iso.BODY_RIGHT - Iso.BODY_LEFT, Iso.BODY_TOP - Iso.BODY_BOTTOM);
             hasPlayer = true;

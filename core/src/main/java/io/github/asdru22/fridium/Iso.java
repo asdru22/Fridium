@@ -68,6 +68,11 @@ public final class Iso {
 
     // Higher means closer to the camera, so drawn later
     public static float depth(Vector3 pos) {
-        return pos.z * 3 - pos.x - pos.y + (pos.x - pos.y) / 2048f;
+        return depth(pos.x, pos.y, pos.z);
+    }
+
+    // Higher means closer to the camera, so drawn later
+    public static float depth(float f, float g, float h) {
+        return h * 3 - f - g + (f - g) / 2048f;
     }
 }

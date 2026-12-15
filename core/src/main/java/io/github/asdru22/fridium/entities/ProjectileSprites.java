@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 
 import java.util.EnumMap;
@@ -20,6 +21,7 @@ import java.util.Map;
  * target's feet is one that hits it.
  */
 public final class ProjectileSprites implements Disposable {
+    private final com.badlogic.gdx.math.Vector2 screen = new com.badlogic.gdx.math.Vector2();
     public static final int DIRECTIONS = 32;
     private static final int SIZE = 16;
     /**
@@ -80,10 +82,11 @@ public final class ProjectileSprites implements Disposable {
 
     /**
      * The frame of a {@code style} projectile pointing closest to how {@code vel}, a velocity in tiles per second, looks on
-     * screen.
+     * screen in {@code view}.
      */
-    public AtlasRegion pointingAlong(ProjectileStyle style, Vector3 vel) {
-        return pointing(style, Iso.screenX(vel.x, vel.y), Iso.screenY(vel.x, vel.y, vel.z));
+    public AtlasRegion pointingAlong(ProjectileStyle style, Vector3 vel, IsoView view) {
+        view.screenDir(vel.x, vel.y, vel.z, screen);
+        return pointing(style, screen.x, screen.y);
     }
 
     @Override

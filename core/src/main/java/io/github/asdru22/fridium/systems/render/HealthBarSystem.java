@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
@@ -24,6 +25,10 @@ import io.github.asdru22.fridium.ecs.World;
  * after {@link RenderSystem}.
  */
 public final class HealthBarSystem implements GameSystem {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     /**
      * Inner size of the bar, in game pixels; the outline adds 1 on each side.
      */
@@ -52,9 +57,11 @@ public final class HealthBarSystem implements GameSystem {
     private final Vector3 cursor = new Vector3();
     private final Vector2 screen = new Vector2();
     private final Rectangle barRect = new Rectangle();
-    private final OverheadFade fade = new OverheadFade();
+    private final OverheadFade fade;
 
-    public HealthBarSystem(PixelKit kit, Viewport viewport) {
+    public HealthBarSystem(PixelKit kit, Viewport viewport, IsoView view) {
+        this.view = view;
+        fade = new OverheadFade(view);
         this.kit = kit;
         this.batch = kit.batch();
         this.viewport = viewport;
@@ -74,7 +81,7 @@ public final class HealthBarSystem implements GameSystem {
             var health = e.getComponent(HealthComponent.class);
             if (health.isEmpty()) return;
             float fraction = health.get().fraction();
-            Iso.toScreen(t.pos, screen);
+            view.toScreen(t.pos, screen);
             boolean hovered = Iso.onBody(cursor.x - screen.x, cursor.y - screen.y);
             bar.update(delta, hovered, fraction);
             if (bar.alpha() <= 0) return;

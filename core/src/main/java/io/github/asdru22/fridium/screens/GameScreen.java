@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GameClient;
@@ -19,7 +20,7 @@ import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.TileSprites;
-import io.github.asdru22.fridium.entities.TileSprites.Block;
+import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.GameServer;
@@ -39,8 +40,9 @@ import java.util.function.BooleanSupplier;
 /**
  * A game in progress, seen by one player. When hosting it also runs the {@link GameServer}; either way it joins over
  * localhost as a client, whose world holds only what is drawn: replicas of the server's entities, with every bar,
- * number and particle made here. The level's blocks are not entities: {@link RenderSystem} draws them. Server and client both build the level from
- * {@link Level#tutorial()}; it is not sent. ESC, or losing the server, goes back to the menu.
+ * number and particle made here. The level's blocks are not entities: {@link RenderSystem} draws them. The host sends
+ * the level first thing, so a joining player needs no copy of the map. Q and E turn the {@link IsoView}. ESC, or losing
+ * the server, goes back to the menu.
  */
 public final class GameScreen extends ScreenAdapter {
     private final Main main;
@@ -51,26 +53,33 @@ public final class GameScreen extends ScreenAdapter {
     private final RenderSystem renderSystem;
     private final SkillTreeSystem skillTree;
     private final InventorySystem inventory;
+    /**
+     * How this player sees the world: Q and E turn it.
+     */
+    private final IsoView view;
 
     /**
-     * {@code kit} is what {@link Main} draws with, shared by the render systems.
+     * {@code kit} is what {@link Main} draws with, shared by the render systems. Hosts {@code hosted}, or joins the
+     * game on localhost when it is null.
      */
-    public GameScreen(Main main, PixelKit kit, ClientSprites sprites, boolean host, HeroClass hero) throws IOException {
+    public GameScreen(Main main, PixelKit kit, ClientSprites sprites, Level hosted, HeroClass hero) throws IOException {
         this.main = main;
-        var level = Level.tutorial();
-        server = host ? new GameServer(level) : null;
+        server = hosted != null ? new GameServer(hosted) : null;
+        Level level;
         try {
             if (server != null) server.start();
             client.connect();
-        } catch (IOException e) {
+            level = LevelFormat.read(client.await(Protocol.LevelData.class).json);
+        } catch (IOException | IllegalArgumentException e) {
             client.dispose();
             if (server != null) server.dispose();
-            throw e;
+            throw e instanceof IOException io ? io : new IOException("Bad level from host", e);
         }
 
         // At least 240x210 pixels, shown at 3x in the default 720x630 window. A wider or taller window shows more of
         // the world instead of black bars.
         viewport = new ExtendViewport(240, 210, new OrthographicCamera());
+        view = IsoView.of(level);
         var rng = new SplittableRandom();
         // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
         var skills = new SkillsComponent(SkillTrees.of(hero), 0);
@@ -80,23 +89,24 @@ public final class GameScreen extends ScreenAdapter {
         inventory = new InventorySystem(kit, viewport, client, items, sprites.inventory(), skillTree::isOpen);
         // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
         BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
-        var itemHover = new ItemHoverSystem(kit, viewport, menuOpen);
+        var itemHover = new ItemHoverSystem(kit, viewport, menuOpen, view);
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items))
-            .addSystem(new AimSystem(viewport, level))
+            .addSystem(new AimSystem(viewport, level, view))
             .addSystem(new WorldClickSystem(client, itemHover::hoveredId, menuOpen))
-            .addSystem(new ClientInputSystem(client, () -> menuOpen.getAsBoolean() || itemHover.hovering()))
+            .addSystem(new ClientInputSystem(client, () -> menuOpen.getAsBoolean() || itemHover.hovering(), view))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new PickupFlightSystem())
-            .addSystem(new CameraSystem(viewport))
-            .addSystem(renderSystem = new RenderSystem(kit, viewport, level))
-            .addSystem(new ParticleSystem(kit, viewport, level))
-            .addSystem(new HealthBarSystem(kit, viewport))
+            .addSystem(new CameraSystem(viewport, view))
+            .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
+            .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))
+            .addSystem(new ParticleSystem(kit, viewport, level, view))
+            .addSystem(new HealthBarSystem(kit, viewport, view))
             .addSystem(itemHover)
-            .addSystem(new EffectIconSystem(kit, viewport, sprites.effects()))
-            .addSystem(new DamagePopupSystem(kit, viewport))
+            .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
+            .addSystem(new DamagePopupSystem(kit, viewport, view))
             .addSystem(new PlayerHudSystem(kit, viewport))
             .addSystem(inventory)
             .addSystem(skillTree);
@@ -109,24 +119,21 @@ public final class GameScreen extends ScreenAdapter {
     }
 
     /**
-     * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above it among the actors, so
-     * a hill hides what stands behind it. Grass tops the ground, dirt fills the hill under its grass, walls are stone.
+     * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above
+     * it among the actors, so a hill hides what stands behind it.
      */
     private void addBlocks(TileSprites tiles, Level level) {
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) {
-                float top = level.blocks(f, g);
-                // Whole blocks from the floor up, then, on a half-block top, a half block on them.
-                for (int h = 0; h <= top; h++) addBlock(tiles, level, f, g, h, h == top ? Block.GRASS : Block.DIRT);
-                if (top != (int) top) addBlock(tiles, level, f, g, (int) top + 1, Block.HALF_GRASS);
+                float h = 0;
+                for (var block : level.column(f, g)) {
+                    int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
+                    var sprite = new AtlasSprite(tiles.sprite(block));
+                    renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(sprite)), layer);
+                    h += block.height();
+                }
             }
         }
-    }
-
-    private void addBlock(TileSprites tiles, Level level, int f, int g, int h, Block block) {
-        if (level.solid(f, g)) block = Block.WALL;
-        int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-        renderSystem.addBlock(f, g, h, new Animation<>(1f, Array.with(new AtlasSprite(tiles.sprite(block)))), layer);
     }
 
     @Override
@@ -140,6 +147,12 @@ public final class GameScreen extends ScreenAdapter {
             main.showMenu("Disconnected");
             return;
         }
+        // Q and E turn the view a quarter turn either way, unless a window over the game is open.
+        if (!skillTree.isOpen() && !inventory.isOpen()) {
+            if (Gdx.input.isKeyJustPressed(Keys.Q)) view.turn(-1);
+            if (Gdx.input.isKeyJustPressed(Keys.E)) view.turn(1);
+        }
+        view.update(delta);
         ScreenUtils.clear(.14f, .15f, .2f, 1f);
         world.update(delta);
     }

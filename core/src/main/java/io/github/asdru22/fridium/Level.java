@@ -2,14 +2,31 @@ package io.github.asdru22.fridium;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.SpawnPool;
 import io.github.asdru22.fridium.physics.Collision;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
- * The play area both the server and its clients build from the same text, so they agree without sending it: a grid of
- * tiles, each a stack of blocks. A plain floor tile is one block, at h = 0, so its top is at {@link #FLOOR_H}; every
- * extra block raises the top by 1, a half block by 0.5. Walls are solid: actors never enter them, whatever their height. Tile (f, g) covers
- * world positions within half a tile of (f, g). Everything outside the grid counts as wall. How actors move through it
- * is up to {@link Collision}.
+ * The play area: a grid of tiles, each a stack of {@link BlockDef blocks} from h = 0 up, so a plain floor tile is one
+ * block whose top is at {@link #FLOOR_H}; every extra block raises the top by its height. A tile with a solid block,
+ * such as a wall, is solid: actors never enter it, whatever its height. So is a tile with no block at all, a hole in
+ * the map. Tile (f, g) covers world positions within half a tile of (f, g). Everything outside the grid counts as
+ * solid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
+ * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
+ * {@link LevelFormat JSON}, which is also how maps are saved.
  */
 public final class Level {
     /**
@@ -17,28 +34,66 @@ public final class Level {
      */
     public static final float FLOOR_H = 1;
     /**
-     * Blocks a wall rises above the floor. Walls block actors at any height; this is for drawing and arrows.
+     * Blocks a wall rises above the floor in {@link #parse}.
      */
     public static final int WALL_BLOCKS = 1;
+    /**
+     * Name of the pool {@link #parse} gives its {@code O} markers.
+     */
+    public static final String PARSED_POOL = "orcs";
 
     private final int width;
     private final int height;
     /**
-     * Blocks above the floor block, per tile; a multiple of 0.5.
+     * Each tile's blocks, bottom first, by {@link #index}.
      */
-    private final float[] blocks;
+    private final List<List<BlockDef>> columns;
+    private final float[] tops;
     private final boolean[] solid;
+    private final List<Marker> markers;
+    private final Map<MarkerKind, List<Marker>> byKind = new EnumMap<>(MarkerKind.class);
+    private final Map<String, SpawnPool> pools;
     private final Array<Vector2> heroSpawns = new Array<>();
-    private final Array<Vector2> orcSpawns = new Array<>();
-    private final Array<Vector2> itemSpawns = new Array<>();
-    private final Array<Vector2> chestSpawns = new Array<>();
-    private float maxBlocks;
+    private final float maxBlocks;
 
-    private Level(int width, int height) {
-        this.width = width;
-        this.height = height;
-        blocks = new float[width * height];
+    private Level(Builder b) {
+        width = b.width;
+        height = b.height;
+        columns = new ArrayList<>(b.columns.size());
+        tops = new float[width * height];
         solid = new boolean[width * height];
+        float highest = 0;
+        for (int i = 0; i < b.columns.size(); i++) {
+            var stack = List.copyOf(b.columns.get(i));
+            columns.add(stack);
+            float top = 0;
+            boolean wall = stack.isEmpty();
+            for (var block : stack) {
+                top += block.height();
+                wall |= block.solid();
+            }
+            tops[i] = top;
+            solid[i] = wall;
+            highest = Math.max(highest, top - FLOOR_H);
+        }
+        maxBlocks = highest;
+        pools = Collections.unmodifiableMap(new LinkedHashMap<>(b.pools));
+        markers = List.copyOf(b.markers);
+        for (var kind : MarkerKind.values()) byKind.put(kind, new ArrayList<>());
+        for (var marker : markers) {
+            if (!inside(marker.f(), marker.g()))
+                throw new IllegalArgumentException("Marker outside the level at " + marker.f() + ", " + marker.g());
+            if (marker.kind().pooled && !pools.containsKey(marker.pool()))
+                throw new IllegalArgumentException("Marker names unknown spawn pool " + marker.pool());
+            byKind.get(marker.kind()).add(marker);
+        }
+        byKind.replaceAll((kind, list) -> List.copyOf(list));
+        for (var spawn : byKind.get(MarkerKind.HERO)) heroSpawns.add(new Vector2(spawn.f(), spawn.g()));
+        if (heroSpawns.isEmpty()) throw new IllegalArgumentException("Level has no hero spawn");
+    }
+
+    public static Builder builder(int width, int height) {
+        return new Builder(width, height);
     }
 
     /**
@@ -71,40 +126,51 @@ public final class Level {
      * Builds a level from rows of text. Each character is a tile along f; the first row has the highest g, so the
      * text reads like the map seen from above with g pointing up. {@code #} is a wall, {@code .} floor, a digit floor
      * raised by that many blocks, a letter floor raised by half a block more than the digit at its place in the
-     * alphabet ({@code a} = 0.5, {@code b} = 1.5, {@code c} = 2.5, ...), {@code P} floor where a hero appears and {@code O} floor where an orc appears and {@code I} floor where an item lies and {@code C} floor with a chest.
+     * alphabet ({@code a} = 0.5, {@code b} = 1.5, {@code c} = 2.5, ...), {@code P} floor where a hero appears,
+     * {@code O} floor where an orc appears (from the pool {@link #PARSED_POOL}), {@code I} floor where an item lies
+     * and {@code C} floor with a chest. Raised tiles are dirt under grass, or under a half block of grass.
      */
     public static Level parse(String... rows) {
         int width = rows[0].length();
-        var level = new Level(width, rows.length);
+        var b = builder(width, rows.length);
+        b.pool(new SpawnPool(PARSED_POOL, List.of(new SpawnPool.Entry(Enemies.ORC, 1))));
         for (int r = 0; r < rows.length; r++) {
             if (rows[r].length() != width)
                 throw new IllegalArgumentException("Level row " + r + " is not " + width + " wide");
             int g = rows.length - 1 - r;
             for (int f = 0; f < width; f++) {
                 char c = rows[r].charAt(f);
-                int i = level.index(f, g);
+                var stack = new ArrayList<BlockDef>();
                 switch (c) {
                     case '#' -> {
-                        level.solid[i] = true;
-                        level.blocks[i] = WALL_BLOCKS;
+                        for (int h = 0; h <= WALL_BLOCKS; h++) stack.add(Blocks.WALL);
                     }
-                    case '.' -> {
-                    }
-                    case 'P' -> level.heroSpawns.add(new Vector2(f, g));
-                    case 'O' -> level.orcSpawns.add(new Vector2(f, g));
-                    case 'I' -> level.itemSpawns.add(new Vector2(f, g));
-                    case 'C' -> level.chestSpawns.add(new Vector2(f, g));
+                    case '.' -> stack.add(Blocks.GRASS);
+                    case 'P' -> mark(b, stack, new Marker(MarkerKind.HERO, f, g, null));
+                    case 'O' -> mark(b, stack, new Marker(MarkerKind.MOB, f, g, PARSED_POOL));
+                    case 'I' -> mark(b, stack, new Marker(MarkerKind.ITEM, f, g, null));
+                    case 'C' -> mark(b, stack, new Marker(MarkerKind.CHEST, f, g, null));
                     default -> {
-                        if (c >= '0' && c <= '9') level.blocks[i] = c - '0';
-                        else if (c >= 'a' && c <= 'j') level.blocks[i] = c - 'a' + 0.5f;
-                        else throw new IllegalArgumentException("Unknown level tile '" + c + "'");
+                        if (c >= '0' && c <= '9') {
+                            for (int h = 0; h < c - '0'; h++) stack.add(Blocks.DIRT);
+                            stack.add(Blocks.GRASS);
+                        } else if (c >= 'a' && c <= 'j') {
+                            for (int h = 0; h <= c - 'a'; h++) stack.add(Blocks.DIRT);
+                            stack.add(Blocks.HALF_GRASS);
+                        } else {
+                            throw new IllegalArgumentException("Unknown level tile '" + c + "'");
+                        }
                     }
                 }
-                level.maxBlocks = Math.max(level.maxBlocks, level.blocks[i]);
+                b.column(f, g, stack);
             }
         }
-        if (level.heroSpawns.isEmpty()) throw new IllegalArgumentException("Level has no hero spawn");
-        return level;
+        return b.build();
+    }
+
+    private static void mark(Builder b, List<BlockDef> stack, Marker marker) {
+        stack.add(Blocks.GRASS);
+        b.mark(marker);
     }
 
     /**
@@ -123,10 +189,17 @@ public final class Level {
     }
 
     /**
-     * Blocks above the floor block on tile (f, g), a multiple of 0.5; 0 outside the grid.
+     * The blocks of tile (f, g), bottom first; empty outside the grid and for a hole.
+     */
+    public List<BlockDef> column(int f, int g) {
+        return inside(f, g) ? columns.get(index(f, g)) : List.of();
+    }
+
+    /**
+     * Blocks above the floor block on tile (f, g), a multiple of 0.5; 0 outside the grid, -1 for a hole.
      */
     public float blocks(int f, int g) {
-        return inside(f, g) ? blocks[index(f, g)] : 0;
+        return top(f, g) - FLOOR_H;
     }
 
     /**
@@ -141,10 +214,10 @@ public final class Level {
     }
 
     /**
-     * Height of the top of tile (f, g), where an actor on it stands.
+     * Height of the top of tile (f, g), where an actor on it stands: {@link #FLOOR_H} outside the grid, 0 for a hole.
      */
     public float top(int f, int g) {
-        return FLOOR_H + blocks(f, g);
+        return inside(f, g) ? tops[index(f, g)] : FLOOR_H;
     }
 
     /**
@@ -154,22 +227,28 @@ public final class Level {
         return heroSpawns;
     }
 
-    public Array<Vector2> orcSpawns() {
-        return orcSpawns;
+    /**
+     * Every marker, in the order they were added.
+     */
+    public List<Marker> markers() {
+        return markers;
+    }
+
+    public List<Marker> markers(MarkerKind kind) {
+        return byKind.get(kind);
+    }
+
+    public Collection<SpawnPool> pools() {
+        return pools.values();
     }
 
     /**
-     * Where an item lies when the level starts; which item is up to the server.
+     * The pool a {@link MarkerKind#MOB} marker names; every one it names exists.
      */
-    public Array<Vector2> itemSpawns() {
-        return itemSpawns;
-    }
-
-    /**
-     * Where a chest stands when the level starts.
-     */
-    public Array<Vector2> chestSpawns() {
-        return chestSpawns;
+    public SpawnPool pool(String name) {
+        var pool = pools.get(name);
+        if (pool == null) throw new IllegalArgumentException("Unknown spawn pool " + name);
+        return pool;
     }
 
     /**
@@ -189,5 +268,57 @@ public final class Level {
 
     private int index(int f, int g) {
         return g * width + f;
+    }
+
+    /**
+     * Collects a level's tiles, markers and pools, then checks them in {@link #build}: every tile starts a hole.
+     */
+    public static final class Builder {
+        private final int width;
+        private final int height;
+        private final List<List<BlockDef>> columns;
+        private final List<Marker> markers = new ArrayList<>();
+        private final Map<String, SpawnPool> pools = new LinkedHashMap<>();
+
+        private Builder(int width, int height) {
+            if (width < 1 || height < 1) throw new IllegalArgumentException("Level must be at least 1x1");
+            this.width = width;
+            this.height = height;
+            columns = new ArrayList<>(width * height);
+            for (int i = 0; i < width * height; i++) columns.add(List.of());
+        }
+
+        /**
+         * Sets the blocks of tile (f, g), bottom first. Only the top one may {@link BlockDef#capsStack cap} the stack.
+         */
+        public Builder column(int f, int g, List<BlockDef> stack) {
+            if (f < 0 || g < 0 || f >= width || g >= height)
+                throw new IllegalArgumentException("Tile outside the level at " + f + ", " + g);
+            for (int i = 0; i < stack.size() - 1; i++) {
+                if (stack.get(i).capsStack())
+                    throw new IllegalArgumentException("Block " + stack.get(i).id() + " must top its stack at " + f + ", " + g);
+            }
+            columns.set(g * width + f, List.copyOf(stack));
+            return this;
+        }
+
+        public Builder mark(Marker marker) {
+            markers.add(marker);
+            return this;
+        }
+
+        public Builder pool(SpawnPool pool) {
+            if (pools.put(pool.name(), pool) != null)
+                throw new IllegalArgumentException("Duplicate spawn pool " + pool.name());
+            return this;
+        }
+
+        /**
+         * @throws IllegalArgumentException if a marker is outside the grid or names a pool the level lacks, or
+         *                                  there is no hero spawn
+         */
+        public Level build() {
+            return new Level(this);
+        }
     }
 }

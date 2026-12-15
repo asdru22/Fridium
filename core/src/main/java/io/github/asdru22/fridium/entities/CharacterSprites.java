@@ -56,6 +56,16 @@ public final class CharacterSprites {
         ), VisualComponent.ACTOR, true);
     }
 
+    /**
+     * The first front idle frame of the character whose strip is {@code look}, as a still picture of it; the
+     * {@code missing} sprite without a strip.
+     */
+    public AtlasRegion still(SpriteRef look) {
+        var strip = atlas.region(look);
+        if (strip == atlas.missing()) return strip;
+        return new AtlasRegion(strip.getTexture(), strip.getRegionX() + FRONT_IDLE * FRAME_W, strip.getRegionY(), FRAME_W, FRAME_H);
+    }
+
     private static Animation<AtlasSprite> frames(AtlasRegion strip, int first, float frameDuration, boolean loop) {
         // Typed backing array: Animation.getKeyFrames returns it as AtlasSprite[].
         Array<AtlasSprite> sprites = new Array<>(true, FRAMES, AtlasSprite[]::new);

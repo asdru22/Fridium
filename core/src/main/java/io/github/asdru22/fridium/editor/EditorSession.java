@@ -1,0 +1,161 @@
+package io.github.asdru22.fridium.editor;
+
+import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.level.MapFiles;
+
+import java.util.List;
+
+/**
+ * What the creative mode is doing besides the map itself: the palette and its chosen tool, the chosen spawn pool,
+ * the map's name and whether it changed since it was saved, and the last message for the player. The HUD and the
+ * screen both act through it.
+ */
+final class EditorSession {
+    /**
+     * Seconds a message stays on screen.
+     */
+    private static final float MESSAGE_SECONDS = 3;
+
+    final EditorMap map;
+    final List<Tool> tools;
+    private int selected;
+    private String pool;
+    private String name;
+    private boolean dirty;
+    private String message;
+    private float messageAge;
+
+    /**
+     * {@code name} is what the map was loaded as, null for a new one.
+     */
+    EditorSession(EditorMap map, List<Tool> tools, String name) {
+        this.map = map;
+        this.tools = List.copyOf(tools);
+        this.name = name;
+        var pools = map.pools();
+        pool = pools.isEmpty() ? null : pools.getFirst();
+    }
+
+    void update(float delta) {
+        messageAge += delta;
+    }
+
+    Tool tool() {
+        return tools.get(selected);
+    }
+
+    int selected() {
+        return selected;
+    }
+
+    void select(int index) {
+        if (index >= 0 && index < tools.size()) selected = index;
+    }
+
+    /**
+     * Moves the choice by {@code step} palette entries, wrapping around.
+     */
+    void cycle(int step) {
+        selected = Math.floorMod(selected + step, tools.size());
+    }
+
+    /**
+     * The spawn pool mob markers get, null while the map has none.
+     */
+    String pool() {
+        return pool;
+    }
+
+    /**
+     * Moves the chosen pool by {@code step}, wrapping around.
+     */
+    void cyclePool(int step) {
+        var pools = map.pools();
+        if (pools.isEmpty()) return;
+        int at = Math.max(0, pools.indexOf(pool));
+        pool = pools.get(Math.floorMod(at + step, pools.size()));
+    }
+
+    void newPool() {
+        pool = map.addPool();
+        changed();
+        say("Made " + pool + ": add mobs with +");
+    }
+
+    void deletePool() {
+        if (pool == null) return;
+        if (!map.removePool(pool)) {
+            say("Markers still use " + pool);
+            return;
+        }
+        say("Deleted " + pool);
+        var pools = map.pools();
+        pool = pools.isEmpty() ? null : pools.getFirst();
+        changed();
+    }
+
+    /**
+     * Changes the chosen pool's weight of {@code enemy} by {@code step}.
+     */
+    void weigh(EnemyDef enemy, int step) {
+        if (pool == null) return;
+        int weight = map.weight(pool, enemy);
+        if (weight + step < 0) return;
+        map.weight(pool, enemy, weight + step);
+        changed();
+    }
+
+    /**
+     * Name to save as, null for a map never saved.
+     */
+    String name() {
+        return name;
+    }
+
+    /**
+     * Saves the map as {@code requested}, cleaned to a file name, and says how it went.
+     */
+    void save(String requested) {
+        var clean = MapFiles.clean(requested);
+        if (clean.isEmpty()) {
+            say("Name it with letters or digits");
+            return;
+        }
+        if (clean.equals(MapFiles.TUTORIAL)) {
+            say("The tutorial is built in: pick another name");
+            return;
+        }
+        try {
+            MapFiles.save(clean, map.toLevel());
+        } catch (IllegalArgumentException e) {
+            say("Not saved: " + e.getMessage());
+            return;
+        } catch (RuntimeException e) {
+            say("Could not write " + MapFiles.FOLDER + "/" + clean + ".json");
+            return;
+        }
+        name = clean;
+        dirty = false;
+        say("Saved " + MapFiles.FOLDER + "/" + clean + ".json");
+    }
+
+    boolean dirty() {
+        return dirty;
+    }
+
+    void changed() {
+        dirty = true;
+    }
+
+    void say(String text) {
+        message = text;
+        messageAge = 0;
+    }
+
+    /**
+     * The last message, null once it has been shown long enough.
+     */
+    String message() {
+        return messageAge < MESSAGE_SECONDS ? message : null;
+    }
+}

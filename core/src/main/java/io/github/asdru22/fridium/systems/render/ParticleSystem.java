@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.render.ParticleComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -16,6 +17,10 @@ import io.github.asdru22.fridium.ecs.World;
  * snapped to screen pixels. Add it after {@link RenderSystem} so particles are on top of sprites.
  */
 public final class ParticleSystem implements GameSystem {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     private static final float GRAVITY = 25;
     /**
      * Share of vertical speed kept on a bounce, and of horizontal speed kept on each floor contact.
@@ -29,7 +34,8 @@ public final class ParticleSystem implements GameSystem {
     private final Vector2 screen = new Vector2();
     private final Level level;
 
-    public ParticleSystem(PixelKit kit, Viewport viewport, Level level) {
+    public ParticleSystem(PixelKit kit, Viewport viewport, Level level, IsoView view) {
+        this.view = view;
         this.batch = kit.batch();
         this.viewport = viewport;
         this.level = level;
@@ -67,7 +73,7 @@ public final class ParticleSystem implements GameSystem {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         world.each(ParticleComponent.class, p -> {
-            Iso.toScreen(p.pos, screen);
+            view.toScreen(p.pos, screen);
             batch.setColor(p.color.r, p.color.g, p.color.b, p.color.a * p.alpha());
             batch.draw(pixel, Iso.snap(screen.x + Iso.SPRITE_CENTER - p.size / 2f, scale), Iso.snap(screen.y, scale),
                 p.size, p.size);

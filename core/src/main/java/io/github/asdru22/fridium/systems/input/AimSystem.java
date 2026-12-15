@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -21,6 +22,10 @@ import io.github.asdru22.fridium.ecs.World;
  * line arrows and swings actually travel.
  */
 public final class AimSystem implements GameSystem {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     private final Viewport viewport;
     private final Level level;
     private final Vector3 cursor = new Vector3();
@@ -31,7 +36,8 @@ public final class AimSystem implements GameSystem {
     private TransformComponent best;
     private float bestDepth;
 
-    public AimSystem(Viewport viewport, Level level) {
+    public AimSystem(Viewport viewport, Level level, IsoView view) {
+        this.view = view;
         this.viewport = viewport;
         this.level = level;
     }
@@ -61,10 +67,10 @@ public final class AimSystem implements GameSystem {
         // Tops are multiples of half a block, so stepping down by halves tries every one.
         for (float blocks = level.maxBlocks(); blocks > 0; blocks -= 0.5f) {
             float h = Level.FLOOR_H + blocks;
-            Iso.screenToWorld(x, y, h, out);
+            view.screenToWorld(x, y, h, out);
             if (!level.solidAt(out.x, out.y) && level.topAt(out.x, out.y) == h) return;
         }
-        Iso.screenToWorld(x, y, Level.FLOOR_H, out);
+        view.screenToWorld(x, y, Level.FLOOR_H, out);
     }
 
     /**
@@ -75,9 +81,9 @@ public final class AimSystem implements GameSystem {
         bestDepth = Float.NEGATIVE_INFINITY;
         world.eachEntity(HealthComponent.class, TransformComponent.class, (e, health, t) -> {
             if (e == self || health.isDead()) return;
-            Iso.toScreen(t.pos, screen);
+            view.toScreen(t.pos, screen);
             if (!Iso.onBody(cursor.x - screen.x, cursor.y - screen.y)) return;
-            float depth = Iso.depth(t.pos);
+            float depth = view.depth(t.pos);
             if (depth <= bestDepth) return;
             bestDepth = depth;
             best = t;

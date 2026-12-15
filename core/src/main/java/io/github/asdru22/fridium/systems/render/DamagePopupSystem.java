@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.render.DamagePopupComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -18,6 +19,10 @@ import io.github.asdru22.fridium.ecs.World;
  * after {@link HealthBarSystem} so numbers are on top of sprites and bars.
  */
 public final class DamagePopupSystem implements GameSystem {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     private static final Color NORMAL = Color.WHITE;
     private static final Color CRIT = new Color(1f, 0.55f, 0.08f, 1f);
     /**
@@ -41,7 +46,8 @@ public final class DamagePopupSystem implements GameSystem {
     private final Vector2 screen = new Vector2();
     private final Vector3 window = new Vector3();
 
-    public DamagePopupSystem(PixelKit kit, Viewport viewport) {
+    public DamagePopupSystem(PixelKit kit, Viewport viewport, IsoView view) {
+        this.view = view;
         this.kit = kit;
         this.batch = kit.batch();
         this.font = kit.font();
@@ -59,7 +65,7 @@ public final class DamagePopupSystem implements GameSystem {
 
         kit.beginScreen();
         world.each(DamagePopupComponent.class, p -> {
-            Iso.toScreen(p.anchor, screen);
+            view.toScreen(p.anchor, screen);
             viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + START_HEIGHT + p.emerge() * EMERGE + p.fade() * RISE, 0));
             var text = p.text();
             var fill = p.target.hasComponent(PlayerComponent.class) ? PLAYER : p.crit() ? CRIT : NORMAL;

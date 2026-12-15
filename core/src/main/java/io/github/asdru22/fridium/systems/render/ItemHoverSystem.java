@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
@@ -22,6 +23,10 @@ import java.util.function.BooleanSupplier;
  * is drawn on top.
  */
 public final class ItemHoverSystem implements GameSystem {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     /**
      * Size of the name's letters in game pixels per font pixel.
      */
@@ -54,7 +59,8 @@ public final class ItemHoverSystem implements GameSystem {
     private float boxX, boxY, boxW, boxH;
     private float bestDepth;
 
-    public ItemHoverSystem(PixelKit kit, Viewport viewport, BooleanSupplier mouseTaken) {
+    public ItemHoverSystem(PixelKit kit, Viewport viewport, BooleanSupplier mouseTaken, IsoView view) {
+        this.view = view;
         this.kit = kit;
         this.viewport = viewport;
         this.mouseTaken = mouseTaken;
@@ -84,9 +90,9 @@ public final class ItemHoverSystem implements GameSystem {
         world.eachEntity(ItemLabelComponent.class, TransformComponent.class, (e, label, t) -> {
             var replica = e.getComponent(ReplicaComponent.class);
             if (replica.isEmpty()) return;
-            Iso.toScreen(t.pos, screen);
+            view.toScreen(t.pos, screen);
             if (!Iso.onBody(cursor.x - screen.x, cursor.y - screen.y)) return;
-            float depth = Iso.depth(t.pos);
+            float depth = view.depth(t.pos);
             if (depth <= bestDepth) return;
             bestDepth = depth;
             name = label.name();

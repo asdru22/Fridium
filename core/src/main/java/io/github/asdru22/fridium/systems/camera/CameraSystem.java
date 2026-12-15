@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -18,6 +19,10 @@ import io.github.asdru22.fridium.ecs.World;
  * the view instead of snapping it.
  */
 public final class CameraSystem implements GameSystem {
+    /**
+     * How the player sees the world, turned or not.
+     */
+    private final IsoView view;
     /**
      * How fast the followed height closes the gap to the target's, per second: higher is snappier.
      */
@@ -35,7 +40,8 @@ public final class CameraSystem implements GameSystem {
      */
     private float height;
 
-    public CameraSystem(Viewport viewport) {
+    public CameraSystem(Viewport viewport, IsoView view) {
+        this.view = view;
         this.viewport = viewport;
     }
 
@@ -51,7 +57,7 @@ public final class CameraSystem implements GameSystem {
                 height = t.pos.z;
             }
             height += (t.pos.z - height) * (1 - (float) Math.exp(-HEIGHT_FOLLOW_RATE * delta));
-            Iso.toScreen(focus.set(t.pos.x, t.pos.y, height), screen);
+            view.toScreen(focus.set(t.pos.x, t.pos.y, height), screen);
             e.getComponent(CameraShakeComponent.class).ifPresent(s -> {
                 s.tick(delta);
                 float r = s.strength();

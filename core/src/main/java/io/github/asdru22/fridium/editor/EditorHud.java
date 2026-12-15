@@ -1,0 +1,216 @@
+package io.github.asdru22.fridium.editor;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Rectangle;
+import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.systems.render.Palette;
+import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.systems.render.PixelKit;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The creative mode's overlay, in window pixels: help and what is under the cursor at the top left, the palette of
+ * {@link Tool tools} along the bottom, the spawn pool panel at the top right, the last message, and the prompt for
+ * the name to save as. Its buttons act on the {@link EditorSession}; they are laid out again every frame, so
+ * {@link #click} and {@link #covers} use where they were last drawn.
+ */
+final class EditorHud {
+    private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
+    private static final Color BUTTON = new Color(0.22f, 0.23f, 0.32f, 1f);
+    /**
+     * Font pixels between lines, cap height included.
+     */
+    private static final int LINE = PixelFont.HEIGHT + 4;
+    /**
+     * Size of one palette slot in font pixels.
+     */
+    private static final int SLOT = 20;
+    private static final String[] HELP = {
+        "LMB PLACE   RMB REMOVE   HOLD TO PAINT A LAYER",
+        "1-9 / TAB TOOL   Q E ROTATE   WASD / MMB MOVE   WHEEL ZOOM",
+        "CTRL+S SAVE   ESC MENU"};
+
+    private final PixelKit kit;
+    private final SpriteBatch batch;
+    private final PixelFont font;
+    private final List<Button> buttons = new ArrayList<>();
+    private final List<Rectangle> panels = new ArrayList<>();
+
+    EditorHud(PixelKit kit) {
+        this.kit = kit;
+        this.batch = kit.batch();
+        this.font = kit.font();
+    }
+
+    /**
+     * Draws the overlay with font pixels {@code size} window pixels wide. {@code hover} is the tile under the cursor,
+     * or null; {@code prompt} the name being typed to save as, or null when not saving.
+     */
+    void draw(EditorSession session, BlockPicker.Hit hover, String prompt, int size) {
+        buttons.clear();
+        panels.clear();
+        int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
+        kit.beginScreen();
+        info(session, hover, size, h);
+        int paletteTop = palette(session, size, w);
+        pools(session, size, w, h);
+        var message = session.message();
+        if (message != null) centered(message, Palette.GOLD, w, paletteTop + 2 * size + LINE * size, size);
+        if (prompt != null) prompt(prompt, size, w, h);
+        batch.end();
+        batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * Runs the button at window point (x, y), y up; false if there is none.
+     */
+    boolean click(float x, float y) {
+        for (var b : buttons) {
+            if (b.area.contains(x, y)) {
+                b.action.run();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether window point (x, y), y up, is on the overlay, so the map under it is not clicked.
+     */
+    boolean covers(float x, float y) {
+        for (var p : panels) if (p.contains(x, y)) return true;
+        return false;
+    }
+
+    private void info(EditorSession session, BlockPicker.Hit hover, int size, int h) {
+        int x = 3 * size, y = h - 3 * size - PixelFont.HEIGHT * size;
+        var title = "CREATIVE: " + (session.name() == null ? "NEW MAP" : session.name()) + (session.dirty() ? " *" : "");
+        text(title, Palette.GOLD, x, y, size);
+        y -= LINE * size;
+        text("TOOL: " + session.tool().name(), Color.WHITE, x, y, size);
+        y -= LINE * size;
+        if (hover != null) {
+            var stack = session.map.stack(hover.f(), hover.g());
+            var marker = session.map.marker(hover.f(), hover.g());
+            var tile = "TILE " + hover.f() + "," + hover.g() + "  HEIGHT " + format(session.map.top(hover.f(), hover.g()))
+                + (stack.isEmpty() ? "  HOLE" : "  " + stack.getLast().id())
+                + (marker == null ? "" : "  " + marker.kind().id + (marker.pool() == null ? "" : " " + marker.pool()));
+            text(tile, Color.WHITE, x, y, size);
+        }
+        y -= LINE * size * 3 / 2;
+        for (var line : HELP) {
+            text(line, DIM, x, y, size);
+            y -= LINE * size;
+        }
+    }
+
+    /**
+     * Draws the palette centered along the bottom and returns its top edge.
+     */
+    private int palette(EditorSession session, int size, int w) {
+        var tools = session.tools;
+        int slot = SLOT * size, gap = 2 * size;
+        int total = tools.size() * slot + (tools.size() - 1) * gap;
+        int x = (w - total) / 2, y = 3 * size;
+        panels.add(new Rectangle(x - gap, y - gap, total + 2 * gap, slot + 2 * gap));
+        kit.rect(Palette.PANEL, 1, x - gap, y - gap, total + 2 * gap, slot + 2 * gap);
+        for (int i = 0; i < tools.size(); i++) {
+            int sx = x + i * (slot + gap);
+            boolean chosen = i == session.selected();
+            kit.rect(chosen ? Palette.GOLD : Palette.OUTLINE, 1, sx, y, slot, slot);
+            kit.rect(BUTTON, 1, sx + size, y + size, slot - 2 * size, slot - 2 * size);
+            var icon = tools.get(i).icon(session.map, session.pool());
+            if (icon != null) {
+                int iw = icon.getRegionWidth() * size, ih = icon.getRegionHeight() * size;
+                batch.setColor(Color.WHITE);
+                batch.draw(icon, sx + (slot - iw) / 2f, y + (slot - ih) / 2f, iw, ih);
+            }
+            if (i < 9) text(String.valueOf(i + 1), Color.WHITE, sx + 2 * size, y + slot - PixelFont.HEIGHT * size - 2 * size, size);
+            int index = i;
+            buttons.add(new Button(new Rectangle(sx, y, slot, slot), () -> session.select(index)));
+        }
+        return y + slot + gap;
+    }
+
+    private void pools(EditorSession session, int size, int w, int h) {
+        var enemies = List.copyOf(Enemies.all());
+        int width = 96 * size, line = LINE * size;
+        int height = (4 + enemies.size()) * line + 4 * size;
+        int left = w - width - 3 * size, top = h - 3 * size;
+        panels.add(new Rectangle(left, top - height, width, height));
+        kit.rect(Palette.PANEL, 1, left, top - height, width, height);
+        int x = left + 3 * size, y = top - 3 * size - PixelFont.HEIGHT * size;
+        text("SPAWN POOLS", Palette.GOLD, x, y, size);
+        y -= line;
+        var pool = session.pool();
+        button("<", x, y, size, () -> session.cyclePool(-1));
+        text(pool == null ? "NONE" : pool, Color.WHITE, x + 10 * size, y, size);
+        button(">", left + width - 10 * size, y, size, () -> session.cyclePool(1));
+        y -= line;
+        button("NEW", x, y, size, session::newPool);
+        if (pool != null) button("DELETE", x + 24 * size, y, size, session::deletePool);
+        y -= line;
+        if (pool == null) {
+            text("MOB MARKERS NEED ONE", DIM, x, y, size);
+            return;
+        }
+        for (var enemy : enemies) {
+            int weight = session.map.weight(pool, enemy);
+            text(enemy.id(), weight > 0 ? Color.WHITE : DIM, x, y, size);
+            int right = left + width - 3 * size;
+            button("+", right - 6 * size, y, size, () -> session.weigh(enemy, 1));
+            var digits = String.valueOf(weight);
+            text(digits, Color.WHITE, right - 10 * size - font.width(digits) * size, y, size);
+            button("-", right - 24 * size, y, size, () -> session.weigh(enemy, -1));
+            y -= line;
+        }
+    }
+
+    private void prompt(String name, int size, int w, int h) {
+        var lines = new String[]{"SAVE AS", name + "_", "ENTER SAVE   ESC CANCEL"};
+        int width = 0;
+        for (var line : lines) width = Math.max(width, font.width(line.toUpperCase(Locale.ROOT)) * size);
+        width += 12 * size;
+        int height = lines.length * LINE * size + 6 * size;
+        int x = (w - width) / 2, y = (h - height) / 2;
+        panels.add(new Rectangle(x, y, width, height));
+        kit.rect(Palette.OUTLINE, 1, x - size, y - size, width + 2 * size, height + 2 * size);
+        kit.rect(Palette.PANEL, 1, x, y, width, height);
+        int baseline = y + height - 3 * size - PixelFont.HEIGHT * size;
+        centered(lines[0], Palette.GOLD, w, baseline, size);
+        centered(lines[1], Color.WHITE, w, baseline - LINE * size, size);
+        centered(lines[2], DIM, w, baseline - 2 * LINE * size, size);
+    }
+
+    /**
+     * A clickable label with its baseline-left corner at (x, y).
+     */
+    private void button(String label, int x, int y, int size, Runnable action) {
+        int bw = font.width(label) * size + 4 * size, bh = PixelFont.HEIGHT * size + 4 * size;
+        var area = new Rectangle(x - 2 * size, y - 2 * size, bw, bh);
+        kit.rect(BUTTON, 1, area.x, area.y, area.width, area.height);
+        text(label, Color.WHITE, x, y, size);
+        buttons.add(new Button(area, action));
+    }
+
+    private void text(String text, Color color, int x, int y, int size) {
+        kit.text(text.toUpperCase(Locale.ROOT), x, y, size, color, 1);
+    }
+
+    private void centered(String text, Color color, int w, int y, int size) {
+        var upper = text.toUpperCase(Locale.ROOT);
+        kit.text(upper, Math.round((w - font.width(upper) * size) / 2f), y, size, color, 1);
+    }
+
+    private static String format(float height) {
+        return height == (int) height ? String.valueOf((int) height) : String.valueOf(height);
+    }
+
+    private record Button(Rectangle area, Runnable action) {
+    }
+}

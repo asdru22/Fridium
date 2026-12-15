@@ -31,10 +31,10 @@ public final class Network {
      */
     public static final float INTERPOLATION_DELAY = 2 * SNAPSHOT_EVERY;
     /**
-     * KryoNet buffer sizes in bytes. A whole snapshot must fit in the object buffer.
+     * KryoNet buffer sizes in bytes. A whole snapshot, and the level's JSON, must fit in the object buffer.
      */
     public static final int WRITE_BUFFER = 256 * 1024;
-    public static final int OBJECT_BUFFER = 64 * 1024;
+    public static final int OBJECT_BUFFER = 128 * 1024;
     /**
      * Milliseconds a client waits for the host to answer.
      */
@@ -50,6 +50,7 @@ public final class Network {
         kryo.register(NetKind.class);
         kryo.register(HeroClass.class);
         kryo.register(Hit.Kind.class);
+        kryo.register(Protocol.LevelData.class);
         kryo.register(Protocol.Join.class);
         kryo.register(Protocol.Welcome.class);
         kryo.register(Protocol.Input.class);

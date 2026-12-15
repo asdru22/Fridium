@@ -1,0 +1,266 @@
+package io.github.asdru22.fridium.editor;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.SpawnPool;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The map the creative mode edits: a canvas of tiles larger than the level, so it can grow in any direction, each a
+ * stack of blocks; at most one {@link Marker} per tile; and the spawn pools mob markers name, each an enemy weight
+ * table. {@link #toLevel} cuts the canvas down to what was built. Changes only ever add or take the top block of a
+ * stack, so stacks never have gaps, as {@link Level} needs.
+ */
+public final class EditorMap {
+    /**
+     * Smallest canvas side, in tiles.
+     */
+    public static final int MIN_CANVAS = 32;
+    /**
+     * Empty tiles around a loaded level, to build outward.
+     */
+    public static final int MARGIN = 8;
+    /**
+     * Most blocks a stack may have.
+     */
+    public static final int MAX_STACK = 12;
+    /**
+     * Side of the grass floor a new map starts with.
+     */
+    private static final int NEW_FLOOR = 16;
+    private static final String POOL_PREFIX = "pool";
+
+    private final int width;
+    private final int height;
+    private final List<List<BlockDef>> columns;
+    private final Map<Integer, Marker> markers = new LinkedHashMap<>();
+    /**
+     * Each pool's weight per enemy, by name, in the order they were made; a weight is at least 1.
+     */
+    private final Map<String, Map<EnemyDef, Integer>> pools = new LinkedHashMap<>();
+
+    private EditorMap(int width, int height) {
+        this.width = width;
+        this.height = height;
+        columns = new ArrayList<>(width * height);
+        for (int i = 0; i < width * height; i++) columns.add(new ArrayList<>());
+    }
+
+    /**
+     * A grass floor in the middle of an empty canvas, with no markers and no pools.
+     */
+    public static EditorMap blank() {
+        var map = new EditorMap(MIN_CANVAS, MIN_CANVAS);
+        int start = (MIN_CANVAS - NEW_FLOOR) / 2;
+        for (int f = start; f < start + NEW_FLOOR; f++) {
+            for (int g = start; g < start + NEW_FLOOR; g++) map.column(f, g).add(Blocks.GRASS);
+        }
+        return map;
+    }
+
+    /**
+     * {@code level} in the middle of a canvas with at least {@link #MARGIN} empty tiles around it.
+     */
+    public static EditorMap of(Level level) {
+        var map = new EditorMap(Math.max(MIN_CANVAS, level.width() + 2 * MARGIN),
+            Math.max(MIN_CANVAS, level.height() + 2 * MARGIN));
+        int df = (map.width - level.width()) / 2, dg = (map.height - level.height()) / 2;
+        for (int f = 0; f < level.width(); f++) {
+            for (int g = 0; g < level.height(); g++) map.column(f + df, g + dg).addAll(level.column(f, g));
+        }
+        for (var pool : level.pools()) {
+            var weights = new LinkedHashMap<EnemyDef, Integer>();
+            for (var entry : pool.entries()) weights.merge(entry.enemy(), entry.weight(), Integer::sum);
+            map.pools.put(pool.name(), weights);
+        }
+        for (var m : level.markers()) map.mark(new Marker(m.kind(), m.f() + df, m.g() + dg, m.pool()));
+        return map;
+    }
+
+    public int width() {
+        return width;
+    }
+
+    public int height() {
+        return height;
+    }
+
+    public boolean inside(int f, int g) {
+        return f >= 0 && g >= 0 && f < width && g < height;
+    }
+
+    /**
+     * The blocks of tile (f, g), bottom first; empty outside the canvas. Do not change it: use {@link #place} and
+     * {@link #breakTop}.
+     */
+    public List<BlockDef> stack(int f, int g) {
+        return inside(f, g) ? List.copyOf(column(f, g)) : List.of();
+    }
+
+    /**
+     * Height of the top of tile (f, g): 0 for a hole.
+     */
+    public float top(int f, int g) {
+        float top = 0;
+        if (inside(f, g)) for (var block : column(f, g)) top += block.height();
+        return top;
+    }
+
+    /**
+     * Stacks {@code block} on tile (f, g). False, changing nothing, outside the canvas, on a stack that is full or
+     * topped by a block that {@link BlockDef#capsStack caps} it.
+     */
+    public boolean place(int f, int g, BlockDef block) {
+        if (!inside(f, g)) return false;
+        var stack = column(f, g);
+        if (stack.size() >= MAX_STACK || !stack.isEmpty() && stack.getLast().capsStack()) return false;
+        stack.add(block);
+        return true;
+    }
+
+    /**
+     * Takes the top block off tile (f, g); false if it has none.
+     */
+    public boolean breakTop(int f, int g) {
+        if (!inside(f, g) || column(f, g).isEmpty()) return false;
+        column(f, g).removeLast();
+        return true;
+    }
+
+    /**
+     * The marker on tile (f, g), or null.
+     */
+    public Marker marker(int f, int g) {
+        return inside(f, g) ? markers.get(index(f, g)) : null;
+    }
+
+    public Collection<Marker> markers() {
+        return markers.values();
+    }
+
+    /**
+     * Puts {@code marker} on its tile, replacing the one there. False outside the canvas, or for a pool that does not
+     * exist.
+     */
+    public boolean mark(Marker marker) {
+        if (!inside(marker.f(), marker.g())) return false;
+        if (marker.kind().pooled && !pools.containsKey(marker.pool())) return false;
+        markers.put(index(marker.f(), marker.g()), marker);
+        return true;
+    }
+
+    /**
+     * Takes the marker off tile (f, g); false if it has none.
+     */
+    public boolean unmark(int f, int g) {
+        return inside(f, g) && markers.remove(index(f, g)) != null;
+    }
+
+    /**
+     * Pool names, in the order they were made.
+     */
+    public List<String> pools() {
+        return List.copyOf(pools.keySet());
+    }
+
+    /**
+     * How often {@code enemy} spawns from {@code pool}, relative to its other enemies; 0 for never.
+     */
+    public int weight(String pool, EnemyDef enemy) {
+        var weights = pools.get(pool);
+        return weights == null ? 0 : weights.getOrDefault(enemy, 0);
+    }
+
+    /**
+     * Sets the weight of {@code enemy} in {@code pool}; 0 or less takes it out.
+     */
+    public void weight(String pool, EnemyDef enemy, int weight) {
+        var weights = pools.get(pool);
+        if (weights == null) return;
+        if (weight > 0) weights.put(enemy, weight);
+        else weights.remove(enemy);
+    }
+
+    /**
+     * The enemy put in {@code pool} first among those still in it, or null for an empty or unknown pool.
+     */
+    public EnemyDef firstEnemy(String pool) {
+        var weights = pools.get(pool);
+        return weights == null || weights.isEmpty() ? null : weights.keySet().iterator().next();
+    }
+
+    /**
+     * Makes an empty pool with a name no other has, and returns that name.
+     */
+    public String addPool() {
+        int n = 1;
+        while (pools.containsKey(POOL_PREFIX + n)) n++;
+        var name = POOL_PREFIX + n;
+        pools.put(name, new LinkedHashMap<>());
+        return name;
+    }
+
+    /**
+     * Deletes {@code pool}; false, deleting nothing, while a marker names it.
+     */
+    public boolean removePool(String pool) {
+        for (var m : markers.values()) if (pool.equals(m.pool())) return false;
+        return pools.remove(pool) != null;
+    }
+
+    /**
+     * The level built here: the smallest rectangle holding every block and marker, with every pool that has an
+     * enemy.
+     *
+     * @throws IllegalArgumentException saying what is wrong, such as no hero spawn or a marker over a hole
+     */
+    public Level toLevel() {
+        int f0 = width, g0 = height, f1 = -1, g1 = -1;
+        for (int f = 0; f < width; f++) {
+            for (int g = 0; g < height; g++) {
+                if (column(f, g).isEmpty() && marker(f, g) == null) continue;
+                f0 = Math.min(f0, f);
+                g0 = Math.min(g0, g);
+                f1 = Math.max(f1, f);
+                g1 = Math.max(g1, g);
+            }
+        }
+        if (f1 < 0) throw new IllegalArgumentException("Map is empty");
+        var b = Level.builder(f1 - f0 + 1, g1 - g0 + 1);
+        for (int f = f0; f <= f1; f++) {
+            for (int g = g0; g <= g1; g++) b.column(f - f0, g - g0, column(f, g));
+        }
+        for (var entry : pools.entrySet()) {
+            if (entry.getValue().isEmpty()) continue;
+            var mobs = new ArrayList<SpawnPool.Entry>();
+            entry.getValue().forEach((enemy, weight) -> mobs.add(new SpawnPool.Entry(enemy, weight)));
+            b.pool(new SpawnPool(entry.getKey(), mobs));
+        }
+        for (var m : markers.values()) {
+            if (column(m.f(), m.g()).isEmpty()) throw new IllegalArgumentException(m.kind().id + " marker over a hole");
+            if (m.kind().pooled && pools.get(m.pool()).isEmpty())
+                throw new IllegalArgumentException("Pool " + m.pool() + " has no mob");
+            b.mark(new Marker(m.kind(), m.f() - f0, m.g() - g0, m.pool()));
+        }
+        if (markers.values().stream().noneMatch(m -> m.kind() == MarkerKind.HERO))
+            throw new IllegalArgumentException("Map needs a hero spawn");
+        return b.build();
+    }
+
+    private List<BlockDef> column(int f, int g) {
+        return columns.get(index(f, g));
+    }
+
+    private int index(int f, int g) {
+        return g * width + f;
+    }
+}
