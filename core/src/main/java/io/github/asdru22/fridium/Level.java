@@ -24,8 +24,8 @@ import java.util.Map;
  * The play area: a grid of tiles, each a stack of {@link BlockDef blocks} from h = 0 up, so a plain floor tile is one
  * block whose top is at {@link #FLOOR_H}; every extra block raises the top by its height. A tile with a solid block,
  * such as a wall, is solid: actors never enter it, whatever its height. So is a tile with no block at all, a hole in
- * the map. A stack may hold {@link BlockDef#air air} under its top, so blocks above float; actors still treat the
- * tile as filled up to its top, so nobody walks under a floating block. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
+ * the map. A stack may hold {@link BlockDef#air air} under its top, so blocks above float, and actors walk under
+ * them where the gap is tall enough: see {@link #floor} and {@link #ceiling}. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
  * collides or blocks. Tile (f, g) covers world positions within half a tile of (f, g). Everything outside the grid counts as
  * solid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
  * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
@@ -52,6 +52,10 @@ public final class Level {
      */
     private final List<List<BlockDef>> columns;
     private final float[] tops;
+    /**
+     * Per tile, its runs of blocks with no air between, bottom first: where each starts and ends, in height.
+     */
+    private final float[][] bottoms, runTops;
     private final boolean[] solid;
     /**
      * Per tile: whether projectiles stop at its edge at any height, see {@link BlockDef#sealed}.
@@ -74,6 +78,8 @@ public final class Level {
         tops = new float[width * height];
         solid = new boolean[width * height];
         sealed = new boolean[width * height];
+        bottoms = new float[width * height][];
+        runTops = new float[width * height][];
         decos = b.decos.clone();
         float highest = 0;
         for (int i = 0; i < b.columns.size(); i++) {
@@ -81,10 +87,21 @@ public final class Level {
             columns.add(stack);
             float top = 0;
             boolean wall = stack.isEmpty();
+            var runs = new ArrayList<float[]>();
             for (var block : stack) {
+                if (!block.air()) {
+                    if (runs.isEmpty() || runs.getLast()[1] != top) runs.add(new float[]{top, top});
+                    runs.getLast()[1] = top + block.height();
+                }
                 top += block.height();
                 wall |= block.solid();
                 sealed[i] |= block.sealed();
+            }
+            bottoms[i] = new float[runs.size()];
+            runTops[i] = new float[runs.size()];
+            for (int r = 0; r < runs.size(); r++) {
+                bottoms[i][r] = runs.get(r)[0];
+                runTops[i][r] = runs.get(r)[1];
             }
             if (decos[i] != null && stack.isEmpty())
                 throw new IllegalArgumentException("Deco " + decos[i].id() + " over a hole at " + i % width + ", " + i / width);
@@ -241,6 +258,62 @@ public final class Level {
      */
     public float top(int f, int g) {
         return inside(f, g) ? tops[index(f, g)] : FLOOR_H;
+    }
+
+    /**
+     * Height of the highest block top on tile (f, g) at or below height {@code h}: the floor something there at that
+     * height stands on. NaN for none, as under a block floating over a hole; {@link #FLOOR_H} outside the grid.
+     */
+    public float floor(int f, int g, float h) {
+        if (!inside(f, g)) return FLOOR_H;
+        int i = index(f, g);
+        float floor = Float.NaN;
+        for (int r = 0; r < runTops[i].length && runTops[i][r] <= h; r++) floor = runTops[i][r];
+        return floor;
+    }
+
+    /**
+     * Height of the bottom of the lowest block on tile (f, g) not wholly below height {@code h}: how high something
+     * standing there at {@code h} may reach. At or under {@code h} when {@code h} is inside a block; infinite with
+     * nothing above, and outside the grid.
+     */
+    public float ceiling(int f, int g, float h) {
+        if (!inside(f, g)) return Float.POSITIVE_INFINITY;
+        int i = index(f, g);
+        for (int r = 0; r < runTops[i].length; r++) if (runTops[i][r] > h) return bottoms[i][r];
+        return Float.POSITIVE_INFINITY;
+    }
+
+    /**
+     * Top of the block on tile (f, g) that height {@code h} is inside of, or NaN when {@code h} is in open air there.
+     * Below the bottom of the map counts as inside, its top 0, and outside the grid as inside a block {@link #FLOOR_H}
+     * tall, as {@link #top} has it.
+     */
+    public float blockTop(int f, int g, float h) {
+        if (!inside(f, g)) return h <= FLOOR_H ? FLOOR_H : Float.NaN;
+        if (h <= 0) return 0;
+        int i = index(f, g);
+        for (int r = 0; r < runTops[i].length; r++) if (bottoms[i][r] < h && h <= runTops[i][r]) return runTops[i][r];
+        return Float.NaN;
+    }
+
+    /**
+     * {@link #blockTop} of the tile under the point (f, g).
+     */
+    public float blockTopAt(float f, float g, float h) {
+        return blockTop(tile(f), tile(g), h);
+    }
+
+    /**
+     * Height walkers path along on tile (f, g): the top of its lowest run of blocks with room for an actor
+     * {@code clearance} tall above it, else its top.
+     */
+    public float walkTop(int f, int g, float clearance) {
+        if (!inside(f, g)) return FLOOR_H;
+        int i = index(f, g);
+        for (int r = 0; r < runTops[i].length - 1; r++)
+            if (bottoms[i][r + 1] - runTops[i][r] >= clearance) return runTops[i][r];
+        return tops[i];
     }
 
     /**

@@ -34,7 +34,7 @@ public final class PhysicsSystem implements GameSystem {
             } else {
                 Movement.integrate(level, t.pos, vel.v, delta, accel, gravity.isPresent());
                 if (e.hasComponent(StopsOnLandingComponent.class) && vel.v.z <= 0
-                    && t.pos.z <= Collision.ground(level, t.pos.x, t.pos.y)) {
+                    && t.pos.z <= Collision.ground(level, t.pos.x, t.pos.y, t.pos.z)) {
                     vel.v.x = 0;
                     vel.v.y = 0;
                 }

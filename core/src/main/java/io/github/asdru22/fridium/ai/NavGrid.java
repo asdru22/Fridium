@@ -30,7 +30,7 @@ public final class NavGrid {
     private final int height;
     private final boolean[] blocked;
     /**
-     * Height of each tile's top, as {@link Level#top}.
+     * Height walkers go along on each tile, as {@link Level#walkTop}.
      */
     private final float[] top;
 
@@ -59,7 +59,8 @@ public final class NavGrid {
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) {
                 nav.setBlocked(f, g, level.solid(f, g));
-                nav.setTop(f, g, level.top(f, g));
+                // Under a floating block with room, walkers go along the floor beneath it.
+                nav.setTop(f, g, level.walkTop(f, g, Collision.HEIGHT));
             }
         }
         return nav;

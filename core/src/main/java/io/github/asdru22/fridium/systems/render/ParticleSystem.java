@@ -53,8 +53,8 @@ public final class ParticleSystem implements GameSystem {
             p.vel.z -= GRAVITY * delta;
             float wasZ = p.pos.z;
             p.pos.mulAdd(p.vel, delta);
-            float top = level.topAt(p.pos.x, p.pos.y);
-            if (p.pos.z >= top) return;
+            float top = level.blockTopAt(p.pos.x, p.pos.y, p.pos.z);
+            if (Float.isNaN(top)) return;
             if (wasZ >= top) {
                 p.pos.z = top;
                 p.vel.z = -p.vel.z * BOUNCE;

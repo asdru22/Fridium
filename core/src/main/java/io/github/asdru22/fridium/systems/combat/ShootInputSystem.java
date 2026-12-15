@@ -74,7 +74,7 @@ public final class ShootInputSystem implements GameSystem {
             float distance = Vector2.dst(at.pos.x, at.pos.y, target.x, target.y);
             float toTarget = Math.min(Math.max(distance, MIN_TILT_DISTANCE) - LAUNCH_AHEAD, range - LAUNCH_AHEAD);
             if (toTarget > 0) {
-                float drop = Collision.ground(level, target.x, target.y) - at.pos.z;
+                float drop = Collision.highestGround(level, target.x, target.y) - at.pos.z;
                 lift += drop / (toTarget / ranged.speed);
             }
             var start = new Vector3(at.pos.x + dir.x * LAUNCH_AHEAD, at.pos.y + dir.y * LAUNCH_AHEAD,

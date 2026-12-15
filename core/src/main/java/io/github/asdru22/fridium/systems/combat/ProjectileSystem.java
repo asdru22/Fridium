@@ -66,8 +66,9 @@ public final class ProjectileSystem implements GameSystem {
             // Arrows fly over walls lower than them, unlike actors, which no wall lets through. A sealed tile, such
             // as a barrier, reaches up forever, so they always fly into its side.
             boolean sealed = level.sealedAt(at.pos.x, at.pos.y);
-            float top = sealed ? Float.POSITIVE_INFINITY : level.topAt(at.pos.x, at.pos.y);
-            if (at.pos.z <= top) {
+            // Under a floating block it flies on, until it hits the block or the floor.
+            float top = sealed ? Float.POSITIVE_INFINITY : level.blockTopAt(at.pos.x, at.pos.y, at.pos.z);
+            if (!Float.isNaN(top)) {
                 // Where it was before this tick's move: above the top means it came down onto the tile, below means it
                 // flew into its side, and then it goes back there so it sticks out of the face.
                 var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);

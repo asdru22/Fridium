@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.level.FloatShadows;
 import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.ArrayList;
@@ -41,7 +42,8 @@ import java.util.List;
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages. A shadow over tiles of
  * different heights splits into one piece per tile, each on that tile's top. Those on the floor are drawn
  * after the floor layer and before the rest; those on raised tiles sort with the actors, just before what stands there,
- * so the blocks of a hill in front of them still hide them.
+ * so the blocks of a hill in front of them still hide them. Floating blocks cast {@link FloatShadows} on the blocks
+ * under them, sorted the same way.
  */
 public final class RenderSystem implements GameSystem, Disposable {
     /**
@@ -107,6 +109,11 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final Vector2 world = new Vector2();
     private final ActorDepth actorDepth;
     /**
+     * Shadows floating blocks cast on the blocks under them; the level never changes, so found once.
+     */
+    private final FloatShadows floatShadows;
+    private final FloatShadowMasks floatMasks = new FloatShadowMasks();
+    /**
      * Shared clock for entities without an {@link AnimatorComponent}.
      */
     private float time;
@@ -119,6 +126,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         this.level = level;
         this.pixel = kit.pixel();
         this.actorDepth = new ActorDepth(level, view);
+        this.floatShadows = FloatShadows.of(level.width(), level.height(), level::column);
     }
 
     /**
@@ -159,11 +167,15 @@ public final class RenderSystem implements GameSystem, Disposable {
         queue.clear();
         for (var b : scenery)
             queue.add(new SpriteDraw(b.transform, b.animation, 0, false, 0, b.layer, view.depth(b.transform.pos), 0, 1, false));
+        for (var s : floatShadows.all()) {
+            queue.add(new FloatShadowDraw(s.f(), s.g(), s.surface(), floatMasks.mask(floatShadows, s, view),
+                floatMasks.alpha(s), pieceDepth(s.f(), s.g(), s.surface(), SHADOW_BIAS)));
+        }
         shadows.clear();
         indicators.clear();
         world.each(AreaIndicatorComponent.class, a -> a.age += delta);
         world.each(AreaIndicatorComponent.class, TransformComponent.class, (a, t) -> {
-            float f = t.pos.x, g = t.pos.y, h = level.topAt(f, g);
+            float f = t.pos.x, g = t.pos.y, h = surface(f, g, t.pos.z + Collision.STEP_UP);
             boolean split = split(f, g, a.radius, h, (tf, tg, top) ->
                 queueIndicator(new IndicatorDraw(f, g, top, a, pieceDepth(tf, tg, top, INDICATOR_BIAS), tf, tg)));
             if (!split)
@@ -184,7 +196,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             boolean point = e.hasComponent(GroundDepthComponent.class);
             e.getComponent(ShadowComponent.class).ifPresent(s -> queueShadow(t, s, alpha, point));
             float depth = point
-                ? view.depth(ground.set(t.pos.x, t.pos.y, level.topAt(t.pos.x, t.pos.y)))
+                ? view.depth(ground.set(t.pos.x, t.pos.y, surface(t.pos.x, t.pos.y, t.pos.z)))
                 : actorDepth.of(t.pos);
             queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
                 v.layer(), depth, flash, alpha, v.outlined()));
@@ -211,6 +223,13 @@ public final class RenderSystem implements GameSystem, Disposable {
                 case IndicatorDraw i -> {
                     plain();
                     drawIndicator(i, scale);
+                }
+                case FloatShadowDraw s -> {
+                    plain();
+                    view.toScreen(ground.set(s.f, s.g, s.surface), screen);
+                    batch.setColor(0, 0, 0, s.alpha);
+                    batch.draw(s.mask, Iso.snap(screen.x, scale), Iso.snap(screen.y, scale));
+                    batch.setColor(Color.WHITE);
                 }
             }
         }
@@ -248,7 +267,7 @@ public final class RenderSystem implements GameSystem, Disposable {
      * beside a raised tile.
      */
     private void queueShadow(TransformComponent t, ShadowComponent s, float alpha, boolean point) {
-        float h = point ? level.topAt(t.pos.x, t.pos.y) : Collision.ground(level, t.pos.x, t.pos.y);
+        float h = point ? surface(t.pos.x, t.pos.y, t.pos.z) : Collision.ground(level, t.pos.x, t.pos.y, t.pos.z);
         float rise = Math.max(0, t.pos.z - h);
         float shrink = Math.max(SHADOW_MIN_SCALE, 1 - rise / SHADOW_FADE_HEIGHT);
         int width = Math.max(1, Math.round(s.width() * shrink));
@@ -274,6 +293,22 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
+     * Height of the floor under the point (f, g) at height {@code h}: the top of the highest block there no higher than
+     * {@code h}, so not a block floating overhead.
+     */
+    private float surface(float f, float g, float h) {
+        return tileSurface(Level.tile(f), Level.tile(g), h);
+    }
+
+    /**
+     * {@link #surface} of tile (tf, tg); its top where nothing is that low, as in a wall's side.
+     */
+    private float tileSurface(int tf, int tg, float h) {
+        float floor = level.floor(tf, tg, h + Collision.EPSILON);
+        return Float.isNaN(floor) ? level.top(tf, tg) : floor;
+    }
+
+    /**
      * For a circle of {@code radius} tiles on the ground around (f, g): returns false when every tile it covers has its
      * top at {@code h}, so it can be drawn whole. Otherwise calls {@code piece} with each tile in the grid it covers and
      * that tile's top, and returns true.
@@ -284,13 +319,13 @@ public final class RenderSystem implements GameSystem, Disposable {
         boolean flat = true;
         for (int tf = f0; tf <= f1 && flat; tf++) {
             for (int tg = g0; tg <= g1; tg++) {
-                if (level.inside(tf, tg) && level.top(tf, tg) != h) flat = false;
+                if (level.inside(tf, tg) && tileSurface(tf, tg, h) != h) flat = false;
             }
         }
         if (flat) return false;
         for (int tf = f0; tf <= f1; tf++) {
             for (int tg = g0; tg <= g1; tg++) {
-                if (level.inside(tf, tg)) piece.at(tf, tg, level.top(tf, tg));
+                if (level.inside(tf, tg)) piece.at(tf, tg, tileSurface(tf, tg, h));
             }
         }
         return true;
@@ -367,6 +402,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     public void dispose() {
         shader.dispose();
         textures.dispose();
+        floatMasks.dispose();
     }
 
     /**
@@ -379,7 +415,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     /**
      * Something to draw, sorted by layer, then by depth.
      */
-    private sealed interface Drawable permits SpriteDraw, ShadowDraw, IndicatorDraw {
+    private sealed interface Drawable permits SpriteDraw, ShadowDraw, IndicatorDraw, FloatShadowDraw {
         int layer();
 
         float depth();
@@ -405,6 +441,17 @@ public final class RenderSystem implements GameSystem, Disposable {
      */
     private record ShadowDraw(float f, float g, float h, float lift, float shift, int width, float alpha, float depth,
                               int tileF, int tileG) implements Drawable {
+        @Override
+        public int layer() {
+            return VisualComponent.ACTOR;
+        }
+    }
+
+    /**
+     * A floating block's shadow, {@code mask} tinted black on the top of tile (f, g) at height {@code surface}.
+     */
+    private record FloatShadowDraw(int f, int g, float surface, Texture mask, float alpha, float depth)
+        implements Drawable {
         @Override
         public int layer() {
             return VisualComponent.ACTOR;

@@ -14,6 +14,8 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.entities.DecoSprites;
 import io.github.asdru22.fridium.entities.TileSprites;
+import io.github.asdru22.fridium.level.FloatShadows;
+import io.github.asdru22.fridium.systems.render.FloatShadowMasks;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,7 +24,8 @@ import java.util.List;
 /**
  * Draws the map the creative mode edits through its {@link IsoView}: every block and decoration, every marker as a picture of
  * what appears there, back to front, and a faint diamond on each tile of the canvas with no block so its edges show.
- * The block under the cursor is lit, and what a click would put down is drawn faintly where it would go.
+ * The block under the cursor is lit, and what a click would put down is drawn faintly where it would go. Floating
+ * blocks cast their {@link FloatShadows shadows} as in game.
  */
 final class EditorRenderer implements Disposable {
     private static final Comparator<Draw> BACK_TO_FRONT = Comparator.comparingDouble(Draw::depth);
@@ -39,6 +42,10 @@ final class EditorRenderer implements Disposable {
      * Depth added to a marker, so it is drawn after the top block of its tile at the same spot.
      */
     private static final float MARKER_BIAS = 0.01f;
+    /**
+     * Depth added to a floating block's shadow, so it is drawn after the block it lies on.
+     */
+    private static final float SHADOW_BIAS = 0.01f;
 
     private final SpriteBatch batch;
     private final TileSprites tiles;
@@ -48,6 +55,7 @@ final class EditorRenderer implements Disposable {
      * Outline of a tile's top face, 16x8 pixels, for holes.
      */
     private final Texture diamond;
+    private final FloatShadowMasks shadows = new FloatShadowMasks();
     private final List<Draw> queue = new ArrayList<>();
     private final Vector2 view = new Vector2();
     private final Vector2 offset = new Vector2();
@@ -109,6 +117,14 @@ final class EditorRenderer implements Disposable {
                 }
             }
         }
+        var floating = FloatShadows.of(map.width(), map.height(), map::stack);
+        for (var s : floating.all()) {
+            rotation.toView(s.f(), s.g(), view);
+            var mask = new TextureRegion(shadows.mask(floating, s, rotation));
+            // Just after the block it lies on, before anything above it.
+            queue.add(new Draw(mask, view.x, view.y, s.surface(),
+                Iso.depth(view.x, view.y, s.surface() - 1) + SHADOW_BIAS, shadows.alpha(s), false, true));
+        }
         for (var m : map.markers()) {
             rotation.toView(m.f(), m.g(), view);
             float top = map.top(m.f(), m.g());
@@ -136,6 +152,11 @@ final class EditorRenderer implements Disposable {
 
     private void draw(Draw d, float scale) {
         float x = Iso.screenX(d.f, d.g), y = Iso.screenY(d.f, d.g, d.h);
+        if (d.shade) {
+            batch.setColor(0, 0, 0, d.alpha);
+            batch.draw(d.region, Iso.snap(x, scale), Iso.snap(y, scale));
+            return;
+        }
         batch.setColor(1, 1, 1, d.alpha);
         if (d.region == null) {
             batch.draw(diamond, Iso.snap(x, scale), Iso.snap(y, scale));
@@ -156,11 +177,16 @@ final class EditorRenderer implements Disposable {
     @Override
     public void dispose() {
         diamond.dispose();
+        shadows.dispose();
     }
 
     /**
      * {@code region} with its bottom-left corner at the view's (f, g, h); a null region is a hole's diamond.
      */
-    private record Draw(TextureRegion region, float f, float g, float h, float depth, float alpha, boolean lit) {
+    private record Draw(TextureRegion region, float f, float g, float h, float depth, float alpha, boolean lit,
+                        boolean shade) {
+        Draw(TextureRegion region, float f, float g, float h, float depth, float alpha, boolean lit) {
+            this(region, f, g, h, depth, alpha, lit, false);
+        }
     }
 }

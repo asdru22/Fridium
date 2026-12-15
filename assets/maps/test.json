@@ -1,0 +1,30 @@
+{
+"width": 16,
+"height": 17,
+"tiles": [ "", "air air air air air air grass", "grass", "grass air air air air grass", "grass air air air air grass grass", "grass air air air air air grass", "grass air air air air air grass grass", "grass air air grass grass grass", "grass air grass grass grass", "grass air air air air air air air air grass grass", "grass air air air air air air grass grass grass", "grass air air grass", "grass grass grass grass", "grass grass", "grass air air air air air air grass grass air grass", "grass air air air air air air grass grass", "grass grass grass", "grass air air air air air air air air air grass", "grass air air air air air air air grass grass grass grass", "grass air air air air air air air grass", "grass air air air air air air air air grass" ],
+"rows": [
+	[ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 20, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 20, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 9, 9, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 13, 2, 2, 2 ],
+	[ 17, 18, 19, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 14, 15, 2, 2, 2, 2, 2, 2, 13, 16, 2, 2, 2, 2, 2 ],
+	[ 2, 9, 10, 6, 2, 2, 2, 2, 11, 12, 13, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 5, 5, 2, 2, 5, 2, 7, 8, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 5, 6, 4, 4, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 2, 2, 4, 4, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 2, 2, 2, 2, 3, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2 ],
+	[ 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
+],
+"decos": null,
+"decoRows": null,
+"pools": [],
+"markers": [
+	{ "kind": "hero", "f": 11, "g": 14, "pool": null }
+]
+}
