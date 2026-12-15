@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.AttackShape;
+import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.sprites.SpriteRef;
@@ -21,12 +22,13 @@ import java.util.List;
  *                the server holds no textures.
  * @param type    the slot it is worn in, and for weapons what a hero checks to allow it
  * @param rarity  how rare it is: its name colour and the light beam over it on the floor
+ * @param set     the armor set it is a piece of, or null for none
  * @param bonuses what it adds to its wearer's stats
  * @param shape   for a melee weapon, the shape of its attacks; null for anything else, a bow included. How far they
  *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
  *                other items and effects can change them too.
  */
-public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
+public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, ArmorSetDef set,
                       List<Bonus> bonuses, AttackShape shape)
     implements Equippable {
     public ItemDef {
@@ -40,7 +42,15 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
      */
     public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
                              Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, List.of(bonuses), null));
+        return of(id, name, sprite, type, rarity, null, bonuses);
+    }
+
+    /**
+     * A piece of armor {@code set}; otherwise like {@link #of}.
+     */
+    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, ArmorSetDef set,
+                             Bonus... bonuses) {
+        return register(new ItemDef(id, name, sprite, type, rarity, set, List.of(bonuses), null));
     }
 
     /**
@@ -48,7 +58,7 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
      */
     public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
                                  AttackShape shape, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, List.of(bonuses), shape));
+        return register(new ItemDef(id, name, sprite, type, rarity, null, List.of(bonuses), shape));
     }
 
     private static ItemDef register(ItemDef item) {

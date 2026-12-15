@@ -7,3 +7,9 @@
 - dodge stat with DODGE! popup
 - vertical light beams for items on ground that change with rarity`
 - disable friendly fire, projectiles, pets, and offensive totem abilities completely ignore them/pass trouh them
+
+fix stat display in items 
+
+flat is +/- x
+percentage is +/- (x*100)%
+multiplier is *x

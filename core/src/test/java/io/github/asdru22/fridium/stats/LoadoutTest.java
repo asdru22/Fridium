@@ -3,9 +3,11 @@ package io.github.asdru22.fridium.stats;
 import io.github.asdru22.fridium.combat.perks.HealOnHit;
 import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
+import io.github.asdru22.fridium.content.items.Boots;
 import io.github.asdru22.fridium.content.items.Chestplates;
 import io.github.asdru22.fridium.content.items.Helmets;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.sets.ArmorSets;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import org.junit.jupiter.api.Test;
@@ -55,5 +57,19 @@ class LoadoutTest {
     void eachCallBuildsFreshStats() {
         var worn = List.of(ItemInstance.plain(Chestplates.IRON_CHESTPLATE));
         assertNotSame(Loadout.of(worn).stats(), Loadout.of(worn).stats());
+    }
+
+    @Test
+    void setBonusNeedsAllThreePieces() {
+        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
+        var chest = ItemInstance.plain(Chestplates.IRON_CHESTPLATE);
+        var boots = ItemInstance.plain(Boots.IRON_BOOTS);
+        var setDefense = ArmorSets.IRON.bonuses().get(0).value();
+        double pieces = value(Loadout.of(List.of(helmet)), Stat.DEFENSE)
+            + value(Loadout.of(List.of(chest)), Stat.DEFENSE)
+            + value(Loadout.of(List.of(boots)), Stat.DEFENSE);
+        assertEquals(pieces + setDefense, value(Loadout.of(List.of(helmet, chest, boots)), Stat.DEFENSE), 1e-9);
+        assertEquals(value(Loadout.of(List.of(helmet)), Stat.DEFENSE) + value(Loadout.of(List.of(chest)), Stat.DEFENSE),
+            value(Loadout.of(List.of(helmet, chest)), Stat.DEFENSE), 1e-9, "two pieces give no bonus");
     }
 }

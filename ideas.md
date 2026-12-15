@@ -1,0 +1,3 @@
+- Mob that posesses allies and you need to deal a certain amount of damage to release them
+- ability that slows down time in a radius
+- 

@@ -5,6 +5,8 @@ import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.*;
+import io.github.asdru22.fridium.content.sets.ArmorSetDef;
+import io.github.asdru22.fridium.content.sets.ArmorSets;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -56,6 +59,18 @@ class ContentTest {
                 assertEquals(Enchantments.compatible(a, b), Enchantments.compatible(b, a), a.id() + " " + b.id());
         }
         assertFalse(Enchantments.compatible(Enchantments.PROTECTION, Enchantments.THORNS));
+    }
+
+    /**
+     * A set's bonus needs all its pieces worn at once, so it must have exactly one per armor slot.
+     */
+    @Test
+    void everySetHasOnePiecePerArmorSlot() {
+        for (var set : ArmorSets.all()) {
+            var slots = Items.all().stream().filter(item -> item.set() == set).map(item -> item.type().slot).toList();
+            assertEquals(ArmorSetDef.PIECES, slots.size(), set.id());
+            assertEquals(Set.of(EquipSlot.HELMET, EquipSlot.CHESTPLATE, EquipSlot.BOOTS), Set.copyOf(slots), set.id());
+        }
     }
 
     @Test
