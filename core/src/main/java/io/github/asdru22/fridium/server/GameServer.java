@@ -77,7 +77,6 @@ public final class GameServer implements Disposable {
         .on(Protocol.Input.class, this::input)
         .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
         .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
-        .on(Protocol.PickUp.class, (id, m) -> pickUp(id, m.id))
         .on(Protocol.Interact.class, (id, m) -> interact(id, m.id));
     private final World world;
     private final Level level;
@@ -289,19 +288,14 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * Queues the player's click on a world item for {@link PickupSystem}, which checks reach and room.
+     * Queues the player's click on a thing in the world for {@link PickupSystem} and {@link ChestSystem}: each acts only
+     * on its own kind of thing, and checks reach.
      */
-    private void pickUp(int connection, int itemId) {
+    private void interact(int connection, int id) {
         var player = players.get(connection);
-        if (player != null) pickups.request(player.hero, itemId);
-    }
-
-    /**
-     * Queues the player's interact key press over a prop for {@link ChestSystem}, which checks reach.
-     */
-    private void interact(int connection, int propId) {
-        var player = players.get(connection);
-        if (player != null) chests.request(player.hero, propId);
+        if (player == null) return;
+        pickups.request(player.hero, id);
+        chests.request(player.hero, id);
     }
 
     /**

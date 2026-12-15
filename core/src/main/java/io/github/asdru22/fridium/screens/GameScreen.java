@@ -27,8 +27,7 @@ import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
-import io.github.asdru22.fridium.systems.input.InteractSystem;
-import io.github.asdru22.fridium.systems.input.ItemPickupSystem;
+import io.github.asdru22.fridium.systems.input.WorldClickSystem;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
@@ -85,8 +84,7 @@ public final class GameScreen extends ScreenAdapter {
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items))
             .addSystem(new AimSystem(viewport, level))
-            .addSystem(new ItemPickupSystem(client, itemHover::hoveredId, menuOpen))
-            .addSystem(new InteractSystem(client, itemHover::hoveredId, menuOpen))
+            .addSystem(new WorldClickSystem(client, itemHover::hoveredId, menuOpen))
             .addSystem(new ClientInputSystem(client, () -> menuOpen.getAsBoolean() || itemHover.hovering()))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())

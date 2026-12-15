@@ -16,7 +16,7 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Client side: while the cursor is over an item lying in the world, shows its name above it. The frontmost item under
- * the cursor wins. {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.ItemPickupSystem} which item
+ * the cursor wins. {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.WorldClickSystem} which item
  * a click takes, and {@link #hovering} tells {@link io.github.asdru22.fridium.systems.input.ClientInputSystem} to leave
  * that click alone instead of attacking; both answer for the last frame. Add it after {@link RenderSystem}, so the name
  * is drawn on top.

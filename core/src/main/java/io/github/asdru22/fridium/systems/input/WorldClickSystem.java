@@ -11,24 +11,25 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
 /**
- * Client side: a left click on an item lying in the world sends a {@link Protocol.PickUp} for the server to put it in
- * the bag. Items are never picked up by walking over them. Which item is under the cursor comes from
- * {@link io.github.asdru22.fridium.systems.render.ItemHoverSystem} as of the last frame, which is what the player saw
- * when clicking. Add it before {@link ClientInputSystem}, which leaves such a click alone instead of attacking.
+ * Client side: a left click on a thing in the world, such as an item lying there or a chest, sends a
+ * {@link Protocol.Interact} for the server to take the item or open the chest. Items are never picked up by walking
+ * over them. What is under the cursor comes from {@link io.github.asdru22.fridium.systems.render.ItemHoverSystem} as
+ * of the last frame, which is what the player saw when clicking. Add it before {@link ClientInputSystem}, which leaves
+ * such a click alone instead of attacking.
  */
-public final class ItemPickupSystem implements GameSystem {
+public final class WorldClickSystem implements GameSystem {
     private final GameClient client;
     /**
-     * Network id of the item under the cursor, or -1.
+     * Network id of the thing under the cursor, or -1.
      */
     private final IntSupplier hovered;
     /**
      * Whether a screen over the game takes the mouse.
      */
     private final BooleanSupplier mouseTaken;
-    private final Protocol.PickUp pickUp = new Protocol.PickUp();
+    private final Protocol.Interact interact = new Protocol.Interact();
 
-    public ItemPickupSystem(GameClient client, IntSupplier hovered, BooleanSupplier mouseTaken) {
+    public WorldClickSystem(GameClient client, IntSupplier hovered, BooleanSupplier mouseTaken) {
         this.client = client;
         this.hovered = hovered;
         this.mouseTaken = mouseTaken;
@@ -39,7 +40,7 @@ public final class ItemPickupSystem implements GameSystem {
         if (!Gdx.input.isButtonJustPressed(Buttons.LEFT) || mouseTaken.getAsBoolean()) return;
         int id = hovered.getAsInt();
         if (id < 0) return;
-        pickUp.id = id;
-        client.send(pickUp);
+        interact.id = id;
+        client.send(interact);
     }
 }

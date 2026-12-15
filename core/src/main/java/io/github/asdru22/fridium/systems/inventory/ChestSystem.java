@@ -15,7 +15,7 @@ import java.util.Queue;
 import java.util.SplittableRandom;
 
 /**
- * Server side: a living hero opens a chest for their player when the player presses the interact key over it (a
+ * Server side: a living hero opens a chest for their player when the player clicks it (a
  * {@link io.github.asdru22.fridium.net.Protocol.Interact} that {@link #request} queues) and the hero is in reach. It
  * opens once per player: that player's own roll of the chest's table pops out of it, for them only, and the chest
  * disappears from their view ({@link io.github.asdru22.fridium.entities.Chest}). Other players still see it and open it
@@ -33,7 +33,7 @@ public final class ChestSystem implements GameSystem {
 
     private final SplittableRandom rng;
     /**
-     * Interact presses not handled yet. Filled and drained on the tick thread.
+     * Clicks not handled yet. Filled and drained on the tick thread.
      */
     private final Queue<Request> requests = new ArrayDeque<>();
 
@@ -42,7 +42,7 @@ public final class ChestSystem implements GameSystem {
     }
 
     /**
-     * Queues {@code hero}'s interact press over the chest with network id {@code chestId}, for the next update.
+     * Queues {@code hero}'s click on the chest with network id {@code chestId}, for the next update.
      */
     public void request(Entity hero, int chestId) {
         requests.add(new Request(hero, chestId));

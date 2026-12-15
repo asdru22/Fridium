@@ -64,7 +64,6 @@ public final class Network {
         kryo.register(float[].class);
         kryo.register(Protocol.SkillState.class);
         kryo.register(Protocol.MoveItem.class);
-        kryo.register(Protocol.PickUp.class);
         kryo.register(Protocol.Interact.class);
         kryo.register(Protocol.InventoryState.class);
         kryo.register(Protocol.PickedUp.class);

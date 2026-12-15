@@ -17,7 +17,7 @@ import java.util.ArrayDeque;
 import java.util.Queue;
 
 /**
- * Server side: a hero clicks an item in the world, a {@link Protocol.PickUp} that {@link #request} queues; if the item
+ * Server side: a hero clicks an item in the world, a {@link Protocol.Interact} that {@link #request} queues; if the item
  * is within {@link #RADIUS} of the hero, the hero may take it and the bag has room, it goes in the first free bag cell
  * and the item despawns, and {@code pickedUp} is told the player's connection id and the item's network id, so its
  * client can be sent the new {@link Protocol.InventoryState} and show the item flying to the hero. A full bag, or an item
@@ -28,7 +28,7 @@ public final class PickupSystem implements GameSystem {
     /**
      * Tiles, horizontally, within which a hero can take an item it clicked.
      */
-    public static final float RADIUS = 1.5f;
+    public static final float RADIUS = 3f;
     /**
      * Tiles, vertically, within which a hero can take an item: not one a floor above.
      */

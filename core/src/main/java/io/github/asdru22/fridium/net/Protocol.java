@@ -178,16 +178,9 @@ public final class Protocol {
     }
 
     /**
-     * Client to server: the player clicked the item lying in the world with this network id. The server checks that its
-     * hero is close enough and has room, and ignores the click if not.
-     */
-    public static final class PickUp {
-        public int id;
-    }
-
-    /**
-     * Client to server: the player pressed the interact key over the prop (such as a chest) with this network id. The
-     * server checks that its hero is close enough and ignores the press if not.
+     * Client to server: the player clicked the thing in the world with this network id, an item to take or a prop such as
+     * a chest to open. The server checks that its hero is close enough (and, for an item, has room) and ignores the click
+     * if not.
      */
     public static final class Interact {
         public int id;
