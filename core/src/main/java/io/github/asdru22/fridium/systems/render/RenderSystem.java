@@ -37,7 +37,7 @@ import java.util.List;
  * Visuals marked {@code outlined} get a black outline from the {@link SpriteShader}, which also blends entities with a
  * {@link HitFlashComponent} toward solid white; {@link DyingComponent} entities flash, flicker
  * and fade out. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
- * single tile below them. {@link ShadowComponent}s are drawn on the
+ * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages. A shadow over tiles of
  * different heights splits into one piece per tile, each on that tile's top. Those on the floor are drawn
  * after the floor layer and before the rest; those on raised tiles sort with the actors, just before what stands there,
@@ -105,6 +105,7 @@ public final class RenderSystem implements GameSystem, Disposable {
      */
     private final Texture pixel;
     private final Vector2 world = new Vector2();
+    private final ActorDepth actorDepth;
     /**
      * Shared clock for entities without an {@link AnimatorComponent}.
      */
@@ -117,6 +118,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         this.viewport = viewport;
         this.level = level;
         this.pixel = kit.pixel();
+        this.actorDepth = new ActorDepth(level, view);
     }
 
     /**
@@ -183,7 +185,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             e.getComponent(ShadowComponent.class).ifPresent(s -> queueShadow(t, s, alpha, point));
             float depth = point
                 ? view.depth(ground.set(t.pos.x, t.pos.y, level.topAt(t.pos.x, t.pos.y)))
-                : view.depth(t.pos);
+                : actorDepth.of(t.pos);
             queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
                 v.layer(), depth, flash, alpha, v.outlined()));
         });

@@ -37,6 +37,7 @@ public final class GameServer implements Disposable {
     private final SplittableRandom rng = new SplittableRandom();
     private final Room room;
     private final Level first;
+    private final boolean fullKit;
     /**
      * Each player of the started game, by connection id; empty before. Tick thread only.
      */
@@ -56,10 +57,12 @@ public final class GameServer implements Disposable {
     private volatile boolean running;
 
     /**
-     * A game for at most {@code capacity} players, who all enter {@code first} when it starts.
+     * A game for at most {@code capacity} players, who all enter {@code first} when it starts, with the full test kit
+     * (every item, skill points) if {@code fullKit}, else only a weapon.
      */
-    public GameServer(Level first, int capacity) {
+    public GameServer(Level first, int capacity, boolean fullKit) {
         this.first = first;
+        this.fullKit = fullKit;
         this.room = new Room(capacity);
     }
 
@@ -145,7 +148,7 @@ public final class GameServer implements Disposable {
     private void start(int connection) {
         if (!room.start(connection)) return;
         sendRoom();
-        for (int id : room.connections()) players.put(id, new Player(room.name(id), room.hero(id)));
+        for (int id : room.connections()) players.put(id, new Player(room.name(id), room.hero(id), fullKit));
         match = new Match(first, server, players, rng);
         for (int id : room.connections()) match.enter(id);
         Gdx.app.log("Server", "Game started with " + players.size + " players");

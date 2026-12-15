@@ -3,6 +3,8 @@ package io.github.asdru22.fridium.editor;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.level.MapFiles;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 
 /**
@@ -16,6 +18,16 @@ final class EditorSession {
      */
     private static final float MESSAGE_SECONDS = 3;
 
+    /**
+     * Most undo steps kept.
+     */
+    private static final int MAX_UNDO = 100;
+
+    private final Deque<EditorMap.Snapshot> history = new ArrayDeque<>();
+    /**
+     * The map before the change under way, filed by {@link #changed}; null when none is.
+     */
+    private EditorMap.Snapshot pending;
     final EditorMap map;
     final List<Tool> tools;
     private int selected;
@@ -76,7 +88,28 @@ final class EditorSession {
         pool = pools.get(Math.floorMod(at + step, pools.size()));
     }
 
+    /**
+     * Notes the map as it is now; the next {@link #changed} files it as an undo step.
+     */
+    void checkpoint() {
+        pending = map.snapshot();
+    }
+
+    /**
+     * Goes back one step; false if there is none.
+     */
+    boolean undo() {
+        if (history.isEmpty()) return false;
+        map.restore(history.removeLast());
+        pending = null;
+        var pools = map.pools();
+        if (pool == null || !pools.contains(pool)) pool = pools.isEmpty() ? null : pools.getFirst();
+        dirty = true;
+        return true;
+    }
+
     void newPool() {
+        checkpoint();
         pool = map.addPool();
         changed();
         say("Made " + pool + ": add mobs with +");
@@ -84,6 +117,7 @@ final class EditorSession {
 
     void deletePool() {
         if (pool == null) return;
+        checkpoint();
         if (!map.removePool(pool)) {
             say("Markers still use " + pool);
             return;
@@ -101,6 +135,7 @@ final class EditorSession {
         if (pool == null) return;
         int weight = map.weight(pool, enemy);
         if (weight + step < 0) return;
+        checkpoint();
         map.weight(pool, enemy, weight + step);
         changed();
     }
@@ -145,6 +180,10 @@ final class EditorSession {
 
     void changed() {
         dirty = true;
+        if (pending == null) return;
+        history.addLast(pending);
+        pending = null;
+        if (history.size() > MAX_UNDO) history.removeFirst();
     }
 
     void say(String text) {

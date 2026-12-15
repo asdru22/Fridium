@@ -4,8 +4,8 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 
 /**
- * Stacks one kind of block: on the tile clicked, or next to the side face clicked. Right click takes the top block
- * off the tile clicked, whatever its kind.
+ * Stacks one kind of block: on the tile clicked, or next to the side face clicked. Right click takes the block
+ * clicked out of its stack, whatever its kind; the blocks above drop down.
  */
 final class BlockTool implements Tool {
     private final BlockDef block;
@@ -34,7 +34,7 @@ final class BlockTool implements Tool {
     @Override
     public boolean erase(EditorMap map, Target target) {
         var hit = target.hit();
-        return !hit.ground() && map.breakTop(hit.f(), hit.g());
+        return !hit.ground() && map.breakAt(hit.f(), hit.g(), hit.index());
     }
 
     @Override

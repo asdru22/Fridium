@@ -96,6 +96,7 @@ public final class CreativeScreen extends ScreenAdapter {
             editor.prompt();
             return;
         }
+        if (ctrl && Gdx.input.isKeyJustPressed(Keys.Z)) editor.undo();
         if (Gdx.input.isKeyJustPressed(Keys.Q)) editor.turn(-1);
         if (Gdx.input.isKeyJustPressed(Keys.E)) editor.turn(1);
         if (Gdx.input.isKeyJustPressed(Keys.TAB)) {

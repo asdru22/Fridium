@@ -5,3 +5,4 @@
 - turrets/totems (no hp), disappears after fixed amount of time
 - summons/pets (hp), follows owner, attacks nearby enemies
 - dodge stat with DODGE! popup
+- vertical light beams for items on ground that change with rarity

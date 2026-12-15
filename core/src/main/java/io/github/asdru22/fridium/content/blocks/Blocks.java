@@ -17,56 +17,56 @@ public final class Blocks {
     /**
      * Dirt topped with grass: the top block of a tile.
      */
-    public static final BlockDef GRASS = register(new BlockDef("grass", Sprites.BLOCKS_GRASS_BLOCK, 1, false));
+    public static final BlockDef GRASS = register(new BlockDef("grass", Sprites.BLOCKS_GRASS_BLOCK, 1));
     /**
      * Plain dirt: the blocks under a hill's grass.
      */
-    public static final BlockDef DIRT = register(new BlockDef("dirt", Sprites.BLOCKS_DIRT, 1, false));
+    public static final BlockDef DIRT = register(new BlockDef("dirt", Sprites.BLOCKS_DIRT, 1));
     /**
      * A grass block half as tall, for steps a hero walks up without jumping.
      */
-    public static final BlockDef HALF_GRASS = register(new BlockDef("half_grass", Sprites.BLOCKS_HALF_GRASS, 0.5f, false));
+    public static final BlockDef HALF_GRASS = register(new BlockDef("half_grass", Sprites.BLOCKS_HALF_GRASS, 0.5f));
     /**
      * Grass with a dirt path leading off its north and east edges, as drawn in the unturned view.
      */
-    public static final BlockDef GRASS_PATH_NE = register(new BlockDef("grass_path_ne", Sprites.BLOCKS_GRASS_PATH_NE, 1, false));
+    public static final BlockDef GRASS_PATH_NE = register(new BlockDef("grass_path_ne", Sprites.BLOCKS_GRASS_PATH_NE, 1));
     /**
      * Grass with a dirt path leading off its west and east edges, as drawn in the unturned view.
      */
-    public static final BlockDef GRASS_PATH_WE = register(new BlockDef("grass_path_we", Sprites.BLOCKS_GRASS_PATH_WE, 1, false));
+    public static final BlockDef GRASS_PATH_WE = register(new BlockDef("grass_path_we", Sprites.BLOCKS_GRASS_PATH_WE, 1));
     /**
      * Grass with a dirt path leading off its north and south edges, as drawn in the unturned view.
      */
-    public static final BlockDef GRASS_PATH_NS = register(new BlockDef("grass_path_ns", Sprites.BLOCKS_GRASS_PATH_NS, 1, false));
+    public static final BlockDef GRASS_PATH_NS = register(new BlockDef("grass_path_ns", Sprites.BLOCKS_GRASS_PATH_NS, 1));
     /**
      * Grass with a dirt path leading off its north and west edges, as drawn in the unturned view.
      */
-    public static final BlockDef GRASS_PATH_NW = register(new BlockDef("grass_path_nw", Sprites.BLOCKS_GRASS_PATH_NW, 1, false));
+    public static final BlockDef GRASS_PATH_NW = register(new BlockDef("grass_path_nw", Sprites.BLOCKS_GRASS_PATH_NW, 1));
     /**
      * Grass with a dirt path leading off its south and east edges, as drawn in the unturned view.
      */
-    public static final BlockDef GRASS_PATH_SE = register(new BlockDef("grass_path_se", Sprites.BLOCKS_GRASS_PATH_SE, 1, false));
+    public static final BlockDef GRASS_PATH_SE = register(new BlockDef("grass_path_se", Sprites.BLOCKS_GRASS_PATH_SE, 1));
     /**
      * Grass with a dirt path leading off its north, south and west edges, as drawn in the unturned view.
      */
-    public static final BlockDef GRASS_PATH_NSW = register(new BlockDef("grass_path_nsw", Sprites.BLOCKS_GRASS_PATH_NSW, 1, false));
+    public static final BlockDef GRASS_PATH_NSW = register(new BlockDef("grass_path_nsw", Sprites.BLOCKS_GRASS_PATH_NSW, 1));
     /**
      * Grass with a dirt path leading off its east, south and west edges, as drawn in the unturned view.
      */
-    public static final BlockDef GRASS_PATH_ESW = register(new BlockDef("grass_path_esw", Sprites.BLOCKS_GRASS_PATH_ESW, 1, false));
+    public static final BlockDef GRASS_PATH_ESW = register(new BlockDef("grass_path_esw", Sprites.BLOCKS_GRASS_PATH_ESW, 1));
     /**
      * Grass with a dirt path crossing it, leading off all four edges, as drawn in the unturned view.
      */
-    public static final BlockDef GRASS_PATH_CROSS = register(new BlockDef("grass_path_cross", Sprites.BLOCKS_GRASS_PATH_CROSS, 1, false));
+    public static final BlockDef GRASS_PATH_CROSS = register(new BlockDef("grass_path_cross", Sprites.BLOCKS_GRASS_PATH_CROSS, 1));
     /**
      * Stone brick: a tile with one is a wall, whatever its height.
      */
-    public static final BlockDef WALL = register(new BlockDef("wall", Sprites.BLOCKS_WALL, 1, true));
+    public static final BlockDef WALL = register(new BlockDef("wall", Sprites.BLOCKS_WALL, 1).asSolid());
     /**
      * An invisible wall: its tile is solid at every height, like a {@link #WALL}, but only creative mode draws it.
      * Projectiles never pass it either, however high they fly.
      */
-    public static final BlockDef BARRIER = register(new BlockDef("barrier", Sprites.BLOCKS_BARRIER, 1, true, true, true));
+    public static final BlockDef BARRIER = register(new BlockDef("barrier", Sprites.BLOCKS_BARRIER, 1).asSolid().asHidden().asSealed());
 
     private Blocks() {
     }

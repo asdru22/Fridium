@@ -143,6 +143,62 @@ public final class EditorMap {
     }
 
     /**
+     * Takes block {@code index} (bottom is 0) off tile (f, g); the blocks above it drop down one place, so the stack
+     * stays gapless. The decoration goes with the last block. False if there is no such block.
+     */
+    public boolean breakAt(int f, int g, int index) {
+        if (!inside(f, g) || index < 0 || index >= column(f, g).size()) return false;
+        column(f, g).remove(index);
+        if (column(f, g).isEmpty()) decos.remove(index(f, g));
+        return true;
+    }
+
+    /**
+     * A copy of everything that can change, for {@link #restore}.
+     */
+    public Snapshot snapshot() {
+        var cols = new ArrayList<List<BlockDef>>(columns.size());
+        for (var c : columns) cols.add(new ArrayList<>(c));
+        var poolCopy = new LinkedHashMap<String, Map<EnemyDef, Integer>>();
+        pools.forEach((name, weights) -> poolCopy.put(name, new LinkedHashMap<>(weights)));
+        return new Snapshot(cols, new LinkedHashMap<>(markers), new LinkedHashMap<>(decos), poolCopy);
+    }
+
+    /**
+     * Puts the map back as it was when {@code s} was taken.
+     */
+    public void restore(Snapshot s) {
+        for (int i = 0; i < columns.size(); i++) {
+            columns.get(i).clear();
+            columns.get(i).addAll(s.columns.get(i));
+        }
+        markers.clear();
+        markers.putAll(s.markers);
+        decos.clear();
+        decos.putAll(s.decos);
+        pools.clear();
+        s.pools.forEach((name, weights) -> pools.put(name, new LinkedHashMap<>(weights)));
+    }
+
+    /**
+     * The map's state at one moment, opaque.
+     */
+    public static final class Snapshot {
+        private final List<List<BlockDef>> columns;
+        private final Map<Integer, Marker> markers;
+        private final Map<Integer, DecoDef> decos;
+        private final Map<String, Map<EnemyDef, Integer>> pools;
+
+        private Snapshot(List<List<BlockDef>> columns, Map<Integer, Marker> markers, Map<Integer, DecoDef> decos,
+                         Map<String, Map<EnemyDef, Integer>> pools) {
+            this.columns = columns;
+            this.markers = markers;
+            this.decos = decos;
+            this.pools = pools;
+        }
+    }
+
+    /**
      * The decoration on top of tile (f, g), or null.
      */
     public DecoDef deco(int f, int g) {

@@ -148,6 +148,14 @@ public final class Editor implements Disposable {
         rotation.turn(quarters);
     }
 
+    /**
+     * Takes back the last change; ignored mid-stroke.
+     */
+    public void undo() {
+        if (strokeApplies != null) return;
+        session.say(session.undo() ? "Undone" : "Nothing to undo");
+    }
+
     public void cycle(int step) {
         session.cycle(step);
     }
@@ -237,6 +245,7 @@ public final class Editor implements Disposable {
 
     private void startStroke(boolean applies) {
         strokeApplies = applies;
+        session.checkpoint();
         stroked.clear();
         strokeTop = session.map.top(tileF(target), tileG(target));
         act(target);

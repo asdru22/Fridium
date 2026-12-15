@@ -42,6 +42,21 @@ public final class InventoryComponent implements Component {
         return inventory;
     }
 
+    /**
+     * An inventory holding only the first weapon {@code hero} may use, worn, in registration order: the basic kit,
+     * with no armor and an empty bag.
+     */
+    public static InventoryComponent basic(HeroClass hero) {
+        var inventory = new InventoryComponent(hero);
+        int slot = slotCell(EquipSlot.WEAPON);
+        for (var item : Items.all()) {
+            if (item.type().slot != EquipSlot.WEAPON || !inventory.fits(slot, item)) continue;
+            inventory.cells[slot] = item;
+            break;
+        }
+        return inventory;
+    }
+
     public static int slotCell(EquipSlot slot) {
         return BAG + slot.ordinal();
     }

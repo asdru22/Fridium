@@ -20,10 +20,32 @@ public record BlockDef(String id, SpriteRef sprite, float height, boolean solid,
     }
 
     /**
-     * A block drawn everywhere, in creative mode and in game, that projectiles fly over.
+     * A plain block: drawn everywhere, walkable, and projectiles fly over it. Add properties with the {@code as...}
+     * methods.
      */
-    public BlockDef(String id, SpriteRef sprite, float height, boolean solid) {
-        this(id, sprite, height, solid, false, false);
+    public BlockDef(String id, SpriteRef sprite, float height) {
+        this(id, sprite, height, false, false, false);
+    }
+
+    /**
+     * Copy of this block that actors never enter.
+     */
+    public BlockDef asSolid() {
+        return new BlockDef(id, sprite, height, true, hidden, sealed);
+    }
+
+    /**
+     * Copy of this block that only creative mode draws.
+     */
+    public BlockDef asHidden() {
+        return new BlockDef(id, sprite, height, solid, true, sealed);
+    }
+
+    /**
+     * Copy of this block that projectiles never enter, at any height.
+     */
+    public BlockDef asSealed() {
+        return new BlockDef(id, sprite, height, solid, hidden, true);
     }
 
     /**
