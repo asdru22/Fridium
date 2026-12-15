@@ -161,6 +161,10 @@ public final class Protocol {
          */
         public float radius;
         /**
+         * For an entity that swings a weapon: how far its attacks reach, in tiles; 0 otherwise.
+         */
+        public float reach;
+        /**
          * Ids of the {@link io.github.asdru22.fridium.content.effects.Effects} it has, with how far each is through its
          * time, from 0 to 1 ({@link io.github.asdru22.fridium.components.combat.EffectsComponent.Active#progress}). Null
          * while it has none.
@@ -181,6 +185,10 @@ public final class Protocol {
         public float amount;
         public boolean crit;
         public Hit.Kind kind;
+        /**
+         * The target avoided it: {@link #amount} is 0 and clients show "DODGE!".
+         */
+        public boolean dodged;
     }
 
     /**

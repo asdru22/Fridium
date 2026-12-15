@@ -20,7 +20,7 @@ public final class ItemTooltip {
     public static List<Line> of(ItemDef itemDef, HeroClass hero) {
         var lines = new ArrayList<Line>();
         var type = itemDef.type();
-        lines.add(new Line(itemDef.name().toUpperCase(Locale.ROOT), Palette.GOLD));
+        lines.add(new Line(itemDef.name().toUpperCase(Locale.ROOT), RarityLooks.color(itemDef.rarity())));
         lines.add(new Line(type.displayName.toUpperCase(Locale.ROOT), Palette.LOCKED));
         for (var m : itemDef.stats().modifiers()) lines.add(new Line(describe(m), Palette.READY));
         if (!hero.canUse(type)) lines.add(new Line(hero.name() + " CANNOT USE", Palette.DENIED));

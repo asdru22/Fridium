@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.AttackShape;
 import io.github.asdru22.fridium.items.ItemType;
+import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Equippable;
 import io.github.asdru22.fridium.stats.Source;
@@ -19,14 +20,17 @@ import java.util.List;
  * @param sprite  the icon the inventory screen draws; {@code Sprites.MISSING} for an item nobody drew yet. A name only:
  *                the server holds no textures.
  * @param type    the slot it is worn in, and for weapons what a hero checks to allow it
+ * @param rarity  how rare it is: its name colour and the light beam over it on the floor
  * @param bonuses what it adds to its wearer's stats
  * @param shape   for a melee weapon, the shape of its attacks; null for anything else, a bow included. How far they
  *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
  *                other items and effects can change them too.
  */
-public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, List<Bonus> bonuses, AttackShape shape)
+public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
+                      List<Bonus> bonuses, AttackShape shape)
     implements Equippable {
     public ItemDef {
+        if (rarity == null) throw new IllegalArgumentException(id + ": no rarity");
         bonuses = List.copyOf(bonuses);
     }
 
@@ -34,16 +38,17 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, L
      * An item with {@code bonuses} that does not shape melee attacks. Registers itself in {@link Items}, so only call it
      * for the constant of an item, in a group class listed there.
      */
-    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, List.of(bonuses), null));
+    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
+                             Bonus... bonuses) {
+        return register(new ItemDef(id, name, sprite, type, rarity, List.of(bonuses), null));
     }
 
     /**
      * A melee weapon with attacks of {@code shape}; registers itself like {@link #of}.
      */
-    public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, AttackShape shape,
-                                 Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, List.of(bonuses), shape));
+    public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
+                                 AttackShape shape, Bonus... bonuses) {
+        return register(new ItemDef(id, name, sprite, type, rarity, List.of(bonuses), shape));
     }
 
     private static ItemDef register(ItemDef item) {

@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.ecs.World;
 
 /**
  * Updates {@link DamagePopupComponent}s, spawned by {@link io.github.asdru22.fridium.entities.DamagePopups}, despawns finished ones and draws them above their target in a
- * {@link PixelFont}: white, or orange with "!" after a crit, and red on the {@link PlayerComponent}, with a soft shadow one font pixel below. Font pixels are whole screen
+ * {@link PixelFont}: white, or orange with "!" after a crit, light blue "DODGE!" for a dodge, and red on the {@link PlayerComponent}, with a soft shadow one font pixel below. Font pixels are whole screen
  * pixels the size of a game pixel, grown by the pop and crit scale, so numbers stay as sharp as the pixel art. Add it
  * after {@link HealthBarSystem} so numbers are on top of sprites and bars.
  */
@@ -24,6 +24,7 @@ public final class DamagePopupSystem implements GameSystem {
      */
     private final IsoView view;
     private static final Color NORMAL = Color.WHITE;
+    private static final Color DODGE = new Color(0.55f, 0.85f, 1f, 1f);
     private static final Color CRIT = new Color(1f, 0.55f, 0.08f, 1f);
     /**
      * Damage the player takes, crit or not, so it never reads as damage dealt.
@@ -68,7 +69,7 @@ public final class DamagePopupSystem implements GameSystem {
             view.toScreen(p.anchor, screen);
             viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + START_HEIGHT + p.emerge() * EMERGE + p.fade() * RISE, 0));
             var text = p.text();
-            var fill = p.target.hasComponent(PlayerComponent.class) ? PLAYER : p.crit() ? CRIT : NORMAL;
+            var fill = p.dodged() ? DODGE : p.target.hasComponent(PlayerComponent.class) ? PLAYER : p.crit() ? CRIT : NORMAL;
             float alpha = p.alpha();
 
             int size = Math.max(1, Math.round(pixel * p.scale()));

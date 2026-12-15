@@ -94,6 +94,21 @@ class HitResolverTest {
     }
 
     @Test
+    void dodgeDealsNoDamageOrKnockbackButGrantsIFrames() {
+        var hero = actor(Team.HEROES, 1, 1);
+        var monster = actor(Team.MONSTERS, 2, 1)
+            .addComponent(StatsComponent.class, new StatsComponent().with(Stat.DODGE_CHANCE, 1));
+        hits.land(hero, monster, TEN, new Vector2(1, 0), 1);
+
+        assertEquals(100, health(monster), 1e-9);
+        assertTrue(monster.getComponent(InvulnerableComponent.class).orElseThrow().active());
+        assertFalse(monster.hasComponent(io.github.asdru22.fridium.components.physics.KnockbackComponent.class));
+        var recorded = monster.getComponent(HitsTakenComponent.class).orElseThrow().hits.first();
+        assertTrue(recorded.dodged());
+        assertEquals(0, recorded.amount(), 1e-9);
+    }
+
+    @Test
     void arrowFliesThroughAnAllyAndHitsAFoe() {
         world.addSystem(new ProjectileSystem(rng, LEVEL, hits));
         var shooter = actor(Team.HEROES, 1.5f, 1.5f);

@@ -27,6 +27,7 @@ import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
 import io.github.asdru22.fridium.components.render.HealthBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
+import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.PickupFlightComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -197,6 +198,7 @@ public final class NetSyncSystem implements GameSystem {
             m.set(b.mana);
         });
 
+        replica.reach = b.reach;
         e.getComponent(EffectIconsComponent.class).ifPresent(icons -> icons.sync(b.effects, b.effectProgress));
 
         if (b.attackSeq != replica.attackSeq) {
@@ -224,7 +226,7 @@ public final class NetSyncSystem implements GameSystem {
         target.getComponent(HealthBarComponent.class).ifPresent(HealthBarComponent::reveal);
         if (target.hasComponent(CameraTargetComponent.class))
             target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(Combat.SHAKE, Combat.SHAKE_TIME);
-        DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind));
+        DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind, h.dodged));
     }
 
     private void showImpact(World world, Protocol.Impact i) {
@@ -246,6 +248,7 @@ public final class NetSyncSystem implements GameSystem {
         }
         item.removeComponent(ReplicaComponent.class);
         item.removeComponent(ItemLabelComponent.class);
+        item.removeComponent(LightBeamComponent.class);
         item.addComponent(PickupFlightComponent.class, new PickupFlightComponent(hero));
     }
 

@@ -9,7 +9,10 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
+import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
+import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
@@ -81,6 +84,7 @@ public final class SnapshotSystem implements GameSystem {
         e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);
         e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());
         e.getComponent(ArrowRainComponent.class).ifPresent(r -> s.radius = r.radius);
+        if (e.hasComponent(MeleeAttackComponent.class)) s.reach = Combat.stat(e, Stat.RANGE);
         e.getComponent(EffectsComponent.class).map(EffectsComponent::active).filter(a -> !a.isEmpty()).ifPresent(active -> {
             s.effects = active.stream().map(a -> a.def.id()).toArray(String[]::new);
             s.effectProgress = new float[active.size()];
@@ -113,6 +117,7 @@ public final class SnapshotSystem implements GameSystem {
                 event.amount = (float) hit.amount();
                 event.crit = hit.crit();
                 event.kind = hit.hitKind();
+                event.dodged = hit.dodged();
                 server.sendToAllTCP(event);
             }
             taken.hits.clear();

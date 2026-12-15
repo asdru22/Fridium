@@ -53,12 +53,21 @@ public final class HitResolver {
     }
 
     /**
-     * Lands {@code hit} from {@code attacker} on {@code target}: damage reduced by the target's {@link Stat#DEFENSE},
+     * Lands {@code hit} from {@code attacker} on {@code target}, unless the target dodges it ({@link Stat#DODGE_CHANCE}):
+     * no damage or knockback, only invulnerability frames. Otherwise damage reduced by the target's {@link Stat#DEFENSE},
      * invulnerability frames, and knockback of {@code knockback} tiles along {@code away}, further on a killing hit.
      * The hit as it landed is kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
      * health bar, damage number and camera shake themselves. Callers check {@link #canHit} first.
      */
     public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
+        if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
+            // A dodge deals no damage and no knockback, but still grants i-frames so one swing cannot roll twice.
+            target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);
+            var dodged = hit.dodge();
+            target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(dodged);
+            log(dodged, target);
+            return;
+        }
         var landed = applyDefense(target, hit);
         target.getComponent(HealthComponent.class).ifPresent(h -> h.hurt(landed.amount()));
         boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
@@ -74,14 +83,15 @@ public final class HitResolver {
      */
     private static Hit applyDefense(Entity target, Hit hit) {
         var defense = Combat.stat(target, Stat.DEFENSE);
-        return new Hit(hit.amount() * K / (K + defense), hit.crit(), hit.hitKind());
+        return new Hit(hit.amount() * K / (K + defense), hit.crit(), hit.hitKind(), false);
     }
 
     private static void log(Hit hit, Entity target) {
         // Tests run without a libGDX application.
         if (Gdx.app == null) return;
         target.getComponent(HealthComponent.class).ifPresent(health -> Gdx.app.log("Combat",
-            "%s hit %.1f%s, target health %.1f"
-                .formatted(hit.hitKind(), hit.amount(), hit.crit() ? " (crit)" : "", health.current())));
+            "%s hit %.1f%s%s, target health %.1f"
+                .formatted(hit.hitKind(), hit.amount(), hit.crit() ? " (crit)" : "", hit.dodged() ? " (dodged)" : "",
+                    health.current())));
     }
 }

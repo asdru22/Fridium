@@ -83,17 +83,19 @@ public final class GameScreen extends ScreenAdapter {
         // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
         BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
         var itemHover = new ItemHoverSystem(kit, viewport, menuOpen, view);
+        BooleanSupplier attackBlocked = () -> menuOpen.getAsBoolean() || itemHover.hovering();
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items))
             .addSystem(new AimSystem(viewport, level, view))
             .addSystem(new WorldClickSystem(client, itemHover::hoveredId, menuOpen))
-            .addSystem(new ClientInputSystem(client, () -> menuOpen.getAsBoolean() || itemHover.hovering(), view))
+            .addSystem(new ClientInputSystem(client, attackBlocked, view))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new PickupFlightSystem())
             .addSystem(new CameraSystem(viewport, view))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
+            .addSystem(new SwingPreviewSystem(items, attackBlocked))
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))
             .addSystem(new ParticleSystem(kit, viewport, level, view))
             .addSystem(new HealthBarSystem(kit, viewport, view))

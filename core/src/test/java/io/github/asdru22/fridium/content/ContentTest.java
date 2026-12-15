@@ -33,6 +33,11 @@ class ContentTest {
     }
 
     @Test
+    void everyItemHasARarity() {
+        for (var item : Items.all()) assertNotNull(item.rarity(), item.id());
+    }
+
+    @Test
     void onlyWeaponSlotItemsShapeMeleeAttacks() {
         for (var item : Items.all()) {
             if (item.shape() != null) assertEquals(EquipSlot.WEAPON, item.type().slot, item.id());

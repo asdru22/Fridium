@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.items.ItemType;
+import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -13,7 +14,7 @@ public final class ArcherWeapons {
      * {@link Stat#RANGE} is how far arrows fly, {@link Stat#KNOCKBACK} how hard they push and
      * {@link Stat#ATTACK_SPEED} how many are shot per second.
      */
-    public static final ItemDef BOW = ItemDef.of("bow", "Bow", Sprites.ITEMS_BOW, ItemType.BOW,
+    public static final ItemDef BOW = ItemDef.of("bow", "Bow", Sprites.ITEMS_BOW, ItemType.BOW, Rarity.COMMON,
         Bonus.flat(Stat.DAMAGE, 8),
         Bonus.flat(Stat.RANGE, 7),
         Bonus.flat(Stat.KNOCKBACK, 0.2),

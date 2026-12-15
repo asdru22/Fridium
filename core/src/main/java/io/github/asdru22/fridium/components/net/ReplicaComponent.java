@@ -18,6 +18,10 @@ public final class ReplicaComponent implements Component {
      * Whether the entity was already seen dying.
      */
     public boolean dying;
+    /**
+     * How far its weapon's attacks reach, in tiles; 0 if it swings none.
+     */
+    public float reach;
 
     public ReplicaComponent(int id, NetKind kind, int attackSeq) {
         this.id = id;

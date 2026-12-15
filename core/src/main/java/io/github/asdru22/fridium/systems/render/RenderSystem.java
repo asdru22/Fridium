@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -21,10 +22,14 @@ import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
+import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
+import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.InventorySprites;
+import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.level.FloatShadows;
 import io.github.asdru22.fridium.physics.Collision;
 
@@ -77,6 +82,18 @@ public final class RenderSystem implements GameSystem, Disposable {
      */
     private static final float SHADOW_FADE_HEIGHT = 3;
     private static final float SHADOW_MIN_SCALE = 0.4f;
+    /**
+     * Depth subtracted from a loot beam, so it is drawn just before the item it rises from.
+     */
+    private static final float BEAM_BIAS = 0.003f;
+    /**
+     * A loot beam: width in game pixels, opacity at its foot, and how it breathes (pulses per second, share of
+     * opacity lost).
+     */
+    private static final float BEAM_WIDTH = 4;
+    private static final float BEAM_ALPHA = 0.55f;
+    private static final float BEAM_PULSE = 0.8f;
+    private static final float BEAM_PULSE_DEPTH = 0.25f;
     private static final Color INDICATOR = new Color(0.95f, 0.15f, 0.15f, 1f);
     /**
      * Seconds an {@link AreaIndicatorComponent} takes to fade in.
@@ -101,12 +118,17 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final SpriteShader shader;
     private final List<ShadowDraw> shadows = new ArrayList<>();
     private final List<IndicatorDraw> indicators = new ArrayList<>();
+    private final List<SwingPreviewComponent> previews = new ArrayList<>();
     private final GroundTextures textures = new GroundTextures();
     /**
      * The shared white pixel, for shadow pieces drawn one pixel at a time.
      */
     private final Texture pixel;
     private final Vector2 world = new Vector2();
+    /**
+     * One quad's four corners: x, y, colour, u, v each.
+     */
+    private final float[] beamVertices = new float[20];
     private final ActorDepth actorDepth;
     /**
      * Shadows floating blocks cast on the blocks under them; the level never changes, so found once.
@@ -177,6 +199,8 @@ public final class RenderSystem implements GameSystem, Disposable {
         }
         shadows.clear();
         indicators.clear();
+        previews.clear();
+        world.each(SwingPreviewComponent.class, previews::add);
         world.each(AreaIndicatorComponent.class, a -> a.age += delta);
         world.each(AreaIndicatorComponent.class, TransformComponent.class, (a, t) -> {
             float f = t.pos.x, g = t.pos.y, h = surface(f, g, t.pos.z + Collision.STEP_UP);
@@ -202,6 +226,8 @@ public final class RenderSystem implements GameSystem, Disposable {
             float depth = point
                 ? view.depth(ground.set(t.pos.x, t.pos.y, surface(t.pos.x, t.pos.y, t.pos.z)))
                 : actorDepth.of(t.pos);
+            e.getComponent(LightBeamComponent.class)
+                .ifPresent(b -> queue.add(new BeamDraw(t, b.rarity(), depth - BEAM_BIAS)));
             queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
                 v.layer(), depth, flash, alpha, v.outlined()));
         });
@@ -227,6 +253,10 @@ public final class RenderSystem implements GameSystem, Disposable {
                 case IndicatorDraw i -> {
                     plain();
                     drawIndicator(i, scale);
+                }
+                case BeamDraw b -> {
+                    plain();
+                    drawBeam(b, scale);
                 }
                 case FloatShadowDraw s -> {
                     plain();
@@ -339,10 +369,34 @@ public final class RenderSystem implements GameSystem, Disposable {
      * Draws the queued indicators and shadows flat on the floor, with no flash or outline. Call between begin and end.
      */
     private void drawShadows(float scale) {
-        if (shadows.isEmpty() && indicators.isEmpty()) return;
+        if (shadows.isEmpty() && indicators.isEmpty() && previews.isEmpty()) return;
         plain();
+        for (var p : previews) drawPreview(p);
         for (var i : indicators) drawIndicator(i, scale);
         for (var s : shadows) drawShadow(s, scale);
+    }
+
+    /**
+     * A weapon's area flat on the floor: a triangle fan from its first corner, in white.
+     */
+    private void drawPreview(SwingPreviewComponent p) {
+        var poly = p.polygon();
+        int n = poly.length / 2;
+        float color = Color.toFloatBits(1f, 1f, 1f, p.alpha());
+        var v = beamVertices;
+        view.toScreen(ground.set(poly[0], poly[1], p.h()), screen);
+        float ax = screen.x + Iso.SPRITE_CENTER, ay = screen.y + Iso.FEET;
+        for (int i = 2; i < n; i++) {
+            view.toScreen(ground.set(poly[2 * i - 2], poly[2 * i - 1], p.h()), screen);
+            float bx = screen.x + Iso.SPRITE_CENTER, by = screen.y + Iso.FEET;
+            view.toScreen(ground.set(poly[2 * i], poly[2 * i + 1], p.h()), screen);
+            float cx = screen.x + Iso.SPRITE_CENTER, cy = screen.y + Iso.FEET;
+            fill(v, 0, ax, ay, color);
+            fill(v, 5, bx, by, color);
+            fill(v, 10, cx, cy, color);
+            fill(v, 15, cx, cy, color); // a triangle as a quad: the last corner repeats
+            batch.draw(pixel, v, 0, v.length);
+        }
     }
 
     private void drawShadow(ShadowDraw s, float scale) {
@@ -382,6 +436,36 @@ public final class RenderSystem implements GameSystem, Disposable {
         }
     }
 
+    /**
+     * A vertical gradient from the item's bottom up, added to what is behind it: brightest at the foot, clear at the top.
+     * Drawn just before the item, so the icon covers it.
+     */
+    private void drawBeam(BeamDraw b, float scale) {
+        view.toScreen(b.transform.pos, screen);
+        var color = RarityLooks.color(b.rarity);
+        float pulse = 1 - BEAM_PULSE_DEPTH * (0.5f + 0.5f * MathUtils.sin(time * BEAM_PULSE * MathUtils.PI2));
+        float foot = Color.toFloatBits(color.r, color.g, color.b, BEAM_ALPHA * pulse);
+        float top = Color.toFloatBits(color.r, color.g, color.b, 0f);
+        float x0 = Iso.snap(screen.x + InventorySprites.SIZE / 2f - BEAM_WIDTH / 2, scale), x1 = x0 + BEAM_WIDTH;
+        float y0 = Iso.snap(screen.y, scale), y1 = y0 + RarityLooks.beamHeight(b.rarity);
+        var v = beamVertices;
+        fill(v, 0, x0, y0, foot);
+        fill(v, 5, x0, y1, top);
+        fill(v, 10, x1, y1, top);
+        fill(v, 15, x1, y0, foot);
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        batch.draw(pixel, v, 0, v.length);
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    private static void fill(float[] v, int at, float x, float y, float color) {
+        v[at] = x;
+        v[at + 1] = y;
+        v[at + 2] = color;
+        v[at + 3] = 0;
+        v[at + 4] = 0;
+    }
+
     private void drawIndicator(IndicatorDraw i, float scale) {
         // A circle of radius r on the floor spans r * 2 * sqrt(2) tiles across the screen, each 8 pixels wide.
         int width = Math.max(3, Math.round(i.indicator.radius * 2 * (float) Math.sqrt(2) * 2 * Iso.UNIT));
@@ -419,10 +503,20 @@ public final class RenderSystem implements GameSystem, Disposable {
     /**
      * Something to draw, sorted by layer, then by depth.
      */
-    private sealed interface Drawable permits SpriteDraw, ShadowDraw, IndicatorDraw, FloatShadowDraw {
+    private sealed interface Drawable permits SpriteDraw, ShadowDraw, IndicatorDraw, BeamDraw, FloatShadowDraw {
         int layer();
 
         float depth();
+    }
+
+    /**
+     * The light beam over an item, rising from where its {@code transform} puts it.
+     */
+    private record BeamDraw(TransformComponent transform, Rarity rarity, float depth) implements Drawable {
+        @Override
+        public int layer() {
+            return VisualComponent.ACTOR;
+        }
     }
 
     /**

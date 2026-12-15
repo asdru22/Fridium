@@ -52,6 +52,7 @@ public final class ItemHoverSystem implements GameSystem {
      * The hovered item, or null: its network id, name, and where its name goes.
      */
     private String name;
+    private Color nameColor = Color.WHITE;
     private int id;
     /**
      * Bottom-left corner of the name's background, and its size.
@@ -96,6 +97,7 @@ public final class ItemHoverSystem implements GameSystem {
             if (depth <= bestDepth) return;
             bestDepth = depth;
             name = label.name();
+            nameColor = RarityLooks.color(label.rarity());
             id = replica.get().id;
             boxW = kit.font().width(label.name()) * TEXT_SIZE + 2 * PADDING;
             boxH = PixelFont.HEIGHT * TEXT_SIZE + 2 * PADDING;
@@ -109,7 +111,7 @@ public final class ItemHoverSystem implements GameSystem {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         kit.rect(Palette.PANEL, 1, boxX, boxY, boxW, boxH);
-        batch.setColor(Color.WHITE);
+        batch.setColor(nameColor);
         kit.font().draw(batch, name, boxX + PADDING, boxY + PADDING, TEXT_SIZE);
         batch.end();
         batch.setColor(Color.WHITE);

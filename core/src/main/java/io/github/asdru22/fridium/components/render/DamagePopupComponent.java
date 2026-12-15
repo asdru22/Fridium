@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.ecs.Entity;
  */
 public final class DamagePopupComponent implements Component {
     public static final float MERGE_WINDOW = 0.55f;
+    private static final String DODGE_TEXT = "DODGE!";
     private static final float ROLL_TIME = 0.2f;
     private static final float PUNCH_TIME = 0.15f;
     private static final float FADE_TIME = 0.5f;
@@ -31,6 +32,10 @@ public final class DamagePopupComponent implements Component {
     private double total;
     private double shown;
     private boolean crit;
+    /**
+     * A dodge shows as text and wins over numbers merged into the same popup.
+     */
+    private boolean dodged;
     private float sinceHit;
     private float age;
     private float rollTime = ROLL_TIME;
@@ -42,6 +47,7 @@ public final class DamagePopupComponent implements Component {
     }
 
     public void add(Hit hit) {
+        if (hit.dodged()) dodged = true;
         from = total == 0 ? hit.amount() : shown; // the first hit shows at once, later ones roll up
         total += hit.amount();
         crit |= hit.crit();
@@ -104,7 +110,12 @@ public final class DamagePopupComponent implements Component {
         return crit;
     }
 
+    public boolean dodged() {
+        return dodged;
+    }
+
     public String text() {
+        if (dodged) return DODGE_TEXT;
         return Math.round(shown) + (crit ? "!" : "");
     }
 }

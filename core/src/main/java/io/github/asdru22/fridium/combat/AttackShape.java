@@ -19,9 +19,37 @@ public sealed interface AttackShape permits AttackShape.Arc, AttackShape.Line {
     boolean hits(Vector2 offset, Vector2 aim, float range, float radius);
 
     /**
+     * The area this shape covers as a convex polygon, for clients to show a swing. Pure math, so the server can link
+     * to it. Vertex 0 is the attacker's own spot, so a triangle fan from it fills the polygon.
+     *
+     * @param aim   unit vector of the attack direction
+     * @param range how far the attack reaches, in tiles
+     * @return f, g pairs in tiles, relative to the attacker
+     */
+    float[] outline(Vector2 aim, float range);
+
+    /**
      * A sweep: everything within {@code range} tiles and {@code degrees} wide, centred on the aim.
      */
     record Arc(float degrees) implements AttackShape {
+        /**
+         * Straight edges along the curve of an arc: enough to look round at melee sizes.
+         */
+        private static final int SEGMENTS = 12;
+
+        @Override
+        public float[] outline(Vector2 aim, float range) {
+            float centre = aim.angleRad();
+            float half = degrees * MathUtils.degRad / 2;
+            var points = new float[2 * (SEGMENTS + 2)]; // vertex 0 stays at the attacker
+            for (int i = 0; i <= SEGMENTS; i++) {
+                float angle = centre - half + 2 * half * i / SEGMENTS;
+                points[2 * i + 2] = MathUtils.cos(angle) * range;
+                points[2 * i + 3] = MathUtils.sin(angle) * range;
+            }
+            return points;
+        }
+
         @Override
         public boolean hits(Vector2 offset, Vector2 aim, float range, float radius) {
             float dist = offset.len();
@@ -38,6 +66,13 @@ public sealed interface AttackShape permits AttackShape.Arc, AttackShape.Line {
      * A pierce: everything in a straight band {@code range} tiles long and {@code width} tiles wide.
      */
     record Line(float width) implements AttackShape {
+        @Override
+        public float[] outline(Vector2 aim, float range) {
+            float px = -aim.y * width / 2, py = aim.x * width / 2;
+            float ex = aim.x * range, ey = aim.y * range;
+            return new float[]{px, py, ex + px, ey + py, ex - px, ey - py, -px, -py};
+        }
+
         @Override
         public boolean hits(Vector2 offset, Vector2 aim, float range, float radius) {
             float along = offset.dot(aim);
