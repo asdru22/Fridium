@@ -11,7 +11,7 @@ public enum EquipSlot {
      * Each hero has its own silhouette here, {@link io.github.asdru22.fridium.net.HeroClass#emptySlot}, so this one is
      * only the placeholder.
      */
-    WEAPON(Sprites.MISSING),
+    WEAPON(Sprites.MISSING_ITEM),
     HELMET(Sprites.INVENTORY_SLOT_HELMET),
     CHESTPLATE(Sprites.INVENTORY_SLOT_CHESTPLATE),
     BOOTS(Sprites.INVENTORY_SLOT_BOOTS),

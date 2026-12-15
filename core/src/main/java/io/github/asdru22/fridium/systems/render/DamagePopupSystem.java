@@ -16,7 +16,7 @@ import io.github.asdru22.fridium.ecs.World;
  * Updates {@link DamagePopupComponent}s, spawned by {@link io.github.asdru22.fridium.entities.DamagePopups}, despawns finished ones and draws them above their target in a
  * {@link PixelFont}: white, or orange with "!" after a crit, light blue "DODGE!" for a dodge, and red on the {@link PlayerComponent}, with a soft shadow one font pixel below. Font pixels are whole screen
  * pixels the size of a game pixel, grown by the pop and crit scale, so numbers stay as sharp as the pixel art. Add it
- * after {@link HealthBarSystem} so numbers are on top of sprites and bars.
+ * after {@link OverheadBarSystem} so numbers are on top of sprites and bars.
  */
 public final class DamagePopupSystem implements GameSystem {
     /**

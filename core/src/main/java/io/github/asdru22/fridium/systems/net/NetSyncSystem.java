@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.LifetimeComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
@@ -24,7 +25,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
-import io.github.asdru22.fridium.components.render.HealthBarComponent;
+import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
@@ -197,6 +198,11 @@ public final class NetSyncSystem implements GameSystem {
             m.setMax(b.maxMana);
             m.set(b.mana);
         });
+        // Interpolated like the position, so the bar drains smoothly between snapshots.
+        e.getComponent(LifetimeComponent.class).ifPresent(life -> {
+            life.setMax(b.lifetime);
+            life.set(a.lifeLeft + (b.lifeLeft - a.lifeLeft) * alpha);
+        });
 
         replica.reach = b.reach;
         e.getComponent(EffectIconsComponent.class).ifPresent(icons -> icons.sync(b.effects, b.effectProgress));
@@ -223,7 +229,7 @@ public final class NetSyncSystem implements GameSystem {
         var target = replicas.get(h.targetId);
         if (target == null) return;
         target.getOrAdd(HitFlashComponent.class, HitFlashComponent::new).trigger(Combat.FLASH);
-        target.getComponent(HealthBarComponent.class).ifPresent(HealthBarComponent::reveal);
+        target.getComponent(OverheadBarComponent.class).ifPresent(OverheadBarComponent::reveal);
         if (target.hasComponent(CameraTargetComponent.class))
             target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(Combat.SHAKE, Combat.SHAKE_TIME);
         DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind, h.dodged));

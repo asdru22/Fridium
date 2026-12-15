@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
-import io.github.asdru22.fridium.components.render.HealthBarComponent;
+import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
@@ -23,7 +23,7 @@ final class CreatureVisuals implements ReplicaVisuals {
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         actors.add(e, s, new SpriteRef(s.look))
-            .addComponent(HealthBarComponent.class, new HealthBarComponent(TeamLooks.health(s.team)))
+            .addComponent(OverheadBarComponent.class, new OverheadBarComponent(TeamLooks.health(s.team)))
             .addComponent(EffectIconsComponent.class, new EffectIconsComponent());
     }
 }

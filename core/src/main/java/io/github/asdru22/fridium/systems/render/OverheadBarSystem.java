@@ -9,22 +9,25 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.components.Gauge;
+import io.github.asdru22.fridium.components.ability.LifetimeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.components.render.HealthBarComponent;
+import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 
 /**
- * Updates {@link HealthBarComponent}s and draws them above their entity's head, Clash Royale style: a level badge (when the
+ * Updates {@link OverheadBarComponent}s and draws them above their entity's head, Clash Royale style: a level badge (when the
  * entity has a {@link LevelComponent}) over the left end of a dark outlined bar with the lost-health trail and the
- * remaining health. An entity counts as hovered while the cursor is over its sprite. Bars are drawn on top of sprites,
+ * remaining health, or the time left of an entity with a {@link LifetimeComponent} instead of health. Without a badge
+ * the bar is centered over the entity. An entity counts as hovered while the cursor is over its sprite. Bars are drawn on top of sprites,
  * so where a bar covers the player (the {@link CameraTargetComponent}) it turns see-through instead of hiding them. Add it
  * after {@link RenderSystem}.
  */
-public final class HealthBarSystem implements GameSystem {
+public final class OverheadBarSystem implements GameSystem {
     /**
      * How the player sees the world, turned or not.
      */
@@ -59,7 +62,7 @@ public final class HealthBarSystem implements GameSystem {
     private final Rectangle barRect = new Rectangle();
     private final OverheadFade fade;
 
-    public HealthBarSystem(PixelKit kit, Viewport viewport, IsoView view) {
+    public OverheadBarSystem(PixelKit kit, Viewport viewport, IsoView view) {
         this.view = view;
         fade = new OverheadFade(view);
         this.kit = kit;
@@ -77,10 +80,11 @@ public final class HealthBarSystem implements GameSystem {
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        world.eachEntity(HealthBarComponent.class, TransformComponent.class, (e, bar, t) -> {
-            var health = e.getComponent(HealthComponent.class);
-            if (health.isEmpty()) return;
-            float fraction = health.get().fraction();
+        world.eachEntity(OverheadBarComponent.class, TransformComponent.class, (e, bar, t) -> {
+            var gauge = e.getComponent(HealthComponent.class).map(Gauge.class::cast)
+                .or(() -> e.getComponent(LifetimeComponent.class));
+            if (gauge.isEmpty()) return;
+            float fraction = gauge.get().fraction();
             view.toScreen(t.pos, screen);
             boolean hovered = Iso.onBody(cursor.x - screen.x, cursor.y - screen.y);
             bar.update(delta, hovered, fraction);

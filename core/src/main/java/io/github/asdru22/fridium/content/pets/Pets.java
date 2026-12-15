@@ -21,7 +21,7 @@ public final class Pets {
      * Quick and fragile: walks faster than a hero, bites within 1.2 tiles after a short wind-up, goes after foes within
      * 5 tiles and is brought back past 10.
      */
-    public static final PetDef WOLF = PetDef.of("wolf", "Wolf", Sprites.MISSING,
+    public static final PetDef WOLF = PetDef.of("wolf", "Wolf", Sprites.MISSING_ENTITY,
         Map.of(Stat.MAX_HEALTH, 40.0, Stat.DAMAGE, 6.0, Stat.DEFENSE, 2.0), 4.5f,
         new Strike(1.2f, 0.2f, 0.9f, 0.3f), 5, 10);
 

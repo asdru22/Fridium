@@ -21,17 +21,17 @@ public final class Totems {
     /**
      * Every second for 8 seconds, hurts each foe within 2 tiles for 6 and pushes it back a little.
      */
-    public static final TotemDef SPIKES = TotemDef.of("spikes", "Spike Totem", Sprites.MISSING, 8, 1, 2,
+    public static final TotemDef SPIKES = TotemDef.of("spikes", "Spike Totem", Sprites.MISSING_ENTITY, 8, 1, 2,
         new PulseDamage(6, 0.4f));
     /**
      * For 10 seconds, shoots a bolt at the nearest foe within 6 tiles every 0.7 seconds, 5 damage each.
      */
-    public static final TotemDef SENTRY = TotemDef.of("sentry", "Sentry Totem", Sprites.MISSING, 10, 0.7f, 6,
+    public static final TotemDef SENTRY = TotemDef.of("sentry", "Sentry Totem", Sprites.MISSING_ENTITY, 10, 0.7f, 6,
         new ShootNearest(Projectiles.BOLT, 10, 5, 0.2f));
     /**
      * Every second for 8 seconds, heals each ally within 2.5 tiles by 4.
      */
-    public static final TotemDef HEALING = TotemDef.of("healing", "Healing Totem", Sprites.MISSING, 8, 1, 2.5f,
+    public static final TotemDef HEALING = TotemDef.of("healing", "Healing Totem", Sprites.MISSING_ENTITY, 8, 1, 2.5f,
         new HealAllies(4));
 
     private Totems() {

@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.ecs.World;
 
 /**
  * How opaque to draw what is drawn over an entity along with its
- * {@link io.github.asdru22.fridium.components.render.HealthBarComponent}, the bar itself included: as visible as the
+ * {@link io.github.asdru22.fridium.components.render.OverheadBarComponent}, the bar itself included: as visible as the
  * bar, fading with the body while it dies, gone once the body is, and see-through where it covers the player (the
  * {@link CameraTargetComponent}), since it is drawn on top of sprites and would hide them. One per system; call {@link #findPlayer} once a frame before {@link #alpha}.
  */

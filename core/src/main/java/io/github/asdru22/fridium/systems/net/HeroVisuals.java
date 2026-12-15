@@ -11,7 +11,7 @@ import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
-import io.github.asdru22.fridium.components.render.HealthBarComponent;
+import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -37,7 +37,7 @@ final class HeroVisuals implements ReplicaVisuals {
         actors.add(e, s, Heroes.of(HeroClass.valueOf(s.look)).look())
             .addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
         if (!own) {
-            e.addComponent(HealthBarComponent.class, new HealthBarComponent(TeamLooks.health(s.team)))
+            e.addComponent(OverheadBarComponent.class, new OverheadBarComponent(TeamLooks.health(s.team)))
                 .addComponent(EffectIconsComponent.class, new EffectIconsComponent());
             return;
         }

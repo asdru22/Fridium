@@ -105,7 +105,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new SwingPreviewSystem(items, attackBlocked))
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))
             .addSystem(new ParticleSystem(kit, viewport, level, view))
-            .addSystem(new HealthBarSystem(kit, viewport, view))
+            .addSystem(new OverheadBarSystem(kit, viewport, view))
             .addSystem(itemHover)
             .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
             .addSystem(new DamagePopupSystem(kit, viewport, view))

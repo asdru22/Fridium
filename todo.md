@@ -3,3 +3,4 @@
 - real icon for skill points
 - bar below the player that shows when they can attack again, or maybe a custom mouse cursor that changes based on weapon and has a bar below it is better?
 - revamp inventory, show idle character like in character selection, display all stats that arent their default values, and damage per second (damage * attack speed or smth like that) and true HP (max health * defense or smth like that)
+- display healing just like damage popups but in green

@@ -87,7 +87,11 @@ public final class SnapshotSystem implements GameSystem {
         e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);
         e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());
         e.getComponent(ArrowRainComponent.class).ifPresent(r -> s.radius = r.radius);
-        e.getComponent(TotemComponent.class).ifPresent(totem -> s.radius = totem.def.radius());
+        e.getComponent(TotemComponent.class).ifPresent(totem -> {
+            s.radius = totem.def.radius();
+            s.lifeLeft = totem.lifeLeft;
+            s.lifetime = totem.def.lifetime();
+        });
         if (e.hasComponent(MeleeAttackComponent.class)) s.reach = Combat.stat(e, Stat.RANGE);
         e.getComponent(EffectsComponent.class).map(EffectsComponent::active).filter(a -> !a.isEmpty()).ifPresent(active -> {
             s.effects = active.stream().map(a -> a.def.id()).toArray(String[]::new);

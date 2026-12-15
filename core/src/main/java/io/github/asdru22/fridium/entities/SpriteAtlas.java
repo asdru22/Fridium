@@ -20,7 +20,7 @@ public final class SpriteAtlas implements Disposable {
     private static final String FILE = "sprites.atlas";
 
     private final TextureAtlas atlas = new TextureAtlas(FILE);
-    private final AtlasRegion missing = Optional.ofNullable(atlas.findRegion("missing"))
+    private final AtlasRegion missing = Optional.ofNullable(atlas.findRegion("missing_item"))
         .orElseThrow(() -> new IllegalArgumentException("No sprite missing in " + FILE));
 
     private AtlasRegion region(String name) {

@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
-import io.github.asdru22.fridium.components.render.HealthBarComponent;
+import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EffectSprites;
@@ -19,7 +19,7 @@ import io.github.asdru22.fridium.entities.EffectSprites;
  * its health bar: while the cursor is over it or it was just hit, fading with its body as it dies, and see-through where
  * the row covers the player. Each icon sits in a
  * dark outlined slot, with a clockwise radial wipe over it: a translucent white wedge, starting at twelve o'clock, that
- * grows as the effect runs out and covers the whole icon when it ends. Add it after {@link HealthBarSystem}.
+ * grows as the effect runs out and covers the whole icon when it ends. Add it after {@link OverheadBarSystem}.
  */
 public final class EffectIconSystem implements GameSystem {
     /**
@@ -91,7 +91,7 @@ public final class EffectIconSystem implements GameSystem {
         batch.begin();
         world.eachEntity(EffectIconsComponent.class, TransformComponent.class, (e, icons, t) -> {
             int n = icons.size();
-            var bar = e.getComponent(HealthBarComponent.class);
+            var bar = e.getComponent(OverheadBarComponent.class);
             if (n == 0 || bar.isEmpty()) return;
             view.toScreen(t.pos, screen);
             // Each slot is its icon plus an outline, side by side.

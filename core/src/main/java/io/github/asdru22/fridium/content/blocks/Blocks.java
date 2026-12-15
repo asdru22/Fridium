@@ -99,7 +99,7 @@ public final class Blocks {
     public static final BlockDef BRIDGE_NS = BlockDef.of("bridge_ns", Sprites.BLOCKS_BRIDGE_NS, 1, Trait.SOLID);
     public static final BlockDef BRIDGE_WE = BlockDef.of("bridge_we", Sprites.BLOCKS_BRIDGE_WE, 1, Trait.SOLID);
 
-    public static final BlockDef AIR = BlockDef.of("air", Sprites.MISSING, 1, Trait.AIR);
+    public static final BlockDef AIR = BlockDef.of("air", Sprites.MISSING_BLOCK, 1, Trait.AIR);
 
     private static final List<BlockDef> PALETTE = REGISTRY.all().stream().filter(b -> !b.air()).toList();
 

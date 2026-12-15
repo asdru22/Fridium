@@ -166,6 +166,10 @@ public final class Protocol {
          */
         public float radius;
         /**
+         * For something that lasts a while, such as a totem: seconds it has left and its whole lifetime; 0 otherwise.
+         */
+        public float lifeLeft, lifetime;
+        /**
          * For an entity that swings a weapon: how far its attacks reach, in tiles; 0 otherwise.
          */
         public float reach;
