@@ -67,15 +67,15 @@ public final class Combat {
     }
 
     /**
-     * Starts a player's attack toward {@code dir} if a click is waiting on {@code clock}, the cooldown is over and the
-     * attacker is alive: clears the click, restarts the cooldown from {@link #cooldown} and {@link #playAttack plays}
+     * Starts a player's attack toward {@code dir} if the player clicked this tick on {@code clock}, the cooldown is over
+     * and the attacker is alive: clears the click, restarts the cooldown from {@link #cooldown} and {@link #playAttack plays}
      * the attack. Returns whether it started; the caller then makes the swing or the shot.
      */
     public static boolean startAttack(Entity attacker, AttackClock clock, Vector2 dir) {
         if (!clock.ready() || !alive(attacker)) return false;
         var cooldown = cooldown(attacker);
         if (cooldown.isEmpty()) return false;
-        clock.queued = false;
+        clock.pressed = false;
         clock.timer = cooldown.get();
         playAttack(attacker, dir);
         return true;

@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * Server side: acts on each hero's {@link PlayerInputComponent}. Movement and jumping go through
  * {@link Movement#steer}, at the {@link WasdMovementComponent} speed; the aim point sets the {@link AimComponent}; an attack
- * press queues the next melee swing or shot; a finished combo casts the bound ability if the {@link ManaComponent} pays
+ * press swings or shoots this tick if the cooldown is over, and is dropped otherwise; a finished combo casts the bound ability if the {@link ManaComponent} pays
  * for it, and reports the result to the player. Dying heroes ignore their input. Add it first.
  */
 public final class PlayerInputSystem implements GameSystem {
@@ -82,10 +82,9 @@ public final class PlayerInputSystem implements GameSystem {
             t.ifPresent(tr -> aim.pointAt(tr.pos));
         });
 
-        if (in.attacks > 0) {
-            e.getComponent(MeleeAttackComponent.class).ifPresent(m -> m.clock.queued = true);
-            e.getComponent(RangedAttackComponent.class).ifPresent(r -> r.clock.queued = true);
-        }
+        boolean attack = in.attacks > 0;
+        e.getComponent(MeleeAttackComponent.class).ifPresent(m -> m.clock.pressed = attack);
+        e.getComponent(RangedAttackComponent.class).ifPresent(r -> r.clock.pressed = attack);
 
         var abilities = e.getComponent(AbilitiesComponent.class);
         for (var combo : in.combos) {

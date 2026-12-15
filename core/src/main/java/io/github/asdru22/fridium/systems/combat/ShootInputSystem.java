@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * When their player attacks ({@link RangedAttackComponent#clock}, queued by {@link PlayerInputSystem}), entities with
+ * When their player attacks ({@link RangedAttackComponent#clock}, set by {@link PlayerInputSystem}), entities with
  * {@link RangedAttackComponent} and {@link AimComponent} shoot an arrow toward their aim. The arrow is a
  * {@link Arrow} that {@link ProjectileSystem} lands. It flies in an arc under {@link Arrow#GRAVITY}, launched
  * just steep enough to come down {@link Stat#RANGE} tiles away, and pushes targets by {@link Stat#KNOCKBACK}. When the aim

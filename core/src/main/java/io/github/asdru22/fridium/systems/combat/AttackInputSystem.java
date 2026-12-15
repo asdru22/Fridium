@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import java.util.random.RandomGenerator;
 
 /**
- * When their player attacks ({@link MeleeAttackComponent#clock}, queued by {@link PlayerInputSystem}), entities with
+ * When their player attacks ({@link MeleeAttackComponent#clock}, set by {@link PlayerInputSystem}), entities with
  * {@link MeleeAttackComponent} and {@link AimComponent} attack toward their aim and hit every entity with
  * {@link HealthComponent} inside the weapon's shape, sized by the attacker's {@link Stat#RANGE}. Each target gets its own
  * damage and crit roll, then {@link Combat#land} applies it with knockback ({@link Stat#KNOCKBACK}), invulnerability
