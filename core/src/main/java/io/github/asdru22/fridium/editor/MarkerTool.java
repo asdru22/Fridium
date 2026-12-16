@@ -7,7 +7,8 @@ import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 
 /**
- * Marks tiles with one {@link MarkerKind}, replacing the marker there; a mob marker names the chosen spawn pool.
+ * Marks tiles with one {@link MarkerKind}, replacing the marker there; a mob marker names the chosen spawn pool, a
+ * door the chosen map.
  * Markers only go on tiles with blocks. Right click takes the marker off the tile clicked, whatever its kind.
  */
 final class MarkerTool implements Tool {
@@ -43,7 +44,8 @@ final class MarkerTool implements Tool {
     @Override
     public boolean apply(EditorMap map, Target target) {
         if (!fits(map, target)) return false;
-        var marker = new Marker(kind, target.f(), target.g(), kind.pooled ? target.pool() : null);
+        var marker = new Marker(kind, target.f(), target.g(), kind.pooled ? target.pool() : null,
+            kind.leads ? target.to() : null);
         if (marker.equals(map.marker(target.f(), target.g()))) return false;
         return map.mark(marker);
     }
@@ -60,9 +62,10 @@ final class MarkerTool implements Tool {
     }
 
     /**
-     * Whether a marker can go on the target's tile: it has blocks, and there is a pool to name if needed.
+     * Whether a marker can go on the target's tile: it has blocks, and there is a pool or a map to name if needed.
      */
     private boolean fits(EditorMap map, Target target) {
-        return !map.stack(target.f(), target.g()).isEmpty() && (!kind.pooled || target.pool() != null);
+        return !map.stack(target.f(), target.g()).isEmpty() && (!kind.pooled || target.pool() != null)
+            && (!kind.leads || target.to() != null);
     }
 }

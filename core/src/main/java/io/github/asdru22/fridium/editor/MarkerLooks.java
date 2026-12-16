@@ -30,6 +30,8 @@ final class MarkerLooks {
         });
         looks.put(MarkerKind.CHEST, (map, pool) -> chest);
         looks.put(MarkerKind.ITEM, (map, pool) -> item);
+        var door = sprites.props().door();
+        looks.put(MarkerKind.DOOR, (map, pool) -> door);
         for (var kind : MarkerKind.values())
             if (!looks.containsKey(kind)) throw new IllegalStateException("No editor look for marker " + kind.id);
     }

@@ -6,12 +6,13 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;
 
 /**
- * Client side: things that stand in the world without being characters, items or blocks, such as chests, from the
+ * Client side: things that stand in the world without being characters, items or blocks, such as chests and doors, from the
  * {@link SpriteAtlas}.
  */
 public final class PropSprites {
     private final SpriteAtlas atlas;
     private final AtlasRegion chest;
+    private final AtlasRegion door;
     private final Array<AtlasRegion> coin;
 
     public PropSprites(SpriteAtlas atlas) {
@@ -19,10 +20,16 @@ public final class PropSprites {
         // Sprites.PROPS_CHEST once someone draws sprites/props/chest.png.
         chest = atlas.region(Sprites.PROPS_CHEST);
         coin = atlas.frames(Sprites.PROPS_COIN);
+        // Sprites.PROPS_DOOR once someone draws sprites/props/door.png.
+        door = atlas.region(Sprites.MISSING_ENTITY);
     }
 
     public AtlasRegion chest() {
         return chest;
+    }
+
+    public AtlasRegion door() {
+        return door;
     }
 
     /**

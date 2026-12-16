@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
@@ -93,6 +94,14 @@ public final class GameScreen extends ScreenAdapter {
      * The summary of the game, once the server ended it; shown after this frame.
      */
     private Protocol.GameSummary summary;
+    /**
+     * Plays the level the server moved the party to, taking over the session.
+     */
+    private final BiConsumer<Session, Level> nextLevel;
+    /**
+     * The level the server moved the party to, once it did; played after this frame.
+     */
+    private Level next;
     private final Controls controls;
     private final OptionsPanel options;
     /**
@@ -106,6 +115,10 @@ public final class GameScreen extends ScreenAdapter {
      * The character window: inventory, stats and skill tree.
      */
     private final CharacterWindowSystem window;
+    /**
+     * The host's window over a door that waits for away players. Not final: the item hover, made first, asks it.
+     */
+    private DoorWindowSystem doors;
     private final CursorSystem cursor;
     /**
      * How this player sees the world, turned by the player.
@@ -120,12 +133,14 @@ public final class GameScreen extends ScreenAdapter {
      * {@code kit} is what {@link Main} draws with, shared by the render systems. Plays {@code level}, which the server
      * just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
      * client. Leaving goes where {@code end} says; when the game is over, the session and the summary go to
-     * {@code gameOver}.
+     * {@code gameOver}; when the server moves the party to another level, the session and that level go to
+     * {@code nextLevel}.
      */
     public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Settings settings, OptionsPanel options,
                       Session session, Level level, HeroClass hero, GameEnd end,
-                      BiConsumer<Session, Protocol.GameSummary> gameOver) {
+                      BiConsumer<Session, Protocol.GameSummary> gameOver, BiConsumer<Session, Level> nextLevel) {
         this.controls = controls;
+        this.nextLevel = nextLevel;
         this.gameOver = gameOver;
         this.options = options;
         this.end = end;
@@ -167,7 +182,10 @@ public final class GameScreen extends ScreenAdapter {
             new SkillsTab(canvas, ui, client, skills, sprites.ui().skillPoint())));
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
         var itemHover = new ItemHoverSystem(kit, viewport, pointer,
-            () -> window.isOpen() || options.isOpen(), view);
+            () -> window.isOpen() || options.isOpen() || doors.isOpen(), view);
+        boolean hosting = session.hosting();
+        doors = new DoorWindowSystem(canvas, controls, ui, client, itemHover::hoveredId,
+            () -> !hosting || window.isOpen() || options.isOpen());
         BooleanSupplier mouseTaken = () -> ui.takesMouse() || options.isOpen();
         BooleanSupplier attackBlocked = () -> mouseTaken.getAsBoolean() || itemHover.hovering();
         var heroDef = Heroes.of(hero);
@@ -176,12 +194,12 @@ public final class GameScreen extends ScreenAdapter {
         var xp = new XpCounterComponent();
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
-                FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m))
+                FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved))
             .addSystem(new PointerSystem(viewport, pointer))
             .addSystem(new AimSystem(pointer, level, view))
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
             .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked,
-                () -> window.isOpen() || options.isOpen(), view, attack,
+                () -> window.isOpen() || options.isOpen() || doors.isOpen(), view, attack,
                 () -> Combat.cooldown(Hero.stats(heroDef, skills, items))))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
@@ -203,6 +221,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new ArtefactHudSystem(kit, viewport, items, sprites.inventory()))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
             .addSystem(window)
+            .addSystem(doors)
             // Under the cursor, so it is drawn on top of the options too.
             .addSystem((w, delta) -> options.update())
             // Over a window or a thing in reach, the grab cursor shows.
@@ -212,6 +231,19 @@ public final class GameScreen extends ScreenAdapter {
 
         input.addProcessor(inventoryTab.input());
         addScenery(sprites, level);
+    }
+
+    /**
+     * Reads the level the server moved the party to, to play it after this frame; a level that cannot be read ends
+     * the game as a lost server would.
+     */
+    private void moved(String json) {
+        try {
+            next = LevelFormat.read(json);
+        } catch (IllegalArgumentException e) {
+            Gdx.app.error("Game", "Bad level from host", e);
+            end.leave(Text.get(Txt.ROOM_BAD_LEVEL));
+        }
     }
 
     @Override
@@ -271,7 +303,7 @@ public final class GameScreen extends ScreenAdapter {
         // Back (ESC) first steps back: out of the options, then in the character window; with neither, opens options.
         if (controls.justPressed(Action.BACK) && !options.capturing()) {
             if (options.isOpen()) options.close();
-            else if (!window.back()) options.open();
+            else if (!doors.back() && !window.back()) options.open();
         }
         if (!options.isOpen() && end.asked()) {
             end.leave(null);
@@ -282,7 +314,7 @@ public final class GameScreen extends ScreenAdapter {
             return;
         }
         // The view turns a quarter turn either way, unless a window over the game is open.
-        if (!window.isOpen() && !options.isOpen()) {
+        if (!window.isOpen() && !options.isOpen() && !doors.isOpen()) {
             if (controls.justPressed(Action.TURN_LEFT)) view.turn(-1);
             if (controls.justPressed(Action.TURN_RIGHT)) view.turn(1);
         }
@@ -296,6 +328,12 @@ public final class GameScreen extends ScreenAdapter {
             var playing = session;
             session = null;
             gameOver.accept(playing, summary);
+            return;
+        }
+        if (next != null) {
+            var playing = session;
+            session = null;
+            nextLevel.accept(playing, next);
             return;
         }
         if (options.leaveAsked()) end.leave(null);

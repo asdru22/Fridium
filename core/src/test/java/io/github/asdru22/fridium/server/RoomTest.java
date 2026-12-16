@@ -108,4 +108,51 @@ class RoomTest {
     void aHostedRoomSeatsOnePlayerPerHeroAtMostFour() {
         assertEquals(Math.min(Room.MAX_PLAYERS, HeroClass.values().length), Room.capacity());
     }
+
+    @Test
+    void aKeptHeroGoesToWhoeverJoinsUnderItsNameAndStaysTheirs() {
+        var room = new Room(2);
+        room.reserve("Ann", HeroClass.ARCHER);
+        assertTrue(room.join(HOST, "ANN").isEmpty());
+        assertEquals("Ann", room.name(HOST), "the saved spelling is kept");
+        assertEquals(HeroClass.ARCHER, room.hero(HOST));
+        assertFalse(room.pick(HOST, null));
+        assertFalse(room.pick(HOST, HeroClass.WARRIOR));
+    }
+
+    @Test
+    void nobodyElseMayPickAKeptHero() {
+        var room = new Room(2);
+        room.reserve("Ann", HeroClass.ARCHER);
+        room.join(GUEST, "bob");
+        assertFalse(room.pick(GUEST, HeroClass.ARCHER));
+        assertTrue(room.pick(GUEST, HeroClass.WARRIOR));
+        assertEquals(List.of("Ann"), room.away());
+        var state = room.state(GUEST);
+        assertArrayEquals(new String[]{"Ann"}, state.away);
+        assertArrayEquals(new HeroClass[]{HeroClass.ARCHER}, state.awayHeroes);
+    }
+
+    @Test
+    void afterTheStartOnlyAPlayerWithAKeptHeroMayJoin() {
+        var room = new Room(3);
+        room.reserve("Ann", HeroClass.ARCHER);
+        room.join(GUEST, "bob");
+        room.pick(GUEST, HeroClass.WARRIOR);
+        assertTrue(room.start(GUEST), "the host may start before everyone came back");
+        assertFalse(room.join(LATE, "carl").isEmpty());
+        assertTrue(room.join(LATE, "ann").isEmpty());
+        assertTrue(room.away().isEmpty());
+    }
+
+    @Test
+    void aHeroNoLongerKeptFreesItsName() {
+        var room = new Room(2);
+        room.reserve("Ann", HeroClass.ARCHER);
+        assertTrue(room.unreserve("ann"));
+        assertFalse(room.unreserve("ann"));
+        room.join(HOST, "Ann");
+        assertNull(room.hero(HOST));
+        assertTrue(room.pick(HOST, HeroClass.ARCHER));
+    }
 }

@@ -68,7 +68,7 @@ run for anything networked).
 | 10 | Active artefacts | Opus 5.5 |
 | 11 | No respawn, game over, statistics summary | Opus 5.5 |
 | 12 | Text sweep: every string to the bundle, caps fixed | Haiku 5.5 |
-| 13 | Hero saves | Opus 5.5 |
+| 13 | Game saves + lobby door | Opus 5.5 |
 
 Steps 1, 2 and 3 touch different files and depend on nothing: they can run in parallel (step 1 only reads; run it
 first so its findings can reshape later steps). Steps 4 and 5 are independent seams and can run in parallel. Step 6
@@ -297,25 +297,73 @@ portrait, slots, bag and the whole `StatsPanel` into one small panel.
 - `ItemDef.name` and similar display fields deleted once nothing reads them.
 - Done when `grep` for a string literal passed to `kit.text` / `text(` finds none outside debug logs.
 
-## 13. Hero saves — Opus 5.5
+## 13. Game saves + lobby door — Opus 5.5
 
-- `HeroSheet.toData()` / `HeroSheetData`: ids only (version, hero class, skill points, unlocked skill ids, items through
-  `ItemInstance.toData`, level, XP, coins), like network messages. `HeroSheetData.toStart()` looks ids up into a
-  `HeroStart` (step 2), refusing unknown ids, then `HeroSheet.of` as for presets. Renamed content breaks old saves; the
-  version allows migrating them.
-- Saves live on each player's own disk, the host's included (the host's game is a client like any other). Heroes
-  travel between hosts, and a guest never loses a hero because a different friend hosts. Editing a save is possible,
-  but this is co-op over a local network with no competition, so trust is enough; the server still checks every save
-  (below), so a broken or hand-edited file cannot crash it or exceed the rules.
-- `client/HeroStore` seam: `load(heroClass)`, `save(heroClass, data)`, one save per hero class. Adapters: JSON files in
-  a `saves/` folder, and in memory for tests.
-- Flow: on `PickHero` the client attaches its `HeroSheetData` for that class (null = new hero). The server turns it into
-  a `HeroStart` through `toStart()`, which refuses unknown ids and clamps level, XP, coins and skill points to what the
-  rules allow (a refused save falls back to a new hero, with a message). During play the server stays the authority.
-- Save points: at the end of each match, at game over, and every so often, the server sends each player
-  `Protocol.HeroSave` with its sheet's `toData()`; the client writes it. Sent between ticks, never during one. A player
-  who quits keeps the last save received.
-- `Room`: a player may bring a saved hero, whose class it takes; one hero per class still holds.
-- A preset (`-Dfridium.preset`) wins over a save, so playtests stay repeatable.
-- Tests: `of(toData())` round trip keeps every part; unknown ids in a save are refused; out-of-range values are
-  clamped.
+A save is one game (the whole party), kept by the host. Players come back by name. The lobby gets a door, a prop
+clicked like a chest, that leads the party to a level; a restored game's door leads back to the level the party was in.
+
+### 13a. Door
+
+- `MarkerKind.DOOR` (`door`): a marker naming a destination map id (`Marker.to`, JSON `"to"`), placed in creative mode
+  (destination picked from `MapFiles` in the panel beside the pools; `MarkerLooks` has a door look). `lobby.json`
+  gets one.
+- Server: `entities/Door.spawn` (`DoorComponent`: destination, names still awaited; `NetKind.DOOR`), opened by
+  `systems/inventory/DoorSystem` on `Protocol.Interact` like `ChestSystem` (living hero in reach). An open door hands
+  the destination to `GameServer` through a `Match` listener; between ticks `GameServer` builds a `Match` on that level
+  (from `MapFiles`) for the same `Player`s, and everyone enters it. One click moves the whole party.
+- Locked while any saved player is missing: `GameServer` sets the awaited names on every door of the lobby; they reach
+  clients through a `StateField` (`EntityState.waiting`). Client `DoorVisuals`: closed or open look, the awaited names
+  on hover.
+- Client: a `LevelData` during play makes `GameScreen` hand its `Session` to a new `GameScreen` on that level.
+
+### 13b. Death keeps its grave
+
+- `Player.grave` (`Grave`: level id, f, g, h): set when a hero dies outside the lobby; a player with a grave is dead,
+  gets no body (also not in the lobby) and spectates. A future tombstone revive spawns a body from the sheet and clears
+  it.
+
+### 13c. What is saved
+
+`server/save/GameSave` (JSON, `version` for migrations), ids only:
+
+- id (file name), created, last played;
+- `level`: last level reached outside the lobby, null while the party never left it;
+- per player: name, `HeroSheetData` (hero class, level, XP, coins, skill points, unlocked skill ids, worn and bag items
+  through `ItemInstance.toData`), grave or null;
+- `GameRecord` totals and game length, so the final summary covers the whole game.
+
+Not saved: bodies, health, mana, effects, cooldowns, pets, totems, floor items, chests, mobs: a level starts fresh.
+
+`HeroSheet.toData()` / `HeroSheetData.toStart()` (refuses unknown ids, clamps level, XP, coins and points to the rules),
+then `HeroSheet.of` as for presets.
+
+### 13d. How a game is saved
+
+- `server/save/SaveStore`: `list()`, `load(id)`, `save(GameSave)`, `delete(id)`. Adapters: `FileSaveStore` (`saves/`
+  beside `maps/`, temp file then rename), `MemorySaveStore` (tests).
+- `GameServer` saves between ticks: at start, on crossing a door, every 60 s, when a player leaves or is removed, and
+  on dispose (host quits). Game over deletes the save.
+- Never saved: playtests, creative mode's P, games started with `-Dfridium.preset`.
+
+### 13e. How a game is restored
+
+- "Host game" opens `screens/HostScreen` (`Ui.list`): "New game", then each save, newest played first (names, classes,
+  levels, level name, date). ENTER or click continues it; a Delete button removes it after a confirmation.
+- A restored `GameServer` starts on the lobby with a `Room` holding a reserved seat per saved player: joining under a
+  saved name (any case) takes it with its hero fixed; a new name may take a class nobody saved and starts basic. The
+  host may start before everyone came back; a saved name may still join after the start, straight into the current
+  match with its saved (or, after leaving, last) sheet.
+- Everyone respawns in the lobby, dead ones excepted (they spectate). The lobby door stays locked until every saved
+  player is in; then it leads to the saved level, reset (or to its own destination if `level` is null).
+- Host right-clicking a locked door: a window listing missing heroes, each with "Leave behind", confirmed; that hero is
+  removed from the save and the door re-checks.
+
+### Tests
+
+- `of(toData().toStart())` keeps every part; unknown ids refused; out-of-range values clamped.
+- Store round trip and delete (`MemorySaveStore`, `FileSaveStore` in a temp folder).
+- `Room`: a saved name gets its seat and hero; another name cannot take a saved class; late join only for saved names.
+- Door: locked while a saved name is missing; opens once all joined; leaving one behind opens it; crossing builds a
+  match on the saved level.
+- Graves: a hero dying outside the lobby keeps a grave and is not respawned in the lobby.
+- Game over deletes the save; a playtest is never saved.

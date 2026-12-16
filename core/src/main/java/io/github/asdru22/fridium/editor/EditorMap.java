@@ -87,7 +87,7 @@ public final class EditorMap {
             for (var entry : pool.entries()) weights.merge(entry.enemy(), entry.weight(), Integer::sum);
             map.pools.put(pool.name(), weights);
         }
-        for (var m : level.markers()) map.mark(new Marker(m.kind(), m.f() + df, m.g() + dg, m.pool()));
+        for (var m : level.markers()) map.mark(new Marker(m.kind(), m.f() + df, m.g() + dg, m.pool(), m.to()));
         return map;
     }
 
@@ -383,7 +383,7 @@ public final class EditorMap {
             if (column(m.f(), m.g()).isEmpty()) throw new IllegalArgumentException(m.kind().id + " marker over a hole");
             if (m.kind().pooled && pools.get(m.pool()).isEmpty())
                 throw new IllegalArgumentException("Pool " + m.pool() + " has no mob");
-            b.mark(new Marker(m.kind(), m.f() - f0, m.g() - g0, m.pool()));
+            b.mark(new Marker(m.kind(), m.f() - f0, m.g() - g0, m.pool(), m.to()));
         }
         if (markers.values().stream().noneMatch(m -> m.kind() == MarkerKind.HERO))
             throw new IllegalArgumentException("Map needs a hero spawn");

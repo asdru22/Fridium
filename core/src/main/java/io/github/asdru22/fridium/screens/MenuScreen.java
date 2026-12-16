@@ -22,7 +22,8 @@ import java.util.Arrays;
 
 /**
  * The first screen of a multiplayer game: the player types a name, then hosts a game on localhost or joins one, chosen
- * with up and down and ENTER or the mouse. Both lead to the {@link RoomScreen}; a third option opens the {@link OptionsScreen}. Shows why the last game ended, if it did, in red.
+ * with up and down and ENTER or the mouse. Hosting first chooses a new or saved game ({@link HostScreen}); both lead
+ * to the {@link RoomScreen}; a third option opens the {@link OptionsScreen}. Shows why the last game ended, if it did, in red.
  */
 public final class MenuScreen extends ScreenAdapter {
     private static final Txt[] OPTIONS = {Txt.MENU_HOST_GAME, Txt.MENU_JOIN_GAME, Txt.MENU_OPTIONS};
@@ -121,7 +122,7 @@ public final class MenuScreen extends ScreenAdapter {
     private void start() {
         if (OPTIONS[option] == Txt.MENU_OPTIONS) main.options();
         else if (name.isEmpty()) message = Text.get(Txt.MENU_NAME_REQUIRED);
-        else if (option == 0) main.host(name);
+        else if (option == 0) main.chooseGame(name);
         else main.join(name);
     }
 }

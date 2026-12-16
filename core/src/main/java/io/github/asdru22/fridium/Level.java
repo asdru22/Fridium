@@ -41,6 +41,11 @@ public final class Level {
      */
     public static final int WALL_BLOCKS = 1;
     /**
+     * Map {@link #parse} makes its {@code D} doors lead to.
+     */
+    public static final String PARSED_DOOR = "testroom";
+
+    /**
      * Name of the pool {@link #parse} gives its {@code O} markers.
      */
     public static final String PARSED_POOL = "orcs";
@@ -160,8 +165,9 @@ public final class Level {
      * text reads like the map seen from above with g pointing up. {@code #} is a wall, {@code .} floor, a digit floor
      * raised by that many blocks, a letter floor raised by half a block more than the digit at its place in the
      * alphabet ({@code a} = 0.5, {@code b} = 1.5, {@code c} = 2.5, ...), {@code P} floor where a hero appears,
-     * {@code O} floor where an orc appears (from the pool {@link #PARSED_POOL}), {@code I} floor where an item lies
-     * and {@code C} floor with a chest. Raised tiles are dirt under grass, or under a half block of grass.
+     * {@code O} floor where an orc appears (from the pool {@link #PARSED_POOL}), {@code I} floor where an item lies,
+     * {@code C} floor with a chest and {@code D} floor with a door to {@link #PARSED_DOOR}. Raised tiles are dirt under
+     * grass, or under a half block of grass.
      */
     public static Level parse(String... rows) {
         int width = rows[0].length();
@@ -183,6 +189,7 @@ public final class Level {
                     case 'O' -> mark(b, stack, new Marker(MarkerKind.MOB, f, g, PARSED_POOL));
                     case 'I' -> mark(b, stack, new Marker(MarkerKind.ITEM, f, g, null));
                     case 'C' -> mark(b, stack, new Marker(MarkerKind.CHEST, f, g, null));
+                    case 'D' -> mark(b, stack, new Marker(MarkerKind.DOOR, f, g, null, PARSED_DOOR));
                     default -> {
                         if (c >= '0' && c <= '9') {
                             for (int h = 0; h < c - '0'; h++) stack.add(Blocks.DIRT);

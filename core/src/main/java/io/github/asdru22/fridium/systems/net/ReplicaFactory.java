@@ -29,6 +29,7 @@ final class ReplicaFactory {
         visuals.put(NetKind.AREA, new AreaVisuals());
         visuals.put(NetKind.ITEM, new ItemVisuals(sprites.inventory()));
         visuals.put(NetKind.CHEST, new ChestVisuals(sprites.props()));
+        visuals.put(NetKind.DOOR, new DoorVisuals(sprites.props()));
         visuals.put(NetKind.TOTEM, new TotemVisuals(sprites.props()));
         visuals.put(NetKind.COIN, new CoinVisuals(sprites.props()));
         for (var kind : NetKind.values())

@@ -28,12 +28,44 @@ final class GameRecord implements CombatRecord {
     private float seconds;
 
     /**
-     * Seats the player of {@code connection}, called {@code name}, playing {@code hero} from {@code level}.
+     * A record going on from {@code seconds} of play and the totals of each player so far, as a save kept them. The
+     * players are bound to connections again as they {@link #join}.
+     */
+    static GameRecord restore(float seconds, List<Protocol.PlayerSummary> totals) {
+        var record = new GameRecord();
+        record.seconds = seconds;
+        for (var t : totals) record.order.add(Seat.of(t));
+        return record;
+    }
+
+    /**
+     * Seats the player of {@code connection}, called {@code name}, playing {@code hero} from {@code level}. A player
+     * coming back under a name the record knows (case ignored) goes on with its totals.
      */
     void join(int connection, String name, HeroClass hero, int level) {
+        for (var seat : order) {
+            if (!seat.name.equalsIgnoreCase(name)) continue;
+            seats.put(connection, seat);
+            return;
+        }
         var seat = new Seat(name, hero, level);
         seats.put(connection, seat);
         order.add(seat);
+    }
+
+    /**
+     * The totals of the player called {@code name} (case ignored), or null if none joined under it.
+     */
+    Protocol.PlayerSummary totals(String name) {
+        for (var seat : order) if (seat.name.equalsIgnoreCase(name)) return seat.summary();
+        return null;
+    }
+
+    /**
+     * Seconds the game has lasted outside the lobby.
+     */
+    float seconds() {
+        return seconds;
     }
 
     @Override
@@ -146,6 +178,20 @@ final class GameRecord implements CombatRecord {
             this.name = name;
             this.hero = hero;
             this.level = level;
+        }
+
+        static Seat of(Protocol.PlayerSummary s) {
+            var seat = new Seat(s.name, s.hero, s.level);
+            seat.damageDealt = s.damageDealt;
+            seat.damageTaken = s.damageTaken;
+            seat.healed = s.healed;
+            seat.kills = s.kills;
+            seat.deaths = s.deaths;
+            seat.coins = s.coins;
+            seat.xp = s.xp;
+            seat.abilities = s.abilities;
+            seat.manaSpent = s.manaSpent;
+            return seat;
         }
 
         Protocol.PlayerSummary summary() {

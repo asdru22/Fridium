@@ -32,6 +32,10 @@ public enum NetKind {
      */
     CHEST,
     /**
+     * A door standing on the floor; {@link Protocol.EntityState#waiting} names who it waits for.
+     */
+    DOOR,
+    /**
      * A totem standing on the floor, with a ring {@link Protocol.EntityState#radius} tiles wide;
      * {@link Protocol.EntityState#look} is its totem id.
      */

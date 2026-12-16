@@ -28,7 +28,8 @@ import io.github.asdru22.fridium.ui.Ui;
  * The room before a game: who has joined, and a {@link HeroCards card} per hero to pick one no one else plays, by its
  * number key or a click; the same again drops it. The host starts the game with ENTER or the start button once every
  * player has a hero. The server decides all of it: this screen only shows its {@link Protocol.RoomState} and asks.
- * When the server sends the level, the {@link Session} goes on to a {@link GameScreen}. ESC leaves.
+ * In a saved game, the heroes kept for away players show as theirs, and those players are listed. When the server
+ * sends the level, the {@link Session} goes on to a {@link GameScreen}. ESC leaves.
  */
 public final class RoomScreen extends ScreenAdapter {
     private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
@@ -103,6 +104,8 @@ public final class RoomScreen extends ScreenAdapter {
             centered(Text.get(Txt.ROOM_JOINING), playersY, size, DIM, w);
         } else {
             centered(players(), playersY, size, Color.WHITE, w);
+            if (state.away != null && state.away.length > 0)
+                centered(Text.get(Txt.ROOM_AWAY, away()), playersY - line, size, DIM, w);
             var mouse = Ui.Mouse.window();
             var hovered = cards.at(mouse.x(), mouse.y());
             if (hovered != null && ui.area(cards.bounds(hovered))) toggle(hovered);
@@ -180,12 +183,26 @@ public final class RoomScreen extends ScreenAdapter {
     }
 
     /**
-     * Name of the player with {@code hero}, null if no one has it.
+     * Name of the player with {@code hero}, or the away player of a saved game it is kept for; null if no one has it.
      */
     private String owner(HeroClass hero) {
         if (state == null) return null;
         for (int i = 0; i < state.names.length; i++) if (state.heroes[i] == hero) return state.names[i];
+        if (state.away != null)
+            for (int i = 0; i < state.away.length; i++) if (state.awayHeroes[i] == hero) return state.away[i];
         return null;
+    }
+
+    /**
+     * The away players of a saved game, each with the hero kept for it.
+     */
+    private String away() {
+        var text = new StringBuilder();
+        for (int i = 0; i < state.away.length; i++) {
+            if (i > 0) text.append(", ");
+            text.append(Text.get(Txt.ROOM_AWAY_HERO, state.away[i], Text.hero(state.awayHeroes[i])));
+        }
+        return text.toString();
     }
 
     /**

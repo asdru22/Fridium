@@ -4,6 +4,7 @@ import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.Helmets;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
@@ -11,6 +12,7 @@ import io.github.asdru22.fridium.content.skills.CommonSkills;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
@@ -56,7 +58,7 @@ class MatchTest {
             players.put(connections[i], new Player("p" + connections[i], sheet));
             record.join(connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
         }
-        var match = new Match(Level.parse("#####", "#.P.#", "#####"), outbox, players, new SplittableRandom(1),
+        var match = new Match("test", Level.parse("#####", "#.P.#", "#####"), outbox, players, new SplittableRandom(1),
             record, lobby);
         for (int connection : connections) match.enter(connection);
         return match;
@@ -64,7 +66,7 @@ class MatchTest {
 
     private Match entered(boolean lobby, String... rows) {
         players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match(Level.parse(rows), outbox, players, new SplittableRandom(1), record, lobby);
+        var match = new Match("test", Level.parse(rows), outbox, players, new SplittableRandom(1), record, lobby);
         match.enter(ME);
         return match;
     }
@@ -318,5 +320,92 @@ class MatchTest {
         match.tick(Network.TICK);
         assertTrue(outbox.to(RecordingOutbox.ALL).isEmpty());
         assertTrue(outbox.to(ME).isEmpty());
+    }
+
+    /**
+     * Network id of the door in the newest snapshots.
+     */
+    private Protocol.EntityState door() {
+        Protocol.EntityState door = null;
+        for (int to : new int[]{RecordingOutbox.ALL, ME})
+            for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
+                for (var e : snapshot.entities) if (e.kind == NetKind.DOOR) door = e;
+        assertNotNull(door, "door in no snapshot");
+        return door;
+    }
+
+    private void click(Match match, int id) {
+        var interact = new Protocol.Interact();
+        interact.id = id;
+        match.handle(ME, interact);
+        match.tick(Network.TICK);
+    }
+
+    @Test
+    void clickingAnOpenDoorInReachLeadsWhereItsMarkerSays() {
+        var match = entered("#####", "#PD.#", "#####");
+        match.tick(Network.TICK);
+        assertNull(match.crossing());
+        click(match, door().id);
+        assertEquals(Level.PARSED_DOOR, match.crossing());
+    }
+
+    @Test
+    void aDoorWaitingForSomeoneStaysShutAndSaysForWhom() {
+        var match = entered("#####", "#PD.#", "#####");
+        match.await(List.of("Bob"));
+        match.tick(Network.TICK);
+        assertArrayEquals(new String[]{"Bob"}, door().waiting);
+        click(match, door().id);
+        assertNull(match.crossing());
+
+        match.await(List.of());
+        match.tick(Network.TICK);
+        assertArrayEquals(new String[0], door().waiting);
+        click(match, door().id);
+        assertEquals(Level.PARSED_DOOR, match.crossing());
+    }
+
+    @Test
+    void aDoorOutOfReachStaysShut() {
+        var match = entered("########", "#P....D#", "########");
+        match.tick(Network.TICK);
+        click(match, door().id);
+        assertNull(match.crossing());
+    }
+
+    @Test
+    void aHeroDyingOutsideTheLobbyLeavesAGraveWhereItFell() {
+        var match = game(false, ME, FRIEND);
+        var at = me().hero.getComponent(TransformComponent.class)
+            .orElseThrow().pos.cpy();
+        kill(me());
+        match.tick(Network.TICK);
+        var grave = me().grave;
+        assertNotNull(grave);
+        assertEquals("test", grave.map());
+        assertEquals(at.x, grave.f(), 0.5f);
+        assertEquals(at.y, grave.g(), 0.5f);
+    }
+
+    @Test
+    void aDeadHeroGetsNoBodyInTheLobbyAndItsPlayerWatches() {
+        players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0])),
+            new Grave("cave", 1, 1, 1)));
+        var match = new Match(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), outbox, players,
+            new SplittableRandom(1), record, true);
+        match.enter(ME);
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
+        assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "never spawned, never respawned");
+        assertEquals(List.of(Protocol.LevelData.class, Protocol.SkillState.class, Protocol.InventoryState.class,
+            Protocol.ProgressState.class), outbox.kindsTo(ME).subList(0, 4));
+    }
+
+    @Test
+    void aHeroDyingInTheLobbyLeavesNoGrave() {
+        var match = game(true, ME);
+        kill(me());
+        match.tick(Network.TICK);
+        assertNull(me().grave);
     }
 }

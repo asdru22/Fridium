@@ -59,7 +59,8 @@ import java.util.random.RandomGenerator;
  * the newest snapshot, interpolating between the two snapshots around it. Hits, heals, projectile impacts and XP dust are shown, and deaths, attacks
  * and dashes played, when the drawn moment reaches the tick they happened on. The client's own hero is the exception:
  * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
- * {@link PredictionComponent}. The {@link Protocol.GameSummary} that ends a game goes to whoever shows it. Add it first.
+ * {@link PredictionComponent}. The {@link Protocol.GameSummary} that ends a game goes to whoever shows it, and a {@link Protocol.LevelData}
+ * that moves the party to another level to whoever plays it, leaving the messages after it unread. Add it first.
  */
 public final class NetSyncSystem implements GameSystem {
     /**
@@ -100,6 +101,10 @@ public final class NetSyncSystem implements GameSystem {
      */
     private int heroId = -1;
     /**
+     * Whether the server sent the party to another level: the messages after it wait for that level's screen.
+     */
+    private boolean leaving;
+    /**
      * The client's own hero in the newest snapshot, or null; and the tick of the last snapshot given to prediction.
      */
     private Protocol.EntityState heroNow;
@@ -126,7 +131,8 @@ public final class NetSyncSystem implements GameSystem {
 
     public NetSyncSystem(GameClient client, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
                          InventoryComponent inventory, ProgressViewComponent progress, CoinCounterComponent coins,
-                         FlightTarget coinCounter, XpCounterComponent xp, Consumer<Protocol.GameSummary> gameOver) {
+                         FlightTarget coinCounter, XpCounterComponent xp, Consumer<Protocol.GameSummary> gameOver,
+                         Consumer<String> nextLevel) {
         this.client = client;
         this.coins = coins;
         this.coinCounter = coinCounter;
@@ -150,7 +156,12 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
             .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id))
             .on(Protocol.CoinsGained.class, (world, m) -> coinsGained(world, m))
-            .on(Protocol.GameSummary.class, (world, m) -> gameOver.accept(m));
+            .on(Protocol.GameSummary.class, (world, m) -> gameOver.accept(m))
+            .on(Protocol.LevelData.class, (world, m) -> {
+                // What follows belongs to the next level's screen.
+                leaving = true;
+                nextLevel.accept(m.json);
+            });
     }
 
     @Override
@@ -175,7 +186,7 @@ public final class NetSyncSystem implements GameSystem {
     }
 
     private void receive(World world) {
-        for (Object m; (m = client.poll()) != null; ) handlers.handle(world, m);
+        for (Object m; !leaving && (m = client.poll()) != null; ) handlers.handle(world, m);
     }
 
     /**

@@ -20,7 +20,11 @@ public enum MarkerKind {
     /**
      * Where an item lies; which item is up to the server.
      */
-    ITEM("item", false);
+    ITEM("item", false),
+    /**
+     * Where a door stands, which leads the party to the map the marker {@linkplain Marker#to names}.
+     */
+    DOOR("door", false, true);
 
     /**
      * Name in saved maps.
@@ -30,10 +34,19 @@ public enum MarkerKind {
      * Whether a marker of this kind names a {@link SpawnPool}.
      */
     public final boolean pooled;
+    /**
+     * Whether a marker of this kind names a map it leads to.
+     */
+    public final boolean leads;
 
     MarkerKind(String id, boolean pooled) {
+        this(id, pooled, false);
+    }
+
+    MarkerKind(String id, boolean pooled, boolean leads) {
         this.id = id;
         this.pooled = pooled;
+        this.leads = leads;
     }
 
     /**

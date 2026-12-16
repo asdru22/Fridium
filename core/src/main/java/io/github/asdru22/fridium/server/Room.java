@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.net.Protocol;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -15,6 +16,10 @@ import java.util.Optional;
  * drops it again. The host, the first to sit, starts the game once everyone has a hero; from then on the room is
  * locked and turns every newcomer away. Pure rules, no network: the {@link GameServer} sends what changed.
  * Seats are keyed by connection id and kept in join order.
+ * <p>
+ * A hero of the game whose player is away, such as one from a save or one whose player left, is
+ * {@link #reserve reserved} under the player's name: joining under that name (case ignored) takes its seat with that
+ * hero, which cannot be dropped, even after the start; nobody else may pick it.
  */
 public final class Room {
     /**
@@ -24,6 +29,10 @@ public final class Room {
 
     private final int capacity;
     private final Map<Integer, Seat> seats = new LinkedHashMap<>();
+    /**
+     * Heroes kept for players who are away, by lower-case name, in the order they were reserved.
+     */
+    private final Map<String, Reservation> reserved = new LinkedHashMap<>();
     private boolean locked;
 
     /**
@@ -47,24 +56,62 @@ public final class Room {
      */
     public Optional<String> join(int connection, String name) {
         if (seats.containsKey(connection)) return Optional.empty();
-        if (locked) return Optional.of("Game already started");
-        if (seats.size() >= capacity) return Optional.of("Room is full");
         var clean = PlayerNames.clean(name);
+        var kept = reserved.get(key(clean));
+        if (locked && kept == null) return Optional.of("Game already started");
+        if (seats.size() >= capacity) return Optional.of("Room is full");
         if (clean.isEmpty()) return Optional.of("Name it with letters or digits");
         for (var seat : seats.values())
             if (seat.name.equalsIgnoreCase(clean)) return Optional.of("Name " + clean + " is taken");
-        seats.put(connection, new Seat(clean));
+        var seat = new Seat(kept == null ? clean : kept.name);
+        if (kept != null) {
+            seat.hero = kept.hero;
+            seat.fixed = true;
+        }
+        seats.put(connection, seat);
         return Optional.empty();
     }
 
     /**
+     * Keeps {@code hero} for the player called {@code name}, who is away: whoever joins under that name gets it.
+     */
+    public void reserve(String name, HeroClass hero) {
+        reserved.put(key(name), new Reservation(name, hero));
+    }
+
+    /**
+     * Stops keeping a hero for the player called {@code name}. False if none was kept.
+     */
+    public boolean unreserve(String name) {
+        return reserved.remove(key(name)) != null;
+    }
+
+    /**
+     * Names of the players a hero is kept for who have no seat, in the order they were reserved.
+     */
+    public List<String> away() {
+        var away = new ArrayList<String>();
+        for (var r : reserved.values()) if (!seated(r.name)) away.add(r.name);
+        return away;
+    }
+
+    /**
+     * Whether {@code connection} hosts the room.
+     */
+    public boolean hosts(int connection) {
+        return host() == connection;
+    }
+
+    /**
      * Gives {@code connection} {@code hero}, or drops its hero when {@code hero} is null. False, changing nothing, if
-     * it has no seat, the game started, or another player has that hero.
+     * it has no seat, the game started, its hero is {@linkplain #reserve kept} for it, or another player has or is
+     * kept that hero.
      */
     public boolean pick(int connection, HeroClass hero) {
         var seat = seats.get(connection);
-        if (seat == null || locked || seat.hero == hero) return false;
+        if (seat == null || locked || seat.fixed || seat.hero == hero) return false;
         if (hero != null) for (var other : seats.values()) if (other.hero == hero) return false;
+        if (hero != null) for (var r : reserved.values()) if (r.hero == hero) return false;
         seat.hero = hero;
         return true;
     }
@@ -140,7 +187,20 @@ public final class Room {
         state.host = 0;
         state.ready = ready();
         state.started = locked;
+        var away = new ArrayList<Reservation>();
+        for (var r : reserved.values()) if (!seated(r.name)) away.add(r);
+        state.away = away.stream().map(Reservation::name).toArray(String[]::new);
+        state.awayHeroes = away.stream().map(Reservation::hero).toArray(HeroClass[]::new);
         return state;
+    }
+
+    private boolean seated(String name) {
+        for (var seat : seats.values()) if (seat.name.equalsIgnoreCase(name)) return true;
+        return false;
+    }
+
+    private static String key(String name) {
+        return name.toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -150,9 +210,16 @@ public final class Room {
         return seats.isEmpty() ? -1 : seats.keySet().iterator().next();
     }
 
+    private record Reservation(String name, HeroClass hero) {
+    }
+
     private static final class Seat {
         final String name;
         HeroClass hero;
+        /**
+         * Whether the hero was kept for this player, so it cannot be dropped or swapped.
+         */
+        boolean fixed;
 
         Seat(String name) {
             this.name = name;

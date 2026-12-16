@@ -256,7 +256,7 @@ public final class Editor implements Disposable {
 
     private Tool.Target target(BlockPicker.Hit hit) {
         hit.against(rotation, against);
-        return new Tool.Target(hit, (int) against.x, (int) against.y, session.pool());
+        return new Tool.Target(hit, (int) against.x, (int) against.y, session.pool(), session.door());
     }
 
     /**
@@ -301,7 +301,7 @@ public final class Editor implements Disposable {
         if (!strokeLayer) return;
         var hit = picker.onPlane(session.map, rotation, x, y, strokeTop);
         if (hit == null) return;
-        var on = new Tool.Target(hit, hit.f(), hit.g(), session.pool());
+        var on = new Tool.Target(hit, hit.f(), hit.g(), session.pool(), session.door());
         if (!stroked.contains(key(hit.f(), hit.g())) && session.map.top(hit.f(), hit.g()) == strokeTop) act(on);
     }
 

@@ -34,6 +34,7 @@ import java.util.Map;
  *   "pools": [ { "name": "orcs", "mobs": [ { "enemy": "orc", "weight": 1 } ] } ],
  *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ] }
  * </pre>
+ * A door marker names the map it leads to: {@code { "kind": "door", "f": 0, "g": 0, "to": "cave" }}.
  */
 public final class LevelFormat {
     /**
@@ -106,6 +107,7 @@ public final class LevelFormat {
             m.f = marker.f();
             m.g = marker.g();
             m.pool = marker.pool();
+            m.to = marker.to();
             return m;
         }).toArray(MarkerFile[]::new);
         return file;
@@ -153,7 +155,7 @@ public final class LevelFormat {
         if (file.markers != null) {
             for (var m : file.markers) {
                 var kind = MarkerKind.byId(m.kind);
-                b.mark(new Marker(kind, m.f, m.g, kind.pooled ? m.pool : null));
+                b.mark(new Marker(kind, m.f, m.g, kind.pooled ? m.pool : null, kind.leads ? m.to : null));
             }
         }
         return b.build();
@@ -248,5 +250,9 @@ public final class LevelFormat {
         public String kind;
         public int f, g;
         public String pool;
+        /**
+         * The map a door leads to; null for other kinds.
+         */
+        public String to;
     }
 }

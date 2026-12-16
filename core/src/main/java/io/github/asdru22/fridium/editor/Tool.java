@@ -54,7 +54,11 @@ interface Tool {
      * Where the cursor is: {@code hit} is what it shows, ({@code f}, {@code g}) the tile a thing put down goes on,
      * {@code pool} the spawn pool chosen for mob markers, or null.
      */
-    record Target(BlockPicker.Hit hit, int f, int g, String pool) {
+    /**
+     * Where a tool acts, and what a marker put there names: {@code pool} for a mob marker, {@code to} (a map id) for
+     * a door; either null while none is chosen.
+     */
+    record Target(BlockPicker.Hit hit, int f, int g, String pool, String to) {
         /**
          * The place in the stack at (f, g), bottom 0, that a block put down here goes in: the one above the block hit
          * on its top face, or level with it next to a side face.

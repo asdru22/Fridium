@@ -1,0 +1,17 @@
+package io.github.asdru22.fridium.components.inventory;
+
+import io.github.asdru22.fridium.ecs.Component;
+
+import java.util.List;
+
+/**
+ * Client side, on a door's replica: the names of the players it waits for, empty when it is open, as the newest drawn
+ * snapshot says.
+ */
+public final class DoorStateComponent implements Component {
+    public List<String> waiting = List.of();
+
+    public boolean open() {
+        return waiting.isEmpty();
+    }
+}

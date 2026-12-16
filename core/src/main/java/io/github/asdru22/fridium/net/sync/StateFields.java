@@ -14,7 +14,8 @@ public final class StateFields {
         new ReachField(),
         new EffectsField(),
         new UnkillableField(),
-        new ArtefactCooldownField());
+        new ArtefactCooldownField(),
+        new DoorField());
 
     private StateFields() {
     }

@@ -58,6 +58,11 @@ public final class Protocol {
          * Whether the host started: a {@link LevelData} follows.
          */
         public boolean started;
+        /**
+         * Players of a saved game who have not joined yet, and the hero kept for each.
+         */
+        public String[] away;
+        public HeroClass[] awayHeroes;
     }
 
     /**
@@ -65,6 +70,17 @@ public final class Protocol {
      */
     public static final class PickHero {
         public HeroClass hero;
+    }
+
+    /**
+     * Host's client to server: take an away player's hero out of the game, out of its save too, so the doors stop
+     * waiting for it. Ignored from anyone else, or for a player who is not away.
+     */
+    public static final class LeaveBehind {
+        /**
+         * Name of the away player whose hero is taken out of the game, so the doors stop waiting for it.
+         */
+        public String name;
     }
 
     /**
@@ -197,6 +213,10 @@ public final class Protocol {
          * otherwise.
          */
         public float artefactLeft, artefactCooldown;
+        /**
+         * For a door: names of the players it waits for, empty when it is open; null for anything else.
+         */
+        public String[] waiting;
     }
 
     /**

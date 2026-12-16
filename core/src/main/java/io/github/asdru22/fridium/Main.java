@@ -24,14 +24,19 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.screens.CreativeScreen;
 import io.github.asdru22.fridium.screens.GameScreen;
+import io.github.asdru22.fridium.screens.HostScreen;
 import io.github.asdru22.fridium.screens.OptionsScreen;
 import io.github.asdru22.fridium.screens.RoomScreen;
 import io.github.asdru22.fridium.screens.SummaryScreen;
 import io.github.asdru22.fridium.server.GameServer;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.Room;
+import io.github.asdru22.fridium.server.save.FileSaveStore;
+import io.github.asdru22.fridium.server.save.GameSave;
+import io.github.asdru22.fridium.server.save.SaveStore;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.OptionsPanel;
 
 import java.io.IOException;
@@ -105,14 +110,41 @@ public class Main extends Game {
     }
 
     /**
-     * Hosts a game on localhost as {@code name}: players gather in the room, then play the lobby,
-     * {@value MapFiles#LOBBY} in {@link MapFiles#FOLDER}. Back to the menu with the reason if that fails.
+     * Lets {@code name} choose between a new game and a saved one, then hosts it. A game started from a preset is never
+     * saved, so it hosts a new game at once.
      */
-    public void host(String name) {
+    public void chooseGame(String name) {
+        if (mode.preset() != null) host(name, null);
+        else switchTo(new HostScreen(this, kit, saves(), name));
+    }
+
+    /**
+     * Hosts a game on localhost as {@code name}, the one {@code save} kept or a new one when it is null: players gather
+     * in the room, then play the lobby, {@value MapFiles#LOBBY} in {@link MapFiles#FOLDER}. The game is saved unless
+     * it starts from a preset. Back to the menu with the reason if that fails.
+     */
+    public void host(String name, GameSave save) {
         var lobby = load(MapFiles.LOBBY);
         if (lobby == null) return;
-        open(() -> Session.host(new GameServer(lobby, true, Room.capacity(), mode.preset())), name, null,
-            "Could not host: port " + Network.PORT + " in use?");
+        GameServer server;
+        try {
+            server = save == null
+                ? GameServer.fresh(lobby, MapFiles.LOBBY, Room.capacity(), mode.preset(), MapFiles::load,
+                mode.preset() == null ? saves() : null)
+                : GameServer.restore(lobby, Room.capacity(), MapFiles::load, saves(), save);
+        } catch (IllegalArgumentException e) {
+            Gdx.app.error("Main", "Save " + save.id + " cannot be played", e);
+            showMenu(Text.get(Txt.HOST_BAD_SAVE, e.getMessage()));
+            return;
+        }
+        open(() -> Session.host(server), name, null, "Could not host: port " + Network.PORT + " in use?");
+    }
+
+    /**
+     * Where hosted games are saved.
+     */
+    private SaveStore saves() {
+        return FileSaveStore.standard();
     }
 
     /**
@@ -128,7 +160,7 @@ public class Main extends Game {
      */
     public void playtest(String map, HeroClass hero, HeroPreset preset) {
         var level = load(map);
-        if (level != null) playtest(level, MapFiles.LOBBY.equals(map), hero, preset);
+        if (level != null) playtest(level, map, hero, preset);
     }
 
     /**
@@ -137,23 +169,27 @@ public class Main extends Game {
      */
     public void playFromCreative(CreativeScreen from, Level level, HeroClass hero) {
         editing = from;
-        playtest(level, false, hero, Presets.MAXED);
+        playtest(level, null, hero, Presets.MAXED);
     }
 
-    private void playtest(Level level, boolean lobby, HeroClass hero, HeroPreset preset) {
-        open(() -> Session.host(new GameServer(level, lobby, 1, preset)), TESTER, hero,
+    /**
+     * {@code map} is the id {@code level} was loaded from, null for a map being edited. Never saved.
+     */
+    private void playtest(Level level, String map, HeroClass hero, HeroPreset preset) {
+        open(() -> Session.host(GameServer.fresh(level, map, 1, preset, MapFiles::load, null)), TESTER, hero,
             "Could not host: port " + Network.PORT + " in use?");
     }
 
     /**
      * Plays {@code level} as {@code hero} in {@code session}, which the new screen takes over. Leaving goes back to the
      * editor for a game played from creative mode, otherwise where the launch mode says; a game that ends shows its
-     * {@link SummaryScreen} first.
+     * {@link SummaryScreen} first; a move to another level plays that level the same way.
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
         switchTo(new GameScreen(kit, sprites, controls, settings, optionsPanel(true), session, level, hero, end,
-            (playing, summary) -> switchTo(new SummaryScreen(kit, sprites.characters(), playing, summary, end))));
+            (playing, summary) -> switchTo(new SummaryScreen(kit, sprites.characters(), playing, summary, end)),
+            (playing, next) -> play(playing, next, hero)));
     }
 
     /**

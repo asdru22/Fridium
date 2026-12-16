@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * The creative mode's overlay, in window pixels: help and what is under the cursor at the top left, the palette of
- * {@link Tool tools} along the bottom, the spawn pool panel at the top right, the last message, and the prompt for
+ * {@link Tool tools} along the bottom, the door and spawn pool panel at the top right, the last message, and the prompt for
  * the name to save as, and the {@link ToolGrid} under the pools when open. Its buttons act on the {@link EditorSession}; they are laid out again every frame, so
  * {@link #click} and {@link #covers} use where they were last drawn.
  */
@@ -129,7 +129,8 @@ final class EditorHud {
             var tile = Text.get(Txt.EDITOR_TILE, String.valueOf(hover.f()), String.valueOf(hover.g()),
                 format(session.map.top(hover.f(), hover.g())))
                 + (stack.isEmpty() ? "  " + Text.get(Txt.EDITOR_HOLE) : "  " + stack.getLast().id())
-                + (marker == null ? "" : "  " + marker.kind().id + (marker.pool() == null ? "" : " " + marker.pool()));
+                + (marker == null ? "" : "  " + marker.kind().id + (marker.pool() == null ? "" : " " + marker.pool())
+                + (marker.to() == null ? "" : " " + marker.to()));
             text(tile, Color.WHITE, x, y, size);
         }
         y -= LINE * size * 3 / 2;
@@ -169,16 +170,23 @@ final class EditorHud {
     }
 
     /**
-     * Draws the spawn pool panel at the top right and returns its bottom edge.
+     * Draws the panel at the top right, the map doors lead to above the spawn pools, and returns its bottom edge.
      */
     private int pools(EditorSession session, int size, int w, int h) {
         var enemies = List.copyOf(Enemies.all());
         int width = 96 * size, line = LINE * size;
-        int height = (4 + enemies.size()) * line + 4 * size;
+        int height = (6 + enemies.size()) * line + 4 * size;
         int left = w - width - 3 * size, top = h - 3 * size;
         panels.add(new Rectangle(left, top - height, width, height));
         kit.rect(Palette.PANEL, 1, left, top - height, width, height);
         int x = left + 3 * size, y = top - 3 * size - PixelFont.HEIGHT * size;
+        text(Text.get(Txt.EDITOR_DOOR_TO), Palette.GOLD, x, y, size);
+        y -= line;
+        var door = session.door();
+        button("<", x, y, size, () -> session.cycleDoor(-1));
+        text(door == null ? Text.get(Txt.EDITOR_NONE) : door, Color.WHITE, x + 10 * size, y, size);
+        button(">", left + width - 10 * size, y, size, () -> session.cycleDoor(1));
+        y -= line;
         text(Text.get(Txt.EDITOR_POOLS), Palette.GOLD, x, y, size);
         y -= line;
         var pool = session.pool();

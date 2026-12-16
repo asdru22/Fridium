@@ -50,6 +50,13 @@ public final class Session implements Disposable {
         return client;
     }
 
+    /**
+     * Whether this player runs the game's server, so it hosts the game.
+     */
+    public boolean hosting() {
+        return server != null;
+    }
+
     @Override
     public void dispose() {
         client.dispose();

@@ -12,7 +12,9 @@ import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.entities.Chest;
+import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.Enchant;
@@ -33,6 +35,7 @@ import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
+import io.github.asdru22.fridium.systems.inventory.DoorSystem;
 import io.github.asdru22.fridium.systems.inventory.CoinPickupSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.progression.XpRewardSystem;
@@ -43,6 +46,7 @@ import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -58,6 +62,10 @@ import java.util.SplittableRandom;
 final class Match {
     private final Outbox outbox;
     private final Level level;
+    /**
+     * Id of the map {@link #level} was loaded from, for graves.
+     */
+    private final String map;
     /**
      * Every player in the match by connection id, shared with the {@link GameServer}, which adds and removes them.
      */
@@ -75,6 +83,11 @@ final class Match {
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
     private final ChestSystem chests;
+    private final DoorSystem doors;
+    /**
+     * Id of the map an opened door leads to, until the {@link GameServer} moves the party there; null before.
+     */
+    private String crossing;
     /**
      * Whether this is the lobby, where heroes respawn and nothing is recorded.
      */
@@ -90,9 +103,12 @@ final class Match {
     private boolean over;
 
     /**
-     * A match on {@code level} for {@code players}, reporting to {@code record} unless it is the {@code lobby}.
+     * A match on {@code level}, loaded from the map with id {@code map}, for {@code players}, reporting to
+     * {@code record} unless it is the {@code lobby}.
      */
-    Match(Level level, Outbox outbox, IntMap<Player> players, SplittableRandom rng, GameRecord record, boolean lobby) {
+    Match(String map, Level level, Outbox outbox, IntMap<Player> players, SplittableRandom rng, GameRecord record,
+          boolean lobby) {
+        this.map = map;
         this.level = level;
         this.outbox = outbox;
         this.players = players;
@@ -102,6 +118,7 @@ final class Match {
         snapshots = new SnapshotSystem(outbox);
         pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(rng);
+        doors = new DoorSystem(to -> crossing = to);
         var hits = new HitResolver(rng, this.record);
         world = new World()
             .addSystem(new PlayerInputSystem(level, this.record::abilityUsed))
@@ -124,7 +141,7 @@ final class Match {
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new TotemSystem(hits))
             .addSystem(new AnimationSystem())
-            .addSystem(new DeathSystem(this.record::death))
+            .addSystem(new DeathSystem(this::died))
             .addSystem(new MobLootSystem(rng))
             .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
                 @Override
@@ -138,23 +155,49 @@ final class Match {
                 }
             }))
             .addSystem(chests)
+            .addSystem(doors)
             .addSystem(snapshots);
 
         for (var at : level.markers(MarkerKind.MOB))
             EnemySpawner.spawn(world, level.pool(at.pool()).roll(rng), at.f(), at.g());
         for (var at : level.markers(MarkerKind.ITEM)) Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g());
         for (var at : level.markers(MarkerKind.CHEST)) Chest.spawn(world, LootTables.CHEST, at.f(), at.g());
+        for (var at : level.markers(MarkerKind.DOOR)) Door.spawn(world, at.to(), at.f(), at.g());
     }
 
     /**
      * Sends the client of {@code connection}, which must be in {@link #players}, the level, then gives it a hero in
-     * it. The level comes first, so the client has its world before the first snapshot.
+     * it, unless its hero is dead: then it only gets its sheet, and watches the others. The level comes first, so the
+     * client has its world before the first snapshot.
      */
     void enter(int connection) {
         var data = new Protocol.LevelData();
         data.json = LevelFormat.writeCompact(level);
         outbox.toOne(connection, data);
-        spawnHero(connection, players.get(connection));
+        var player = players.get(connection);
+        if (player.dead()) send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
+        else spawnHero(connection, player);
+    }
+
+    /**
+     * Makes every door wait for the players named {@code names}, or open when it is empty.
+     */
+    void await(List<String> names) {
+        DoorSystem.await(world, names);
+    }
+
+    /**
+     * Id of the map a door was opened to, or null if none was: the {@link GameServer} moves the party there.
+     */
+    String crossing() {
+        return crossing;
+    }
+
+    /**
+     * Forgets the door last opened, whose level could not be reached, so the party stays and may open it again.
+     */
+    void stayAfterCrossing() {
+        crossing = null;
     }
 
     /**
@@ -301,11 +344,24 @@ final class Match {
     }
 
     /**
-     * Respawns each hero that died and was despawned by {@link DeathSystem}. Lobby only.
+     * Records the death of the hero of {@code connection}, as it starts dying; outside the lobby its player gets a
+     * {@link Grave} where it fell.
+     */
+    private void died(int connection) {
+        record.death(connection);
+        var player = players.get(connection);
+        if (lobby || player == null || player.hero == null) return;
+        player.hero.getComponent(TransformComponent.class)
+            .ifPresent(t -> player.grave = new Grave(map, t.pos.x, t.pos.y, t.pos.z));
+    }
+
+    /**
+     * Respawns each hero that died and was despawned by {@link DeathSystem}, unless it died outside the lobby. Lobby
+     * only.
      */
     private void respawnDead() {
         for (var entry : players) {
-            if (world.contains(entry.value.hero)) continue;
+            if (entry.value.dead() || world.contains(entry.value.hero)) continue;
             spawnHero(entry.key, entry.value);
             Log.info("Server", entry.value.name + " respawned");
         }
@@ -353,14 +409,15 @@ final class Match {
     }
 
     /**
-     * Queues the player's click on a thing in the world for {@link PickupSystem} and {@link ChestSystem}: each acts only
-     * on its own kind of thing, and checks reach.
+     * Queues the player's click on a thing in the world for {@link PickupSystem}, {@link ChestSystem} and
+     * {@link DoorSystem}: each acts only on its own kind of thing, and checks reach.
      */
     private void interact(int connection, int id) {
         var player = livingPlayer(connection);
         if (player == null) return;
         pickups.request(player.hero, id);
         chests.request(player.hero, id);
+        doors.request(player.hero, id);
     }
 
     /**

@@ -31,12 +31,20 @@
 	[ 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 ],
 	[ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
 ],
-"pools": [ { "name": "dummy", "mobs": [ { "enemy": "dummy", "weight": 1 } ] } ],
+"pools": [
+	{
+		"name": "dummy",
+		"mobs": [
+			{ "enemy": "dummy", "weight": 1 }
+		]
+	}
+],
 "markers": [
-	{ "kind": "hero", "f": 5, "g": 5, "pool": null },
-	{ "kind": "hero", "f": 6, "g": 5, "pool": null },
-	{ "kind": "hero", "f": 5, "g": 6, "pool": null },
-	{ "kind": "hero", "f": 6, "g": 6, "pool": null },
-	{ "kind": "mob", "f": 3, "g": 3, "pool": "dummy" }
+	{ "kind": "hero", "f": 5, "g": 5, "pool": null, "to": null },
+	{ "kind": "hero", "f": 6, "g": 5, "pool": null, "to": null },
+	{ "kind": "hero", "f": 5, "g": 6, "pool": null, "to": null },
+	{ "kind": "hero", "f": 6, "g": 6, "pool": null, "to": null },
+	{ "kind": "mob", "f": 3, "g": 3, "pool": "dummy", "to": null },
+	{ "kind": "door", "f": 9, "g": 6, "pool": null, "to": "test" }
 ]
 }

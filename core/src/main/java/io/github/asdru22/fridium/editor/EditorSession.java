@@ -10,7 +10,8 @@ import java.util.Deque;
 import java.util.List;
 
 /**
- * What the creative mode is doing besides the map itself: the palette and its chosen tool, the chosen spawn pool,
+ * What the creative mode is doing besides the map itself: the palette and its chosen tool, the chosen spawn pool and
+ * door destination,
  * the map's name and whether it changed since it was saved, and the last message for the player. The HUD and the
  * screen both act through it.
  */
@@ -34,6 +35,10 @@ final class EditorSession {
     final List<Tool> tools;
     private int selected;
     private String pool;
+    /**
+     * The map door markers lead to, null until one is chosen.
+     */
+    private String door;
     private String name;
     private boolean dirty;
     private String message;
@@ -92,6 +97,23 @@ final class EditorSession {
      */
     String pool() {
         return pool;
+    }
+
+    /**
+     * The map door markers lead to, null until one is chosen.
+     */
+    String door() {
+        return door;
+    }
+
+    /**
+     * Moves the map doors lead to by {@code step} through the saved maps, wrapping around.
+     */
+    void cycleDoor(int step) {
+        var maps = MapFiles.names();
+        if (maps.isEmpty()) return;
+        int at = door == null ? (step > 0 ? -1 : 0) : Math.max(0, maps.indexOf(door));
+        door = maps.get(Math.floorMod(at + step, maps.size()));
     }
 
     /**

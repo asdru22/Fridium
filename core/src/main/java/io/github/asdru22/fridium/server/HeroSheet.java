@@ -12,8 +12,11 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.progression.Progress;
+import io.github.asdru22.fridium.server.save.HeroSheetData;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -58,6 +61,29 @@ final class HeroSheet {
 
     HeroClass kind() {
         return kind;
+    }
+
+    /**
+     * The sheet as a save keeps it; {@link HeroSheetData#toStart} and {@link #of} make an equal sheet from it. Bag
+     * items keep their order, not their cells.
+     */
+    HeroSheetData toData() {
+        var data = new HeroSheetData();
+        data.hero = kind;
+        data.level = progress.level();
+        data.xp = progress.xp();
+        data.coins = progress.coins();
+        data.skillPoints = skills.points();
+        data.skills = skills.unlockedIds();
+        var worn = new ArrayList<Protocol.ItemData>();
+        var bag = new ArrayList<Protocol.ItemData>();
+        for (int i = 0; i < InventoryComponent.CELLS; i++) {
+            var item = inventory.get(i);
+            if (item != null) (i < InventoryComponent.BAG ? bag : worn).add(item.toData());
+        }
+        data.worn = worn.toArray(Protocol.ItemData[]::new);
+        data.bag = bag.toArray(Protocol.ItemData[]::new);
+        return data;
     }
 
     /**
