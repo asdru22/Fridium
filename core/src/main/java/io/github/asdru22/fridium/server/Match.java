@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.IntMap;
 import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.Level;
@@ -34,7 +35,7 @@ import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
-import io.github.asdru22.fridium.systems.progression.XpDropSystem;
+import io.github.asdru22.fridium.systems.progression.XpRewardSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
@@ -108,7 +109,7 @@ final class Match {
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem())
             .addSystem(new MobLootSystem(rng))
-            .addSystem(new XpDropSystem(rng, this::gainXp))
+            .addSystem(new XpRewardSystem(rng, this::rewardXp))
             .addSystem(chests)
             .addSystem(snapshots);
 
@@ -178,6 +179,22 @@ final class Match {
         send(connection, player, player.sheet.gainXp(amount, body(player)));
         if (player.sheet.progress().level() > before)
             Gdx.app.log("Server", player.name + " reached level " + player.sheet.progress().level());
+    }
+
+    /**
+     * Gives the player of {@code connection} {@code amount} XP for its share of a mob that died at {@code at}, and tells
+     * its client where it came from, so the client shows XP dust flying from there. Does nothing for a player who left.
+     */
+    private void rewardXp(int connection, int amount, Vector3 at) {
+        if (!players.containsKey(connection)) return;
+        var gained = new Protocol.XpGained();
+        gained.tick = snapshots.tick();
+        gained.f = at.x;
+        gained.g = at.y;
+        gained.h = at.z;
+        gained.amount = amount;
+        server.sendToTCP(connection, gained);
+        gainXp(connection, amount);
     }
 
     /**

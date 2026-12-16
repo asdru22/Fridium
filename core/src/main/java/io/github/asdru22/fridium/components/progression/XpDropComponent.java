@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.content.progression.XpDrop;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * Server side, on a mob: the XP it gives every player when it dies, rolled separately for each.
+ * Server side, on a mob: the XP it gives when it dies, split among the players who hurt it.
  */
 public final class XpDropComponent implements Component {
     public final XpDrop drop;

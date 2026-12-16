@@ -10,4 +10,5 @@
 
 - options (change keybinds, change display style of attack bar cursor/below character/hidden)
 - localization
-- effects on your hero arent displayed below the character but on your ur to the top right (remove skill points and inventory text)
+- effects on your hero arent displayed below the character but on your ur to the top right (remove skill points and inventory text)a
+- code report/diagnosiss

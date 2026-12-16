@@ -111,6 +111,14 @@ public final class SnapshotSystem implements GameSystem {
         return id;
     }
 
+    /**
+     * The tick being run, as this system stamps it on what it sends when it runs, last in the tick. For messages other
+     * systems send during the tick, so clients show them at the same moment as the snapshot.
+     */
+    public int tick() {
+        return tick + 1;
+    }
+
     @Override
     public void update(World world, float delta) {
         tick++;

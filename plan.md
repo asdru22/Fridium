@@ -47,7 +47,7 @@ run for anything networked).
 Steps 1, 2 and 3 touch different files and depend on nothing: they can run in parallel. Steps 6 and 7 both need only
 step 4 and can run in parallel. Step 6 extends step 1: once items have levels, the test kit must be max level too.
 
-Sprites to draw (code uses `Sprites.MISSING` until they exist): `ui/skill_point`, `fx/xp_orb_N`, `ui/cursor_<hero>`,
+Sprites to draw (code uses `Sprites.MISSING` until they exist): `ui/skill_point`, `ui/cursor_<hero>`,
 `fx/coin_N` (world pickup), `ui/coin` (HUD icon).
 
 ---
@@ -95,25 +95,16 @@ step C.
 - `Protocol.ProgressState { int level, xp, xpToNext, coins; }`, sent on change and on `Welcome`. HUD: thin XP bar under
   the mana bar in `PlayerHudSystem`, with the level number.
 
-## C. Damage credit + XP on kill — Opus 5.5
+## C. Damage credit + XP on kill — Opus 5.5 (done)
 
-Not too much data: a mob keeps one number per player who hurt it, at most `Room.MAX_PLAYERS` entries.
-
-- `combat/Credit.ownerOf(Entity attacker) -> OptionalInt connection`: hero = its `ClientConnectionComponent`; pet =
-  `FollowOwnerComponent.owner`; totem = `TotemComponent.owner`; repeat on the owner. Projectiles already land with
-  `shooter` as attacker. Credit by connection, not hero entity, so damage before a respawn still counts.
-- `components/combat/DamageLedgerComponent`: connection to damage. `HitResolver.land` records
-  `min(landed.amount, health before the hit)`, so overkill does not inflate a share. Thorns counts.
-- `EnemyDef.xp` (new field), set per enemy in `Enemies`.
-- `systems/progression/XpRewardSystem`, after `DeathSystem` beside `MobLootSystem`: when a mob starts dying, each connected
-  player gets `round(xp * share)`; no damage = no XP; a player who left gets nothing. It hands each grant to a callback
-  (like `PickupSystem`'s), which `Match` points at `Match.gainXp`: XP reaches the sheet even while the hero is dead.
-- `Protocol.XpGained { float x, y, z; int amount; }` to that player only. The server grants XP at once; orbs are only a
-  look.
-- Client orbs: generalise `PickupFlightComponent` into a flight towards a `FlightTarget` (an entity: own hero; or a HUD
-  point: step 10). `Orbs.spawn` spawns a few small orbs at the mob that fly to the own hero whatever the distance.
-- Tests: `Credit` follows pet and totem owners; `XpRewardSystem` splits 55/45 and gives 0 to non-damagers; overkill
-  capped.
+Done. `combat/Credit.ownerOf` follows pets and totems to the owning player's connection; `HitResolver.land` records
+the health each hit took (overkill capped) in the mob's `DamageLedgerComponent`. `systems/progression/XpRewardSystem`
+(replaced `XpDropSystem`) rolls the mob's `EnemyDef.xp` (`XpDrop` range) once and splits it by damage share; `Match`
+gives it through `gainXp` and sends `Protocol.XpGained` (stamped with `SnapshotSystem.tick()`, played at the drawn
+tick). Client: `PickupFlightComponent`/`System` became `FlightComponent` (`FlightTarget`, launch velocity) and
+`FlightSystem` (drift, then accelerate); `entities/XpDust` spawns twinkling specks (`SpeckComponent`, drawn by
+`SpeckSystem`) that float off the mob and speed up into the own hero, like fairy dust. Step 10 adds a
+HUD-point `FlightTarget`.
 
 ## 6. Item level lock — Sonnet 5.5
 

@@ -263,6 +263,17 @@ public final class Protocol {
     }
 
     /**
+     * Server to one client: its player earned {@code amount} XP for its share of a mob that died at {@code f, g, h},
+     * in world tiles. The XP is already given (a {@link ProgressState} follows); the client only shows XP dust flying
+     * from there to its hero when it draws {@code tick}.
+     */
+    public static final class XpGained {
+        public int tick;
+        public float f, g, h;
+        public int amount;
+    }
+
+    /**
      * Client to server: swap the items in two inventory cells, numbered as in
      * {@link io.github.asdru22.fridium.components.inventory.InventoryComponent}. The server checks the move and ignores
      * it if an item would land in a slot it does not fit or its hero cannot use.

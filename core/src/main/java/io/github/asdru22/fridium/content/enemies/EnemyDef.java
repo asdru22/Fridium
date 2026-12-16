@@ -24,7 +24,7 @@ import java.util.Map;
  * @param strike     how it attacks them
  * @param hop        how it gets up steps; heroes must jump
  * @param loot       what it drops for every player when it dies, rolled for each separately
- * @param xp         XP it gives every player when it dies, rolled for each separately
+ * @param xp         XP it gives when it dies, rolled once and split among players by the share of its health each took
  * @param effects    timed effects it spawns with, and seconds each lasts
  */
 public record EnemyDef(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,

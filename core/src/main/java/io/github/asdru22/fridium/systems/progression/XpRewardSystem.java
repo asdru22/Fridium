@@ -1,0 +1,54 @@
+package io.github.asdru22.fridium.systems.progression;
+
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.components.combat.DamageLedgerComponent;
+import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.progression.XpDropComponent;
+import io.github.asdru22.fridium.ecs.GameSystem;
+import io.github.asdru22.fridium.ecs.World;
+
+import java.util.SplittableRandom;
+
+/**
+ * Server side: when a mob with {@link XpDropComponent} starts dying, rolls its XP once and splits it among the players
+ * who hurt it, by the share of its damage each dealt ({@link DamageLedgerComponent}): {@code round(xp * share)}. A
+ * player who dealt none gets none; a mob nobody hurt gives nothing. Each grant goes to {@link Listener}, which gives it
+ * to the player whether its hero is alive or not. Add it after
+ * {@link io.github.asdru22.fridium.systems.combat.DeathSystem}, which marks the mob dying.
+ */
+public final class XpRewardSystem implements GameSystem {
+    private final SplittableRandom rng;
+    private final Listener listener;
+
+    public XpRewardSystem(SplittableRandom rng, Listener listener) {
+        this.rng = rng;
+        this.listener = listener;
+    }
+
+    @Override
+    public void update(World world, float delta) {
+        world.eachEntity(XpDropComponent.class, TransformComponent.class, (mob, xp, at) -> {
+            if (xp.given || !mob.hasComponent(DyingComponent.class)) return;
+            xp.given = true;
+            var ledger = mob.getComponent(DamageLedgerComponent.class);
+            if (ledger.isEmpty()) return;
+            double total = ledger.get().total();
+            if (!(total > 0)) return;
+            int amount = xp.drop.roll(rng);
+            ledger.get().forEach((connection, damage) -> {
+                int share = (int) Math.round(amount * damage / total);
+                if (share > 0) listener.gainXp(connection, share, at.pos);
+            });
+        });
+    }
+
+    @FunctionalInterface
+    public interface Listener {
+        /**
+         * The player with {@code connectionId} earned {@code amount} XP from a mob that died at {@code at}. Called while
+         * iterating the world, and {@code at} is the mob's own position: copy it to keep it.
+         */
+        void gainXp(int connectionId, int amount, Vector3 at);
+    }
+}

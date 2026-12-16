@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.components.combat.DamageLedgerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
@@ -59,7 +60,9 @@ public final class HitResolver {
      * no damage or knockback, only invulnerability frames. Otherwise damage reduced by the target's {@link Stat#DEFENSE},
      * invulnerability frames, and knockback of {@code knockback} tiles along {@code away}, further on a killing hit.
      * The hit as it landed is kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
-     * health bar, damage number and camera shake themselves. Then the {@link Perk}s run: the attacker's
+     * health bar, damage number and camera shake themselves. The health it took, never more than the target had, is
+     * credited to the attacker's player ({@link Credit}) in the target's {@link DamageLedgerComponent}, which splits
+     * rewards when it dies. Then the {@link Perk}s run: the attacker's
      * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a dodged hit
      * runs none. The target is invulnerable by then, so a perk that hits back cannot start an endless exchange.
      * Callers check {@link #canHit} first.
@@ -74,7 +77,13 @@ public final class HitResolver {
             return;
         }
         var landed = applyDefense(target, hit);
-        target.getComponent(HealthComponent.class).ifPresent(h -> h.hurt(landed.amount()));
+        target.getComponent(HealthComponent.class).ifPresent(h -> {
+            // Only the health the hit actually took counts, so overkill does not inflate a share.
+            double taken = Math.min(landed.amount(), Math.max(0, h.current()));
+            h.hurt(landed.amount());
+            Credit.ownerOf(attacker).ifPresent(owner ->
+                target.getOrAdd(DamageLedgerComponent.class, DamageLedgerComponent::new).record(owner, taken));
+        });
         boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
         if (kill) knockback *= Combat.KILL_KNOCKBACK;
         target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);

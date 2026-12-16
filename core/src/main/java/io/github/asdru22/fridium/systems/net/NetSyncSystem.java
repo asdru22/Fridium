@@ -31,7 +31,8 @@ import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
-import io.github.asdru22.fridium.components.render.PickupFlightComponent;
+import io.github.asdru22.fridium.components.render.FlightComponent;
+import io.github.asdru22.fridium.components.render.FlightTarget;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -40,6 +41,7 @@ import io.github.asdru22.fridium.entities.ProjectileSprites;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.DamagePopups;
 import io.github.asdru22.fridium.entities.Dust;
+import io.github.asdru22.fridium.entities.XpDust;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
@@ -51,12 +53,17 @@ import java.util.random.RandomGenerator;
  * marked with {@link ReplicaComponent}, per networked server entity, built by {@link ReplicaFactory}.
  * <p>
  * The world is drawn at the moment {@link SnapshotTimeline} keeps, {@link Network#INTERPOLATION_DELAY} ticks behind
- * the newest snapshot, interpolating between the two snapshots around it. Hits, heals and projectile impacts are shown, and deaths, attacks
+ * the newest snapshot, interpolating between the two snapshots around it. Hits, heals, projectile impacts and XP dust are shown, and deaths, attacks
  * and dashes played, when the drawn moment reaches the tick they happened on. The client's own hero is the exception:
  * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
  * {@link PredictionComponent}. Add it first.
  */
 public final class NetSyncSystem implements GameSystem {
+    /**
+     * Upward speed, in tiles per second, a picked up item hops with before it flies to the hero.
+     */
+    private static final float PICKUP_HOP = 5;
+
     private final GameClient client;
     private final ProjectileSprites arrows;
     private final ReplicaFactory factory;
@@ -66,6 +73,7 @@ public final class NetSyncSystem implements GameSystem {
     private final Array<Protocol.HitEvent> pendingHits = new Array<>();
     private final Array<Protocol.HealEvent> pendingHeals = new Array<>();
     private final Array<Protocol.Impact> pendingImpacts = new Array<>();
+    private final Array<Protocol.XpGained> pendingXp = new Array<>();
     private final IntMap<Protocol.EntityState> before = new IntMap<>();
     private final IntSet present = new IntSet();
     /**
@@ -120,6 +128,7 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.CastResult.class, (world, m) -> castResult(m))
             .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
             .on(Protocol.ProgressState.class, (world, m) -> progress.sync(m))
+            .on(Protocol.XpGained.class, (world, m) -> pendingXp.add(m))
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
             .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id));
     }
@@ -142,6 +151,7 @@ public final class NetSyncSystem implements GameSystem {
             showHeal(world, pendingHeals.removeIndex(0));
         while (!pendingImpacts.isEmpty() && pendingImpacts.first().tick <= drawn)
             showImpact(world, pendingImpacts.removeIndex(0));
+        while (!pendingXp.isEmpty() && pendingXp.first().tick <= drawn) showXp(world, pendingXp.removeIndex(0));
     }
 
     private void receive(World world) {
@@ -255,13 +265,22 @@ public final class NetSyncSystem implements GameSystem {
         if (target != null) DamagePopups.showHeal(world, target, h.amount);
     }
 
+    /**
+     * XP dust rises from where the mob died and drifts into the own hero; none if the hero is dead, as the XP is given
+     * anyway.
+     */
+    private void showXp(World world, Protocol.XpGained x) {
+        var hero = replicas.get(heroId);
+        if (hero != null) XpDust.spawn(world, new Vector3(x.f, x.g, x.h), x.amount, hero, rng);
+    }
+
     private void showImpact(World world, Protocol.Impact i) {
         arrows.look(ProjectileStyle.valueOf(i.look)).impact(world, new Vector3(i.f, i.g, i.h), new Vector2(i.df, i.dg), rng);
     }
 
     /**
      * The own hero took the item with network id {@code id}: its replica stops following snapshots, can no longer be
-     * hovered or clicked, and flies to the hero ({@link io.github.asdru22.fridium.systems.render.PickupFlightSystem}).
+     * hovered or clicked, and flies to the hero ({@link io.github.asdru22.fridium.systems.render.FlightSystem}).
      */
     private void pickedUp(World world, int id) {
         var item = replicas.remove(id);
@@ -275,7 +294,8 @@ public final class NetSyncSystem implements GameSystem {
         item.removeComponent(ReplicaComponent.class);
         item.removeComponent(ItemLabelComponent.class);
         item.removeComponent(LightBeamComponent.class);
-        item.addComponent(PickupFlightComponent.class, new PickupFlightComponent(hero));
+        item.addComponent(FlightComponent.class,
+            new FlightComponent(FlightTarget.entity(hero), new Vector3(0, 0, PICKUP_HOP)));
     }
 
     private void castResult(Protocol.CastResult r) {
