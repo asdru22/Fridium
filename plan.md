@@ -1,9 +1,11 @@
 # Plan: todo.md
 
-Implementation plan for every item in `todo.md`. Two foundations come first, P (hero progress) and C (damage credit);
-levels, XP, inventory and currency hang on them. Each step names the Claude model best suited to it:
+Implementation plan for every item in `todo.md`. Three foundations come first: **K** (key bindings and settings), **L**
+(UI text kept out of code) and **H** (one way to build a hero sheet, shared by presets and saves). The options screen,
+the artefact key, every new piece of UI text and hero saves hang on them. Each step names the Claude model best suited
+to it:
 
-- **Opus 5.5** (`claude-opus-5-5`): new seams, network protocol, changes many systems depend on.
+- **Opus 5.5** (`claude-opus-5-5`): new seams, network protocol, changes many systems depend on, whole-repo review.
 - **Sonnet 5.5** (`claude-sonnet-5-5`): a feature that follows an existing pattern, touching a handful of files.
 - **Haiku 5.5** (`claude-haiku-5-5`): small, mechanical, well-specified edits.
 
@@ -12,164 +14,308 @@ run for anything networked).
 
 ## Decisions
 
-- Level, XP and coins belong to the hero: kept on death (the respawned body takes them over) and across levels. They
-  live in `server/HeroSheet` with the hero class, skills and inventory: everything a hero keeps beyond one body. The
-  hero entity is only a body, rebuilt by `HeroSheet.spawn` at every level and respawn. `Player` = name + sheet + body.
-- Rules joining parts of the sheet live in `HeroSheet` (level-up gives skill points, level lock, selling) and return
-  the `HeroSheet.Part`s that changed; `Match` only checks who may act and sends the matching state messages. Tests of
-  these rules go through `HeroSheet`, not `Match`.
-- Saving: sheets are saved to disk later (step 11), so a session can be resumed.
-- Skill points come from levels: 1 per level-up. The test kit keeps `START_POINTS`.
-- XP curve `xpToNext(level) = 20 * (level + 1)^1.5`, rounded; level cap 30. Both in one content class for tuning.
-- Heroes start at level 0.
-- Pet and totem damage count towards their owner's XP share.
-- Coins are not items: an `int` on the hero's progress. They drop as world pickups and are taken by walking over them.
-- Selling: Shift + right click on a bag item sells it at once. A shop NPC replaces this later.
-- The inventory shows every stat whose value is not 0, like `HeroCards`.
-- Attack readiness: a custom cursor per hero with a cooldown bar under it (not a bar under the hero).
+- Every key the game reads in play goes through one module, `client/Controls`: callers ask about an `Action`, never a
+  key. Rebinding, labels and the options screen all come from it. Menu and editor keys stay hardcoded (typing a name,
+  editor shortcuts): only in-game actions are bindable.
+- Settings (bindings, attack bar style) live behind one seam, `client/SettingsStore`: a libGDX `Preferences` adapter for
+  the game and an in-memory one for tests. Two adapters, so a real seam.
+- The attack bar style is a kind with behaviour, so one `AttackBarLook` class per style (`OnCursor`, `UnderHero`,
+  `Hidden`) held on the enum, not a `switch` in `CursorSystem`.
+- UI text: English only for now, but no display string in code. Each string has a key and a value in
+  `assets/i18n/strings.properties` (`inventory.level_required=Level Required`), read through libGDX `I18NBundle`. Code
+  names a string through an enum `Txt` (one constant per key, so a misspelt key fails to compile, like content).
+  Content names are keyed by content id (`item.amulet.name`), so content keeps no display text. Adding a language
+  later = adding a bundle file (and glyphs, if it needs non-ASCII letters).
+- Caps: values are written in the bundle exactly as shown. Code never upper-cases text.
+- A hero sheet is built in one place, `HeroSheet.of(HeroStart)`. `HeroStart` = constants (hero class, level, XP, coins,
+  skills: none / all / listed, skill points, worn items, bag items). A launch preset is a `HeroPreset`, independent of
+  the hero class, turned into a `HeroStart` for whichever hero was picked; a save is a `HeroSheetData` of ids turned
+  into a `HeroStart` (refusing unknown ids). The `fullKit` boolean goes away.
+- Server code does not import `launch/`: the `HeroStart` and `HeroPreset` records live in `server/`; `launch/Presets`
+  holds every preset by name and the launch mode hands the chosen one to `GameServer`.
+- Every screen and window takes the mouse as well as the keyboard: buttons and list rows highlight on hover and act on
+  click, through one shared `ui/` module, so menus, the room, options and the summary behave the same.
+- HUD layout: health and mana bars side by side at the bottom centre; one XP bar above them spanning both, the level
+  number centred over it (Minecraft style), and `+N` beside the number for a moment after XP is gained. The equipped
+  artefact sits right of the bars, with a radial cooldown; the own hero's effects sit left of the bars (the mirror
+  side), as a grid that grows with their number. Other entities keep theirs under their feet. The "K: SKILLS" and "I: INVENTORY" hints go; keys are listed in options.
+- Inventory, stats and skill tree become one character window with tabs (Inventory, default; Stats; Skills). I opens
+  it on Inventory, K on Skills, Tab or a tab button cycles. The Inventory tab has an effects column (icon, name, time
+  left; description on hover); Stats and Skills do not. While the window is open the cursor is `ui/cursor_grab`.
+- Death: a dead hero stays dead (no automatic respawn) and watches a living teammate. A revive system comes later. The
+  game is over when the last living hero dies. In the lobby heroes still respawn, so nobody loses before leaving it.
+- Game statistics are recorded server side by one module per game, `server/GameRecord`, fed by the few places that
+  already decide each fact (`HitResolver.land`, `Healing.heal`, `XpRewardSystem`, `DeathSystem`, `Match.rewardXp`,
+  coin pickup). It outlives matches, like `Player`. The client only draws the summary it is sent.
+- Artefacts become active items: an artefact `ItemDef` may hold an `ArtefactAction` (one class per behaviour, like
+  `TotemAction`), a cooldown and an aimed flag. One artefact slot, used with `Action.ARTEFACT` (default Ctrl,
+  rebindable). Passive artefacts (today's `AMULET`) keep working with no action.
+- "Code report/diagnosis" = a code health report of the repo, a document, not a game feature.
 
 ## Order
 
 | Step | Work | Model |
 |---|---|---|
-| 1 | Item 7 Test room with maxed skill tree | Haiku 5.5 |
-| 2 | Item 6 Heal popups | Sonnet 5.5 |
-| 3 | Item 3 Skill point icon | Haiku 5.5 |
-| 4 | P Hero progress (level, XP, coins) + item 1 heroes level 0 | Opus 5.5 |
-| 5 | C Damage credit + item 2 XP on kill + XP orbs | Opus 5.5 |
-| 6 | Item 1 Item level lock | Sonnet 5.5 |
-| 7 | S Stats sent to client + derived stats | Sonnet 5.5 |
-| 8 | Item 5 Inventory revamp | Sonnet 5.5 |
-| 9 | Item 4 Attack-ready cursor | Sonnet 5.5 |
-| 10 | Item 8 Currency | Opus 5.5 |
-| 11 | Hero saves | Opus 5.5 |
+| 1 | Code health report | Opus 5.5 |
+| 2 | H Hero start + launch presets | Sonnet 5.5 |
+| 3 | Training dummy in the lobby | Sonnet 5.5 |
+| 4 | K Controls + settings store | Opus 5.5 |
+| 5 | L Text bundle | Sonnet 5.5 |
+| 6 | HUD redesign: bottom bars, XP bar, effects left of bars, hints removed | Sonnet 5.5 |
+| 7 | Clickable UI: mouse on every screen and window | Sonnet 5.5 |
+| 8 | Character window: inventory (with effects column), stats and skills tabs | Opus 5.5 |
+| 9 | Options screen (bindings, attack bar style) | Sonnet 5.5 |
+| 10 | Active artefacts | Opus 5.5 |
+| 11 | No respawn, game over, statistics summary | Opus 5.5 |
+| 12 | Text sweep: every string to the bundle, caps fixed | Haiku 5.5 |
+| 13 | Hero saves | Opus 5.5 |
 
-Steps 1, 2 and 3 touch different files and depend on nothing: they can run in parallel. Steps 6 and 7 both need only
-step 4 and can run in parallel. Step 6 extends step 1: once items have levels, the test kit must be max level too.
+Steps 1, 2 and 3 touch different files and depend on nothing: they can run in parallel (step 1 only reads; run it
+first so its findings can reshape later steps). Steps 4 and 5 are independent seams and can run in parallel. Step 6
+needs 4 (it edits the same HUD systems that stop reading keys). Step 7 needs 4 (mouse state comes through its
+`RawInput`). Step 8 needs 5 (effect names and descriptions), 6 (`RadialSlot`) and 7 (tab buttons). Step 9 needs 4, 5
+and 7. Step 10 needs 4 (its key) and 6 (its HUD slot). Step 11 needs 5 for its labels and 7 for its buttons. Step 12
+runs after every step that adds UI text, so the sweep happens once. Step 13 needs 2.
 
-Sprites to draw (code uses `Sprites.MISSING` until they exist): `ui/skill_point`, `ui/cursor_<hero>`,
-`fx/coin_N` (world pickup), `ui/coin` (HUD icon).
+Sprites to draw (code uses `Sprites.MISSING_*` until they exist): `characters/dummy` (training dummy strip),
+`items/<artefact id>` for new active artefacts.
 
 ---
 
-## 1. Test room with maxed skill tree — Haiku 5.5
+## 1. Code health report — Opus 5.5
 
-- `SkillsComponent.unlockAll()`: unlocks every node of its tree, requirements before what needs them (topological order
-  over `requires`), spending no points.
-- `Player` constructor: with `fullKit`, call `unlockAll()`; `apply` then gives every new hero all skills.
-- Test: after `unlockAll`, every node `has`; no node unlocked before one it requires.
+Read-only. Output: `docs/code-health.md`, one finding per entry with `file:line`, what is wrong, why it matters, and a
+suggested fix sized as a plan step.
 
-## 2. Heal popups — Sonnet 5.5
+- Rules from `CLAUDE.md` broken: `if`/`switch` on kind, name or type; systems calling each other's statics; GL code in
+  server systems; content depending on systems, screens or drawing classes; components holding behaviour; raw `Random`.
+- Shallow modules (pass-throughs that fail the deletion test) and deep-module opportunities: clusters where callers
+  repeat the same steps.
+- Classes with more than one job (by `CLAUDE.md`'s "one reason to change"), very long classes and methods.
+- Duplicated logic between server and client (movement, stat lookups, drawing helpers).
+- Test coverage gaps: rules with no test through their interface (`HeroSheet`, `HitResolver`, `Room`, `Collision`).
+- Dead code, unused sprites, stale Javadoc and stale `CLAUDE.md` statements.
+- Ends with a ranked list: the five findings worth fixing first, and which later step of this plan each one touches.
 
-Today healing is raw `health.set(...)` in `HealOnHit` and `HealAllies`; clients never hear of it.
+## 2. Hero start + launch presets — Sonnet 5.5
 
-- `combat/Healing.heal(Entity target, double amount)`: the one place healing happens server side. Skips the dead, clamps
-  to max, records the amount actually healed (0 at full health records nothing) in a new
-  `components/combat/HealsTakenComponent`. Both callers move to it.
-- `Protocol.HealEvent { int id; double amount; }`, registered in `Network.register`. `SnapshotSystem` sends and clears
-  heals like `HitsTakenComponent`.
-- Client: `NetSyncSystem` plays heals at the drawn tick, like hits. `DamagePopups.showHeal` shows a green `+N`
-  (`Palette.HEAL`); heal popups only merge with heal popups.
-- Test: `Healing` clamps, leaves the dead alone, records only the real amount.
+Today `HeroSheet(HeroClass, boolean fullKit)` hardcodes two starts, and every playtest gets the maxed one.
 
-## 3. Skill point icon — Haiku 5.5
+- `server/HeroStart` record (bound to one hero class): hero class, level, XP, coins, `SkillPick` (none / all / listed
+  `SkillNode`s), skill points, worn `ItemInstance`s, bag `ItemInstance`s. `HeroStart.basic(HeroClass)` = today's basic
+  kit.
+- `HeroSheet.of(HeroStart)` replaces the constructor; checks every worn item fits its slot and class, skills belong to
+  the class's tree. `HeroSheet` keeps one way in.
+- `server/HeroPreset` record, independent of the hero class: level, XP, coins, skills (none / all), skill points, items
+  to wear, items for the bag. `HeroPreset.startFor(HeroClass)` turns it into a `HeroStart` for whichever hero was
+  picked: each item to wear goes in its slot if that class can use it, else it is left out; if no weapon is left, the
+  class's basic weapon is worn. So one preset serves every hero, and a new hero class needs no preset edits.
+- `launch/Presets`: one class holding every preset by name (`Map<String, HeroPreset>`, registration order kept), e.g.
+  `maxed` (today's full kit: every item, all skills, level cap), `mid_game`, `rich` (only coins). `Presets.get(name)`
+  refuses an unknown name with the list of known ones.
+- `-Dfridium.preset=<name>` picks one for every hero in the game; no property = basic start. `LaunchModes` parses it;
+  `GameServer` takes an optional `HeroPreset` instead of `fullKit`. Testroom playtests now start basic unless a preset is
+  given.
+- `CLAUDE.md`: document `-Dfridium.preset`.
+- Tests: `HeroSheet.of` keeps every part of the start; a worn item in the wrong slot is refused; `basic` equals the old
+  basic kit; `maxed.startFor` gives each hero class only items it can use and always a weapon.
 
-- New sprite `sprites/ui/skill_point.png` (new `ui/` folder; 1 px empty border).
-- `SkillTreeSystem`: icon before the point count in the closed hint, before "POINTS:" in the panel, beside each node's
-  cost.
-- Add the `ui/` folder to the sprite folder list in `CLAUDE.md`.
+## 3. Training dummy in the lobby — Sonnet 5.5
 
-## P. Hero progress + heroes level 0 — Opus 5.5 (done)
+- `Enemies.DUMMY`: no chase, no strike, no hop, no loot, 0 XP, 0 coins, high max health. `EnemyDef.chase`, `strike`,
+  `hop` become optional, and `EnemySpawner` adds those components only when present.
+- `components/combat/UnkillableComponent(seconds)`: health never drops below 1; after `seconds` without a hit it
+  refills. Checked in `HitResolver.land` (the one place hits land), so death, loot and XP never trigger.
+- Lobby: in creative mode, add a spawn pool `dummy` (only `DUMMY`) and a mob marker using it to `maps/lobby.json`.
+- Damage numbers already show; no new client code beyond the `characters/dummy` sprite.
+- Tests: a hit for more than the dummy's health leaves it at 1; it refills after the idle time; it grants no XP share.
 
-Done, with `server/HeroSheet` (see Decisions) holding `Progress`; `Match.gainXp(connection, amount)` is the entry for
-step C.
+## 4. K Controls + settings store — Opus 5.5
 
-- `progression/Progress`: level, XP, coins. Interface: `gainXp(int) -> int levelsGained`, `level()`, `xp()`,
-  `xpToNext()`, `coins()`, `addCoins(int)`, `spend(int) -> boolean`. Pure, tested alone: XP carried over through several
-  level-ups, cap, no overspend.
-- `content/progression/LevelCurve`: XP per level and the cap.
-- `Player.progress`, starting at level 0; a level-up adds skill points through `SkillsComponent.grantPoints(n)` and sends
-  `SkillState`.
-- Hero gets `LevelComponent(progress.level())` when spawned and updated on level-up; `SnapshotSystem` already sends it,
-  so the badge shows from level 1.
-- `Protocol.ProgressState { int level, xp, xpToNext, coins; }`, sent on change and on `Welcome`. HUD: thin XP bar under
-  the mana bar in `PlayerHudSystem`, with the level number.
+Keys are read straight from `Gdx.input` in `ClientInputSystem`, `GameScreen`, `InventorySystem`, `SkillTreeSystem`,
+`DebugEnchantSystem` and `WorldClickSystem`.
 
-## C. Damage credit + XP on kill — Opus 5.5 (done)
+- `client/Action` enum: `MOVE_UP/DOWN/LEFT/RIGHT`, `JUMP`, `ATTACK`, `COMBO` (right click), `INVENTORY`, `SKILLS`,
+  `NEXT_TAB` (default Tab), `TURN_LEFT`, `TURN_RIGHT`, `ARTEFACT` (default Ctrl), `SELL_MODIFIER`,
+  `DETAILS_MODIFIER`, `BACK`. Each has a default `Binding` (key or mouse button).
+- `client/Controls`: the one module that reads input for actions. Interface: `down(Action)`, `justPressed(Action)`,
+  `label(Action)` (for the options screen), `rebind(Action, Binding)` (refuses a binding another action holds, except
+  modifier pairs that only act while a window is open, such as `ARTEFACT` and `DETAILS_MODIFIER` both on Ctrl),
+  `reset()`. Reads raw state through a small `RawInput` seam (`Gdx.input` adapter; scripted adapter in tests).
+- `client/SettingsStore` interface: `load()` and `save(Settings)`. `Settings` = bindings, attack bar style. Adapters:
+  `PreferencesSettingsStore` (libGDX `Preferences`, file `fridium`), `MemorySettingsStore` (tests).
+- `Main` owns one `Controls` and the loaded `Settings`; `GameScreen` passes `Controls` to every system that read keys.
+  Every in-game `Gdx.input.isKeyPressed` above moves to it.
+- Tests: rebind round trip through `MemorySettingsStore`; a clash is refused; `justPressed` fires once per press with
+  the scripted `RawInput`.
 
-Done. `combat/Credit.ownerOf` follows pets and totems to the owning player's connection; `HitResolver.land` records
-the health each hit took (overkill capped) in the mob's `DamageLedgerComponent`. `systems/progression/XpRewardSystem`
-(replaced `XpDropSystem`) rolls the mob's `EnemyDef.xp` (`XpDrop` range) once and splits it by damage share; `Match`
-gives it through `gainXp` and sends `Protocol.XpGained` (stamped with `SnapshotSystem.tick()`, played at the drawn
-tick). Client: `PickupFlightComponent`/`System` became `FlightComponent` (`FlightTarget`, launch velocity) and
-`FlightSystem` (drift, then accelerate); `entities/XpDust` spawns twinkling specks (`SpeckComponent`, drawn by
-`SpeckSystem`) that float off the mob and speed up into the own hero, like fairy dust. Step 10 adds a
-HUD-point `FlightTarget`.
+## 5. L Text bundle — Sonnet 5.5
 
-## 6. Item level lock — Sonnet 5.5 (done)
+- `assets/i18n/strings.properties`: English values, keys grouped by screen (`menu.host_game`, `inventory.title`,
+  `inventory.level_required`, `hud.level`, `summary.most_damage_dealt`).
+- `text/Txt` enum: one constant per key (`INVENTORY_LEVEL_REQUIRED` = `inventory.level_required`).
+- `text/Text`: `get(Txt, Object... args)` (formatting through `I18NBundle.format`, e.g. `hud.xp_gained=+{0}`), and
+  content names by id: `item(ItemDef)`, `effect(EffectDef)`, `skill(SkillNode)`, `enchantment(EnchantmentDef)`. Server
+  code never calls it: the server sends ids, the client names them.
+- `PixelFont`: an unknown glyph draws `?` instead of throwing, logged once, so a stray character never crashes the HUD.
+- `ContentTest`: every content id has a name in the bundle. New test: every `Txt` key exists in the bundle, and no
+  bundle key is left without a `Txt`.
+- Move only the strings of one screen here (`MenuScreen`) to prove the seam; step 12 does the rest.
 
-- `ItemDef.level` (default 0 through the factory), set per item in the group classes.
-- `HeroSheet.moveItem`: a move that would equip an item is refused when `progress.level() < def.level`; it may still
-  sit in the bag.
-- `ItemTooltip` shows "LEVEL N", red when above the hero's level; `InventorySystem` dims equip slots the held item cannot
-  go in.
-- Test kit (`fullKit`) starts at the level cap so its gear is usable.
-- Test (`HeroSheetTest`): refuses equipping above level, accepts at level.
+## 6. HUD redesign — Sonnet 5.5
 
-## S. Stats on the client + derived stats — Sonnet 5.5 (done)
+`systems/render/PlayerHudSystem` draws three stacked bars in the top-left today.
 
-Done, with no new message: the client already gets its skills and inventory, so `entities/Hero.stats(def, skills,
-inventory)` builds the own hero's `StatsComponent` the way the server does (timed effects left out). Step 9 reads
-`ATTACK_SPEED` from it. `combat/DerivedStats` gives DPS and effective health, sharing `HitResolver.defended` with the
-server's defense rule.
+- Bottom centre, side by side: health bar (left) and mana bar (right), same width, a small gap between; `current/max`
+  centred inside each in shadowed text. Keep the trail and the shake.
+- Above them: one thin XP bar spanning both bars and the gap. The level number centred just above the XP bar.
+- `+N` right of the level number when XP arrives (`Protocol.XpGained`, already sent to that player only): gains during
+  the display add up; it fades out about 2 s after the last gain. The XP bar fills as each `XpDust` speck lands, like
+  coins tick up, so the number and the bar agree.
+- Combo text ("R-L", "NOT ENOUGH MANA") moves above the level number.
+- Right of the bars: the artefact slot (step 10 fills it; hidden while no artefact is worn).
+- Own effects: `EffectIconSystem` skips the entity with `PlayerComponent`. New `systems/render/EffectHudSystem` draws
+  the own hero's `EffectIconsComponent` left of the bars group, mirroring the artefact slot on the right: a grid of
+  full-size slots, filled from the bars outward, a new row above once a row holds 4, bottom row aligned with the bars.
+- Move slot drawing (outline, icon, clockwise wipe, the `CLOCK` table) from `EffectIconSystem` into
+  `render/RadialSlot`, used by both effect systems and by the artefact slot, so the wipe lives in one place.
+- Delete `InventorySystem.drawHint` and the closed "K: SKILLS" hint in `SkillTreeSystem` (with its points line).
+- `CoinHudSystem`: check its counter does not overlap the new layout.
+- Layout is computed in one place (`render/HudLayout`: rectangles for bars, XP, level, artefact slot, effects grid (given the effect count) from
+  the screen size and scale), so the systems drawing them never disagree.
+- Javadoc of the changed systems updated; `CLAUDE.md` client chain notes the new system.
 
-## 8. Inventory revamp — Sonnet 5.5
+## 7. Clickable UI — Sonnet 5.5
 
-`InventorySystem` is already 351 lines: new parts get their own classes.
+Today only the room's hero cards and start button, the skill tree and the inventory take clicks; each reads
+`Gdx.input` and tests its own rectangles. `MenuScreen` (host / join) and `CreativeMenuScreen` (new / edit, map choice)
+are keyboard only.
 
-- `systems/render/HeroPortrait`: idle animation from a `HeroDef`, taken out of `HeroCards`, which then uses it.
-- `systems/render/StatsPanel`: every stat not 0 from `StatsViewComponent`, then DPS and effective HP from
-  `DerivedStats`.
-- `InventorySystem` lays out portrait (above the equipment column) and panel, and only delegates to them.
+- `ui/Ui`: one per screen, immediate mode, so a widget is one call that draws it and reports what happened:
+  `button(Rect, Txt label, boolean enabled) -> boolean clicked`, `list(Rect, List<String> rows, int selected) -> int`
+  (rows highlight on hover; click or up / down + ENTER pick), `begin()` / `end()` per frame. Hover look, pressed look,
+  disabled look and the click sound (later) live here only.
+- Keyboard and mouse share one highlight: moving the mouse over a row selects it, arrow keys move it, ENTER activates
+  it. Text entry (the name in `MenuScreen`) stays keyboard.
+- `ui.takesMouse()`: true while the pointer is over any widget or open window drawn this frame. It replaces the
+  `mouseTaken` suppliers in `ClientInputSystem` and `WorldClickSystem`, so a click on UI never attacks or grabs.
+- Move to it: `MenuScreen` options, `CreativeMenuScreen` (new map, each saved map as a row), `RoomScreen` start
+  button, `SkillTreeSystem` confirm / cancel. Hero card
+  picking keeps `HeroCards.at` but goes through `Ui` for hover.
+- The character window (step 8), options (step 9) and the summary (step 11) are built on it from the start: every
+  row and button clickable, ENTER on the summary becomes a "Back to menu" button too.
+- Tests: `Ui` with the scripted `RawInput` from step 4: a click inside a button reports once, a click outside none, a
+  disabled button never; hover and arrow keys move the same highlight.
 
-## 9. Attack-ready cursor — Sonnet 5.5 (done)
+## 8. Character window — Opus 5.5
 
-- In game the system cursor is hidden (restored in `GameScreen.dispose` and menus); the last screen-space render system
-  draws a sprite cursor at the mouse.
-- Look: `HeroDef.cursor` (`SpriteRef`, `ui/cursor_<hero>`); later an optional `ItemDef.cursor` on weapons overrides it.
-- Readiness: a client `AttackClock` mirror. When `ClientInputSystem` sends an attack click while the mirror is ready, it
-  starts the cooldown from `ATTACK_SPEED` in `StatsViewComponent`, using the same `Combat` cooldown formula as the server.
-  A bar under the cursor fills until ready. Small drift from the server is fine: it is a cue only.
-- Test: the shared cooldown formula gives the same timer both sides.
+Today the inventory (`InventorySystem`) and the skill tree (`SkillTreeSystem`) are separate windows; the inventory packs
+portrait, slots, bag and the whole `StatsPanel` into one small panel.
 
-## 10. Currency — Opus 5.5 (done)
+- `systems/render/CharacterWindowSystem` replaces both as one larger window (most of the screen at the minimum
+  viewport). It owns the frame, the tab bar and the close button; each tab is a
+  `render/window/WindowTab` (`title()`, `draw(...)`, `handle(...)`), so a new tab is a new class plus one list entry.
+  - `InventoryTab` (default): portrait, equip slots, bag with bigger cells (all the move / equip / sell logic of
+    `InventorySystem` moves here unchanged). Beside it a short summary: a Level section ("Level 7 (120/310)" with a
+    thin XP bar under it and "+1 skill point per level"), then DPS and True HP. On the right, the effects column
+    (below). Nothing else.
+  - `StatsTab`: the full `StatsPanel` (every stat not 0), moved from under the bag.
+  - `SkillsTab`: the skill tree from `SkillTreeSystem`, drawn inside the window.
+- Opening: I opens on Inventory, K on Skills; the same key again, ESC or the close button closes. Tab (new
+  `Action.NEXT_TAB`, in `Controls`) or clicking a tab title switches. The window remembers the last tab only while open.
+- Effects column, part of `InventoryTab` only (Stats and Skills tabs leave it out): one row per active effect with
+  its icon (in a `RadialSlot` with the wipe), name and seconds left ("Haste 4s"). Hovering a row shows a tooltip with the
+  effect's description and what it changes (its bonuses, through `StatLines`-style lines). Empty: "No active effects".
+- Data: names and descriptions come from the bundle (`effect.<id>.name`, `effect.<id>.description`). Seconds left
+  need the duration: `SnapshotSystem` also sends each effect's total seconds (`EntityState.effectDuration`), and
+  `EffectIconsComponent` keeps it, so time left = `(1 - progress) * duration`.
+- Skill points per level: shown from the one constant level-up uses (`HeroSheet` / `LevelCurve`, 1 for now), not a
+  second literal.
+- Cursor: `CursorSystem` draws `ui/cursor_grab` while the window (or any other `Ui` window: options) is open, through
+  the same `ui.takesMouse()` / window-open check instead of only items in reach. No attack bar while it shows.
+- `GameScreen` and `CLAUDE.md` updated: one window system in the client chain where the two were.
+- Tests: none for drawing; `EffectIconsComponent` time left from progress and duration.
 
-Coins are not items: an `int` in `Progress` (step P), kept on death, per session.
+## 9. Options screen — Sonnet 5.5
 
-- Drops: `EnemyDef.coins` (min, max), rolled per player like loot in `MobLootSystem` and spawned as coin pickups with
-  `VisibilityComponent.only(connection)`. Coin pickups are their own entities (`components/inventory/CoinComponent
-  { int amount }`), never `ItemComponent`, never in a `LootTable` or the inventory.
-- `NetKind.COIN` + `CoinVisuals` (`fx/coin_N`, bobbing).
-- Pickup: `CoinPickupSystem` gives the coins when the owning hero's footprint touches one (no click), despawns it, and
-  sends `Protocol.CoinsGained { int id; int amount; }` plus `ProgressState`.
-- Client: the coin flies (`FlightTarget` from step C) to a coin HUD icon (`ui/coin`) with the count. The icon fades in on
-  the first coin and out a few seconds after the last; the count ticks up as each coin arrives.
-- Selling: `ItemDef.value` (default from `Rarity`, overridable). `Protocol.SellItem { int cell; }`; `HeroSheet.sell`
-  checks the cell, empties it, adds `value` to coins, returns `INVENTORY` + `PROGRESS`; `Match` sends them. UI: Shift + right click on a bag
-  item; tooltip shows the sell value. A shop NPC replaces this later.
-- Tests: `HeroSheet.sell` empties the cell and pays; selling an empty cell changes nothing; only the owning player's hero
-  takes a coin.
+- `screens/OptionsScreen`: opened from `MenuScreen` (third option) and in game from the ESC path in `GameScreen` (as an
+  overlay; the game keeps running, input to the hero stops like with the skill tree open).
+- Rows: each `Action` with `Controls.label`; click a row, press a key to rebind; clash shown in `Palette.DENIED`.
+  Attack bar style (`OnCursor` / `UnderHero` / `Hidden`). "Reset to defaults". Saved through `SettingsStore` on every
+  change.
+- `AttackBarStyle` enum holds its `AttackBarLook`; `CursorSystem` draws the cursor and asks the look to draw the bar.
+  `UnderHero` draws it under the own hero through the `IsoView`, like `OverheadBarSystem`.
+- Tests: none for drawing; the style round-trips through `MemorySettingsStore`.
 
-## 11. Hero saves — Opus 5.5
+## 10. Active artefacts — Opus 5.5
 
-- `HeroSheet.toData()` / `HeroSheet.of(data)`: `HeroSheetData` of ids only (version, hero class, skill points, unlocked
-  skill ids, items through `ItemInstance.toData`, level, XP, coins), like network messages. Renamed content breaks old
-  saves; the version allows migrating them.
-- `server/HeroStore` seam: `load(key)`, `save(key, data)`. Adapters: JSON files in a `saves/` folder, and in memory for
-  tests.
-- Save at the end of each match, when a player leaves, and every so often; never during a tick.
+- `combat/ArtefactAction` interface: `use(World, Entity user, Vector2 aim, ...)`; one class per behaviour in
+  `combat/artefacts/` (start with one aimed, e.g. a blink or a bolt, and one self-cast, e.g. a heal burst).
+- `ItemDef` gains an optional `Activation(ArtefactAction action, float cooldown, boolean aimed)`; only `ARTEFACT` items
+  may hold one (checked in `ItemDef.of`). New constants in `Artefacts`.
+- `Protocol.Input` gains `artefact` (boolean). Server `systems/ability/ArtefactSystem` (after `PlayerInputSystem`):
+  checks the worn artefact has an activation and its cooldown (`ArtefactCooldownComponent`) is over, turns the hero's
+  `FacingComponent` toward the aim when `aimed`, calls the action, starts the cooldown. The remaining cooldown goes to
+  the owner in its `EntityState` (or a `Protocol.ArtefactState`), so the client's wipe follows the server.
+- Client: `ClientInputSystem` sends `Controls.justPressed(Action.ARTEFACT)` only while no window is open (while the
+  inventory is open Ctrl shows tooltip details).
+- HUD: the slot from step 6 shows the worn artefact's sprite with a `RadialSlot` wipe over the cooldown; a passive
+  artefact shows with no wipe.
+- `CLAUDE.md`: artefacts in the items paragraph.
+- Tests: on cooldown the action does not run; an aimed use turns the hero; a passive artefact ignores the key.
+
+## 11. No respawn, game over, statistics summary — Opus 5.5
+
+- `Match.respawnDead` runs only in the lobby (a `Match` flag set from `MapFiles.LOBBY`). Elsewhere a dead player keeps
+  its `HeroSheet` with no body; its client's camera follows a living teammate (`CameraTargetComponent` moves on the
+  client when the own hero is gone). A future revive spawns a body from the sheet, like a respawn.
+- Game over: after `DeathSystem`, outside the lobby, no living hero and at least one player → `Match` sends
+  `Protocol.GameSummary` to all and stops ticking the level. A leaving player counts as dead for this check.
+- `server/GameRecord`: one per game, outlives matches. Interface: `damageDealt(conn, amount)`,
+  `damageTaken(conn, amount)`, `healed(conn, amount)`, `kill(conn)`, `death(conn)`, `coins(conn, n)`, `xp(conn, n)`,
+  `leftLobby(conn, seconds)`, `died(conn, seconds)`, and `summary(names)` returning `Protocol.GameSummary`. Leaders and
+  ties are decided inside `summary`, so callers only report facts.
+- Fed by: `HitResolver.land` (dealt, through `Credit.ownerOf`; taken), `Healing.heal` (gains a healer argument),
+  `XpRewardSystem` (kill = largest damage share), `DeathSystem` (death), `Match.rewardXp` and the coin pickup in `Match`.
+  `HitResolver` and `Healing` get the record passed in, not through a static.
+- Time alive: seconds from leaving the lobby to the hero's death.
+- `Protocol.GameSummary`: per player name, hero class, level, totals; registered in `Network.register`.
+- Client `screens/SummaryScreen`:
+  - Top: award cards, one per stat (most damage dealt, most damage taken, most deaths, most healing), each a hero
+    portrait, the name (cut with "..." to a fixed width) and the value.
+  - Below: totals (monsters killed, coins, XP), each one line with the total and under it a split bar, one colour per
+    player, with one shared legend of names and levels ("Asdru (Lv 12)"). No per-row name columns, so names never take
+    the space.
+  - Time alive per player as a short list. ENTER returns to the menu (playtest: quits).
+- Tests: `GameRecord.summary` leaders, ties, a player with no events; `Healing` records the healer; game over fires
+  only when the last living hero dies, not in the lobby.
+
+## 12. Text sweep — Haiku 5.5
+
+- Move every remaining UI string in `screens/`, `systems/render/` and `editor/` to the bundle and `Txt`, each value
+  written as shown (fixes the all-caps text). Content names through `Text.item` / `effect` / `skill` / `enchantment`.
+- `ItemDef.name` and similar display fields deleted once nothing reads them.
+- Done when `grep` for a string literal passed to `kit.text` / `text(` finds none outside debug logs.
+
+## 13. Hero saves — Opus 5.5
+
+- `HeroSheet.toData()` / `HeroSheetData`: ids only (version, hero class, skill points, unlocked skill ids, items through
+  `ItemInstance.toData`, level, XP, coins), like network messages. `HeroSheetData.toStart()` looks ids up into a
+  `HeroStart` (step 2), refusing unknown ids, then `HeroSheet.of` as for presets. Renamed content breaks old saves; the
+  version allows migrating them.
+- Saves live on each player's own disk, the host's included (the host's game is a client like any other). Heroes
+  travel between hosts, and a guest never loses a hero because a different friend hosts. Editing a save is possible,
+  but this is co-op over a local network with no competition, so trust is enough; the server still checks every save
+  (below), so a broken or hand-edited file cannot crash it or exceed the rules.
+- `client/HeroStore` seam: `load(heroClass)`, `save(heroClass, data)`, one save per hero class. Adapters: JSON files in
+  a `saves/` folder, and in memory for tests.
+- Flow: on `PickHero` the client attaches its `HeroSheetData` for that class (null = new hero). The server turns it into
+  a `HeroStart` through `toStart()`, which refuses unknown ids and clamps level, XP, coins and skill points to what the
+  rules allow (a refused save falls back to a new hero, with a message). During play the server stays the authority.
+- Save points: at the end of each match, at game over, and every so often, the server sends each player
+  `Protocol.HeroSave` with its sheet's `toData()`; the client writes it. Sent between ticks, never during one. A player
+  who quits keeps the last save received.
 - `Room`: a player may bring a saved hero, whose class it takes; one hero per class still holds.
-- Open: whose disk holds a guest's save. Host's disk: the server stays the authority, but a guest resumes only with the
-  same host. Guest's disk: the client sends its sheet on join, so heroes travel between hosts, but a client can edit
-  its save. Only the `HeroStore` adapter depends on it.
-- Tests: `of(toData())` round trip keeps every part; unknown ids in a save are refused.
+- A preset (`-Dfridium.preset`) wins over a save, so playtests stay repeatable.
+- Tests: `of(toData())` round trip keeps every part; unknown ids in a save are refused; out-of-range values are
+  clamped.

@@ -1,16 +1,6 @@
-- level system (lock items behind levels, make heros level 0 by default)
-- killing enemies grants experience (amount depends on damage dealt, shared by players. ie player A deals 55% of overall damage so they get 55% the xp, a player that deals no damage gets no xp. is that too much data for an enemy? ) Pets count towards their owners xp. Xp flies towards the players on mob kills regardless of distance
-- real icon for skill points
-- bar below the player that shows when they can attack again, or maybe a custom mouse cursor that changes based on weapon and has a bar below it is better?
-- revamp inventory, show idle character like in character selection, display all stats that arent their default values, and damage per second (damage * attack speed or smth like that) and true HP (max health * defense or smth like that)
-- display healing just like damage popups but in green
-- make character in test room spawn in with a maxed skill tree
-- currency system (sell items for coins aswell). When pickedup in the real world make them fly to a coins ui icon that appears temporarily
-
-
 - options (change keybinds, change display style of attack bar cursor/below character/hidden)
 - localization
-- effects on your hero arent displayed below the character but on your ur to the top right (remove skill points and inventory text)a
+- effects on your hero arent displayed below the character but on your ur to the top right (remove skill points and inventory text)
 - code report/diagnosiss
 - when everyone dies/ game is over, display stats such as
   - player with most damage dealt 
@@ -23,3 +13,23 @@
   - time alive (from the moment they left the lobby)
 - localization and fix caps
 - fix health, mana and xp bar
+- add a param to load heroes with preset items (preset = true), specified in a dedicated class in launch. In test room dont spawn with all items,maxed out character etc. Already equpped items, items in the inventory, coins, xp, if the ability tree should be unlocked or not...
+- add a training dummy in the lobby
+- artefacts are activated on key press (shift/ctrl, some of them are aimable towards the mouse, rotate the player toward that direction)
+
+- make coins on ground display Coin x<amount>
+
+## 11. Hero saves — Opus 5.5
+
+- `HeroSheet.toData()` / `HeroSheet.of(data)`: `HeroSheetData` of ids only (version, hero class, skill points, unlocked
+  skill ids, items through `ItemInstance.toData`, level, XP, coins), like network messages. Renamed content breaks old
+  saves; the version allows migrating them.
+- `server/HeroStore` seam: `load(key)`, `save(key, data)`. Adapters: JSON files in a `saves/` folder, and in memory for
+  tests.
+- Save at the end of each match, when a player leaves, and every so often; never during a tick.
+- `Room`: a player may bring a saved hero, whose class it takes; one hero per class still holds.
+- Open: whose disk holds a guest's save. Host's disk: the server stays the authority, but a guest resumes only with the
+  same host. Guest's disk: the client sends its sheet on join, so heroes travel between hosts, but a client can edit
+  its save. Only the `HeroStore` adapter depends on it.
+- Tests: `of(toData())` round trip keeps every part; unknown ids in a save are refused.
+
