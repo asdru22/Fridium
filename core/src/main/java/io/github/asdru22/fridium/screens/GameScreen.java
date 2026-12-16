@@ -82,7 +82,7 @@ public final class GameScreen extends ScreenAdapter {
         var rng = new SplittableRandom();
         // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
         var skills = new SkillsComponent(SkillTrees.of(hero), 0);
-        skillTree = new SkillTreeSystem(kit, viewport, client, skills);
+        skillTree = new SkillTreeSystem(kit, viewport, client, skills, sprites.ui().skillPoint());
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
         inventory = new InventorySystem(kit, viewport, client, items, sprites.inventory(), skillTree::isOpen);

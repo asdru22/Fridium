@@ -4,15 +4,16 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.content.skills.SkillNode;
+import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.content.skills.SkillNode;
-import io.github.asdru22.fridium.content.skills.SkillTree;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,11 +46,17 @@ public final class SkillTreeSystem implements GameSystem {
     private static final int LINE = PixelFont.HEIGHT + 2;
     private static final Color TEXT = Color.WHITE;
     private static final Color DIM = new Color(0f, 0f, 0f, 0.55f);
+    /**
+     * Game pixels of the skill point icon, a square as tall as a text line plus its one pixel border, and the gap
+     * between it and the text after it.
+     */
+    private static final int ICON = 7, ICON_GAP = 2;
 
     private final PixelKit kit;
     private final Viewport viewport;
     private final GameClient client;
     private final SkillsComponent skills;
+    private final TextureRegion icon;
     private final List<SkillTree.Cell> cells;
     private final Map<SkillNode, SkillTree.Cell> byNode = new HashMap<>();
     private final int cols;
@@ -74,11 +81,12 @@ public final class SkillTreeSystem implements GameSystem {
     private boolean click;
     private int originX, topY;
 
-    public SkillTreeSystem(PixelKit kit, Viewport viewport, GameClient client, SkillsComponent skills) {
+    public SkillTreeSystem(PixelKit kit, Viewport viewport, GameClient client, SkillsComponent skills, TextureRegion icon) {
         this.kit = kit;
         this.viewport = viewport;
         this.client = client;
         this.skills = skills;
+        this.icon = icon;
         cells = skills.tree().layout();
         int c = 0;
         for (var cell : cells) {
@@ -133,17 +141,15 @@ public final class SkillTreeSystem implements GameSystem {
 
     private void drawHint(int width, int height) {
         int points = skills.points();
-        var text = points + " skill points";
         var color = points > 0 ? Palette.GOLD : TEXT;
-        text(text, width - MARGIN - kit.font().width(text), height - MARGIN - PixelFont.HEIGHT, color);
+        iconText(String.valueOf(skills.points()), width - MARGIN, height - MARGIN - PixelFont.HEIGHT, color);
     }
 
     private void drawScreen(int width, int height) {
         int px = MARGIN, py = MARGIN, pw = width - 2 * MARGIN, ph = height - 2 * MARGIN;
         framed(px, py, pw, ph, Palette.PANEL, Palette.OUTLINE);
         text("SKILLS", px + PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
-        var points = "POINTS: " + skills.points();
-        text(points, px + pw - PAD - kit.font().width(points), py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
+        iconText(String.valueOf(skills.points()), px + pw - PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
         var hint = "CLICK A SKILL    K: CLOSE";
         text(hint, px + (pw - kit.font().width(hint)) / 2, py + PAD, Palette.LOCKED);
 
@@ -250,7 +256,9 @@ public final class SkillTreeSystem implements GameSystem {
             top -= LINE;
         }
         top -= 4;
-        text("COST: " + node.cost() + (node.cost() == 1 ? " POINT" : " POINTS"), x + PAD, top - PixelFont.HEIGHT, TEXT);
+        icon(x + PAD, top - PixelFont.HEIGHT);
+        text("COST: " + node.cost() + (node.cost() == 1 ? " POINT" : " POINTS"), x + PAD + ICON + ICON_GAP,
+            top - PixelFont.HEIGHT, TEXT);
         top -= LINE;
         if (unlocked) text("UNLOCKED", x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
         else if (!missing.isEmpty()) text("NEEDS: " + missing, x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
@@ -305,6 +313,23 @@ public final class SkillTreeSystem implements GameSystem {
 
     private void text(String text, int x, int baseline, Color color) {
         kit.text(text, x * size, baseline * size, size, color, 1);
+    }
+
+    /**
+     * {@code text} ending at {@code right}, with the skill point icon before it.
+     */
+    private void iconText(String text, int right, int baseline, Color color) {
+        int x = right - kit.font().width(text);
+        text(text, x, baseline, color);
+        icon(x - ICON_GAP - ICON, baseline);
+    }
+
+    /**
+     * The skill point icon with its left edge at {@code x}, centered on a text line whose baseline is {@code baseline}.
+     */
+    private void icon(int x, int baseline) {
+        kit.batch().setColor(Color.WHITE);
+        kit.batch().draw(icon, x * size, (baseline - (ICON - PixelFont.HEIGHT) / 2) * size, ICON * size, ICON * size);
     }
 
     private void center(String text, int centerX, int baseline, Color color) {

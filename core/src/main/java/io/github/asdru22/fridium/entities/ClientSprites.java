@@ -8,10 +8,11 @@ import com.badlogic.gdx.utils.Disposable;
  * on every constructor between {@code Main} and the system that draws it.
  */
 public record ClientSprites(TileSprites tiles, DecoSprites decos, CharacterSprites characters, InventorySprites inventory,
-                            EffectSprites effects, ProjectileSprites projectiles, PropSprites props) implements Disposable {
+                            EffectSprites effects, ProjectileSprites projectiles, PropSprites props, UiSprites ui)
+    implements Disposable {
     public static ClientSprites load(SpriteAtlas atlas) {
         return new ClientSprites(new TileSprites(atlas), new DecoSprites(atlas), new CharacterSprites(atlas), new InventorySprites(atlas),
-            new EffectSprites(atlas), new ProjectileSprites(), new PropSprites(atlas));
+            new EffectSprites(atlas), new ProjectileSprites(), new PropSprites(atlas), new UiSprites(atlas));
     }
 
     /**
