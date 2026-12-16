@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.IsoView;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -105,7 +107,7 @@ public final class Editor implements Disposable {
         try {
             return session.map.toLevel();
         } catch (IllegalArgumentException e) {
-            session.say("Cannot play: " + e.getMessage());
+            session.say(Text.get(Txt.EDITOR_CANNOT_PLAY, e.getMessage()));
             return null;
         }
     }
@@ -169,7 +171,7 @@ public final class Editor implements Disposable {
      */
     public void undo() {
         if (strokeApplies != null) return;
-        session.say(session.undo() ? "Undone" : "Nothing to undo");
+        session.say(session.undo() ? Text.get(Txt.EDITOR_UNDONE) : Text.get(Txt.EDITOR_NOTHING_TO_UNDO));
     }
 
     /**

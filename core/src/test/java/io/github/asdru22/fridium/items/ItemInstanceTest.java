@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ItemInstanceTest {
-    private static final EnchantmentDef FOURTH = new EnchantmentDef("test_fourth", "Fourth", 2, "",
+    private static final EnchantmentDef FOURTH = new EnchantmentDef("test_fourth", 2,
         level -> List.of(), level -> List.of());
 
     private static ItemInstance threeEnchants() {

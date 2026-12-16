@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 /**
@@ -15,7 +16,7 @@ interface Tool {
     /**
      * The heading this tool is listed under in the {@link ToolGrid}; tools of one kind share it.
      */
-    String group();
+    Txt group();
 
     /**
      * Drawn in the palette.

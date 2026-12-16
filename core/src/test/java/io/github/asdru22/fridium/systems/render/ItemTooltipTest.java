@@ -14,34 +14,44 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import com.badlogic.gdx.files.FileHandle;
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 
+import java.io.File;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ItemTooltipTest {
+    @BeforeAll
+    static void load() {
+        Text.load(new FileHandle(new File("../assets/i18n/strings")));
+    }
+
     private static String describe(StatNode.Type type, double value) {
         return ItemTooltip.describe(new StatNode.Modifier(Stat.DAMAGE, type, value, new Source.Item("test")));
     }
 
     @Test
     void flatIsSigned() {
-        assertEquals("+7 DAMAGE", describe(StatNode.Type.FLAT, 7));
-        assertEquals("-2.5 DAMAGE", describe(StatNode.Type.FLAT, -2.5));
+        assertEquals("+7 Damage", describe(StatNode.Type.FLAT, 7));
+        assertEquals("-2.5 Damage", describe(StatNode.Type.FLAT, -2.5));
     }
 
     @Test
     void percentIsSignedAndTimesHundred() {
-        assertEquals("+40% DAMAGE", describe(StatNode.Type.PERCENT, 0.4));
-        assertEquals("-15% DAMAGE", describe(StatNode.Type.PERCENT, -0.15));
-        assertEquals("+12.5% DAMAGE", describe(StatNode.Type.PERCENT, 0.125));
+        assertEquals("+40% Damage", describe(StatNode.Type.PERCENT, 0.4));
+        assertEquals("-15% Damage", describe(StatNode.Type.PERCENT, -0.15));
+        assertEquals("+12.5% Damage", describe(StatNode.Type.PERCENT, 0.125));
     }
 
     @Test
     void multiplierHasAStar() {
-        assertEquals("*1.5 DAMAGE", describe(StatNode.Type.MULTIPLIER, 1.5));
-        assertEquals("*2 DAMAGE", describe(StatNode.Type.MULTIPLIER, 2));
+        assertEquals("*1.5 Damage", describe(StatNode.Type.MULTIPLIER, 1.5));
+        assertEquals("*2 Damage", describe(StatNode.Type.MULTIPLIER, 2));
     }
 
     private static InventoryComponent wearing(ItemInstance... items) {
@@ -75,10 +85,10 @@ class ItemTooltipTest {
         var inventory = wearing();
         var brief = texts(ItemTooltip.of(item, inventory, 0, false));
         var detailed = texts(ItemTooltip.of(item, inventory, 0, true));
-        assertTrue(brief.contains("PROTECTION II"));
-        assertTrue(brief.contains("CTRL: Details"));
-        assertFalse(detailed.contains("CTRL: Details"));
-        assertTrue(detailed.stream().anyMatch(t -> t.contains(Enchantments.PROTECTION.description().toUpperCase())));
+        assertTrue(brief.contains("Protection II"));
+        assertTrue(brief.contains("Ctrl: details"));
+        assertFalse(detailed.contains("Ctrl: details"));
+        assertTrue(detailed.stream().anyMatch(t -> t.contains(Text.enchantmentDescription(Enchantments.PROTECTION))));
     }
 
     @Test
@@ -86,19 +96,19 @@ class ItemTooltipTest {
         var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
         var inventory = wearing(helmet, ItemInstance.plain(Chestplates.IRON_CHESTPLATE));
         var lines = ItemTooltip.of(helmet, inventory, 0, true);
-        var set = lines.stream().filter(l -> l.text().startsWith("IRON SET")).findFirst().orElseThrow();
-        assertEquals("IRON SET (2/3)", set.text());
+        var set = lines.stream().filter(l -> l.text().startsWith("Iron set")).findFirst().orElseThrow();
+        assertEquals("Iron set (2/3)", set.text());
         assertEquals(Palette.LOCKED, set.color());
-        var boots = lines.stream().filter(l -> l.text().trim().equals("IRON BOOTS")).findFirst().orElseThrow();
+        var boots = lines.stream().filter(l -> l.text().trim().equals("Iron Boots")).findFirst().orElseThrow();
         assertEquals(Palette.LOCKED, boots.color());
-        var chest = lines.stream().filter(l -> l.text().trim().equals("IRON CHESTPLATE")).findFirst().orElseThrow();
+        var chest = lines.stream().filter(l -> l.text().trim().equals("Iron Chestplate")).findFirst().orElseThrow();
         assertEquals(Palette.DETAIL, chest.color());
 
         var full = wearing(helmet, ItemInstance.plain(Chestplates.IRON_CHESTPLATE), ItemInstance.plain(Boots.IRON_BOOTS));
         assertNotNull(full.equipped(EquipSlot.BOOTS));
         var complete = ItemTooltip.of(helmet, full, 0, false).stream()
-            .filter(l -> l.text().startsWith("IRON SET")).findFirst().orElseThrow();
-        assertEquals("IRON SET (3/3)", complete.text());
+            .filter(l -> l.text().startsWith("Iron set")).findFirst().orElseThrow();
+        assertEquals("Iron set (3/3)", complete.text());
         assertEquals(Palette.GOLD, complete.color());
     }
 
@@ -108,7 +118,7 @@ class ItemTooltipTest {
         var price = ItemTooltip.sellText(Helmets.IRON_HELMET);
         assertEquals("Sells for " + Helmets.IRON_HELMET.value() + " coins", price);
         assertTrue(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(price));
-        assertFalse(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(ItemTooltip.SELL_HINT));
-        assertTrue(texts(ItemTooltip.of(item, wearing(), 0, true)).contains(ItemTooltip.SELL_HINT));
+        assertFalse(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(Text.get(Txt.TOOLTIP_SELL_HINT)));
+        assertTrue(texts(ItemTooltip.of(item, wearing(), 0, true)).contains(Text.get(Txt.TOOLTIP_SELL_HINT)));
     }
 }

@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -11,7 +13,6 @@ import io.github.asdru22.fridium.systems.render.PixelKit;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The creative mode's overlay, in window pixels: help and what is under the cursor at the top left, the palette of
@@ -30,10 +31,6 @@ final class EditorHud {
      * Size of one palette slot in font pixels.
      */
     private static final int SLOT = 20;
-    private static final String[] HELP = {
-        "LMB PLACE   RMB REMOVE   HOLD TO PAINT A LAYER",
-        "1-9 / TAB TOOL   CTRL PICK   Q E ROTATE   WASD / MMB MOVE   WHEEL ZOOM",
-        "I BLOCK GRID   CTRL+S SAVE   ESC MENU"};
 
     private final PixelKit kit;
     private final SpriteBatch batch;
@@ -114,23 +111,29 @@ final class EditorHud {
         return false;
     }
 
+    private static String[] help() {
+        return new String[]{Text.get(Txt.EDITOR_HELP_PLACE), Text.get(Txt.EDITOR_HELP_TOOLS), Text.get(Txt.EDITOR_HELP_GRID)};
+    }
+
     private void info(EditorSession session, BlockPicker.Hit hover, int size, int h) {
         int x = 3 * size, y = h - 3 * size - PixelFont.HEIGHT * size;
-        var title = "CREATIVE: " + (session.name() == null ? "NEW MAP" : session.name()) + (session.dirty() ? " *" : "");
+        var name = session.name() == null ? Text.get(Txt.CREATIVE_NEW_MAP) : session.name();
+        var title = Text.get(session.dirty() ? Txt.EDITOR_TITLE_UNSAVED : Txt.EDITOR_TITLE, name);
         text(title, Palette.GOLD, x, y, size);
         y -= LINE * size;
-        text("TOOL: " + session.tool().name(), Color.WHITE, x, y, size);
+        text(Text.get(Txt.EDITOR_TOOL, session.tool().name()), Color.WHITE, x, y, size);
         y -= LINE * size;
         if (hover != null) {
             var stack = session.map.stack(hover.f(), hover.g());
             var marker = session.map.marker(hover.f(), hover.g());
-            var tile = "TILE " + hover.f() + "," + hover.g() + "  HEIGHT " + format(session.map.top(hover.f(), hover.g()))
-                + (stack.isEmpty() ? "  HOLE" : "  " + stack.getLast().id())
+            var tile = Text.get(Txt.EDITOR_TILE, String.valueOf(hover.f()), String.valueOf(hover.g()),
+                format(session.map.top(hover.f(), hover.g())))
+                + (stack.isEmpty() ? "  " + Text.get(Txt.EDITOR_HOLE) : "  " + stack.getLast().id())
                 + (marker == null ? "" : "  " + marker.kind().id + (marker.pool() == null ? "" : " " + marker.pool()));
             text(tile, Color.WHITE, x, y, size);
         }
         y -= LINE * size * 3 / 2;
-        for (var line : HELP) {
+        for (var line : help()) {
             text(line, DIM, x, y, size);
             y -= LINE * size;
         }
@@ -176,18 +179,18 @@ final class EditorHud {
         panels.add(new Rectangle(left, top - height, width, height));
         kit.rect(Palette.PANEL, 1, left, top - height, width, height);
         int x = left + 3 * size, y = top - 3 * size - PixelFont.HEIGHT * size;
-        text("SPAWN POOLS", Palette.GOLD, x, y, size);
+        text(Text.get(Txt.EDITOR_POOLS), Palette.GOLD, x, y, size);
         y -= line;
         var pool = session.pool();
         button("<", x, y, size, () -> session.cyclePool(-1));
-        text(pool == null ? "NONE" : pool, Color.WHITE, x + 10 * size, y, size);
+        text(pool == null ? Text.get(Txt.EDITOR_NONE) : pool, Color.WHITE, x + 10 * size, y, size);
         button(">", left + width - 10 * size, y, size, () -> session.cyclePool(1));
         y -= line;
-        button("NEW", x, y, size, session::newPool);
-        if (pool != null) button("DELETE", x + 24 * size, y, size, session::deletePool);
+        button(Text.get(Txt.EDITOR_NEW), x, y, size, session::newPool);
+        if (pool != null) button(Text.get(Txt.EDITOR_DELETE), x + 24 * size, y, size, session::deletePool);
         y -= line;
         if (pool == null) {
-            text("MOB MARKERS NEED ONE", DIM, x, y, size);
+            text(Text.get(Txt.EDITOR_NEED_POOL), DIM, x, y, size);
             return top - height;
         }
         for (var enemy : enemies) {
@@ -204,9 +207,9 @@ final class EditorHud {
     }
 
     private void prompt(String name, int size, int w, int h) {
-        var lines = new String[]{"SAVE AS", name + "_", "ENTER SAVE   ESC CANCEL"};
+        var lines = new String[]{Text.get(Txt.EDITOR_SAVE_AS), name + "_", Text.get(Txt.EDITOR_SAVE_HINT)};
         int width = 0;
-        for (var line : lines) width = Math.max(width, font.width(line.toUpperCase(Locale.ROOT)) * size);
+        for (var line : lines) width = Math.max(width, font.width(line) * size);
         width += 12 * size;
         int height = lines.length * LINE * size + 6 * size;
         int x = (w - width) / 2, y = (h - height) / 2;
@@ -231,12 +234,11 @@ final class EditorHud {
     }
 
     private void text(String text, Color color, int x, int y, int size) {
-        kit.text(text.toUpperCase(Locale.ROOT), x, y, size, color, 1);
+        kit.text(text, x, y, size, color, 1);
     }
 
     private void centered(String text, Color color, int w, int y, int size) {
-        var upper = text.toUpperCase(Locale.ROOT);
-        kit.text(upper, Math.round((w - font.width(upper) * size) / 2f), y, size, color, 1);
+        kit.text(text, Math.round((w - font.width(text) * size) / 2f), y, size, color, 1);
     }
 
     private static String format(float height) {

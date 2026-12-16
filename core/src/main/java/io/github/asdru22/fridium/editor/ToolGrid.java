@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
@@ -10,7 +12,6 @@ import io.github.asdru22.fridium.systems.render.PixelKit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * A column of every {@link Tool} in the palette, grouped under its {@link Tool#group heading}, along the right edge
@@ -80,7 +81,7 @@ final class ToolGrid {
             y -= LINE * size;
             int baseline = y + (LINE - PixelFont.HEIGHT) * size / 2;
             if (y >= viewBottom && y + LINE * size <= viewTop)
-                text(entry.getKey(), Palette.GOLD, left + MARGIN * size, baseline, size);
+                text(Text.get(entry.getKey()), Palette.GOLD, left + MARGIN * size, baseline, size);
             var tools = entry.getValue();
             for (int i = 0; i < tools.size(); i++) {
                 int column = i % COLUMNS, row = i / COLUMNS;
@@ -138,8 +139,8 @@ final class ToolGrid {
     /**
      * The tools under each heading, headings in the order their first tool comes in the palette.
      */
-    private static LinkedHashMap<String, List<Tool>> groups(List<Tool> tools) {
-        var groups = new LinkedHashMap<String, List<Tool>>();
+    private static LinkedHashMap<Txt, List<Tool>> groups(List<Tool> tools) {
+        var groups = new LinkedHashMap<Txt, List<Tool>>();
         for (var tool : tools) groups.computeIfAbsent(tool.group(), g -> new ArrayList<>()).add(tool);
         return groups;
     }
@@ -149,7 +150,7 @@ final class ToolGrid {
     }
 
     private void text(String text, Color color, float x, float y, int size) {
-        kit.text(text.toUpperCase(Locale.ROOT), x, y, size, color, 1);
+        kit.text(text, x, y, size, color, 1);
     }
 
     private record Slot(Rectangle area, int index) {

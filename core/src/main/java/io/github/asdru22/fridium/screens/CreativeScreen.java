@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.screens;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
@@ -87,7 +89,7 @@ public final class CreativeScreen extends ScreenAdapter {
                 return;
             }
             leaveArmed = true;
-            editor.say("Unsaved changes: ESC again to leave");
+            editor.say(Text.get(Txt.EDITOR_UNSAVED));
         }
         boolean ctrl = Gdx.input.isKeyPressed(Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Keys.CONTROL_RIGHT);
         if (!editor.prompting()) keys(delta, ctrl);

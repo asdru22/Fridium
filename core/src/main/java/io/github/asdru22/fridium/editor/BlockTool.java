@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 
@@ -23,8 +24,8 @@ final class BlockTool implements Tool {
     }
 
     @Override
-    public String group() {
-        return "blocks";
+    public Txt group() {
+        return Txt.EDITOR_BLOCKS;
     }
 
     @Override

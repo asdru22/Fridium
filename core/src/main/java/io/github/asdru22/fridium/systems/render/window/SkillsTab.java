@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.render.window;
 
+import io.github.asdru22.fridium.text.Text;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
@@ -188,23 +189,23 @@ public final class SkillsTab implements WindowTab {
         String mark;
         if (skills.has(node)) {
             fill = Palette.GOLD;
-            mark = "OK";
+            mark = Text.get(Txt.SKILLS_OK);
         } else {
             fill = skills.canUnlock(node) ? Palette.READY : Palette.LOCKED;
             mark = String.valueOf(node.cost());
         }
         canvas.framed(x, y, NODE, NODE, fill, hover ? TEXT : Palette.OUTLINE);
         canvas.center(mark, x + NODE / 2, y + (NODE - PixelFont.HEIGHT) / 2, Palette.OUTLINE);
-        canvas.center(node.name().toUpperCase(), x + NODE / 2, y - NAME_GAP - PixelFont.HEIGHT, TEXT);
+        canvas.center(Text.skill(node), x + NODE / 2, y - NAME_GAP - PixelFont.HEIGHT, TEXT);
         return clicked;
     }
 
     private void drawPopup() {
         int width = canvas.width(), height = canvas.height();
         var node = selected;
-        var lines = TextWrap.lines(kit.font(), node.description().toUpperCase(), POPUP_WIDTH - 2 * PAD);
+        var lines = TextWrap.lines(kit.font(), node.description(), POPUP_WIDTH - 2 * PAD);
         var missing = node.requires().stream().filter(r -> !skills.has(r))
-            .map(r -> r.name().toUpperCase()).collect(Collectors.joining(", "));
+            .map(Text::skill).collect(Collectors.joining(", "));
         boolean unlocked = skills.has(node);
         boolean affordable = skills.points() >= node.cost();
         boolean canConfirm = skills.canUnlock(node);
@@ -216,7 +217,7 @@ public final class SkillsTab implements WindowTab {
         canvas.fill(DIM, 0, 0, width, height);
         canvas.framed(x, y, POPUP_WIDTH, h, Palette.PANEL, Palette.GOLD);
         int top = y + h - PAD;
-        canvas.text(node.name().toUpperCase(), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
+        canvas.text(Text.skill(node), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
         // An ability's clicks, on the opposite side of the title.
         var clicks = node.clicks();
         if (clicks != null)
@@ -228,12 +229,12 @@ public final class SkillsTab implements WindowTab {
         }
         top -= 4;
         icon(x + PAD, top - PixelFont.HEIGHT);
-        canvas.text("COST: " + node.cost() + (node.cost() == 1 ? " POINT" : " POINTS"), x + PAD + ICON + ICON_GAP,
+        canvas.text(Text.get(node.cost() == 1 ? Txt.SKILLS_COST_ONE : Txt.SKILLS_COST, node.cost()), x + PAD + ICON + ICON_GAP,
             top - PixelFont.HEIGHT, TEXT);
         top -= LINE;
-        if (unlocked) canvas.text("UNLOCKED", x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
-        else if (!missing.isEmpty()) canvas.text("NEEDS: " + missing, x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
-        else if (!affordable) canvas.text("NOT ENOUGH POINTS", x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
+        if (unlocked) canvas.text(Text.get(Txt.SKILLS_UNLOCKED), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
+        else if (!missing.isEmpty()) canvas.text(Text.get(Txt.SKILLS_NEEDS, missing), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
+        else if (!affordable) canvas.text(Text.get(Txt.SKILLS_NOT_ENOUGH), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
 
         popup.set(x, y, POPUP_WIDTH, h);
         confirm.set(confirmX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);

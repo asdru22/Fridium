@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.screens;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.content.heroes.Heroes;
@@ -57,7 +59,7 @@ final class HeroCards {
             var lines = new ArrayList<String[]>();
             for (var stat : Stat.values()) {
                 var value = def.stats().get(stat);
-                if (value != null && value != 0) lines.add(new String[]{label(stat), number(value)});
+                if (value != null && value != 0) lines.add(new String[]{Text.stat(stat), number(value)});
             }
             stats.put(HEROES[i], lines);
             cards[i] = new Rectangle();
@@ -121,7 +123,7 @@ final class HeroCards {
 
             float y = card.y + card.height - gap;
             kit.text(String.valueOf(i + 1), card.x + gap, y - PixelFont.HEIGHT * size, size, FREE, 1);
-            centered(hero.name(), card, y - PixelFont.HEIGHT * size, size, Palette.GOLD);
+            centered(Text.hero(hero), card, y - PixelFont.HEIGHT * size, size, Palette.GOLD);
             y -= line(size) + gap;
 
             float spriteW = HeroPortrait.WIDTH * SPRITE_SCALE * size, spriteH = HeroPortrait.HEIGHT * SPRITE_SCALE * size;
@@ -136,7 +138,7 @@ final class HeroCards {
                 y -= line(statSize);
             }
 
-            var status = hero == mine ? "YOU" : name != null ? name.toUpperCase(Locale.ROOT) : "FREE";
+            var status = hero == mine ? Text.get(Txt.ROOM_YOU) : name != null ? name : Text.get(Txt.ROOM_FREE);
             centered(status, card, card.y + gap, size, hero == mine ? Palette.READY : name != null ? Palette.DENIED : FREE);
         }
         batch.setColor(Color.WHITE);
@@ -158,13 +160,6 @@ final class HeroCards {
 
     private static float line(int size) {
         return (PixelFont.HEIGHT + 4) * size;
-    }
-
-    /**
-     * {@code MAX_HEALTH} as "MAX HEALTH".
-     */
-    private static String label(Stat stat) {
-        return stat.name().replace('_', ' ');
     }
 
     /**

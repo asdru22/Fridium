@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.render.RarityLooks;
 import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.graphics.Color;
@@ -37,11 +39,6 @@ public final class ItemTooltip {
      */
     private static final float NAME_SCALE = 1.2f;
 
-    /**
-     * How to sell an item, under its price in the detailed tooltip.
-     */
-    static final String SELL_HINT = "Shift+right click in bag: sell";
-
     private ItemTooltip() {
     }
 
@@ -49,7 +46,8 @@ public final class ItemTooltip {
      * Such as "Sells for 15 coins".
      */
     static String sellText(ItemDef itemDef) {
-        return "Sells for " + itemDef.value() + (itemDef.value() == 1 ? " coin" : " coins");
+        return itemDef.value() == 1 ? Text.get(Txt.TOOLTIP_SELLS_ONE, itemDef.value())
+            : Text.get(Txt.TOOLTIP_SELLS, itemDef.value());
     }
 
     /**
@@ -61,15 +59,15 @@ public final class ItemTooltip {
         var hero = inventory.hero();
         var lines = new ArrayList<Line>();
         var type = itemDef.type();
-        lines.add(new Line(upper(itemDef.name()), RarityLooks.color(itemDef.rarity()), NAME_SCALE));
-        lines.add(new Line(upper(type.displayName), Palette.LOCKED));
+        lines.add(new Line(Text.item(itemDef), RarityLooks.color(itemDef.rarity()), NAME_SCALE));
+        lines.add(new Line(Text.itemType(type), Palette.LOCKED));
         var stats = new ArrayList<Line>();
         for (var m : itemDef.stats().modifiers()) stats.add(new Line(describe(m), Palette.READY));
         addSection(lines, stats);
         var enchants = new ArrayList<Line>();
         for (var e : item.enchants()) {
-            enchants.add(new Line(upper(e.def().name() + " " + roman(e.level())), Palette.ENCHANT));
-            if (detailed) enchants.add(new Line(INDENT + upper(e.def().description()), Palette.DETAIL));
+            enchants.add(new Line(Text.enchantment(e.def()) + " " + roman(e.level()), Palette.ENCHANT));
+            if (detailed) enchants.add(new Line(INDENT + Text.enchantmentDescription(e.def()), Palette.DETAIL));
         }
         addSection(lines, enchants);
         var set = new ArrayList<Line>();
@@ -77,15 +75,15 @@ public final class ItemTooltip {
         addSection(lines, set);
         var requirements = new ArrayList<Line>();
         if (itemDef.level() > 0)
-            requirements.add(new Line("Requires level " + itemDef.level(),
+            requirements.add(new Line(Text.get(Txt.TOOLTIP_REQUIRES_LEVEL, itemDef.level()),
                 itemDef.level() > level ? Palette.DENIED : Color.WHITE));
-        if (!Heroes.of(hero).canUse(type)) requirements.add(new Line(hero.name() + " cannot use", Palette.DENIED));
+        if (!Heroes.of(hero).canUse(type)) requirements.add(new Line(Text.get(Txt.TOOLTIP_CANNOT_USE, Text.hero(hero)), Palette.DENIED));
         if (detailed) addSection(lines, requirements);
         var price = new ArrayList<Line>();
         price.add(new Line(sellText(itemDef), Palette.GOLD));
-        if (detailed) price.add(new Line(SELL_HINT, Palette.LOCKED));
+        if (detailed) price.add(new Line(Text.get(Txt.TOOLTIP_SELL_HINT), Palette.LOCKED));
         addSection(lines, price);
-        if (!detailed) lines.add(new Line("CTRL: Details", Palette.LOCKED));
+        if (!detailed) lines.add(new Line(Text.get(Txt.TOOLTIP_CTRL_DETAILS), Palette.LOCKED));
         return lines;
     }
 
@@ -100,18 +98,18 @@ public final class ItemTooltip {
     }
 
     /**
-     * The set's name with its pieces worn, such as "IRON SET (2/3)"; detailed, what it gives and each of its pieces.
+     * The set's name with its pieces worn, such as "Iron set (2/3)"; detailed, what it gives and each of its pieces.
      */
     private static void addSet(List<Line> lines, ArmorSetDef set, InventoryComponent inventory, boolean detailed) {
         var pieces = Items.all().stream().filter(i -> i.set() == set).toList();
         int worn = (int) pieces.stream().filter(p -> worn(p, inventory)).count();
         boolean active = worn >= ArmorSetDef.PIECES;
-        lines.add(new Line(upper(set.name()) + " SET (" + worn + "/" + ArmorSetDef.PIECES + ")",
+        lines.add(new Line(Text.get(Txt.TOOLTIP_SET, Text.set(set), worn, ArmorSetDef.PIECES),
             active ? Palette.GOLD : Palette.LOCKED));
         if (!detailed) return;
-        lines.add(new Line(INDENT + upper(set.description()), active ? Palette.READY : Palette.LOCKED));
+        lines.add(new Line(INDENT + Text.setDescription(set), active ? Palette.READY : Palette.LOCKED));
         for (var piece : pieces)
-            lines.add(new Line(INDENT + upper(piece.name()), worn(piece, inventory) ? Palette.DETAIL : Palette.LOCKED));
+            lines.add(new Line(INDENT + Text.item(piece), worn(piece, inventory) ? Palette.DETAIL : Palette.LOCKED));
     }
 
     /**
@@ -120,10 +118,6 @@ public final class ItemTooltip {
     private static boolean worn(ItemDef piece, InventoryComponent inventory) {
         var equipped = inventory.equipped(piece.type().slot);
         return equipped != null && equipped.def() == piece;
-    }
-
-    private static String upper(String text) {
-        return text.toUpperCase(Locale.ROOT);
     }
 
     /**
@@ -143,7 +137,7 @@ public final class ItemTooltip {
      * times 100 (the modifier holds a fraction), multipliers after a {@code *}.
      */
     public static String describe(StatNode.Modifier m) {
-        return AMOUNTS.get(m.type()).apply(m.value()) + " " + m.stat().name().replace('_', ' ');
+        return AMOUNTS.get(m.type()).apply(m.value()) + " " + Text.stat(m.stat());
     }
 
     /**

@@ -193,7 +193,7 @@ class InventoryComponentTest {
 
         assertTrue(inventory.enchant(chest, new Enchant(Enchantments.GROWTH, 1)));
         assertTrue(inventory.enchant(chest, new Enchant(Enchantments.LEECH, 1)));
-        assertFalse(inventory.enchant(chest, new Enchant(new EnchantmentDef("test_fourth", "Fourth", 1, "",
+        assertFalse(inventory.enchant(chest, new Enchant(new EnchantmentDef("test_fourth", 1,
             level -> List.of(), level -> List.of()), 1)));
         assertEquals(3, inventory.get(chest).enchants().size());
     }

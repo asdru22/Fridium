@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.screens;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
@@ -276,7 +278,7 @@ public final class GameScreen extends ScreenAdapter {
             return;
         }
         if (!session.client().connected()) {
-            end.leave("Disconnected");
+            end.leave(Text.get(Txt.MENU_DISCONNECTED));
             return;
         }
         // The view turns a quarter turn either way, unless a window over the game is open.

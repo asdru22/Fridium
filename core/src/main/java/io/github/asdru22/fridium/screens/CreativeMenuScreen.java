@@ -19,7 +19,6 @@ import io.github.asdru22.fridium.ui.Ui;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The menu of creative mode: a list of "new map" and one row per map to edit, from the built-in test room and those
@@ -70,7 +69,7 @@ public final class CreativeMenuScreen extends ScreenAdapter {
         int line = (PixelFont.HEIGHT + 4) * size;
         kit.beginScreen();
         int y = h / 2 + line * 4;
-        kit.centered("CREATIVE", TITLE, w, y, size * 2);
+        kit.centered(Text.get(Txt.CREATIVE_TITLE), TITLE, w, y, size * 2);
         y -= line * 2;
         var labels = new ArrayList<String>();
         labels.add(Text.get(Txt.CREATIVE_NEW_MAP));
@@ -85,7 +84,7 @@ public final class CreativeMenuScreen extends ScreenAdapter {
         if (selected > 0) chosen = maps.get(selected - 1);
         y -= line * labels.size() + line / 2;
         kit.centered(Text.get(Txt.CREATIVE_HINT), DIM, w, y, size);
-        if (message != null) kit.centered(message.toUpperCase(Locale.ROOT), ERROR, w, y - line * 2, size);
+        if (message != null) kit.centered(message, ERROR, w, y - line * 2, size);
         batch.end();
         batch.setColor(Color.WHITE);
 

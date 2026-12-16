@@ -23,7 +23,6 @@ import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.PixelPainter;
 import io.github.asdru22.fridium.ui.Ui;
 
-import java.util.Locale;
 
 /**
  * The room before a game: who has joined, and a {@link HeroCards card} per hero to pick one no one else plays, by its
@@ -77,7 +76,7 @@ public final class RoomScreen extends ScreenAdapter {
         // Starting the game or leaving switched screens and disposed this one: nothing more to do with it.
         if (main.getScreen() != this) return;
         if (!session.client().connected()) {
-            main.showMenu("Disconnected");
+            main.showMenu(Text.get(Txt.MENU_DISCONNECTED));
             return;
         }
 
@@ -99,9 +98,9 @@ public final class RoomScreen extends ScreenAdapter {
         ScreenUtils.clear(.14f, .15f, .2f, 1f);
         kit.beginScreen();
         ui.begin();
-        centered("CHOOSE YOUR HERO", titleY, size * 2, Palette.GOLD, w);
+        centered(Text.get(Txt.ROOM_CHOOSE_HERO), titleY, size * 2, Palette.GOLD, w);
         if (state == null) {
-            centered("JOINING...", playersY, size, DIM, w);
+            centered(Text.get(Txt.ROOM_JOINING), playersY, size, DIM, w);
         } else {
             centered(players(), playersY, size, Color.WHITE, w);
             var mouse = Ui.Mouse.window();
@@ -110,12 +109,12 @@ public final class RoomScreen extends ScreenAdapter {
             cards.draw(time, size, this::owner, mine(), hovered);
             if (hosting()) {
                 if (ui.button(startButton, Txt.ROOM_START, state.ready)) start();
-                if (!state.ready) centered("EVERYONE PICKS A HERO FIRST", startY - line * 2, size, DIM, w);
+                if (!state.ready) centered(Text.get(Txt.ROOM_PICK_FIRST), startY - line * 2, size, DIM, w);
             } else {
-                centered(state.ready ? "WAITING FOR THE HOST" : "EVERYONE PICKS A HERO", startY, size, DIM, w);
+                centered(Text.get(state.ready ? Txt.ROOM_WAITING_HOST : Txt.ROOM_EVERYONE_PICKS), startY, size, DIM, w);
             }
         }
-        centered("1-" + HeroCards.heroes().length + " OR CLICK: PICK / DROP   ESC: LEAVE", line, size, DIM, w);
+        centered(Text.get(Txt.ROOM_HINT, HeroCards.heroes().length), line, size, DIM, w);
         ui.end();
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
@@ -159,7 +158,7 @@ public final class RoomScreen extends ScreenAdapter {
             level = LevelFormat.read(json);
         } catch (IllegalArgumentException e) {
             Gdx.app.error("Room", "Bad level from host", e);
-            main.showMenu("Bad level from host");
+            main.showMenu(Text.get(Txt.ROOM_BAD_LEVEL));
             return;
         }
         var hero = mine();
@@ -196,8 +195,8 @@ public final class RoomScreen extends ScreenAdapter {
         var text = new StringBuilder();
         for (int i = 0; i < state.names.length; i++) {
             if (i > 0) text.append("   ");
-            text.append(state.names[i].toUpperCase(Locale.ROOT));
-            if (i == state.host) text.append(" (HOST)");
+            text.append(state.names[i]);
+            if (i == state.host) text.append(" ").append(Text.get(Txt.ROOM_HOST));
         }
         return text.toString();
     }

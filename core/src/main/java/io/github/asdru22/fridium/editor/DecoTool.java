@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 
@@ -22,8 +23,8 @@ final class DecoTool implements Tool {
     }
 
     @Override
-    public String group() {
-        return "deco";
+    public Txt group() {
+        return Txt.EDITOR_DECO;
     }
 
     @Override

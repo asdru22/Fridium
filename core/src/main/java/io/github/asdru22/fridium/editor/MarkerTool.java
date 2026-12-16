@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -19,12 +21,12 @@ final class MarkerTool implements Tool {
 
     @Override
     public String name() {
-        return kind.id + " spawn";
+        return Text.get(Txt.EDITOR_SPAWN, kind.id);
     }
 
     @Override
-    public String group() {
-        return "markers";
+    public Txt group() {
+        return Txt.EDITOR_MARKERS;
     }
 
     @Override

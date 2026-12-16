@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.level.MapFiles;
 
@@ -126,17 +128,17 @@ final class EditorSession {
         checkpoint();
         pool = map.addPool();
         changed();
-        say("Made " + pool + ": add mobs with +");
+        say(Text.get(Txt.EDITOR_MADE_POOL, pool));
     }
 
     void deletePool() {
         if (pool == null) return;
         checkpoint();
         if (!map.removePool(pool)) {
-            say("Markers still use " + pool);
+            say(Text.get(Txt.EDITOR_POOL_IN_USE, pool));
             return;
         }
-        say("Deleted " + pool);
+        say(Text.get(Txt.EDITOR_POOL_DELETED, pool));
         var pools = map.pools();
         pool = pools.isEmpty() ? null : pools.getFirst();
         changed();
@@ -167,25 +169,25 @@ final class EditorSession {
     void save(String requested) {
         var clean = MapFiles.clean(requested);
         if (clean.isEmpty()) {
-            say("Name it with letters or digits");
+            say(Text.get(Txt.EDITOR_NAME_INVALID));
             return;
         }
         if (clean.equals(MapFiles.TESTROOM)) {
-            say("The test room is built in: pick another name");
+            say(Text.get(Txt.EDITOR_TESTROOM_NAME));
             return;
         }
         try {
             MapFiles.save(clean, map.toLevel());
         } catch (IllegalArgumentException e) {
-            say("Not saved: " + e.getMessage());
+            say(Text.get(Txt.EDITOR_NOT_SAVED, e.getMessage()));
             return;
         } catch (RuntimeException e) {
-            say("Could not write " + MapFiles.FOLDER + "/" + clean + ".json");
+            say(Text.get(Txt.EDITOR_WRITE_FAILED, MapFiles.FOLDER + "/" + clean + ".json"));
             return;
         }
         name = clean;
         dirty = false;
-        say("Saved " + MapFiles.FOLDER + "/" + clean + ".json");
+        say(Text.get(Txt.EDITOR_SAVED, MapFiles.FOLDER + "/" + clean + ".json"));
     }
 
     boolean dirty() {

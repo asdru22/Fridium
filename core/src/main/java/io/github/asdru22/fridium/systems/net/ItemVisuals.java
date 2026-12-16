@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
+import io.github.asdru22.fridium.text.Text;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
@@ -31,7 +32,7 @@ final class ItemVisuals implements ReplicaVisuals {
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         var def = Items.get(s.look);
         var sprite = new AtlasSprite(items.item(def));
-        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(def.name(), def.rarity(), Item.REACH))
+        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.item(def), def.rarity(), Item.REACH))
             .addComponent(LightBeamComponent.class, new LightBeamComponent(def.rarity()))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(6, Iso.FEET, (InventorySprites.SIZE - 2 * Iso.SPRITE_CENTER) / 2))
