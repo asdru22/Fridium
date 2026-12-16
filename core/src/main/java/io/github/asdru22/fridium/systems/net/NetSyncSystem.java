@@ -17,10 +17,12 @@ import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
@@ -95,12 +97,17 @@ public final class NetSyncSystem implements GameSystem {
      * Mirror of the player's items, which the server reports.
      */
     private final InventoryComponent inventory;
+    /**
+     * Mirror of the player's level, XP and coins, which the server reports.
+     */
+    private final ProgressViewComponent progress;
 
     public NetSyncSystem(GameClient client, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
-                         InventoryComponent inventory) {
+                         InventoryComponent inventory, ProgressViewComponent progress) {
         this.client = client;
         this.skills = skills;
         this.inventory = inventory;
+        this.progress = progress;
         this.arrows = sprites.projectiles();
         this.factory = new ReplicaFactory(sprites, rng);
         this.rng = rng;
@@ -112,6 +119,7 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.Impact.class, (world, m) -> pendingImpacts.add(m))
             .on(Protocol.CastResult.class, (world, m) -> castResult(m))
             .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
+            .on(Protocol.ProgressState.class, (world, m) -> progress.sync(m))
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
             .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id));
     }
@@ -202,6 +210,9 @@ public final class NetSyncSystem implements GameSystem {
             m.setMax(b.maxMana);
             m.set(b.mana);
         });
+        // A hero's level changes during play; level 0 shows no badge.
+        if (b.level > 0) e.getOrAdd(LevelComponent.class, () -> new LevelComponent(b.level)).level = b.level;
+        else e.removeComponent(LevelComponent.class);
         // Interpolated like the position, so the bar drains smoothly between snapshots.
         e.getComponent(LifetimeComponent.class).ifPresent(life -> {
             life.setMax(b.lifetime);

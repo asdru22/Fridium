@@ -154,7 +154,7 @@ public final class GameServer implements Disposable {
     private void start(int connection) {
         if (!room.start(connection)) return;
         sendRoom();
-        for (int id : room.connections()) players.put(id, new Player(room.name(id), room.hero(id), fullKit));
+        for (int id : room.connections()) players.put(id, new Player(room.name(id), new HeroSheet(room.hero(id), fullKit)));
         match = new Match(first, server, players, rng, playtest);
         for (int id : room.connections()) match.enter(id);
         Gdx.app.log("Server", "Game started with " + players.size + " players");

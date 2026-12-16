@@ -9,13 +9,15 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.render.Trail;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 
 /**
  * Draws the {@link PlayerComponent}'s health and mana in the top-left corner of the window: outlined bars with a light trail of
- * what was lost that drains after a short delay, like enemy bars, and "current/max" beside each. Below them, the
+ * what was lost that drains after a short delay, like enemy bars, and "current/max" beside each. Under the mana bar, a
+ * thin XP bar towards the next level with "LV N" beside it. Below them, the
  * clicks of the combo in progress, such as "R-L", or the result of the last combo, such as "ARROW RAIN CAST" or, in red, "NOT ENOUGH MANA". Sizes are in game pixels, drawn as whole screen pixels, so the HUD
  * is as sharp as the pixel art. The health bar shakes briefly when the player is hurt, the mana bar when a cast is
  * refused for lack of mana. Add it last, so it is on top of everything.
@@ -49,10 +51,20 @@ public final class PlayerHudSystem implements GameSystem {
      * Largest shake offset, in game pixels.
      */
     private static final float SHAKE = 2;
+    /**
+     * Inner height of the XP bar, in game pixels.
+     */
+    private static final int XP_HEIGHT = 1;
+    private static final Color XP_EMPTY = new Color(0.1f, 0.2f, 0.12f, 1f);
+    private static final Color XP_FILL = new Color(0.45f, 0.9f, 0.4f, 1f);
 
     private final PixelKit kit;
     private final SpriteBatch batch;
     private final Viewport viewport;
+    /**
+     * The player's level and XP, as the server last reported them.
+     */
+    private final ProgressViewComponent progress;
 
     private final Bar health = new Bar(4, new Color(0.25f, 0.12f, 0.15f, 1f),
         Palette.HEALTH, new Color(1f, 0.55f, 0.5f, 1f));
@@ -60,10 +72,11 @@ public final class PlayerHudSystem implements GameSystem {
         new Color(0.25f, 0.45f, 0.95f, 1f), new Color(0.6f, 0.78f, 1f, 1f));
     private int denials = -1;
 
-    public PlayerHudSystem(PixelKit kit, Viewport viewport) {
+    public PlayerHudSystem(PixelKit kit, Viewport viewport, ProgressViewComponent progress) {
         this.kit = kit;
         this.batch = kit.batch();
         this.viewport = viewport;
+        this.progress = progress;
     }
 
     @Override
@@ -85,6 +98,7 @@ public final class PlayerHudSystem implements GameSystem {
         int top = Gdx.graphics.getHeight() - MARGIN * size;
         top = draw(health, top, size) - BAR_GAP * size;
         if (m != null) top = draw(mana, top, size) - BAR_GAP * size;
+        if (progress.known) top = drawXp(top, size) - BAR_GAP * size;
         if (abilities != null) {
             // The combo in progress, or else the result of the last one.
             boolean inCombo = !abilities.combo.isEmpty();
@@ -116,6 +130,21 @@ public final class PlayerHudSystem implements GameSystem {
         int tx = x + (WIDTH + 2 + TEXT_GAP) * size;
         int ty = y + ((bar.height + 2 - PixelFont.HEIGHT) * size) / 2;
         kit.text(text, tx, ty, size, TEXT, 1);
+        return y;
+    }
+
+    /**
+     * Draws the XP bar with its outline's top edge at {@code top}, and the level beside it; returns the outline's
+     * bottom edge. No trail: the bar empties on every level-up, which is no loss.
+     */
+    private int drawXp(int top, int size) {
+        int x = MARGIN * size;
+        int y = top - (XP_HEIGHT + 2) * size;
+        kit.bar(x + size, y + size, WIDTH * size, XP_HEIGHT * size, size, size, progress.fraction(), 0,
+            XP_EMPTY, XP_FILL, 1);
+        int tx = x + (WIDTH + 2 + TEXT_GAP) * size;
+        int ty = y + ((XP_HEIGHT + 2 - PixelFont.HEIGHT) * size) / 2;
+        kit.text("LV " + progress.level, tx, ty, size, TEXT, 1);
         return y;
     }
 

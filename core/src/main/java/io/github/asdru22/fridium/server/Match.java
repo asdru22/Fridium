@@ -6,19 +6,16 @@ import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
-import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Chest;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -43,12 +40,14 @@ import io.github.asdru22.fridium.systems.physics.FacingSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 /**
  * One level being played: its {@link World}, with every server system, and the heroes of the players in it. Mobs,
  * items and chests appear at the level's markers when it is made; each player's hero once it {@link #enter enters}.
- * Moving everyone to another level means a new match for the same players, who keep their skills and items.
+ * Moving everyone to another level means a new match for the same players, who keep their {@link HeroSheet}s.
  * Tick thread only.
  */
 final class Match {
@@ -157,14 +156,48 @@ final class Match {
     private void spawnHero(int connection, Player player) {
         var spawns = level.heroSpawns();
         var at = spawns.get(joined++ % spawns.size);
-        var hero = Hero.spawn(world, Heroes.of(player.kind), at.x, at.y, player.skills, player.inventory);
+        var hero = player.sheet.spawn(world, at.x, at.y);
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
         player.hero = hero;
         var welcome = new Protocol.Welcome();
         welcome.heroId = snapshots.assignId(hero);
         server.sendToTCP(connection, welcome);
-        sendSkills(connection, player);
-        sendInventory(connection, player);
+        send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
+    }
+
+    /**
+     * Gives the player of {@code connection} {@code amount} XP, as {@link HeroSheet#gainXp} does, dead or alive. Does
+     * nothing for a player who left.
+     */
+    void gainXp(int connection, int amount) {
+        var player = players.get(connection);
+        if (player == null) return;
+        int before = player.sheet.progress().level();
+        send(connection, player, player.sheet.gainXp(amount, body(player)));
+        if (player.sheet.progress().level() > before)
+            Gdx.app.log("Server", player.name + " reached level " + player.sheet.progress().level());
+    }
+
+    /**
+     * Sends the client of {@code connection} the state of each changed part of its player's {@link HeroSheet}.
+     */
+    private void send(int connection, Player player, Set<HeroSheet.Part> changed) {
+        if (changed.contains(HeroSheet.Part.SKILLS)) sendSkills(connection, player);
+        if (changed.contains(HeroSheet.Part.INVENTORY)) sendInventory(connection, player);
+        if (changed.contains(HeroSheet.Part.PROGRESS)) sendProgress(connection, player);
+    }
+
+    /**
+     * Tells the client its player's level, XP and coins, for its HUD.
+     */
+    private void sendProgress(int connection, Player player) {
+        var state = new Protocol.ProgressState();
+        var progress = player.sheet.progress();
+        state.level = progress.level();
+        state.xp = progress.xp();
+        state.xpToNext = progress.xpToNext();
+        state.coins = progress.coins();
+        server.sendToTCP(connection, state);
     }
 
     /**
@@ -172,7 +205,7 @@ final class Match {
      */
     private void sendInventory(int connection, Player player) {
         var state = new Protocol.InventoryState();
-        state.cells = player.inventory.data();
+        state.cells = player.sheet.inventory().data();
         server.sendToTCP(connection, state);
     }
 
@@ -185,7 +218,7 @@ final class Match {
         message.id = itemId;
         server.sendToTCP(connection, message);
         var player = players.get(connection);
-        if (player != null) sendInventory(connection, player);
+        if (player != null) send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
     }
 
     /**
@@ -193,8 +226,8 @@ final class Match {
      */
     private void sendSkills(int connection, Player player) {
         var state = new Protocol.SkillState();
-        state.points = player.skills.points();
-        state.unlocked = player.skills.unlockedIds();
+        state.points = player.sheet.skills().points();
+        state.unlocked = player.sheet.skills().unlockedIds();
         server.sendToTCP(connection, state);
     }
 
@@ -219,15 +252,10 @@ final class Match {
      */
     private void unlockSkill(int connection, String id) {
         var player = livingPlayer(connection);
-        if (player == null || id == null) return;
-        var hero = player.hero;
-        hero.getComponent(StatsComponent.class).ifPresent(stats ->
-            hero.getComponent(AbilitiesComponent.class).ifPresent(abilities -> {
-                if (player.skills.unlockById(id, stats, abilities)) {
-                    Gdx.app.log("Server", player.name + " unlocked " + id);
-                    sendSkills(connection, player);
-                }
-            }));
+        if (player == null) return;
+        var changed = player.sheet.unlockSkill(id, player.hero);
+        if (!changed.isEmpty()) Gdx.app.log("Server", player.name + " unlocked " + id);
+        send(connection, player, changed);
     }
 
     /**
@@ -236,24 +264,20 @@ final class Match {
     private void moveItem(int connection, int from, int to) {
         var player = livingPlayer(connection);
         if (player == null) return;
-        var hero = player.hero;
-        if (player.inventory.move(from, to)) {
-            Hero.equipmentChanged(hero);
-            sendInventory(connection, player);
-        }
+        send(connection, player, player.sheet.moveItem(from, to, player.hero));
     }
 
     /**
      * Applies {@code enchant} to the item in inventory cell {@code cell} of the player of {@code connection}, as
-     * {@link io.github.asdru22.fridium.components.inventory.InventoryComponent#enchant} does, and tells its client. On
-     * a worn item the hero's stats and perks change at once. The one way enchanting happens during play, whatever
+     * {@link HeroSheet#enchant} does, and tells its client. On a worn item the hero's stats and perks change at once. The one way enchanting happens during play, whatever
      * offers it. Returns false and changes nothing if the cell is empty or its item cannot take {@code enchant}.
      */
     boolean enchant(int connection, int cell, Enchant enchant) {
         var player = players.get(connection);
-        if (player == null || !player.inventory.enchant(cell, enchant)) return false;
-        if (player.hero != null && world.contains(player.hero)) Hero.equipmentChanged(player.hero);
-        sendInventory(connection, player);
+        if (player == null) return false;
+        var changed = player.sheet.enchant(cell, enchant, body(player));
+        if (changed.isEmpty()) return false;
+        send(connection, player, changed);
         Gdx.app.log("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().name() + " "
             + enchant.level());
         return true;
@@ -271,7 +295,7 @@ final class Match {
         } catch (IllegalArgumentException e) {
             return;
         }
-        var item = player.inventory.get(message.cell);
+        var item = player.sheet.inventory().get(message.cell);
         int level = Math.min(def.maxLevel(), (item == null ? 0 : item.level(def)) + 1);
         if (!enchant(connection, message.cell, new Enchant(def, level)) && item != null) {
             var conflict = item.conflict(def);
@@ -297,6 +321,13 @@ final class Match {
      */
     private Player livingPlayer(int connection) {
         var player = players.get(connection);
-        return player != null && player.hero != null && world.contains(player.hero) ? player : null;
+        return player != null && body(player) != null ? player : null;
+    }
+
+    /**
+     * The player's hero if it is in the world, or null between a death and the respawn.
+     */
+    private Entity body(Player player) {
+        return player.hero != null && world.contains(player.hero) ? player.hero : null;
     }
 }

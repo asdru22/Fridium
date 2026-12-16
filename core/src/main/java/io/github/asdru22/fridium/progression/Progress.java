@@ -1,0 +1,74 @@
+package io.github.asdru22.fridium.progression;
+
+import io.github.asdru22.fridium.content.progression.LevelCurve;
+
+/**
+ * A player's level, XP towards the next level and coins for the current game session. It belongs to the player, not
+ * to one hero, so it is kept on death and across levels; it is never saved.
+ */
+public final class Progress {
+    private int level;
+    /**
+     * XP gained since the last level-up; always below {@link #xpToNext}, and 0 at {@link LevelCurve#MAX_LEVEL}.
+     */
+    private int xp;
+    private int coins;
+
+    public int level() {
+        return level;
+    }
+
+    public int xp() {
+        return xp;
+    }
+
+    /**
+     * XP still to gain for the next level, counted from the last level-up; 0 at {@link LevelCurve#MAX_LEVEL}.
+     */
+    public int xpToNext() {
+        return level >= LevelCurve.MAX_LEVEL ? 0 : LevelCurve.xpToNext(level);
+    }
+
+    public int coins() {
+        return coins;
+    }
+
+    /**
+     * Adds {@code amount} XP, levelling up as many times as it pays for; what is left over counts towards the next
+     * level. XP is lost at {@link LevelCurve#MAX_LEVEL}. Returns the number of levels gained.
+     *
+     * @throws IllegalArgumentException for a negative amount
+     */
+    public int gainXp(int amount) {
+        if (amount < 0) throw new IllegalArgumentException("Negative XP " + amount);
+        int before = level;
+        if (level >= LevelCurve.MAX_LEVEL) return 0;
+        xp = (int) Math.min(Integer.MAX_VALUE, (long) xp + amount);
+        while (level < LevelCurve.MAX_LEVEL && xp >= xpToNext()) {
+            xp -= xpToNext();
+            level++;
+        }
+        if (level >= LevelCurve.MAX_LEVEL) xp = 0;
+        return level - before;
+    }
+
+    /**
+     * @throws IllegalArgumentException for a negative amount
+     */
+    public void addCoins(int amount) {
+        if (amount < 0) throw new IllegalArgumentException("Negative coins " + amount);
+        coins += amount;
+    }
+
+    /**
+     * Takes {@code amount} coins if there are that many; false and no change otherwise.
+     *
+     * @throws IllegalArgumentException for a negative amount
+     */
+    public boolean spend(int amount) {
+        if (amount < 0) throw new IllegalArgumentException("Negative coins " + amount);
+        if (amount > coins) return false;
+        coins -= amount;
+        return true;
+    }
+}

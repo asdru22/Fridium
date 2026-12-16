@@ -12,9 +12,13 @@ run for anything networked).
 
 ## Decisions
 
-- Level, XP and coins belong to a player's hero for the current game session: kept on death (the respawned hero takes
-  them over), across levels of the session, never saved to disk. They live on `server/Player`, which outlives each hero
-  entity and each `Match`, like skills and inventory.
+- Level, XP and coins belong to the hero: kept on death (the respawned body takes them over) and across levels. They
+  live in `server/HeroSheet` with the hero class, skills and inventory: everything a hero keeps beyond one body. The
+  hero entity is only a body, rebuilt by `HeroSheet.spawn` at every level and respawn. `Player` = name + sheet + body.
+- Rules joining parts of the sheet live in `HeroSheet` (level-up gives skill points, level lock, selling) and return
+  the `HeroSheet.Part`s that changed; `Match` only checks who may act and sends the matching state messages. Tests of
+  these rules go through `HeroSheet`, not `Match`.
+- Saving: sheets are saved to disk later (step 11), so a session can be resumed.
 - Skill points come from levels: 1 per level-up. The test kit keeps `START_POINTS`.
 - XP curve `xpToNext(level) = 20 * (level + 1)^1.5`, rounded; level cap 30. Both in one content class for tuning.
 - Heroes start at level 0.
@@ -38,6 +42,7 @@ run for anything networked).
 | 8 | Item 5 Inventory revamp | Sonnet 5.5 |
 | 9 | Item 4 Attack-ready cursor | Sonnet 5.5 |
 | 10 | Item 8 Currency | Opus 5.5 |
+| 11 | Hero saves | Opus 5.5 |
 
 Steps 1, 2 and 3 touch different files and depend on nothing: they can run in parallel. Steps 6 and 7 both need only
 step 4 and can run in parallel. Step 6 extends step 1: once items have levels, the test kit must be max level too.
@@ -74,7 +79,10 @@ Today healing is raw `health.set(...)` in `HealOnHit` and `HealAllies`; clients 
   cost.
 - Add the `ui/` folder to the sprite folder list in `CLAUDE.md`.
 
-## P. Hero progress + heroes level 0 — Opus 5.5
+## P. Hero progress + heroes level 0 — Opus 5.5 (done)
+
+Done, with `server/HeroSheet` (see Decisions) holding `Progress`; `Match.gainXp(connection, amount)` is the entry for
+step C.
 
 - `progression/Progress`: level, XP, coins. Interface: `gainXp(int) -> int levelsGained`, `level()`, `xp()`,
   `xpToNext()`, `coins()`, `addCoins(int)`, `spend(int) -> boolean`. Pure, tested alone: XP carried over through several
@@ -98,7 +106,8 @@ Not too much data: a mob keeps one number per player who hurt it, at most `Room.
   `min(landed.amount, health before the hit)`, so overkill does not inflate a share. Thorns counts.
 - `EnemyDef.xp` (new field), set per enemy in `Enemies`.
 - `systems/progression/XpRewardSystem`, after `DeathSystem` beside `MobLootSystem`: when a mob starts dying, each connected
-  player gets `round(xp * share)`; no damage = no XP; a player who left gets nothing.
+  player gets `round(xp * share)`; no damage = no XP; a player who left gets nothing. It hands each grant to a callback
+  (like `PickupSystem`'s), which `Match` points at `Match.gainXp`: XP reaches the sheet even while the hero is dead.
 - `Protocol.XpGained { float x, y, z; int amount; }` to that player only. The server grants XP at once; orbs are only a
   look.
 - Client orbs: generalise `PickupFlightComponent` into a flight towards a `FlightTarget` (an entity: own hero; or a HUD
@@ -109,12 +118,12 @@ Not too much data: a mob keeps one number per player who hurt it, at most `Room.
 ## 6. Item level lock — Sonnet 5.5
 
 - `ItemDef.level` (default 0 through the factory), set per item in the group classes.
-- `Match`: a `MoveItem` that would equip an item is refused when `progress.level() < def.level`; it may still sit in the
-  bag.
+- `HeroSheet.moveItem`: a move that would equip an item is refused when `progress.level() < def.level`; it may still
+  sit in the bag.
 - `ItemTooltip` shows "LEVEL N", red when above the hero's level; `InventorySystem` dims equip slots the held item cannot
   go in.
 - Test kit (`fullKit`) starts at the level cap so its gear is usable.
-- Test: server refuses equipping above level, accepts at level.
+- Test (`HeroSheetTest`): refuses equipping above level, accepts at level.
 
 ## S. Stats on the client + derived stats — Sonnet 5.5
 
@@ -159,8 +168,22 @@ Coins are not items: an `int` in `Progress` (step P), kept on death, per session
   sends `Protocol.CoinsGained { int id; int amount; }` plus `ProgressState`.
 - Client: the coin flies (`FlightTarget` from step C) to a coin HUD icon (`ui/coin`) with the count. The icon fades in on
   the first coin and out a few seconds after the last; the count ticks up as each coin arrives.
-- Selling: `ItemDef.value` (default from `Rarity`, overridable). `Protocol.SellItem { int cell; }`; `Match.sell` checks
-  the cell, empties it, adds `value` to coins, sends `InventoryState` + `ProgressState`. UI: Shift + right click on a bag
+- Selling: `ItemDef.value` (default from `Rarity`, overridable). `Protocol.SellItem { int cell; }`; `HeroSheet.sell`
+  checks the cell, empties it, adds `value` to coins, returns `INVENTORY` + `PROGRESS`; `Match` sends them. UI: Shift + right click on a bag
   item; tooltip shows the sell value. A shop NPC replaces this later.
-- Tests: `Match.sell` empties the cell and pays; selling an empty cell changes nothing; only the owning player's hero
+- Tests: `HeroSheet.sell` empties the cell and pays; selling an empty cell changes nothing; only the owning player's hero
   takes a coin.
+
+## 11. Hero saves — Opus 5.5
+
+- `HeroSheet.toData()` / `HeroSheet.of(data)`: `HeroSheetData` of ids only (version, hero class, skill points, unlocked
+  skill ids, items through `ItemInstance.toData`, level, XP, coins), like network messages. Renamed content breaks old
+  saves; the version allows migrating them.
+- `server/HeroStore` seam: `load(key)`, `save(key, data)`. Adapters: JSON files in a `saves/` folder, and in memory for
+  tests.
+- Save at the end of each match, when a player leaves, and every so often; never during a tick.
+- `Room`: a player may bring a saved hero, whose class it takes; one hero per class still holds.
+- Open: whose disk holds a guest's save. Host's disk: the server stays the authority, but a guest resumes only with the
+  same host. Guest's disk: the client sends its sheet on join, so heroes travel between hosts, but a client can edit
+  its save. Only the `HeroStore` adapter depends on it.
+- Tests: `of(toData())` round trip keeps every part; unknown ids in a save are refused.

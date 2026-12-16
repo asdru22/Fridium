@@ -1,0 +1,65 @@
+package io.github.asdru22.fridium.server;
+
+import io.github.asdru22.fridium.components.combat.LevelComponent;
+import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.net.HeroClass;
+import org.junit.jupiter.api.Test;
+
+import java.util.EnumSet;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class HeroSheetTest {
+    private final World world = new World();
+    private final HeroSheet sheet = new HeroSheet(HeroClass.values()[0], false);
+
+    private static int level(Entity body) {
+        return body.getComponent(LevelComponent.class).orElseThrow().level;
+    }
+
+    @Test
+    void newHeroStartsAtLevelZeroWithNoPoints() {
+        assertEquals(0, sheet.progress().level());
+        assertEquals(0, sheet.skills().points());
+        assertEquals(0, level(sheet.spawn(world, 1, 1)));
+    }
+
+    @Test
+    void xpBelowALevelChangesOnlyProgress() {
+        assertEquals(EnumSet.of(HeroSheet.Part.PROGRESS), sheet.gainXp(1, sheet.spawn(world, 1, 1)));
+        assertEquals(0, sheet.skills().points());
+    }
+
+    @Test
+    void eachLevelGivesOneSkillPointAndTheBodyTakesTheLevel() {
+        var body = sheet.spawn(world, 1, 1);
+        var changed = sheet.gainXp(LevelCurve.xpToNext(0) + LevelCurve.xpToNext(1), body);
+        assertEquals(EnumSet.of(HeroSheet.Part.PROGRESS, HeroSheet.Part.SKILLS), changed);
+        assertEquals(2, sheet.skills().points());
+        assertEquals(2, level(body));
+    }
+
+    @Test
+    void xpGainedWithoutABodyIsKeptForTheNextOne() {
+        sheet.gainXp(LevelCurve.xpToNext(0), null);
+        assertEquals(1, sheet.skills().points());
+        assertEquals(1, level(sheet.spawn(world, 1, 1)));
+    }
+
+    @Test
+    void skillsAreUnlockedOnlyOnABody() {
+        sheet.gainXp(Integer.MAX_VALUE / 2, null);
+        var first = sheet.skills().tree().nodes().iterator().next();
+        assertTrue(sheet.unlockSkill(first.id(), null).isEmpty());
+        assertFalse(sheet.skills().has(first));
+        assertEquals(EnumSet.of(HeroSheet.Part.SKILLS), sheet.unlockSkill(first.id(), sheet.spawn(world, 1, 1)));
+        assertTrue(sheet.skills().has(first));
+    }
+
+    @Test
+    void unknownSkillChangesNothing() {
+        assertTrue(sheet.unlockSkill("no such skill", sheet.spawn(world, 1, 1)).isEmpty());
+    }
+}

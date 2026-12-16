@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
@@ -85,13 +86,15 @@ public final class GameScreen extends ScreenAdapter {
         skillTree = new SkillTreeSystem(kit, viewport, client, skills, sprites.ui().skillPoint());
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
+        // Unknown until the server reports the player's level and XP.
+        var progress = new ProgressViewComponent();
         inventory = new InventorySystem(kit, viewport, client, items, sprites.inventory(), skillTree::isOpen);
         // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
         BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
         var itemHover = new ItemHoverSystem(kit, viewport, menuOpen, view);
         BooleanSupplier attackBlocked = () -> menuOpen.getAsBoolean() || itemHover.hovering();
         world = new World()
-            .addSystem(new NetSyncSystem(client, sprites, rng, skills, items))
+            .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress))
             .addSystem(new AimSystem(viewport, level, view))
             .addSystem(new WorldClickSystem(client, itemHover::hoveredId, menuOpen))
             .addSystem(new ClientInputSystem(client, attackBlocked, view))
@@ -109,7 +112,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(itemHover)
             .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
             .addSystem(new DamagePopupSystem(kit, viewport, view))
-            .addSystem(new PlayerHudSystem(kit, viewport))
+            .addSystem(new PlayerHudSystem(kit, viewport, progress))
             .addSystem(inventory)
             .addSystem(skillTree);
 

@@ -252,6 +252,17 @@ public final class Protocol {
     }
 
     /**
+     * Server to client, after its {@link Welcome} and whenever any of it changes: its player's level, XP gained since
+     * the last level-up, XP the next level takes (0 at the level cap) and coins.
+     */
+    public static final class ProgressState {
+        public int level;
+        public int xp;
+        public int xpToNext;
+        public int coins;
+    }
+
+    /**
      * Client to server: swap the items in two inventory cells, numbered as in
      * {@link io.github.asdru22.fridium.components.inventory.InventoryComponent}. The server checks the move and ignores
      * it if an item would land in a slot it does not fit or its hero cannot use.

@@ -94,6 +94,16 @@ public final class SkillsComponent implements Component {
     }
 
     /**
+     * Adds {@code n} points to spend, such as one per level gained.
+     *
+     * @throws IllegalArgumentException for a negative {@code n}
+     */
+    public void grantPoints(int n) {
+        if (n < 0) throw new IllegalArgumentException("Negative skill points " + n);
+        points += n;
+    }
+
+    /**
      * Unlocks every skill of the tree without spending points, for the test kit. {@link SkillTree} lists each skill's
      * requirements before it, so tree order is an order where nothing comes before what it requires. Heroes get the
      * skills' effects through {@link #apply}, as for any unlocked skill.
