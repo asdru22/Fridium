@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.net.sync;
 import io.github.asdru22.fridium.components.ability.LifetimeComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
@@ -58,6 +59,12 @@ class StateFieldsTest {
         var s = new Protocol.EntityState();
         read(replica, s, s, 0);
         assertFalse(replica.hasComponent(LevelComponent.class));
+    }
+
+    @Test
+    void coinPilesSendTheirAmount() {
+        var server = new World().spawn().addComponent(CoinComponent.class, new CoinComponent(3, 0));
+        assertEquals(3, write(server).amount);
     }
 
     @Test

@@ -200,7 +200,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
             .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked,
                 () -> window.isOpen() || options.isOpen() || doors.isOpen(), view, attack,
-                () -> Combat.cooldown(Hero.stats(heroDef, skills, items))))
+                () -> Combat.cooldown(Hero.stats(heroDef, skills, items)), skills))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())

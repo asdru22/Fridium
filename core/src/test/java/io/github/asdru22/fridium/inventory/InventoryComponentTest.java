@@ -114,6 +114,20 @@ class InventoryComponentTest {
     }
 
     @Test
+    void liftedWornItemCountsForNothing() {
+        var warrior = kit(HeroClass.WARRIOR);
+        var skills = new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), 0);
+        double worn = Hero.stats(Heroes.WARRIOR, skills, warrior).value(Stat.MAX_HEALTH);
+        int chest = InventoryComponent.slotCell(EquipSlot.CHESTPLATE);
+
+        assertEquals(worn - 25, Hero.stats(Heroes.WARRIOR, skills, warrior, chest).value(Stat.MAX_HEALTH), 1e-9);
+        // Lifting a bag item changes nothing, and nothing moves in the inventory itself.
+        assertEquals(worn, Hero.stats(Heroes.WARRIOR, skills, warrior, bagCellOf(warrior, WarriorWeapons.SPEAR))
+            .value(Stat.MAX_HEALTH), 1e-9);
+        assertSame(Chestplates.IRON_CHESTPLATE, warrior.equipped(EquipSlot.CHESTPLATE).def());
+    }
+
+    @Test
     void heroFollowsEquipmentChanges() {
         var world = new World();
         var inventory = kit(HeroClass.WARRIOR);

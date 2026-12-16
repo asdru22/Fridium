@@ -179,7 +179,9 @@ final class EditorSession {
         if (history.isEmpty()) return false;
         map.restore(history.removeLast());
         pending = null;
-        if (!map.pools().contains(pool())) firstPool();
+        var pool = pool();
+        // The list of pools rejects a null argument, and no pool is chosen on a map without any.
+        if (pool == null || !map.pools().contains(pool)) firstPool();
         dirty = true;
         return true;
     }

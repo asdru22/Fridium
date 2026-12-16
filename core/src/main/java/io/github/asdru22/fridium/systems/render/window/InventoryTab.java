@@ -48,8 +48,8 @@ import java.util.List;
  * Client side: the character window's first tab. The hero idles on the left, its equipment slots stand in a column
  * beside it and the bag's {@link InventoryComponent#ROWS} by {@link InventoryComponent#COLUMNS} cells on the right.
  * The hero's level shows under the portrait. Below the row, on the left, DPS and true HP, worked out from the
- * hero, its unlocked skills and worn items as the server last reported them ({@link Hero#stats}), so timed effects do
- * not count; on the right, the own hero's active effects, each with its icon, name and seconds left, its description
+ * hero, its unlocked skills and worn items as the server last reported them, less a worn item being held
+ * ({@link Hero#stats}), so timed effects do not count; on the right, the own hero's active effects, each with its icon, name and seconds left, its description
  * and bonuses in a tooltip on hover.
  * <p>
  * A left click picks an item up and a second one puts it down, swapping with whatever is there; a right click equips a
@@ -290,7 +290,8 @@ public final class InventoryTab implements WindowTab {
      * DPS and true HP, top-left corner at {@code x}, {@code top}.
      */
     private void drawSummary(int x, int top) {
-        var stats = Hero.stats(hero, skills, inventory);
+        // A worn item picked up already looks gone from its slot, so it stops counting at once.
+        var stats = Hero.stats(hero, skills, inventory, held);
         figure(Text.get(Txt.WINDOW_DPS), DerivedStats.damagePerSecond(stats), x, top);
         figure(Text.get(Txt.WINDOW_TRUE_HP), DerivedStats.effectiveHealth(stats), x, top - LINE);
     }

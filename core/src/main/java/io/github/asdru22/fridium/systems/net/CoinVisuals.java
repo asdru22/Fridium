@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
+import io.github.asdru22.fridium.components.inventory.CoinAmountComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
@@ -37,7 +38,8 @@ final class CoinVisuals implements ReplicaVisuals {
 
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
-        e.addComponent(GroundDepthComponent.class, new GroundDepthComponent())
+        e.addComponent(CoinAmountComponent.class, new CoinAmountComponent())
+            .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(5, Iso.FEET))
             .addComponent(VisualComponent.class, new VisualComponent(
                 Map.of(Action.IDLE, new VisualComponent.Clip(spin, spin, 0)), VisualComponent.ACTOR, false));

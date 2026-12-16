@@ -18,7 +18,7 @@ public final class UiSprites {
         skillPoint = atlas.region(Sprites.UI_SKILL_POINT);
         grabCursor = atlas.region(Sprites.UI_CURSOR_GRAB);
         // The coin on the floor, facing the player.
-        coin = atlas.frames(Sprites.PROPS_COIN).first();
+        coin = atlas.strip(Sprites.PROPS_COIN, PropSprites.COIN_FRAME_W).first();
     }
 
     /**

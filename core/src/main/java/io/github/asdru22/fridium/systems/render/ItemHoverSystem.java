@@ -23,7 +23,8 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Client side: while the cursor is over an item lying in the world, shows its name above it. The frontmost item under
- * the cursor wins. {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.WorldClickSystem} which item
+ * the cursor wins, but one that a click acts on wins over a name-only one (no reach, such as coins), which is never
+ * reported as hovered. {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.WorldClickSystem} which item
  * a click takes, and {@link #hovering} tells {@link io.github.asdru22.fridium.systems.input.ClientInputSystem} to leave
  * that click alone instead of attacking; both answer for the last frame, as does {@link #inReach}. Add it after {@link RenderSystem}, so the name
  * is drawn on top.
@@ -65,6 +66,10 @@ public final class ItemHoverSystem implements GameSystem {
     private float boxX, boxY, boxW, boxH;
     private boolean inReach;
     /**
+     * Whether a click acts on the hovered thing.
+     */
+    private boolean clickable;
+    /**
      * The own hero's position, or null while there is none.
      */
     private Vector3 hero;
@@ -82,21 +87,21 @@ public final class ItemHoverSystem implements GameSystem {
      * Whether the cursor was over an item last frame, so a click there takes it and does not attack.
      */
     public boolean hovering() {
-        return name != null;
+        return name != null && clickable;
     }
 
     /**
      * Network id of the item the cursor was over last frame, or -1.
      */
     public int hoveredId() {
-        return name != null ? id : -1;
+        return hovering() ? id : -1;
     }
 
     /**
      * Whether the own hero is close enough to the hovered thing for a click to take or open it.
      */
     public boolean inReach() {
-        return name != null && inReach;
+        return hovering() && inReach;
     }
 
     @Override
@@ -107,24 +112,9 @@ public final class ItemHoverSystem implements GameSystem {
         float scale = Iso.scale(viewport);
         hero = world.first(PlayerComponent.class)
             .flatMap(p -> p.getComponent(TransformComponent.class)).map(t -> t.pos).orElse(null);
-        world.eachEntity(ItemLabelComponent.class, TransformComponent.class, (e, label, t) -> {
-            var replica = e.getComponent(ReplicaComponent.class);
-            if (replica.isEmpty()) return;
-            // Not hovered where it is not drawn, as a door seen from behind its wall.
-            var visual = e.getComponent(VisualComponent.class);
-            var facing = e.getComponent(FacingComponent.class);
-            if (visual.isPresent() && facing.isPresent() && !visual.get().shows(view.facing(facing.get().direction))) return;
-            if (!hover.offer(t.pos)) return;
-            var screen = hover.screen();
-            name = label.name();
-            nameColor = RarityLooks.color(label.rarity());
-            id = replica.get().id;
-            inReach = hero != null && Reach.within(hero, t.pos, label.reach());
-            boxW = kit.font().width(label.name()) * TEXT_SIZE + 2 * PADDING;
-            boxH = PixelFont.HEIGHT * TEXT_SIZE + 2 * PADDING;
-            boxX = Iso.snap(screen.x + Iso.SPRITE_CENTER - boxW / 2, scale);
-            boxY = Iso.snap(screen.y + Iso.BODY_TOP + OFFSET, scale);
-        });
+        hoverOver(world, scale, true);
+        // Name-only things, such as coins, never hide one a click acts on.
+        if (name == null) hoverOver(world, scale, false);
         if (name == null) return;
 
         viewport.apply();
@@ -136,5 +126,31 @@ public final class ItemHoverSystem implements GameSystem {
         kit.font().draw(batch, name, boxX + PADDING, boxY + PADDING, TEXT_SIZE);
         batch.end();
         batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * Picks the frontmost thing under the cursor among those a click acts on, or among the name-only ones.
+     */
+    private void hoverOver(World world, float scale, boolean clickableOnes) {
+        world.eachEntity(ItemLabelComponent.class, TransformComponent.class, (e, label, t) -> {
+            if ((label.reach() != null) != clickableOnes) return;
+            var replica = e.getComponent(ReplicaComponent.class);
+            if (replica.isEmpty()) return;
+            // Not hovered where it is not drawn, as a door seen from behind its wall.
+            var visual = e.getComponent(VisualComponent.class);
+            var facing = e.getComponent(FacingComponent.class);
+            if (visual.isPresent() && facing.isPresent() && !visual.get().shows(view.facing(facing.get().direction))) return;
+            if (!hover.offer(t.pos)) return;
+            var screen = hover.screen();
+            name = label.name();
+            nameColor = RarityLooks.color(label.rarity());
+            id = replica.get().id;
+            clickable = clickableOnes;
+            inReach = clickableOnes && hero != null && Reach.within(hero, t.pos, label.reach());
+            boxW = kit.font().width(label.name()) * TEXT_SIZE + 2 * PADDING;
+            boxH = PixelFont.HEIGHT * TEXT_SIZE + 2 * PADDING;
+            boxX = Iso.snap(screen.x + Iso.SPRITE_CENTER - boxW / 2, scale);
+            boxY = Iso.snap(screen.y + Iso.BODY_TOP + OFFSET, scale);
+        });
     }
 }

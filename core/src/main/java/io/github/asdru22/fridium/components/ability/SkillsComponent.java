@@ -60,6 +60,13 @@ public final class SkillsComponent implements Component {
         return unlocked.contains(node);
     }
 
+    /**
+     * Whether any unlocked skill is cast with a combo.
+     */
+    public boolean hasCombo() {
+        return unlocked.stream().anyMatch(node -> node.combo() != null);
+    }
+
     public boolean canUnlock(SkillNode node) {
         return !unlocked.contains(node) && points >= node.cost() && unlocked.containsAll(node.requires());
     }

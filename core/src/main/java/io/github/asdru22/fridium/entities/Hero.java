@@ -97,6 +97,14 @@ public final class Hero {
     }
 
     /**
+     * {@link #stats(HeroDef, SkillsComponent, InventoryComponent)} without the item in cell {@code lifted}, which the
+     * player has picked up.
+     */
+    public static StatsComponent stats(HeroDef def, SkillsComponent skills, InventoryComponent inventory, int lifted) {
+        return stats(def, skills, inventory.loadoutWithout(lifted), new AbilitiesComponent());
+    }
+
+    /**
      * Base stats, then worn items, then skills, which also grant their abilities to {@code abilities}.
      */
     private static StatsComponent stats(HeroDef def, SkillsComponent skills, Loadout loadout,

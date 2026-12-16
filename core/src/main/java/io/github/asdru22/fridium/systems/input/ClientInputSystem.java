@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.ComboComponent;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
@@ -26,7 +27,7 @@ import java.util.function.Supplier;
  * up on screen is +f +g, right on screen is +f -g, in the {@link IsoView}'s turned axes.</li>
  * <li>{@link Action#JUMP} jumps; the aim is the {@link AimComponent} target that {@link AimSystem} set on the client's own hero.</li>
  * <li>Combos are read here, into the hero's {@link ComboComponent}, so the HUD shows them at once: a press of
- * {@link Action#COMBO} (right click) starts one, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
+ * {@link Action#COMBO} (right click) starts one if an unlocked skill has a combo, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
  * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. {@link Action#ATTACK} (left click) presses
  * inside a combo only count toward it; any other one is an attack.</li>
  * <li>{@link Action#ARTEFACT} uses the worn artefact, only while no window is open: inside one the same key may show
@@ -62,6 +63,10 @@ public final class ClientInputSystem implements GameSystem {
     private final BooleanSupplier windowOpen;
     private final AttackMirror attack;
     /**
+     * The own player's skills as the server last reported them: without one that has a combo, no combo starts.
+     */
+    private final SkillsComponent skills;
+    /**
      * Seconds between the own hero's attacks as it is equipped now, empty if it cannot attack.
      */
     private final Supplier<Optional<Float>> cooldown;
@@ -74,7 +79,9 @@ public final class ClientInputSystem implements GameSystem {
 
     public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier halted,
                              BooleanSupplier mouseTaken, BooleanSupplier windowOpen, IsoView view,
-                             AttackMirror attack, Supplier<Optional<Float>> cooldown) {
+                             AttackMirror attack, Supplier<Optional<Float>> cooldown,
+                             SkillsComponent skills) {
+        this.skills = skills;
         this.windowOpen = windowOpen;
         this.halted = halted;
         this.attack = attack;
@@ -137,8 +144,8 @@ public final class ClientInputSystem implements GameSystem {
         a.messageShown = Math.max(0, a.messageShown - delta);
         if (a.idle > COMBO_WINDOW) a.combo.setLength(0);
         if (!left && !right) return false;
-        // Only a right click starts a combo, so plain attacks never do.
-        if (a.combo.isEmpty() && !right) return false;
+        // Only a right click starts a combo, so plain attacks never do, and only if there is an ability to cast.
+        if (a.combo.isEmpty() && (!right || !skills.hasCombo())) return false;
 
         a.combo.append(left ? 'L' : 'R');
         a.idle = 0;

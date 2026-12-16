@@ -15,7 +15,8 @@ public final class StateFields {
         new EffectsField(),
         new UnkillableField(),
         new ArtefactCooldownField(),
-        new DoorField());
+        new DoorField(),
+        new CoinAmountField());
 
     private StateFields() {
     }

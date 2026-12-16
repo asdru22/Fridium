@@ -217,6 +217,10 @@ public final class Protocol {
          * For a door: names of the players it waits for, empty when it is open; null for anything else.
          */
         public String[] waiting;
+        /**
+         * For a pile of coins: how many it is worth; 0 for anything else.
+         */
+        public int amount;
     }
 
     /**

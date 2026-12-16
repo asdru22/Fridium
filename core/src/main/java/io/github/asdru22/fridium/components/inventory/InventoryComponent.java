@@ -152,10 +152,18 @@ public final class InventoryComponent implements Component {
      * What the worn items give their wearer. Bag items count for nothing.
      */
     public Loadout loadout() {
+        return loadoutWithout(-1);
+    }
+
+    /**
+     * {@link #loadout} as if cell {@code lifted} were empty: what the client shows while the player holds that item.
+     * A bag cell or -1 leaves nothing out.
+     */
+    public Loadout loadoutWithout(int lifted) {
         var worn = new ArrayList<ItemInstance>();
         for (var slot : EquipSlot.values()) {
             var item = equipped(slot);
-            if (item != null) worn.add(item);
+            if (item != null && slotCell(slot) != lifted) worn.add(item);
         }
         return Loadout.of(worn);
     }

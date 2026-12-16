@@ -42,6 +42,23 @@ public final class SpriteAtlas implements Disposable {
     }
 
     /**
+     * The frames of the strip {@code ref} names, left to right, each {@code frameWidth} pixels wide and as high as the
+     * strip; {@link #missing} as the only frame if there is none.
+     */
+    public Array<AtlasRegion> strip(SpriteRef ref, int frameWidth) {
+        var strip = region(ref);
+        var frames = new Array<AtlasRegion>();
+        if (strip == missing) {
+            frames.add(missing);
+            return frames;
+        }
+        for (int x = 0; x + frameWidth <= strip.getRegionWidth(); x += frameWidth)
+            frames.add(new AtlasRegion(strip.getTexture(), strip.getRegionX() + x, strip.getRegionY(), frameWidth,
+                strip.getRegionHeight()));
+        return frames;
+    }
+
+    /**
      * The placeholder drawn in place of any sprite that does not exist.
      */
     public AtlasRegion missing() {
