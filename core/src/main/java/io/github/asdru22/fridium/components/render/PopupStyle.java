@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.components.render;
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.ui.Numbers;
 
 /**
  * What a popup counts, and so its text and colour.
@@ -19,7 +20,7 @@ public enum PopupStyle {
 
         @Override
         public String text(long shown, boolean crit) {
-            return shown + (crit ? "!" : "");
+            return Numbers.compact(shown) + (crit ? "!" : "");
         }
 
         @Override
@@ -48,7 +49,7 @@ public enum PopupStyle {
     HEAL {
         @Override
         public String text(long shown, boolean crit) {
-            return String.valueOf(Math.max(1, shown)); // a sliver of health never reads "+0"
+            return Numbers.compact(Math.max(1, shown)); // a sliver of health never reads "+0"
         }
 
         @Override

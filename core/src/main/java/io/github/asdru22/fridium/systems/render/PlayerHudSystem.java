@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.Numbers;
 
 import java.util.List;
 
@@ -139,7 +140,7 @@ public final class PlayerHudSystem implements GameSystem {
         // A highlight along the top of the fill, one game pixel tall.
         kit.rect(bar.highlight, 1, x, y + (height - 1) * size, fill, size);
 
-        tooltips.offer(r, List.of(Math.round(Math.ceil(bar.current)) + "/" + Math.round(bar.max)));
+        tooltips.offer(r, List.of(Numbers.compact(Math.ceil(bar.current)) + "/" + Numbers.compact(Math.round(bar.max))));
     }
 
     /**
@@ -151,14 +152,14 @@ public final class PlayerHudSystem implements GameSystem {
         kit.bar((r.x() + 1) * size, (r.y() + 1) * size, (r.w() - 2) * size, (r.h() - 2) * size, size, size,
             shown.fraction(), 0, Palette.XP_EMPTY, Palette.XP_FILL, 1);
         tooltips.offer(r, List.of(progress.xpToNext <= 0 ? Text.get(Txt.WINDOW_MAX_LEVEL)
-            : Text.get(Txt.WINDOW_XP, Integer.toString(progress.xp), Integer.toString(progress.xpToNext))));
+            : Text.get(Txt.WINDOW_XP, Numbers.compact(progress.xp), Numbers.compact(progress.xpToNext))));
 
         var level = Integer.toString(shown.level());
         center(level, layout.width(), layout.levelBaseline(), size, Palette.XP_FILL);
         float alpha = Math.clamp((GAIN_TIME - sinceGain) / GAIN_FADE, 0, 1);
         if (alpha <= 0) return;
         int x = (layout.width() + Math.round(kit.font().width(level))) / 2 + GAIN_GAP;
-        kit.text(Text.get(Txt.HUD_XP_GAINED, Integer.toString(gain)), x * size, layout.levelBaseline() * size, size,
+        kit.text(Text.get(Txt.HUD_XP_GAINED, Numbers.compact(gain)), x * size, layout.levelBaseline() * size, size,
             TEXT, alpha);
     }
 

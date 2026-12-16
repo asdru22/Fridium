@@ -22,6 +22,7 @@ import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.PixelPainter;
 import io.github.asdru22.fridium.ui.Ui;
+import io.github.asdru22.fridium.ui.Numbers;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -239,7 +240,7 @@ public final class SummaryScreen extends ScreenAdapter {
         }
         y = portraitY - line + size;
         centeredIn(fit(names, inner), y, Color.WHITE);
-        centeredIn(Text.get(Txt.SUMMARY_VALUE, Math.round(award.value)), y - line, Palette.GOLD);
+        centeredIn(Text.get(Txt.SUMMARY_VALUE, Numbers.compact(Math.round(award.value))), y - line, Palette.GOLD);
     }
 
     /**
@@ -257,7 +258,7 @@ public final class SummaryScreen extends ScreenAdapter {
     private float total(Txt label, ToIntFunction<Protocol.PlayerSummary> value, float y, int w, int line) {
         int sum = 0;
         for (var player : summary.players) sum += value.applyAsInt(player);
-        centered(Text.get(label, sum), y, size, Color.WHITE, w);
+        centered(Text.get(label, Numbers.compact(sum)), y, size, Color.WHITE, w);
         float barW = Math.min(w - 16 * size, CARD_WIDTH * 3 * size);
         float barH = BAR_HEIGHT * size;
         float x = Math.round((w - barW) / 2);

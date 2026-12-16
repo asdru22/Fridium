@@ -41,6 +41,7 @@ import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.Ui;
+import io.github.asdru22.fridium.ui.Numbers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -306,7 +307,7 @@ public final class InventoryTab implements WindowTab {
      * The coin icon with the coin count after it, centred on {@code centerX}, the icon's frame starting at {@code y}.
      */
     private void drawCoins(int centerX, int y) {
-        var text = Integer.toString(progress.coins);
+        var text = Numbers.compact(progress.coins);
         int textWidth = kit.font().width(text);
         int x = centerX - (textWidth + COIN_ICON_GAP + coin.originalWidth) / 2;
         canvas.text(text, x + coin.originalWidth + COIN_ICON_GAP, y + (coin.originalHeight - PixelFont.HEIGHT) / 2,
@@ -330,7 +331,7 @@ public final class InventoryTab implements WindowTab {
      * {@code label} on the left of the summary and {@code value} on its right, the line's top at {@code top}.
      */
     private void figure(String label, double value, int x, int top) {
-        var text = ItemTooltip.number(value);
+        var text = Numbers.compact(value);
         canvas.text(label, x, top - PixelFont.HEIGHT, Palette.GOLD);
         canvas.text(text, x + SUMMARY_W - kit.font().width(text), top - PixelFont.HEIGHT, TEXT);
     }

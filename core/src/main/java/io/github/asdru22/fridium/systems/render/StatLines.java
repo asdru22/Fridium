@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.combat.DerivedStats;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatGroup;
+import io.github.asdru22.fridium.ui.Numbers;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -32,8 +33,8 @@ public record StatLines(List<Row> summary, List<List<Row>> columns) {
 
     public static StatLines of(StatsComponent stats) {
         var summary = List.of(
-            new Row(Text.get(Txt.WINDOW_DPS), ItemTooltip.number(DerivedStats.damagePerSecond(stats))),
-            new Row(Text.get(Txt.WINDOW_TRUE_HP), ItemTooltip.number(DerivedStats.effectiveHealth(stats))));
+            new Row(Text.get(Txt.WINDOW_DPS), Numbers.compact(DerivedStats.damagePerSecond(stats))),
+            new Row(Text.get(Txt.WINDOW_TRUE_HP), Numbers.compact(DerivedStats.effectiveHealth(stats))));
         var columns = new ArrayList<List<Row>>();
         boolean hasBasic = false, onlyBasic = true;
         for (var group : StatGroup.values()) {
@@ -41,7 +42,7 @@ public record StatLines(List<Row> summary, List<List<Row>> columns) {
             for (var stat : Stat.values()) {
                 double value = stats.value(stat);
                 if (stat.group() != group || value == 0) continue;
-                rows.add(new Row(Text.stat(stat), ItemTooltip.number(value)));
+                rows.add(new Row(Text.stat(stat), Numbers.compact(value)));
                 hasBasic |= group == StatGroup.BASIC;
                 onlyBasic &= group == StatGroup.BASIC || EVERY_HERO.contains(stat);
             }

@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.GamePixels;
+import io.github.asdru22.fridium.ui.Numbers;
 
 /**
  * Client side: the character window's level page. The hero's level, drawn large, a wide XP bar towards the next level
@@ -79,7 +80,7 @@ public final class LevelTab implements WindowTab {
         top = barY - 4;
         var xp = progress.xpToNext <= 0
             ? Text.get(Txt.WINDOW_MAX_LEVEL)
-            : Text.get(Txt.WINDOW_XP, Integer.toString(progress.xp), Integer.toString(progress.xpToNext));
+            : Text.get(Txt.WINDOW_XP, Numbers.compact(progress.xp), Numbers.compact(progress.xpToNext));
         canvas.center(xp, center, top - PixelFont.HEIGHT, Palette.DETAIL);
         top -= LINE + SECTION_GAP;
 
