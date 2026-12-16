@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.components.render.SpeckComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
+import java.util.function.IntConsumer;
 import java.util.random.RandomGenerator;
 
 /**
@@ -57,9 +58,11 @@ public final class XpDust {
     }
 
     /**
-     * Dust for {@code xp} XP from a mob whose feet are at {@code at}, flying into {@code hero}: more XP, more specks.
+     * Dust for {@code xp} XP from a mob whose feet are at {@code at}, flying into {@code hero}: more XP, more specks. Each speck gives {@code landed} its
+     * share of the XP when it ends, the shares adding up to {@code xp}.
      */
-    public static void spawn(World world, Vector3 at, int xp, Entity hero, RandomGenerator rng) {
+    public static void spawn(World world, Vector3 at, int xp, Entity hero, RandomGenerator rng,
+                             IntConsumer landed) {
         int count = Math.clamp(MIN_SPECKS + xp, MIN_SPECKS, MAX_SPECKS);
         var target = FlightTarget.entity(hero);
         for (int i = 0; i < count; i++) {
@@ -70,12 +73,15 @@ public final class XpDust {
             float r = rng.nextFloat() * SPREAD;
             var start = new TransformComponent(at.x + MathUtils.cos(angle) * r, at.y + MathUtils.sin(angle) * r,
                 at.z + START_H + rng.nextFloat() * HEIGHT_SPREAD);
+            var flight = new FlightComponent(target, launch,
+                DRIFT + rng.nextFloat() * DRIFT_SPREAD, ACCEL + rng.nextFloat() * ACCEL_SPREAD);
+            int share = xp / count + (i < xp % count ? 1 : 0);
+            flight.onEnd = () -> landed.accept(share);
             world.spawn()
                 .addComponent(TransformComponent.class, start)
                 .addComponent(SpeckComponent.class, new SpeckComponent(COLORS[rng.nextInt(COLORS.length)],
                     rng.nextInt(4) == 0 ? 2 : 1, rng.nextFloat() * MathUtils.PI2))
-                .addComponent(FlightComponent.class, new FlightComponent(target, launch,
-                    DRIFT + rng.nextFloat() * DRIFT_SPREAD, ACCEL + rng.nextFloat() * ACCEL_SPREAD));
+                .addComponent(FlightComponent.class, flight);
         }
     }
 }

@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
-import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.render.RadialSlot;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
@@ -19,8 +19,8 @@ import io.github.asdru22.fridium.entities.EffectSprites;
  * Draws the {@link EffectIconsComponent} of every entity as a row of icons centred under its feet, shown and faded like
  * its health bar: while the cursor is over it or it was just hit, fading with its body as it dies, and see-through where
  * the row covers the player. Each icon sits in a
- * dark outlined slot, with a clockwise radial wipe over it: a translucent white wedge, starting at twelve o'clock, that
- * grows as the effect runs out and covers the whole icon when it ends. Add it after {@link OverheadBarSystem}.
+ * {@link RadialSlot} whose wipe grows as the effect runs out. The own hero has no health bar over it, so it is skipped:
+ * {@link EffectHudSystem} draws its effects. Add it after {@link OverheadBarSystem}.
  */
 public final class EffectIconSystem implements GameSystem {
     /**
@@ -38,10 +38,6 @@ public final class EffectIconSystem implements GameSystem {
     private static final float DRAWN = SIZE * SCALE;
     private static final float OUTLINE = SCALE;
     /**
-     * Opacity of the wipe.
-     */
-    private static final float WIPE_ALPHA = 0.3f;
-    /**
      * Game pixels between the bottom of the entity's shadow and the top of the slots' outline.
      */
     private static final float GAP = 1;
@@ -49,23 +45,6 @@ public final class EffectIconSystem implements GameSystem {
      * Game pixels from an entity's feet down to the bottom of its shadow.
      */
     private static final float SHADOW_DEPTH = 3;
-    /**
-     * Per pixel of an icon, row by row from the bottom: how far round the clock it is, from 0 at twelve o'clock to 1,
-     * so a pixel is wiped once the effect's progress passes it.
-     */
-    private static final float[] CLOCK = new float[SIZE * SIZE];
-
-    static {
-        float mid = SIZE / 2f;
-        for (int y = 0; y < SIZE; y++) {
-            for (int x = 0; x < SIZE; x++) {
-                double angle = Math.atan2(x + 0.5f - mid, y + 0.5f - mid);
-                if (angle < 0) angle += 2 * Math.PI;
-                CLOCK[y * SIZE + x] = (float) (angle / (2 * Math.PI));
-            }
-        }
-    }
-
     private final PixelKit kit;
     private final SpriteBatch batch;
     private final Viewport viewport;
@@ -104,32 +83,10 @@ public final class EffectIconSystem implements GameSystem {
             if (a <= 0) return;
             for (int i = 0; i < n; i++) {
                 float x = left + i * pitch;
-                kit.rect(Palette.OUTLINE, a, x - OUTLINE, y - OUTLINE, DRAWN + 2 * OUTLINE, DRAWN + 2 * OUTLINE);
-                kit.rect(Palette.BAR_BACK, a, x, y, DRAWN, DRAWN);
-                batch.setColor(1, 1, 1, a);
-                batch.draw(sprites.icon(icons.effect(i)), x, y, DRAWN, DRAWN);
-                wipe(icons.progress(i), x, y, a);
+                RadialSlot.draw(kit, sprites.icon(icons.effect(i)), x, y, SCALE, icons.progress(i), a);
             }
         });
         batch.end();
         batch.setColor(Color.WHITE);
-    }
-
-    /**
-     * Covers the pixels of the slot at (x, y) that {@code progress} has swept past, as one rectangle per run in a row.
-     */
-    private void wipe(float progress, float x, float y, float alpha) {
-        if (progress <= 0) return;
-        for (int row = 0; row < SIZE; row++) {
-            int run = -1;
-            for (int col = 0; col <= SIZE; col++) {
-                boolean wiped = col < SIZE && CLOCK[row * SIZE + col] < progress;
-                if (wiped && run < 0) run = col;
-                if (!wiped && run >= 0) {
-                    kit.rect(Color.WHITE, alpha * WIPE_ALPHA, x + run * SCALE, y + row * SCALE, (col - run) * SCALE, SCALE);
-                    run = -1;
-                }
-            }
-        }
     }
 }

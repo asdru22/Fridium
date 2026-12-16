@@ -48,7 +48,7 @@ public final class InventorySystem implements GameSystem {
      * Game pixels between the equipment column and the bag.
      */
     private static final int GROUP_GAP = 10;
-    private static final int PAD = 6, MARGIN = 8;
+    private static final int PAD = 6;
     /**
      * How many times its size in the world the hero is drawn, and its frame in game pixels.
      */
@@ -197,17 +197,10 @@ public final class InventorySystem implements GameSystem {
 
         kit.beginScreen();
         if (open) drawScreen(width, height);
-        else drawHint(width, height);
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
         // Heard while no tooltip took it, the wheel scrolls nothing later.
         wheel = 0;
-    }
-
-    private void drawHint(int width, int height) {
-        var text = controls.label(Action.INVENTORY).toUpperCase() + ": INVENTORY";
-        // Under the skill tree's points line, at the top-right corner.
-        canvas.text(text, width - MARGIN - kit.font().width(text), height - MARGIN - PixelFont.HEIGHT - LINE, TEXT);
     }
 
     private void drawScreen(int width, int height) {

@@ -14,35 +14,25 @@ import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.render.Trail;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.components.progression.XpCounterComponent;
+import io.github.asdru22.fridium.render.HudLayout;
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 
 /**
- * Draws the {@link PlayerComponent}'s health and mana in the top-left corner of the window: outlined bars with a light trail of
- * what was lost that drains after a short delay, like enemy bars, and "current/max" beside each. Under the mana bar, a
- * thin XP bar towards the next level with "LV N" beside it. Below them, the
- * clicks of the combo in progress, such as "R-L", or the result of the last combo, such as "ARROW RAIN CAST" or, in red, "NOT ENOUGH MANA". Sizes are in game pixels, drawn as whole screen pixels, so the HUD
- * is as sharp as the pixel art. The health bar shakes briefly when the player is hurt, the mana bar when a cast is
- * refused for lack of mana. Add it last, so it is on top of everything.
+ * Draws the {@link PlayerComponent}'s health and mana side by side at the bottom centre of the window: outlined bars
+ * with a light trail of what was lost that drains after a short delay, like enemy bars, and "current/max" inside each.
+ * Above them, a thin XP bar towards the next level spanning both, the level number centred over it, and beside the number
+ * "+N" for a moment after XP arrives; bar, level and "+N" grow as the XP dust lands ({@link XpCounterComponent}). Over
+ * those, the clicks of the combo in progress, such as "R-L", or the result of the last combo, such as "ARROW RAIN CAST"
+ * or, in red, "NOT ENOUGH MANA". Placed by {@link HudLayout}; sizes are in game pixels, drawn as whole screen pixels, so
+ * the HUD is as sharp as the pixel art. The health bar shakes briefly when the player is hurt, the mana bar when a cast
+ * is refused for lack of mana.
  */
 public final class PlayerHudSystem implements GameSystem {
     private static final Color TEXT = Color.WHITE;
     private static final Color COMBO = new Color(1f, 0.85f, 0.4f, 1f);
     private static final Color FAILED = new Color(1f, 0.4f, 0.4f, 1f);
-    /**
-     * Game pixels from the window's top-left corner to the health bar's outline.
-     */
-    private static final int MARGIN = 4;
-    /**
-     * Inner width of the bars, in game pixels; the outline adds 1 on each side.
-     */
-    private static final int WIDTH = 48;
-    /**
-     * Game pixels between a bar's outline and its numbers.
-     */
-    private static final int TEXT_GAP = 3;
-    /**
-     * Game pixels between one bar's outline and the next.
-     */
-    private static final int BAR_GAP = 1;
     /**
      * Fraction of the bar the trail drains per second.
      */
@@ -53,9 +43,13 @@ public final class PlayerHudSystem implements GameSystem {
      */
     private static final float SHAKE = 2;
     /**
-     * Inner height of the XP bar, in game pixels.
+     * Seconds "+N" stays after the last XP landed, the last of them spent fading out.
      */
-    private static final int XP_HEIGHT = 1;
+    private static final float GAIN_TIME = 2, GAIN_FADE = 0.5f;
+    /**
+     * Game pixels between the level number and "+N".
+     */
+    private static final int GAIN_GAP = 3;
     private static final Color XP_EMPTY = new Color(0.1f, 0.2f, 0.12f, 1f);
     private static final Color XP_FILL = new Color(0.45f, 0.9f, 0.4f, 1f);
 
@@ -66,18 +60,26 @@ public final class PlayerHudSystem implements GameSystem {
      * The player's level and XP, as the server last reported them.
      */
     private final ProgressViewComponent progress;
+    private final XpCounterComponent counter;
 
-    private final Bar health = new Bar(4, new Color(0.25f, 0.12f, 0.15f, 1f),
+    private final Bar health = new Bar(new Color(0.25f, 0.12f, 0.15f, 1f),
         Palette.HEALTH, new Color(1f, 0.55f, 0.5f, 1f));
-    private final Bar mana = new Bar(3, new Color(0.1f, 0.13f, 0.28f, 1f),
+    private final Bar mana = new Bar(new Color(0.1f, 0.13f, 0.28f, 1f),
         new Color(0.25f, 0.45f, 0.95f, 1f), new Color(0.6f, 0.78f, 1f, 1f));
     private int denials = -1;
+    /**
+     * The XP "+N" shows, the counter's total when last looked at, and seconds since XP last landed.
+     */
+    private int gain, landedSeen;
+    private float sinceGain = GAIN_TIME;
 
-    public PlayerHudSystem(PixelKit kit, Viewport viewport, ProgressViewComponent progress) {
+    public PlayerHudSystem(PixelKit kit, Viewport viewport, ProgressViewComponent progress,
+                           XpCounterComponent counter) {
         this.kit = kit;
         this.batch = kit.batch();
         this.viewport = viewport;
         this.progress = progress;
+        this.counter = counter;
     }
 
     @Override
@@ -94,66 +96,77 @@ public final class PlayerHudSystem implements GameSystem {
         if (combo != null) denials = combo.denials;
         mana.tick(delta, m == null ? 0 : m.fraction(), m == null ? 0 : m.current(), m == null ? mana.max : m.max(), denied);
 
+        sinceGain += delta;
+        if (counter.landed != landedSeen) {
+            gain = (sinceGain < GAIN_TIME ? gain : 0) + counter.landed - landedSeen;
+            landedSeen = counter.landed;
+            sinceGain = 0;
+        }
+
         int size = Iso.uiScale(viewport);
+        var layout = new HudLayout(Gdx.graphics.getWidth() / size);
         kit.beginScreen();
-        int top = Gdx.graphics.getHeight() - MARGIN * size;
-        top = draw(health, top, size) - BAR_GAP * size;
-        if (m != null) top = draw(mana, top, size) - BAR_GAP * size;
-        if (progress.known) top = drawXp(top, size) - BAR_GAP * size;
+        draw(health, layout.health(), size);
+        draw(mana, layout.mana(), size);
+        if (progress.known) drawXp(layout, size);
         if (combo != null) {
             // The combo in progress, or else the result of the last one.
             boolean inCombo = !combo.combo.isEmpty();
             String text = inCombo ? String.join("-", combo.combo.toString().split(""))
                 : combo.messageShown > 0 ? combo.message : null;
             var color = !inCombo && combo.messageFailed ? FAILED : COMBO;
-            if (text != null) kit.text(text, MARGIN * size, top - (PixelFont.HEIGHT + 1) * size, size, color, 1);
+            if (text != null) center(text, layout.width(), layout.comboBaseline(), size, color);
         }
         batch.end();
         batch.setColor(Color.WHITE);
     }
 
     /**
-     * Draws {@code bar} with its outline's top edge at {@code top}; returns the outline's bottom edge.
+     * Draws {@code bar} with its outline filling {@code r}.
      */
-    private int draw(Bar bar, int top, int size) {
+    private void draw(Bar bar, HudLayout.Rect r, int size) {
         int shakeX = bar.shake > 0
-            ? Math.round((float) Math.sin(bar.shake * 90) * SHAKE * (bar.shake / SHAKE_TIME)) * size : 0;
-        int x = MARGIN * size + shakeX;
-        int y = top - (bar.height + 2) * size;
-        int ix = x + size, iy = y + size;
+            ? Math.round((float) Math.sin(bar.shake * 90) * SHAKE * (bar.shake / SHAKE_TIME)) : 0;
+        int x = (r.x() + 1 + shakeX) * size, y = (r.y() + 1) * size;
+        int width = r.w() - 2, height = r.h() - 2;
         // Widths in whole game pixels.
-        float fill = kit.bar(ix, iy, WIDTH * size, bar.height * size, size, size, Math.max(bar.shown, 0),
+        float fill = kit.bar(x, y, width * size, height * size, size, size, Math.max(bar.shown, 0),
             bar.trail.value(), bar.empty, bar.fill, 1);
         // A highlight along the top of the fill, one game pixel tall.
-        kit.rect(bar.highlight, 1, ix, iy + (bar.height - 1) * size, fill, size);
+        kit.rect(bar.highlight, 1, x, y + (height - 1) * size, fill, size);
 
         var text = Math.round(Math.ceil(bar.current)) + "/" + Math.round(bar.max);
-        int tx = x + (WIDTH + 2 + TEXT_GAP) * size;
-        int ty = y + ((bar.height + 2 - PixelFont.HEIGHT) * size) / 2;
-        kit.text(text, tx, ty, size, TEXT, 1);
-        return y;
+        int tx = x + (width - Math.round(kit.font().width(text))) / 2 * size;
+        kit.text(text, tx, y + (height - PixelFont.HEIGHT) / 2 * size, size, TEXT, 1);
     }
 
     /**
-     * Draws the XP bar with its outline's top edge at {@code top}, and the level beside it; returns the outline's
-     * bottom edge. No trail: the bar empties on every level-up, which is no loss.
+     * The XP bar, the level and "+N". No trail: the bar empties on every level-up, which is no loss.
      */
-    private int drawXp(int top, int size) {
-        int x = MARGIN * size;
-        int y = top - (XP_HEIGHT + 2) * size;
-        kit.bar(x + size, y + size, WIDTH * size, XP_HEIGHT * size, size, size, progress.fraction(), 0,
-            XP_EMPTY, XP_FILL, 1);
-        int tx = x + (WIDTH + 2 + TEXT_GAP) * size;
-        int ty = y + ((XP_HEIGHT + 2 - PixelFont.HEIGHT) * size) / 2;
-        kit.text("LV " + progress.level, tx, ty, size, TEXT, 1);
-        return y;
+    private void drawXp(HudLayout layout, int size) {
+        var shown = counter.shown(progress);
+        var r = layout.xp();
+        kit.bar((r.x() + 1) * size, (r.y() + 1) * size, (r.w() - 2) * size, (r.h() - 2) * size, size, size,
+            shown.fraction(), 0, XP_EMPTY, XP_FILL, 1);
+
+        var level = Integer.toString(shown.level());
+        center(level, layout.width(), layout.levelBaseline(), size, XP_FILL);
+        float alpha = Math.clamp((GAIN_TIME - sinceGain) / GAIN_FADE, 0, 1);
+        if (alpha <= 0) return;
+        int x = (layout.width() + Math.round(kit.font().width(level))) / 2 + GAIN_GAP;
+        kit.text(Text.get(Txt.HUD_XP_GAINED, Integer.toString(gain)), x * size, layout.levelBaseline() * size, size,
+            TEXT, alpha);
+    }
+
+    private void center(String text, int width, int baseline, int size, Color color) {
+        int x = (width - Math.round(kit.font().width(text))) / 2;
+        kit.text(text, x * size, baseline * size, size, color, 1);
     }
 
     /**
      * One bar's look and its animation state.
      */
     private static final class Bar {
-        final int height;
         final Color empty, fill, highlight;
         final Trail trail = new Trail(TRAIL_SPEED);
         /**
@@ -163,8 +176,7 @@ public final class PlayerHudSystem implements GameSystem {
         float shake;
         double current, max;
 
-        Bar(int height, Color empty, Color fill, Color highlight) {
-            this.height = height;
+        Bar(Color empty, Color fill, Color highlight) {
             this.empty = empty;
             this.fill = fill;
             this.highlight = highlight;

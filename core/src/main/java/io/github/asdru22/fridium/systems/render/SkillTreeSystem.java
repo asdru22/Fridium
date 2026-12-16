@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  * ({@link #isOpen}). Skills are squares in columns by depth, joined to what they need by lines: gold when unlocked,
  * green when they can be unlocked now, grey otherwise. Clicking one opens a window with its description and cost and a
  * Confirm button, which sends {@link Protocol.UnlockSkill}; the server then answers with the new
- * {@link Protocol.SkillState}. Closed, it only shows the points to spend. Sizes are in game
+ * {@link Protocol.SkillState}. Closed, it draws nothing. Sizes are in game
  * pixels, drawn as whole screen pixels like {@link PlayerHudSystem}. Add it after the HUD, so it is on top.
  */
 public final class SkillTreeSystem implements GameSystem {
@@ -134,15 +134,8 @@ public final class SkillTreeSystem implements GameSystem {
 
         kit.beginScreen();
         if (open) drawScreen(width, height);
-        else drawHint(width, height);
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
-    }
-
-    private void drawHint(int width, int height) {
-        int points = skills.points();
-        var color = points > 0 ? Palette.GOLD : TEXT;
-        iconText(String.valueOf(skills.points()), width - MARGIN, height - MARGIN - PixelFont.HEIGHT, color);
     }
 
     private void drawScreen(int width, int height) {

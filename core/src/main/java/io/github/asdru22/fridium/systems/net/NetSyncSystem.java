@@ -40,6 +40,9 @@ import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.DamagePopups;
 import io.github.asdru22.fridium.entities.Dust;
 import io.github.asdru22.fridium.entities.XpDust;
+import io.github.asdru22.fridium.components.progression.XpCounterComponent;
+import io.github.asdru22.fridium.content.progression.LevelCurve;
+import java.util.function.IntConsumer;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
@@ -77,7 +80,7 @@ public final class NetSyncSystem implements GameSystem {
     private final Array<Protocol.HitEvent> pendingHits = new Array<>();
     private final Array<Protocol.HealEvent> pendingHeals = new Array<>();
     private final Array<Protocol.Impact> pendingImpacts = new Array<>();
-    private final Array<Protocol.XpGained> pendingXp = new Array<>();
+    private final Array<PendingXp> pendingXp = new Array<>();
     private final IntMap<Protocol.EntityState> before = new IntMap<>();
     private final IntSet present = new IntSet();
     /**
@@ -118,16 +121,18 @@ public final class NetSyncSystem implements GameSystem {
      */
     private final CoinCounterComponent coins;
     private final FlightTarget coinCounter;
+    private final XpCounterComponent xp;
 
     public NetSyncSystem(GameClient client, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
                          InventoryComponent inventory, ProgressViewComponent progress, CoinCounterComponent coins,
-                         FlightTarget coinCounter) {
+                         FlightTarget coinCounter, XpCounterComponent xp) {
         this.client = client;
         this.coins = coins;
         this.coinCounter = coinCounter;
         this.skills = skills;
         this.inventory = inventory;
         this.progress = progress;
+        this.xp = xp;
         this.arrows = sprites.projectiles();
         this.factory = new ReplicaFactory(sprites, rng);
         this.rng = rng;
@@ -140,7 +145,7 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.CastResult.class, (world, m) -> castResult(m))
             .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
             .on(Protocol.ProgressState.class, (world, m) -> progress.sync(m))
-            .on(Protocol.XpGained.class, (world, m) -> pendingXp.add(m))
+            .on(Protocol.XpGained.class, (world, m) -> xpGained(m))
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
             .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id))
             .on(Protocol.CoinsGained.class, (world, m) -> coinsGained(world, m));
@@ -164,7 +169,7 @@ public final class NetSyncSystem implements GameSystem {
             showHeal(world, pendingHeals.removeIndex(0));
         while (!pendingImpacts.isEmpty() && pendingImpacts.first().tick <= drawn)
             showImpact(world, pendingImpacts.removeIndex(0));
-        while (!pendingXp.isEmpty() && pendingXp.first().tick <= drawn) showXp(world, pendingXp.removeIndex(0));
+        while (!pendingXp.isEmpty() && pendingXp.first().message.tick <= drawn) showXp(world, pendingXp.removeIndex(0));
     }
 
     private void receive(World world) {
@@ -263,12 +268,26 @@ public final class NetSyncSystem implements GameSystem {
     }
 
     /**
-     * XP dust rises from where the mob died and drifts into the own hero; none if the hero is dead, as the XP is given
-     * anyway.
+     * Holds the XP back from the HUD until its dust lands. Runs before the {@link Protocol.ProgressState} that follows,
+     * so {@link #progress} still tells whether the hero is at the level cap, where the XP is lost.
      */
-    private void showXp(World world, Protocol.XpGained x) {
+    private void xpGained(Protocol.XpGained m) {
+        boolean counted = progress.level < LevelCurve.MAX_LEVEL;
+        if (counted) xp.launched(m.amount);
+        pendingXp.add(new PendingXp(m, counted));
+    }
+
+    /**
+     * XP dust rises from where the mob died and drifts into the own hero; none if the hero is dead, as the XP is given
+     * anyway, and the HUD counts it at once.
+     */
+    private void showXp(World world, PendingXp pending) {
+        var x = pending.message;
+        IntConsumer landed = pending.counted ? xp::landed : amount -> {
+        };
         var hero = replicas.get(heroId);
-        if (hero != null) XpDust.spawn(world, new Vector3(x.f, x.g, x.h), x.amount, hero, rng);
+        if (hero == null) landed.accept(x.amount);
+        else XpDust.spawn(world, new Vector3(x.f, x.g, x.h), x.amount, hero, rng, landed);
     }
 
     private void showImpact(World world, Protocol.Impact i) {
@@ -321,5 +340,11 @@ public final class NetSyncSystem implements GameSystem {
             if (r.outcome.failed) c.denials++;
             c.show(CastResultText.of(r), r.outcome.failed);
         });
+    }
+
+    /**
+     * XP waiting for its tick to be drawn; {@code counted} unless the hero could not gain it.
+     */
+    private record PendingXp(Protocol.XpGained message, boolean counted) {
     }
 }

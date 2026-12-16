@@ -19,6 +19,7 @@
 
 - make coins on ground display Coin x<amount>
 - make coin pickup range a stat, change stats to basic, skill related, other..
+- fix coin texture, put it in 1 continuous sprite
 ## 11. Hero saves — Opus 5.5
 
 - `HeroSheet.toData()` / `HeroSheet.of(data)`: `HeroSheetData` of ids only (version, hero class, skill points, unlocked

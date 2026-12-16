@@ -13,7 +13,8 @@ public enum Txt {
     MENU_HOST_GAME,
     MENU_JOIN_GAME,
     MENU_HINT,
-    MENU_NAME_REQUIRED;
+    MENU_NAME_REQUIRED,
+    HUD_XP_GAINED;
 
     private final String key = name().toLowerCase(Locale.ROOT).replaceFirst("_", ".");
 

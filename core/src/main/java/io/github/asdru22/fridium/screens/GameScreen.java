@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
+import io.github.asdru22.fridium.components.progression.XpCounterComponent;
 import io.github.asdru22.fridium.components.render.FlightTarget;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
@@ -117,9 +118,11 @@ public final class GameScreen extends ScreenAdapter {
         BooleanSupplier attackBlocked = () -> menuOpen.getAsBoolean() || itemHover.hovering();
         var heroDef = Heroes.of(hero);
         var attack = new AttackMirror();
+        // XP the specks have yet to carry to the hero.
+        var xp = new XpCounterComponent();
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
-                FlightTarget.screen(coins.icon, viewport, view)))
+                FlightTarget.screen(coins.icon, viewport, view), xp))
             .addSystem(new PointerSystem(viewport, pointer))
             .addSystem(new AimSystem(pointer, level, view))
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, menuOpen))
@@ -139,7 +142,8 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(itemHover)
             .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
             .addSystem(new DamagePopupSystem(kit, viewport, view))
-            .addSystem(new PlayerHudSystem(kit, viewport, progress))
+            .addSystem(new PlayerHudSystem(kit, viewport, progress, xp))
+            .addSystem(new EffectHudSystem(kit, viewport, sprites.effects()))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), inventory::isOpen))
             .addSystem(inventory)
             .addSystem(skillTree)
