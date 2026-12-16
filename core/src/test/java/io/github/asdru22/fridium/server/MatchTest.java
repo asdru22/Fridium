@@ -231,6 +231,51 @@ class MatchTest {
     }
 
     @Test
+    void aDroppedItemLeavesTheBagAndAnotherPlayerCanTakeIt() {
+        var match = game(true, ME, FRIEND);
+        int cell = storeHelmet();
+        outbox.clear();
+
+        var drop = new Protocol.DropItem();
+        drop.cell = cell;
+        assertTrue(match.handle(ME, drop));
+
+        assertNull(me().sheet.inventory().get(cell));
+        assertEquals(List.of(Protocol.InventoryState.class), outbox.kindsTo(ME));
+
+        // Lands, and may be taken after half a second.
+        for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
+        int itemId = -1;
+        for (int to : new int[]{RecordingOutbox.ALL, FRIEND})
+            for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
+                for (var e : snapshot.entities) if (e.kind == NetKind.ITEM) itemId = e.id;
+        assertNotEquals(-1, itemId, "item in no snapshot");
+
+        var interact = new Protocol.Interact();
+        interact.id = itemId;
+        match.handle(FRIEND, interact);
+        match.tick(Network.TICK);
+
+        assertEquals(itemId, outbox.to(FRIEND, Protocol.PickedUp.class).getFirst().id);
+    }
+
+    @Test
+    void aDyingHeroDropsNothing() {
+        var match = game(false, ME);
+        int cell = storeHelmet();
+        kill(me());
+        match.tick(Network.TICK);
+        outbox.clear();
+
+        var drop = new Protocol.DropItem();
+        drop.cell = cell;
+        match.handle(ME, drop);
+
+        assertNotNull(me().sheet.inventory().get(cell));
+        assertTrue(outbox.to(ME).isEmpty());
+    }
+
+    @Test
     void aPlayerWithoutABodyCannotSell() {
         var match = game(false, ME, FRIEND);
         int cell = storeHelmet();

@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.items.Enchant;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.progression.LevelRewards;
@@ -18,6 +19,7 @@ import io.github.asdru22.fridium.server.save.HeroSheetData;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -146,6 +148,15 @@ final class HeroSheet {
         if (item == null) return EnumSet.noneOf(Part.class);
         progress.addCoins(item.def().value());
         return EnumSet.of(Part.INVENTORY, Part.PROGRESS);
+    }
+
+    /**
+     * Takes the item out of bag cell {@code cell}, for the caller to put in the world. Only bag items are dropped, as
+     * with {@link #sell}: an empty cell or an equip slot gives nothing and changes nothing.
+     */
+    Optional<ItemInstance> drop(int cell) {
+        if (cell < 0 || cell >= InventoryComponent.BAG) return Optional.empty();
+        return Optional.ofNullable(inventory.remove(cell));
     }
 
     /**

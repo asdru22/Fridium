@@ -1,11 +1,13 @@
 package io.github.asdru22.fridium.level;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -79,7 +81,7 @@ class LevelFormatTest {
     @Test
     void parsedTilesKeepTheirHeights() {
         var level = Level.parse("#.1a", "P..b");
-        assertTrue(level.solid(0, 1));
+        assertFalse(level.solid(0, 1));
         assertEquals(Level.FLOOR_H + Level.WALL_BLOCKS, level.top(0, 1));
         assertEquals(Level.FLOOR_H, level.top(1, 1));
         assertEquals(Level.FLOOR_H + 1, level.top(2, 1));
@@ -122,6 +124,52 @@ class LevelFormatTest {
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
             {"width": 2, "height": 1, "tiles": ["", "grass"], "rows": [[1, 0]],
              "markers": [{"kind": "hero", "f": 0, "g": 0}], "decos": ["", "bush"], "decoRows": [[0, 1]]}"""));
+    }
+
+    @Test
+    void rowsAreWrittenAsOneCharacterPerCellOneRowPerLine() {
+        var level = Level.parse("#.", "P.");
+        var text = LevelFormat.write(level);
+        assertTrue(text.matches("(?s).*\"rows\": \\[\n\t\"21\",\n\t\"11\"\n\\].*"), text);
+        assertTrue(LevelFormat.writeCompact(level).contains("\"rows\":[\"21\",\"11\"]"));
+    }
+
+    @Test
+    void numberRowsStillRead() {
+        var old = LevelFormat.read("""
+            {"width": 2, "height": 1, "tiles": ["", "grass"], "rows": [[1, 1]],
+             "decos": ["", "shrub"], "decoRows": [[0, 1]]}""");
+        var now = LevelFormat.read("""
+            {"width": 2, "height": 1, "tiles": ["", "grass"], "rows": ["11"],
+             "decos": ["", "shrub"], "decoRows": ["01"]}""");
+        assertEquals(LevelFormat.writeCompact(now), LevelFormat.writeCompact(old));
+        assertSame(Decos.SHRUB, old.deco(1, 0));
+    }
+
+    @Test
+    void moreKindsThanCharactersTakeTwoPerCell() {
+        // 64 different stacks of six blocks, plus the hole the palette always starts with.
+        var builder = Level.builder(64, 1);
+        for (int f = 0; f < 64; f++) {
+            var stack = new ArrayList<BlockDef>();
+            for (int bit = 0; bit < 6; bit++) stack.add((f >> bit & 1) == 0 ? Blocks.GRASS : Blocks.DIRT);
+            builder.column(f, 0, stack);
+        }
+        var level = builder.build();
+        var text = LevelFormat.writeCompact(level);
+        assertTrue(text.contains("\"rows\":[\"01020304"), text);
+        assertTrue(text.contains("101112\"]"), text);
+        var read = LevelFormat.read(text);
+        for (int f = 0; f < 64; f++) assertEquals(level.column(f, 0), read.column(f, 0), "f " + f);
+    }
+
+    @Test
+    void badRowsAreRefusedNamingTheRow() {
+        for (var row : List.of("\"1!\"", "\"19\"", "\"111\"", "[1]", "null")) {
+            var text = "{\"width\": 2, \"height\": 2, \"tiles\": [\"\", \"grass\"], \"rows\": [\"11\", " + row + "]}";
+            var error = assertThrows(IllegalArgumentException.class, () -> LevelFormat.read(text), row);
+            assertTrue(error.getMessage().startsWith("Level row 1"), error.getMessage());
+        }
     }
 
     @Test

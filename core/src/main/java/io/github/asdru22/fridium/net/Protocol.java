@@ -376,6 +376,14 @@ public final class Protocol {
     }
 
     /**
+     * Client to server: throw the item in this bag cell on the ground, for any hero to take. The server ignores it for
+     * an empty cell, an equip slot or a dying hero.
+     */
+    public static final class DropItem {
+        public int cell;
+    }
+
+    /**
      * One item instance, as {@link io.github.asdru22.fridium.items.ItemInstance#toData} writes it and
      * {@link io.github.asdru22.fridium.items.ItemInstance#of} reads it back.
      */

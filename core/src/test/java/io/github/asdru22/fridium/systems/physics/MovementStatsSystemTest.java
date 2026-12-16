@@ -25,7 +25,8 @@ class MovementStatsSystemTest {
             new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), SkillTrees.START_POINTS),
             HeroStart.basic(HeroClass.WARRIOR).newInventory());
         var params = Movement.Params.of(hero);
-        assertEquals(HeroDef.MOVE_SPEED, params.speed(), 1e-6f, "spawns with the base stats");
+        assertEquals(Heroes.WARRIOR.stats().get(Stat.MOVE_SPEED).floatValue(), params.speed(), 1e-6f,
+            "spawns with the base stats");
         assertEquals(HeroDef.JUMP_STRENGTH, params.jumpSpeed(), 1e-6f);
 
         hero.getComponent(StatsComponent.class).orElseThrow().with(Stat.MOVE_SPEED, 6).with(Stat.JUMP_STRENGTH, 12);

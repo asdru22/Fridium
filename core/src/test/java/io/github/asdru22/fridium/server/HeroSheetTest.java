@@ -80,8 +80,8 @@ class HeroSheetTest {
     }
 
     @Test
-    void theTestKitIsAtTheLevelCap() {
-        assertEquals(LevelCurve.MAX_LEVEL, HeroSheet.of(Presets.MAXED.startFor(HeroClass.values()[0])).progress().level());
+    void theTestKitStartsAtItsPresetLevel() {
+        assertEquals(Presets.MAXED.level(),HeroSheet.of(Presets.MAXED.startFor(HeroClass.values()[0])).progress().level());
     }
 
     @Test
@@ -104,6 +104,20 @@ class HeroSheetTest {
         assertTrue(sheet.sell(-1).isEmpty());
         assertSame(worn, sheet.inventory().get(weapon));
         assertEquals(0, sheet.progress().coins());
+    }
+
+    @Test
+    void droppingTakesABagItemOnly() {
+        var inventory = sheet.inventory();
+        int cell = inventory.firstFree();
+        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
+        inventory.store(helmet);
+        assertSame(helmet, sheet.drop(cell).orElseThrow());
+        assertNull(inventory.get(cell));
+        assertTrue(sheet.drop(cell).isEmpty(), "empty cell");
+        int weapon = InventoryComponent.slotCell(EquipSlot.WEAPON);
+        assertTrue(sheet.drop(weapon).isEmpty(), "equip slot");
+        assertNotNull(inventory.get(weapon));
     }
 
     @Test

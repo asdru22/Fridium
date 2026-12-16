@@ -37,7 +37,7 @@ class ControlsTest {
 
     @Test
     void windowOnlyActionMaySharePlayOnlyBinding() {
-        assertEquals(Optional.empty(), controls.rebind(Action.SELL_MODIFIER, Binding.key(Keys.Q)));
+        assertEquals(Optional.empty(), controls.rebind(Action.SELL_MODIFIER, Binding.key(Keys.E)));
         assertEquals(Optional.of(Action.DETAILS_MODIFIER),
             controls.rebind(Action.SELL_MODIFIER, Binding.key(Keys.CONTROL_LEFT)));
     }

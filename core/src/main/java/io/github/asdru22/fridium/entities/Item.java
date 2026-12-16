@@ -62,7 +62,19 @@ public final class Item {
      * {@code dg} tiles away, if the floor there is level with {@code from}.
      */
     public static Entity popOutFor(World world, ItemInstance item, Vector3 from, float df, float dg, int connectionId) {
-        var drop = spawnFor(world, item, from.x, from.y, from.z, connectionId);
+        return thrown(spawnFor(world, item, from.x, from.y, from.z, connectionId), df, dg);
+    }
+
+    /**
+     * A public item a hero drops for others, thrown from {@code from} to land {@code df}, {@code dg} tiles away, if the
+     * floor there is level with {@code from}. It starts at {@code from} rather than where it lands, so walls stop it
+     * instead of it appearing inside one.
+     */
+    public static Entity toss(World world, ItemInstance item, Vector3 from, float df, float dg) {
+        return thrown(spawn(world, item, from.x, from.y, from.z), df, dg);
+    }
+
+    private static Entity thrown(Entity drop, float df, float dg) {
         drop.getComponent(VelocityComponent.class).orElseThrow().v.set(df / POP_TIME, dg / POP_TIME, POP_SPEED);
         return drop;
     }

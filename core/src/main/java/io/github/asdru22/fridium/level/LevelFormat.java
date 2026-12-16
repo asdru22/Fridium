@@ -12,25 +12,28 @@ import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * A {@link Level} as JSON: how maps are saved and how the host sends its level to clients. Each grid cell is a number
- * indexing a palette, so a map stays small however long its block and deco ids grow. {@code tiles} lists every kind
+ * A {@link Level} as JSON: how maps are saved and how the host sends its level to clients. Each grid cell is one
+ * character ({@link CellCodec}) indexing a palette, so a map stays small however long its block and deco ids grow. {@code tiles} lists every kind
  * of tile the map uses: its block ids bottom first, separated by spaces; "" is a hole. {@code rows} reads like the
- * map seen from above with g pointing up, as {@link Level#parse}: the first row has the highest g, and each cell of a
- * row is the index in {@code tiles} of a tile along f. {@code decos} lists every decoration the map uses, "" for none,
+ * map seen from above with g pointing up, as {@link Level#parse}: the first row has the highest g, and each character
+ * of a row is the index in {@code tiles} of a tile along f. {@code decos} lists every decoration the map uses, "" for none,
  * and {@code decoRows}, laid out as {@code rows}, picks one per tile; maps without them have no decorations. Palettes
  * name content by id, so a map stays readable and survives new blocks and enemies. Index 0 of each palette is written
- * as "", so 0 always means nothing there.
+ * as "", so 0 always means nothing there. Older maps wrote each row as an array of numbers; those still read.
  * <pre>
  * { "width": 2, "height": 1,
  *   "tiles": [ "", "grass", "dirt grass" ],
- *   "rows": [ [ 1, 2 ] ],
+ *   "rows": [ "12" ],
  *   "decos": [ "", "bush" ],
- *   "decoRows": [ [ 0, 1 ] ],
+ *   "decoRows": [ "01" ],
  *   "pools": [ { "name": "orcs", "mobs": [ { "enemy": "orc", "weight": 1 } ] } ],
  *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ] }
  * </pre>
@@ -43,6 +46,11 @@ public final class LevelFormat {
      */
     private static final int SINGLE_LINE = 2000;
 
+    /**
+     * A grid's array as pretty printed: all on one line, since it holds no arrays or objects.
+     */
+    private static final Pattern GRID = Pattern.compile("(\\\"(?:rows|decoRows)\\\": )\\[\\s*(\\\".*\\\")\\s*]");
+
     private LevelFormat() {
     }
 
@@ -53,7 +61,9 @@ public final class LevelFormat {
         var settings = new JsonValue.PrettyPrintSettings();
         settings.outputType = JsonWriter.OutputType.json;
         settings.singleLineColumns = SINGLE_LINE;
-        return json().prettyPrint(file(level), settings);
+        var text = json().prettyPrint(file(level), settings);
+        return GRID.matcher(text).replaceAll(grid -> Matcher.quoteReplacement(
+            grid.group(1) + "[\n\t" + grid.group(2).replaceAll(",\\s*", ",\n\t") + "\n]"));
     }
 
     /**
@@ -69,8 +79,8 @@ public final class LevelFormat {
         file.height = level.height();
         var tiles = new Palette();
         var decos = new Palette();
-        file.rows = new int[level.height()][level.width()];
-        file.decoRows = new int[level.height()][level.width()];
+        var cells = new int[level.height()][level.width()];
+        var decoCells = new int[level.height()][level.width()];
         boolean decorated = false;
         for (int g = 0; g < level.height(); g++) {
             int row = level.height() - 1 - g;
@@ -80,17 +90,20 @@ public final class LevelFormat {
                     if (!ids.isEmpty()) ids.append(' ');
                     ids.append(block.id());
                 }
-                file.rows[row][f] = tiles.index(ids.toString());
+                cells[row][f] = tiles.index(ids.toString());
                 var deco = level.deco(f, g);
                 if (deco != null) {
-                    file.decoRows[row][f] = decos.index(deco.id());
+                    decoCells[row][f] = decos.index(deco.id());
                     decorated = true;
                 }
             }
         }
         file.tiles = tiles.ids();
-        if (decorated) file.decos = decos.ids();
-        else file.decoRows = null;
+        file.rows = rows(cells, file.tiles.length);
+        if (decorated) {
+            file.decos = decos.ids();
+            file.decoRows = rows(decoCells, file.decos.length);
+        }
         file.pools = level.pools().stream().map(pool -> {
             var p = new PoolFile();
             p.name = pool.name();
@@ -112,6 +125,10 @@ public final class LevelFormat {
             return m;
         }).toArray(MarkerFile[]::new);
         return file;
+    }
+
+    private static Row[] rows(int[][] cells, int kinds) {
+        return Arrays.stream(cells).map(row -> new Row(CellCodec.encode(row, kinds))).toArray(Row[]::new);
     }
 
     /**
@@ -137,11 +154,11 @@ public final class LevelFormat {
         for (int r = 0; r < file.height; r++) {
             int g = file.height - 1 - r;
             var row = row(file.rows, r, file.width, "Level row");
-            for (int f = 0; f < file.width; f++) b.column(f, g, entry(tiles, row[f], "tile"));
+            for (int f = 0; f < file.width; f++) b.column(f, g, entry(tiles, row[f], "tile", "Level row " + r));
             if (file.decoRows == null) continue;
             var decoRow = row(file.decoRows, r, file.width, "Deco row");
             for (int f = 0; f < file.width; f++) {
-                var deco = entry(decos, decoRow[f], "deco");
+                var deco = entry(decos, decoRow[f], "deco", "Deco row " + r);
                 if (deco != null) b.deco(f, g, deco);
             }
         }
@@ -161,11 +178,16 @@ public final class LevelFormat {
         return b.build();
     }
 
-    private static int[] row(int[][] rows, int r, int width, String what) {
+    private static int[] row(Row[] rows, int r, int width, String what) {
         var row = rows[r];
-        if (row == null || row.length != width)
-            throw new IllegalArgumentException(what + " " + r + " is not " + width + " wide");
-        return row;
+        try {
+            if (row != null && row.text != null) return CellCodec.decode(row.text, width);
+            if (row == null || row.numbers.length != width)
+                throw new IllegalArgumentException("not " + width + " wide");
+            return row.numbers;
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(what + " " + r + ": " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -173,9 +195,9 @@ public final class LevelFormat {
      *
      * @throws IllegalArgumentException if the palette has no such entry
      */
-    private static <T> T entry(List<T> palette, int index, String what) {
+    private static <T> T entry(List<T> palette, int index, String what, String where) {
         if (index < 0 || index >= palette.size())
-            throw new IllegalArgumentException("No " + what + " number " + index + " in the palette");
+            throw new IllegalArgumentException(where + ": no " + what + " number " + index + " in the palette");
         return palette.get(index);
     }
 
@@ -190,6 +212,7 @@ public final class LevelFormat {
         var json = new Json(JsonWriter.OutputType.json);
         json.setUsePrototypes(false);
         json.setIgnoreUnknownFields(true);
+        json.setSerializer(Row.class, new RowSerializer());
         return json;
     }
 
@@ -223,7 +246,7 @@ public final class LevelFormat {
         /**
          * Index in {@link #tiles} of each tile, highest g first.
          */
-        public int[][] rows;
+        public Row[] rows;
         /**
          * Palette of decorations by id; "" is none.
          */
@@ -231,9 +254,43 @@ public final class LevelFormat {
         /**
          * Index in {@link #decos} of each tile's decoration, laid out as {@link #rows}.
          */
-        public int[][] decoRows;
+        public Row[] decoRows;
         public PoolFile[] pools;
         public MarkerFile[] markers;
+    }
+
+    /**
+     * One row of a grid: {@link CellCodec} text, or the numbers an older map holds instead.
+     */
+    public static final class Row {
+        private final String text;
+        private final int[] numbers;
+
+        private Row(String text) {
+            this.text = text;
+            this.numbers = null;
+        }
+
+        private Row(int[] numbers) {
+            this.text = null;
+            this.numbers = numbers;
+        }
+    }
+
+    /**
+     * A row is a bare JSON value, not an object, and only ever written as text.
+     */
+    private static final class RowSerializer implements Json.Serializer<Row> {
+        @Override
+        public void write(Json json, Row row, Class knownType) {
+            json.writeValue(row.text);
+        }
+
+        @Override
+        public Row read(Json json, JsonValue data, Class type) {
+            if (data.isNull()) return null;
+            return data.isString() ? new Row(data.asString()) : new Row(data.asIntArray());
+        }
     }
 
     public static final class PoolFile {

@@ -8,6 +8,8 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
@@ -74,6 +76,10 @@ import java.util.function.IntPredicate;
  * {@link Matches} to say, as it looks at every match. Tick thread only.
  */
 final class Match {
+    /**
+     * Tiles from its hero a dropped item lands, within {@link Item#REACH}.
+     */
+    private static final float DROP_DISTANCE = 1.5f;
     private final Outbox outbox;
     private final Level level;
     /**
@@ -92,7 +98,8 @@ final class Match {
         .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
         .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
         .on(Protocol.Interact.class, (id, m) -> interact(id, m.id))
-        .on(Protocol.SellItem.class, (id, m) -> sell(id, m.cell));
+        .on(Protocol.SellItem.class, (id, m) -> sell(id, m.cell))
+        .on(Protocol.DropItem.class, (id, m) -> drop(id, m.cell));
     private final World world;
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
@@ -425,6 +432,22 @@ final class Match {
         if (!changed.isEmpty())
             Log.info("Server", player.name + " sold " + item.def().id() + " for " + item.def().value());
         send(connection, player, changed);
+    }
+
+    /**
+     * Throws the item in bag cell {@code cell} of the player's living hero on the ground in front of it, where it aims,
+     * as a public item; does nothing for an empty cell, an equip slot or a dying hero.
+     */
+    private void drop(int connection, int cell) {
+        var player = livingPlayer(connection);
+        if (player == null || player.hero.hasComponent(DyingComponent.class)) return;
+        player.sheet.drop(cell).ifPresent(item -> {
+            var from = player.hero.getComponent(TransformComponent.class).orElseThrow().pos;
+            var aim = player.hero.getComponent(AimComponent.class).orElseThrow().dir;
+            Item.toss(world, item, from, aim.x * DROP_DISTANCE, aim.y * DROP_DISTANCE);
+            send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
+            Log.info("Server", player.name + " dropped " + item.def().id());
+        });
     }
 
     /**

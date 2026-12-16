@@ -38,7 +38,7 @@ public record HeroDef(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set
      */
     private static final double COIN_PICKUP_RANGE = 2 * (Collision.RADIUS + 0.2f);
     /**
-     * Every hero's {@link Stat#MOVE_SPEED} before items, in tiles per second.
+     * {@link Stat#MOVE_SPEED} before items of a hero whose stats set none, in tiles per second.
      */
     public static final float MOVE_SPEED = 4;
     /**
