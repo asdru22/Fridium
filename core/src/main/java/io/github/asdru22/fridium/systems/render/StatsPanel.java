@@ -2,23 +2,17 @@ package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.ui.GamePixels;
 
-import java.util.Arrays;
 import java.util.List;
 
 /**
- * Client side: a hero's stat sheet ({@link StatLines}) in {@link #COLUMNS} columns, filled top to bottom, then left to
- * right: names on the left of each column, values on the right. Sizes are in game pixels. Call {@link #set} before
- * asking its width or drawing it.
+ * Client side: draws a hero's stat sheet ({@link StatLines}): the summary figures side by side on top, under them the
+ * columns, names on the left of each, values on the right. A column there is no width for goes under the others. Sizes
+ * are in game pixels. Call {@link #set} before drawing it.
  */
 public final class StatsPanel {
-    private static final int COLUMNS = 2;
-    /**
-     * The most rows one column can have: every stat and the two figures summing them up.
-     */
-    private static final int MAX_ROWS = (Stat.values().length + 2 + COLUMNS - 1) / COLUMNS;
     /**
      * Game pixels between columns, and the least between a stat's name and its value.
      */
@@ -27,12 +21,14 @@ public final class StatsPanel {
      * Game pixels from one line's top to the next's.
      */
     private static final int LINE = PixelFont.HEIGHT + 3;
+    /**
+     * Game pixels from the summary's line to the columns' first.
+     */
+    private static final int COLUMNS_TOP = LINE + 4;
 
     private final GamePixels canvas;
     private final PixelFont font;
-    private List<StatLines.Row> rows = List.of();
-    private int perColumn = 1;
-    private final int[] widths = new int[COLUMNS];
+    private StatLines lines = new StatLines(List.of(), List.of());
 
     public StatsPanel(GamePixels canvas) {
         this.canvas = canvas;
@@ -40,45 +36,60 @@ public final class StatsPanel {
     }
 
     /**
-     * Shows {@code stats} from now on, and sizes the columns for their rows: sized by the rows shown, since every
-     * stat's longest name side by side would not fit the smallest window.
+     * Shows {@code stats} from now on.
      */
     public void set(StatsComponent stats) {
-        rows = StatLines.of(stats);
-        perColumn = Math.max(1, (rows.size() + COLUMNS - 1) / COLUMNS);
-        Arrays.fill(widths, 0);
-        for (int i = 0; i < rows.size(); i++) {
-            var row = rows.get(i);
-            int w = font.width(row.label()) + VALUE_GAP + font.width(row.value());
-            widths[i / perColumn] = Math.max(widths[i / perColumn], w);
+        lines = StatLines.of(stats);
+    }
+
+    /**
+     * Draws the panel centred on {@code width} pixels from {@code left}, its top at {@code top}.
+     */
+    public void draw(int left, int top, int width) {
+        int summary = -COLUMN_GAP;
+        for (var row : lines.summary()) summary += width(row) + COLUMN_GAP;
+        int x = left + Math.max(0, (width - summary) / 2);
+        for (var row : lines.summary()) {
+            draw(row, x, top - PixelFont.HEIGHT, width(row), Palette.GOLD);
+            x += width(row) + COLUMN_GAP;
+        }
+
+        var columns = lines.columns();
+        int y = top - COLUMNS_TOP;
+        for (int first = 0, end; first < columns.size(); first = end) {
+            // As many columns as fit side by side, at least one.
+            int used = width(columns.get(first)), tallest = columns.get(first).size();
+            for (end = first + 1; end < columns.size(); end++) {
+                int more = used + COLUMN_GAP + width(columns.get(end));
+                if (more > width) break;
+                used = more;
+                tallest = Math.max(tallest, columns.get(end).size());
+            }
+            x = left + Math.max(0, (width - used) / 2);
+            for (var column : columns.subList(first, end)) {
+                int w = width(column), baseline = y - PixelFont.HEIGHT;
+                for (var row : column) {
+                    draw(row, x, baseline, w, Palette.DETAIL);
+                    baseline -= LINE;
+                }
+                x += w + COLUMN_GAP;
+            }
+            y -= tallest * LINE + COLUMNS_TOP - LINE;
         }
     }
 
-    public int width() {
-        int width = (COLUMNS - 1) * COLUMN_GAP;
-        for (int w : widths) width += w;
+    private void draw(StatLines.Row row, int x, int baseline, int width, Color color) {
+        canvas.text(row.label(), x, baseline, color);
+        canvas.text(row.value(), x + width - font.width(row.value()), baseline, Color.WHITE);
+    }
+
+    private int width(StatLines.Row row) {
+        return font.width(row.label()) + VALUE_GAP + font.width(row.value());
+    }
+
+    private int width(List<StatLines.Row> column) {
+        int width = 0;
+        for (var row : column) width = Math.max(width, width(row));
         return width;
-    }
-
-    /**
-     * Height with every stat shown, kept even when fewer are, so what sits around the panel does not move as items do.
-     */
-    public static int height() {
-        return MAX_ROWS * LINE - (LINE - PixelFont.HEIGHT);
-    }
-
-    /**
-     * Draws the panel with its top-left corner at {@code left}, {@code top}.
-     */
-    public void draw(int left, int top) {
-        int x = left;
-        for (int i = 0; i < rows.size(); i++) {
-            int column = i / perColumn;
-            if (i > 0 && i % perColumn == 0) x += widths[column - 1] + COLUMN_GAP;
-            var row = rows.get(i);
-            int baseline = top - (i % perColumn) * LINE - PixelFont.HEIGHT;
-            canvas.text(row.label(), x, baseline, row.color());
-            canvas.text(row.value(), x + widths[column] - font.width(row.value()), baseline, Color.WHITE);
-        }
     }
 }

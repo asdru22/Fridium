@@ -4,12 +4,10 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.inventory.DoorStateComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
-import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -25,6 +23,12 @@ import io.github.asdru22.fridium.text.Txt;
  * ({@link io.github.asdru22.fridium.net.sync.StateFields} keeps that up to date).
  */
 final class DoorVisuals implements ReplicaVisuals {
+    /**
+     * Its art stands on the edge of its tile against the wall, so it sorts there: just short of the tile's far corner,
+     * to stay after the wall block behind. A hero between it and the tile's center is then drawn in front.
+     */
+    private static final float BACK = 0.49f;
+
     private final PropSprites props;
 
     DoorVisuals(PropSprites props) {
@@ -35,10 +39,9 @@ final class DoorVisuals implements ReplicaVisuals {
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.get(Txt.DOOR_NAME), Door.REACH))
             .addComponent(DoorStateComponent.class, new DoorStateComponent())
-            .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
+            .addComponent(GroundDepthComponent.class, new GroundDepthComponent(BACK))
             // Leans on its wall: a sprite for each side, and not drawn from behind, where its wall hides it.
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
-            .addComponent(ShadowComponent.class, new ShadowComponent(12, Iso.FEET))
             .addComponent(VisualComponent.class,
                 VisualComponent.againstWall(still(props.door(true)), still(props.door(false)), VisualComponent.ACTOR));
     }

@@ -1,3 +1,3 @@
 - Mob that posesses allies and you need to deal a certain amount of damage to release them
 - ability that slows down time in a radius
-- 
+- artefact that sets coin pickup range to 0, but makes coins that you hover with your mouse explode and deal damage based on how many there are in range. (depends on client/serverside handling of coins)

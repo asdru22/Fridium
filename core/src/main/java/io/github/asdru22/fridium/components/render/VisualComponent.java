@@ -15,7 +15,7 @@ import java.util.Map;
  * sprites get a black outline drawn by the renderer's shader, so their frames are drawn without one: they must come
  * from a {@link io.github.asdru22.fridium.entities.SpriteAtlas}, whose padding the outline stays inside.
  */
-public record VisualComponent(Map<Action, Clip> clips, int layer, boolean outlined) implements Component {
+public final class VisualComponent implements Component {
     public static final int FLOOR = 0;
     public static final int ACTOR = 1;
     /**
@@ -23,9 +23,31 @@ public record VisualComponent(Map<Action, Clip> clips, int layer, boolean outlin
      */
     public static final int OVERLAY = 2;
 
-    public VisualComponent {
+    private final Map<Action, Clip> clips;
+    private final int layer;
+    private final boolean outlined;
+    /**
+     * How stretched the sprite is drawn, around its feet; 1 is its own size. Set by effects such as a landing squish.
+     */
+    public float scaleX = 1, scaleY = 1;
+
+    public VisualComponent(Map<Action, Clip> clips, int layer, boolean outlined) {
         if (!clips.containsKey(Action.IDLE)) throw new IllegalArgumentException("Visual needs an IDLE clip");
-        clips = new EnumMap<>(clips);
+        this.clips = new EnumMap<>(clips);
+        this.layer = layer;
+        this.outlined = outlined;
+    }
+
+    public Map<Action, Clip> clips() {
+        return clips;
+    }
+
+    public int layer() {
+        return layer;
+    }
+
+    public boolean outlined() {
+        return outlined;
     }
 
     /**

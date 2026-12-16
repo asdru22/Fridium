@@ -9,6 +9,10 @@ import java.util.Map;
 public final class Settings {
     private final Map<Action, Binding> bindings = new EnumMap<>(Action.class);
     public AttackBarStyle attackBar = AttackBarStyle.ON_CURSOR;
+    /**
+     * How far the player zoomed in: window pixels per game pixel added to the viewport's default, 0 for none.
+     */
+    public int zoom;
 
     public Settings() {
         for (var action : Action.values()) bindings.put(action, action.defaultBinding());
@@ -29,6 +33,7 @@ public final class Settings {
         var copy = new Settings();
         copy.bindings.putAll(bindings);
         copy.attackBar = attackBar;
+        copy.zoom = zoom;
         return copy;
     }
 }

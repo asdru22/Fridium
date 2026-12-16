@@ -15,13 +15,17 @@ import io.github.asdru22.fridium.components.render.Trail;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.render.HudLayout;
+import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 
+import java.util.List;
+
 /**
  * Draws the {@link PlayerComponent}'s health and mana side by side at the bottom centre of the window: outlined bars
- * with a light trail of what was lost that drains after a short delay, like enemy bars, and "current/max" inside each.
+ * with a light trail of what was lost that drains after a short delay, like enemy bars; "current/max" shows in a
+ * tooltip over each ({@link HudTooltips}), as the XP does over its bar.
  * Above them, a thin XP bar towards the next level spanning both, the level number centred over it, and beside the number
  * "+N" for a moment after XP arrives; bar, level and "+N" grow as the XP dust lands ({@link XpCounterComponent}). Over
  * those, the clicks of the combo in progress, such as "R-L", or the result of the last combo, such as "ARROW RAIN CAST"
@@ -59,6 +63,7 @@ public final class PlayerHudSystem implements GameSystem {
      */
     private final ProgressViewComponent progress;
     private final XpCounterComponent counter;
+    private final HudTooltips tooltips;
 
     private final Bar health = new Bar(new Color(0.25f, 0.12f, 0.15f, 1f),
         Palette.HEALTH, new Color(1f, 0.55f, 0.5f, 1f));
@@ -72,7 +77,8 @@ public final class PlayerHudSystem implements GameSystem {
     private float sinceGain = GAIN_TIME;
 
     public PlayerHudSystem(PixelKit kit, Viewport viewport, ProgressViewComponent progress,
-                           XpCounterComponent counter) {
+                           XpCounterComponent counter, HudTooltips tooltips) {
+        this.tooltips = tooltips;
         this.kit = kit;
         this.batch = kit.batch();
         this.viewport = viewport;
@@ -133,10 +139,7 @@ public final class PlayerHudSystem implements GameSystem {
         // A highlight along the top of the fill, one game pixel tall.
         kit.rect(bar.highlight, 1, x, y + (height - 1) * size, fill, size);
 
-        var text = Math.round(Math.ceil(bar.current)) + "/" + Math.round(bar.max);
-        int tx = x + (width - Math.round(kit.font().width(text))) / 2 * size;
-        int textLift = (height - PixelFont.HEIGHT) / 2;
-        kit.text(text, tx, y + textLift * size, size, TEXT, 1);
+        tooltips.offer(r, List.of(Math.round(Math.ceil(bar.current)) + "/" + Math.round(bar.max)));
     }
 
     /**
@@ -147,6 +150,8 @@ public final class PlayerHudSystem implements GameSystem {
         var r = layout.xp();
         kit.bar((r.x() + 1) * size, (r.y() + 1) * size, (r.w() - 2) * size, (r.h() - 2) * size, size, size,
             shown.fraction(), 0, Palette.XP_EMPTY, Palette.XP_FILL, 1);
+        tooltips.offer(r, List.of(progress.xpToNext <= 0 ? Text.get(Txt.WINDOW_MAX_LEVEL)
+            : Text.get(Txt.WINDOW_XP, Integer.toString(progress.xp), Integer.toString(progress.xpToNext))));
 
         var level = Integer.toString(shown.level());
         center(level, layout.width(), layout.levelBaseline(), size, Palette.XP_FILL);

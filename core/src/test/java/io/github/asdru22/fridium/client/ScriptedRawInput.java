@@ -27,9 +27,21 @@ public final class ScriptedRawInput implements RawInput {
         buttons.remove(button);
     }
 
+    private float notches;
+
+    public void scroll(float amount) {
+        notches += amount;
+    }
+
     public void nextFrame() {
+        notches = 0;
         newKeys.clear();
         newButtons.clear();
+    }
+
+    @Override
+    public float scrolled() {
+        return notches;
     }
 
     @Override

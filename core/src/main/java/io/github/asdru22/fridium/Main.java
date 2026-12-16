@@ -187,7 +187,7 @@ public class Main extends Game {
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
-        switchTo(new GameScreen(kit, sprites, controls, settings, optionsPanel(true), session, level, hero, end,
+        switchTo(new GameScreen(kit, sprites, controls, settings, store, optionsPanel(true), session, level, hero, end,
             (playing, summary) -> switchTo(new SummaryScreen(kit, sprites.characters(), playing, summary, end)),
             (playing, next) -> play(playing, next, hero)));
     }

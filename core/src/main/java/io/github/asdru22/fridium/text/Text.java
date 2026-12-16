@@ -41,6 +41,13 @@ public final class Text {
         return name("item", item.id());
     }
 
+    /**
+     * What {@code item} does, in words. Only artefacts have one.
+     */
+    public static String itemDescription(ItemDef item) {
+        return bundle.get("item." + item.id() + ".description");
+    }
+
     public static String effect(EffectDef effect) {
         return name("effect", effect.id());
     }

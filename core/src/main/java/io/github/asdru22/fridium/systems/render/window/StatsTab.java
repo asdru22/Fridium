@@ -42,6 +42,6 @@ public final class StatsTab implements WindowTab {
     @Override
     public void draw(World world, float delta, Area area) {
         stats.set(Hero.stats(hero, skills, inventory));
-        stats.draw(area.x() + Math.max(0, (area.w() - stats.width()) / 2), area.top());
+        stats.draw(area.x(), area.top(), area.w());
     }
 }

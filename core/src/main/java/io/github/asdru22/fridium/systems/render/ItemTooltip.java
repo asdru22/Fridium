@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.ArrayList;
@@ -23,11 +24,11 @@ import java.util.function.DoubleFunction;
 /**
  * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, one line per stat modifier, one
  * per enchantment (such as "Protection II"), and its armor set with how many of its pieces are worn.
- * The detailed tooltip (Ctrl held) adds what each enchantment does, what the set gives (grayed out until all its pieces
- * are worn), the set's pieces, those worn brighter, then the level it takes to wear (if above 0) and a warning when the
- * player's hero cannot equip it. Last comes what it sells for, with how to sell it when detailed. {@link io.github.asdru22.fridium.systems.render.window.InventoryTab}
- * draws them. An empty line comes before the stats, the enchantments and the set, each only when the item has some, and
- * before the price.
+ * The detailed tooltip (Ctrl held) adds what an artefact does, what each enchantment does, what the set gives (grayed out until all its pieces
+ * are worn), the set's pieces, those worn brighter, then the level it takes to wear (if above 0), what it sells for and
+ * how to sell it, and last a warning when the player's hero cannot equip it.
+ * {@link io.github.asdru22.fridium.systems.render.window.InventoryTab} draws them. An empty line comes before the stats,
+ * the enchantments and the set, each only when the item has some, and before those last lines.
  */
 public final class ItemTooltip {
     /**
@@ -61,6 +62,7 @@ public final class ItemTooltip {
         var type = itemDef.type();
         lines.add(new Line(Text.item(itemDef), RarityLooks.color(itemDef.rarity()), NAME_SCALE));
         lines.add(new Line(Text.itemType(type), Palette.LOCKED));
+        if (detailed && type == ItemType.ARTEFACT) lines.add(new Line(Text.itemDescription(itemDef), Palette.DETAIL));
         var stats = new ArrayList<Line>();
         for (var m : itemDef.stats().modifiers()) stats.add(new Line(describe(m), Palette.READY));
         addSection(lines, stats);
@@ -73,17 +75,18 @@ public final class ItemTooltip {
         var set = new ArrayList<Line>();
         if (itemDef.set() != null) addSet(set, itemDef.set(), inventory, detailed);
         addSection(lines, set);
-        var requirements = new ArrayList<Line>();
+        if (!detailed) {
+            lines.add(new Line(Text.get(Txt.TOOLTIP_CTRL_DETAILS), Palette.LOCKED));
+            return lines;
+        }
+        var footer = new ArrayList<Line>();
         if (itemDef.level() > 0)
-            requirements.add(new Line(Text.get(Txt.TOOLTIP_REQUIRES_LEVEL, itemDef.level()),
+            footer.add(new Line(Text.get(Txt.TOOLTIP_REQUIRES_LEVEL, itemDef.level()),
                 itemDef.level() > level ? Palette.DENIED : Color.WHITE));
-        if (!Heroes.of(hero).canUse(type)) requirements.add(new Line(Text.get(Txt.TOOLTIP_CANNOT_USE, Text.hero(hero)), Palette.DENIED));
-        if (detailed) addSection(lines, requirements);
-        var price = new ArrayList<Line>();
-        price.add(new Line(sellText(itemDef), Palette.GOLD));
-        if (detailed) price.add(new Line(Text.get(Txt.TOOLTIP_SELL_HINT), Palette.LOCKED));
-        addSection(lines, price);
-        if (!detailed) lines.add(new Line(Text.get(Txt.TOOLTIP_CTRL_DETAILS), Palette.LOCKED));
+        footer.add(new Line(sellText(itemDef), Palette.GOLD));
+        footer.add(new Line(Text.get(Txt.TOOLTIP_SELL_HINT), Palette.LOCKED));
+        if (!Heroes.of(hero).canUse(type)) footer.add(new Line(Text.get(Txt.TOOLTIP_CANNOT_USE, Text.hero(hero)), Palette.DENIED));
+        addSection(lines, footer);
         return lines;
     }
 

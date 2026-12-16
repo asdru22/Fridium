@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.stats.StatGroup;
 import io.github.asdru22.fridium.systems.render.HeroPortrait;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
@@ -22,7 +23,7 @@ import java.util.function.Function;
 
 /**
  * A row of cards, one per {@link HeroClass}, for the room: the hero's idle animation, its name, the base stats of its
- * {@link io.github.asdru22.fridium.content.heroes.HeroDef} (those not 0) and who plays it. Everything comes from the
+ * {@link io.github.asdru22.fridium.content.heroes.HeroDef} (those not 0, but for the {@link StatGroup#OTHER} ones, which do not tell heroes apart) and who plays it. Everything comes from the
  * hero's definition, so a new hero gets a card without changes here. Lays itself out in window pixels and says which
  * card is under the mouse.
  */
@@ -59,7 +60,7 @@ final class HeroCards {
             var lines = new ArrayList<String[]>();
             for (var stat : Stat.values()) {
                 var value = def.stats().get(stat);
-                if (value != null && value != 0) lines.add(new String[]{Text.stat(stat), number(value)});
+                if (value != null && value != 0 && stat.group() != StatGroup.OTHER) lines.add(new String[]{Text.stat(stat), number(value)});
             }
             stats.put(HEROES[i], lines);
             cards[i] = new Rectangle();

@@ -7,9 +7,11 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Stat;
 
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -24,7 +26,7 @@ import java.util.function.BiConsumer;
  * @param cursor     the {@code ui/} sprite its player aims with, centred on the mouse
  * @param weapons    the kinds of weapon it may equip; armor and amulets suit every hero
  * @param weaponSlot the silhouette its inventory shows in the empty weapon slot
- * @param stats      starting stats before items and skills
+ * @param stats      starting stats before items and skills; {@link #of} adds what every hero has alike
  * @param attackKind kind of hit its basic attack lands
  * @param attack     adds the component that makes its left click attack, given the hero and its inventory, whose weapon
  *                   it may read
@@ -32,11 +34,19 @@ import java.util.function.BiConsumer;
 public record HeroDef(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set<ItemType> weapons, SpriteRef weaponSlot,
                       Map<Stat, Double> stats, Hit.Kind attackKind, BiConsumer<Entity, InventoryComponent> attack) {
     /**
+     * Every hero's {@link Stat#COIN_PICKUP_RANGE} before items: about twice the footprint on the floor.
+     */
+    private static final double COIN_PICKUP_RANGE = 2 * (Collision.RADIUS + 0.2f);
+
+    /**
      * A hero that registers itself in {@link Heroes}, so only call it for a constant there.
      */
     static HeroDef of(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set<ItemType> weapons, SpriteRef weaponSlot,
                       Map<Stat, Double> stats, Hit.Kind attackKind, BiConsumer<Entity, InventoryComponent> attack) {
-        return Heroes.REGISTRY.register(new HeroDef(heroClass, look, cursor, Set.copyOf(weapons), weaponSlot, stats,
+        var all = new EnumMap<Stat, Double>(Stat.class);
+        all.put(Stat.COIN_PICKUP_RANGE, COIN_PICKUP_RANGE);
+        all.putAll(stats);
+        return Heroes.REGISTRY.register(new HeroDef(heroClass, look, cursor, Set.copyOf(weapons), weaponSlot, all,
             attackKind, attack));
     }
 

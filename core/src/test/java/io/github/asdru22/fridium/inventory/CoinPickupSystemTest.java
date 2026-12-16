@@ -2,6 +2,9 @@ package io.github.asdru22.fridium.inventory;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
@@ -33,7 +36,8 @@ class CoinPickupSystemTest {
     private Entity hero(int connection, float f, float g) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
-            .addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
+            .addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection))
+            .addComponent(StatsComponent.class, Heroes.WARRIOR.newStats());
     }
 
     /**
@@ -85,6 +89,16 @@ class CoinPickupSystemTest {
         var pile = pile(1, 0.8f, 0, 3);
         world.update(1f);
         assertFalse(world.contains(pile));
+    }
+
+    @Test
+    void thePickupRangeStatSetsHowFarCoinsAreTakenFrom() {
+        hero(1, 0, 0).addComponent(StatsComponent.class, new StatsComponent().with(Stat.COIN_PICKUP_RANGE, 2));
+        var near = pile(1, 1.9f, 0, 3);
+        var far = pile(1, 2.1f, 0, 3);
+        world.update(1f);
+        assertFalse(world.contains(near));
+        assertTrue(world.contains(far));
     }
 
     @Test

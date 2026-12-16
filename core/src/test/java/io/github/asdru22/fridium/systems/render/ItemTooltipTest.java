@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
+import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.content.items.Boots;
 import io.github.asdru22.fridium.content.items.Chestplates;
 import io.github.asdru22.fridium.content.items.Helmets;
@@ -92,6 +93,14 @@ class ItemTooltipTest {
     }
 
     @Test
+    void artefactDescriptionIsDetailOnly() {
+        var item = ItemInstance.plain(Artefacts.STORM_ORB);
+        var description = Text.itemDescription(Artefacts.STORM_ORB);
+        assertFalse(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(description));
+        assertTrue(texts(ItemTooltip.of(item, wearing(), 0, true)).contains(description));
+    }
+
+    @Test
     void setShowsPiecesWornAndGraysOutUntilComplete() {
         var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
         var inventory = wearing(helmet, ItemInstance.plain(Chestplates.IRON_CHESTPLATE));
@@ -113,11 +122,12 @@ class ItemTooltipTest {
     }
 
     @Test
-    void showsThePriceAndHowToSellWhenDetailed() {
+    void priceAndHowToSellAreDetailOnly() {
         var item = ItemInstance.plain(Helmets.IRON_HELMET);
         var price = ItemTooltip.sellText(Helmets.IRON_HELMET);
         assertEquals("Sells for " + Helmets.IRON_HELMET.value() + " coins", price);
-        assertTrue(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(price));
+        assertFalse(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(price));
+        assertTrue(texts(ItemTooltip.of(item, wearing(), 0, true)).contains(price));
         assertFalse(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(Text.get(Txt.TOOLTIP_SELL_HINT)));
         assertTrue(texts(ItemTooltip.of(item, wearing(), 0, true)).contains(Text.get(Txt.TOOLTIP_SELL_HINT)));
     }

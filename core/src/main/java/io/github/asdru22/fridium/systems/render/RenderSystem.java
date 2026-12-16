@@ -117,7 +117,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private void queueLevel() {
         for (var b : scenery)
             queue.add(new SpriteDraw(b.transform, b.looks.get(view.quarters() % b.looks.size()), 0, false, 0, b.layer,
-                view.depth(b.transform.pos), 0, 1, false));
+                view.depth(b.transform.pos), 0, 1, false, 1, 1));
         for (var s : floatShadows.all()) {
             queue.add(new FloatShadowDraw(s.f(), s.g(), s.surface(), floatMasks.mask(floatShadows, s, view),
                 floatMasks.alpha(s), flat.pieceDepth(s.f(), s.g(), s.surface(), ShadowQueue.SHADOW_BIAS)));
@@ -141,15 +141,17 @@ public final class RenderSystem implements GameSystem, Disposable {
         if (dying.isPresent() && !dying.get().visible()) return;
         flash = Math.max(flash, dying.map(DyingComponent::flash).orElse(0f));
         float alpha = dying.map(DyingComponent::alpha).orElse(1f);
-        boolean point = e.hasComponent(GroundDepthComponent.class);
+        var onGround = e.getComponent(GroundDepthComponent.class);
+        boolean point = onGround.isPresent();
         e.getComponent(ShadowComponent.class).ifPresent(s -> flat.shadow(t, s, alpha, point));
         float depth = point
-            ? view.depth(ground.set(t.pos.x, t.pos.y, flat.surface(t.pos.x, t.pos.y, t.pos.z)))
+            // A tile back on each view axis is 2 less depth.
+            ? view.depth(ground.set(t.pos.x, t.pos.y, flat.surface(t.pos.x, t.pos.y, t.pos.z))) - 2 * onGround.get().back()
             : actorDepth.of(t.pos);
         e.getComponent(LightBeamComponent.class)
             .ifPresent(b -> queue.add(new BeamDraw(t, b.rarity(), depth - BeamDraw.BIAS)));
         queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), clip.mirrors(direction), clipTime,
-            v.layer(), depth, flash, alpha, v.outlined()));
+            v.layer(), depth, flash, alpha, v.outlined(), v.scaleX, v.scaleY));
     }
 
     /**

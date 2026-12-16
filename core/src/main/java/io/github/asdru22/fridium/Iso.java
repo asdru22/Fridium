@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium;
 
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -61,17 +62,23 @@ public final class Iso {
         return Math.round(v * scale) / scale;
     }
 
-    // screen pixels per game pixel for a viewport with uniform scaling
+    // screen pixels per game pixel of the world, for a viewport with uniform scaling, its camera's zoom included
     public static float scale(Viewport viewport) {
+        float zoom = viewport.getCamera() instanceof OrthographicCamera camera ? camera.zoom : 1;
+        return viewportScale(viewport) / zoom;
+    }
+
+    // screen pixels per game pixel at no zoom
+    public static float viewportScale(Viewport viewport) {
         return viewport.getScreenWidth() / viewport.getWorldWidth();
     }
 
     /**
-     * Screen pixels per game pixel for HUD and windows: {@link #scale} rounded to a whole number, at least 1, so UI
-     * pixels stay crisp at any window size.
+     * Screen pixels per game pixel for HUD and windows: {@link #viewportScale} rounded to a whole number, at least 1,
+     * so UI pixels stay crisp at any window size. Zooming the world leaves it alone.
      */
     public static int uiScale(Viewport viewport) {
-        return Math.max(1, Math.round(scale(viewport)));
+        return Math.max(1, Math.round(viewportScale(viewport)));
     }
 
     // Higher means closer to the camera, so drawn later

@@ -23,6 +23,7 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.Settings;
+import io.github.asdru22.fridium.client.SettingsStore;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.combat.Combat;
@@ -43,8 +44,11 @@ import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
+import io.github.asdru22.fridium.systems.animation.SquishSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
+import io.github.asdru22.fridium.systems.camera.CameraZoomSystem;
 import io.github.asdru22.fridium.systems.camera.SpectateSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
@@ -125,9 +129,10 @@ public final class GameScreen extends ScreenAdapter {
      */
     private final IsoView view;
     /**
-     * What hears input events while this screen shows, such as the mouse wheel; keys and buttons are polled instead.
+     * The mouse and keyboard of the windows over the game and of the zoom. Its wheel hears input events while this
+     * screen shows.
      */
-    private final InputMultiplexer input = new InputMultiplexer();
+    private final GdxRawInput raw = new GdxRawInput();
 
     /**
      * {@code kit} is what {@link Main} draws with, shared by the render systems. Plays {@code level}, which the server
@@ -136,7 +141,8 @@ public final class GameScreen extends ScreenAdapter {
      * {@code gameOver}; when the server moves the party to another level, the session and that level go to
      * {@code nextLevel}.
      */
-    public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Settings settings, OptionsPanel options,
+    public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Settings settings,
+                      SettingsStore store, OptionsPanel options,
                       Session session, Level level, HeroClass hero, GameEnd end,
                       BiConsumer<Session, Protocol.GameSummary> gameOver, BiConsumer<Session, Level> nextLevel) {
         this.controls = controls;
@@ -155,7 +161,8 @@ public final class GameScreen extends ScreenAdapter {
         // Read once a frame by PointerSystem; aiming, hovering and the windows all use it.
         var pointer = new Pointer();
         var canvas = new GamePixels(kit, pointer);
-        ui = new Ui(new GdxRawInput(), new Ui.Mouse() {
+        var tooltips = new HudTooltips();
+        ui = new Ui(raw, new Ui.Mouse() {
             @Override
             public float x() {
                 return pointer.uiX();
@@ -174,8 +181,8 @@ public final class GameScreen extends ScreenAdapter {
         var progress = new ProgressViewComponent();
         // Where coins the hero takes fly to, placed by CoinHudSystem.
         var coins = new CoinCounterComponent();
-        var inventoryTab = new InventoryTab(canvas, controls, ui, client, items, progress, skills, sprites.inventory(),
-            sprites.characters(), sprites.effects());
+        var inventoryTab = new InventoryTab(canvas, controls, ui, raw, client, items, progress, skills, sprites.inventory(),
+            sprites.characters(), sprites.effects(), sprites.ui().coin());
         window = new CharacterWindowSystem(canvas, controls, ui, options::isOpen, List.of(inventoryTab,
             new StatsTab(canvas, skills, items),
             new LevelTab(canvas, progress, skills),
@@ -195,17 +202,21 @@ public final class GameScreen extends ScreenAdapter {
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
                 FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved))
-            .addSystem(new PointerSystem(viewport, pointer))
+            .addSystem(new PointerSystem(viewport, pointer, tooltips))
             .addSystem(new AimSystem(pointer, level, view))
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
             .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked,
                 () -> window.isOpen() || options.isOpen() || doors.isOpen(), view, attack,
                 () -> Combat.cooldown(Hero.stats(heroDef, skills, items)), skills))
             .addSystem(new PredictionSystem(level))
+            // After both have placed this frame's heights.
+            .addSystem(new SquishSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new FlightSystem())
             .addSystem(new SpectateSystem())
+            .addSystem(new CameraZoomSystem(viewport, raw, settings, () -> store.save(settings),
+                () -> mouseTaken.getAsBoolean() || window.isOpen() || doors.isOpen()))
             .addSystem(new CameraSystem(viewport, view, rng))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
             .addSystem(new SwingPreviewSystem(controls, items, attackBlocked))
@@ -216,12 +227,14 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(itemHover)
             .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
             .addSystem(new DamagePopupSystem(kit, viewport, view))
-            .addSystem(new PlayerHudSystem(kit, viewport, progress, xp))
-            .addSystem(new EffectHudSystem(kit, viewport, sprites.effects()))
-            .addSystem(new ArtefactHudSystem(kit, viewport, items, sprites.inventory()))
+            .addSystem(new PlayerHudSystem(kit, viewport, progress, xp, tooltips))
+            .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
+            .addSystem(new ArtefactHudSystem(kit, viewport, items, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
             .addSystem(window)
             .addSystem(doors)
+            .addSystem(new HudTooltipSystem(tooltips, canvas,
+                () -> window.isOpen() || options.isOpen() || doors.isOpen()))
             // Under the cursor, so it is drawn on top of the options too.
             .addSystem((w, delta) -> options.update())
             // Over a window or a thing in reach, the grab cursor shows.
@@ -229,7 +242,6 @@ public final class GameScreen extends ScreenAdapter {
                 sprites.ui().grabCursor(), () -> mouseTaken.getAsBoolean() || itemHover.inReach(), attack,
                 () -> settings.attackBar));
 
-        input.addProcessor(inventoryTab.input());
         addScenery(sprites, level);
     }
 
@@ -248,7 +260,7 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void show() {
-        Gdx.input.setInputProcessor(input);
+        Gdx.input.setInputProcessor(raw.wheel());
         // CursorSystem draws its own.
         Gdx.graphics.setSystemCursor(SystemCursor.None);
     }
@@ -256,7 +268,7 @@ public final class GameScreen extends ScreenAdapter {
     @Override
     public void hide() {
         Gdx.graphics.setSystemCursor(SystemCursor.Arrow);
-        if (Gdx.input.getInputProcessor() == input) Gdx.input.setInputProcessor(null);
+        if (Gdx.input.getInputProcessor() == raw.wheel()) Gdx.input.setInputProcessor(null);
     }
 
     /**
@@ -323,6 +335,7 @@ public final class GameScreen extends ScreenAdapter {
         ui.begin();
         world.update(delta);
         ui.end();
+        raw.endFrame();
         // Last, as leaving disposes this screen.
         if (summary != null) {
             var playing = session;

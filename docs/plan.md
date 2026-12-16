@@ -182,7 +182,7 @@ invalidates its cache, so the bug is elsewhere. Diagnose first (`mattpocock-skil
 - `EffectHudSystem`: each slot offers `"<name> (<seconds>s)"` then `effect.<id>.description`
   (`Text.effect`, `EffectIconsComponent.secondsLeft`, `Text.effectDescription`); bundle key
   `hud.effect_tooltip={0} ({1})`.
-- `ArtefactHudSystem` offers the artefact's name and description (step 12 extends it per slot).
+- `ArtefactHudSystem` offers the artefact's name (step 12 extends it per slot).
 - Test (`HudTooltipsTest`): the last area offered under the pointer wins; nothing outside any area.
 
 ## 10. Squish on landing — Sonnet 5.5
@@ -244,8 +244,8 @@ invalidates its cache, so the bug is elsewhere. Diagnose first (`mattpocock-skil
   `ArtefactSystem` uses the artefact in each pressed slot with cooldown id `artefact.<n>`.
 - Mana: `ItemDef.Activation` gains `manaCost` (default 0); `ArtefactSystem` refuses when mana is short (same
   `ManaComponent` spend as abilities) and reports it like a cast (`CastResult` with the artefact id).
-- Description: `item.<id>.description` in the bundle for every artefact, shown in its item tooltip and the HUD
-  tooltip (`ContentTest` checks each artefact has one).
+- Description: `item.<id>.description` in the bundle for every artefact, shown only in its detailed item
+  tooltip, Ctrl held (`ContentTest` checks each artefact has one).
 - HUD: `ArtefactHudSystem` draws one `RadialSlot` per worn artefact, slot 2 right of slot 1 (`HudLayout`), each with
   its key label (`Controls.label`) in the bottom-right corner, tooltip through `HudTooltips`.
 - Tests (`InventoryComponentTest`): same artefact twice refused; slot 2 refused below level 5; old save loads.

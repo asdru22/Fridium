@@ -25,8 +25,10 @@ import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.text.Text;
 import com.badlogic.gdx.files.FileHandle;
+import io.github.asdru22.fridium.items.ItemType;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -157,6 +159,8 @@ class ContentTest {
     void everyContentIdHasANameInTheBundle() {
         Text.load(new FileHandle(new File("../assets/i18n/strings")));
         for (var item : Items.all()) assertFalse(Text.item(item).isBlank(), item.id());
+        for (var item : Items.all())
+            if (item.type() == ItemType.ARTEFACT) assertFalse(Text.itemDescription(item).isBlank(), item.id());
         for (var effect : Effects.all()) {
             assertFalse(Text.effect(effect).isBlank(), effect.id());
             assertFalse(Text.effectDescription(effect).isBlank(), effect.id());
@@ -165,6 +169,12 @@ class ContentTest {
             assertFalse(Text.enchantment(enchantment).isBlank(), enchantment.id());
         for (var heroClass : HeroClass.values())
             for (var skill : SkillTrees.of(heroClass).nodes()) assertFalse(Text.skill(skill).isBlank(), skill.id());
+        for (var stat : Stat.values()) assertFalse(Text.stat(stat).isBlank(), stat.name());
+    }
+
+    @Test
+    void everyStatHasAGroup() {
+        for (var stat : Stat.values()) assertNotNull(stat.group(), stat.name());
     }
 
     @Test

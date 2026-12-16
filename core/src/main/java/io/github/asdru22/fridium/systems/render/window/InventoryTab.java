@@ -2,14 +2,14 @@ package io.github.asdru22.fridium.systems.render.window;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
-import com.badlogic.gdx.InputAdapter;
-import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.client.RawInput;
 import io.github.asdru22.fridium.combat.DerivedStats;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
@@ -47,7 +47,7 @@ import java.util.List;
 /**
  * Client side: the character window's first tab. The hero idles on the left, its equipment slots stand in a column
  * beside it and the bag's {@link InventoryComponent#ROWS} by {@link InventoryComponent#COLUMNS} cells on the right.
- * The hero's level shows under the portrait. Below the row, on the left, DPS and true HP, worked out from the
+ * The hero's level shows under the portrait, their coins under it. Below the row, on the left, DPS and true HP, worked out from the
  * hero, its unlocked skills and worn items as the server last reported them, less a worn item being held
  * ({@link Hero#stats}), so timed effects do not count; on the right, the own hero's active effects, each with its icon, name and seconds left, its description
  * and bonuses in a tooltip on hover.
@@ -58,8 +58,8 @@ import java.util.List;
  * the new {@link Protocol.InventoryState}, so nothing moves on screen until it agrees. A held item is only let go in a
  * cell it fits; clicked elsewhere in the window, it stays held; equip slots it cannot go in, for its type or the
  * hero's level, are dimmed. Hovering an item shows its {@link ItemTooltip}, detailed while
- * {@link Action#DETAILS_MODIFIER} is held; one taller than the window scrolls with the mouse wheel, which only an
- * {@link InputProcessor} hears ({@link #input}). Sizes are in game pixels.
+ * {@link Action#DETAILS_MODIFIER} is held; one taller than the window scrolls with the mouse wheel. Sizes are in game
+ * pixels.
  */
 public final class InventoryTab implements WindowTab {
     /**
@@ -88,6 +88,10 @@ public final class InventoryTab implements WindowTab {
      */
     private static final int LEVEL_GAP = 4;
     /**
+     * Game pixels between the level and the coins under it, and between the coin icon and its count.
+     */
+    private static final int COINS_GAP = 2, COIN_ICON_GAP = 1;
+    /**
      * An effect row: a {@link RadialSlot} as tall as a HUD slot, then the gap before its text and the next row.
      */
     private static final int EFFECT_ROW = HudLayout.SLOT, EFFECT_GAP = 2, EFFECT_TEXT_GAP = 3;
@@ -111,6 +115,7 @@ public final class InventoryTab implements WindowTab {
     private final GamePixels canvas;
     private final Controls controls;
     private final Ui ui;
+    private final RawInput raw;
     private final GameClient client;
     private final InventoryComponent inventory;
     private final ProgressViewComponent progress;
@@ -119,6 +124,7 @@ public final class InventoryTab implements WindowTab {
     private final EffectSprites effectSprites;
     private final HeroDef hero;
     private final HeroPortrait portrait;
+    private final AtlasRegion coin;
     private final TooltipBox tooltip;
     private final Protocol.MoveItem move = new Protocol.MoveItem();
     private final Protocol.SellItem sell = new Protocol.SellItem();
@@ -145,30 +151,20 @@ public final class InventoryTab implements WindowTab {
     private int tooltipCell = -1;
     private boolean tooltipDetailed;
     /**
-     * Game pixels the tooltip is scrolled up by, and whether it is taller than the window, so the wheel scrolls it.
+     * Game pixels the tooltip is scrolled up by.
      */
     private int tooltipScroll;
-    private boolean tooltipScrolls;
-    /**
-     * Wheel clicks heard since the last frame, down positive.
-     */
-    private float wheel;
-    private final InputProcessor input = new InputAdapter() {
-        @Override
-        public boolean scrolled(float amountX, float amountY) {
-            if (!tooltipScrolls) return false;
-            wheel += amountY;
-            return true;
-        }
-    };
 
-    public InventoryTab(GamePixels canvas, Controls controls, Ui ui, GameClient client, InventoryComponent inventory,
-                        ProgressViewComponent progress, SkillsComponent skills, InventorySprites sprites,
-                        CharacterSprites characters, EffectSprites effectSprites) {
+    public InventoryTab(GamePixels canvas, Controls controls, Ui ui, RawInput raw, GameClient client,
+                        InventoryComponent inventory, ProgressViewComponent progress, SkillsComponent skills,
+                        InventorySprites sprites, CharacterSprites characters, EffectSprites effectSprites,
+                        AtlasRegion coin) {
+        this.coin = coin;
         this.kit = canvas.kit();
         this.canvas = canvas;
         this.controls = controls;
         this.ui = ui;
+        this.raw = raw;
         this.client = client;
         this.inventory = inventory;
         this.progress = progress;
@@ -178,13 +174,6 @@ public final class InventoryTab implements WindowTab {
         this.hero = Heroes.of(inventory.hero());
         this.portrait = new HeroPortrait(characters, hero);
         this.tooltip = new TooltipBox(canvas);
-    }
-
-    /**
-     * Hears the mouse wheel; the screen adds it to its input processors.
-     */
-    public InputProcessor input() {
-        return input;
     }
 
     @Override
@@ -216,7 +205,6 @@ public final class InventoryTab implements WindowTab {
     @Override
     public void draw(World world, float delta, Area area) {
         this.area = area;
-        tooltipScrolls = false;
         time += delta;
         // The held item may be gone once the server answers, for instance after a respawn.
         if (inventory.get(held) == null) held = -1;
@@ -229,7 +217,7 @@ public final class InventoryTab implements WindowTab {
         }
         int rowWidth = rowWidth();
         int columnHeight = EquipSlot.values().length * (cell + GAP) - GAP;
-        int portraitH = portraitH() + LEVEL_GAP + PixelFont.HEIGHT;
+        int portraitH = portraitH() + LEVEL_GAP + PixelFont.HEIGHT + COINS_GAP + coin.originalHeight;
         int rowHeight = Math.max(columnHeight, portraitH);
         left = area.x() + Math.max(0, (area.w() - rowWidth) / 2);
         rowTop = area.top();
@@ -253,8 +241,6 @@ public final class InventoryTab implements WindowTab {
             tooltipCell = -1;
             if (hoveredEffect != null) tooltip.draw(effectLines(hoveredEffect), Palette.OUTLINE, 0);
         }
-        // Heard while no tooltip took it, the wheel scrolls nothing later.
-        wheel = 0;
     }
 
     /**
@@ -275,15 +261,31 @@ public final class InventoryTab implements WindowTab {
 
     /**
      * The hero's idle animation, bottom-left corner at {@code x}, {@code y}, on a cell-coloured backdrop, with the
-     * hero's level centred under it.
+     * hero's level and coins centred under it.
      */
     private void drawPortrait(int x, int y) {
         int size = canvas.scale();
         canvas.framed(x, y, portraitW(), portraitH(), CELL_BACK, Palette.OUTLINE);
         portrait.draw(kit.batch(), time, x * size, y * size, portraitScale * size, Color.WHITE);
-        if (progress.known)
-            canvas.center(Text.get(Txt.WINDOW_LEVEL, Integer.toString(progress.level)), x + portraitW() / 2,
-                y - LEVEL_GAP - PixelFont.HEIGHT, Palette.XP_FILL);
+        if (!progress.known) return;
+        int levelBaseline = y - LEVEL_GAP - PixelFont.HEIGHT;
+        canvas.center(Text.get(Txt.WINDOW_LEVEL, Integer.toString(progress.level)), x + portraitW() / 2,
+            levelBaseline, Palette.XP_FILL);
+        drawCoins(x + portraitW() / 2, levelBaseline - COINS_GAP - coin.originalHeight);
+    }
+
+    /**
+     * The coin icon with the coin count after it, centred on {@code centerX}, the icon's frame starting at {@code y}.
+     */
+    private void drawCoins(int centerX, int y) {
+        var text = Integer.toString(progress.coins);
+        int textWidth = kit.font().width(text);
+        int x = centerX - (textWidth + COIN_ICON_GAP + coin.originalWidth) / 2;
+        canvas.text(text, x + coin.originalWidth + COIN_ICON_GAP, y + (coin.originalHeight - PixelFont.HEIGHT) / 2,
+            Palette.GOLD);
+        // The packer trims empty pixels: the offsets put what is left back in its place within the frame.
+        canvas.draw(coin, x + coin.offsetX, y + coin.offsetY,
+            coin.getRegionWidth(), coin.getRegionHeight());
     }
 
     /**
@@ -456,15 +458,13 @@ public final class InventoryTab implements WindowTab {
             tooltipCell = cell;
             tooltipDetailed = detailed;
             tooltipScroll = 0;
-            wheel = 0;
         }
         var lines = ItemTooltip.of(inventory.get(cell), inventory, progress.level, detailed);
         var rarity = RarityLooks.color(inventory.get(cell).def().rarity());
         tooltipOutline.set(rarity.r * TOOLTIP_OUTLINE_SHADE, rarity.g * TOOLTIP_OUTLINE_SHADE,
             rarity.b * TOOLTIP_OUTLINE_SHADE, rarity.a);
-        tooltipScroll += Math.round(wheel * TooltipBox.LINE);
+        tooltipScroll += Math.round(raw.scrolled() * TooltipBox.LINE);
         int overflow = tooltip.draw(lines, tooltipOutline, tooltipScroll);
         tooltipScroll = Math.clamp(tooltipScroll, 0, overflow);
-        tooltipScrolls = overflow > 0;
     }
 }
