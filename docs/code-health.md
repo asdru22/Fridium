@@ -245,6 +245,9 @@ not duplicated. Remaining:
 
 ## E. Test coverage gaps
 
+Status: covered after `bec547e` (uncommitted), except `NetSyncSystem`: it needs a live `GameClient` and loaded sprites,
+so testing it takes a seam first. The table below is the state before those tests.
+
 Well covered: `HeroSheet` (11 tests), `HitResolver` (`HitResolverTest` and four others), `Room`, `Movement`,
 `LevelFormat`, `Registry`, `ContentTest`, loot, pickups, coins, XP rewards, totems, pets.
 

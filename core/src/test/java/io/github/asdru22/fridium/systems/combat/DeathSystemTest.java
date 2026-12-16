@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.control.MouseAimComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.World;
 import org.junit.jupiter.api.Test;
 
@@ -38,5 +39,40 @@ class DeathSystemTest {
         assertFalse(e.hasComponent(JumpComponent.class));
         assertFalse(e.hasComponent(RangedAttackComponent.class));
         assertFalse(e.hasComponent(MouseAimComponent.class));
+    }
+
+    @Test
+    void theBodyStaysUntilTheDyingAnimationEnds() {
+        var world = new World().addSystem(new DeathSystem());
+        var health = new HealthComponent(10);
+        var e = world.spawn().addComponent(HealthComponent.class, health);
+        health.hurt(10);
+        world.update(0.1f);
+
+        world.update(DyingComponent.DURATION / 2);
+        assertTrue(world.contains(e));
+        world.update(DyingComponent.DURATION);
+        assertFalse(world.contains(e));
+    }
+
+    @Test
+    void dyingStopsWalkingAndRisingButNotFalling() {
+        var world = new World().addSystem(new DeathSystem());
+        var rising = new VelocityComponent();
+        rising.v.set(3, 2, 5);
+        var falling = new VelocityComponent();
+        falling.v.set(3, 2, -5);
+        for (var velocity : new VelocityComponent[]{rising, falling}) {
+            var health = new HealthComponent(10);
+            health.hurt(10);
+            world.spawn()
+                .addComponent(HealthComponent.class, health)
+                .addComponent(VelocityComponent.class, velocity);
+        }
+        world.update(0.1f);
+
+        assertEquals(0, rising.v.len(), 0);
+        assertEquals(-5, falling.v.z, 0);
+        assertEquals(0, falling.v.x, 0);
     }
 }

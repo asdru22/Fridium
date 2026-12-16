@@ -6,7 +6,12 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.Helmets;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.skills.CommonSkills;
+import io.github.asdru22.fridium.items.Enchant;
+import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
@@ -32,8 +37,12 @@ class MatchTest {
      * A match on an empty room with only {@link #ME} in it, already entered, and nothing sent yet.
      */
     private Match entered(boolean playtest) {
+        return entered(playtest, "#####", "#.P.#", "#####");
+    }
+
+    private Match entered(boolean playtest, String... rows) {
         players.put(ME, new Player("me", new HeroSheet(HeroClass.values()[0], HeroStart.BASIC)));
-        var match = new Match(Level.parse("#####", "#.P.#", "#####"), outbox, players, new SplittableRandom(1),
+        var match = new Match(Level.parse(rows), outbox, players, new SplittableRandom(1),
             playtest);
         match.enter(ME);
         return match;
@@ -103,6 +112,122 @@ class MatchTest {
         assertNotNull(me().sheet.inventory().get(cell));
         assertTrue(outbox.to(ME).isEmpty());
         assertTrue(outbox.to(STRANGER).isEmpty());
+    }
+
+    @Test
+    void movingAnItemSwapsTheCellsAndSendsTheInventory() {
+        var match = entered(false);
+        int from = storeHelmet();
+        int to = from + 1;
+        outbox.clear();
+
+        var move = new Protocol.MoveItem();
+        move.from = from;
+        move.to = to;
+        match.handle(ME, move);
+
+        assertNull(me().sheet.inventory().get(from));
+        assertNotNull(me().sheet.inventory().get(to));
+        assertEquals(List.of(Protocol.InventoryState.class), outbox.kindsTo(ME));
+    }
+
+    @Test
+    void movingAnItemIntoASlotThatDoesNotTakeItSendsNothing() {
+        var match = entered(false);
+        int from = storeHelmet();
+        outbox.clear();
+
+        var move = new Protocol.MoveItem();
+        move.from = from;
+        move.to = InventoryComponent.slotCell(EquipSlot.BOOTS);
+        match.handle(ME, move);
+
+        assertNotNull(me().sheet.inventory().get(from));
+        assertTrue(outbox.to(ME).isEmpty());
+    }
+
+    @Test
+    void unlockingASkillSpendsPointsAndSendsTheSkills() {
+        var match = entered(false);
+        match.gainXp(ME, 1_000_000);
+        int points = me().sheet.skills().points();
+        outbox.clear();
+
+        var unlock = new Protocol.UnlockSkill();
+        unlock.id = CommonSkills.DAMAGE.id();
+        match.handle(ME, unlock);
+
+        assertTrue(me().sheet.skills().has(CommonSkills.DAMAGE));
+        assertEquals(points - CommonSkills.DAMAGE.cost(), me().sheet.skills().points());
+        assertEquals(List.of(Protocol.SkillState.class), outbox.kindsTo(ME));
+    }
+
+    @Test
+    void enchantingSendsTheInventoryAndAnEmptyCellIsRefused() {
+        var match = entered(false);
+        int cell = storeHelmet();
+        outbox.clear();
+        var enchant = new Enchant(Enchantments.PROTECTION, 1);
+
+        assertFalse(match.enchant(ME, cell + 1, enchant), "empty cell");
+        assertFalse(match.enchant(STRANGER, cell, enchant), "no such player");
+        assertTrue(outbox.to(ME).isEmpty());
+        assertTrue(match.enchant(ME, cell, enchant));
+        assertEquals(List.of(Protocol.InventoryState.class), outbox.kindsTo(ME));
+    }
+
+    @Test
+    void clickingAnItemInReachPicksItUp() {
+        var match = entered(false, "#####", "#PI.#", "#####");
+        // A new item cannot be taken for half a second.
+        for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
+        int itemId = -1;
+        for (int to : new int[]{RecordingOutbox.ALL, ME})
+            for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
+                for (var e : snapshot.entities) if (e.kind == NetKind.ITEM) itemId = e.id;
+        assertNotEquals(-1, itemId, "item in no snapshot");
+        outbox.clear();
+
+        var interact = new Protocol.Interact();
+        interact.id = itemId;
+        match.handle(ME, interact);
+        match.tick(Network.TICK);
+
+        assertEquals(itemId, outbox.to(ME, Protocol.PickedUp.class).getFirst().id);
+        var inventory = me().sheet.inventory();
+        boolean stored = false;
+        for (int i = 0; i < InventoryComponent.BAG; i++)
+            stored |= inventory.get(i) != null && inventory.get(i).def() == WarriorWeapons.DULL_SWORD;
+        assertTrue(stored);
+    }
+
+    @Test
+    void aPlayerWithoutABodyCannotSell() {
+        var match = entered(false);
+        int cell = storeHelmet();
+        // No body in the world, as between a death and the respawn.
+        match.leave(me());
+        match.tick(0);
+        players.get(ME).hero = null;
+        outbox.clear();
+
+        var sell = new Protocol.SellItem();
+        sell.cell = cell;
+        match.handle(ME, sell);
+
+        assertNotNull(me().sheet.inventory().get(cell));
+        assertTrue(outbox.to(ME).isEmpty());
+    }
+
+    @Test
+    void xpForAPlayerWhoLeftIsDropped() {
+        var match = entered(false);
+        match.leave(me());
+        players.remove(ME);
+        outbox.clear();
+        match.gainXp(ME, 100);
+        match.tick(Network.TICK);
+        assertTrue(outbox.to(ME).isEmpty(), "no XP, no respawn");
     }
 
     @Test

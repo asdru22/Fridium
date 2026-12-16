@@ -1,6 +1,10 @@
 package io.github.asdru22.fridium.systems.net;
 
+import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
+import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
+import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -57,6 +61,35 @@ class SnapshotSystemTest {
         assertTrue(outbox.to(RecordingOutbox.ALL).isEmpty());
         assertEquals(Set.of(id(shared), id(mine)), ids(outbox.to(ONE, Protocol.Snapshot.class).getFirst()));
         assertEquals(Set.of(id(shared)), ids(outbox.to(TWO, Protocol.Snapshot.class).getFirst()));
+    }
+
+    @Test
+    void aHitIsSentToEveryoneOnce() {
+        var taken = new HitsTakenComponent();
+        taken.hits.add(new Hit(7, true, Hit.Kind.MELEE));
+        var e = networked().addComponent(HitsTakenComponent.class, taken);
+        world.update(0);
+        world.update(0);
+
+        var events = outbox.to(RecordingOutbox.ALL, Protocol.HitEvent.class);
+        assertEquals(1, events.size());
+        assertEquals(id(e), events.getFirst().targetId);
+        assertEquals(7, events.getFirst().amount);
+        assertTrue(events.getFirst().crit);
+    }
+
+    @Test
+    void aCastResultReachesOnlyTheCaster() {
+        var input = new PlayerInputComponent();
+        input.results.add(new Protocol.CastResult());
+        networked()
+            .addComponent(PlayerInputComponent.class, input)
+            .addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(TWO));
+        world.update(0);
+
+        assertEquals(1, outbox.to(TWO, Protocol.CastResult.class).size());
+        assertTrue(outbox.to(ONE, Protocol.CastResult.class).isEmpty());
+        assertTrue(outbox.to(RecordingOutbox.ALL, Protocol.CastResult.class).isEmpty());
     }
 
     @Test
