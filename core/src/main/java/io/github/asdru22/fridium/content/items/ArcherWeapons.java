@@ -20,6 +20,15 @@ public final class ArcherWeapons {
         Bonus.flat(Stat.KNOCKBACK, 0.2),
         Bonus.flat(Stat.ATTACK_SPEED, 1.2));
 
+
+    public static final ItemDef COOL_BOW = ItemDef.of("cool_bow", "Cool Bow", Sprites.ITEMS_BOW, ItemType.BOW, Rarity.MYTHIC,
+        Bonus.flat(Stat.DAMAGE, 8),
+        Bonus.flat(Stat.RANGE, 7),
+        Bonus.flat(Stat.KNOCKBACK, 0.2),
+        Bonus.flat(Stat.ATTACK_SPEED, 1.2),
+        Bonus.flat(Stat.MANA_REGEN,100),
+        Bonus.flat(Stat.LIGHT_BEAM_BOUNCES,40));
+
     private ArcherWeapons() {
     }
 }
