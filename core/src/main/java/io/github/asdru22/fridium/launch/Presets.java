@@ -1,8 +1,6 @@
 package io.github.asdru22.fridium.launch;
 
 import io.github.asdru22.fridium.content.items.*;
-import io.github.asdru22.fridium.content.progression.LevelCurve;
-import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.SkillPick;
@@ -24,7 +22,8 @@ public final class Presets {
      * use.
      */
     public static final HeroPreset MAXED = add("maxed", new HeroPreset(2, 0, 0, SkillPick.ALL,
-        100, Stream.of(ArcherWeapons.COOL_BOW, WarriorWeapons.DULL_SWORD, WarriorWeapons.SPEAR, Artefacts.AMULET).map(ItemInstance::plain).toList(), List.of()));
+        100, List.of(), Stream.of(ArcherWeapons.COOL_BOW, WarriorWeapons.DULL_SWORD, WarriorWeapons.SPEAR, Artefacts.AMULET,
+            Artefacts.STORM_ORB, Artefacts.MENDING_CHARM).map(ItemInstance::plain).toList() ));
     /**
      * Partway through a game: iron armor and a weapon, coins, and a skill point per level left to spend.
      */

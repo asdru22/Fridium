@@ -159,7 +159,8 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new PointerSystem(viewport, pointer))
             .addSystem(new AimSystem(pointer, level, view))
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
-            .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked, view, attack,
+            .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked,
+                () -> window.isOpen() || options.isOpen(), view, attack,
                 () -> Combat.cooldown(Hero.stats(heroDef, skills, items))))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
@@ -177,6 +178,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new DamagePopupSystem(kit, viewport, view))
             .addSystem(new PlayerHudSystem(kit, viewport, progress, xp))
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects()))
+            .addSystem(new ArtefactHudSystem(kit, viewport, items, sprites.inventory()))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
             .addSystem(window)
             // Under the cursor, so it is drawn on top of the options too.

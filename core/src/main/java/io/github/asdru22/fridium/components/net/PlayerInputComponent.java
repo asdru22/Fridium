@@ -34,6 +34,10 @@ public final class PlayerInputComponent implements Component {
      * Presses not yet acted on.
      */
     public int jumps, attacks;
+    /**
+     * Artefact uses not yet acted on; {@link io.github.asdru22.fridium.systems.ability.ArtefactSystem} acts on them.
+     */
+    public int artefacts;
 
     /**
      * Adds one message: movement and aim are replaced, presses and combos pile up until the next tick.
@@ -44,6 +48,7 @@ public final class PlayerInputComponent implements Component {
         aim.set(in.aimF, in.aimG);
         jumps += in.jumps;
         attacks += in.attacks;
+        if (in.artefact) artefacts++;
         if (in.combo != null) combos.add(in.combo);
     }
 }

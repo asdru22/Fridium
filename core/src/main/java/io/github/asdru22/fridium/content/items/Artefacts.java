@@ -1,18 +1,34 @@
 package io.github.asdru22.fridium.content.items;
 
+import io.github.asdru22.fridium.combat.artefacts.HealBurst;
+import io.github.asdru22.fridium.combat.artefacts.ShootBolt;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
 /**
- * Items worn around the neck.
+ * Items worn around the neck. A passive one only gives bonuses; an active one is also used with the artefact key
+ * ({@link ItemDef#artefact}).
  */
 public final class Artefacts {
-    public static final ItemDef AMULET = ItemDef.of("amulet", "Amulet", Sprites.MISSING_ITEM, ItemType.ARTEFACT, Rarity.LEGENDARY, 2,
+    public static final ItemDef AMULET = ItemDef.of("amulet", "Amulet", Sprites.ITEMS_AMULET, ItemType.ARTEFACT, Rarity.LEGENDARY, 2,
         Bonus.flat(Stat.MAX_HEALTH, 30),
         Bonus.percent(Stat.DAMAGE, 40));
+    /**
+     * Aimed: shoots a bolt toward the cursor.
+     */
+    public static final ItemDef STORM_ORB = ItemDef.artefact("storm_orb", "Storm Orb", Sprites.ITEMS_AMULET, Rarity.RARE,
+        1, new ItemDef.Activation(new ShootBolt(Projectiles.BOLT, 14, 25, 0.5f), 3, true),
+        Bonus.flat(Stat.MAX_MANA, 10));
+    /**
+     * Self-cast: heals its wearer and allies nearby.
+     */
+    public static final ItemDef MENDING_CHARM = ItemDef.artefact("mending_charm", "Mending Charm", Sprites.ITEMS_AMULET,
+        Rarity.RARE, 1, new ItemDef.Activation(new HealBurst(30, 3), 12, false),
+        Bonus.flat(Stat.MAX_HEALTH, 10));
 
     private Artefacts() {
     }

@@ -105,6 +105,10 @@ public final class Protocol {
          * A click combo finished this frame, such as {@code "RRR"}, or null.
          */
         public String combo;
+        /**
+         * Whether the worn artefact was used since the previous message.
+         */
+        public boolean artefact;
     }
 
     /**
@@ -188,6 +192,11 @@ public final class Protocol {
          * Seconds each of {@link #effects} lasts in all, so a client can tell the seconds left.
          */
         public float[] effectDuration;
+        /**
+         * For a hero that used an active artefact: seconds before it can be used again, and the whole cooldown; 0
+         * otherwise.
+         */
+        public float artefactLeft, artefactCooldown;
     }
 
     /**

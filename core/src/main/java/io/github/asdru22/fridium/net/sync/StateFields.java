@@ -13,7 +13,8 @@ public final class StateFields {
         new LifetimeField(),
         new ReachField(),
         new EffectsField(),
-        new UnkillableField());
+        new UnkillableField(),
+        new ArtefactCooldownField());
 
     private StateFields() {
     }

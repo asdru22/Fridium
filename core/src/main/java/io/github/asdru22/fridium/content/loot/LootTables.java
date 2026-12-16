@@ -40,6 +40,8 @@ public final class LootTables {
         .table(3, WEAPONS)
         .table(3, ARMOR)
         .item(1, Artefacts.AMULET)
+        .item(1, Artefacts.STORM_ORB)
+        .item(1, Artefacts.MENDING_CHARM)
         .build();
 
     private LootTables() {

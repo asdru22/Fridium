@@ -29,6 +29,8 @@ import java.util.function.Supplier;
  * {@link Action#COMBO} (right click) starts one, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
  * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. {@link Action#ATTACK} (left click) presses
  * inside a combo only count toward it; any other one is an attack.</li>
+ * <li>{@link Action#ARTEFACT} uses the worn artefact, only while no window is open: inside one the same key may show
+ * item details.</li>
  * </ul>
  * Each attack click sent also starts the {@link AttackMirror}'s cooldown.
  * Each input sent is also queued on the hero's {@link PredictionComponent}, for
@@ -54,6 +56,10 @@ public final class ClientInputSystem implements GameSystem {
      * Whether a screen over the game, such as the skill tree, wants the mouse: clicks then neither attack nor start combos.
      */
     private final BooleanSupplier mouseTaken;
+    /**
+     * Whether a window over the game is open, such as the character window or the options.
+     */
+    private final BooleanSupplier windowOpen;
     private final AttackMirror attack;
     /**
      * Seconds between the own hero's attacks as it is equipped now, empty if it cannot attack.
@@ -67,8 +73,9 @@ public final class ClientInputSystem implements GameSystem {
     private int seq;
 
     public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier halted,
-                             BooleanSupplier mouseTaken, IsoView view, AttackMirror attack,
-                             Supplier<Optional<Float>> cooldown) {
+                             BooleanSupplier mouseTaken, BooleanSupplier windowOpen, IsoView view,
+                             AttackMirror attack, Supplier<Optional<Float>> cooldown) {
+        this.windowOpen = windowOpen;
         this.halted = halted;
         this.attack = attack;
         this.cooldown = cooldown;
@@ -95,6 +102,7 @@ public final class ClientInputSystem implements GameSystem {
         input.jumps = !still && controls.justPressed(Action.JUMP) ? 1 : 0;
         input.attacks = 0;
         input.combo = null;
+        input.artefact = !still && !windowOpen.getAsBoolean() && controls.justPressed(Action.ARTEFACT);
         attack.tick(delta);
 
         boolean free = !mouseTaken.getAsBoolean();

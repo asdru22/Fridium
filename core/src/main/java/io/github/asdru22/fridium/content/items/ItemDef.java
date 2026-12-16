@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content.items;
 
+import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.AttackShape;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemType;
@@ -29,12 +30,15 @@ import java.util.List;
  *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
  *                other items and effects can change them too.
  * @param value   coins it sells for; the factories take its {@link Rarity#value}
+ * @param activation for an active artefact, what using it does; null for anything else, passive artefacts included
  */
 public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, int value)
+                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, int value, Activation activation)
     implements Equippable {
     public ItemDef {
         if (rarity == null) throw new IllegalArgumentException(id + ": no rarity");
+        if (activation != null && type != ItemType.ARTEFACT)
+            throw new IllegalArgumentException(id + ": only an artefact may be used");
         if (level < 0) throw new IllegalArgumentException(id + ": negative level");
         if (value < 0) throw new IllegalArgumentException(id + ": negative value");
         bonuses = List.copyOf(bonuses);
@@ -62,7 +66,7 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
      */
     public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                              ArmorSetDef set, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, level, set, List.of(bonuses), null, rarity.value));
+        return register(new ItemDef(id, name, sprite, type, rarity, level, set, List.of(bonuses), null, rarity.value, null));
     }
 
     /**
@@ -78,7 +82,16 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
      */
     public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                                  AttackShape shape, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, level, null, List.of(bonuses), shape, rarity.value));
+        return register(new ItemDef(id, name, sprite, type, rarity, level, null, List.of(bonuses), shape, rarity.value, null));
+    }
+
+    /**
+     * An artefact its wearer uses with the artefact key, doing {@code activation}; registers itself like {@link #of}.
+     */
+    public static ItemDef artefact(String id, String name, SpriteRef sprite, Rarity rarity, int level,
+                                   Activation activation, Bonus... bonuses) {
+        return register(new ItemDef(id, name, sprite, ItemType.ARTEFACT, rarity, level, null, List.of(bonuses), null,
+            rarity.value, activation));
     }
 
     private static ItemDef register(ItemDef item) {
@@ -121,6 +134,20 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
 
         public StatNode build(Source source) {
             return type.node(stat, value, source);
+        }
+    }
+
+    /**
+     * How an active artefact is used.
+     *
+     * @param action   what a use does
+     * @param cooldown seconds before it can be used again
+     * @param aimed    whether it acts toward the cursor, so its wearer turns that way first
+     */
+    public record Activation(ArtefactAction action, float cooldown, boolean aimed) {
+        public Activation {
+            if (action == null) throw new IllegalArgumentException("no action");
+            if (cooldown <= 0) throw new IllegalArgumentException("cooldown must be positive");
         }
     }
 }
