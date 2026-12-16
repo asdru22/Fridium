@@ -25,7 +25,7 @@ public final class Heroes {
     /**
      * Swings a sword on left click; cannot attack without a weapon equipped.
      */
-    public static final HeroDef WARRIOR = HeroDef.of(HeroClass.WARRIOR, Sprites.CHARACTERS_WARRIOR,
+    public static final HeroDef WARRIOR = HeroDef.of(HeroClass.WARRIOR, Sprites.CHARACTERS_WARRIOR, Sprites.UI_CURSOR_WARRIOR,
         Map.of(Stat.MAX_HEALTH, 100.0,
             Stat.DAMAGE, 0.0,
             Stat.CRIT_CHANCE, 0.2,
@@ -38,7 +38,7 @@ public final class Heroes {
      * Shoots arrows toward the mouse on left click; frailer than the warrior, and cannot shoot without a bow equipped.
      * The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
      */
-    public static final HeroDef ARCHER = HeroDef.of(HeroClass.ARCHER, Sprites.CHARACTERS_ARCHER,
+    public static final HeroDef ARCHER = HeroDef.of(HeroClass.ARCHER, Sprites.CHARACTERS_ARCHER, Sprites.UI_CURSOR_ARCHER,
         Map.of(
             Stat.MAX_HEALTH, 70.0,
             Stat.DAMAGE, 0.0,

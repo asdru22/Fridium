@@ -11,6 +11,19 @@ public final class Reach {
     }
 
     /**
+     * How close one must be to act on a thing: tiles on the floor and tiles above or below.
+     */
+    public record Range(float radius, float height) {
+    }
+
+    /**
+     * Whether {@code b} is within {@code range} of {@code a}.
+     */
+    public static boolean within(Vector3 a, Vector3 b, Range range) {
+        return within(a, b, range.radius(), range.height());
+    }
+
+    /**
      * Whether {@code b} is at most {@code radius} tiles from {@code a} on the f and g axes and at most {@code height}
      * tiles above or below it.
      */

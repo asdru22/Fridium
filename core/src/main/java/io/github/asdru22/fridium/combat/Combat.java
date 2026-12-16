@@ -52,10 +52,16 @@ public final class Combat {
      * Seconds the entity must wait after an attack, from its {@link Stat#ATTACK_SPEED}; empty if it cannot attack.
      */
     public static Optional<Float> cooldown(Entity e) {
-        return e.getComponent(StatsComponent.class)
-            .map(s -> s.value(Stat.ATTACK_SPEED))
-            .filter(speed -> speed > 0)
-            .map(speed -> (float) (1 / speed));
+        return e.getComponent(StatsComponent.class).flatMap(Combat::cooldown);
+    }
+
+    /**
+     * Seconds between attacks with {@code stats}; empty without {@link Stat#ATTACK_SPEED}. The server and the client's
+     * {@link AttackMirror} both use it.
+     */
+    public static Optional<Float> cooldown(StatsComponent stats) {
+        double speed = stats.value(Stat.ATTACK_SPEED);
+        return speed > 0 ? Optional.of((float) (1 / speed)) : Optional.empty();
     }
 
     /**

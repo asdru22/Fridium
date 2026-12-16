@@ -7,11 +7,13 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.function.BooleanSupplier;
 
@@ -19,7 +21,7 @@ import java.util.function.BooleanSupplier;
  * Client side: while the cursor is over an item lying in the world, shows its name above it. The frontmost item under
  * the cursor wins. {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.WorldClickSystem} which item
  * a click takes, and {@link #hovering} tells {@link io.github.asdru22.fridium.systems.input.ClientInputSystem} to leave
- * that click alone instead of attacking; both answer for the last frame. Add it after {@link RenderSystem}, so the name
+ * that click alone instead of attacking; both answer for the last frame, as does {@link #inReach}. Add it after {@link RenderSystem}, so the name
  * is drawn on top.
  */
 public final class ItemHoverSystem implements GameSystem {
@@ -59,6 +61,11 @@ public final class ItemHoverSystem implements GameSystem {
      */
     private float boxX, boxY, boxW, boxH;
     private float bestDepth;
+    private boolean inReach;
+    /**
+     * The own hero's position, or null while there is none.
+     */
+    private Vector3 hero;
 
     public ItemHoverSystem(PixelKit kit, Viewport viewport, BooleanSupplier mouseTaken, IsoView view) {
         this.view = view;
@@ -81,6 +88,13 @@ public final class ItemHoverSystem implements GameSystem {
         return name != null ? id : -1;
     }
 
+    /**
+     * Whether the own hero is close enough to the hovered thing for a click to take or open it.
+     */
+    public boolean inReach() {
+        return name != null && inReach;
+    }
+
     @Override
     public void update(World world, float delta) {
         name = null;
@@ -88,6 +102,8 @@ public final class ItemHoverSystem implements GameSystem {
         viewport.unproject(cursor.set(Gdx.input.getX(), Gdx.input.getY(), 0));
         bestDepth = Float.NEGATIVE_INFINITY;
         float scale = Iso.scale(viewport);
+        hero = world.first(PlayerComponent.class)
+            .flatMap(p -> p.getComponent(TransformComponent.class)).map(t -> t.pos).orElse(null);
         world.eachEntity(ItemLabelComponent.class, TransformComponent.class, (e, label, t) -> {
             var replica = e.getComponent(ReplicaComponent.class);
             if (replica.isEmpty()) return;
@@ -99,6 +115,7 @@ public final class ItemHoverSystem implements GameSystem {
             name = label.name();
             nameColor = RarityLooks.color(label.rarity());
             id = replica.get().id;
+            inReach = hero != null && Reach.within(hero, t.pos, label.reach());
             boxW = kit.font().width(label.name()) * TEXT_SIZE + 2 * PADDING;
             boxH = PixelFont.HEIGHT * TEXT_SIZE + 2 * PADDING;
             boxX = Iso.snap(screen.x + Iso.SPRITE_CENTER - boxW / 2, scale);

@@ -132,7 +132,7 @@ server's defense rule.
   `DerivedStats`.
 - `InventorySystem` lays out portrait (above the equipment column) and panel, and only delegates to them.
 
-## 9. Attack-ready cursor — Sonnet 5.5
+## 9. Attack-ready cursor — Sonnet 5.5 (done)
 
 - In game the system cursor is hidden (restored in `GameScreen.dispose` and menus); the last screen-space render system
   draws a sprite cursor at the mouse.

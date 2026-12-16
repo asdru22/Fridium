@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
@@ -15,6 +16,10 @@ import io.github.asdru22.fridium.net.NetKind;
  * interact key next to it ({@link io.github.asdru22.fridium.systems.inventory.ChestSystem}).
  */
 public final class Chest {
+    /**
+     * How close a hero must be to open a chest.
+     */
+    public static final Reach.Range REACH = new Reach.Range(1.5f, 1f);
     private Chest() {
     }
 

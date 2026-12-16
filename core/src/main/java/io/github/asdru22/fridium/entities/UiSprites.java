@@ -1,16 +1,21 @@
 package io.github.asdru22.fridium.entities;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.sprites.Sprites;
 
 /**
  * Client side: the small icons the HUD and windows draw beside text, from the {@link SpriteAtlas}.
  */
 public final class UiSprites {
+    private final SpriteAtlas atlas;
     private final AtlasRegion skillPoint;
+    private final AtlasRegion grabCursor;
 
     public UiSprites(SpriteAtlas atlas) {
+        this.atlas = atlas;
         skillPoint = atlas.region(Sprites.UI_SKILL_POINT);
+        grabCursor = atlas.region(Sprites.UI_CURSOR_GRAB);
     }
 
     /**
@@ -18,5 +23,19 @@ public final class UiSprites {
      */
     public AtlasRegion skillPoint() {
         return skillPoint;
+    }
+
+    /**
+     * The cursor of every hero over a thing a click would take or open.
+     */
+    public AtlasRegion grabCursor() {
+        return grabCursor;
+    }
+
+    /**
+     * The cursor {@code hero}'s player aims with.
+     */
+    public AtlasRegion cursor(HeroDef hero) {
+        return atlas.region(hero.cursor());
     }
 }

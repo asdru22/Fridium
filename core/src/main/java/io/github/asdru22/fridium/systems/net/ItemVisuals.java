@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
@@ -30,7 +31,7 @@ final class ItemVisuals implements ReplicaVisuals {
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         var def = Items.get(s.look);
         var sprite = new AtlasSprite(items.item(def));
-        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(def.name(), def.rarity()))
+        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(def.name(), def.rarity(), Item.REACH))
             .addComponent(LightBeamComponent.class, new LightBeamComponent(def.rarity()))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(6, Iso.FEET, (InventorySprites.SIZE - 2 * Iso.SPRITE_CENTER) / 2))

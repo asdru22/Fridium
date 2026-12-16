@@ -6,6 +6,7 @@ import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
@@ -14,7 +15,9 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Client side: reads the keyboard and mouse and sends them to the server as a {@link Protocol.Input}, every frame.
@@ -27,6 +30,7 @@ import java.util.function.BooleanSupplier;
  * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. Left clicks inside a combo only count toward
  * it; any other left click is an attack.</li>
  * </ul>
+ * Each attack click sent also starts the {@link AttackMirror}'s cooldown.
  * Each input sent is also queued on the hero's {@link PredictionComponent}, for
  * {@link io.github.asdru22.fridium.systems.net.PredictionSystem}. Add it after {@link AimSystem}.
  */
@@ -45,6 +49,11 @@ public final class ClientInputSystem implements GameSystem {
      * Whether a screen over the game, such as the skill tree, wants the mouse: clicks then neither attack nor start combos.
      */
     private final BooleanSupplier mouseTaken;
+    private final AttackMirror attack;
+    /**
+     * Seconds between the own hero's attacks as it is equipped now, empty if it cannot attack.
+     */
+    private final Supplier<Optional<Float>> cooldown;
     /**
      * Reused every frame: KryoNet serializes it as it is sent.
      */
@@ -52,7 +61,10 @@ public final class ClientInputSystem implements GameSystem {
     private final Vector2 dir = new Vector2();
     private int seq;
 
-    public ClientInputSystem(GameClient client, BooleanSupplier mouseTaken, IsoView view) {
+    public ClientInputSystem(GameClient client, BooleanSupplier mouseTaken, IsoView view, AttackMirror attack,
+                             Supplier<Optional<Float>> cooldown) {
+        this.attack = attack;
+        this.cooldown = cooldown;
         this.view = view;
         this.client = client;
         this.mouseTaken = mouseTaken;
@@ -74,6 +86,7 @@ public final class ClientInputSystem implements GameSystem {
         input.jumps = Gdx.input.isKeyJustPressed(Keys.SPACE) ? 1 : 0;
         input.attacks = 0;
         input.combo = null;
+        attack.tick(delta);
 
         boolean free = !mouseTaken.getAsBoolean();
         boolean leftClick = free && Gdx.input.isButtonJustPressed(Buttons.LEFT);
@@ -83,7 +96,10 @@ public final class ClientInputSystem implements GameSystem {
             input.aimG = aim.target.y;
             boolean taken = e.getComponent(AbilitiesComponent.class)
                 .map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
-            if (leftClick && !taken) input.attacks = 1;
+            if (leftClick && !taken) {
+                input.attacks = 1;
+                attack.click(cooldown.get());
+            }
             e.getComponent(PredictionComponent.class).ifPresent(prediction -> {
                 var pending = prediction.pending;
                 pending.add(new PredictionComponent.PendingInput(input.seq, input.moveF, input.moveG, input.jumps > 0, delta));

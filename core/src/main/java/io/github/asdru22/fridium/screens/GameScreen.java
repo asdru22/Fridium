@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.graphics.Cursor.SystemCursor;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
@@ -16,16 +17,20 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.Session;
+import io.github.asdru22.fridium.combat.AttackMirror;
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.DecoOffsets;
+import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
@@ -57,6 +62,7 @@ public final class GameScreen extends ScreenAdapter {
     private final RenderSystem renderSystem;
     private final SkillTreeSystem skillTree;
     private final InventorySystem inventory;
+    private final CursorSystem cursor;
     /**
      * How this player sees the world: Q and E turn it.
      */
@@ -94,11 +100,14 @@ public final class GameScreen extends ScreenAdapter {
         BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
         var itemHover = new ItemHoverSystem(kit, viewport, menuOpen, view);
         BooleanSupplier attackBlocked = () -> menuOpen.getAsBoolean() || itemHover.hovering();
+        var heroDef = Heroes.of(hero);
+        var attack = new AttackMirror();
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress))
             .addSystem(new AimSystem(viewport, level, view))
             .addSystem(new WorldClickSystem(client, itemHover::hoveredId, menuOpen))
-            .addSystem(new ClientInputSystem(client, attackBlocked, view))
+            .addSystem(new ClientInputSystem(client, attackBlocked, view, attack,
+                () -> Combat.cooldown(Hero.stats(heroDef, skills, items))))
             .addSystem(new DebugEnchantSystem(client))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
@@ -116,7 +125,9 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new DamagePopupSystem(kit, viewport, view))
             .addSystem(new PlayerHudSystem(kit, viewport, progress))
             .addSystem(inventory)
-            .addSystem(skillTree);
+            .addSystem(skillTree)
+            .addSystem(cursor = new CursorSystem(kit, viewport, sprites.ui().cursor(heroDef),
+                sprites.ui().grabCursor(), itemHover::inReach, attack));
 
         input.addProcessor(inventory.input());
         addScenery(sprites, level);
@@ -125,10 +136,13 @@ public final class GameScreen extends ScreenAdapter {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(input);
+        // CursorSystem draws its own.
+        Gdx.graphics.setSystemCursor(SystemCursor.None);
     }
 
     @Override
     public void hide() {
+        Gdx.graphics.setSystemCursor(SystemCursor.Arrow);
         if (Gdx.input.getInputProcessor() == input) Gdx.input.setInputProcessor(null);
     }
 
@@ -206,5 +220,6 @@ public final class GameScreen extends ScreenAdapter {
     public void dispose() {
         session.dispose();
         renderSystem.dispose();
+        cursor.dispose();
     }
 }

@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.ArrayDeque;
@@ -18,22 +19,13 @@ import java.util.Queue;
 
 /**
  * Server side: a hero clicks an item in the world, a {@link Protocol.Interact} that {@link #request} queues; if the item
- * is within {@link #RADIUS} of the hero, the hero may take it and the bag has room, it goes in the first free bag cell
+ * is within {@link Item#REACH} of the hero, the hero may take it and the bag has room, it goes in the first free bag cell
  * and the item despawns, and {@code pickedUp} is told the player's connection id and the item's network id, so its
  * client can be sent the new {@link Protocol.InventoryState} and show the item flying to the hero. A full bag, or an item
  * out of reach, leaves the item where it is. Each item goes to one hero only: the first request. Add it after physics,
  * so items have landed.
  */
 public final class PickupSystem implements GameSystem {
-    /**
-     * Tiles, horizontally, within which a hero can take an item it clicked.
-     */
-    public static final float RADIUS = 3f;
-    /**
-     * Tiles, vertically, within which a hero can take an item: not one a floor above.
-     */
-    public static final float REACH_H = 1f;
-
     /**
      * Told of every item a player's hero took.
      */
@@ -82,7 +74,7 @@ public final class PickupSystem implements GameSystem {
         var item = drop.getComponent(ItemComponent.class).orElseThrow();
         var t = drop.getComponent(TransformComponent.class);
         if (t.isEmpty() || item.taken || item.delay > 0 || !mayTake(drop, hero)) return;
-        if (!Reach.within(at.get().pos, t.get().pos, RADIUS, REACH_H)) return;
+        if (!Reach.within(at.get().pos, t.get().pos, Item.REACH)) return;
         if (!inventory.get().store(item.item)) return;
         item.taken = true;
         world.despawn(drop);
