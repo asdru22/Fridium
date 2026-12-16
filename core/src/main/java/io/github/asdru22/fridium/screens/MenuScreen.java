@@ -11,15 +11,15 @@ import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.net.PlayerNames;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
-
-import java.util.Locale;
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 
 /**
  * The first screen of a multiplayer game: the player types a name, then hosts a game on localhost or joins one, chosen
  * with up and down and ENTER. Both lead to the {@link RoomScreen}. Shows why the last game ended, if it did, in red.
  */
 public final class MenuScreen extends ScreenAdapter {
-    private static final String[] OPTIONS = {"HOST A GAME", "JOIN A GAME"};
+    private static final Txt[] OPTIONS = {Txt.MENU_HOST_GAME, Txt.MENU_JOIN_GAME};
     private static final Color TITLE = new Color(1f, 0.85f, 0.4f, 1f);
     private static final Color ERROR = new Color(1f, 0.4f, 0.4f, 1f);
     private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
@@ -82,7 +82,7 @@ public final class MenuScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(Keys.UP)) option = Math.floorMod(option - 1, OPTIONS.length);
         if (Gdx.input.isKeyJustPressed(Keys.DOWN)) option = Math.floorMod(option + 1, OPTIONS.length);
         if (Gdx.input.isKeyJustPressed(Keys.ENTER) || Gdx.input.isKeyJustPressed(Keys.NUMPAD_ENTER)) {
-            if (name.isEmpty()) message = "Type a name first";
+            if (name.isEmpty()) message = Text.get(Txt.MENU_NAME_REQUIRED);
             else if (option == 0) main.host(name);
             else main.join(name);
         }
@@ -95,19 +95,20 @@ public final class MenuScreen extends ScreenAdapter {
         int line = (PixelFont.HEIGHT + 4) * size;
         kit.beginScreen();
         int y = h / 2 + line * 4;
-        kit.centered("FRIDIUM", TITLE, w, y, size * 2);
+        kit.centered(Text.get(Txt.MENU_TITLE), TITLE, w, y, size * 2);
         y -= line * 2;
         boolean cursor = (int) (time / BLINK) % 2 == 0 && name.length() < PlayerNames.MAX;
-        kit.centered("NAME: " + name.toUpperCase(Locale.ROOT) + (cursor ? "_" : " "), Color.WHITE, w, y, size);
+        kit.centered(Text.get(Txt.MENU_NAME, name) + (cursor ? "_" : " "), Color.WHITE, w, y, size);
         y -= line * 2;
         for (int i = 0; i < OPTIONS.length; i++) {
-            var text = i == option ? "> " + OPTIONS[i] + " <" : OPTIONS[i];
+            var label = Text.get(OPTIONS[i]);
+            var text = i == option ? "> " + label + " <" : label;
             kit.centered(text, i == option ? TITLE : Color.WHITE, w, y, size);
             y -= line;
         }
         y -= line / 2;
-        kit.centered("TYPE A NAME, UP / DOWN, ENTER", DIM, w, y, size);
-        if (message != null) kit.centered(message.toUpperCase(Locale.ROOT), ERROR, w, y - line * 2, size);
+        kit.centered(Text.get(Txt.MENU_HINT), DIM, w, y, size);
+        if (message != null) kit.centered(message, ERROR, w, y - line * 2, size);
         batch.end();
         batch.setColor(Color.WHITE);
     }

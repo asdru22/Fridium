@@ -6,12 +6,16 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
+import io.github.asdru22.fridium.Log;
+
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * A small pixel font for damage numbers and the HUD, read from {@code font.png}: a 16x16 grid of 8x8 cells holding ASCII
  * in order (cell {@code row * 16 + col} is that character). Capitals sit on cell rows 2..6, so the baseline is one pixel
  * above the cell bottom and descenders use the last row. Glyphs are proportional: each one's width is taken from its
- * leftmost to rightmost opaque column. Font pixels are drawn {@code size} screen pixels wide, so the text stays as sharp
+ * leftmost to rightmost opaque column. A character with no glyph draws as {@code ?}. Font pixels are drawn {@code size} screen pixels wide, so the text stays as sharp
  * as the pixel art at any whole-number size.
  */
 public final class PixelFont implements Disposable {
@@ -28,9 +32,14 @@ public final class PixelFont implements Disposable {
     private static final int SPACE_WIDTH = 3;
     private static final char FIRST = ' ';
     private static final char LAST = '~';
+    private static final char UNKNOWN = '?';
 
     private final Texture texture;
     private final TextureRegion[] glyphs = new TextureRegion[LAST - FIRST + 1];
+    /**
+     * Characters already logged as having no glyph.
+     */
+    private final Set<Character> unknown = new HashSet<>();
 
     public PixelFont() {
         var pixmap = new Pixmap(Gdx.files.internal("font.png"));
@@ -74,8 +83,9 @@ public final class PixelFont implements Disposable {
 
     private TextureRegion glyph(char c) {
         var g = c >= FIRST && c <= LAST ? glyphs[c - FIRST] : null;
-        if (g == null) throw new IllegalArgumentException("No pixel glyph for '" + c + "'");
-        return g;
+        if (g != null) return g;
+        if (unknown.add(c)) Log.info("PixelFont", "No pixel glyph for '" + c + "' (U+" + Integer.toHexString(c) + ")");
+        return glyphs[UNKNOWN - FIRST];
     }
 
     @Override

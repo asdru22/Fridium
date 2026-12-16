@@ -28,6 +28,7 @@ import io.github.asdru22.fridium.server.GameServer;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.Room;
 import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.text.Text;
 
 import java.io.IOException;
 
@@ -56,6 +57,7 @@ public class Main extends Game {
 
     @Override
     public void create() {
+        Text.load(Gdx.files.internal("i18n/strings"));
         mode = LaunchModes.fromSystemProperties();
         atlas = new SpriteAtlas();
         sprites = ClientSprites.load(atlas);

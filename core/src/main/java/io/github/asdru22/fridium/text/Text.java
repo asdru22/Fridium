@@ -1,0 +1,55 @@
+package io.github.asdru22.fridium.text;
+
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.utils.I18NBundle;
+import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
+import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.skills.SkillNode;
+
+import java.util.Locale;
+
+/**
+ * The words the player reads, from the bundle {@link io.github.asdru22.fridium.Main} {@link #load}s. Client only: the
+ * server sends ids, and the client names them here. Adding a language means adding a bundle file.
+ */
+public final class Text {
+    private static I18NBundle bundle;
+
+    private Text() {
+    }
+
+    /**
+     * Reads the bundle at {@code base}, a path without the {@code .properties} extension. Call before any other method.
+     */
+    public static void load(FileHandle base) {
+        bundle = I18NBundle.createBundle(base, Locale.ROOT);
+    }
+
+    /**
+     * The string {@code txt}, with {@code args} in place of its {@code {0}}, {@code {1}}, and so on.
+     */
+    public static String get(Txt txt, Object... args) {
+        return bundle.format(txt.key(), args);
+    }
+
+    public static String item(ItemDef item) {
+        return name("item", item.id());
+    }
+
+    public static String effect(EffectDef effect) {
+        return name("effect", effect.id());
+    }
+
+    public static String skill(SkillNode skill) {
+        return name("skill", skill.id());
+    }
+
+    public static String enchantment(EnchantmentDef enchantment) {
+        return name("enchantment", enchantment.id());
+    }
+
+    private static String name(String kind, String id) {
+        return bundle.get(kind + "." + id + ".name");
+    }
+}

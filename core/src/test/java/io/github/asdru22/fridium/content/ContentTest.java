@@ -25,8 +25,11 @@ import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.text.Text;
+import com.badlogic.gdx.files.FileHandle;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -145,6 +148,20 @@ class ContentTest {
         }
         assertTrue(found > 0, type.getSimpleName() + ": no constants found");
         return found;
+    }
+
+    /**
+     * Each lookup throws for a name missing from the bundle.
+     */
+    @Test
+    void everyContentIdHasANameInTheBundle() {
+        Text.load(new FileHandle(new File("../assets/i18n/strings")));
+        for (var item : Items.all()) assertFalse(Text.item(item).isBlank(), item.id());
+        for (var effect : Effects.all()) assertFalse(Text.effect(effect).isBlank(), effect.id());
+        for (var enchantment : Enchantments.all())
+            assertFalse(Text.enchantment(enchantment).isBlank(), enchantment.id());
+        for (var heroClass : HeroClass.values())
+            for (var skill : SkillTrees.of(heroClass).nodes()) assertFalse(Text.skill(skill).isBlank(), skill.id());
     }
 
     @Test

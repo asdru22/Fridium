@@ -1,0 +1,26 @@
+package io.github.asdru22.fridium.text;
+
+import java.util.Locale;
+
+/**
+ * Every UI string in {@code assets/i18n/strings.properties}, one constant per key, so a misspelt one fails to compile.
+ * A constant's key is its name in lower case with the first {@code _} turned into a dot: the part before it is the
+ * screen the string belongs to. Content names have no constant: {@link Text} finds them by content id.
+ */
+public enum Txt {
+    MENU_TITLE,
+    MENU_NAME,
+    MENU_HOST_GAME,
+    MENU_JOIN_GAME,
+    MENU_HINT,
+    MENU_NAME_REQUIRED;
+
+    private final String key = name().toLowerCase(Locale.ROOT).replaceFirst("_", ".");
+
+    /**
+     * Its key in the bundle.
+     */
+    public String key() {
+        return key;
+    }
+}
