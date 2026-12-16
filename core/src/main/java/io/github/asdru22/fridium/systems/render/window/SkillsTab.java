@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.systems.render.ItemTooltip;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.systems.render.TextWrap;
@@ -26,8 +27,9 @@ import java.util.stream.Collectors;
 
 /**
  * Client side: the character window's skill tree. Skills are squares in columns by depth, joined to what they need by
- * lines: gold when unlocked, green when they can be unlocked now, grey otherwise. The skill points left show at the
- * top right. Clicking a skill opens a window with its description and cost and a Confirm button, which sends
+ * lines (dashed where any one parent is enough): gold when unlocked, green when they can be unlocked now, grey
+ * otherwise. A skill whose rival (same combo) is unlocked is greyed out, its name too, and says which rival on hover.
+ * The skill points left show at the top right. Clicking a skill opens a window with its description and cost and a Confirm button, which sends
  * {@link Protocol.UnlockSkill}; the server then answers with the new {@link Protocol.SkillState}. Sizes are in game
  * pixels.
  */
@@ -53,6 +55,10 @@ public final class SkillsTab implements WindowTab {
      * between it and the text after it.
      */
     private static final int ICON = 7, ICON_GAP = 2;
+    /**
+     * Game pixels of each dash, and of each gap, in a line to a parent that is one of several that would each do.
+     */
+    private static final int DASH = 2;
 
     private final PixelKit kit;
     private final GamePixels canvas;
@@ -60,6 +66,7 @@ public final class SkillsTab implements WindowTab {
     private final GameClient client;
     private final SkillsComponent skills;
     private final TextureRegion icon;
+    private final TooltipBox tooltip;
     private final List<SkillTree.Cell> cells;
     private final Map<SkillNode, SkillTree.Cell> byNode = new HashMap<>();
     private final int cols;
@@ -88,6 +95,7 @@ public final class SkillsTab implements WindowTab {
         this.client = client;
         this.skills = skills;
         this.icon = icon;
+        tooltip = new TooltipBox(canvas);
         cells = skills.tree().layout();
         int c = 0;
         for (var cell : cells) {
@@ -140,14 +148,22 @@ public final class SkillsTab implements WindowTab {
 
         // Lines first, so skills cover their ends.
         for (var cell : cells) {
-            for (var need : cell.node().requires()) line(byNode.get(need), cell);
+            var need = cell.node().requires();
+            for (var parent : need.parents()) line(byNode.get(parent), cell, need.anyOne());
         }
         // The window of an open skill takes the click; a click that closes it must not also pick the skill under it.
         boolean modal = selected != null;
+        SkillNode lockedHover = null;
         for (var cell : cells) {
             if (drawNode(cell, !modal)) selected = cell.node();
+            bounds.set(nodeX(cell), nodeY(cell), NODE, NODE);
+            if (!modal && ui.hovering(bounds) && skills.lockedBy(cell.node()) != null) lockedHover = cell.node();
         }
         if (modal) drawPopup();
+        else if (lockedHover != null) {
+            var line = Text.get(Txt.SKILLS_LOCKED_BY, Text.skill(skills.lockedBy(lockedHover)));
+            tooltip.draw(List.of(new ItemTooltip.Line(line, Palette.DENIED)), Palette.LOCKED, 0);
+        }
     }
 
     private int nodeX(SkillTree.Cell cell) {
@@ -164,16 +180,34 @@ public final class SkillsTab implements WindowTab {
     }
 
     /**
-     * An elbow from the right edge of {@code from} to the left edge of {@code to}.
+     * An elbow from the right edge of {@code from} to the left edge of {@code to}; {@code dashed} for a parent that is
+     * one of several that would each do.
      */
-    private void line(SkillTree.Cell from, SkillTree.Cell to) {
+    private void line(SkillTree.Cell from, SkillTree.Cell to, boolean dashed) {
         int x1 = nodeX(from) + NODE, y1 = nodeY(from) + NODE / 2;
         int x2 = nodeX(to), y2 = nodeY(to) + NODE / 2;
         int mid = x1 + (x2 - x1) / 2;
         var color = skills.has(from.node()) ? Palette.GOLD : Palette.LOCKED;
-        canvas.fill(color, x1, y1, Math.max(1, mid - x1), 1);
-        canvas.fill(color, mid, Math.min(y1, y2), 1, Math.abs(y2 - y1) + 1);
-        canvas.fill(color, mid, y2, Math.max(1, x2 - mid), 1);
+        segment(color, x1, y1, Math.max(1, mid - x1), 1, dashed);
+        segment(color, mid, Math.min(y1, y2), 1, Math.abs(y2 - y1) + 1, dashed);
+        segment(color, mid, y2, Math.max(1, x2 - mid), 1, dashed);
+    }
+
+    /**
+     * A one pixel wide line, {@code w} by {@code h} game pixels; dashed in runs of {@link #DASH} pixels on and off.
+     */
+    private void segment(Color color, int x, int y, int w, int h, boolean dashed) {
+        if (!dashed) {
+            canvas.fill(color, x, y, w, h);
+            return;
+        }
+        boolean across = w >= h;
+        int length = across ? w : h;
+        for (int at = 0; at < length; at += 2 * DASH) {
+            int run = Math.min(DASH, length - at);
+            if (across) canvas.fill(color, x + at, y, run, h);
+            else canvas.fill(color, x, y + at, w, run);
+        }
     }
 
     /**
@@ -187,6 +221,7 @@ public final class SkillsTab implements WindowTab {
         boolean clicked = pickable && ui.area(bounds);
         Color fill;
         String mark;
+        boolean rivalTaken = skills.lockedBy(node) != null;
         if (skills.has(node)) {
             fill = Palette.GOLD;
             mark = Text.get(Txt.SKILLS_OK);
@@ -196,7 +231,8 @@ public final class SkillsTab implements WindowTab {
         }
         canvas.framed(x, y, NODE, NODE, fill, hover ? TEXT : Palette.OUTLINE);
         canvas.center(mark, x + NODE / 2, y + (NODE - PixelFont.HEIGHT) / 2, Palette.OUTLINE);
-        canvas.center(Text.skill(node), x + NODE / 2, y - NAME_GAP - PixelFont.HEIGHT, TEXT);
+        if (rivalTaken) canvas.fill(DIM, x, y, NODE, NODE);
+        canvas.center(Text.skill(node), x + NODE / 2, y - NAME_GAP - PixelFont.HEIGHT, rivalTaken ? Palette.LOCKED : TEXT);
         return clicked;
     }
 
@@ -204,8 +240,11 @@ public final class SkillsTab implements WindowTab {
         int width = canvas.width(), height = canvas.height();
         var node = selected;
         var lines = TextWrap.lines(kit.font(), node.description(), POPUP_WIDTH - 2 * PAD);
-        var missing = node.requires().stream().filter(r -> !skills.has(r))
+        var need = node.requires();
+        // For an any-of need nothing is missing once one parent is unlocked; until then, every parent would do.
+        var missing = need.met(unlockedParents(node)) ? "" : need.parents().stream().filter(r -> !skills.has(r))
             .map(Text::skill).collect(Collectors.joining(", "));
+        var rival = skills.lockedBy(node);
         boolean unlocked = skills.has(node);
         boolean affordable = skills.points() >= node.cost();
         boolean canConfirm = skills.canUnlock(node);
@@ -233,7 +272,11 @@ public final class SkillsTab implements WindowTab {
             top - PixelFont.HEIGHT, TEXT);
         top -= LINE;
         if (unlocked) canvas.text(Text.get(Txt.SKILLS_UNLOCKED), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
-        else if (!missing.isEmpty()) canvas.text(Text.get(Txt.SKILLS_NEEDS, missing), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
+        else if (rival != null)
+            canvas.text(Text.get(Txt.SKILLS_LOCKED_BY, Text.skill(rival)), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
+        else if (!missing.isEmpty())
+            canvas.text(Text.get(need.anyOne() ? Txt.SKILLS_NEEDS_ANY : Txt.SKILLS_NEEDS, missing), x + PAD,
+                top - PixelFont.HEIGHT, Palette.DENIED);
         else if (!affordable) canvas.text(Text.get(Txt.SKILLS_NOT_ENOUGH), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
 
         popup.set(x, y, POPUP_WIDTH, h);
@@ -247,6 +290,13 @@ public final class SkillsTab implements WindowTab {
             client.send(request);
         }
         if (confirmed || cancelled || ui.clickedOutside(popup)) selected = null;
+    }
+
+    /**
+     * The parents of {@code node} that are unlocked.
+     */
+    private List<SkillNode> unlockedParents(SkillNode node) {
+        return node.requires().parents().stream().filter(skills::has).toList();
     }
 
     /**

@@ -82,7 +82,9 @@ class HeroStartTest {
                 var item = inventory.get(i);
                 if (item != null) assertTrue(Heroes.of(heroClass).canUse(item.def().type()), item.def().id());
             }
-            for (var node : SkillTrees.of(heroClass).nodes()) assertTrue(sheet.skills().has(node), node.id());
+            // Every skill, except where a rival (same combo) was taken instead.
+            for (var node : SkillTrees.of(heroClass).nodes())
+                assertTrue(sheet.skills().has(node) ^ sheet.skills().lockedBy(node) != null, node.id());
             assertEquals(Presets.MAXED.skillPoints(), sheet.skills().points());
             assertEquals(LevelCurve.MAX_LEVEL, sheet.progress().level());
         }

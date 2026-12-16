@@ -56,7 +56,8 @@ this file.
   (`content/progression/LevelCurve`).
 - Each level gives **skill points** (1 per level, `progression/LevelRewards`), and some levels a one-off reward
   (level 5: second artefact slot), listed on the Level tab to spend in the class's **skill tree**. A skill needs its parent
-  skills first and either grants an ability or raises stats. Some skills are shared by every class
+  skills first (all of them, or for a skill where branches rejoin, any one) and either grants an ability or raises
+  stats. Two ability skills of one tree with the same combo exclude each other: unlocking one locks the other for good. Some skills are shared by every class
   (`content/skills/CommonSkills`).
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
   items. Items sell for coins (Shift + right click in the bag); rarity sets the price (`items/Rarity`).
@@ -90,5 +91,5 @@ Keep new gameplay inside these unless the plan changes them:
 - Death matters outside the lobby; the lobby is for setup and practice.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
-Planned changes to these rules (skill exclusivity, per-player levels) are in
+Planned changes to these rules (per-player levels) are in
 `docs/plan.md`; update this file as each lands.

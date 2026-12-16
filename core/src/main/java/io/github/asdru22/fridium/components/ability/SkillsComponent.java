@@ -67,8 +67,22 @@ public final class SkillsComponent implements Component {
         return unlocked.stream().anyMatch(node -> node.combo() != null);
     }
 
+    /**
+     * Whether {@code node} can be unlocked now: not yet unlocked, affordable, what it requires unlocked, and no
+     * {@link SkillTree#rivals rival} unlocked.
+     */
     public boolean canUnlock(SkillNode node) {
-        return !unlocked.contains(node) && points >= node.cost() && unlocked.containsAll(node.requires());
+        return !unlocked.contains(node) && points >= node.cost() && node.requires().met(unlocked)
+            && lockedBy(node) == null;
+    }
+
+    /**
+     * The unlocked rival that keeps {@code node} from ever being unlocked, or null.
+     */
+    public SkillNode lockedBy(SkillNode node) {
+        for (var rival : tree.rivals(node))
+            if (unlocked.contains(rival)) return rival;
+        return null;
     }
 
     /**

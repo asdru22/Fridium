@@ -43,7 +43,7 @@ class SkillTreeTest {
             var cells = SkillTrees.of(heroClass).layout();
             var nodes = cells.stream().map(SkillTree.Cell::node).collect(java.util.stream.Collectors.toSet());
             for (var cell : cells)
-                for (var need : cell.node().requires())
+                for (var need : cell.node().requires().parents())
                     assertTrue(nodes.contains(need), cell.node().id() + " needs " + need.id());
         }
     }
@@ -98,5 +98,66 @@ class SkillTreeTest {
         assertEquals(withSkills, second.getComponent(StatsComponent.class).orElseThrow().value(Stat.DAMAGE), 1e-9);
         assertNotNull(second.getComponent(AbilitiesComponent.class).orElseThrow().get("RLL"));
         assertEquals(2, skills.points());
+    }
+
+    private static SkillNode stat(String id, Need need) {
+        return SkillNode.of(id, id, "", 1, s -> io.github.asdru22.fridium.stats.StatNode.empty(), need);
+    }
+
+    private static SkillNode ability(String id, String combo, Need need) {
+        return SkillNode.ability(id, "", 1, combo, io.github.asdru22.fridium.abilities.Abilities.DASH, need);
+    }
+
+    @Test
+    void childrenAreDerivedFromNeeds() {
+        var tree = SkillTrees.of(HeroClass.WARRIOR);
+        assertEquals(java.util.List.of(WarriorSkills.HEALING_TOTEM), tree.children(WarriorSkills.SPIKE_TOTEM));
+        assertEquals(java.util.List.of(WarriorSkills.HEALING_TOTEM), tree.children(WarriorSkills.SENTRY_TOTEM));
+        assertTrue(tree.children(CommonSkills.DAMAGE).contains(WarriorSkills.DASH));
+        assertTrue(tree.children(WarriorSkills.HEALING_TOTEM).isEmpty());
+    }
+
+    @Test
+    void abilitiesWithOneComboAreRivals() {
+        var tree = SkillTrees.of(HeroClass.WARRIOR);
+        assertEquals(java.util.List.of(WarriorSkills.SENTRY_TOTEM), tree.rivals(WarriorSkills.SPIKE_TOTEM));
+        assertEquals(java.util.List.of(WarriorSkills.SPIKE_TOTEM), tree.rivals(WarriorSkills.SENTRY_TOTEM));
+        assertTrue(tree.rivals(WarriorSkills.DASH).isEmpty());
+        assertTrue(tree.rivals(CommonSkills.DAMAGE).isEmpty(), "not an ability");
+    }
+
+    @Test
+    void anyChildSitsRightOfItsDeepestParent() {
+        var cells = SkillTrees.of(HeroClass.ARCHER).layout();
+        var byNode = new java.util.HashMap<SkillNode, SkillTree.Cell>();
+        for (var c : cells) byNode.put(c.node(), c);
+        assertEquals(2, byNode.get(ArcherSkills.TOTEM_MASTERY).col());
+    }
+
+    @Test
+    void treeNeedingAllOfTwoRivalsIsRefused() {
+        var a = ability("a", "RRR", Need.none());
+        var b = ability("b", "RRR", Need.none());
+        var both = stat("both", Need.all(a, b));
+        assertThrows(IllegalArgumentException.class, () -> SkillTree.build(HeroClass.ARCHER, a, b, both));
+    }
+
+    @Test
+    void treeWhoseEveryWayInNeedsRivalsIsRefused() {
+        var a = ability("a", "RRR", Need.none());
+        var b = ability("b", "RRR", Need.none());
+        var c = ability("c", "RLL", Need.none());
+        var afterA = stat("after-a", Need.all(a));
+        // A skill below a, with a's combo: a and it can never both be unlocked.
+        var rivalOfParent = ability("rival-of-a", "RRR", Need.all(afterA));
+        assertThrows(IllegalArgumentException.class, () -> SkillTree.build(HeroClass.ARCHER, a, b, afterA, rivalOfParent));
+        var join = stat("join", Need.any(a, b));
+        var needsJoinAndC = stat("ok", Need.all(join, c));
+        assertDoesNotThrow(() -> SkillTree.build(HeroClass.ARCHER, a, b, c, join, needsJoinAndC));
+    }
+
+    @Test
+    void anyOfNothingIsRefused() {
+        assertThrows(IllegalArgumentException.class, Need::any);
     }
 }

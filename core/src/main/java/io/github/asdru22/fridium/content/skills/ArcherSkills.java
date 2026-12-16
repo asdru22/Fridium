@@ -19,12 +19,22 @@ public final class ArcherSkills {
         "Light Beam reaches 5 tiles farther.", 1, s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), LIGHT_BEAM);
     public static final SkillNode LIGHT_BEAM_BOUNCE = SkillNode.of("light-beam-bounce", "Light Beam Bounce",
         "Light Beam bounces off walls 10 times.", 2, s -> StatNode.flat(Stat.LIGHT_BEAM_BOUNCES, 10, s), LIGHT_BEAM);
+    /**
+     * Sentry and healing totem share a combo, so the archer picks one ({@link SkillTree#rivals}); either leads to
+     * {@link #TOTEM_MASTERY}.
+     */
     public static final SkillNode SENTRY_TOTEM = SkillNode.ability("sentry-totem",
         "Plants a totem at your feet that shoots the nearest enemy.", 2, "RLR", Abilities.SENTRY_TOTEM,
         CommonSkills.DAMAGE);
+    public static final SkillNode HEALING_TOTEM = SkillNode.ability("healing-totem",
+        "Plants a totem at your feet that heals allies around it.", 2, "RLR", Abilities.HEALING_TOTEM,
+        CommonSkills.DAMAGE);
+    public static final SkillNode TOTEM_MASTERY = SkillNode.of("totem-mastery", "Totem Mastery",
+        "Raises your max mana by 20.", 1, s -> StatNode.flat(Stat.MAX_MANA, 20, s),
+        Need.any(SENTRY_TOTEM, HEALING_TOTEM));
 
     public static final SkillTree TREE = SkillTree.of(HeroClass.ARCHER, CommonSkills.DAMAGE, ARROW_RAIN, ARROW_RAIN_ARROWS, LIGHT_BEAM,
-        LIGHT_BEAM_RANGE, LIGHT_BEAM_BOUNCE, SENTRY_TOTEM);
+        LIGHT_BEAM_RANGE, LIGHT_BEAM_BOUNCE, SENTRY_TOTEM, HEALING_TOTEM, TOTEM_MASTERY);
 
     private ArcherSkills() {
     }
