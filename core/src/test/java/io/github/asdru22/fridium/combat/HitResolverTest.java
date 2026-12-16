@@ -192,7 +192,7 @@ class HitResolverTest {
     @Test
     void splashSkipsAlliesAndStillHitsFoes() {
         world.addSystem(new ProjectileSystem(rng, LEVEL, hits));
-        var bomb = new ProjectileDef(ProjectileStyle.ARROW, 1, 0, 0, 2, false);
+        var bomb = new ProjectileDef(ProjectileStyle.ARROW, 1, 0, 0, 2, false, 0);
         var shooter = actor(Team.HEROES, 1.5f, 1.5f);
         var struck = actor(Team.MONSTERS, 4.5f, 1.5f);
         var nearbyFoe = actor(Team.MONSTERS, 5.5f, 1.5f);

@@ -116,17 +116,12 @@ HUD-point `FlightTarget`.
 - Test kit (`fullKit`) starts at the level cap so its gear is usable.
 - Test (`HeroSheetTest`): refuses equipping above level, accepts at level.
 
-## S. Stats on the client + derived stats — Sonnet 5.5
+## S. Stats on the client + derived stats — Sonnet 5.5 (done)
 
-Clients have no stats today; the inventory and the cursor need them.
-
-- `Protocol.StatState { String[] stats; double[] values; }`, sent by `Match` after `Hero.equipmentChanged`, after a skill
-  unlock and on `Welcome`.
-- Client `components/combat/StatsViewComponent` on the own hero: read only, replaced whole.
-- `stats/DerivedStats`, pure: `dps` = damage * (1 + crit chance * (crit multiplier - 1)) * attacks per second;
-  `effectiveHealth` = max health * (K + defense) / K / (1 - dodge). Move `K` out of `HitResolver` into one shared formula
-  (e.g. `Combat.damageTaken(amount, defense)`) so both read it.
-- Test: `DerivedStats` on hand-picked values; defense 100 doubles effective health.
+Done, with no new message: the client already gets its skills and inventory, so `entities/Hero.stats(def, skills,
+inventory)` builds the own hero's `StatsComponent` the way the server does (timed effects left out). Step 9 reads
+`ATTACK_SPEED` from it. `combat/DerivedStats` gives DPS and effective health, sharing `HitResolver.defended` with the
+server's defense rule.
 
 ## 8. Inventory revamp — Sonnet 5.5
 

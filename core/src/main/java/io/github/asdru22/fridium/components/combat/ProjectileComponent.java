@@ -38,6 +38,10 @@ public final class ProjectileComponent implements Component {
      */
     public int pierce;
     /**
+     * Wall bounces it has left, starting at {@link ProjectileDef#bounces}.
+     */
+    public int bounces;
+    /**
      * Targets already hit directly, so a piercing projectile hits each once.
      */
     public final Set<Entity> struck = new HashSet<>();
@@ -53,6 +57,7 @@ public final class ProjectileComponent implements Component {
         this.knockback = knockback;
         this.hit = hit;
         this.pierce = type.pierce();
+        this.bounces = type.bounces();
     }
 
     public boolean flying() {

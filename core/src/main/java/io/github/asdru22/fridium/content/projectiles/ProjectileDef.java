@@ -14,14 +14,19 @@ package io.github.asdru22.fridium.content.projectiles;
  *                targets splash, not hitting the ground or a wall.
  * @param sticks  whether it stays stuck in the ground or a wall for a moment, like an arrow, or vanishes at once, like
  *                a bolt of light
+ * @param bounces how many times it bounces off walls and sides of raised tiles instead of landing there; 0 for none
  */
 public record ProjectileDef(ProjectileStyle style, float scale, float gravity, int pierce, float splash,
-                            boolean sticks) {
+                            boolean sticks, int bounces) {
     public ProjectileDef piercing(int pierce) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces);
+    }
+
+    public ProjectileDef bouncing(int bounces) {
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces);
     }
 
     public ProjectileDef splash(float splash) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces);
     }
 }

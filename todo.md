@@ -22,3 +22,4 @@
   - total xp colleccted, below per player (and level in parenthesis)
   - time alive (from the moment they left the lobby)
 - localization and fix caps
+- fix health, mana and xp bar

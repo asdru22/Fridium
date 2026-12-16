@@ -32,8 +32,10 @@ public final class LightBeamAbility implements Ability {
             // A straight line sloping down just enough to reach the floor RANGE tiles away, where it fizzles out.
             float flight = (RANGE + Combat.stat(caster, Stat.LIGHT_BEAM_RANGE)) / SPEED;
             var start = new Vector3(t.pos.x + dir.x * AHEAD, t.pos.y + dir.y * AHEAD, t.pos.z + HEIGHT);
-            var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, -HEIGHT / flight);
-            ProjectileSpawner.spawn(world, Projectiles.LIGHT_BEAM, caster, start, vel, dir, Combat.stat(caster, Stat.KNOCKBACK),
+            int bounces = (int) Combat.stat(caster, Stat.LIGHT_BEAM_BOUNCES);
+            // A bouncing bolt flies level, so it lasts for all its bounces instead of fizzling out on the floor.
+            var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, bounces > 0 ? 0 : -HEIGHT / flight);
+            ProjectileSpawner.spawn(world, Projectiles.LIGHT_BEAM.bouncing(bounces), caster, start, vel, dir, Combat.stat(caster, Stat.KNOCKBACK),
                 Combat.abilityHit(caster, DAMAGE));
         });
     }

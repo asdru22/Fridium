@@ -31,7 +31,8 @@ import java.util.random.RandomGenerator;
  * also lands the same hit on others within {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#splash} tiles, pushed away from the impact. A
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
  * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#sticks}
- * despawns there at once. Each target struck and each ground or wall reached spawns an {@link ImpactComponent}, so clients
+ * despawns there at once. One with {@link ProjectileComponent#bounces} left bounces off a wall or side instead,
+ * and one that can bounce despawns if it leaves the level. Each target struck and each ground or wall reached spawns an {@link ImpactComponent}, so clients
  * can show it. Add it after {@link PhysicsSystem}.
  */
 public final class ProjectileSystem implements GameSystem {
@@ -68,6 +69,11 @@ public final class ProjectileSystem implements GameSystem {
                 if (p.stuck >= STICK_TIME) world.despawn(arrow);
                 return;
             }
+            // One made to bounce flies level, so past an open edge of the level nothing would ever stop it.
+            if (p.type.bounces() > 0 && !level.inside(Level.tile(at.pos.x), Level.tile(at.pos.y))) {
+                world.despawn(arrow);
+                return;
+            }
             // Arrows fly over walls lower than them, unlike actors, which no wall lets through. A sealed tile, such
             // as a barrier, reaches up forever, so they always fly into its side.
             boolean sealed = level.sealedAt(at.pos.x, at.pos.y);
@@ -77,9 +83,15 @@ public final class ProjectileSystem implements GameSystem {
                 // Where it was before this tick's move: above the top means it came down onto the tile, below means it
                 // flew into its side, and then it goes back there so it sticks out of the face.
                 var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);
-                if (at.pos.z - vel.z * delta > top) at.pos.z = top;
+                boolean landed = at.pos.z - vel.z * delta > top;
+                if (!landed && p.bounces > 0) {
+                    bounce(p, at.pos, vel, delta);
+                    impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), new Vector2(p.dir)));
+                    return;
+                }
+                if (landed) at.pos.z = top;
                 else at.pos.mulAdd(vel, -delta);
-                impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), p.dir));
+                impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), new Vector2(p.dir)));
                 // A sealed tile may be invisible, so an arrow stuck in it would hang in the air.
                 if (!p.type.sticks() || sealed) {
                     world.despawn(arrow);
@@ -98,7 +110,7 @@ public final class ProjectileSystem implements GameSystem {
                     && at.pos.z <= t.pos.z + HIT_HEIGHT);
                 if (target.isEmpty()) return;
                 p.struck.add(target.get());
-                impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), p.dir));
+                impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), new Vector2(p.dir)));
                 var hit = p.hit != null ? Optional.of(p.hit) : Combat.attack(p.shooter, rng);
                 hit.ifPresent(h -> {
                     hits.land(p.shooter, target.get(), h, p.dir, p.knockback);
@@ -113,6 +125,31 @@ public final class ProjectileSystem implements GameSystem {
         // Spawned after the loop: spawning adds to the entity list being iterated.
         for (var impact : impacts) world.spawn().addComponent(ImpactComponent.class, impact);
         impacts.clear();
+    }
+
+    /**
+     * Takes a projectile that flew into a wall back to where it was before this tick's move, and mirrors its flight on
+     * the axis that took it in: both at a corner.
+     */
+    private void bounce(ProjectileComponent p, Vector3 pos, Vector3 vel, float delta) {
+        float f = pos.x - vel.x * delta, g = pos.y - vel.y * delta;
+        boolean alongF = blocked(pos.x, g, pos.z), alongG = blocked(f, pos.y, pos.z);
+        // Neither alone: it clipped a corner diagonally.
+        if (alongF || !alongG) {
+            vel.x = -vel.x;
+            p.dir.x = -p.dir.x;
+        }
+        if (alongG || !alongF) {
+            vel.y = -vel.y;
+            p.dir.y = -p.dir.y;
+        }
+        pos.x = f;
+        pos.y = g;
+        p.bounces--;
+    }
+
+    private boolean blocked(float f, float g, float h) {
+        return level.sealedAt(f, g) || !Float.isNaN(level.blockTopAt(f, g, h));
     }
 
     /**

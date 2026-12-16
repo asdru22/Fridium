@@ -1,0 +1,48 @@
+package io.github.asdru22.fridium.systems.combat;
+
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.components.combat.ProjectileComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.ProjectileSpawner;
+import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
+import org.junit.jupiter.api.Test;
+
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ProjectileBounceTest {
+    private final Level level = Level.parse(
+        "#######",
+        "#.....#",
+        "#..P..#",
+        "#.....#",
+        "#######");
+
+    @Test
+    void bouncesOffWallsThenLandsOnTheNextOne() {
+        var world = new World();
+        world.addSystem(new PhysicsSystem(level));
+        world.addSystem(new ProjectileSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))));
+        var shooter = world.spawn();
+        var dir = new Vector2(1, 0.6f).nor();
+        var bolt = ProjectileSpawner.spawn(world, Projectiles.LIGHT_BEAM.bouncing(10), shooter,
+            new Vector3(3, 2, 1.6f), new Vector3(dir.x * 35, dir.y * 35, 0), dir, 0, null);
+        var p = bolt.getComponent(ProjectileComponent.class).orElseThrow();
+        var at = bolt.getComponent(TransformComponent.class).orElseThrow();
+
+        for (int tick = 0; tick < 600 && world.first(ProjectileComponent.class).isPresent(); tick++) {
+            world.update(1 / 60f);
+            if (world.first(ProjectileComponent.class).isPresent())
+                assertFalse(level.solidAt(at.pos.x, at.pos.y), "inside a wall at " + at.pos);
+        }
+
+        assertEquals(0, p.bounces);
+        assertTrue(world.first(ProjectileComponent.class).isEmpty());
+    }
+}

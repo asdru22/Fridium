@@ -41,7 +41,11 @@ public enum Stat {
     /**
      * Tiles added to the reach of each Light Beam, on top of {@link LightBeamAbility#RANGE}.
      */
-    LIGHT_BEAM_RANGE(0);
+    LIGHT_BEAM_RANGE(0),
+    /**
+     * Times each Light Beam bounces off walls. With any, it flies level instead of fizzling out at its range.
+     */
+    LIGHT_BEAM_BOUNCES(0);
 
     final double min;
 

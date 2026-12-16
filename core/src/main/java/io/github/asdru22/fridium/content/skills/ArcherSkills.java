@@ -17,12 +17,14 @@ public final class ArcherSkills {
         "Fires a bolt of light that pierces through 5 enemies.", 2, "RLL", Abilities.LIGHT_BEAM, CommonSkills.DAMAGE);
     public static final SkillNode LIGHT_BEAM_RANGE = SkillNode.of("light-beam-range", "Light Beam Range",
         "Light Beam reaches 5 tiles farther.", 1, s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), LIGHT_BEAM);
+    public static final SkillNode LIGHT_BEAM_BOUNCE = SkillNode.of("light-beam-bounce", "Light Beam Bounce",
+        "Light Beam bounces off walls 10 times.", 2, s -> StatNode.flat(Stat.LIGHT_BEAM_BOUNCES, 10, s), LIGHT_BEAM);
     public static final SkillNode SENTRY_TOTEM = SkillNode.ability("sentry-totem",
         "Plants a totem at your feet that shoots the nearest enemy.", 2, "RLR", Abilities.SENTRY_TOTEM,
         CommonSkills.DAMAGE);
 
     public static final SkillTree TREE = SkillTree.of(HeroClass.ARCHER, CommonSkills.DAMAGE, ARROW_RAIN, ARROW_RAIN_ARROWS, LIGHT_BEAM,
-        LIGHT_BEAM_RANGE, SENTRY_TOTEM);
+        LIGHT_BEAM_RANGE, LIGHT_BEAM_BOUNCE, SENTRY_TOTEM);
 
     private ArcherSkills() {
     }

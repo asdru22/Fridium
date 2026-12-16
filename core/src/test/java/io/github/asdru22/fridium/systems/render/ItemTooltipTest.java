@@ -63,9 +63,9 @@ class ItemTooltipTest {
         int needed = Helmets.IRON_HELMET.level();
         var below = ItemTooltip.of(item, wearing(), needed - 1, true);
         var at = ItemTooltip.of(item, wearing(), needed, true);
-        assertFalse(texts(ItemTooltip.of(item, wearing(), needed, false)).contains("LEVEL " + needed));
-        assertTrue(below.contains(new ItemTooltip.Line("LEVEL " + needed, Palette.DENIED)));
-        assertTrue(at.contains(new ItemTooltip.Line("LEVEL " + needed, Color.WHITE)));
+        assertFalse(texts(ItemTooltip.of(item, wearing(), needed, false)).contains("Requires level " + needed));
+        assertTrue(below.contains(new ItemTooltip.Line("Requires level " + needed, Palette.DENIED)));
+        assertTrue(at.contains(new ItemTooltip.Line("Requires level " + needed, Color.WHITE)));
     }
 
     @Test
@@ -75,8 +75,8 @@ class ItemTooltipTest {
         var brief = texts(ItemTooltip.of(item, inventory, 0, false));
         var detailed = texts(ItemTooltip.of(item, inventory, 0, true));
         assertTrue(brief.contains("PROTECTION II"));
-        assertTrue(brief.contains("CTRL: DETAILS"));
-        assertFalse(detailed.contains("CTRL: DETAILS"));
+        assertTrue(brief.contains("CTRL: Details"));
+        assertFalse(detailed.contains("CTRL: Details"));
         assertTrue(detailed.stream().anyMatch(t -> t.contains(Enchantments.PROTECTION.description().toUpperCase())));
     }
 
