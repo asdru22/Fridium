@@ -1,0 +1,103 @@
+package io.github.asdru22.fridium.systems.ai;
+
+import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.components.ai.RoamComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.EnemySpawner;
+import org.junit.jupiter.api.Test;
+
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class RoamSystemTest {
+    /**
+     * Open floor with a wall block right of the orc's home, so some random points land on walls.
+     */
+    private static final Level LEVEL = Level.parse(
+        "........................",
+        "........................",
+        "........................",
+        "......##................",
+        "......##................",
+        "......##................",
+        "........................",
+        "........................",
+        "P.......................");
+
+    private final NavGrid grid = NavGrid.of(LEVEL);
+    private final World world = new World();
+
+    private Entity orc(float f, float g) {
+        return EnemySpawner.spawn(world, Enemies.ORC, f, g);
+    }
+
+    private static RoamComponent roam(Entity e) {
+        return e.getComponent(RoamComponent.class).orElseThrow();
+    }
+
+    private static TransformComponent at(Entity e) {
+        return e.getComponent(TransformComponent.class).orElseThrow();
+    }
+
+    @Test
+    void roamTargetsStayWithinTheRadiusOnWalkableTiles() {
+        world.addSystem(new RoamSystem(grid, new SplittableRandom(3)));
+        var orc = orc(5, 4);
+        var roam = roam(orc);
+        int picked = 0;
+        for (int i = 0; i < 300; i++) {
+            roam.stop(0);
+            world.update(0.05f);
+            if (!roam.walking) continue;
+            picked++;
+            var d = roam.destination;
+            assertTrue(Vector2.dst(d.x, d.y, roam.home.x, roam.home.y) <= roam.radius + 1e-4f, "within the radius");
+            assertTrue(grid.walkable(NavGrid.tile(d.x), NavGrid.tile(d.y)), "on a walkable tile");
+        }
+        assertTrue(picked > 250, "almost always finds a point");
+    }
+
+    @Test
+    void aRoamingMobWaitsAfterArriving() {
+        world.addSystem(new RoamSystem(grid, new SplittableRandom(3)));
+        var orc = orc(5, 4);
+        var roam = roam(orc);
+        world.update(0.05f);
+        assertTrue(roam.walking);
+        at(orc).pos.set(roam.destination);
+        world.update(0.05f);
+        assertFalse(roam.walking, "arrived");
+        assertTrue(roam.timer >= RoamSystem.MIN_WAIT && roam.timer <= RoamSystem.MAX_WAIT);
+    }
+
+    @Test
+    void aMobPastItsLeashWalksHomeIgnoringHeroes() {
+        world.addSystem(new RoamSystem(grid, new SplittableRandom(3))).addSystem(new ChaseSystem(grid));
+        var orc = orc(2, 4);
+        var roam = roam(orc);
+        // Past radius 3 + loseRange 9 from home, with a hero right beside it on the far side.
+        at(orc).pos.set(16, 4, Level.FLOOR_H);
+        world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(17, 4, Level.FLOOR_H))
+            .addComponent(HealthComponent.class, new HealthComponent(100))
+            .addComponent(TeamComponent.class, new TeamComponent(Team.HEROES));
+        world.update(0.05f);
+        world.update(0.05f);
+        assertTrue(roam.returning);
+        assertTrue(orc.getComponent(VelocityComponent.class).orElseThrow().v.x < 0, "heads home, away from the hero");
+
+        at(orc).pos.set(roam.home);
+        world.update(0.05f);
+        assertFalse(roam.returning, "home again");
+    }
+}

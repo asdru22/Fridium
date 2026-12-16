@@ -6,8 +6,10 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
+import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -25,7 +27,9 @@ import java.util.List;
  * of it they walk straight at it
  * when nothing is in the way, and follow an A* path over the {@link NavGrid} otherwise. A pet
  * ({@link FollowOwnerComponent}) with no foe to chase walks after its owner the same way, stopping
- * {@link #FOLLOW_DISTANCE} tiles short. Every chaser is also pushed
+ * {@link #FOLLOW_DISTANCE} tiles short. A mob that was hit ({@link AggroComponent}) chases whoever hit it instead, at
+ * any distance. A roaming mob ({@link RoamComponent}) with nobody to chase walks to the point
+ * {@link RoamSystem} picked, at {@link #ROAM_PACE} of its speed, or home at full speed. Every chaser is also pushed
  * away from chasers closer than {@link #SEPARATION_RADIUS}, so a pack spreads out around the player instead of
  * stacking on one spot. Knocked-back and dying chasers stand still.
  */
@@ -58,6 +62,10 @@ public final class ChaseSystem implements GameSystem {
      * Tiles from its owner where a pet with nothing to chase stops.
      */
     private static final float FOLLOW_DISTANCE = 1.2f;
+    /**
+     * Fraction of its speed a mob wanders at; it walks home at full speed.
+     */
+    private static final float ROAM_PACE = 0.5f;
 
     private final NavGrid grid;
     /**
@@ -101,12 +109,28 @@ public final class ChaseSystem implements GameSystem {
             if (e.getComponent(KnockbackComponent.class).map(KnockbackComponent::active).orElse(false)) return;
 
             steer.setZero();
-            var nearest = targets.nearestHostile(e, t.pos);
-            target = nearest == null ? null : nearest.pos();
             climb = Movement.climb(e);
-            updateChasing(ai, t.pos);
+            var roam = e.getComponent(RoamComponent.class).orElse(null);
+            var angry = e.getComponent(AggroComponent.class)
+                .map(a -> a.target)
+                .flatMap(a -> a.getComponent(TransformComponent.class))
+                .orElse(null);
+            if (angry != null) {
+                // Whoever hit it last, however far they are: no range check.
+                target = angry.pos;
+                ai.chasing = true;
+            } else {
+                // A mob walking back home ignores foes until it gets there.
+                var nearest = roam != null && roam.returning ? null : targets.nearestHostile(e, t.pos);
+                target = nearest == null ? null : nearest.pos();
+                updateChasing(ai, t.pos);
+            }
             if (ai.chasing) {
                 seek(ai, t.pos, ai.stopDistance, delta);
+            } else if (roam != null && roam.walking) {
+                target = roam.destination;
+                seek(ai, t.pos, 0, delta);
+                if (!roam.returning) steer.scl(ROAM_PACE);
             } else {
                 e.getComponent(FollowOwnerComponent.class).ifPresent(follow -> {
                     if (!world.contains(follow.owner()) || !Combat.alive(follow.owner())) return;

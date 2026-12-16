@@ -36,6 +36,20 @@ public final class Credit {
     }
 
     /**
+     * The entity behind {@code attacker}'s hits: its owner's owner and so on, through pets and totems; the attacker
+     * itself when it has no owner, and null for a null attacker. Mobs go after this one when hit.
+     */
+    public static Entity sourceOf(Entity attacker) {
+        var e = attacker;
+        for (int depth = 0; e != null && depth < MAX_DEPTH; depth++) {
+            var owner = owner(e);
+            if (owner == null) return e;
+            e = owner;
+        }
+        return e;
+    }
+
+    /**
      * Who summoned or planted {@code e}, or null.
      */
     private static Entity owner(Entity e) {

@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.animation.SquishComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
@@ -50,7 +51,7 @@ class SquishSystemTest {
 	void noSquishAfterJumpOnFlatGround() {
 		var p = new Vector3(5, 1, floor(5));
 		var vel = new Vector3();
-		var params = new Movement.Params(0, Hero.JUMP_SPEED, Hero.GRAVITY);
+		var params = new Movement.Params(0, HeroDef.JUMP_STRENGTH, Hero.GRAVITY);
 		frame(5, p.z);
 		for (int i = 0; i < 60; i++) {
 			Movement.step(LEVEL, p, vel, 0, 0, i == 0, null, DT, params);

@@ -69,8 +69,8 @@ public final class Movement {
          */
         public static Params of(Entity e) {
             return new Params(
-                e.getComponent(WasdMovementComponent.class).map(WasdMovementComponent::speed).orElse(0f),
-                e.getComponent(JumpComponent.class).map(JumpComponent::speed).orElse(0f),
+                e.getComponent(WasdMovementComponent.class).map(w -> w.speed).orElse(0f),
+                e.getComponent(JumpComponent.class).map(j -> j.speed).orElse(0f),
                 e.getComponent(GravityComponent.class).map(GravityComponent::accel).orElse(0f));
         }
     }

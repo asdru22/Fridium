@@ -40,7 +40,9 @@ this file.
 - **No friendly fire**: heroes, their pets and totems never hurt each other; projectiles fly through allies.
 - Hits can crit (chance and multiplier are stats) and can be dodged; defense reduces damage; hits push targets back
   (knockback) and grant brief invulnerability. Ability damage never crits.
-- **Mobs** notice a hero within their aggro range, chase, and give up past a longer range. Today's mob is the orc: slower
+- **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
+  range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
+  strays too far from home walks back, ignoring heroes on the way. Today's mob is the orc: slower
   than a hero so it can be outrun, but it hops full blocks where heroes must jump (`content/enemies/Enemies`).
 - **Pets** (summoned, one of each kind per owner, follow and fight for their owner, pulled back when too far) and
   **totems** (planted at the caster's feet, act on a timer in a radius: damage, shoot, heal; no health, mobs ignore
@@ -85,5 +87,5 @@ Keep new gameplay inside these unless the plan changes them:
 - Death matters outside the lobby; the lobby is for setup and practice.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
-Planned changes to these rules (artefact slots, mob roaming and aggro, skill exclusivity, per-player levels) are in
+Planned changes to these rules (artefact slots, skill exclusivity, per-player levels) are in
 `docs/plan.md`; update this file as each lands.

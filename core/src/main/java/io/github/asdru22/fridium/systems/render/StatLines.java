@@ -28,7 +28,7 @@ public record StatLines(List<Row> summary, List<List<Row>> columns) {
      * Stats outside the basic group that are never 0 on any hero, so they would keep the basic ones from ever being
      * spread.
      */
-    private static final Set<Stat> EVERY_HERO = EnumSet.of(Stat.COIN_PICKUP_RANGE);
+    private static final Set<Stat> EVERY_HERO = EnumSet.of(Stat.COIN_PICKUP_RANGE, Stat.JUMP_STRENGTH);
 
     public static StatLines of(StatsComponent stats) {
         var summary = List.of(

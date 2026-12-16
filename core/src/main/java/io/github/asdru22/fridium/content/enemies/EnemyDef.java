@@ -73,8 +73,22 @@ public record EnemyDef(String id,
      * @param aggroRange   tiles within which it notices a player
      * @param loseRange    tiles beyond which it gives up, at least {@code aggroRange}
      * @param stopDistance tiles from the player where it stops
+     * @param aggroSeconds seconds a hit keeps it chasing whoever dealt it, however far they go
+     * @param roamRadius   tiles around its spawn point it wanders while it has nobody to chase; 0 = stands still
      */
-    public record Chase(float speed, float aggroRange, float loseRange, float stopDistance) {
+    public record Chase(float speed, float aggroRange, float loseRange, float stopDistance, float aggroSeconds,
+                        float roamRadius) {
+        /**
+         * Seconds a hit keeps a mob angry when its def does not say.
+         */
+        public static final float AGGRO_SECONDS = 8;
+
+        /**
+         * A chaser that stands still until it notices someone, and stays angry {@link #AGGRO_SECONDS} after a hit.
+         */
+        public Chase(float speed, float aggroRange, float loseRange, float stopDistance) {
+            this(speed, aggroRange, loseRange, stopDistance, AGGRO_SECONDS, 0);
+        }
     }
 
     /**

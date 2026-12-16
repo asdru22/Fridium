@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Log;
+import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.combat.*;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
@@ -88,9 +89,12 @@ public final class HitResolver {
      * a hero. Then the {@link Perk}s run: the attacker's
      * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a dodged hit
      * runs none. The target is invulnerable by then, so a perk that hits back cannot start an endless exchange.
+     * A mob with an {@link AggroComponent} gets angry with the attacker's {@link Credit#sourceOf source}, dodged or not.
      * Callers check {@link #canHit} first.
      */
     public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
+        var source = Credit.sourceOf(attacker);
+        if (source != null) target.getComponent(AggroComponent.class).ifPresent(aggro -> aggro.provoke(source));
         if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
             // A dodge deals no damage and no knockback, but still grants i-frames so one swing cannot roll twice.
             target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);

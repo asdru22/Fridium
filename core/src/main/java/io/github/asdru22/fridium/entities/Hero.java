@@ -38,15 +38,8 @@ import java.util.List;
  */
 public final class Hero {
     /**
-     * Walking speed in tiles per second. Clients predict their own hero with these three, so keep them shared.
-     */
-    public static final float SPEED = 4;
-    /**
-     * Upward speed of a jump, in tiles per second.
-     */
-    public static final float JUMP_SPEED = 9;
-    /**
-     * Downward acceleration, in tiles per second squared.
+     * Downward acceleration, in tiles per second squared. Clients predict their own hero with it, so keep it shared;
+     * walking and jump speed are stats ({@link Stat#MOVE_SPEED}, {@link Stat#JUMP_STRENGTH}).
      */
     public static final float GRAVITY = 30;
 
@@ -66,8 +59,8 @@ public final class Hero {
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
-            .addComponent(WasdMovementComponent.class, new WasdMovementComponent(SPEED))
-            .addComponent(JumpComponent.class, new JumpComponent(JUMP_SPEED))
+            .addComponent(WasdMovementComponent.class, new WasdMovementComponent((float) stats.value(Stat.MOVE_SPEED)))
+            .addComponent(JumpComponent.class, new JumpComponent((float) stats.value(Stat.JUMP_STRENGTH)))
             .addComponent(PlayerComponent.class, new PlayerComponent())
             .addComponent(TeamComponent.class, new TeamComponent(Team.HEROES))
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_RIGHT))

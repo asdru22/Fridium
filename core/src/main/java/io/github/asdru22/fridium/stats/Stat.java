@@ -37,6 +37,10 @@ public enum Stat {
      */
     ABILITY_DAMAGE(BASIC, 0),
     /**
+     * Walking speed, in tiles per second.
+     */
+    MOVE_SPEED(BASIC, 0),
+    /**
      * Arrows added to each Arrow Rain, on top of {@link io.github.asdru22.fridium.abilities.ArrowRainAbility#ARROWS}.
      */
     ARROW_RAIN_ARROWS(SKILL, 0),
@@ -56,7 +60,12 @@ public enum Stat {
     /**
      * Tiles on the floor within which a hero takes a pile of coins.
      */
-    COIN_PICKUP_RANGE(OTHER, 0);
+    COIN_PICKUP_RANGE(OTHER, 0),
+    /**
+     * Upward speed a jump starts with, in tiles per second: how high a hero jumps, under
+     * {@link io.github.asdru22.fridium.entities.Hero#GRAVITY}.
+     */
+    JUMP_STRENGTH(OTHER, 0);
 
     private final StatGroup group;
     final double min, max;

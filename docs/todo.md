@@ -1,2 +1,3 @@
 - make coins per party and not per player
 - make scrolling change camera angle, with same "steps"/sensitivity it has right now for zooming. Make alt + scroll zoom the camera in/out
+- dynamic artefact/abiltiy description based on live hero stats (i.e "deals %s damage")

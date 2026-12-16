@@ -47,10 +47,10 @@ final class HeroVisuals implements ReplicaVisuals {
             .addComponent(MouseAimComponent.class, new MouseAimComponent())
             .addComponent(ComboComponent.class, new ComboComponent())
             .addComponent(EffectIconsComponent.class, new EffectIconsComponent())
-            // What PredictionSystem moves it with; the values match the server's Hero.
+            // What PredictionSystem moves it with: the server's speeds, kept up to date by MovementField.
             .addComponent(PredictionComponent.class, new PredictionComponent())
-            .addComponent(WasdMovementComponent.class, new WasdMovementComponent(Hero.SPEED))
-            .addComponent(JumpComponent.class, new JumpComponent(Hero.JUMP_SPEED))
+            .addComponent(WasdMovementComponent.class, new WasdMovementComponent(s.moveSpeed))
+            .addComponent(JumpComponent.class, new JumpComponent(s.jumpSpeed))
             .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY));
     }
 }

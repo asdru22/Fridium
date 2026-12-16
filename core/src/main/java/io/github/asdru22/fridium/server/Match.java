@@ -31,8 +31,10 @@ import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
 import io.github.asdru22.fridium.systems.ability.TotemSystem;
+import io.github.asdru22.fridium.systems.ai.AggroSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.ai.LeashSystem;
+import io.github.asdru22.fridium.systems.ai.RoamSystem;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
@@ -45,6 +47,7 @@ import io.github.asdru22.fridium.systems.inventory.PickupSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
+import io.github.asdru22.fridium.systems.physics.MovementStatsSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.EnumSet;
@@ -128,9 +131,12 @@ final class Match {
         doors = new DoorSystem(to -> crossing = to);
         var hits = new HitResolver(rng, this.record);
         world = new World()
+            .addSystem(new MovementStatsSystem())
             .addSystem(new PlayerInputSystem(level, this.record::abilityUsed))
             .addSystem(new ArtefactSystem(hits))
             .addSystem(new LeashSystem())
+            .addSystem(new AggroSystem())
+            .addSystem(new RoamSystem(nav, rng))
             .addSystem(new ChaseSystem(nav))
             .addSystem(new StrikeSystem(rng, hits))
             .addSystem(new DashSystem(level, hits))

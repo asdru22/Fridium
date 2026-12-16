@@ -37,6 +37,14 @@ public record HeroDef(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set
      * Every hero's {@link Stat#COIN_PICKUP_RANGE} before items: about twice the footprint on the floor.
      */
     private static final double COIN_PICKUP_RANGE = 2 * (Collision.RADIUS + 0.2f);
+    /**
+     * Every hero's {@link Stat#MOVE_SPEED} before items, in tiles per second.
+     */
+    public static final float MOVE_SPEED = 4;
+    /**
+     * Every hero's {@link Stat#JUMP_STRENGTH} before items, in tiles per second upward.
+     */
+    public static final float JUMP_STRENGTH = 9;
 
     /**
      * A hero that registers itself in {@link Heroes}, so only call it for a constant there.
@@ -45,6 +53,8 @@ public record HeroDef(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set
                       Map<Stat, Double> stats, Hit.Kind attackKind, BiConsumer<Entity, InventoryComponent> attack) {
         var all = new EnumMap<Stat, Double>(Stat.class);
         all.put(Stat.COIN_PICKUP_RANGE, COIN_PICKUP_RANGE);
+        all.put(Stat.MOVE_SPEED, (double) MOVE_SPEED);
+        all.put(Stat.JUMP_STRENGTH, (double) JUMP_STRENGTH);
         all.putAll(stats);
         return Heroes.REGISTRY.register(new HeroDef(heroClass, look, cursor, Set.copyOf(weapons), weaponSlot, all,
             attackKind, attack));

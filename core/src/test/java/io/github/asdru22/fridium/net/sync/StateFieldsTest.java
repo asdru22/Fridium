@@ -82,4 +82,24 @@ class StateFieldsTest {
         assertEquals(10, life.max(), 1e-6);
         assertEquals(5, life.current(), 1e-6);
     }
+
+    @Test
+    void movementSpeedsReachTheOwnHero() {
+        var world = new World();
+        var server = world.spawn()
+            .addComponent(io.github.asdru22.fridium.components.control.WasdMovementComponent.class,
+                new io.github.asdru22.fridium.components.control.WasdMovementComponent(5.5f))
+            .addComponent(io.github.asdru22.fridium.components.physics.JumpComponent.class,
+                new io.github.asdru22.fridium.components.physics.JumpComponent(11));
+        var s = write(server);
+
+        var walk = new io.github.asdru22.fridium.components.control.WasdMovementComponent(4);
+        var jump = new io.github.asdru22.fridium.components.physics.JumpComponent(9);
+        var replica = world.spawn()
+            .addComponent(io.github.asdru22.fridium.components.control.WasdMovementComponent.class, walk)
+            .addComponent(io.github.asdru22.fridium.components.physics.JumpComponent.class, jump);
+        read(replica, s, s, 1);
+        assertEquals(5.5f, walk.speed, 1e-6f);
+        assertEquals(11, jump.speed, 1e-6f);
+    }
 }

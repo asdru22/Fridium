@@ -214,6 +214,10 @@ public final class Protocol {
          */
         public float artefactLeft, artefactCooldown;
         /**
+         * For a hero: walking speed and upward jump speed, in tiles per second, so its client predicts it with them.
+         */
+        public float moveSpeed, jumpSpeed;
+        /**
          * For a door: names of the players it waits for, empty when it is open; null for anything else.
          */
         public String[] waiting;
