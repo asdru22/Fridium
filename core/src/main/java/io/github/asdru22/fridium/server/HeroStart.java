@@ -5,109 +5,106 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.items.Items;
-import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.Progress;
+
+import java.util.HashSet;
+import java.util.List;
 
 /**
- * What a new {@link HeroSheet} starts with: its level, skills and items. Each preset builds its own, so a new hero
- * class needs no edits here: items go by {@link io.github.asdru22.fridium.content.heroes.HeroDef#canUse}, skills by the class's tree.
+ * What one new {@link HeroSheet} starts with, bound to one hero class. {@link #basic} is a real game's start;
+ * a {@link HeroPreset} makes others.
+ *
+ * @param hero        the class it is for
+ * @param level       starting level
+ * @param xp          XP already gained towards the next level
+ * @param coins       coins already owned
+ * @param skills      skills already unlocked
+ * @param skillPoints points left to spend, on top of what {@code skills} cost
+ * @param worn        items worn, each in the slot of its type
+ * @param bag         items in the bag, filled from the first cell
  */
-public enum HeroStart {
-    /**
-     * A real game's start: level 0, no skill points, and only the first weapon the hero may use (in registration
-     * order), worn, with no armor and an empty bag.
-     */
-    BASIC {
-        @Override
-        public int level() {
-            return 0;
-        }
-
-        @Override
-        public SkillsComponent skills(HeroClass kind) {
-            return new SkillsComponent(SkillTrees.of(kind), 0);
-        }
-
-        @Override
-        public InventoryComponent inventory(HeroClass kind) {
-            var inventory = new InventoryComponent(kind);
-            int slot = InventoryComponent.slotCell(EquipSlot.WEAPON);
-            for (var def : Items.all()) {
-                var item = ItemInstance.plain(def);
-                if (def.type().slot != EquipSlot.WEAPON || !inventory.fits(slot, item)) continue;
-                wear(inventory, item, slot);
-                break;
-            }
-            return inventory;
-        }
-    },
-    /**
-     * For testing: the level cap, so all gear can be worn; every skill unlocked with {@link SkillTrees#START_POINTS}
-     * points left over; every item, plain, the first one the hero may use for each slot worn (in registration order)
-     * and the rest in the bag.
-     */
-    MAXED {
-        @Override
-        public int level() {
-            return LevelCurve.MAX_LEVEL;
-        }
-
-        /**
-         * Buys every skill the usual way, with points for all of them on top of the leftover ones. The tree lists each
-         * skill's requirements before it, so tree order buys nothing before what it requires. The stats and abilities
-         * bought into are thrown away: each body gets the skills' effects through {@link SkillsComponent#apply}.
-         */
-        @Override
-        public SkillsComponent skills(HeroClass kind) {
-            var tree = SkillTrees.of(kind);
-            int cost = tree.nodes().stream().mapToInt(SkillNode::cost).sum();
-            var skills = new SkillsComponent(tree, cost + SkillTrees.START_POINTS);
-            var stats = new StatsComponent();
-            var abilities = new AbilitiesComponent();
-            for (var node : tree.nodes())
-                if (!skills.unlock(node, stats, abilities))
-                    throw new IllegalStateException(kind + "'s tree lists " + node.id() + " before what it requires");
-            return skills;
-        }
-
-        @Override
-        public InventoryComponent inventory(HeroClass kind) {
-            var inventory = new InventoryComponent(kind);
-            for (var def : Items.all()) {
-                var item = ItemInstance.plain(def);
-                int slot = InventoryComponent.slotCell(def.type().slot);
-                if (inventory.get(slot) == null && inventory.fits(slot, item)) wear(inventory, item, slot);
-                else if (!inventory.store(item)) throw new IllegalStateException(kind + "'s starting bag is too full");
-            }
-            return inventory;
-        }
-    };
+public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick skills, int skillPoints,
+                        List<ItemInstance> worn, List<ItemInstance> bag) {
+    public HeroStart {
+        worn = List.copyOf(worn);
+        bag = List.copyOf(bag);
+    }
 
     /**
-     * The level a new hero starts at.
+     * Level 0, no XP, coins or skill points, and only the {@link #basicWeapon} worn, with an empty bag.
      */
-    public abstract int level();
+    public static HeroStart basic(HeroClass hero) {
+        return new HeroStart(hero, 0, 0, 0, SkillPick.NONE, 0, List.of(basicWeapon(hero)), List.of());
+    }
 
     /**
-     * A new hero's skills and points, with nothing applied to any body yet.
+     * The first weapon {@code hero} may use, in {@link Items#all} order, plain.
      */
-    public abstract SkillsComponent skills(HeroClass kind);
+    static ItemInstance basicWeapon(HeroClass hero) {
+        var inventory = new InventoryComponent(hero);
+        int slot = InventoryComponent.slotCell(EquipSlot.WEAPON);
+        return Items.all().stream()
+            .filter(def -> def.type().slot == EquipSlot.WEAPON)
+            .map(ItemInstance::plain)
+            .filter(item -> inventory.fits(slot, item))
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("No weapon for " + hero));
+    }
 
     /**
-     * A new hero's items.
+     * The starting level, XP and coins.
+     *
+     * @throws IllegalArgumentException for values no hero can have
      */
-    public abstract InventoryComponent inventory(HeroClass kind);
+    Progress newProgress() {
+        return new Progress(level, xp, coins);
+    }
 
     /**
-     * Puts {@code item} in slot cell {@code slot} through the bag, the inventory's one way in.
+     * The starting skills and points, with nothing applied to any body yet.
+     *
+     * @throws IllegalArgumentException for a skill outside the class's tree, or one picked without what it requires
      */
-    private static void wear(InventoryComponent inventory, ItemInstance item, int slot) {
-        int free = inventory.firstFree();
-        if (!inventory.store(item) || !inventory.move(free, slot))
-            throw new IllegalStateException("Cannot wear " + item.def().id() + " in cell " + slot);
+    public SkillsComponent newSkills() {
+        var tree = SkillTrees.of(hero);
+        var picked = new HashSet<>(skills.from(tree));
+        for (var node : picked)
+            if (tree.get(node.id()) != node)
+                throw new IllegalArgumentException(hero + "'s tree has no skill " + node.id());
+        var result = new SkillsComponent(tree, picked.stream().mapToInt(SkillNode::cost).sum() + skillPoints);
+        // Bought the usual way. The tree lists each skill's requirements before it, so tree order buys nothing before
+        // what it requires. The stats and abilities bought into are thrown away: each body gets the skills' effects
+        // through SkillsComponent#apply.
+        var stats = new StatsComponent();
+        var abilities = new AbilitiesComponent();
+        for (var node : tree.nodes())
+            if (picked.contains(node) && !result.unlock(node, stats, abilities))
+                throw new IllegalArgumentException(hero + " cannot have " + node.id() + " without what it requires");
+        return result;
+    }
+
+    /**
+     * The starting items.
+     *
+     * @throws IllegalArgumentException for a worn item the class cannot use or whose slot is taken, or a bag that
+     *                                  overflows
+     */
+    public InventoryComponent newInventory() {
+        var inventory = new InventoryComponent(hero);
+        for (var item : worn) {
+            int slot = InventoryComponent.slotCell(item.def().type().slot);
+            int free = inventory.firstFree();
+            // Through the bag, the inventory's one way in.
+            if (inventory.get(slot) != null || !inventory.store(item) || !inventory.move(free, slot))
+                throw new IllegalArgumentException(hero + " cannot wear " + item.def().id());
+        }
+        for (var item : bag)
+            if (!inventory.store(item)) throw new IllegalArgumentException(hero + "'s starting bag is too full");
+        return inventory;
     }
 }

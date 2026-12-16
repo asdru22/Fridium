@@ -14,13 +14,14 @@ import io.github.asdru22.fridium.launch.BackToEditor;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.launch.LaunchMode;
 import io.github.asdru22.fridium.launch.LaunchModes;
+import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.screens.CreativeScreen;
 import io.github.asdru22.fridium.screens.GameScreen;
 import io.github.asdru22.fridium.screens.RoomScreen;
 import io.github.asdru22.fridium.server.GameServer;
-import io.github.asdru22.fridium.server.HeroStart;
+import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.Room;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 
@@ -83,7 +84,7 @@ public class Main extends Game {
     public void host(String name) {
         var lobby = load(MapFiles.LOBBY);
         if (lobby == null) return;
-        open(() -> Session.host(new GameServer(lobby, Room.capacity(), HeroStart.BASIC, false)), name, null,
+        open(() -> Session.host(new GameServer(lobby, Room.capacity(), mode.preset(), false)), name, null,
             "Could not host: port " + Network.PORT + " in use?");
     }
 
@@ -95,12 +96,12 @@ public class Main extends Game {
     }
 
     /**
-     * Plays the saved map {@code map} alone as {@code hero}, beginning as {@code start} says: hosts it for one player,
+     * Plays the saved map {@code map} alone as {@code hero}, starting from {@code preset} (basic when null): hosts it for one player,
      * who picks {@code hero} and starts at once, so a playtest goes through the same room and server as a game.
      */
-    public void playtest(String map, HeroClass hero, HeroStart start) {
+    public void playtest(String map, HeroClass hero, HeroPreset preset) {
         var level = load(map);
-        if (level != null) playtest(level, hero, start);
+        if (level != null) playtest(level, hero, preset);
     }
 
     /**
@@ -109,11 +110,11 @@ public class Main extends Game {
      */
     public void playFromCreative(CreativeScreen from, Level level, HeroClass hero) {
         editing = from;
-        playtest(level, hero, HeroStart.MAXED);
+        playtest(level, hero, Presets.MAXED);
     }
 
-    private void playtest(Level level, HeroClass hero, HeroStart start) {
-        open(() -> Session.host(new GameServer(level, 1, start, true)), TESTER, hero,
+    private void playtest(Level level, HeroClass hero, HeroPreset preset) {
+        open(() -> Session.host(new GameServer(level, 1, preset, true)), TESTER, hero,
             "Could not host: port " + Network.PORT + " in use?");
     }
 

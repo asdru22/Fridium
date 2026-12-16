@@ -1,9 +1,15 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.items.ArcherWeapons;
+import io.github.asdru22.fridium.content.items.Helmets;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
+import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
 
@@ -12,34 +18,93 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeroStartTest {
-    /**
-     * The maxed preset starts with every skill, bought requirements first, and the usual leftover points.
-     */
+    private static HeroStart start(HeroClass hero, List<ItemInstance> worn, SkillPick skills) {
+        return new HeroStart(hero, 5, 0, 0, skills, 0, worn, List.of());
+    }
+
     @Test
-    void maxedUnlocksEveryNodeRequirementsFirst() {
-        for (var heroClass : HeroClass.values()) {
-            var tree = SkillTrees.of(heroClass);
-            var skills = HeroStart.MAXED.skills(heroClass);
-            assertEquals(SkillTrees.START_POINTS, skills.points());
-            var order = List.of(skills.unlockedIds());
-            for (var node : tree.nodes()) {
-                assertTrue(skills.has(node), node.id() + " unlocked");
-                for (var need : node.requires())
-                    assertTrue(order.indexOf(need.id()) < order.indexOf(node.id()), node.id() + " after " + need.id());
-            }
-        }
-        assertEquals(LevelCurve.MAX_LEVEL, HeroStart.MAXED.level());
+    void theSheetKeepsEveryPartOfTheStart() {
+        var node = SkillTrees.of(HeroClass.WARRIOR).nodes().iterator().next();
+        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
+        var spear = ItemInstance.plain(WarriorWeapons.SPEAR);
+        var sheet = HeroSheet.of(new HeroStart(HeroClass.WARRIOR, 4, 7, 90, SkillPick.of(node), 3, List.of(helmet),
+            List.of(spear)));
+        assertEquals(HeroClass.WARRIOR, sheet.kind());
+        assertEquals(4, sheet.progress().level());
+        assertEquals(7, sheet.progress().xp());
+        assertEquals(90, sheet.progress().coins());
+        assertArrayEquals(new String[]{node.id()}, sheet.skills().unlockedIds());
+        assertEquals(3, sheet.skills().points());
+        assertEquals(helmet, sheet.inventory().equipped(EquipSlot.HELMET));
+        assertEquals(spear, sheet.inventory().get(0));
+    }
+
+    @Test
+    void anItemThatCannotBeWornIsRefused() {
+        var bow = ItemInstance.plain(ArcherWeapons.BOW);
+        assertThrows(IllegalArgumentException.class,
+            () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(bow), SkillPick.NONE)));
+        // The second helmet has no slot left.
+        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
+        assertThrows(IllegalArgumentException.class,
+            () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(helmet, helmet), SkillPick.NONE)));
+    }
+
+    @Test
+    void anotherClassSkillIsRefused() {
+        var own = SkillTrees.of(HeroClass.WARRIOR);
+        var foreign = SkillTrees.of(HeroClass.ARCHER).nodes().stream()
+            .filter(n -> own.get(n.id()) != n).findFirst().orElseThrow();
+        assertThrows(IllegalArgumentException.class,
+            () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(), SkillPick.of(foreign))));
     }
 
     @Test
     void basicGivesOneWornWeaponAndNothingElse() {
         for (var heroClass : HeroClass.values()) {
-            var inventory = HeroStart.BASIC.inventory(heroClass);
+            var sheet = HeroSheet.of(HeroStart.basic(heroClass));
+            var inventory = sheet.inventory();
             assertNotNull(inventory.equipped(EquipSlot.WEAPON), heroClass + " has a weapon");
             for (int i = 0; i < InventoryComponent.CELLS; i++)
                 if (i != InventoryComponent.slotCell(EquipSlot.WEAPON)) assertNull(inventory.get(i), "cell " + i);
-            assertEquals(0, HeroStart.BASIC.skills(heroClass).points());
+            assertEquals(0, sheet.skills().points());
+            assertEquals(0, sheet.progress().level());
         }
-        assertEquals(0, HeroStart.BASIC.level());
+    }
+
+    @Test
+    void maxedGivesUsableItemsAWeaponAndEverySkill() {
+        for (var heroClass : HeroClass.values()) {
+            var sheet = HeroSheet.of(Presets.MAXED.startFor(heroClass));
+            var inventory = sheet.inventory();
+            assertNotNull(inventory.equipped(EquipSlot.WEAPON), heroClass + " has a weapon");
+            for (int i = 0; i < InventoryComponent.CELLS; i++) {
+                var item = inventory.get(i);
+                if (item != null) assertTrue(Heroes.of(heroClass).canUse(item.def().type()), item.def().id());
+            }
+            for (var node : SkillTrees.of(heroClass).nodes()) assertTrue(sheet.skills().has(node), node.id());
+            assertEquals(SkillTrees.START_POINTS, sheet.skills().points());
+            assertEquals(LevelCurve.MAX_LEVEL, sheet.progress().level());
+        }
+    }
+
+    @Test
+    void everyPresetSuitsEveryHeroAtItsLevel() {
+        Presets.all().forEach((name, preset) -> {
+            for (var heroClass : HeroClass.values()) {
+                var inventory = HeroSheet.of(preset.startFor(heroClass)).inventory();
+                assertNotNull(inventory.equipped(EquipSlot.WEAPON), name + " " + heroClass);
+                for (var slot : EquipSlot.values()) {
+                    var item = inventory.equipped(slot);
+                    if (item != null) assertTrue(item.def().level() <= preset.level(), name + " " + item.def().id());
+                }
+            }
+        });
+    }
+
+    @Test
+    void anUnknownPresetNameListsTheKnownOnes() {
+        var error = assertThrows(IllegalArgumentException.class, () -> Presets.get("godly"));
+        assertTrue(error.getMessage().contains("maxed, mid_game, rich"), error.getMessage());
     }
 }

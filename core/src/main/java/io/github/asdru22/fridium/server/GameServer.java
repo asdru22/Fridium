@@ -40,7 +40,10 @@ public final class GameServer implements Disposable {
     private final SplittableRandom rng = new SplittableRandom();
     private final Room room;
     private final Level first;
-    private final HeroStart start;
+    /**
+     * The preset every hero starts from, or null for {@link HeroStart#basic}.
+     */
+    private final HeroPreset preset;
     /**
      * Whether testing shortcuts are allowed: only when one player tests a map, never in a real game.
      */
@@ -65,12 +68,12 @@ public final class GameServer implements Disposable {
 
     /**
      * A game for at most {@code capacity} players, who all enter {@code first} when it starts, each hero beginning as
-     * {@code start} says. A {@code playtest} accepts testing shortcuts
+     * {@code preset} says, or {@link HeroStart#basic} when it is null. A {@code playtest} accepts testing shortcuts
      * such as {@link Protocol.DebugEnchant}.
      */
-    public GameServer(Level first, int capacity, HeroStart start, boolean playtest) {
+    public GameServer(Level first, int capacity, HeroPreset preset, boolean playtest) {
         this.first = first;
-        this.start = start;
+        this.preset = preset;
         this.playtest = playtest;
         this.room = new Room(capacity);
     }
@@ -157,7 +160,11 @@ public final class GameServer implements Disposable {
     private void start(int connection) {
         if (!room.start(connection)) return;
         sendRoom();
-        for (int id : room.connections()) players.put(id, new Player(room.name(id), new HeroSheet(room.hero(id), start)));
+        for (int id : room.connections()) {
+            var hero = room.hero(id);
+            var sheet = HeroSheet.of(preset == null ? HeroStart.basic(hero) : preset.startFor(hero));
+            players.put(id, new Player(room.name(id), sheet));
+        }
         match = new Match(first, outbox, players, rng, playtest);
         for (int id : room.connections()) match.enter(id);
         Log.info("Server", "Game started with " + players.size + " players");

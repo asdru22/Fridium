@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HeroSheetTest {
     private final World world = new World();
-    private final HeroSheet sheet = new HeroSheet(HeroClass.values()[0], HeroStart.BASIC);
+    private final HeroSheet sheet = HeroSheet.of(HeroStart.basic(HeroClass.values()[0]));
 
     private static int level(Entity body) {
         return body.getComponent(LevelComponent.class).orElseThrow().level;
@@ -80,7 +81,7 @@ class HeroSheetTest {
 
     @Test
     void theTestKitIsAtTheLevelCap() {
-        assertEquals(LevelCurve.MAX_LEVEL, new HeroSheet(HeroClass.values()[0], HeroStart.MAXED).progress().level());
+        assertEquals(LevelCurve.MAX_LEVEL, HeroSheet.of(Presets.MAXED.startFor(HeroClass.values()[0])).progress().level());
     }
 
     @Test

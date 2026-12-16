@@ -41,7 +41,7 @@ class MatchTest {
     }
 
     private Match entered(boolean playtest, String... rows) {
-        players.put(ME, new Player("me", new HeroSheet(HeroClass.values()[0], HeroStart.BASIC)));
+        players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
         var match = new Match(Level.parse(rows), outbox, players, new SplittableRandom(1),
             playtest);
         match.enter(ME);

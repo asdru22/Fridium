@@ -40,14 +40,20 @@ final class HeroSheet {
     private final InventoryComponent inventory;
     private final Progress progress;
 
+    private HeroSheet(HeroStart start) {
+        this.kind = start.hero();
+        this.progress = start.newProgress();
+        this.skills = start.newSkills();
+        this.inventory = start.newInventory();
+    }
+
     /**
-     * A new hero of class {@code kind}, with the level, skills and items {@code start} gives.
+     * A new hero as {@code start} says: the one way to make a sheet.
+     *
+     * @throws IllegalArgumentException for a start no hero can have, such as a worn item its class cannot use
      */
-    HeroSheet(HeroClass kind, HeroStart start) {
-        this.kind = kind;
-        this.progress = new Progress(start.level());
-        this.skills = start.skills(kind);
-        this.inventory = start.inventory(kind);
+    static HeroSheet of(HeroStart start) {
+        return new HeroSheet(start);
     }
 
     HeroClass kind() {

@@ -18,8 +18,22 @@ public final class Progress {
      * Starts at {@code level}, 0 to {@link LevelCurve#MAX_LEVEL}, with no XP or coins.
      */
     public Progress(int level) {
+        this(level, 0, 0);
+    }
+
+    /**
+     * Starts at {@code level} with {@code xp} towards the next one and {@code coins}.
+     *
+     * @throws IllegalArgumentException for a level out of range, XP that would already be another level, or negative
+     *                                  values
+     */
+    public Progress(int level, int xp, int coins) {
         if (level < 0 || level > LevelCurve.MAX_LEVEL) throw new IllegalArgumentException("No level " + level);
         this.level = level;
+        if (xp < 0 || xp > 0 && xp >= xpToNext()) throw new IllegalArgumentException("No XP " + xp + " at " + level);
+        if (coins < 0) throw new IllegalArgumentException("Negative coins " + coins);
+        this.xp = xp;
+        this.coins = coins;
     }
 
     public Progress() {

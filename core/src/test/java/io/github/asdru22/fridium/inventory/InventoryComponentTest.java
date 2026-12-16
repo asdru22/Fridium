@@ -22,7 +22,8 @@ import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.Enchant;
-import io.github.asdru22.fridium.server.HeroStart;
+import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.launch.Presets;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,6 +31,15 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class InventoryComponentTest {
+    /**
+     * The maxed preset's items, plus a bow, which a warrior can only carry.
+     */
+    private static InventoryComponent maxed(HeroClass hero) {
+        var inventory = Presets.MAXED.startFor(hero).newInventory();
+        if (hero == HeroClass.WARRIOR) inventory.store(ItemInstance.plain(ArcherWeapons.BOW));
+        return inventory;
+    }
+
     private static int bagCellOf(InventoryComponent inventory, ItemDef wanted) {
         for (int i = 0; i < InventoryComponent.BAG; i++) {
             var item = inventory.get(i);
@@ -40,7 +50,7 @@ class InventoryComponentTest {
 
     @Test
     void starterEquipsUsableItemsAndBagsTheRest() {
-        var warrior = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var warrior = maxed(HeroClass.WARRIOR);
         assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON).def());
         assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT).def());
         assertSame(Helmets.IRON_HELMET, warrior.equipped(EquipSlot.HELMET).def());
@@ -50,7 +60,7 @@ class InventoryComponentTest {
 
     @Test
     void warriorCannotEquipBow() {
-        var warrior = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var warrior = maxed(HeroClass.WARRIOR);
         int bow = bagCellOf(warrior, ArcherWeapons.BOW);
         assertFalse(warrior.canMove(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         assertFalse(warrior.move(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
@@ -59,7 +69,7 @@ class InventoryComponentTest {
 
     @Test
     void itemOnlyFitsItsOwnSlot() {
-        var warrior = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var warrior = maxed(HeroClass.WARRIOR);
         int spear = bagCellOf(warrior, WarriorWeapons.SPEAR);
         assertFalse(warrior.canMove(spear, InventoryComponent.slotCell(EquipSlot.HELMET)));
         // Swapping the equipped sword with a bag item that cannot go in its slot is refused too.
@@ -69,7 +79,7 @@ class InventoryComponentTest {
 
     @Test
     void swappingWeaponMovesStats() {
-        var warrior = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var warrior = maxed(HeroClass.WARRIOR);
         var stats = new StatsComponent();
         stats.setEquipment(warrior.loadout());
         assertEquals(1.5, stats.value(Stat.RANGE), 1e-9);
@@ -83,7 +93,7 @@ class InventoryComponentTest {
 
     @Test
     void unequippingIntoBagRemovesStats() {
-        var warrior = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var warrior = maxed(HeroClass.WARRIOR);
         var stats = new StatsComponent();
         stats.setEquipment(warrior.loadout());
         assertTrue(warrior.move(InventoryComponent.slotCell(EquipSlot.WEAPON), warrior.firstFree()));
@@ -95,7 +105,7 @@ class InventoryComponentTest {
     @Test
     void heroFollowsEquipmentChanges() {
         var world = new World();
-        var inventory = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var inventory = maxed(HeroClass.WARRIOR);
         var skills = new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), 0);
         var hero = Hero.spawn(world, Heroes.WARRIOR, 1, 1, skills, inventory);
         var health = hero.getComponent(HealthComponent.class).orElseThrow();
@@ -118,7 +128,7 @@ class InventoryComponentTest {
 
     @Test
     void enchantingAWornChestplateRaisesDefenseAtOnce() {
-        var inventory = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var inventory = maxed(HeroClass.WARRIOR);
         var hero = warrior(new World(), inventory);
         var stats = hero.getComponent(StatsComponent.class).orElseThrow();
         double before = stats.value(Stat.DEFENSE);
@@ -132,7 +142,7 @@ class InventoryComponentTest {
 
     @Test
     void enchantingABagItemCountsOnlyOnceWorn() {
-        var inventory = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var inventory = maxed(HeroClass.WARRIOR);
         var hero = warrior(new World(), inventory);
         var stats = hero.getComponent(StatsComponent.class).orElseThrow();
         int spear = bagCellOf(inventory, WarriorWeapons.SPEAR);
@@ -149,7 +159,7 @@ class InventoryComponentTest {
 
     @Test
     void enchantingWornItemGivesPerks() {
-        var inventory = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var inventory = maxed(HeroClass.WARRIOR);
         var hero = warrior(new World(), inventory);
         assertTrue(hero.getComponent(PerksComponent.class).orElseThrow().perks.isEmpty());
 
@@ -161,7 +171,7 @@ class InventoryComponentTest {
 
     @Test
     void enchantingRefusesEmptyCellsAndFullOrIncompatibleItems() {
-        var inventory = HeroStart.MAXED.inventory(HeroClass.WARRIOR);
+        var inventory = maxed(HeroClass.WARRIOR);
         int chest = InventoryComponent.slotCell(EquipSlot.CHESTPLATE);
         assertFalse(inventory.enchant(inventory.firstFree(), new Enchant(Enchantments.GROWTH, 1)));
 
@@ -179,7 +189,7 @@ class InventoryComponentTest {
 
     @Test
     void syncRoundTrips() {
-        var server = HeroStart.MAXED.inventory(HeroClass.ARCHER);
+        var server = maxed(HeroClass.ARCHER);
         var client = new InventoryComponent(HeroClass.ARCHER);
         client.sync(server.data());
         for (int i = 0; i < InventoryComponent.CELLS; i++) assertEquals(server.get(i), client.get(i));

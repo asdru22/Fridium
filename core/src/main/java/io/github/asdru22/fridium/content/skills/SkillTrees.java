@@ -12,7 +12,7 @@ public final class SkillTrees {
     /**
      * Skill points every new player starts with.
      */
-    public static final int START_POINTS = 60;
+    public static final int START_POINTS = 0;
 
     /**
      * Each tree registers itself as {@link SkillTree#of} builds it; every class holding one is listed here so a lookup

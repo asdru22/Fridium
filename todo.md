@@ -18,7 +18,7 @@
 - artefacts are activated on key press (shift/ctrl, some of them are aimable towards the mouse, rotate the player toward that direction)
 
 - make coins on ground display Coin x<amount>
-
+- make coin pickup range a stat, change stats to basic, skill related, other..
 ## 11. Hero saves — Opus 5.5
 
 - `HeroSheet.toData()` / `HeroSheet.of(data)`: `HeroSheetData` of ids only (version, hero class, skill points, unlocked
