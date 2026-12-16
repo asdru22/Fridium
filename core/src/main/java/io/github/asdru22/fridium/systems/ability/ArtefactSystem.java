@@ -22,8 +22,9 @@ import java.util.List;
 /**
  * Server side: uses the worn artefact of each hero whose player pressed the artefact key
  * ({@link PlayerInputComponent#artefacts}). Only an artefact with an {@link ItemDef.Activation} does anything, and only
- * once its {@link ArtefactCooldownComponent} has run out; a press it cannot act on is dropped. An aimed artefact first
- * turns its wearer toward the aim. Counts every cooldown down. Add it after
+ * once its {@link ArtefactCooldownComponent} has run out, which takes the artefact's cooldown less the wearer's
+ * {@link io.github.asdru22.fridium.stats.Stat#ARTEFACT_COOLDOWN} ({@link Combat#artefactCooldown}); a press it cannot
+ * act on is dropped. An aimed artefact first turns its wearer toward the aim. Counts every cooldown down. Add it after
  * {@link io.github.asdru22.fridium.systems.input.PlayerInputSystem}.
  */
 public final class ArtefactSystem implements GameSystem {
@@ -78,7 +79,8 @@ public final class ArtefactSystem implements GameSystem {
         }
         Log.info("Artefact", d.artefact.id());
         activation.action().use(new ArtefactAction.Use(world, hits, targets, d.hero, d.aim));
-        d.hero.getOrAdd(ArtefactCooldownComponent.class, ArtefactCooldownComponent::new).start(activation.cooldown());
+        d.hero.getOrAdd(ArtefactCooldownComponent.class, ArtefactCooldownComponent::new)
+            .start(Combat.artefactCooldown(d.hero, activation.cooldown()));
     }
 
     private record Due(Entity hero, ItemDef artefact, Vector2 aim) {

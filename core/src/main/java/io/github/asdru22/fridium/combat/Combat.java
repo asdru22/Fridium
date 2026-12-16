@@ -65,6 +65,20 @@ public final class Combat {
     }
 
     /**
+     * Most percent {@link Stat#ARTEFACT_COOLDOWN} takes off, so an artefact never becomes free to spam.
+     */
+    public static final double MAX_ARTEFACT_COOLDOWN_REDUCTION = 80;
+
+    /**
+     * Seconds before {@code user} may use an artefact again after one of {@code base} seconds: {@code base} less its
+     * {@link Stat#ARTEFACT_COOLDOWN} percent, up to {@link #MAX_ARTEFACT_COOLDOWN_REDUCTION}.
+     */
+    public static float artefactCooldown(Entity user, float base) {
+        double reduction = Math.clamp(stat(user, Stat.ARTEFACT_COOLDOWN), 0, MAX_ARTEFACT_COOLDOWN_REDUCTION);
+        return (float) (base * (1 - reduction / 100));
+    }
+
+    /**
      * The entity's value of {@code stat}, 0 if it has no {@link StatsComponent}.
      */
     public static float stat(Entity e, Stat stat) {

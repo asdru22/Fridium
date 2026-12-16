@@ -2,11 +2,13 @@ package io.github.asdru22.fridium.systems.ability;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.ArtefactAction;
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
 import io.github.asdru22.fridium.components.ability.ArtefactCooldownComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
@@ -22,6 +24,7 @@ import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
+import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -77,6 +80,27 @@ class ArtefactSystemTest {
         press(hero, 3, 3);
         world.update(0.1f);
         assertEquals(2, used[0], "ready again once the cooldown ran out");
+    }
+
+    @Test
+    void artefactCooldownTakesItsPercentOffTheCooldown() {
+        var hero = hero(artefact(use -> { }, 2, false), 2, 2);
+        hero.addComponent(StatsComponent.class, new StatsComponent().with(Stat.ARTEFACT_COOLDOWN, 25));
+        press(hero, 3, 3);
+        world.update(0.1f);
+        var cooldown = hero.getComponent(ArtefactCooldownComponent.class).orElseThrow();
+        assertEquals(1.5, cooldown.total, 1e-6, "25% less than 2 seconds");
+        assertEquals(1.5, cooldown.left, 1e-6);
+    }
+
+    @Test
+    void artefactCooldownReductionIsCapped() {
+        var hero = hero(artefact(use -> { }, 2, false), 2, 2);
+        hero.addComponent(StatsComponent.class, new StatsComponent().with(Stat.ARTEFACT_COOLDOWN, 500));
+        press(hero, 3, 3);
+        world.update(0.1f);
+        double floor = 2 * (1 - Combat.MAX_ARTEFACT_COOLDOWN_REDUCTION / 100);
+        assertEquals(floor, hero.getComponent(ArtefactCooldownComponent.class).orElseThrow().total, 1e-6);
     }
 
     @Test

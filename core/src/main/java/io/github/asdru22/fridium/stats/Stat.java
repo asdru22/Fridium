@@ -45,7 +45,12 @@ public enum Stat {
     /**
      * Times each Light Beam bounces off walls. With any, it flies level instead of fizzling out at its range.
      */
-    LIGHT_BEAM_BOUNCES(0);
+    LIGHT_BEAM_BOUNCES(0),
+    /**
+     * Percent taken off the cooldown of active artefacts: 10 makes them ready again 10% sooner. Capped at
+     * {@link io.github.asdru22.fridium.combat.Combat#MAX_ARTEFACT_COOLDOWN_REDUCTION}.
+     */
+    ARTEFACT_COOLDOWN(0);
 
     final double min;
 
