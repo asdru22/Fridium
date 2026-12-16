@@ -1,13 +1,12 @@
 package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.systems.render.HeroPortrait;
 import io.github.asdru22.fridium.systems.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
@@ -42,7 +41,7 @@ final class HeroCards {
     private static final Color FREE = new Color(0.75f, 0.76f, 0.85f, 1f);
 
     private final PixelKit kit;
-    private final Map<HeroClass, Animation<AtlasSprite>> idle = new EnumMap<>(HeroClass.class);
+    private final Map<HeroClass, HeroPortrait> portraits = new EnumMap<>(HeroClass.class);
     private final Map<HeroClass, List<String[]>> stats = new EnumMap<>(HeroClass.class);
     private final Rectangle[] cards = new Rectangle[HEROES.length];
     /**
@@ -54,7 +53,7 @@ final class HeroCards {
         this.kit = kit;
         for (int i = 0; i < HEROES.length; i++) {
             var def = Heroes.of(HEROES[i]);
-            idle.put(HEROES[i], characters.idle(def.look()));
+            portraits.put(HEROES[i], new HeroPortrait(characters, def));
             var lines = new ArrayList<String[]>();
             for (var stat : Stat.values()) {
                 var value = def.stats().get(stat);
@@ -84,7 +83,7 @@ final class HeroCards {
         statSize = Math.max(1, size - 1);
         while (statSize > 1 && widestStat() * statSize > cardW - 2 * gap) statSize--;
         int lines = stats.values().stream().mapToInt(List::size).max().orElse(0);
-        float height = 2 * line(size) + CharacterSprites.FRAME_H * SPRITE_SCALE * size + lines * line(statSize)
+        float height = 2 * line(size) + HeroPortrait.HEIGHT * SPRITE_SCALE * size + lines * line(statSize)
             + line(size) + 2 * gap;
         for (int i = 0; i < n; i++) cards[i].set(left + i * (cardW + gap), top - height, cardW, height);
         return top - height;
@@ -118,10 +117,10 @@ final class HeroCards {
             centered(hero.name(), card, y - PixelFont.HEIGHT * size, size, Palette.GOLD);
             y -= line(size) + gap;
 
-            float spriteW = CharacterSprites.FRAME_W * SPRITE_SCALE * size, spriteH = CharacterSprites.FRAME_H * SPRITE_SCALE * size;
+            float spriteW = HeroPortrait.WIDTH * SPRITE_SCALE * size, spriteH = HeroPortrait.HEIGHT * SPRITE_SCALE * size;
             y -= spriteH;
-            batch.setColor(name != null && hero != mine ? Palette.LOCKED : Color.WHITE);
-            batch.draw(idle.get(hero).getKeyFrame(time), card.x + (card.width - spriteW) / 2, y, spriteW, spriteH);
+            portraits.get(hero).draw(batch, time, card.x + (card.width - spriteW) / 2, y, SPRITE_SCALE * size,
+                name != null && hero != mine ? Palette.LOCKED : Color.WHITE);
             y -= line(statSize);
 
             for (var row : stats.get(hero)) {

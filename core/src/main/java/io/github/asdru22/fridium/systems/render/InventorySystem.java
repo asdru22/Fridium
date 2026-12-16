@@ -51,8 +51,20 @@ public final class InventorySystem implements GameSystem {
     private static final int PORTRAIT_SCALE = 2;
     private static final int PORTRAIT_W = HeroPortrait.WIDTH * PORTRAIT_SCALE;
     private static final int PORTRAIT_H = HeroPortrait.HEIGHT * PORTRAIT_SCALE;
+    /**
+     * Game pixels from one text line's top to the next's.
+     */
+    private static final int LINE = PixelFont.HEIGHT + 3;
     private static final Color TEXT = Color.WHITE;
     private static final Color CELL_BACK = new Color(0.16f, 0.16f, 0.24f, 1f);
+    /**
+     * How bright a tooltip's outline is next to its item's rarity colour: 40% darker.
+     */
+    private static final float TOOLTIP_OUTLINE_SHADE = 0.6f;
+    /**
+     * The tooltip's outline colour, refilled each frame.
+     */
+    private final Color tooltipOutline = new Color();
     private final PixelKit kit;
     private final Viewport viewport;
     private final GameClient client;
@@ -341,7 +353,10 @@ public final class InventorySystem implements GameSystem {
             tooltipScroll = 0;
             y = Math.clamp(y, 1, height - 1 - h);
         }
-        framed(x, y, w, h, Palette.PANEL, RarityLooks.color(inventory.get(cell).def().rarity()));
+        var rarity = RarityLooks.color(inventory.get(cell).def().rarity());
+        tooltipOutline.set(rarity.r * TOOLTIP_OUTLINE_SHADE, rarity.g * TOOLTIP_OUTLINE_SHADE,
+            rarity.b * TOOLTIP_OUTLINE_SHADE, rarity.a);
+        framed(x, y, w, h, Palette.PANEL, tooltipOutline);
         int top = y + h - PAD;
         for (var line : lines) {
             kit.text(line.text(), (x + PAD) * size, (top - textHeight(line)) * size, size * line.scale(), line.color(), 1);
