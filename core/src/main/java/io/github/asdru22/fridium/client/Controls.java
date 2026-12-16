@@ -1,5 +1,8 @@
 package io.github.asdru22.fridium.client;
 
+import com.badlogic.gdx.Input.Buttons;
+import com.badlogic.gdx.Input.Keys;
+
 import java.util.Optional;
 
 /**
@@ -34,6 +37,17 @@ public final class Controls {
      */
     public String label(Action action) {
         return settings.binding(action).label();
+    }
+
+    /**
+     * The key or mouse button pressed this frame, whatever it does now, for the options screen to bind.
+     */
+    public Optional<Binding> pressed() {
+        for (int key = 1; key <= Keys.MAX_KEYCODE; key++)
+            if (input.keyJustPressed(key)) return Optional.of(Binding.key(key));
+        for (int button = Buttons.LEFT; button <= Buttons.FORWARD; button++)
+            if (input.buttonJustPressed(button)) return Optional.of(Binding.button(button));
+        return Optional.empty();
     }
 
     /**

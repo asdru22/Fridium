@@ -67,6 +67,24 @@ class ControlsTest {
     }
 
     @Test
+    void attackBarStyleSurvivesSaveAndLoad() {
+        var store = new MemorySettingsStore();
+        settings.attackBar = AttackBarStyle.UNDER_HERO;
+        store.save(settings);
+        assertEquals(AttackBarStyle.UNDER_HERO, store.load().attackBar);
+    }
+
+    @Test
+    void pressedTellsWhatToBind() {
+        assertEquals(Optional.empty(), controls.pressed());
+        input.press(Keys.J);
+        assertEquals(Optional.of(Binding.key(Keys.J)), controls.pressed());
+        input.nextFrame();
+        input.pressButton(Buttons.MIDDLE);
+        assertEquals(Optional.of(Binding.button(Buttons.MIDDLE)), controls.pressed());
+    }
+
+    @Test
     void resetRestoresDefaults() {
         controls.rebind(Action.JUMP, Binding.key(Keys.J));
         controls.reset();

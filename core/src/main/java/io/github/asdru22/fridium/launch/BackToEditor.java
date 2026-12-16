@@ -6,7 +6,7 @@ import com.badlogic.gdx.Input.Keys;
 import java.util.function.Consumer;
 
 /**
- * The end of a game played from creative mode: P, which started it, also goes back to the editor, as ESC does.
+ * The end of a game played from creative mode: P, which started it, also goes back to the editor, as leaving from the options does.
  *
  * @param back goes back to the editor, saying why if the message is not null
  */

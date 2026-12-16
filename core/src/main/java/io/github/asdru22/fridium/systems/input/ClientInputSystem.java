@@ -47,6 +47,10 @@ public final class ClientInputSystem implements GameSystem {
     private final GameClient client;
     private final Controls controls;
     /**
+     * Whether the hero must stand still, as with the options open.
+     */
+    private final BooleanSupplier halted;
+    /**
      * Whether a screen over the game, such as the skill tree, wants the mouse: clicks then neither attack nor start combos.
      */
     private final BooleanSupplier mouseTaken;
@@ -62,8 +66,10 @@ public final class ClientInputSystem implements GameSystem {
     private final Vector2 dir = new Vector2();
     private int seq;
 
-    public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier mouseTaken, IsoView view, AttackMirror attack,
+    public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier halted,
+                             BooleanSupplier mouseTaken, IsoView view, AttackMirror attack,
                              Supplier<Optional<Float>> cooldown) {
+        this.halted = halted;
         this.attack = attack;
         this.cooldown = cooldown;
         this.view = view;
@@ -78,14 +84,15 @@ public final class ClientInputSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        float up = axis(Action.MOVE_UP, Action.MOVE_DOWN);
-        float right = axis(Action.MOVE_RIGHT, Action.MOVE_LEFT);
+        boolean still = halted.getAsBoolean();
+        float up = still ? 0 : axis(Action.MOVE_UP, Action.MOVE_DOWN);
+        float right = still ? 0 : axis(Action.MOVE_RIGHT, Action.MOVE_LEFT);
         // Up and right on screen, in the view's f and g, then turned into the world's.
         view.dirFromView(up + right, up - right, dir).nor();
         input.moveF = dir.x;
         input.moveG = dir.y;
         input.seq = ++seq;
-        input.jumps = controls.justPressed(Action.JUMP) ? 1 : 0;
+        input.jumps = !still && controls.justPressed(Action.JUMP) ? 1 : 0;
         input.attacks = 0;
         input.combo = null;
         attack.tick(delta);

@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.Ui;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * Client side: the character window, one window over most of the screen with a {@link WindowTab} per page (inventory,
@@ -39,6 +40,10 @@ public final class CharacterWindowSystem implements GameSystem {
     private final Controls controls;
     private final Ui ui;
     private final List<WindowTab> tabs;
+    /**
+     * Whether something over the window, the options, has the keys.
+     */
+    private final BooleanSupplier covered;
     private final Rectangle bounds = new Rectangle();
 
     private boolean open;
@@ -50,7 +55,9 @@ public final class CharacterWindowSystem implements GameSystem {
     /**
      * {@code tabs} in the order the bar shows them; the first is the one a key-less opening would show.
      */
-    public CharacterWindowSystem(GamePixels canvas, Controls controls, Ui ui, List<WindowTab> tabs) {
+    public CharacterWindowSystem(GamePixels canvas, Controls controls, Ui ui, BooleanSupplier covered,
+                                 List<WindowTab> tabs) {
+        this.covered = covered;
         if (tabs.isEmpty()) throw new IllegalArgumentException("a window needs a tab");
         this.kit = canvas.kit();
         this.canvas = canvas;
@@ -75,6 +82,7 @@ public final class CharacterWindowSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
+        if (covered.getAsBoolean()) return;
         for (int i = 0; i < tabs.size(); i++) {
             var key = tabs.get(i).key();
             if (key == null || !controls.justPressed(key)) continue;

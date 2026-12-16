@@ -2,31 +2,32 @@ package io.github.asdru22.fridium.client;
 
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
+import io.github.asdru22.fridium.text.Txt;
 
 /**
  * Something the player can do in a game, asked of {@link Controls} instead of a key. Menu and editor keys are not
  * actions: they stay as they are.
  */
 public enum Action {
-    MOVE_UP(Binding.key(Keys.W), When.ALWAYS),
-    MOVE_DOWN(Binding.key(Keys.S), When.ALWAYS),
-    MOVE_LEFT(Binding.key(Keys.A), When.ALWAYS),
-    MOVE_RIGHT(Binding.key(Keys.D), When.ALWAYS),
-    JUMP(Binding.key(Keys.SPACE), When.ALWAYS),
+    MOVE_UP(Binding.key(Keys.W), When.ALWAYS, Txt.OPTIONS_MOVE_UP),
+    MOVE_DOWN(Binding.key(Keys.S), When.ALWAYS, Txt.OPTIONS_MOVE_DOWN),
+    MOVE_LEFT(Binding.key(Keys.A), When.ALWAYS, Txt.OPTIONS_MOVE_LEFT),
+    MOVE_RIGHT(Binding.key(Keys.D), When.ALWAYS, Txt.OPTIONS_MOVE_RIGHT),
+    JUMP(Binding.key(Keys.SPACE), When.ALWAYS, Txt.OPTIONS_JUMP),
     /**
      * Also takes what lies under the cursor.
      */
-    ATTACK(Binding.button(Buttons.LEFT), When.NO_WINDOW),
-    COMBO(Binding.button(Buttons.RIGHT), When.NO_WINDOW),
-    INVENTORY(Binding.key(Keys.I), When.ALWAYS),
-    SKILLS(Binding.key(Keys.K), When.ALWAYS),
-    NEXT_TAB(Binding.key(Keys.TAB), When.WINDOW),
-    TURN_LEFT(Binding.key(Keys.Q), When.NO_WINDOW),
-    TURN_RIGHT(Binding.key(Keys.E), When.NO_WINDOW),
-    ARTEFACT(Binding.key(Keys.CONTROL_LEFT), When.NO_WINDOW),
-    SELL_MODIFIER(Binding.key(Keys.SHIFT_LEFT), When.WINDOW),
-    DETAILS_MODIFIER(Binding.key(Keys.CONTROL_LEFT), When.WINDOW),
-    BACK(Binding.key(Keys.ESCAPE), When.ALWAYS);
+    ATTACK(Binding.button(Buttons.LEFT), When.NO_WINDOW, Txt.OPTIONS_ATTACK),
+    COMBO(Binding.button(Buttons.RIGHT), When.NO_WINDOW, Txt.OPTIONS_COMBO),
+    INVENTORY(Binding.key(Keys.I), When.ALWAYS, Txt.OPTIONS_INVENTORY),
+    SKILLS(Binding.key(Keys.K), When.ALWAYS, Txt.OPTIONS_SKILLS),
+    NEXT_TAB(Binding.key(Keys.TAB), When.WINDOW, Txt.OPTIONS_NEXT_TAB),
+    TURN_LEFT(Binding.key(Keys.Q), When.NO_WINDOW, Txt.OPTIONS_TURN_LEFT),
+    TURN_RIGHT(Binding.key(Keys.E), When.NO_WINDOW, Txt.OPTIONS_TURN_RIGHT),
+    ARTEFACT(Binding.key(Keys.CONTROL_LEFT), When.NO_WINDOW, Txt.OPTIONS_ARTEFACT),
+    SELL_MODIFIER(Binding.key(Keys.SHIFT_LEFT), When.WINDOW, Txt.OPTIONS_SELL_MODIFIER),
+    DETAILS_MODIFIER(Binding.key(Keys.CONTROL_LEFT), When.WINDOW, Txt.OPTIONS_DETAILS_MODIFIER),
+    BACK(Binding.key(Keys.ESCAPE), When.ALWAYS, Txt.OPTIONS_BACK_KEY);
 
     /**
      * While which screens an action does something.
@@ -38,9 +39,19 @@ public enum Action {
     private final Binding defaultBinding;
     private final When when;
 
-    Action(Binding defaultBinding, When when) {
+    private final Txt title;
+
+    Action(Binding defaultBinding, When when, Txt title) {
+        this.title = title;
         this.defaultBinding = defaultBinding;
         this.when = when;
+    }
+
+    /**
+     * Its name on the options screen.
+     */
+    public Txt title() {
+        return title;
     }
 
     public Binding defaultBinding() {

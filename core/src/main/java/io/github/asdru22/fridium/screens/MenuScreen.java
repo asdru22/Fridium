@@ -22,10 +22,10 @@ import java.util.Arrays;
 
 /**
  * The first screen of a multiplayer game: the player types a name, then hosts a game on localhost or joins one, chosen
- * with up and down and ENTER or the mouse. Both lead to the {@link RoomScreen}. Shows why the last game ended, if it did, in red.
+ * with up and down and ENTER or the mouse. Both lead to the {@link RoomScreen}; a third option opens the {@link OptionsScreen}. Shows why the last game ended, if it did, in red.
  */
 public final class MenuScreen extends ScreenAdapter {
-    private static final Txt[] OPTIONS = {Txt.MENU_HOST_GAME, Txt.MENU_JOIN_GAME};
+    private static final Txt[] OPTIONS = {Txt.MENU_HOST_GAME, Txt.MENU_JOIN_GAME, Txt.MENU_OPTIONS};
     private static final Color TITLE = new Color(1f, 0.85f, 0.4f, 1f);
     private static final Color ERROR = new Color(1f, 0.4f, 0.4f, 1f);
     private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
@@ -114,12 +114,13 @@ public final class MenuScreen extends ScreenAdapter {
         if (message != null) kit.centered(message, ERROR, w, y - line * 2, size);
         batch.end();
         batch.setColor(Color.WHITE);
-        // Last, as hosting or joining disposes this screen.
+        // Last, as every option disposes this screen.
         if (choice.picked()) start();
     }
 
     private void start() {
-        if (name.isEmpty()) message = Text.get(Txt.MENU_NAME_REQUIRED);
+        if (OPTIONS[option] == Txt.MENU_OPTIONS) main.options();
+        else if (name.isEmpty()) message = Text.get(Txt.MENU_NAME_REQUIRED);
         else if (option == 0) main.host(name);
         else main.join(name);
     }

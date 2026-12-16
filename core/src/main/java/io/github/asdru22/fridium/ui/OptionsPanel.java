@@ -1,0 +1,177 @@
+package io.github.asdru22.fridium.ui;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Rectangle;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.AttackBarStyle;
+import io.github.asdru22.fridium.client.Binding;
+import io.github.asdru22.fridium.client.Controls;
+import io.github.asdru22.fridium.client.RawInput;
+import io.github.asdru22.fridium.client.Settings;
+import io.github.asdru22.fridium.client.SettingsStore;
+import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Client side: the options, covering the whole window: a row per {@link Action} with its key, the attack bar style and
+ * a reset. Picking an action's row waits for the key or button to bind it to; Escape gives up, except for
+ * {@link Action#BACK}, which it binds. Every change is saved at once. The menu shows it through
+ * {@link io.github.asdru22.fridium.screens.OptionsScreen}, a game over itself, where it can also ask to leave. Its
+ * owner calls {@link #update} every frame and reads {@link #capturing} before that, so a key being bound means nothing
+ * else.
+ */
+public final class OptionsPanel {
+    /**
+     * Fewest screen pixels per font pixel.
+     */
+    private static final int MIN_SIZE = 2;
+
+    private record Row(String label, Runnable pick) {
+    }
+
+    private final PixelKit kit;
+    private final Settings settings;
+    private final SettingsStore store;
+    private final Controls controls;
+    /**
+     * Whether it is over a game, which it can leave.
+     */
+    private final boolean inGame;
+    private final Ui ui;
+    private final Rectangle list = new Rectangle();
+    private int size = MIN_SIZE;
+    private boolean open, leaveAsked;
+    private int selected;
+    /**
+     * The action waiting for its new key, or null.
+     */
+    private Action capturing;
+    /**
+     * Why the last rebind was refused, or null.
+     */
+    private String clash;
+
+    public OptionsPanel(PixelKit kit, Settings settings, SettingsStore store, Controls controls, RawInput input,
+                        boolean inGame) {
+        this.kit = kit;
+        this.settings = settings;
+        this.store = store;
+        this.controls = controls;
+        this.inGame = inGame;
+        ui = new Ui(input, Ui.Mouse.window(), new PixelPainter(kit, () -> 1, () -> size));
+    }
+
+    public void open() {
+        open = true;
+        selected = 0;
+        capturing = null;
+        clash = null;
+        leaveAsked = false;
+    }
+
+    public void close() {
+        open = false;
+        capturing = null;
+    }
+
+    public boolean isOpen() {
+        return open;
+    }
+
+    public boolean capturing() {
+        return capturing != null;
+    }
+
+    /**
+     * Whether the player picked "leave game".
+     */
+    public boolean leaveAsked() {
+        return leaveAsked;
+    }
+
+    /**
+     * Takes this frame's input and draws, while open.
+     */
+    public void update() {
+        if (!open) return;
+        // The press that is bound must not also act on a row.
+        boolean waiting = capturing();
+        if (waiting) capture();
+
+        int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
+        size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
+        int line = (PixelFont.HEIGHT + 3) * size;
+        var rows = rows();
+        var labels = rows.stream().map(Row::label).toList();
+        int widest = labels.stream().mapToInt(label -> kit.font().width("> " + label + " <")).max().orElse(0) * size;
+        int titleY = h - line * 2;
+        list.set((w - widest) / 2f, titleY - line - labels.size() * line, widest, labels.size() * line);
+
+        kit.beginScreen();
+        kit.rect(Palette.PANEL, 1, 0, 0, w, h);
+        kit.centered(Text.get(Txt.OPTIONS_TITLE), Palette.GOLD, w, titleY, size);
+        ui.begin();
+        Ui.Choice choice = null;
+        if (waiting) ui.rows(list, labels, selected);
+        else choice = ui.list(list, labels, selected);
+        ui.end();
+        if (clash != null) kit.centered(clash, Palette.DENIED, w, (int) list.y - line, size);
+        kit.batch().end();
+        kit.batch().setColor(Color.WHITE);
+
+        if (choice == null) return;
+        selected = choice.selected();
+        if (choice.picked()) rows.get(selected).pick().run();
+    }
+
+    private List<Row> rows() {
+        var rows = new ArrayList<Row>();
+        for (var action : Action.values()) {
+            var title = Text.get(action.title());
+            var label = action == capturing ? Text.get(Txt.OPTIONS_PRESS, title)
+                : Text.get(Txt.OPTIONS_BINDING, title, controls.label(action));
+            rows.add(new Row(label, () -> {
+                capturing = action;
+                clash = null;
+            }));
+        }
+        rows.add(new Row(Text.get(Txt.OPTIONS_ATTACK_BAR, Text.get(settings.attackBar.title())), () -> {
+            var styles = AttackBarStyle.values();
+            settings.attackBar = styles[(settings.attackBar.ordinal() + 1) % styles.length];
+            save();
+        }));
+        rows.add(new Row(Text.get(Txt.OPTIONS_RESET), () -> {
+            controls.reset();
+            settings.attackBar = new Settings().attackBar;
+            save();
+        }));
+        rows.add(new Row(Text.get(inGame ? Txt.OPTIONS_RESUME : Txt.OPTIONS_BACK), this::close));
+        if (inGame) rows.add(new Row(Text.get(Txt.OPTIONS_LEAVE), () -> leaveAsked = true));
+        return rows;
+    }
+
+    private void capture() {
+        var pressed = controls.pressed();
+        if (pressed.isEmpty()) return;
+        var action = capturing;
+        capturing = null;
+        var binding = pressed.get();
+        if (action != Action.BACK && binding.equals(Binding.key(Keys.ESCAPE))) return;
+        controls.rebind(action, binding).ifPresentOrElse(
+            other -> clash = Text.get(Txt.OPTIONS_CLASH, binding.label(), Text.get(other.title())),
+            this::save);
+    }
+
+    private void save() {
+        clash = null;
+        store.save(settings);
+    }
+}

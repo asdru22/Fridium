@@ -148,12 +148,19 @@ public final class Ui {
             if (moved || clicked()) selected = i;
             picked |= clicked();
         }
+        rows(area, rows, selected);
+        return new Choice(selected, picked);
+    }
+
+    /**
+     * Draws the rows of a {@link #list} without taking input, such as while it waits for a key to bind.
+     */
+    public void rows(Rectangle area, List<String> rows, int selected) {
         for (int i = 0; i < rows.size(); i++) {
             boolean hover = hovering(place(area, i, rows.size()));
             var state = i != selected ? State.IDLE : state(hover) == State.PRESSED ? State.PRESSED : State.HOVERED;
             painter.row(row, rows.get(i), state);
         }
-        return new Choice(selected, picked);
     }
 
     private Rectangle place(Rectangle area, int index, int count) {

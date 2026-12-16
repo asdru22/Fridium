@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.PreferencesSettingsStore;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.Settings;
+import io.github.asdru22.fridium.client.SettingsStore;
 import io.github.asdru22.fridium.launch.BackToEditor;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.launch.LaunchMode;
@@ -23,12 +24,14 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.screens.CreativeScreen;
 import io.github.asdru22.fridium.screens.GameScreen;
+import io.github.asdru22.fridium.screens.OptionsScreen;
 import io.github.asdru22.fridium.screens.RoomScreen;
 import io.github.asdru22.fridium.server.GameServer;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.Room;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.ui.OptionsPanel;
 
 import java.io.IOException;
 
@@ -49,6 +52,7 @@ public class Main extends Game {
     private LaunchMode mode;
     private Settings settings;
     private Controls controls;
+    private SettingsStore store;
     /**
      * The creative screen a game played from it goes back to, null when no such game is on. Kept, not disposed,
      * meanwhile, so the editor's unsaved map, undo steps and camera are still there.
@@ -63,13 +67,25 @@ public class Main extends Game {
         sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
-        settings = new PreferencesSettingsStore(Gdx.app.getPreferences(PreferencesSettingsStore.FILE)).load();
+        store = new PreferencesSettingsStore(Gdx.app.getPreferences(PreferencesSettingsStore.FILE));
+        settings = store.load();
         controls = new Controls(settings, new GdxRawInput());
         mode.start(this);
     }
 
     public PixelKit kit() {
         return kit;
+    }
+
+    /**
+     * Shows the options, which go back to the menu.
+     */
+    public void options() {
+        switchTo(new OptionsScreen(this, optionsPanel(false)));
+    }
+
+    private OptionsPanel optionsPanel(boolean inGame) {
+        return new OptionsPanel(kit, settings, store, controls, new GdxRawInput(), inGame);
     }
 
     /**
@@ -134,7 +150,7 @@ public class Main extends Game {
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
-        switchTo(new GameScreen(kit, sprites, controls, session, level, hero, end));
+        switchTo(new GameScreen(kit, sprites, controls, settings, optionsPanel(true), session, level, hero, end));
     }
 
     /**

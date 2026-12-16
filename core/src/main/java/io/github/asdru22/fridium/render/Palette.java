@@ -97,6 +97,11 @@ public final class Palette {
     public static final Color XP_EMPTY = new Color(0.1f, 0.2f, 0.12f, 1f);
     public static final Color XP_FILL = new Color(0.45f, 0.9f, 0.4f, 1f);
 
+    /**
+     * The empty part of the attack cooldown bar.
+     */
+    public static final Color COOLDOWN_EMPTY = new Color(0.2f, 0.2f, 0.25f, 1f);
+
     private Palette() {
     }
 }

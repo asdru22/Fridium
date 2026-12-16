@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.Session;
+import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.combat.Combat;
@@ -52,6 +53,7 @@ import io.github.asdru22.fridium.systems.render.window.LevelTab;
 import io.github.asdru22.fridium.systems.render.window.SkillsTab;
 import io.github.asdru22.fridium.systems.render.window.StatsTab;
 import io.github.asdru22.fridium.ui.GamePixels;
+import io.github.asdru22.fridium.ui.OptionsPanel;
 import io.github.asdru22.fridium.ui.PixelPainter;
 import io.github.asdru22.fridium.ui.Pointer;
 import io.github.asdru22.fridium.ui.Ui;
@@ -66,13 +68,15 @@ import java.util.function.BooleanSupplier;
  * Its world holds only what is drawn: replicas of the server's entities, with every bar, number and particle made
  * here. The level's blocks are not entities: {@link RenderSystem} draws them. The host sends the level when the game
  * starts, so a joining player needs no copy of the map. {@link Action#TURN_LEFT} and {@link Action#TURN_RIGHT} turn the
- * {@link IsoView}. {@link Action#BACK}, or losing the server, leaves through its {@link GameEnd}, which may add a key of
- * its own.
+ * {@link IsoView}. {@link Action#BACK} steps back in the character window, else opens and closes the
+ * {@link OptionsPanel}; the game runs on under it while the hero stands still. Its "leave game", or losing the server,
+ * leaves through its {@link GameEnd}, which may add a key of its own.
  */
 public final class GameScreen extends ScreenAdapter {
     private final GameEnd end;
     private final Session session;
     private final Controls controls;
+    private final OptionsPanel options;
     /**
      * The widgets of the windows over the game, which also says when the mouse is theirs.
      */
@@ -99,9 +103,10 @@ public final class GameScreen extends ScreenAdapter {
      * just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
      * client. Leaving goes where {@code end} says.
      */
-    public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Session session, Level level, HeroClass hero,
-                      GameEnd end) {
+    public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Settings settings, OptionsPanel options,
+                      Session session, Level level, HeroClass hero, GameEnd end) {
         this.controls = controls;
+        this.options = options;
         this.end = end;
         this.session = session;
         GameClient client = session.client();
@@ -135,13 +140,15 @@ public final class GameScreen extends ScreenAdapter {
         var coins = new CoinCounterComponent();
         var inventoryTab = new InventoryTab(canvas, controls, ui, client, items, progress, skills, sprites.inventory(),
             sprites.characters(), sprites.effects());
-        window = new CharacterWindowSystem(canvas, controls, ui, List.of(inventoryTab,
+        window = new CharacterWindowSystem(canvas, controls, ui, options::isOpen, List.of(inventoryTab,
             new StatsTab(canvas, skills, items),
             new LevelTab(canvas, progress, skills),
             new SkillsTab(canvas, ui, client, skills, sprites.ui().skillPoint())));
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
-        var itemHover = new ItemHoverSystem(kit, viewport, pointer, window::isOpen, view);
-        BooleanSupplier attackBlocked = () -> ui.takesMouse() || itemHover.hovering();
+        var itemHover = new ItemHoverSystem(kit, viewport, pointer,
+            () -> window.isOpen() || options.isOpen(), view);
+        BooleanSupplier mouseTaken = () -> ui.takesMouse() || options.isOpen();
+        BooleanSupplier attackBlocked = () -> mouseTaken.getAsBoolean() || itemHover.hovering();
         var heroDef = Heroes.of(hero);
         var attack = new AttackMirror();
         // XP the specks have yet to carry to the hero.
@@ -151,8 +158,8 @@ public final class GameScreen extends ScreenAdapter {
                 FlightTarget.screen(coins.icon, viewport, view), xp))
             .addSystem(new PointerSystem(viewport, pointer))
             .addSystem(new AimSystem(pointer, level, view))
-            .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, ui::takesMouse))
-            .addSystem(new ClientInputSystem(controls, client, attackBlocked, view, attack,
+            .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
+            .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked, view, attack,
                 () -> Combat.cooldown(Hero.stats(heroDef, skills, items))))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
@@ -172,9 +179,12 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects()))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
             .addSystem(window)
+            // Under the cursor, so it is drawn on top of the options too.
+            .addSystem((w, delta) -> options.update())
             // Over a window or a thing in reach, the grab cursor shows.
-            .addSystem(cursor = new CursorSystem(kit, pointer, sprites.ui().cursor(heroDef),
-                sprites.ui().grabCursor(), () -> ui.takesMouse() || itemHover.inReach(), attack));
+            .addSystem(cursor = new CursorSystem(kit, viewport, view, pointer, sprites.ui().cursor(heroDef),
+                sprites.ui().grabCursor(), () -> mouseTaken.getAsBoolean() || itemHover.inReach(), attack,
+                () -> settings.attackBar));
 
         input.addProcessor(inventoryTab.input());
         addScenery(sprites, level);
@@ -234,8 +244,12 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        // Back (ESC) first steps back in the character window, and only then leaves the game.
-        if (controls.justPressed(Action.BACK) && !window.back() || end.asked()) {
+        // Back (ESC) first steps back: out of the options, then in the character window; with neither, opens options.
+        if (controls.justPressed(Action.BACK) && !options.capturing()) {
+            if (options.isOpen()) options.close();
+            else if (!window.back()) options.open();
+        }
+        if (!options.isOpen() && end.asked()) {
             end.leave(null);
             return;
         }
@@ -244,7 +258,7 @@ public final class GameScreen extends ScreenAdapter {
             return;
         }
         // The view turns a quarter turn either way, unless a window over the game is open.
-        if (!window.isOpen()) {
+        if (!window.isOpen() && !options.isOpen()) {
             if (controls.justPressed(Action.TURN_LEFT)) view.turn(-1);
             if (controls.justPressed(Action.TURN_RIGHT)) view.turn(1);
         }
@@ -253,6 +267,8 @@ public final class GameScreen extends ScreenAdapter {
         ui.begin();
         world.update(delta);
         ui.end();
+        // Last, as leaving disposes this screen.
+        if (options.leaveAsked()) end.leave(null);
     }
 
     @Override
