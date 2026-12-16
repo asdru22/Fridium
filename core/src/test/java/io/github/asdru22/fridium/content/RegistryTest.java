@@ -17,12 +17,12 @@ class RegistryTest {
         static final Def A = REGISTRY.register(new Def("held"));
     }
 
-    private static final Registry<String, Def> REGISTRY = new Registry<String, Def>("def", Def::id)
+    private static final Registry<String, Def> REGISTRY = new Registry<>("def", Def::id)
         .loadedFrom(Holder.class);
 
     @Test
     void findsByKeyInRegistrationOrder() {
-        var registry = new Registry<String, Def>("def", Def::id);
+        var registry = new Registry<>("def", Def::id);
         var a = registry.register(new Def("a"));
         var b = registry.register(new Def("b"));
         assertSame(a, registry.get("a"));
@@ -32,7 +32,7 @@ class RegistryTest {
 
     @Test
     void refusesDuplicatesAndUnknownKeys() {
-        var registry = new Registry<String, Def>("def", Def::id);
+        var registry = new Registry<>("def", Def::id);
         registry.register(new Def("a"));
         assertThrows(IllegalStateException.class, () -> registry.register(new Def("a")));
         var unknown = assertThrows(IllegalArgumentException.class, () -> registry.get("b"));
@@ -46,7 +46,7 @@ class RegistryTest {
 
     @Test
     void firstLookupFailsWhenARequiredKeyIsMissing() {
-        var registry = new Registry<String, Def>("def", Def::id).requiring("a", "b");
+        var registry = new Registry<>("def", Def::id).requiring("a", "b");
         registry.register(new Def("a"));
         var missing = assertThrows(IllegalStateException.class, registry::all);
         assertEquals("No def for b", missing.getMessage());

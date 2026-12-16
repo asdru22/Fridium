@@ -64,7 +64,7 @@ class LoadoutTest {
         var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
         var chest = ItemInstance.plain(Chestplates.IRON_CHESTPLATE);
         var boots = ItemInstance.plain(Boots.IRON_BOOTS);
-        var setDefense = ArmorSets.IRON.bonuses().get(0).value();
+        var setDefense = ArmorSets.IRON.bonuses().getFirst().value();
         double pieces = value(Loadout.of(List.of(helmet)), Stat.DEFENSE)
             + value(Loadout.of(List.of(chest)), Stat.DEFENSE)
             + value(Loadout.of(List.of(boots)), Stat.DEFENSE);

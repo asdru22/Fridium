@@ -9,11 +9,7 @@ import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.SpawnPool;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * The map the creative mode edits: a canvas of tiles larger than the level, so it can grow in any direction, each a
@@ -152,8 +148,8 @@ public final class EditorMap {
             stack.set(index, Blocks.AIR);
             return true;
         }
-        stack.removeLast();
-        while (!stack.isEmpty() && stack.getLast().air()) stack.removeLast();
+        do stack.removeLast();
+        while (!stack.isEmpty() && stack.getLast().air());
         if (stack.isEmpty()) decos.remove(index(f, g));
         return true;
     }

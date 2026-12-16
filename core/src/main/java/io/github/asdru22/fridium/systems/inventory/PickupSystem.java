@@ -6,12 +6,12 @@ import io.github.asdru22.fridium.components.inventory.ItemComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
-import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.ArrayDeque;
@@ -44,9 +44,8 @@ public final class PickupSystem implements GameSystem {
      */
     private static boolean mayTake(Entity drop, Entity hero) {
         var visibility = drop.getComponent(VisibilityComponent.class);
-        if (visibility.isEmpty()) return true;
-        return hero.getComponent(ClientConnectionComponent.class)
-            .map(c -> visibility.get().visibleTo().test(c.connectionId())).orElse(false);
+        return visibility.map(visibilityComponent -> hero.getComponent(ClientConnectionComponent.class)
+            .map(c -> visibilityComponent.visibleTo().test(c.connectionId())).orElse(false)).orElse(true);
     }
 
     /**

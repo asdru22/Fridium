@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.SplittableRandom;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class LootTableTest {
     @Test
@@ -15,7 +16,7 @@ class LootTableTest {
         var table = LootTable.builder().item(1, WarriorWeapons.SPEAR).item(3, ArcherWeapons.BOW).build();
         var rng = new SplittableRandom(1);
         int bows = 0, n = 20000;
-        for (int i = 0; i < n; i++) if (table.roll(rng).get(0) == ArcherWeapons.BOW) bows++;
+		for (int i = 0; i < n; i++) if (table.roll(rng).getFirst() == ArcherWeapons.BOW) bows++;
         assertEquals(0.75, bows / (double) n, 0.02);
     }
 
@@ -28,7 +29,7 @@ class LootTableTest {
         for (int i = 0; i < n; i++) {
             var drop = table.roll(rng);
             if (drop.isEmpty()) nothing++;
-            else if (drop.get(0) == Boots.LEATHER_BOOTS) boots++;
+			else if (drop.getFirst() == Boots.LEATHER_BOOTS) boots++;
             else spears++;
         }
         assertEquals(0.5, boots / (double) n, 0.02);

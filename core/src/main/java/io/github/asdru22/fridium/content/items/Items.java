@@ -41,7 +41,7 @@ public final class Items {
      */
     public static List<ItemDef> all() {
         return REGISTRY.all().stream()
-            .sorted(Comparator.comparing((ItemDef item) -> item.type()).thenComparing(ItemDef::id))
+            .sorted(Comparator.comparing(ItemDef::type).thenComparing(ItemDef::id))
             .toList();
     }
 }

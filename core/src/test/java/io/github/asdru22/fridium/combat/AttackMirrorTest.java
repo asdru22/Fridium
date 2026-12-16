@@ -6,7 +6,8 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AttackMirrorTest {
     private final StatsComponent stats = new StatsComponent().with(Stat.ATTACK_SPEED, 2);
@@ -19,7 +20,7 @@ class AttackMirrorTest {
         assertTrue(Combat.startAttack(attacker, server, new Vector2(1, 0)));
 
         var mirror = new AttackMirror();
-        mirror.click(Combat.cooldown(stats));
+        Combat.cooldown(stats).ifPresent(mirror::click);
         mirror.tick(server.timer / 2);
 
         assertEquals(0.5f, mirror.readiness(), 1e-6f);
@@ -30,9 +31,9 @@ class AttackMirrorTest {
     @Test
     void dropsAClickDuringTheCooldown() {
         var mirror = new AttackMirror();
-        mirror.click(Combat.cooldown(stats));
+        Combat.cooldown(stats).ifPresent(mirror::click);
         mirror.tick(0.25f);
-        mirror.click(Combat.cooldown(stats));
+        Combat.cooldown(stats).ifPresent(mirror::click);
 
         assertEquals(0.5f, mirror.readiness(), 1e-6f);
     }
@@ -40,7 +41,7 @@ class AttackMirrorTest {
     @Test
     void staysReadyWhenTheHeroCannotAttack() {
         var mirror = new AttackMirror();
-        mirror.click(Combat.cooldown(new StatsComponent()));
+        Combat.cooldown(new StatsComponent()).ifPresent(mirror::click);
 
         assertEquals(1, mirror.readiness());
     }

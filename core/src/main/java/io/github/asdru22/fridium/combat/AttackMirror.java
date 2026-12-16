@@ -1,7 +1,5 @@
 package io.github.asdru22.fridium.combat;
 
-import java.util.Optional;
-
 /**
  * The client's guess of its own hero's {@link AttackClock}, to show when the next attack is ready. A cue only: the
  * server decides, so a little drift from it does not matter.
@@ -19,11 +17,11 @@ public final class AttackMirror {
 
     /**
      * An attack click was sent: starts {@code cooldown} (seconds, from {@link Combat#cooldown}) if the last one is
-     * over. Like the server, drops a click made during a cooldown, and any click of a hero that cannot attack.
+     * over. Like the server, drops a click made during a cooldown. Not to be called for a hero that cannot attack.
      */
-    public void click(Optional<Float> cooldown) {
+    public void click(float cooldown) {
         clock.pressed = true;
-        if (clock.ready() && cooldown.isPresent()) clock.timer = duration = cooldown.get();
+        if (clock.ready()) clock.timer = duration = cooldown;
         clock.pressed = false;
     }
 

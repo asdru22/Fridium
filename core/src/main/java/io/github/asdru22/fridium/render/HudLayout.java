@@ -41,7 +41,7 @@ public record HudLayout(int width) {
     private int barWidth() {
         int side = ROW * SLOT + SIDE_GAP + 1;
         // Besides the two insides: the gap and 2 pixels of outline each.
-        return Math.max(1, Math.min(BAR_WIDTH, (width - 2 * side - BAR_GAP - 4) / 2));
+        return Math.clamp((width - 2 * side - BAR_GAP - 4) / 2, 1, BAR_WIDTH);
     }
 
     private int left() {

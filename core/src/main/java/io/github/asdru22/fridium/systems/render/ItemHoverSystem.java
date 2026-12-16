@@ -1,22 +1,22 @@
 package io.github.asdru22.fridium.systems.render;
 
-import io.github.asdru22.fridium.render.RarityLooks;
-import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.components.physics.FacingComponent;
-import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
+import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.render.RarityLooks;
+import io.github.asdru22.fridium.ui.FrontmostHover;
 import io.github.asdru22.fridium.ui.Pointer;
 
 import java.util.function.BooleanSupplier;
@@ -48,12 +48,11 @@ public final class ItemHoverSystem implements GameSystem {
 
     private final PixelKit kit;
     private final Viewport viewport;
-    private final Pointer pointer;
+    private final FrontmostHover hover;
     /**
      * Whether a screen over the game wants the mouse: items under it are not hovered.
      */
     private final BooleanSupplier mouseTaken;
-    private final Vector2 screen = new Vector2();
     /**
      * The hovered item, or null: its network id, name, and where its name goes.
      */
@@ -64,7 +63,6 @@ public final class ItemHoverSystem implements GameSystem {
      * Bottom-left corner of the name's background, and its size.
      */
     private float boxX, boxY, boxW, boxH;
-    private float bestDepth;
     private boolean inReach;
     /**
      * The own hero's position, or null while there is none.
@@ -76,7 +74,7 @@ public final class ItemHoverSystem implements GameSystem {
         this.view = view;
         this.kit = kit;
         this.viewport = viewport;
-        this.pointer = pointer;
+        hover = new FrontmostHover(pointer, view);
         this.mouseTaken = mouseTaken;
     }
 
@@ -105,7 +103,7 @@ public final class ItemHoverSystem implements GameSystem {
     public void update(World world, float delta) {
         name = null;
         if (mouseTaken.getAsBoolean()) return;
-        bestDepth = Float.NEGATIVE_INFINITY;
+        hover.reset();
         float scale = Iso.scale(viewport);
         hero = world.first(PlayerComponent.class)
             .flatMap(p -> p.getComponent(TransformComponent.class)).map(t -> t.pos).orElse(null);
@@ -116,11 +114,8 @@ public final class ItemHoverSystem implements GameSystem {
             var visual = e.getComponent(VisualComponent.class);
             var facing = e.getComponent(FacingComponent.class);
             if (visual.isPresent() && facing.isPresent() && !visual.get().shows(view.facing(facing.get().direction))) return;
-            view.toScreen(t.pos, screen);
-            if (!Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y)) return;
-            float depth = view.depth(t.pos);
-            if (depth <= bestDepth) return;
-            bestDepth = depth;
+            if (!hover.offer(t.pos)) return;
+            var screen = hover.screen();
             name = label.name();
             nameColor = RarityLooks.color(label.rarity());
             id = replica.get().id;

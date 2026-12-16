@@ -18,37 +18,25 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
-import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
-import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
-import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
-import io.github.asdru22.fridium.components.render.ShadowComponent;
-import io.github.asdru22.fridium.components.render.VisualComponent;
-import io.github.asdru22.fridium.components.render.OverheadBarComponent;
-import io.github.asdru22.fridium.components.render.HitFlashComponent;
-import io.github.asdru22.fridium.components.render.ItemLabelComponent;
-import io.github.asdru22.fridium.components.render.LightBeamComponent;
-import io.github.asdru22.fridium.components.render.FlightComponent;
-import io.github.asdru22.fridium.components.render.FlightTarget;
+import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
+import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
+import io.github.asdru22.fridium.components.progression.XpCounterComponent;
+import io.github.asdru22.fridium.components.render.*;
+import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ProjectileSprites;
-import io.github.asdru22.fridium.entities.ClientSprites;
-import io.github.asdru22.fridium.entities.DamagePopups;
-import io.github.asdru22.fridium.entities.Dust;
-import io.github.asdru22.fridium.entities.XpDust;
-import io.github.asdru22.fridium.components.progression.XpCounterComponent;
-import io.github.asdru22.fridium.content.progression.LevelCurve;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
+import io.github.asdru22.fridium.entities.*;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.sync.StateFields;
 
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.random.RandomGenerator;
 
 /**
@@ -155,7 +143,7 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.XpGained.class, (world, m) -> xpGained(m))
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
             .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id))
-            .on(Protocol.CoinsGained.class, (world, m) -> coinsGained(world, m))
+            .on(Protocol.CoinsGained.class, this::coinsGained)
             .on(Protocol.GameSummary.class, (world, m) -> gameOver.accept(m))
             .on(Protocol.LevelData.class, (world, m) -> {
                 // What follows belongs to the next level's screen.

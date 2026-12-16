@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.input;
 
-import io.github.asdru22.fridium.IsoView;
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
@@ -115,7 +115,7 @@ public final class ClientInputSystem implements GameSystem {
                 .map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
             if (leftClick && !taken) {
                 input.attacks = 1;
-                attack.click(cooldown.get());
+                cooldown.get().ifPresent(attack::click);
             }
             e.getComponent(PredictionComponent.class).ifPresent(prediction -> {
                 var pending = prediction.pending;

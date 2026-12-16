@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.render;
 
-import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
@@ -10,6 +9,7 @@ import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.render.Palette;
 
 import java.util.function.BooleanSupplier;
 
@@ -92,7 +92,8 @@ public final class CoinHudSystem implements GameSystem {
         // The packer trims empty pixels: the offsets put what is left back in its place within the frame.
         batch.draw(coin, (x + coin.offsetX) * size, (y + lift + coin.offsetY) * size,
             coin.getRegionWidth() * size, coin.getRegionHeight() * size);
-        kit.text(text, (x + ICON + GAP) * size, (y + (ICON - PixelFont.HEIGHT) / 2) * size, size, Palette.GOLD, alpha);
+        int textLift = (ICON - PixelFont.HEIGHT) / 2;
+        kit.text(text, (x + ICON + GAP) * size, (y + textLift) * size, size, Palette.GOLD, alpha);
         batch.end();
         batch.setColor(Color.WHITE);
     }

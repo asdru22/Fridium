@@ -30,6 +30,6 @@ public final class ArtefactCooldownComponent implements Component {
      * How much of the cooldown is still to run, from 1 just after a use to 0 when ready.
      */
     public float fractionLeft() {
-        return total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+        return total > 0 ? Math.clamp(left / total, 0, 1) : 0;
     }
 }

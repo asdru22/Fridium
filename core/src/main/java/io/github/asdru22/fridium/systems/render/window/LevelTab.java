@@ -65,7 +65,8 @@ public final class LevelTab implements WindowTab {
         var level = Text.get(Txt.WINDOW_LEVEL, Integer.toString(progress.level));
         int titleHeight = PixelFont.HEIGHT * TITLE_SCALE;
         int titleWidth = kit.font().width(level) * TITLE_SCALE;
-        kit.text(level, (center - titleWidth / 2) * size, (top - titleHeight) * size, TITLE_SCALE * size,
+        int titleX = center - titleWidth / 2;
+        kit.text(level, titleX * size, (top - titleHeight) * size, TITLE_SCALE * size,
             Palette.XP_FILL, 1);
         top -= titleHeight + SECTION_GAP;
 

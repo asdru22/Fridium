@@ -1,14 +1,8 @@
 package io.github.asdru22.fridium.combat;
 
-import io.github.asdru22.fridium.Log;
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.components.combat.DamageLedgerComponent;
-import io.github.asdru22.fridium.components.combat.HealthComponent;
-import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
-import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
-import io.github.asdru22.fridium.components.combat.PerksComponent;
-import io.github.asdru22.fridium.components.combat.TeamComponent;
-import io.github.asdru22.fridium.components.combat.UnkillableComponent;
+import io.github.asdru22.fridium.Log;
+import io.github.asdru22.fridium.components.combat.*;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
@@ -108,7 +102,7 @@ public final class HitResolver {
         var landed = applyDefense(target, hit);
         target.getComponent(HealthComponent.class).ifPresent(h -> {
             // Only the health the hit actually took counts, so overkill does not inflate a share.
-            double taken = Math.min(landed.amount(), Math.max(0, h.current()));
+            double taken = Math.clamp(h.current(), 0, landed.amount());
             h.hurt(landed.amount());
             Credit.ownerOf(attacker).ifPresent(owner -> {
                 target.getOrAdd(DamageLedgerComponent.class, DamageLedgerComponent::new).record(owner, taken);

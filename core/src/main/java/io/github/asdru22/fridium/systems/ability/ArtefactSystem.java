@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.EquipSlot;
+import io.github.asdru22.fridium.items.ItemInstance;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,7 +65,7 @@ public final class ArtefactSystem implements GameSystem {
     private static ItemDef activeArtefact(Entity hero) {
         return hero.getComponent(InventoryComponent.class)
             .map(inventory -> inventory.equipped(EquipSlot.ARTEFACT))
-            .map(item -> item.def())
+            .map(ItemInstance::def)
             .filter(def -> def.activation() != null)
             .orElse(null);
     }

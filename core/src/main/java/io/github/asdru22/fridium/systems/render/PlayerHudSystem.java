@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.render;
 
-import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -11,11 +10,12 @@ import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
+import io.github.asdru22.fridium.components.progression.XpCounterComponent;
 import io.github.asdru22.fridium.components.render.Trail;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.components.progression.XpCounterComponent;
 import io.github.asdru22.fridium.render.HudLayout;
+import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 
@@ -135,7 +135,8 @@ public final class PlayerHudSystem implements GameSystem {
 
         var text = Math.round(Math.ceil(bar.current)) + "/" + Math.round(bar.max);
         int tx = x + (width - Math.round(kit.font().width(text))) / 2 * size;
-        kit.text(text, tx, y + (height - PixelFont.HEIGHT) / 2 * size, size, TEXT, 1);
+        int textLift = (height - PixelFont.HEIGHT) / 2;
+        kit.text(text, tx, y + textLift * size, size, TEXT, 1);
     }
 
     /**

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.render.window;
 
-import io.github.asdru22.fridium.text.Text;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
@@ -15,6 +14,7 @@ import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.systems.render.TextWrap;
+import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.Ui;
@@ -262,6 +262,7 @@ public final class SkillsTab implements WindowTab {
      * The skill point icon with its left edge at {@code x}, centered on a text line whose baseline is {@code baseline}.
      */
     private void icon(int x, int baseline) {
-        canvas.draw(icon, x, baseline - (ICON - PixelFont.HEIGHT) / 2, ICON, ICON);
+        int drop = (ICON - PixelFont.HEIGHT) / 2;
+        canvas.draw(icon, x, baseline - drop, ICON, ICON);
     }
 }

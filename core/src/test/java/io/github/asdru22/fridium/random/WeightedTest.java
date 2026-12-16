@@ -25,7 +25,7 @@ class WeightedTest {
 
     @Test
     void refusesNoEntriesAndWeightsBelowOne() {
-        assertThrows(IllegalArgumentException.class, () -> new Weighted<>(List.<Option>of(), Option::weight));
+        assertThrows(IllegalArgumentException.class, () -> new Weighted<>(List.of(), Option::weight));
         assertThrows(IllegalArgumentException.class,
             () -> new Weighted<>(List.of(new Option("zero", 0)), Option::weight));
     }

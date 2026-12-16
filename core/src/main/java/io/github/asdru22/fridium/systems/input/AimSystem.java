@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.ui.FrontmostHover;
 import io.github.asdru22.fridium.ui.Pointer;
 
 /**
@@ -26,17 +27,17 @@ public final class AimSystem implements GameSystem {
     private final IsoView view;
     private final Pointer pointer;
     private final Level level;
-    private final Vector2 screen = new Vector2();
+    private final FrontmostHover hover;
     /**
-     * The frontmost hovered entity found so far by {@link #hovered}, and its depth.
+     * The frontmost hovered entity found so far by {@link #hovered}.
      */
     private TransformComponent best;
-    private float bestDepth;
 
     public AimSystem(Pointer pointer, Level level, IsoView view) {
         this.view = view;
         this.pointer = pointer;
         this.level = level;
+        hover = new FrontmostHover(pointer, view);
     }
 
     @Override
@@ -74,15 +75,10 @@ public final class AimSystem implements GameSystem {
      */
     private TransformComponent hovered(World world, Entity self) {
         best = null;
-        bestDepth = Float.NEGATIVE_INFINITY;
+        hover.reset();
         world.eachEntity(HealthComponent.class, TransformComponent.class, (e, health, t) -> {
             if (e == self || health.isDead()) return;
-            view.toScreen(t.pos, screen);
-            if (!Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y)) return;
-            float depth = view.depth(t.pos);
-            if (depth <= bestDepth) return;
-            bestDepth = depth;
-            best = t;
+            if (hover.offer(t.pos)) best = t;
         });
         return best;
     }

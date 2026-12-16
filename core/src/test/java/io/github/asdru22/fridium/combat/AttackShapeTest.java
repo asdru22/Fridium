@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Vector2;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AttackShapeTest {
@@ -22,7 +23,7 @@ class AttackShapeTest {
                     assertTrue(hit, "inside outline but not hit at " + f + "," + g);
                 }
                 if (!in && distanceToEdge(outline, f, g) > 0.15f)
-                    assertTrue(!hit, "outside outline but hit at " + f + "," + g);
+                    assertFalse(hit, "outside outline but hit at " + f + "," + g);
             }
         }
         assertTrue(inside > 10);
