@@ -50,8 +50,6 @@ public final class PlayerHudSystem implements GameSystem {
      * Game pixels between the level number and "+N".
      */
     private static final int GAIN_GAP = 3;
-    private static final Color XP_EMPTY = new Color(0.1f, 0.2f, 0.12f, 1f);
-    private static final Color XP_FILL = new Color(0.45f, 0.9f, 0.4f, 1f);
 
     private final PixelKit kit;
     private final SpriteBatch batch;
@@ -147,10 +145,10 @@ public final class PlayerHudSystem implements GameSystem {
         var shown = counter.shown(progress);
         var r = layout.xp();
         kit.bar((r.x() + 1) * size, (r.y() + 1) * size, (r.w() - 2) * size, (r.h() - 2) * size, size, size,
-            shown.fraction(), 0, XP_EMPTY, XP_FILL, 1);
+            shown.fraction(), 0, Palette.XP_EMPTY, Palette.XP_FILL, 1);
 
         var level = Integer.toString(shown.level());
-        center(level, layout.width(), layout.levelBaseline(), size, XP_FILL);
+        center(level, layout.width(), layout.levelBaseline(), size, Palette.XP_FILL);
         float alpha = Math.clamp((GAIN_TIME - sinceGain) / GAIN_FADE, 0, 1);
         if (alpha <= 0) return;
         int x = (layout.width() + Math.round(kit.font().width(level))) / 2 + GAIN_GAP;

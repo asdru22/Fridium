@@ -91,6 +91,11 @@ public final class Palette {
      * A refusal, such as a requirement not met.
      */
     public static final Color DENIED = new Color(1f, 0.4f, 0.4f, 1f);
+    /**
+     * The XP bar towards the next level, empty and filled, and the level number.
+     */
+    public static final Color XP_EMPTY = new Color(0.1f, 0.2f, 0.12f, 1f);
+    public static final Color XP_FILL = new Color(0.45f, 0.9f, 0.4f, 1f);
 
     private Palette() {
     }

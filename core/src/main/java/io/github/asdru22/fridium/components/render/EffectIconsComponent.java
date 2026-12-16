@@ -7,24 +7,29 @@ import io.github.asdru22.fridium.ecs.Component;
 /**
  * Client side: the effects an entity has, as the server last reported them, for
  * {@link io.github.asdru22.fridium.systems.render.EffectIconSystem} to draw as icons under it, or, for the player's own
- * hero, {@link io.github.asdru22.fridium.systems.render.EffectHudSystem} beside the HUD bars.
+ * hero, {@link io.github.asdru22.fridium.systems.render.EffectHudSystem} beside the HUD bars and the character window's
+ * effects column.
  */
 public final class EffectIconsComponent implements Component {
     private EffectDef[] effects = new EffectDef[0];
     private float[] progress = new float[0];
+    private float[] duration = new float[0];
 
     /**
-     * Replaces the effects with the ones in a snapshot; null for none.
+     * Replaces the effects with the ones in a snapshot; null for none. {@code duration} is each one's whole time in
+     * seconds.
      */
-    public void sync(String[] ids, float[] progress) {
+    public void sync(String[] ids, float[] progress, float[] duration) {
         int n = ids == null ? 0 : ids.length;
         if (effects.length != n) {
             effects = new EffectDef[n];
             this.progress = new float[n];
+            this.duration = new float[n];
         }
         for (int i = 0; i < n; i++) {
             effects[i] = Effects.get(ids[i]);
             this.progress[i] = progress[i];
+            this.duration[i] = duration[i];
         }
     }
 
@@ -41,5 +46,12 @@ public final class EffectIconsComponent implements Component {
      */
     public float progress(int i) {
         return progress[i];
+    }
+
+    /**
+     * Seconds effect {@code i} has left.
+     */
+    public float secondsLeft(int i) {
+        return (1 - progress[i]) * duration[i];
     }
 }

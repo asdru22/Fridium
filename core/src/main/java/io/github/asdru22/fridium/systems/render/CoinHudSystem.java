@@ -16,7 +16,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Client side: the coin counter in the bottom-right corner of the window, a coin icon with the player's coins beside
  * it. It fades in when coins come or go and out {@link #LINGER} seconds after the last change; it stays while
- * {@code pinned} (the inventory is open) or coins are flying to it. The count ticks up as each pile lands
+ * {@code pinned} (the character window is open) or coins are flying to it. The count ticks up as each pile lands
  * ({@link CoinCounterComponent}), and the icon hops. Sizes are in game pixels, drawn as whole screen pixels like the
  * other HUD. Sets {@link CoinCounterComponent#icon} each frame, so coins fly to where it is drawn.
  */

@@ -41,6 +41,13 @@ public final class Text {
         return name("effect", effect.id());
     }
 
+    /**
+     * What {@code effect} does, in words, for the character window's tooltip.
+     */
+    public static String effectDescription(EffectDef effect) {
+        return bundle.get("effect." + effect.id() + ".description");
+    }
+
     public static String skill(SkillNode skill) {
         return name("skill", skill.id());
     }

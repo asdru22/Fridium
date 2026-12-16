@@ -13,7 +13,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Client side: draws the hero's cursor sprite centred on the mouse, outlined like the world's sprites, and under it,
  * while the attack cools down, a bar that fills until the {@link AttackMirror} is ready. The screen hides the system
- * cursor. Over a thing in reach, the grab cursor takes the hero's place. Sizes are in game pixels, drawn as whole screen pixels like the HUD. Add it last, so it is on top of the
+ * cursor. Over a window or a thing in reach, the grab cursor takes the hero's place, with no attack bar under it. Sizes are in game pixels, drawn as whole screen pixels like the HUD. Add it last, so it is on top of the
  * windows too.
  */
 public final class CursorSystem implements GameSystem, Disposable {
@@ -27,7 +27,7 @@ public final class CursorSystem implements GameSystem, Disposable {
     private final Pointer pointer;
     private final AtlasRegion aim, grab;
     /**
-     * Whether a click now takes or opens what is under the mouse.
+     * Whether a click now takes or opens what is under the mouse, or lands on a window.
      */
     private final BooleanSupplier grabbing;
     private final AttackMirror attack;
@@ -47,7 +47,8 @@ public final class CursorSystem implements GameSystem, Disposable {
     @Override
     public void update(World world, float delta) {
         int size = pointer.scale();
-        var cursor = grabbing.getAsBoolean() ? grab : aim;
+        boolean grabs = grabbing.getAsBoolean();
+        var cursor = grabs ? grab : aim;
         // Bottom-left corner of the sprite's full frame, the mouse on its middle pixel.
         int x = Math.round(pointer.screenX()) - cursor.originalWidth / 2 * size;
         int y = Math.round(pointer.screenY()) - cursor.originalHeight / 2 * size;
@@ -63,7 +64,7 @@ public final class CursorSystem implements GameSystem, Disposable {
         shader.end();
 
         float readiness = attack.readiness();
-        if (readiness < 1) {
+        if (readiness < 1 && !grabs) {
             kit.beginScreen();
             kit.bar(x + (cursor.originalWidth - BAR_WIDTH) / 2 * size, y - (BAR_HEIGHT + 1) * size,
                 BAR_WIDTH * size, BAR_HEIGHT * size, size, size, readiness, 0, EMPTY, Color.WHITE, 1);

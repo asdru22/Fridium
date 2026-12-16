@@ -1,51 +1,50 @@
-package io.github.asdru22.fridium.systems.render;
+package io.github.asdru22.fridium.systems.render.window;
 
-import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
-import io.github.asdru22.fridium.text.Txt;
-import io.github.asdru22.fridium.ui.Ui;
-import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.client.Action;
-import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTree;
-import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.systems.render.TextWrap;
+import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.GamePixels;
+import io.github.asdru22.fridium.ui.Ui;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Client side: the skill tree screen. {@link Action#SKILLS} opens and closes it; while it is open it covers the game and takes the mouse
- * ({@link #isOpen}). Skills are squares in columns by depth, joined to what they need by lines: gold when unlocked,
- * green when they can be unlocked now, grey otherwise. Clicking one opens a window with its description and cost and a
- * Confirm button, which sends {@link Protocol.UnlockSkill}; the server then answers with the new
- * {@link Protocol.SkillState}. Closed, it draws nothing. Sizes are in game
- * pixels, drawn as whole screen pixels like {@link PlayerHudSystem}. Add it after the HUD, so it is on top.
+ * Client side: the character window's skill tree. Skills are squares in columns by depth, joined to what they need by
+ * lines: gold when unlocked, green when they can be unlocked now, grey otherwise. The skill points left show at the
+ * top right. Clicking a skill opens a window with its description and cost and a Confirm button, which sends
+ * {@link Protocol.UnlockSkill}; the server then answers with the new {@link Protocol.SkillState}. Sizes are in game
+ * pixels.
  */
-public final class SkillTreeSystem implements GameSystem {
+public final class SkillsTab implements WindowTab {
     private static final int NODE = 26;
     /**
      * Game pixels between a column and the next, and between a row and the next, not counting the skill's own size.
      */
     private static final int COL_GAP = 56, ROW_GAP = 16;
-    /**
-     * Game pixels from the window's edge to the panel.
-     */
-    private static final int MARGIN = 8;
     private static final int POPUP_WIDTH = 140, PAD = 6, BUTTON_WIDTH = 60, BUTTON_HEIGHT = 12, BUTTON_GAP = 8;
     /**
      * Game pixels from one text line's top to the next's.
      */
     private static final int LINE = PixelFont.HEIGHT + 2;
+    /**
+     * Game pixels from a skill's bottom to the top of its name under it.
+     */
+    private static final int NAME_GAP = 3;
     private static final Color TEXT = Color.WHITE;
     private static final Color DIM = new Color(0f, 0f, 0f, 0.55f);
     /**
@@ -56,7 +55,6 @@ public final class SkillTreeSystem implements GameSystem {
 
     private final PixelKit kit;
     private final GamePixels canvas;
-    private final Controls controls;
     private final Ui ui;
     private final GameClient client;
     private final SkillsComponent skills;
@@ -70,25 +68,21 @@ public final class SkillTreeSystem implements GameSystem {
      */
     private final int[] rowsIn;
 
-    private boolean open;
     /**
      * The skill whose window is open, or null.
      */
     private SkillNode selected;
 
-    /**
-     * Per frame: game pixels per screen pixel inverse (the whole-number scale) and where the tree starts.
-     */
-    private int size;
     private final Rectangle bounds = new Rectangle(), popup = new Rectangle();
     private final Rectangle confirm = new Rectangle(), cancel = new Rectangle();
+    /**
+     * Per frame: where the tree starts.
+     */
     private int originX, topY;
 
-    public SkillTreeSystem(PixelKit kit, GamePixels canvas, Controls controls, Ui ui, GameClient client, SkillsComponent skills,
-                           TextureRegion icon) {
-        this.kit = kit;
+    public SkillsTab(GamePixels canvas, Ui ui, GameClient client, SkillsComponent skills, TextureRegion icon) {
+        this.kit = canvas.kit();
         this.canvas = canvas;
-        this.controls = controls;
         this.ui = ui;
         this.client = client;
         this.skills = skills;
@@ -107,53 +101,41 @@ public final class SkillTreeSystem implements GameSystem {
         rows = r;
     }
 
-    public boolean isOpen() {
-        return open;
-    }
-
-    /**
-     * Goes back one step: closes the skill's window if it is open, else the screen. Returns false if neither was open.
-     */
-    public boolean back() {
-        if (selected != null) {
-            selected = null;
-            return true;
-        }
-        if (open) {
-            open = false;
-            return true;
-        }
-        return false;
+    @Override
+    public Txt title() {
+        return Txt.WINDOW_SKILLS;
     }
 
     @Override
-    public void update(World world, float delta) {
-        if (controls.justPressed(Action.SKILLS)) {
-            open = !open;
-            selected = null;
-        }
-        size = canvas.scale();
-        int width = canvas.width(), height = canvas.height();
-        if (open) ui.modal();
-
-        kit.beginScreen();
-        if (open) drawScreen(width, height);
-        kit.batch().end();
-        kit.batch().setColor(Color.WHITE);
+    public Action key() {
+        return Action.SKILLS;
     }
 
-    private void drawScreen(int width, int height) {
-        int px = MARGIN, py = MARGIN, pw = width - 2 * MARGIN, ph = height - 2 * MARGIN;
-        canvas.framed(px, py, pw, ph, Palette.PANEL, Palette.OUTLINE);
-        canvas.text("SKILLS", px + PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
-        iconText(String.valueOf(skills.points()), px + pw - PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
-        var hint = "CLICK A SKILL    " + controls.label(Action.SKILLS).toUpperCase() + ": CLOSE";
-        canvas.text(hint, px + (pw - kit.font().width(hint)) / 2, py + PAD, Palette.LOCKED);
+    /**
+     * Closes the skill's window, if one is open.
+     */
+    @Override
+    public boolean back() {
+        if (selected == null) return false;
+        selected = null;
+        return true;
+    }
+
+    @Override
+    public void reset() {
+        selected = null;
+    }
+
+    @Override
+    public void draw(World world, float delta, Area area) {
+        iconText(String.valueOf(skills.points()), area.right(), area.top() - PixelFont.HEIGHT, Palette.GOLD);
 
         int treeWidth = cols * NODE + (cols - 1) * COL_GAP;
         int treeHeight = rows * NODE + (rows - 1) * ROW_GAP;
-        originX = (width - treeWidth) / 2;
-        topY = height / 2 + treeHeight / 2;
+        // The names under the bottom row count as part of the tree.
+        int drawnHeight = treeHeight + NAME_GAP + PixelFont.HEIGHT;
+        originX = area.x() + (area.w() - treeWidth) / 2;
+        topY = area.y() + (area.h() + drawnHeight) / 2;
 
         // Lines first, so skills cover their ends.
         for (var cell : cells) {
@@ -164,7 +146,7 @@ public final class SkillTreeSystem implements GameSystem {
         for (var cell : cells) {
             if (drawNode(cell, !modal)) selected = cell.node();
         }
-        if (modal) drawPopup(width, height);
+        if (modal) drawPopup();
     }
 
     private int nodeX(SkillTree.Cell cell) {
@@ -213,13 +195,14 @@ public final class SkillTreeSystem implements GameSystem {
         }
         canvas.framed(x, y, NODE, NODE, fill, hover ? TEXT : Palette.OUTLINE);
         canvas.center(mark, x + NODE / 2, y + (NODE - PixelFont.HEIGHT) / 2, Palette.OUTLINE);
-        canvas.center(node.name().toUpperCase(), x + NODE / 2, y - 3 - PixelFont.HEIGHT, TEXT);
+        canvas.center(node.name().toUpperCase(), x + NODE / 2, y - NAME_GAP - PixelFont.HEIGHT, TEXT);
         return clicked;
     }
 
-    private void drawPopup(int width, int height) {
+    private void drawPopup() {
+        int width = canvas.width(), height = canvas.height();
         var node = selected;
-        var lines = wrap(node.description().toUpperCase(), POPUP_WIDTH - 2 * PAD);
+        var lines = TextWrap.lines(kit.font(), node.description().toUpperCase(), POPUP_WIDTH - 2 * PAD);
         var missing = node.requires().stream().filter(r -> !skills.has(r))
             .map(r -> r.name().toUpperCase()).collect(Collectors.joining(", "));
         boolean unlocked = skills.has(node);
@@ -263,24 +246,6 @@ public final class SkillTreeSystem implements GameSystem {
             client.send(request);
         }
         if (confirmed || cancelled || ui.clickedOutside(popup)) selected = null;
-    }
-
-    /**
-     * Breaks {@code text} into lines at most {@code maxWidth} game pixels wide, at spaces.
-     */
-    private List<String> wrap(String text, int maxWidth) {
-        var lines = new ArrayList<String>();
-        var line = new StringBuilder();
-        for (var word : text.split(" ")) {
-            if (!line.isEmpty() && kit.font().width(line + " " + word) > maxWidth) {
-                lines.add(line.toString());
-                line.setLength(0);
-            }
-            if (!line.isEmpty()) line.append(' ');
-            line.append(word);
-        }
-        if (!line.isEmpty()) lines.add(line.toString());
-        return lines;
     }
 
     /**

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client side: the rows of a hero's stat sheet, for the inventory screen. First what the stats add up to
+ * Client side: the rows of a hero's stat sheet, for the character window. First what the stats add up to
  * ({@link DerivedStats}), then every {@link Stat} that is not 0, so a stat nothing grants stays out of the way.
  */
 public final class StatLines {

@@ -59,6 +59,13 @@ public final class EffectsComponent implements Component {
         }
 
         /**
+         * Seconds it lasts in all.
+         */
+        public float duration() {
+            return duration;
+        }
+
+        /**
          * How much of it is over: 0 when it starts, 1 when it ends.
          */
         public float progress() {

@@ -47,6 +47,10 @@ import io.github.asdru22.fridium.systems.input.WorldClickSystem;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
+import io.github.asdru22.fridium.systems.render.window.InventoryTab;
+import io.github.asdru22.fridium.systems.render.window.LevelTab;
+import io.github.asdru22.fridium.systems.render.window.SkillsTab;
+import io.github.asdru22.fridium.systems.render.window.StatsTab;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.PixelPainter;
 import io.github.asdru22.fridium.ui.Pointer;
@@ -76,8 +80,10 @@ public final class GameScreen extends ScreenAdapter {
     private final ExtendViewport viewport;
     private final World world;
     private final RenderSystem renderSystem;
-    private final SkillTreeSystem skillTree;
-    private final InventorySystem inventory;
+    /**
+     * The character window: inventory, stats and skill tree.
+     */
+    private final CharacterWindowSystem window;
     private final CursorSystem cursor;
     /**
      * How this player sees the world, turned by the player.
@@ -121,18 +127,20 @@ public final class GameScreen extends ScreenAdapter {
         }, new PixelPainter(kit, pointer::scale, pointer::scale));
         // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
         var skills = new SkillsComponent(SkillTrees.of(hero), 0);
-        skillTree = new SkillTreeSystem(kit, canvas, controls, ui, client, skills, sprites.ui().skillPoint());
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
         // Unknown until the server reports the player's level and XP.
         var progress = new ProgressViewComponent();
         // Where coins the hero takes fly to, placed by CoinHudSystem.
         var coins = new CoinCounterComponent();
-        inventory = new InventorySystem(kit, canvas, controls, ui, client, items, progress, skills, sprites.inventory(),
-            sprites.characters(), skillTree::isOpen);
-        // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
-        BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
-        var itemHover = new ItemHoverSystem(kit, viewport, pointer, menuOpen, view);
+        var inventoryTab = new InventoryTab(canvas, controls, ui, client, items, progress, skills, sprites.inventory(),
+            sprites.characters(), sprites.effects());
+        window = new CharacterWindowSystem(canvas, controls, ui, List.of(inventoryTab,
+            new StatsTab(canvas, skills, items),
+            new LevelTab(canvas, progress, skills),
+            new SkillsTab(canvas, ui, client, skills, sprites.ui().skillPoint())));
+        // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
+        var itemHover = new ItemHoverSystem(kit, viewport, pointer, window::isOpen, view);
         BooleanSupplier attackBlocked = () -> ui.takesMouse() || itemHover.hovering();
         var heroDef = Heroes.of(hero);
         var attack = new AttackMirror();
@@ -162,13 +170,13 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new DamagePopupSystem(kit, viewport, view))
             .addSystem(new PlayerHudSystem(kit, viewport, progress, xp))
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects()))
-            .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), inventory::isOpen))
-            .addSystem(inventory)
-            .addSystem(skillTree)
+            .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
+            .addSystem(window)
+            // Over a window or a thing in reach, the grab cursor shows.
             .addSystem(cursor = new CursorSystem(kit, pointer, sprites.ui().cursor(heroDef),
-                sprites.ui().grabCursor(), itemHover::inReach, attack));
+                sprites.ui().grabCursor(), () -> ui.takesMouse() || itemHover.inReach(), attack));
 
-        input.addProcessor(inventory.input());
+        input.addProcessor(inventoryTab.input());
         addScenery(sprites, level);
     }
 
@@ -226,8 +234,8 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        // Back (ESC) first closes the skill tree's and inventory's windows, and only then leaves the game.
-        if (controls.justPressed(Action.BACK) && !skillTree.back() && !inventory.back() || end.asked()) {
+        // Back (ESC) first steps back in the character window, and only then leaves the game.
+        if (controls.justPressed(Action.BACK) && !window.back() || end.asked()) {
             end.leave(null);
             return;
         }
@@ -236,7 +244,7 @@ public final class GameScreen extends ScreenAdapter {
             return;
         }
         // The view turns a quarter turn either way, unless a window over the game is open.
-        if (!skillTree.isOpen() && !inventory.isOpen()) {
+        if (!window.isOpen()) {
             if (controls.justPressed(Action.TURN_LEFT)) view.turn(-1);
             if (controls.justPressed(Action.TURN_RIGHT)) view.turn(1);
         }

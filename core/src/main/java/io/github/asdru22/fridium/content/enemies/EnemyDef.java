@@ -32,7 +32,12 @@ import java.util.Map;
  * @param facing     way it looks as it spawns, kept by one that stays put
  * @param refill     if not null it cannot be killed: seconds without a hit after which its health refills
  */
-public record EnemyDef(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,
+public record EnemyDef(String id,
+                       SpriteRef look,
+                       Map<Stat, Double> stats,
+                       int level,
+                       Hit.Kind attackKind,
+                       Chase chase,
                        Strike strike,
                        Hop hop,
                        LootTable loot,
@@ -45,11 +50,22 @@ public record EnemyDef(String id, SpriteRef look, Map<Stat, Double> stats, int l
     /**
      * An enemy that registers itself in {@link Enemies}, so only call it for a constant there.
      */
-    static EnemyDef of(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,
-                       Strike strike, Hop hop, LootTable loot, XpDrop xp, CoinDrop coins, Map<EffectDef, Float> effects,
-                       FacingComponent.Direction facing, Float refill) {
-        return Enemies.REGISTRY.register(new EnemyDef(id, look, stats, level, attackKind, chase, strike, hop, loot, xp,
-            coins, effects, facing, refill));
+    static EnemyDef of(String id,
+                       SpriteRef look,
+                       Map<Stat, Double> stats,
+                       int level,
+                       Hit.Kind attackKind,
+                       Chase chase,
+                       Strike strike,
+                       Hop hop,
+                       LootTable loot,
+                       XpDrop xp,
+                       CoinDrop coins,
+                       Map<EffectDef, Float> effects,
+                       FacingComponent.Direction facing,
+                       Float refill
+    ) {
+        return Enemies.REGISTRY.register(new EnemyDef(id, look, stats, level, attackKind, chase, strike, hop, loot, xp, coins, effects, facing, refill));
     }
 
     /**

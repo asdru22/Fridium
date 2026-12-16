@@ -157,7 +157,10 @@ class ContentTest {
     void everyContentIdHasANameInTheBundle() {
         Text.load(new FileHandle(new File("../assets/i18n/strings")));
         for (var item : Items.all()) assertFalse(Text.item(item).isBlank(), item.id());
-        for (var effect : Effects.all()) assertFalse(Text.effect(effect).isBlank(), effect.id());
+        for (var effect : Effects.all()) {
+            assertFalse(Text.effect(effect).isBlank(), effect.id());
+            assertFalse(Text.effectDescription(effect).isBlank(), effect.id());
+        }
         for (var enchantment : Enchantments.all())
             assertFalse(Text.enchantment(enchantment).isBlank(), enchantment.id());
         for (var heroClass : HeroClass.values())

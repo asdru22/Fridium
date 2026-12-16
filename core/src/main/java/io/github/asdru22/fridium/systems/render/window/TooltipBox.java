@@ -1,0 +1,75 @@
+package io.github.asdru22.fridium.systems.render.window;
+
+import com.badlogic.gdx.graphics.Color;
+import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.systems.render.ItemTooltip;
+import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.ui.GamePixels;
+
+import java.util.List;
+
+/**
+ * Client side: a box of {@link ItemTooltip.Line}s beside the mouse, for item and effect tooltips in the character
+ * window. Flipped to the mouse's left when it would leave the window, and moved to stay inside it. Sizes are in game
+ * pixels.
+ */
+public final class TooltipBox {
+    /**
+     * Game pixels from one text line's top to the next's; also how far one wheel click scrolls.
+     */
+    public static final int LINE = PixelFont.HEIGHT + 3;
+    private static final int PAD = 6;
+
+    private final GamePixels canvas;
+
+    public TooltipBox(GamePixels canvas) {
+        this.canvas = canvas;
+    }
+
+    /**
+     * Draws {@code lines} outlined in {@code outline}. One taller than the window starts at its top, scrolled up by
+     * {@code scroll} game pixels. Returns how many game pixels it is taller than the window, 0 when it fits: the most it
+     * scrolls.
+     */
+    public int draw(List<ItemTooltip.Line> lines, Color outline, int scroll) {
+        var kit = canvas.kit();
+        int size = canvas.scale(), width = canvas.width(), height = canvas.height();
+        int w = 0;
+        int h = 0;
+        for (var line : lines) {
+            w = Math.max(w, Math.round(kit.font().width(line.text()) * line.scale()));
+            h += lineHeight(line);
+        }
+        w += 2 * PAD;
+        h += -(LINE - PixelFont.HEIGHT) + 2 * PAD;
+        int mouseX = Math.round(canvas.mouseX()), mouseY = Math.round(canvas.mouseY());
+        int x = mouseX + 8, y = mouseY - h - 4;
+        if (x + w > width) x = mouseX - 8 - w;
+        x = Math.max(1, x);
+        // A one game pixel border stays inside the window on every side.
+        int overflow = Math.max(0, h - (height - 2));
+        if (overflow > 0) y = height - 1 - h + Math.clamp(scroll, 0, overflow);
+        else y = Math.clamp(y, 1, height - 1 - h);
+        canvas.framed(x, y, w, h, Palette.PANEL, outline);
+        int top = y + h - PAD;
+        for (var line : lines) {
+            kit.text(line.text(), (x + PAD) * size, (top - textHeight(line)) * size, size * line.scale(), line.color(), 1);
+            top -= lineHeight(line);
+        }
+        return overflow;
+    }
+
+    /**
+     * Game pixels {@code line} takes, the gap below it included: taller for a scaled line.
+     */
+    private static int lineHeight(ItemTooltip.Line line) {
+        return textHeight(line) + (LINE - PixelFont.HEIGHT);
+    }
+
+    /**
+     * Height of {@code line}'s letters in whole game pixels.
+     */
+    private static int textHeight(ItemTooltip.Line line) {
+        return Math.round(PixelFont.HEIGHT * line.scale());
+    }
+}

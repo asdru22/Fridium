@@ -184,6 +184,10 @@ public final class Protocol {
          */
         public String[] effects;
         public float[] effectProgress;
+        /**
+         * Seconds each of {@link #effects} lasts in all, so a client can tell the seconds left.
+         */
+        public float[] effectDuration;
     }
 
     /**

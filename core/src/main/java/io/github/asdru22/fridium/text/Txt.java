@@ -19,7 +19,22 @@ public enum Txt {
     CREATIVE_HINT,
     ROOM_START,
     SKILLS_CONFIRM,
-    SKILLS_CANCEL;
+    SKILLS_CANCEL,
+    WINDOW_INVENTORY,
+    WINDOW_STATS,
+    WINDOW_SKILLS,
+    WINDOW_CLOSE,
+    WINDOW_LEVEL,
+    WINDOW_LEVEL_TAB,
+    WINDOW_XP,
+    WINDOW_MAX_LEVEL,
+    WINDOW_POINTS_PER_LEVEL,
+    WINDOW_POINTS_UNSPENT,
+    WINDOW_DPS,
+    WINDOW_TRUE_HP,
+    WINDOW_EFFECTS,
+    WINDOW_NO_EFFECTS,
+    WINDOW_EFFECT_TIME;
 
     private final String key = name().toLowerCase(Locale.ROOT).replaceFirst("_", ".");
 

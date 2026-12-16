@@ -23,7 +23,7 @@ import java.util.function.DoubleFunction;
  * per enchantment (such as "Protection II"), and its armor set with how many of its pieces are worn.
  * The detailed tooltip (Ctrl held) adds what each enchantment does, what the set gives (grayed out until all its pieces
  * are worn), the set's pieces, those worn brighter, then the level it takes to wear (if above 0) and a warning when the
- * player's hero cannot equip it. Last comes what it sells for, with how to sell it when detailed. {@link InventorySystem}
+ * player's hero cannot equip it. Last comes what it sells for, with how to sell it when detailed. {@link io.github.asdru22.fridium.systems.render.window.InventoryTab}
  * draws them. An empty line comes before the stats, the enchantments and the set, each only when the item has some, and
  * before the price.
  */
@@ -142,7 +142,7 @@ public final class ItemTooltip {
      * Such as {@code +7 RANGE}, {@code +40% DAMAGE} or {@code *1.5 DAMAGE}: flat values signed, percents signed and
      * times 100 (the modifier holds a fraction), multipliers after a {@code *}.
      */
-    static String describe(StatNode.Modifier m) {
+    public static String describe(StatNode.Modifier m) {
         return AMOUNTS.get(m.type()).apply(m.value()) + " " + m.stat().name().replace('_', ' ');
     }
 
@@ -170,7 +170,7 @@ public final class ItemTooltip {
      * At most two decimals, without trailing zeros: {@code 40}, {@code 1.5}, {@code 0.25}. Rounding first keeps a
      * fraction times 100, such as {@code 0.4 * 100}, from showing as {@code 40.0}.
      */
-    static String number(double v) {
+    public static String number(double v) {
         var s = String.format(Locale.ROOT, "%.2f", v);
         s = s.replaceAll("0+$", "");
         return s.endsWith(".") ? s.substring(0, s.length() - 1) : s;
