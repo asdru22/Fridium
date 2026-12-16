@@ -84,6 +84,34 @@ class HeroSheetTest {
     }
 
     @Test
+    void sellingEmptiesTheCellAndPays() {
+        var inventory = sheet.inventory();
+        int cell = inventory.firstFree();
+        inventory.store(ItemInstance.plain(Helmets.IRON_HELMET));
+        assertEquals(EnumSet.of(HeroSheet.Part.INVENTORY, HeroSheet.Part.PROGRESS), sheet.sell(cell));
+        assertNull(inventory.get(cell));
+        assertEquals(Helmets.IRON_HELMET.value(), sheet.progress().coins());
+    }
+
+    @Test
+    void sellingAnEmptyCellOrAWornItemChangesNothing() {
+        int weapon = InventoryComponent.slotCell(EquipSlot.WEAPON);
+        var worn = sheet.inventory().get(weapon);
+        assertNotNull(worn);
+        assertTrue(sheet.sell(sheet.inventory().firstFree()).isEmpty());
+        assertTrue(sheet.sell(weapon).isEmpty());
+        assertTrue(sheet.sell(-1).isEmpty());
+        assertSame(worn, sheet.inventory().get(weapon));
+        assertEquals(0, sheet.progress().coins());
+    }
+
+    @Test
+    void coinsAddToProgress() {
+        assertEquals(EnumSet.of(HeroSheet.Part.PROGRESS), sheet.addCoins(7));
+        assertEquals(7, sheet.progress().coins());
+    }
+
+    @Test
     void unknownSkillChangesNothing() {
         assertTrue(sheet.unlockSkill("no such skill", sheet.spawn(world, 1, 1)).isEmpty());
     }

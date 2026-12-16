@@ -11,11 +11,21 @@ public final class UiSprites {
     private final SpriteAtlas atlas;
     private final AtlasRegion skillPoint;
     private final AtlasRegion grabCursor;
+    private final AtlasRegion coin;
 
     public UiSprites(SpriteAtlas atlas) {
         this.atlas = atlas;
         skillPoint = atlas.region(Sprites.UI_SKILL_POINT);
         grabCursor = atlas.region(Sprites.UI_CURSOR_GRAB);
+        // Sprites.UI_COIN once someone draws sprites/ui/coin.png.
+        coin = atlas.region(Sprites.MISSING_ITEM);
+    }
+
+    /**
+     * The icon of a coin, beside the coin counter.
+     */
+    public AtlasRegion coin() {
+        return coin;
     }
 
     /**

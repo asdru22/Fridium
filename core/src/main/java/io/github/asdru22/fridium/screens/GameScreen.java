@@ -21,7 +21,9 @@ import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
+import io.github.asdru22.fridium.components.render.FlightTarget;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
@@ -94,6 +96,8 @@ public final class GameScreen extends ScreenAdapter {
         var items = new InventoryComponent(hero);
         // Unknown until the server reports the player's level and XP.
         var progress = new ProgressViewComponent();
+        // Where coins the hero takes fly to, placed by CoinHudSystem.
+        var coins = new CoinCounterComponent();
         inventory = new InventorySystem(kit, viewport, client, items, progress, skills, sprites.inventory(),
             sprites.characters(), skillTree::isOpen);
         // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
@@ -103,7 +107,8 @@ public final class GameScreen extends ScreenAdapter {
         var heroDef = Heroes.of(hero);
         var attack = new AttackMirror();
         world = new World()
-            .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress))
+            .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
+                FlightTarget.screen(coins.icon, viewport, view)))
             .addSystem(new AimSystem(viewport, level, view))
             .addSystem(new WorldClickSystem(client, itemHover::hoveredId, menuOpen))
             .addSystem(new ClientInputSystem(client, attackBlocked, view, attack,
@@ -124,6 +129,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
             .addSystem(new DamagePopupSystem(kit, viewport, view))
             .addSystem(new PlayerHudSystem(kit, viewport, progress))
+            .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), inventory::isOpen))
             .addSystem(inventory)
             .addSystem(skillTree)
             .addSystem(cursor = new CursorSystem(kit, viewport, sprites.ui().cursor(heroDef),

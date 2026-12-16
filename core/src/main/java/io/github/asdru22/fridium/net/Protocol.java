@@ -300,6 +300,25 @@ public final class Protocol {
     }
 
     /**
+     * Server to one client: its hero took {@code amount} coins from the pile lying in the world with network id
+     * {@code id} (-1 if the client was never sent it). The coins are already given (a {@link ProgressState} follows);
+     * the client only shows them flying to its coin counter.
+     */
+    public static final class CoinsGained {
+        public int id;
+        public int amount;
+    }
+
+    /**
+     * Client to server: sell the item in this bag cell for its
+     * {@link io.github.asdru22.fridium.content.items.ItemDef#value}. The server ignores it for an empty cell or an
+     * equip slot.
+     */
+    public static final class SellItem {
+        public int cell;
+    }
+
+    /**
      * One item instance, as {@link io.github.asdru22.fridium.items.ItemInstance#toData} writes it and
      * {@link io.github.asdru22.fridium.items.ItemInstance#of} reads it back.
      */

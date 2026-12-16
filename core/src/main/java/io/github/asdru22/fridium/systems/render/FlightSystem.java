@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.FlightComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 
@@ -42,7 +43,7 @@ public final class FlightSystem implements GameSystem {
             flight.age += delta;
             float homing = flight.age - flight.drift;
             if (homing > MAX_HOMING || !flight.target.locate(world, aim)) {
-                world.despawn(e);
+                end(world, e, flight);
                 return;
             }
             if (homing <= 0) {
@@ -54,12 +55,17 @@ public final class FlightSystem implements GameSystem {
             float distance = aim.len();
             float speed = flight.accel * homing;
             if (distance <= Math.max(CATCH, speed * delta)) {
-                world.despawn(e);
+                end(world, e, flight);
                 return;
             }
             want.set(aim).scl(speed / distance);
             vel.v.lerp(want, Math.min(1, STEER * delta));
             t.pos.mulAdd(vel.v, delta);
         });
+    }
+
+    private static void end(World world, Entity e, FlightComponent flight) {
+        world.despawn(e);
+        if (flight.onEnd != null) flight.onEnd.run();
     }
 }

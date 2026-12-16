@@ -100,4 +100,14 @@ class ItemTooltipTest {
         assertEquals("IRON SET (3/3)", complete.text());
         assertEquals(Palette.GOLD, complete.color());
     }
+
+    @Test
+    void showsThePriceAndHowToSellWhenDetailed() {
+        var item = ItemInstance.plain(Helmets.IRON_HELMET);
+        var price = ItemTooltip.sellText(Helmets.IRON_HELMET);
+        assertEquals("Sells for " + Helmets.IRON_HELMET.value() + " coins", price);
+        assertTrue(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(price));
+        assertFalse(texts(ItemTooltip.of(item, wearing(), 0, false)).contains(ItemTooltip.SELL_HINT));
+        assertTrue(texts(ItemTooltip.of(item, wearing(), 0, true)).contains(ItemTooltip.SELL_HINT));
+    }
 }

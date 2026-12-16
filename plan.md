@@ -142,7 +142,7 @@ server's defense rule.
   A bar under the cursor fills until ready. Small drift from the server is fine: it is a cue only.
 - Test: the shared cooldown formula gives the same timer both sides.
 
-## 10. Currency — Opus 5.5
+## 10. Currency — Opus 5.5 (done)
 
 Coins are not items: an `int` in `Progress` (step P), kept on death, per session.
 

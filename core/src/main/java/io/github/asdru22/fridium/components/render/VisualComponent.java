@@ -18,6 +18,10 @@ import java.util.Map;
 public record VisualComponent(Map<Action, Clip> clips, int layer, boolean outlined) implements Component {
     public static final int FLOOR = 0;
     public static final int ACTOR = 1;
+    /**
+     * Over everything else in the world, whatever its depth, such as coins flying up to the HUD.
+     */
+    public static final int OVERLAY = 2;
 
     public VisualComponent {
         if (!clips.containsKey(Action.IDLE)) throw new IllegalArgumentException("Visual needs an IDLE clip");

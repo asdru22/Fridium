@@ -34,6 +34,7 @@ import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
+import io.github.asdru22.fridium.systems.inventory.CoinPickupSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.progression.XpRewardSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
@@ -67,6 +68,7 @@ final class Match {
         .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
         .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
         .on(Protocol.Interact.class, (id, m) -> interact(id, m.id))
+        .on(Protocol.SellItem.class, (id, m) -> sell(id, m.cell))
         .on(Protocol.DebugEnchant.class, this::debugEnchant);
     private final World world;
     private final SnapshotSystem snapshots;
@@ -97,6 +99,7 @@ final class Match {
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))
             .addSystem(pickups)
+            .addSystem(new CoinPickupSystem(this::coinsTaken))
             .addSystem(new ProjectileSystem(rng, level, hits))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())
@@ -238,6 +241,35 @@ final class Match {
         server.sendToTCP(connection, message);
         var player = players.get(connection);
         if (player != null) send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
+    }
+
+    /**
+     * Gives the player of {@code connection} the {@code amount} coins its hero took from the pile with network id
+     * {@code pileId}, and tells its client, so it shows them flying to its coin counter. Does nothing for a player
+     * who left.
+     */
+    private void coinsTaken(int connection, int pileId, int amount) {
+        var player = players.get(connection);
+        if (player == null) return;
+        var gained = new Protocol.CoinsGained();
+        gained.id = pileId;
+        gained.amount = amount;
+        server.sendToTCP(connection, gained);
+        send(connection, player, player.sheet.addCoins(amount));
+    }
+
+    /**
+     * Sells the item in bag cell {@code cell} of the player's living hero, as {@link HeroSheet#sell} does; otherwise
+     * does nothing.
+     */
+    private void sell(int connection, int cell) {
+        var player = livingPlayer(connection);
+        if (player == null) return;
+        var item = player.sheet.inventory().get(cell);
+        var changed = player.sheet.sell(cell);
+        if (!changed.isEmpty())
+            Gdx.app.log("Server", player.name + " sold " + item.def().name() + " for " + item.def().value());
+        send(connection, player, changed);
     }
 
     /**

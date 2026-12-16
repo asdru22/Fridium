@@ -75,7 +75,7 @@ final class HeroSheet {
     }
 
     /**
-     * Read only, for state messages: change it through {@link #gainXp}.
+     * Read only, for state messages: change it through {@link #gainXp}, {@link #addCoins} and {@link #sell}.
      */
     Progress progress() {
         return progress;
@@ -98,6 +98,27 @@ final class HeroSheet {
         skills.grantPoints(levels);
         if (body != null) body.getComponent(LevelComponent.class).ifPresent(l -> l.level = progress.level());
         return EnumSet.of(Part.PROGRESS, Part.SKILLS);
+    }
+
+    /**
+     * Adds {@code amount} coins, such as a pile its hero took.
+     */
+    Set<Part> addCoins(int amount) {
+        progress.addCoins(amount);
+        return EnumSet.of(Part.PROGRESS);
+    }
+
+    /**
+     * Sells the item in bag cell {@code cell} for its {@link io.github.asdru22.fridium.content.items.ItemDef#value}:
+     * the cell empties and the coins are added. Only bag items are sold, so no body changes; an empty cell or an equip
+     * slot changes nothing.
+     */
+    Set<Part> sell(int cell) {
+        if (cell < 0 || cell >= InventoryComponent.BAG) return EnumSet.noneOf(Part.class);
+        var item = inventory.remove(cell);
+        if (item == null) return EnumSet.noneOf(Part.class);
+        progress.addCoins(item.def().value());
+        return EnumSet.of(Part.INVENTORY, Part.PROGRESS);
     }
 
     /**

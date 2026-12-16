@@ -56,7 +56,7 @@ public final class EnemySpawner {
                 new StrikeComponent(def.strike()))
             .addComponent(HealthComponent.class, new HealthComponent(stats.value(Stat.MAX_HEALTH)))
             .addComponent(LevelComponent.class, new LevelComponent(def.level()))
-            .addComponent(LootComponent.class, new LootComponent(def.loot()))
+            .addComponent(LootComponent.class, new LootComponent(def.loot(), def.coins()))
             .addComponent(XpDropComponent.class, new XpDropComponent(def.xp()))
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, def.look().name()));

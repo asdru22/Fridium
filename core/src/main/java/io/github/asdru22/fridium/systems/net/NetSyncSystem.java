@@ -22,11 +22,14 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
+import io.github.asdru22.fridium.components.render.ShadowComponent;
+import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
@@ -63,6 +66,11 @@ public final class NetSyncSystem implements GameSystem {
      * Upward speed, in tiles per second, a picked up item hops with before it flies to the hero.
      */
     private static final float PICKUP_HOP = 5;
+    /**
+     * Upward speed, in tiles per second, coins hop with before they fly to the coin counter, and how fast their speed
+     * toward it grows, in tiles per second squared.
+     */
+    private static final float COIN_HOP = 4, COIN_ACCEL = 60;
 
     private final GameClient client;
     private final ProjectileSprites arrows;
@@ -77,7 +85,7 @@ public final class NetSyncSystem implements GameSystem {
     private final IntMap<Protocol.EntityState> before = new IntMap<>();
     private final IntSet present = new IntSet();
     /**
-     * Network ids of items the own hero picked up, whose replicas fly off on their own: older snapshots still holding
+     * Network ids of items and coin piles the own hero picked up, whose replicas fly off on their own: older snapshots still holding
      * them must not bring a replica back. Forgotten once the drawn snapshot no longer has them.
      */
     private final IntSet pickedUp = new IntSet();
@@ -109,10 +117,18 @@ public final class NetSyncSystem implements GameSystem {
      * Mirror of the player's level, XP and coins, which the server reports.
      */
     private final ProgressViewComponent progress;
+    /**
+     * The HUD's coin counter, and where coins the own hero takes fly to: it.
+     */
+    private final CoinCounterComponent coins;
+    private final FlightTarget coinCounter;
 
     public NetSyncSystem(GameClient client, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
-                         InventoryComponent inventory, ProgressViewComponent progress) {
+                         InventoryComponent inventory, ProgressViewComponent progress, CoinCounterComponent coins,
+                         FlightTarget coinCounter) {
         this.client = client;
+        this.coins = coins;
+        this.coinCounter = coinCounter;
         this.skills = skills;
         this.inventory = inventory;
         this.progress = progress;
@@ -130,7 +146,8 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.ProgressState.class, (world, m) -> progress.sync(m))
             .on(Protocol.XpGained.class, (world, m) -> pendingXp.add(m))
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
-            .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id));
+            .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id))
+            .on(Protocol.CoinsGained.class, (world, m) -> coinsGained(world, m));
     }
 
     @Override
@@ -296,6 +313,25 @@ public final class NetSyncSystem implements GameSystem {
         item.removeComponent(LightBeamComponent.class);
         item.addComponent(FlightComponent.class,
             new FlightComponent(FlightTarget.entity(hero), new Vector3(0, 0, PICKUP_HOP)));
+    }
+
+    /**
+     * The own hero took a pile of coins: its replica stops following snapshots and flies up to the coin counter, which
+     * counts the coins once they land. Without a replica to fly, the counter shows them at once.
+     */
+    private void coinsGained(World world, Protocol.CoinsGained m) {
+        var pile = m.id < 0 ? null : replicas.remove(m.id);
+        if (pile == null) return;
+        pickedUp.add(m.id);
+        pile.removeComponent(ReplicaComponent.class);
+        pile.removeComponent(ShadowComponent.class);
+        pile.getComponent(VisualComponent.class).ifPresent(v -> pile.addComponent(VisualComponent.class,
+            new VisualComponent(v.clips(), VisualComponent.OVERLAY, v.outlined())));
+        var flight = new FlightComponent(coinCounter, new Vector3(0, 0, COIN_HOP), 0, COIN_ACCEL);
+        int amount = m.amount;
+        coins.launched(amount);
+        flight.onEnd = () -> coins.landed(amount);
+        pile.addComponent(FlightComponent.class, flight);
     }
 
     private void castResult(Protocol.CastResult r) {

@@ -29,6 +29,11 @@ public final class FlightComponent implements Component {
      */
     public final float accel;
     /**
+     * Run once when it vanishes, whether it reached the target, lost it or gave up; null for nothing. Lets what it
+     * stands for count when it gets there, such as coins on the coin counter.
+     */
+    public Runnable onEnd;
+    /**
      * Seconds since it took off.
      */
     public float age;

@@ -32,7 +32,8 @@ import java.util.function.BooleanSupplier;
  * {@link InventoryComponent#ROWS} by {@link InventoryComponent#COLUMNS} cells on the right, and its {@link StatsPanel}
  * runs below. The stats are worked out here from the hero, its unlocked skills and worn items as the server last
  * reported them ({@link Hero#stats}), so timed effects do not show. A left click picks an item up and a second one puts
- * it down, swapping with whatever is there; a right click equips a bag item or puts an equipped one back in the bag. Each move is
+ * it down, swapping with whatever is there; a right click equips a bag item or puts an equipped one back in the bag, and
+ * with Shift held sells a bag item at once ({@link Protocol.SellItem}). Each move is
  * sent as {@link Protocol.MoveItem}; the server checks it and answers with the new {@link Protocol.InventoryState}, so
  * nothing moves on screen until it agrees. A held item is only let go in a cell it fits; clicked elsewhere, it stays
  * held; equip slots it cannot go in, for its type or the hero's level, are dimmed. Hovering an item shows its {@link ItemTooltip}, detailed while Ctrl is held; one taller than the window scrolls
@@ -85,6 +86,7 @@ public final class InventorySystem implements GameSystem {
      */
     private final BooleanSupplier blocked;
     private final Protocol.MoveItem move = new Protocol.MoveItem();
+    private final Protocol.SellItem sell = new Protocol.SellItem();
 
     private boolean open;
     /**
@@ -264,11 +266,21 @@ public final class InventorySystem implements GameSystem {
         } else if (right && held < 0 && hovered >= 0) {
             var item = inventory.get(hovered);
             if (item == null) return;
+            if (shift()) {
+                if (InventoryComponent.slotOf(hovered) != null) return;
+                sell.cell = hovered;
+                client.send(sell);
+                return;
+            }
             int to = InventoryComponent.slotOf(hovered) == null
                 ? InventoryComponent.slotCell(item.def().type().slot)
                 : inventory.firstFree();
             if (to >= 0) send(hovered, to);
         }
+    }
+
+    private static boolean shift() {
+        return Gdx.input.isKeyPressed(Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Keys.SHIFT_RIGHT);
     }
 
     private void send(int from, int to) {

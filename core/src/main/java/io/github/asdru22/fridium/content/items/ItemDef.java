@@ -28,13 +28,15 @@ import java.util.List;
  * @param shape   for a melee weapon, the shape of its attacks; null for anything else, a bow included. How far they
  *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
  *                other items and effects can change them too.
+ * @param value   coins it sells for; the factories take its {@link Rarity#value}
  */
 public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape)
+                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, int value)
     implements Equippable {
     public ItemDef {
         if (rarity == null) throw new IllegalArgumentException(id + ": no rarity");
         if (level < 0) throw new IllegalArgumentException(id + ": negative level");
+        if (value < 0) throw new IllegalArgumentException(id + ": negative value");
         bonuses = List.copyOf(bonuses);
     }
 
@@ -60,7 +62,7 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
      */
     public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                              ArmorSetDef set, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, level, set, List.of(bonuses), null));
+        return register(new ItemDef(id, name, sprite, type, rarity, level, set, List.of(bonuses), null, rarity.value));
     }
 
     /**
@@ -76,7 +78,7 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
      */
     public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                                  AttackShape shape, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, level, null, List.of(bonuses), shape));
+        return register(new ItemDef(id, name, sprite, type, rarity, level, null, List.of(bonuses), shape, rarity.value));
     }
 
     private static ItemDef register(ItemDef item) {

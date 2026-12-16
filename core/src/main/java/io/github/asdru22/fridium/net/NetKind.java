@@ -35,5 +35,9 @@ public enum NetKind {
      * A totem standing on the floor, with a ring {@link Protocol.EntityState#radius} tiles wide;
      * {@link Protocol.EntityState#look} is its totem id.
      */
-    TOTEM
+    TOTEM,
+    /**
+     * A pile of coins lying on the floor, taken by walking over it.
+     */
+    COIN
 }

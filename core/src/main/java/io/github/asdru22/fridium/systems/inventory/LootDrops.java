@@ -3,16 +3,18 @@ package io.github.asdru22.fridium.systems.inventory;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.IntArray;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.ItemInstance;
 
 import java.util.SplittableRandom;
 
 /**
- * Server side: rolls a loot table for a player and drops what they got at a point, visible and pickable by that
- * player only. Spawns entities, so call it outside a query over the world.
+ * Server side: rolls a loot table, and coins, for a player and drops what they got at a point, visible and pickable by
+ * that player only. Spawns entities, so call it outside a query over the world.
  */
 final class LootDrops {
     /**
@@ -23,6 +25,10 @@ final class LootDrops {
      * Least and most tiles from the chest an item popping out of it lands.
      */
     private static final float POP_MIN = 0.6f, POP_MAX = 1.1f;
+    /**
+     * Most tiles from the drop point dropped coins land.
+     */
+    private static final float COIN_HOP = 0.5f;
 
     private LootDrops() {
     }
@@ -30,10 +36,25 @@ final class LootDrops {
     /**
      * One separate roll for every connected player, whether or not they helped.
      */
-    static void dropForEveryone(World world, SplittableRandom rng, LootTable table, Vector3 at) {
+    static void dropForEveryone(World world, SplittableRandom rng, LootTable table, CoinDrop coins, Vector3 at) {
         var connections = new IntArray();
         world.each(ClientConnectionComponent.class, c -> connections.add(c.connectionId()));
-        for (int i = 0; i < connections.size; i++) dropFor(world, rng, table, at, connections.get(i));
+        for (int i = 0; i < connections.size; i++) {
+            dropFor(world, rng, table, at, connections.get(i));
+            coinsFor(world, rng, coins, at, connections.get(i));
+        }
+    }
+
+    /**
+     * One pile of the coins rolled for the player, hopping off {@code at} in a random direction; none if the roll is 0.
+     */
+    static void coinsFor(World world, SplittableRandom rng, CoinDrop coins, Vector3 at, int connectionId) {
+        int amount = coins.roll(rng);
+        if (amount <= 0) return;
+        double angle = rng.nextDouble() * Math.PI * 2;
+        float distance = (float) rng.nextDouble() * COIN_HOP;
+        Coin.popOutFor(world, amount, at, (float) Math.cos(angle) * distance, (float) Math.sin(angle) * distance,
+            connectionId);
     }
 
     static void dropFor(World world, SplittableRandom rng, LootTable table, Vector3 at, int connectionId) {

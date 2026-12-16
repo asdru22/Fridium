@@ -17,8 +17,9 @@ import java.util.Locale;
  * per enchantment (such as "Protection II"), and its armor set with how many of its pieces are worn.
  * The detailed tooltip (Ctrl held) adds what each enchantment does, what the set gives (grayed out until all its pieces
  * are worn), the set's pieces, those worn brighter, then the level it takes to wear (if above 0) and a warning when the
- * player's hero cannot equip it. {@link InventorySystem} draws
- * them. An empty line comes before the stats, the enchantments and the set, each only when the item has some.
+ * player's hero cannot equip it. Last comes what it sells for, with how to sell it when detailed. {@link InventorySystem}
+ * draws them. An empty line comes before the stats, the enchantments and the set, each only when the item has some, and
+ * before the price.
  */
 public final class ItemTooltip {
     /**
@@ -30,7 +31,19 @@ public final class ItemTooltip {
      */
     private static final float NAME_SCALE = 1.2f;
 
+    /**
+     * How to sell an item, under its price in the detailed tooltip.
+     */
+    static final String SELL_HINT = "Shift+right click in bag: sell";
+
     private ItemTooltip() {
+    }
+
+    /**
+     * Such as "Sells for 15 coins".
+     */
+    static String sellText(ItemDef itemDef) {
+        return "Sells for " + itemDef.value() + (itemDef.value() == 1 ? " coin" : " coins");
     }
 
     /**
@@ -62,8 +75,11 @@ public final class ItemTooltip {
                 itemDef.level() > level ? Palette.DENIED : Color.WHITE));
         if (!hero.canUse(type)) requirements.add(new Line(hero.name() + " cannot use", Palette.DENIED));
         if (detailed) addSection(lines, requirements);
-        else if (!item.enchants().isEmpty() || itemDef.set() != null || !requirements.isEmpty())
-            lines.add(new Line("CTRL: Details", Palette.LOCKED));
+        var price = new ArrayList<Line>();
+        price.add(new Line(sellText(itemDef), Palette.GOLD));
+        if (detailed) price.add(new Line(SELL_HINT, Palette.LOCKED));
+        addSection(lines, price);
+        if (!detailed) lines.add(new Line("CTRL: Details", Palette.LOCKED));
         return lines;
     }
 

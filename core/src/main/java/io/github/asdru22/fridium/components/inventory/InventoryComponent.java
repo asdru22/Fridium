@@ -129,6 +129,16 @@ public final class InventoryComponent implements Component {
     }
 
     /**
+     * Empties cell {@code index} and returns what was in it, or null if it was empty or out of range. On a worn item it
+     * counts from the next {@link #loadout}.
+     */
+    public ItemInstance remove(int index) {
+        var item = get(index);
+        if (item != null) cells[index] = null;
+        return item;
+    }
+
+    /**
      * Whether {@code item} may sit in cell {@code index}: anything goes in the bag, a slot takes only its own type of
      * item, and only one the hero may use.
      */

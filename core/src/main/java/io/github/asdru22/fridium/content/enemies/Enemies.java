@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.progression.XpDrop;
 import io.github.asdru22.fridium.sprites.Sprites;
@@ -24,13 +25,14 @@ public final class Enemies {
     /**
      * Slower than the player, so they can be outrun: it notices a player at 7 tiles and gives up past 9. Strikes within
      * 1.4 tiles after a 0.3 s wind-up, at most every 1.2 s. Hops a full block, where heroes must jump; the hop peaks
-     * about 1.35 blocks up under a hero's gravity. Gives each player 5 to 10 XP.
+     * about 1.35 blocks up under a hero's gravity. Gives each player 5 to 10 XP and
+     * drops each 1 to 4 coins.
      */
     public static final EnemyDef ORC = EnemyDef.of("orc", Sprites.CHARACTERS_ORC,
         Map.of(Stat.MAX_HEALTH, 50.0, Stat.DAMAGE, 8.0, Stat.DEFENSE, 5.0), 1, Hit.Kind.MELEE,
         new EnemyDef.Chase(2.5f, 7, 9, 0.8f),
         new Strike(1.4f, 0.3f, 1.2f, 0.3f),
-        new EnemyDef.Hop(9, 1), LootTables.ORC, new XpDrop(5, 10),
+        new EnemyDef.Hop(9, 1), LootTables.ORC, new XpDrop(5, 10), new CoinDrop(1, 4),
         Map.of(Effects.STRENGTH, 600f));
 
     private Enemies() {
