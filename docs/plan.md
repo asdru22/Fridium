@@ -1,7 +1,7 @@
 # Plan: todo.md (December 2026, second batch)
 
 Implementation plan for `todo.md` (todo 1, coins per party, dropped: coins stay per player; gifting coins is for
-later), plus dropping bag items for teammates and a smaller map format. The previous plan (steps 1-14b: docs split, cooldowns, two
+later), plus dropping bag items for teammates, a smaller map format and a ranged aim fix. The previous plan (steps 1-14b: docs split, cooldowns, two
 artefacts, skill exclusivity, per-player doors) is in `docs/archive/plan-2026-12.md`.
 
 Each step names the model best suited to it:
@@ -18,7 +18,7 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
 The work falls into five groups:
 
 - **Shared helpers:** number contraction (todo 6). Other UI steps print numbers through it, so it goes first.
-- **Combat rules:** crits per attack (todo 4). Server only.
+- **Combat rules:** arrows overshooting near raised tiles (todo 8). Server, plus client aim.
 - **Client UI and input:** bar text setting (5), scroll turning and Alt+scroll zoom (2), skill tree layout (7),
   live descriptions (3).
 - **Items:** drop a bag item on the ground for teammates (new). Server, protocol and inventory input.
@@ -31,10 +31,6 @@ The work falls into five groups:
   (`1200` -> `1.2k`, `12_400_000` -> `12.4m`, `1000` -> `1k`). Rounds down, so `999_999` never reads `1000k`. Callers:
   `PopupStyle`, `PlayerHudSystem` (bars, XP, coin counter), `StatsTab`, `SummaryScreen` totals, live descriptions.
   Stats that are fractions or percentages keep their own format; only counts go through it.
-- **A crit belongs to the swing, not the hit.** `Combat.attack` splits in two: `Combat.swing(attacker, rng)` rolls
-  once (crit or not) and returns the `Hit` every target of that swing takes. Melee sweeps (`AttackInputSystem`) roll
-  before `Hits.eachTarget`; a projectile rolls at launch and stores the hit in `ProjectileComponent.hit`, so pierced
-  targets and splash share it; `StrikeSystem` (one target) is unchanged in effect. No caller rolls per target.
 - **Bar text is a setting.** `Settings.barText`: `IN_BAR` (text drawn inside the bar while hovered), `TOOLTIP` (today's
   `HudTooltips` box), `NONE`. A `BarTextStyle` enum with one behaviour per value (like `AttackBarStyle`), so
   `PlayerHudSystem` never switches on it. Saved by `PreferencesSettingsStore`, picked in the options panel.
@@ -62,22 +58,25 @@ The work falls into five groups:
 1. **Bar text default (step 3).** `IN_BAR` assumed as the default, since the todo says hovering should be in the bars.
 2. **Drop key (step 7).** Q while hovering a bag item, assumed: Q turns the view only with no window open, so it is
    free while the inventory is open. Alternative: a modifier plus right click, like selling.
+3. **Arrow at a near raised tile (step 9).** Assumed: the arrow passes the hovered point at a standing mob's height
+   above that tile's top (so a mob there is hit) and, with nothing there, comes down on or just past that tile,
+   not far beyond it. Today arrows always fly toward full range; this changes only shots at higher ground.
 
 ## Order
 
 | Step | Work | Todo | Model |
 |---|---|---|---|
 | 1 | `Numbers.compact` and every caller | 6 | Haiku 5.5 |
-| 2 | Crits per swing | 4 | Sonnet 5.5 |
 | 3 | Bar text setting: in bar, tooltip, none | 5 | Sonnet 5.5 |
 | 4 | Scroll turns the view, Alt+scroll zooms | 2 | Sonnet 5.5 |
 | 5 | Skill tree: vertical layout, panning | 7 | Sonnet 5.5 |
 | 6 | Live descriptions | 3 | Opus 5.5 |
 | 7 | Drop bag item for teammates | new | Sonnet 5.5 |
 | 8 | Map rows as character strings | new | Sonnet 5.5 |
+| 9 | Arrows overshoot near raised tiles | 8 | Sonnet 5.5 |
 
 Dependencies: step 1 before 3 and 6 (they print numbers through it). Step 5 before 6 (both edit `SkillsTab`;
-6 changes its popup text). Steps 2, 3, 4, 5 and 7 touch different files: any can run in parallel after 1. Step 7
+6 changes its popup text). Steps 3, 4, 5 and 7 touch different files: any can run in parallel after 1. Step 7
 touches `InventoryTab`, which no other step edits. Step 8 touches only `level/` and map files: any time.
 
 ---
@@ -90,17 +89,6 @@ touches `InventoryTab`, which no other step edits. Step 8 touches only `level/` 
   bar text, XP, level-up gain, coin counter), `systems/render/window/StatsTab` (count stats only), and
   `screens/SummaryScreen` totals.
 - Done when: a 12.4m hit pops as `12.4m!`, the summary prints contracted totals, tests pass.
-
-## 2. Crits per swing — Sonnet 5.5
-
-- `combat/Combat`: replace `attack` with `swing(Entity, RandomGenerator)` (one roll, one `Hit`).
-- `systems/combat/AttackInputSystem`: roll once per attack, before `Hits.eachTarget`; every target takes that hit
-  (defense still applies per target in `HitResolver`).
-- `systems/combat/ProjectileSystem` + `ProjectileSpawner`: roll at launch into `ProjectileComponent.hit`; drop the
-  per-impact roll. Update the field's javadoc ("null to roll ... for each" goes away).
-- `StrikeSystem`: rename the call only.
-- Test: a sweep over 3 targets with crit chance 0.5 and a fixed seed gives all crits or none, over many seeds.
-- Update `docs/claude/combat.md` (hits).
 
 ## 3. Bar text setting — Sonnet 5.5
 
@@ -168,3 +156,22 @@ touches `InventoryTab`, which no other step edits. Step 8 touches only `level/` 
 - Tests in `LevelFormatTest`: round trip; old-format map still reads; 63+ kinds use two characters; bad character
   and bad index rejected. `EditorMapTest` still passes.
 - Update `docs/claude/creative.md` (map data).
+
+## 9. Arrows overshoot near raised tiles — Sonnet 5.5
+
+Bug: aiming at a tile 1-2 blocks higher, 1-2 tiles from the hero, sends the arrow over it, as if aimed higher.
+Diagnose before fixing: reproduce in a test, then pick the fix.
+
+- Suspect A, aim (`systems/input/AimSystem.ground`): with the cursor on the block's front face or top edge, the
+  height search may settle on a point behind the block, so `AimComponent.target` is farther than the hovered tile.
+  Check by logging or drawing `aim.target` while hovering a raised tile's face and top.
+- Suspect B, launch (`systems/combat/ShootInputSystem`): the arc is shaped to come down at full `Stat.RANGE`, so at
+  1-2 tiles it is already well above the shooter; the tilt then adds the whole height difference, so the arrow
+  reaches the tile at flat-arc height plus the rise, above a mob's `HIT_HEIGHT`. `MIN_TILT_DISTANCE` (1 tile) also
+  spreads the rise over more distance than the target's real one.
+- Fix per open question 3: for a target higher than the shooter, launch so the arrow reaches the target point at
+  the tile's top plus a standing mob's mid height (`ProjectileSystem.HIT_HEIGHT`), then falls; leave flat and
+  downhill shots as they are. If A is the cause, fix the aim point instead and leave launch alone.
+- Tests: a server test (no GL) with a 1- and 2-block step 1 and 2 tiles away and a mob on it: the arrow hits the mob;
+  with no mob it lands on the step, not past it. Flat-ground range unchanged.
+- Update `docs/claude/combat.md` (projectiles).

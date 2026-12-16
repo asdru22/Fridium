@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.client.BarTextStyle;
 import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -22,11 +23,12 @@ import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.Numbers;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Draws the {@link PlayerComponent}'s health and mana side by side at the bottom centre of the window: outlined bars
- * with a light trail of what was lost that drains after a short delay, like enemy bars; "current/max" shows in a
- * tooltip over each ({@link HudTooltips}), as the XP does over its bar.
+ * with a light trail of what was lost that drains after a short delay, like enemy bars; "current/max" of a hovered bar
+ * shows as the player's {@link BarTextStyle} says, and the XP in a tooltip over its bar ({@link HudTooltips}).
  * Above them, a thin XP bar towards the next level spanning both, the level number centred over it, and beside the number
  * "+N" for a moment after XP arrives; bar, level and "+N" grow as the XP dust lands ({@link XpCounterComponent}). Over
  * those, the clicks of the combo in progress, such as "R-L", or the result of the last combo, such as "ARROW RAIN CAST"
@@ -65,6 +67,7 @@ public final class PlayerHudSystem implements GameSystem {
     private final ProgressViewComponent progress;
     private final XpCounterComponent counter;
     private final HudTooltips tooltips;
+    private final Supplier<BarTextStyle> barText;
 
     private final Bar health = new Bar(new Color(0.25f, 0.12f, 0.15f, 1f),
         Palette.HEALTH, new Color(1f, 0.55f, 0.5f, 1f));
@@ -78,8 +81,10 @@ public final class PlayerHudSystem implements GameSystem {
     private float sinceGain = GAIN_TIME;
 
     public PlayerHudSystem(PixelKit kit, Viewport viewport, ProgressViewComponent progress,
-                           XpCounterComponent counter, HudTooltips tooltips) {
+                           XpCounterComponent counter, HudTooltips tooltips,
+                           Supplier<BarTextStyle> barText) {
         this.tooltips = tooltips;
+        this.barText = barText;
         this.kit = kit;
         this.batch = kit.batch();
         this.viewport = viewport;
@@ -140,7 +145,12 @@ public final class PlayerHudSystem implements GameSystem {
         // A highlight along the top of the fill, one game pixel tall.
         kit.rect(bar.highlight, 1, x, y + (height - 1) * size, fill, size);
 
-        tooltips.offer(r, List.of(Numbers.compact(Math.ceil(bar.current)) + "/" + Numbers.compact(Math.round(bar.max))));
+        var text = Numbers.compact(Math.ceil(bar.current)) + "/" + Numbers.compact(Math.round(bar.max));
+        barText.get().look().show(text, r, tooltips, inside -> {
+            int left = r.x() + (r.w() - Math.round(kit.font().width(inside))) / 2 + shakeX;
+            // Centred between the outline's rows.
+            kit.text(inside, left * size, (r.y() + (r.h() - PixelFont.HEIGHT) / 2) * size, size, TEXT, 1);
+        });
     }
 
     /**

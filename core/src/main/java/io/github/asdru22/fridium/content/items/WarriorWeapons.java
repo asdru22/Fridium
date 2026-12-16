@@ -26,6 +26,7 @@ public final class WarriorWeapons {
     public static final ItemDef SPEAR = ItemDef.weapon("spear", Sprites.MISSING_ITEM,
         ItemType.SPEAR, Rarity.RARE, 3, new AttackShape.Line(0.6f),
         Bonus.flat(Stat.RANGE, 3),
+        Bonus.flat(Stat.DAMAGE, 1124),
         Bonus.flat(Stat.KNOCKBACK, 0.4),
         Bonus.flat(Stat.ATTACK_SPEED, 0.66));
 

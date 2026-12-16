@@ -2,7 +2,9 @@ package io.github.asdru22.fridium.ui;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 
 /**
@@ -71,6 +73,19 @@ public final class GamePixels {
     public void framed(int x, int y, int w, int h, Color inside, Color border) {
         fill(border, x - 1, y - 1, w + 2, h + 2);
         fill(inside, x, y, w, h);
+    }
+
+    /**
+     * Runs {@code drawing}, showing only what of it falls inside the rectangle.
+     */
+    public void clipped(int x, int y, int w, int h, Runnable drawing) {
+        int s = scale();
+        kit.batch().flush();
+        Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
+        HdpiUtils.glScissor(x * s, y * s, w * s, h * s);
+        drawing.run();
+        kit.batch().flush();
+        Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
     }
 
     /**

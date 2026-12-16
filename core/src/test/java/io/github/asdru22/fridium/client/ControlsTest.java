@@ -75,6 +75,14 @@ class ControlsTest {
     }
 
     @Test
+    void barTextStyleSurvivesSaveAndLoad() {
+        var store = new MemorySettingsStore();
+        settings.barText = BarTextStyle.NONE;
+        store.save(settings);
+        assertEquals(BarTextStyle.NONE, store.load().barText);
+    }
+
+    @Test
     void pressedTellsWhatToBind() {
         assertEquals(Optional.empty(), controls.pressed());
         input.press(Keys.J);

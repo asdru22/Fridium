@@ -25,7 +25,14 @@ public final class HudTooltips {
      * offered last wins: it was drawn on top.
      */
     public void offer(HudLayout.Rect area, List<String> tooltip) {
-        if (x >= area.x() && x < area.x() + area.w() && y >= area.y() && y < area.y() + area.h()) lines = tooltip;
+        if (hovers(area)) lines = tooltip;
+    }
+
+    /**
+     * Whether the mouse is over {@code area}.
+     */
+    public boolean hovers(HudLayout.Rect area) {
+        return x >= area.x() && x < area.x() + area.w() && y >= area.y() && y < area.y() + area.h();
     }
 
     /**

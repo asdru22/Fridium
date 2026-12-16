@@ -22,16 +22,16 @@ class SkillTreeTest {
     }
 
     @Test
-    void layoutPutsChildrenOneColumnRight() {
+    void layoutPutsChildrenOneRowDown() {
         var cells = SkillTrees.of(HeroClass.ARCHER).layout();
         var byNode = new java.util.HashMap<SkillNode, SkillTree.Cell>();
         for (var c : cells) byNode.put(c.node(), c);
-        assertEquals(0, byNode.get(CommonSkills.DAMAGE).col());
-        assertEquals(1, byNode.get(ArcherSkills.ARROW_RAIN).col());
-        assertEquals(1, byNode.get(ArcherSkills.LIGHT_BEAM).col());
-        assertEquals(2, byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).col());
-        assertNotEquals(byNode.get(ArcherSkills.ARROW_RAIN).row(), byNode.get(ArcherSkills.LIGHT_BEAM).row());
-        assertEquals(byNode.get(ArcherSkills.LIGHT_BEAM).row(), byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).row());
+        assertEquals(0, byNode.get(CommonSkills.DAMAGE).row());
+        assertEquals(1, byNode.get(ArcherSkills.ARROW_RAIN).row());
+        assertEquals(1, byNode.get(ArcherSkills.LIGHT_BEAM).row());
+        assertEquals(2, byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).row());
+        assertNotEquals(byNode.get(ArcherSkills.ARROW_RAIN).col(), byNode.get(ArcherSkills.LIGHT_BEAM).col());
+        assertEquals(byNode.get(ArcherSkills.LIGHT_BEAM).col(), byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).col());
     }
 
     /**
@@ -127,11 +127,11 @@ class SkillTreeTest {
     }
 
     @Test
-    void anyChildSitsRightOfItsDeepestParent() {
+    void anyChildSitsBelowItsDeepestParent() {
         var cells = SkillTrees.of(HeroClass.ARCHER).layout();
         var byNode = new java.util.HashMap<SkillNode, SkillTree.Cell>();
         for (var c : cells) byNode.put(c.node(), c);
-        assertEquals(2, byNode.get(ArcherSkills.TOTEM_MASTERY).col());
+        assertEquals(2, byNode.get(ArcherSkills.TOTEM_MASTERY).row());
     }
 
     @Test

@@ -48,7 +48,7 @@ import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.animation.SquishSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
-import io.github.asdru22.fridium.systems.camera.CameraZoomSystem;
+import io.github.asdru22.fridium.systems.camera.CameraWheelSystem;
 import io.github.asdru22.fridium.systems.camera.SpectateSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
@@ -78,7 +78,7 @@ import java.util.function.BooleanSupplier;
  * Its world holds only what is drawn: replicas of the server's entities, with every bar, number and particle made
  * here. The level's blocks are not entities: {@link RenderSystem} draws them. The host sends the level when the game
  * starts, so a joining player needs no copy of the map. {@link Action#TURN_LEFT} and {@link Action#TURN_RIGHT} turn the
- * {@link IsoView}. {@link Action#BACK} steps back in the character window, else opens and closes the
+ * {@link IsoView}, as does the mouse wheel ({@link CameraWheelSystem}, which zooms with Alt held). {@link Action#BACK} steps back in the character window, else opens and closes the
  * {@link OptionsPanel}; the game runs on under it while the hero stands still. Its "leave game", or losing the server,
  * leaves through its {@link GameEnd}, which may add a key of its own. While the own hero is dead, the camera watches a
  * teammate ({@link SpectateSystem}). When the server says the game is over, the session and its
@@ -129,7 +129,7 @@ public final class GameScreen extends ScreenAdapter {
      */
     private final IsoView view;
     /**
-     * The mouse and keyboard of the windows over the game and of the zoom. Its wheel hears input events while this
+     * The mouse and keyboard of the windows over the game and of {@link CameraWheelSystem}. Its wheel hears input events while this
      * screen shows.
      */
     private final GdxRawInput raw = new GdxRawInput();
@@ -186,7 +186,7 @@ public final class GameScreen extends ScreenAdapter {
         window = new CharacterWindowSystem(canvas, controls, ui, options::isOpen, List.of(inventoryTab,
             new StatsTab(canvas, skills, items),
             new LevelTab(canvas, progress, skills),
-            new SkillsTab(canvas, ui, client, skills, sprites.ui().skillPoint())));
+            new SkillsTab(canvas, ui, raw, client, skills, sprites.ui().skillPoint())));
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
         var itemHover = new ItemHoverSystem(kit, viewport, pointer,
             () -> window.isOpen() || options.isOpen() || doors.isOpen(), view);
@@ -216,7 +216,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new HitFlashSystem())
             .addSystem(new FlightSystem())
             .addSystem(new SpectateSystem())
-            .addSystem(new CameraZoomSystem(viewport, raw, settings, () -> store.save(settings),
+            .addSystem(new CameraWheelSystem(viewport, view, raw, settings, () -> store.save(settings),
                 () -> mouseTaken.getAsBoolean() || window.isOpen() || doors.isOpen()))
             .addSystem(new CameraSystem(viewport, view, rng))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
@@ -228,7 +228,8 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(itemHover)
             .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
             .addSystem(new DamagePopupSystem(kit, viewport, view))
-            .addSystem(new PlayerHudSystem(kit, viewport, progress, xp, tooltips))
+            .addSystem(new PlayerHudSystem(kit, viewport, progress, xp, tooltips,
+                () -> settings.barText))
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
             .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))

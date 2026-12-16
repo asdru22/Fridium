@@ -130,8 +130,8 @@ public final class SkillTree {
     }
 
     /**
-     * Where a skill sits when the tree is drawn: its column is its depth below the roots, its row its place among the
-     * skills of that column, in listing order.
+     * Where a skill sits when the tree is drawn: its row is its depth below the roots, its column its place among the
+     * skills of that row, in listing order.
      */
     public record Cell(SkillNode node, int col, int row) {
     }
@@ -141,13 +141,13 @@ public final class SkillTree {
      */
     public List<Cell> layout() {
         var depth = new HashMap<String, Integer>();
-        var rows = new HashMap<Integer, Integer>();
+        var cols = new HashMap<Integer, Integer>();
         var cells = new ArrayList<Cell>();
         for (var n : nodes.values()) {
             int d = 0;
             for (var r : n.requires().parents()) d = Math.max(d, depth.get(r.id()) + 1);
             depth.put(n.id(), d);
-            cells.add(new Cell(n, d, rows.merge(d, 1, Integer::sum) - 1));
+            cells.add(new Cell(n, cols.merge(d, 1, Integer::sum) - 1, d));
         }
         return cells;
     }

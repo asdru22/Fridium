@@ -1,10 +1,12 @@
 package io.github.asdru22.fridium.systems.render.window;
 
+import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.client.RawInput;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTree;
@@ -26,19 +28,25 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Client side: the character window's skill tree. Skills are squares in columns by depth, joined to what they need by
- * lines (dashed where any one parent is enough): gold when unlocked, green when they can be unlocked now, grey
+ * Client side: the character window's skill tree. Skills are squares in rows by depth, roots at the top, joined to what
+ * they need by lines (dashed where any one parent is enough): gold when unlocked, green when they can be unlocked now, grey
  * otherwise. A skill whose rival (same combo) is unlocked is greyed out, its name too, and says which rival on hover.
  * The skill points left show at the top right. Clicking a skill opens a window with its description and cost and a Confirm button, which sends
- * {@link Protocol.UnlockSkill}; the server then answers with the new {@link Protocol.SkillState}. Sizes are in game
+ * {@link Protocol.UnlockSkill}; the server then answers with the new {@link Protocol.SkillState}. A tree larger than
+ * the tab is dragged with the mouse or scrolled with the wheel ({@link Pan}), and clipped to the tab. Sizes are in game
  * pixels.
  */
 public final class SkillsTab implements WindowTab {
     private static final int NODE = 26;
     /**
-     * Game pixels between a column and the next, and between a row and the next, not counting the skill's own size.
+     * Game pixels between the widest name's room in one column and in the next, and from a skill's bottom to the top of
+     * the skill below it, which holds its name and the lines.
      */
-    private static final int COL_GAP = 56, ROW_GAP = 16;
+    private static final int COL_GAP = 8, ROW_GAP = 24;
+    /**
+     * Game pixels one wheel notch scrolls the tree.
+     */
+    private static final int WHEEL_STEP = 16;
     private static final int POPUP_WIDTH = 140, PAD = 6, BUTTON_WIDTH = 60, BUTTON_HEIGHT = 12, BUTTON_GAP = 8;
     /**
      * Game pixels from one text line's top to the next's.
@@ -63,6 +71,7 @@ public final class SkillsTab implements WindowTab {
     private final PixelKit kit;
     private final GamePixels canvas;
     private final Ui ui;
+    private final RawInput raw;
     private final GameClient client;
     private final SkillsComponent skills;
     private final TextureRegion icon;
@@ -72,42 +81,45 @@ public final class SkillsTab implements WindowTab {
     private final int cols;
     private final int rows;
     /**
-     * How many skills each column holds, so a short column is centered against the tallest.
+     * How many skills each row holds, so a short row is centered against the widest.
      */
-    private final int[] rowsIn;
+    private final int[] colsIn;
+    private final Pan pan = new Pan();
 
     /**
      * The skill whose window is open, or null.
      */
     private SkillNode selected;
 
+    private final Rectangle view = new Rectangle();
     private final Rectangle bounds = new Rectangle(), popup = new Rectangle();
     private final Rectangle confirm = new Rectangle(), cancel = new Rectangle();
     /**
-     * Per frame: where the tree starts.
+     * Per frame: where the tree starts, and the game pixels from a column to the next.
      */
-    private int originX, topY;
+    private int originX, topY, colPitch;
 
-    public SkillsTab(GamePixels canvas, Ui ui, GameClient client, SkillsComponent skills, TextureRegion icon) {
+    public SkillsTab(GamePixels canvas, Ui ui, RawInput raw, GameClient client, SkillsComponent skills, TextureRegion icon) {
         this.kit = canvas.kit();
         this.canvas = canvas;
         this.ui = ui;
+        this.raw = raw;
         this.client = client;
         this.skills = skills;
         this.icon = icon;
         tooltip = new TooltipBox(canvas);
         cells = skills.tree().layout();
-        int c = 0;
+        int r = 0;
         for (var cell : cells) {
             byNode.put(cell.node(), cell);
-            c = Math.max(c, cell.col() + 1);
+            r = Math.max(r, cell.row() + 1);
         }
-        cols = c;
-        rowsIn = new int[cols];
-        for (var cell : cells) rowsIn[cell.col()] = Math.max(rowsIn[cell.col()], cell.row() + 1);
-        int r = 0;
-        for (var n : rowsIn) r = Math.max(r, n);
         rows = r;
+        colsIn = new int[rows];
+        for (var cell : cells) colsIn[cell.row()] = Math.max(colsIn[cell.row()], cell.col() + 1);
+        int c = 0;
+        for (var n : colsIn) c = Math.max(c, n);
+        cols = c;
     }
 
     @Override
@@ -133,64 +145,94 @@ public final class SkillsTab implements WindowTab {
     @Override
     public void reset() {
         selected = null;
+        pan.release();
     }
 
     @Override
     public void draw(World world, float delta, Area area) {
         iconText(String.valueOf(skills.points()), area.right(), area.top() - PixelFont.HEIGHT, Palette.GOLD);
 
-        int treeWidth = cols * NODE + (cols - 1) * COL_GAP;
-        int treeHeight = rows * NODE + (rows - 1) * ROW_GAP;
-        // The names under the bottom row count as part of the tree.
-        int drawnHeight = treeHeight + NAME_GAP + PixelFont.HEIGHT;
-        originX = area.x() + (area.w() - treeWidth) / 2;
-        topY = area.y() + (area.h() + drawnHeight) / 2;
-
-        // Lines first, so skills cover their ends.
-        for (var cell : cells) {
-            var need = cell.node().requires();
-            for (var parent : need.parents()) line(byNode.get(parent), cell, need.anyOne());
-        }
+        // The points keep their line; the tree is panned and clipped below it.
+        int viewHeight = area.h() - PixelFont.HEIGHT - 3;
+        view.set(area.x(), area.y(), area.w(), viewHeight);
         // The window of an open skill takes the click; a click that closes it must not also pick the skill under it.
         boolean modal = selected != null;
-        SkillNode lockedHover = null;
-        for (var cell : cells) {
-            if (drawNode(cell, !modal)) selected = cell.node();
-            bounds.set(nodeX(cell), nodeY(cell), NODE, NODE);
-            if (!modal && ui.hovering(bounds) && skills.lockedBy(cell.node()) != null) lockedHover = cell.node();
-        }
-        if (modal) drawPopup();
-        else if (lockedHover != null) {
-            var line = Text.get(Txt.SKILLS_LOCKED_BY, Text.skill(skills.lockedBy(lockedHover)));
-            tooltip.draw(List.of(new ItemTooltip.Line(line, Palette.DENIED)), Palette.LOCKED, 0);
-        }
-    }
+        boolean clicked = place(area.x(), area.y(), area.w(), viewHeight, modal);
+        boolean inView = !modal && ui.hovering(view);
 
-    private int nodeX(SkillTree.Cell cell) {
-        return originX + cell.col() * (NODE + COL_GAP);
+        SkillNode[] hovered = {null};
+        canvas.clipped(area.x(), area.y(), area.w(), viewHeight, () -> {
+            // Lines first, so skills cover their ends.
+            for (var cell : cells) {
+                var need = cell.node().requires();
+                for (var parent : need.parents()) line(byNode.get(parent), cell, need.anyOne());
+            }
+            for (var cell : cells)
+                if (drawNode(cell, inView)) hovered[0] = cell.node();
+        });
+        if (modal) drawPopup();
+        else if (hovered[0] != null) {
+            if (clicked) selected = hovered[0];
+            var rival = skills.lockedBy(hovered[0]);
+            if (rival != null) {
+                var line = Text.get(Txt.SKILLS_LOCKED_BY, Text.skill(rival));
+                tooltip.draw(List.of(new ItemTooltip.Line(line, Palette.DENIED)), Palette.LOCKED, 0);
+            }
+        }
     }
 
     /**
-     * Bottom edge of the skill; a column with fewer skills than the tallest is centered.
+     * Pans the tree by the mouse and places it in the view, whose bottom-left corner is {@code x, y}: centered while it
+     * fits, else starting with the roots at the top. Returns whether the mouse was clicked without dragging.
+     */
+    private boolean place(int x, int y, int w, int h, boolean modal) {
+        int nameRoom = NODE;
+        for (var cell : cells) nameRoom = Math.max(nameRoom, kit.font().width(Text.skill(cell.node())));
+        colPitch = nameRoom + COL_GAP;
+        // A pixel each side for the skills' borders and the names' shadow.
+        int treeWidth = (cols - 1) * colPitch + nameRoom + 2;
+        // The names under the bottom row count as part of the tree.
+        int treeHeight = rows * NODE + (rows - 1) * ROW_GAP + NAME_GAP + PixelFont.HEIGHT + 3;
+        int overX = Math.max(0, treeWidth - w), overY = Math.max(0, treeHeight - h);
+
+        boolean pressed = !modal && ui.area(view);
+        boolean clicked = pan.drag(canvas.mouseX(), canvas.mouseY(), pressed, raw.buttonDown(Buttons.LEFT));
+        if (!modal) pan.scroll(raw.scrolled() * WHEEL_STEP);
+        pan.clamp(-overX / 2f, (overX + 1) / 2f, 0, overY);
+
+        originX = x + (w - treeWidth) / 2 + 1 + (nameRoom - NODE) / 2 + Math.round(pan.x());
+        int top = overY > 0 ? y + h + Math.round(pan.y()) : y + (h + treeHeight) / 2;
+        topY = top - 1;
+        return clicked;
+    }
+
+    /**
+     * A row with fewer skills than the widest is centered.
+     */
+    private int nodeX(SkillTree.Cell cell) {
+        return originX + cell.col() * colPitch + (cols - colsIn[cell.row()]) * colPitch / 2;
+    }
+
+    /**
+     * Bottom edge of the skill.
      */
     private int nodeY(SkillTree.Cell cell) {
-        int pitch = NODE + ROW_GAP;
-        int offset = (rows - rowsIn[cell.col()]) * pitch / 2;
-        return topY - offset - cell.row() * pitch - NODE;
+        return topY - cell.row() * (NODE + ROW_GAP) - NODE;
     }
 
     /**
-     * An elbow from the right edge of {@code from} to the left edge of {@code to}; {@code dashed} for a parent that is
-     * one of several that would each do.
+     * An elbow from under the name of {@code from} to the top edge of {@code to}, turning just above {@code to};
+     * {@code dashed} for a parent that is one of several that would each do.
      */
     private void line(SkillTree.Cell from, SkillTree.Cell to, boolean dashed) {
-        int x1 = nodeX(from) + NODE, y1 = nodeY(from) + NODE / 2;
-        int x2 = nodeX(to), y2 = nodeY(to) + NODE / 2;
-        int mid = x1 + (x2 - x1) / 2;
+        int nameDrop = NAME_GAP + PixelFont.HEIGHT + 2;
+        int x1 = nodeX(from) + NODE / 2, y1 = nodeY(from) - nameDrop;
+        int x2 = nodeX(to) + NODE / 2, y2 = nodeY(to) + NODE;
+        int mid = y2 + (ROW_GAP - nameDrop) / 2;
         var color = skills.has(from.node()) ? Palette.GOLD : Palette.LOCKED;
-        segment(color, x1, y1, Math.max(1, mid - x1), 1, dashed);
-        segment(color, mid, Math.min(y1, y2), 1, Math.abs(y2 - y1) + 1, dashed);
-        segment(color, mid, y2, Math.max(1, x2 - mid), 1, dashed);
+        segment(color, x1, mid, 1, Math.max(1, y1 - mid), dashed);
+        segment(color, Math.min(x1, x2), mid, Math.abs(x2 - x1) + 1, 1, dashed);
+        segment(color, x2, y2, 1, Math.max(1, mid - y2), dashed);
     }
 
     /**
@@ -211,14 +253,13 @@ public final class SkillsTab implements WindowTab {
     }
 
     /**
-     * Draws the skill; returns whether it was clicked while it can be picked.
+     * Draws the skill; returns whether the mouse is on it while it can be picked.
      */
     private boolean drawNode(SkillTree.Cell cell, boolean pickable) {
         var node = cell.node();
         int x = nodeX(cell), y = nodeY(cell);
         bounds.set(x, y, NODE, NODE);
         boolean hover = pickable && ui.hovering(bounds);
-        boolean clicked = pickable && ui.area(bounds);
         Color fill;
         String mark;
         boolean rivalTaken = skills.lockedBy(node) != null;
@@ -233,7 +274,7 @@ public final class SkillsTab implements WindowTab {
         canvas.center(mark, x + NODE / 2, y + (NODE - PixelFont.HEIGHT) / 2, Palette.OUTLINE);
         if (rivalTaken) canvas.fill(DIM, x, y, NODE, NODE);
         canvas.center(Text.skill(node), x + NODE / 2, y - NAME_GAP - PixelFont.HEIGHT, rivalTaken ? Palette.LOCKED : TEXT);
-        return clicked;
+        return hover;
     }
 
     private void drawPopup() {

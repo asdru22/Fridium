@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.AttackBarStyle;
+import io.github.asdru22.fridium.client.BarTextStyle;
 import io.github.asdru22.fridium.client.Binding;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.RawInput;
@@ -21,8 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client side: the options, covering the whole window: a row per {@link Action} with its key, the attack bar style and
- * a reset. Picking an action's row waits for the key or button to bind it to; Escape gives up, except for
+ * Client side: the options, covering the whole window: a row per {@link Action} with its key, the attack bar style,
+ * the bar text style and a reset. Picking an action's row waits for the key or button to bind it to; Escape gives up, except for
  * {@link Action#BACK}, which it binds. Every change is saved at once. The menu shows it through
  * {@link io.github.asdru22.fridium.screens.OptionsScreen}, a game over itself, where it can also ask to leave. Its
  * owner calls {@link #update} every frame and reads {@link #capturing} before that, so a key being bound means nothing
@@ -148,9 +149,15 @@ public final class OptionsPanel {
             settings.attackBar = styles[(settings.attackBar.ordinal() + 1) % styles.length];
             save();
         }));
+        rows.add(new Row(Text.get(Txt.OPTIONS_BAR_TEXT, Text.get(settings.barText.title())), () -> {
+            var styles = BarTextStyle.values();
+            settings.barText = styles[(settings.barText.ordinal() + 1) % styles.length];
+            save();
+        }));
         rows.add(new Row(Text.get(Txt.OPTIONS_RESET), () -> {
             controls.reset();
             settings.attackBar = new Settings().attackBar;
+            settings.barText = new Settings().barText;
             save();
         }));
         rows.add(new Row(Text.get(inGame ? Txt.OPTIONS_RESUME : Txt.OPTIONS_BACK), this::close));
