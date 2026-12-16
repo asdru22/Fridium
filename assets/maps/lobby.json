@@ -40,11 +40,11 @@
 	}
 ],
 "markers": [
-	{ "kind": "hero", "f": 5, "g": 5, "pool": null, "to": null },
-	{ "kind": "hero", "f": 6, "g": 5, "pool": null, "to": null },
-	{ "kind": "hero", "f": 5, "g": 6, "pool": null, "to": null },
-	{ "kind": "hero", "f": 6, "g": 6, "pool": null, "to": null },
-	{ "kind": "mob", "f": 3, "g": 3, "pool": "dummy", "to": null },
-	{ "kind": "door", "f": 9, "g": 6, "pool": null, "to": "test" }
+	{ "kind": "hero", "f": 5, "g": 5 },
+	{ "kind": "hero", "f": 6, "g": 5 },
+	{ "kind": "hero", "f": 5, "g": 6 },
+	{ "kind": "hero", "f": 6, "g": 6 },
+	{ "kind": "mob", "f": 3, "g": 3, "pool": "dummy" },
+	{ "kind": "door", "f": 9, "g": 6, "to": "test", "turn": 3 }
 ]
 }

@@ -3,21 +3,45 @@ package io.github.asdru22.fridium.level;
 /**
  * A mark on tile (f, g) of a level: where something appears when the level starts.
  *
- * @param pool name of the level's {@link SpawnPool} a {@link MarkerKind#MOB} marker picks from; null for other kinds
- * @param to   id of the map a {@link MarkerKind#DOOR} marker leads to; null for other kinds
+ * @param ref what the marker names, as its kind's {@link MarkerKind#ref} says: a pool name for a mob, a map id for a
+ *            door; null for kinds that name nothing
+ * @param turn quarter turns, 0 to 3, from the way the thing first looks, for kinds that {@link MarkerKind#turns};
+ *             always 0 for the others
  */
-public record Marker(MarkerKind kind, int f, int g, String pool, String to) {
+public record Marker(MarkerKind kind, int f, int g, String ref, int turn) {
     public Marker {
-        if (kind.pooled != (pool != null))
-            throw new IllegalArgumentException(kind.pooled ? "A " + kind.id + " marker needs a pool" : "Only pooled markers name a pool");
-        if (kind.leads != (to != null && !to.isBlank()))
-            throw new IllegalArgumentException(kind.leads ? "A " + kind.id + " marker needs a map to lead to" : "Only doors lead to a map");
+        boolean names = kind.ref != MarkerKind.Ref.NONE;
+        if (names != (ref != null && !ref.isBlank()))
+            throw new IllegalArgumentException(names ? "A " + kind.id + " marker needs a " + kind.ref.key
+                : "A " + kind.id + " marker names nothing");
+        turn = kind.turns ? Math.floorMod(turn, 4) : 0;
     }
 
     /**
-     * A marker leading nowhere, as every kind but {@link MarkerKind#DOOR} is.
+     * An unturned marker.
      */
-    public Marker(MarkerKind kind, int f, int g, String pool) {
-        this(kind, f, g, pool, null);
+    public Marker(MarkerKind kind, int f, int g, String ref) {
+        this(kind, f, g, ref, 0);
+    }
+
+    /**
+     * A marker naming nothing, as a hero, chest or item marker.
+     */
+    public Marker(MarkerKind kind, int f, int g) {
+        this(kind, f, g, null);
+    }
+
+    /**
+     * This marker moved {@code df}, {@code dg} tiles, keeping everything else.
+     */
+    public Marker moved(int df, int dg) {
+        return new Marker(kind, f + df, g + dg, ref, turn);
+    }
+
+    /**
+     * Whether this marker names {@code ref} as a {@code what}.
+     */
+    public boolean names(MarkerKind.Ref what, String ref) {
+        return kind.ref == what && ref.equals(this.ref);
     }
 }

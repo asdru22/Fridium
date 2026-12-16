@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.SpawnPool;
@@ -43,7 +44,7 @@ public final class Level {
     /**
      * Map {@link #parse} makes its {@code D} doors lead to.
      */
-    public static final String PARSED_DOOR = "testroom";
+    public static final String PARSED_DOOR = MapFiles.TESTROOM;
 
     /**
      * Name of the pool {@link #parse} gives its {@code O} markers.
@@ -121,8 +122,8 @@ public final class Level {
         for (var marker : markers) {
             if (!inside(marker.f(), marker.g()))
                 throw new IllegalArgumentException("Marker outside the level at " + marker.f() + ", " + marker.g());
-            if (marker.kind().pooled && !pools.containsKey(marker.pool()))
-                throw new IllegalArgumentException("Marker names unknown spawn pool " + marker.pool());
+            if (marker.kind().ref == MarkerKind.Ref.POOL && !pools.containsKey(marker.ref()))
+                throw new IllegalArgumentException("Marker names unknown spawn pool " + marker.ref());
             byKind.get(marker.kind()).add(marker);
         }
         byKind.replaceAll((kind, list) -> List.copyOf(list));
@@ -185,11 +186,11 @@ public final class Level {
                         for (int h = 0; h <= WALL_BLOCKS; h++) stack.add(Blocks.WALL);
                     }
                     case '.' -> stack.add(Blocks.GRASS);
-                    case 'P' -> mark(b, stack, new Marker(MarkerKind.HERO, f, g, null));
+                    case 'P' -> mark(b, stack, new Marker(MarkerKind.HERO, f, g));
                     case 'O' -> mark(b, stack, new Marker(MarkerKind.MOB, f, g, PARSED_POOL));
-                    case 'I' -> mark(b, stack, new Marker(MarkerKind.ITEM, f, g, null));
-                    case 'C' -> mark(b, stack, new Marker(MarkerKind.CHEST, f, g, null));
-                    case 'D' -> mark(b, stack, new Marker(MarkerKind.DOOR, f, g, null, PARSED_DOOR));
+                    case 'I' -> mark(b, stack, new Marker(MarkerKind.ITEM, f, g));
+                    case 'C' -> mark(b, stack, new Marker(MarkerKind.CHEST, f, g));
+                    case 'D' -> mark(b, stack, new Marker(MarkerKind.DOOR, f, g, PARSED_DOOR));
                     default -> {
                         if (c >= '0' && c <= '9') {
                             for (int h = 0; h < c - '0'; h++) stack.add(Blocks.DIRT);
@@ -328,6 +329,18 @@ public final class Level {
      */
     public Array<Vector2> heroSpawns() {
         return heroSpawns;
+    }
+
+    /**
+     * Where heroes coming from the map with id {@code from} appear, in join order: on the tiles of the doors leading
+     * back there, or at the {@link #heroSpawns} when no door does (or {@code from} is null).
+     */
+    public Array<Vector2> arrivals(String from) {
+        if (from == null) return heroSpawns;
+        var doors = new Array<Vector2>();
+        for (var door : markers(MarkerKind.DOOR))
+            if (door.names(MarkerKind.Ref.MAP, from)) doors.add(new Vector2(door.f(), door.g()));
+        return doors.isEmpty() ? heroSpawns : doors;
     }
 
     /**

@@ -1,8 +1,11 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.decos.DecoDef;
+
+import java.util.Map;
 
 /**
  * Puts one kind of decoration on top of the tile clicked, replacing the one there. Decorations only go on tiles with
@@ -28,7 +31,7 @@ final class DecoTool implements Tool {
     }
 
     @Override
-    public TextureRegion icon(EditorMap map, String pool) {
+    public TextureRegion icon(EditorMap map, Map<MarkerKind.Ref, String> chosen) {
         return sprite;
     }
 

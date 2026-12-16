@@ -36,6 +36,23 @@ public record VisualComponent(Map<Action, Clip> clips, int layer, boolean outlin
     }
 
     /**
+     * A thing standing against a wall, such as a door: its own animation looking down-right ({@code right}) and
+     * down-left ({@code left}), never mirrored, so details like a handle stay on their side; not drawn at all from
+     * behind, where its wall hides it.
+     */
+    public static VisualComponent againstWall(Animation<AtlasSprite> right, Animation<AtlasSprite> left, int layer) {
+        return new VisualComponent(Map.of(Action.IDLE, new Clip(right, null, 0, left)), layer, false);
+    }
+
+    /**
+     * Whether it is drawn at all looking {@code direction} in the view: false from behind for an {@link #againstWall}
+     * one.
+     */
+    public boolean shows(FacingComponent.Direction direction) {
+        return clip(Action.IDLE).facing(direction) != null;
+    }
+
+    /**
      * Whether it has its own clip for {@code action}, not only the {@link Action#IDLE} fallback.
      */
     public boolean has(Action action) {
@@ -48,11 +65,29 @@ public record VisualComponent(Map<Action, Clip> clips, int layer, boolean outlin
 
     /**
      * A front-facing and a rear-facing animation. Entities without a {@link FacingComponent} always use the front one, not
-     * mirrored. {@code bob} lifts the sprite by that many game pixels on every odd frame, for a step-like hop.
+     * mirrored. {@code bob} lifts the sprite by that many game pixels on every odd frame, for a step-like hop. A null
+     * {@code back} means nothing is drawn from behind. {@code frontLeft}, when not null, is drawn looking down-left
+     * instead of the front one mirrored.
      */
-    public record Clip(Animation<AtlasSprite> front, Animation<AtlasSprite> back, float bob) {
+    public record Clip(Animation<AtlasSprite> front, Animation<AtlasSprite> back, float bob,
+                       Animation<AtlasSprite> frontLeft) {
+        /**
+         * Mirrored front and back for the left.
+         */
+        public Clip(Animation<AtlasSprite> front, Animation<AtlasSprite> back, float bob) {
+            this(front, back, bob, null);
+        }
+
         public Animation<AtlasSprite> facing(FacingComponent.Direction direction) {
-            return direction.back ? back : front;
+            if (direction.back) return back;
+            return direction.right || frontLeft == null ? front : frontLeft;
+        }
+
+        /**
+         * Whether the animation {@link #facing} gives is drawn mirrored to look {@code direction}.
+         */
+        public boolean mirrors(FacingComponent.Direction direction) {
+            return direction.flip() && (direction.back || frontLeft == null);
         }
     }
 }

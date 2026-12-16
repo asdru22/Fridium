@@ -25,6 +25,17 @@ class EditorMapTest {
     }
 
     @Test
+    void turnedMarkersKeepTheirTurnThroughEditing() {
+        var level = Level.builder(2, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
+            .mark(new Marker(MarkerKind.HERO, 0, 0))
+            .mark(new Marker(MarkerKind.DOOR, 1, 0, Level.PARSED_DOOR, 2))
+            .build();
+        var edited = EditorMap.of(level);
+        assertTrue(edited.markers().stream().anyMatch(m -> m.kind() == MarkerKind.DOOR && m.turn() == 2));
+        assertEquals(2, edited.toLevel().markers(MarkerKind.DOOR).getFirst().turn());
+    }
+
+    @Test
     void halfBlocksTopTheirStack() {
         var map = EditorMap.blank();
         int f = 16, g = 16;
@@ -58,7 +69,7 @@ class EditorMapTest {
         var map = EditorMap.blank();
         var error = assertThrows(IllegalArgumentException.class, map::toLevel);
         assertTrue(error.getMessage().contains("hero"));
-        assertTrue(map.mark(new Marker(MarkerKind.HERO, 10, 10, null)));
+        assertTrue(map.mark(new Marker(MarkerKind.HERO, 10, 10)));
 
         assertFalse(map.mark(new Marker(MarkerKind.MOB, 11, 11, "pool1")), "no such pool yet");
         var pool = map.addPool();
@@ -110,7 +121,7 @@ class EditorMapTest {
     void floatingBlocksSurviveSaving() {
         var map = EditorMap.blank();
         int f = 16, g = 16;
-        map.mark(new Marker(MarkerKind.HERO, 10, 10, null));
+        map.mark(new Marker(MarkerKind.HERO, 10, 10));
         map.place(f, g, Blocks.DIRT);
         map.breakAt(f, g, 0);
         var level = map.toLevel();
@@ -122,7 +133,7 @@ class EditorMapTest {
     @Test
     void markersOverHolesAreRefused() {
         var map = EditorMap.blank();
-        map.mark(new Marker(MarkerKind.HERO, 10, 10, null));
+        map.mark(new Marker(MarkerKind.HERO, 10, 10));
         map.breakTop(10, 10);
         assertThrows(IllegalArgumentException.class, map::toLevel);
     }

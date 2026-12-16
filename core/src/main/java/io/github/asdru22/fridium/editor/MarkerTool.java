@@ -6,9 +6,12 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 
+import java.util.Map;
+
 /**
- * Marks tiles with one {@link MarkerKind}, replacing the marker there; a mob marker names the chosen spawn pool, a
- * door the chosen map.
+ * Marks tiles with one {@link MarkerKind}, replacing the marker there; a marker naming something (a mob its pool, a
+ * door its map) names what is chosen for its kind's ref, and one of a kind that {@link MarkerKind#turns} is turned as
+ * far as the {@link Target#turn}.
  * Markers only go on tiles with blocks. Right click takes the marker off the tile clicked, whatever its kind.
  */
 final class MarkerTool implements Tool {
@@ -31,8 +34,8 @@ final class MarkerTool implements Tool {
     }
 
     @Override
-    public TextureRegion icon(EditorMap map, String pool) {
-        return looks.of(kind, map, pool);
+    public TextureRegion icon(EditorMap map, Map<MarkerKind.Ref, String> chosen) {
+        return looks.of(kind, map, chosen.get(kind.ref), null);
     }
 
     @Override
@@ -44,8 +47,7 @@ final class MarkerTool implements Tool {
     @Override
     public boolean apply(EditorMap map, Target target) {
         if (!fits(map, target)) return false;
-        var marker = new Marker(kind, target.f(), target.g(), kind.pooled ? target.pool() : null,
-            kind.leads ? target.to() : null);
+        var marker = new Marker(kind, target.f(), target.g(), target.chosen(kind.ref), target.turn());
         if (marker.equals(map.marker(target.f(), target.g()))) return false;
         return map.mark(marker);
     }
@@ -58,14 +60,18 @@ final class MarkerTool implements Tool {
     @Override
     public Ghost ghost(EditorMap map, Target target) {
         if (!fits(map, target)) return null;
-        return new Ghost(looks.of(kind, map, target.pool()), target.f(), target.g(), map.top(target.f(), target.g()), false);
+        var facing = looks.facing(kind, target.turn());
+        var inView = facing == null ? null : facing.turned(target.view());
+        return new Ghost(looks.of(kind, map, target.chosen(kind.ref), inView), target.f(), target.g(),
+            map.top(target.f(), target.g()), false, inView);
     }
 
     /**
-     * Whether a marker can go on the target's tile: it has blocks, and there is a pool or a map to name if needed.
+     * Whether a marker can go on the target's tile: it has blocks, and something is chosen to name if its kind names
+     * anything.
      */
     private boolean fits(EditorMap map, Target target) {
-        return !map.stack(target.f(), target.g()).isEmpty() && (!kind.pooled || target.pool() != null)
-            && (!kind.leads || target.to() != null);
+        return !map.stack(target.f(), target.g()).isEmpty()
+            && (kind.ref == MarkerKind.Ref.NONE || target.chosen(kind.ref) != null);
     }
 }

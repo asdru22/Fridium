@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.sprites.Sprites;
 public final class PropSprites {
     private final SpriteAtlas atlas;
     private final AtlasRegion chest;
-    private final AtlasRegion door;
+    private final AtlasRegion doorRight, doorLeft;
     private final Array<AtlasRegion> coin;
 
     public PropSprites(SpriteAtlas atlas) {
@@ -20,16 +20,22 @@ public final class PropSprites {
         // Sprites.PROPS_CHEST once someone draws sprites/props/chest.png.
         chest = atlas.region(Sprites.PROPS_CHEST);
         coin = atlas.frames(Sprites.PROPS_COIN);
-        // Sprites.PROPS_DOOR once someone draws sprites/props/door.png.
-        door = atlas.region(Sprites.MISSING_ENTITY);
+        // Sprites.PROPS_DOOR_RIGHT once someone draws sprites/props/door_right.png.
+        doorRight = atlas.region(Sprites.PROPS_DOOR_RIGHT);
+        doorLeft = atlas.region(Sprites.PROPS_DOOR);
     }
 
     public AtlasRegion chest() {
         return chest;
     }
 
-    public AtlasRegion door() {
-        return door;
+    /**
+     * A door against its wall, looking {@code right} (down-right, leaning on its tile's upper left edge: door_right.png)
+     * or down-left (leaning on its upper right edge: door.png). Each is its own drawing, never mirrored, so the handle
+     * stays on its side.
+     */
+    public AtlasRegion door(boolean right) {
+        return right ? doorRight : doorLeft;
     }
 
     /**

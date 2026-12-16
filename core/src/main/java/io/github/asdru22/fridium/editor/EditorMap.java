@@ -87,7 +87,7 @@ public final class EditorMap {
             for (var entry : pool.entries()) weights.merge(entry.enemy(), entry.weight(), Integer::sum);
             map.pools.put(pool.name(), weights);
         }
-        for (var m : level.markers()) map.mark(new Marker(m.kind(), m.f() + df, m.g() + dg, m.pool(), m.to()));
+        for (var m : level.markers()) map.mark(m.moved(df, dg));
         return map;
     }
 
@@ -284,7 +284,7 @@ public final class EditorMap {
      */
     public boolean mark(Marker marker) {
         if (!inside(marker.f(), marker.g())) return false;
-        if (marker.kind().pooled && !pools.containsKey(marker.pool())) return false;
+        if (marker.kind().ref == MarkerKind.Ref.POOL && !pools.containsKey(marker.ref())) return false;
         markers.put(index(marker.f(), marker.g()), marker);
         return true;
     }
@@ -344,7 +344,7 @@ public final class EditorMap {
      * Deletes {@code pool}; false, deleting nothing, while a marker names it.
      */
     public boolean removePool(String pool) {
-        for (var m : markers.values()) if (pool.equals(m.pool())) return false;
+        for (var m : markers.values()) if (m.names(MarkerKind.Ref.POOL, pool)) return false;
         return pools.remove(pool) != null;
     }
 
@@ -381,9 +381,9 @@ public final class EditorMap {
         }
         for (var m : markers.values()) {
             if (column(m.f(), m.g()).isEmpty()) throw new IllegalArgumentException(m.kind().id + " marker over a hole");
-            if (m.kind().pooled && pools.get(m.pool()).isEmpty())
-                throw new IllegalArgumentException("Pool " + m.pool() + " has no mob");
-            b.mark(new Marker(m.kind(), m.f() - f0, m.g() - g0, m.pool(), m.to()));
+            if (m.kind().ref == MarkerKind.Ref.POOL && pools.get(m.ref()).isEmpty())
+                throw new IllegalArgumentException("Pool " + m.ref() + " has no mob");
+            b.mark(m.moved(-f0, -g0));
         }
         if (markers.values().stream().noneMatch(m -> m.kind() == MarkerKind.HERO))
             throw new IllegalArgumentException("Map needs a hero spawn");

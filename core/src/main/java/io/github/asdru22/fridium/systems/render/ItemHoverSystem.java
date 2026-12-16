@@ -8,6 +8,8 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -110,6 +112,10 @@ public final class ItemHoverSystem implements GameSystem {
         world.eachEntity(ItemLabelComponent.class, TransformComponent.class, (e, label, t) -> {
             var replica = e.getComponent(ReplicaComponent.class);
             if (replica.isEmpty()) return;
+            // Not hovered where it is not drawn, as a door seen from behind its wall.
+            var visual = e.getComponent(VisualComponent.class);
+            var facing = e.getComponent(FacingComponent.class);
+            if (visual.isPresent() && facing.isPresent() && !visual.get().shows(view.facing(facing.get().direction))) return;
             view.toScreen(t.pos, screen);
             if (!Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y)) return;
             float depth = view.depth(t.pos);

@@ -20,7 +20,7 @@ class FloatingCollisionTest {
     private static Level strip(List<BlockDef> middle) {
         return Level.builder(3, 1)
             .column(0, 0, List.of(G)).column(1, 0, middle).column(2, 0, List.of(G))
-            .mark(new Marker(MarkerKind.HERO, 0, 0, null)).build();
+            .mark(new Marker(MarkerKind.HERO, 0, 0)).build();
     }
 
     private static Vector3 walkAcross(Level level) {

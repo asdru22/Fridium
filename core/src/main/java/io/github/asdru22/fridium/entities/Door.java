@@ -3,6 +3,8 @@ package io.github.asdru22.fridium.entities;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.DoorComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -23,12 +25,22 @@ public final class Door {
     }
 
     /**
-     * A door at (f, g) leading to the map with id {@code to}.
+     * A door at (f, g) leading to the map with id {@code to}, looking {@code facing} (in the unturned view, as
+     * {@link #facing} gives it for its marker's turn).
      */
-    public static Entity spawn(World world, String to, float f, float g) {
+    public static Entity spawn(World world, String to, float f, float g, Direction facing) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
+            .addComponent(FacingComponent.class, new FacingComponent(facing))
             .addComponent(DoorComponent.class, new DoorComponent(to))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.DOOR, null));
+    }
+
+    /**
+     * The way a door turned {@code turn} quarter turns looks (in the unturned view): unturned, its front looks down-right,
+     * as {@link PropSprites#door} shows it, with its wall behind it up-left (+g).
+     */
+    public static Direction facing(int turn) {
+        return Direction.DOWN_RIGHT.turned(turn);
     }
 }

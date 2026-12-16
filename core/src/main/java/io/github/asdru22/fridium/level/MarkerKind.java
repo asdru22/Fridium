@@ -8,45 +8,42 @@ public enum MarkerKind {
     /**
      * Where heroes appear, in join order; later ones reuse them.
      */
-    HERO("hero", false),
+    HERO("hero", Ref.NONE, false),
     /**
-     * Where a mob appears, picked from the marker's {@link SpawnPool}.
+     * Where a mob appears, picked from the {@link SpawnPool} the marker names.
      */
-    MOB("mob", true),
+    MOB("mob", Ref.POOL, false),
     /**
      * Where a chest stands.
      */
-    CHEST("chest", false),
+    CHEST("chest", Ref.NONE, false),
     /**
      * Where an item lies; which item is up to the server.
      */
-    ITEM("item", false),
+    ITEM("item", Ref.NONE, false),
     /**
-     * Where a door stands, which leads the party to the map the marker {@linkplain Marker#to names}.
+     * Where a door stands, which leads the party to the map the marker names, leaning on the wall behind it as the
+     * marker's {@link Marker#turn} says.
      */
-    DOOR("door", false, true);
+    DOOR("door", Ref.MAP, true);
 
     /**
      * Name in saved maps.
      */
     public final String id;
     /**
-     * Whether a marker of this kind names a {@link SpawnPool}.
+     * What a marker of this kind names in its {@link Marker#ref}.
      */
-    public final boolean pooled;
+    public final Ref ref;
     /**
-     * Whether a marker of this kind names a map it leads to.
+     * Whether a marker of this kind keeps a {@link Marker#turn}; other kinds' markers always have turn 0.
      */
-    public final boolean leads;
+    public final boolean turns;
 
-    MarkerKind(String id, boolean pooled) {
-        this(id, pooled, false);
-    }
-
-    MarkerKind(String id, boolean pooled, boolean leads) {
+    MarkerKind(String id, Ref ref, boolean turns) {
         this.id = id;
-        this.pooled = pooled;
-        this.leads = leads;
+        this.ref = ref;
+        this.turns = turns;
     }
 
     /**
@@ -57,5 +54,33 @@ public enum MarkerKind {
     public static MarkerKind byId(String id) {
         for (var kind : values()) if (kind.id.equals(id)) return kind;
         throw new IllegalArgumentException("Unknown marker " + id);
+    }
+
+    /**
+     * What a marker's {@link Marker#ref} names, decided by its kind. A new kind of thing markers name is a new
+     * constant here, with the key saved maps write it under.
+     */
+    public enum Ref {
+        /**
+         * Nothing: the marker's ref is null.
+         */
+        NONE(null),
+        /**
+         * One of the level's {@link SpawnPool}s, by name.
+         */
+        POOL("pool"),
+        /**
+         * Another map, by id, as {@link MapFiles} names it.
+         */
+        MAP("to");
+
+        /**
+         * Key a saved map writes the ref under, next to the marker's kind; null for {@link #NONE}.
+         */
+        public final String key;
+
+        Ref(String key) {
+            this.key = key;
+        }
     }
 }

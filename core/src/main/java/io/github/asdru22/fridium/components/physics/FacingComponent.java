@@ -70,6 +70,21 @@ public final class FacingComponent implements Component {
         }
 
         /**
+         * The direction this one becomes once turned {@code quarters} quarter turns on the floor, the way a view turned
+         * that far shows it: each turn takes world (f, g) to (-g, f).
+         */
+        public Direction turned(int quarters) {
+            int f = worldF, g = worldG;
+            for (int i = 0; i < Math.floorMod(quarters, 4); i++) {
+                int turned = -g;
+                g = f;
+                f = turned;
+            }
+            for (var d : VALUES) if (d.worldF == f && d.worldG == g) return d;
+            throw new IllegalStateException("No direction along " + f + ", " + g);
+        }
+
+        /**
          * True when the sprite frames must be mirrored to look this way.
          */
         public boolean flip() {

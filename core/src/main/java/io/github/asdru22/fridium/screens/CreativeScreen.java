@@ -112,6 +112,7 @@ public final class CreativeScreen extends ScreenAdapter {
         if (ctrl && Gdx.input.isKeyJustPressed(Keys.Z)) editor.undo();
         if (Gdx.input.isKeyJustPressed(Keys.Q)) editor.turn(-1);
         if (Gdx.input.isKeyJustPressed(Keys.E)) editor.turn(1);
+        if (Gdx.input.isKeyJustPressed(Keys.R)) editor.turnPlacing();
         if (Gdx.input.isKeyJustPressed(Keys.I)) editor.toggleGrid();
         if (Gdx.input.isKeyJustPressed(Keys.P)) {
             var level = editor.playable();

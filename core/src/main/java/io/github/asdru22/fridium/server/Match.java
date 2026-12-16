@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.server;
 
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
@@ -98,6 +100,10 @@ final class Match {
     private final GameRecord record;
     private int joined;
     /**
+     * Where heroes entering this match appear: {@link Level#arrivals} for the map the party came from.
+     */
+    private Array<Vector2> arrivals;
+    /**
      * Whether the game ended here: nothing more is ticked.
      */
     private boolean over;
@@ -114,6 +120,7 @@ final class Match {
         this.players = players;
         this.lobby = lobby;
         this.record = lobby ? new GameRecord() : record;
+        arrivals = level.heroSpawns();
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(outbox);
         pickups = new PickupSystem(this::pickedUp);
@@ -159,10 +166,11 @@ final class Match {
             .addSystem(snapshots);
 
         for (var at : level.markers(MarkerKind.MOB))
-            EnemySpawner.spawn(world, level.pool(at.pool()).roll(rng), at.f(), at.g());
+            EnemySpawner.spawn(world, level.pool(at.ref()).roll(rng), at.f(), at.g());
         for (var at : level.markers(MarkerKind.ITEM)) Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g());
         for (var at : level.markers(MarkerKind.CHEST)) Chest.spawn(world, LootTables.CHEST, at.f(), at.g());
-        for (var at : level.markers(MarkerKind.DOOR)) Door.spawn(world, at.to(), at.f(), at.g());
+        for (var at : level.markers(MarkerKind.DOOR))
+            Door.spawn(world, at.ref(), at.f(), at.g(), Door.facing(at.turn()));
     }
 
     /**
@@ -176,7 +184,22 @@ final class Match {
         outbox.toOne(connection, data);
         var player = players.get(connection);
         if (player.dead()) send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
-        else spawnHero(connection, player);
+        else spawnHero(connection, player, arrivals);
+    }
+
+    /**
+     * Id of the map this match plays.
+     */
+    String map() {
+        return map;
+    }
+
+    /**
+     * The party came through a door from the map with id {@code from}: heroes entering from now on appear on the doors
+     * leading back there, if there are any.
+     */
+    void arriveFrom(String from) {
+        arrivals = level.arrivals(from);
     }
 
     /**
@@ -247,11 +270,10 @@ final class Match {
     }
 
     /**
-     * Gives the player a new hero at the next hero spawn and welcomes the client to it. The client then treats the
-     * hero with that id as its own; a replica of an older hero of theirs is gone from snapshots by then.
+     * Gives the player a new hero at the next of {@code spawns} and welcomes the client to it. The client then treats
+     * the hero with that id as its own; a replica of an older hero of theirs is gone from snapshots by then.
      */
-    private void spawnHero(int connection, Player player) {
-        var spawns = level.heroSpawns();
+    private void spawnHero(int connection, Player player, Array<Vector2> spawns) {
         var at = spawns.get(joined++ % spawns.size);
         var hero = player.sheet.spawn(world, at.x, at.y);
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
@@ -362,7 +384,7 @@ final class Match {
     private void respawnDead() {
         for (var entry : players) {
             if (entry.value.dead() || world.contains(entry.value.hero)) continue;
-            spawnHero(entry.key, entry.value);
+            spawnHero(entry.key, entry.value, level.heroSpawns());
             Log.info("Server", entry.value.name + " respawned");
         }
     }

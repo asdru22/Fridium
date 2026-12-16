@@ -82,7 +82,7 @@ public final class Editor implements Disposable {
     public Editor(PixelKit kit, ClientSprites sprites, EditorMap map, String name) {
         var looks = new MarkerLooks(sprites);
         var tools = new ArrayList<Tool>();
-        for (var block : Blocks.all()) tools.add(new BlockTool(block, sprites.tiles().sprite(block)));
+        for (var block : Blocks.all()) tools.add(new BlockTool(block, sprites.tiles()));
         for (var deco : Decos.all()) tools.add(new DecoTool(deco, sprites.decos().sprite(deco)));
         for (var kind : MarkerKind.values()) tools.add(new MarkerTool(kind, looks));
         session = new EditorSession(map, tools, name);
@@ -157,6 +157,13 @@ public final class Editor implements Disposable {
         if (prompt == null) return;
         session.save(prompt.toString());
         prompt = null;
+    }
+
+    /**
+     * Turns what is put down from now on one quarter turn further.
+     */
+    public void turnPlacing() {
+        session.turnPlacing();
     }
 
     /**
@@ -256,7 +263,8 @@ public final class Editor implements Disposable {
 
     private Tool.Target target(BlockPicker.Hit hit) {
         hit.against(rotation, against);
-        return new Tool.Target(hit, (int) against.x, (int) against.y, session.pool(), session.door());
+        return new Tool.Target(hit, (int) against.x, (int) against.y, session.chosen(), session.turn(),
+            rotation.quarters());
     }
 
     /**
@@ -301,7 +309,7 @@ public final class Editor implements Disposable {
         if (!strokeLayer) return;
         var hit = picker.onPlane(session.map, rotation, x, y, strokeTop);
         if (hit == null) return;
-        var on = new Tool.Target(hit, hit.f(), hit.g(), session.pool(), session.door());
+        var on = new Tool.Target(hit, hit.f(), hit.g(), session.chosen(), session.turn(), rotation.quarters());
         if (!stroked.contains(key(hit.f(), hit.g())) && session.map.top(hit.f(), hit.g()) == strokeTop) act(on);
     }
 

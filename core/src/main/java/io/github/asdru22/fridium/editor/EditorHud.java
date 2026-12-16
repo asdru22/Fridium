@@ -129,8 +129,7 @@ final class EditorHud {
             var tile = Text.get(Txt.EDITOR_TILE, String.valueOf(hover.f()), String.valueOf(hover.g()),
                 format(session.map.top(hover.f(), hover.g())))
                 + (stack.isEmpty() ? "  " + Text.get(Txt.EDITOR_HOLE) : "  " + stack.getLast().id())
-                + (marker == null ? "" : "  " + marker.kind().id + (marker.pool() == null ? "" : " " + marker.pool())
-                + (marker.to() == null ? "" : " " + marker.to()));
+                + (marker == null ? "" : "  " + marker.kind().id + (marker.ref() == null ? "" : " " + marker.ref()));
             text(tile, Color.WHITE, x, y, size);
         }
         y -= LINE * size * 3 / 2;
@@ -156,7 +155,7 @@ final class EditorHud {
             boolean chosen = i == session.selected();
             kit.rect(chosen ? Palette.GOLD : Palette.OUTLINE, 1, sx, y, slot, slot);
             kit.rect(BUTTON, 1, sx + size, y + size, slot - 2 * size, slot - 2 * size);
-            var icon = tools.get(i).icon(session.map, session.pool());
+            var icon = tools.get(i).icon(session.map, session.chosen());
             if (icon != null) {
                 int iw = icon.getRegionWidth() * size, ih = icon.getRegionHeight() * size;
                 batch.setColor(Color.WHITE);

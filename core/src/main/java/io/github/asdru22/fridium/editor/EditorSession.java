@@ -5,15 +5,19 @@ import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.level.MapFiles;
 
+import io.github.asdru22.fridium.level.MarkerKind;
+
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * What the creative mode is doing besides the map itself: the palette and its chosen tool, the chosen spawn pool and
- * door destination,
- * the map's name and whether it changed since it was saved, and the last message for the player. The HUD and the
- * screen both act through it.
+ * What the creative mode is doing besides the map itself: the palette and its chosen tool, what markers put down name
+ * (the chosen spawn pool and door destination), the map's name and whether it changed since it was saved, and the
+ * last message for the player. The HUD and the screen both act through it.
  */
 final class EditorSession {
     /**
@@ -34,11 +38,15 @@ final class EditorSession {
     final EditorMap map;
     final List<Tool> tools;
     private int selected;
-    private String pool;
     /**
-     * The map door markers lead to, null until one is chosen.
+     * Quarter turns, 0 to 3, given to what is put down: directional blocks such as paths, and markers that
+     * {@link MarkerKind#turns}.
      */
-    private String door;
+    private int turn;
+    /**
+     * What markers put down name, by {@link MarkerKind.Ref}; a ref without an entry has nothing chosen.
+     */
+    private final Map<MarkerKind.Ref, String> chosen = new EnumMap<>(MarkerKind.Ref.class);
     private String name;
     private boolean dirty;
     private String message;
@@ -51,8 +59,7 @@ final class EditorSession {
         this.map = map;
         this.tools = List.copyOf(tools);
         this.name = name;
-        var pools = map.pools();
-        pool = pools.isEmpty() ? null : pools.getFirst();
+        firstPool();
     }
 
     void update(float delta) {
@@ -96,14 +103,32 @@ final class EditorSession {
      * The spawn pool mob markers get, null while the map has none.
      */
     String pool() {
-        return pool;
+        return chosen.get(MarkerKind.Ref.POOL);
     }
 
     /**
      * The map door markers lead to, null until one is chosen.
      */
     String door() {
-        return door;
+        return chosen.get(MarkerKind.Ref.MAP);
+    }
+
+    /**
+     * What markers put down name, by ref, as it changes; a ref without an entry has nothing chosen.
+     */
+    int turn() {
+        return turn;
+    }
+
+    /**
+     * Turns what is put down from now on one quarter turn further.
+     */
+    void turnPlacing() {
+        turn = (turn + 1) % 4;
+    }
+
+    Map<MarkerKind.Ref, String> chosen() {
+        return Collections.unmodifiableMap(chosen);
     }
 
     /**
@@ -112,8 +137,9 @@ final class EditorSession {
     void cycleDoor(int step) {
         var maps = MapFiles.names();
         if (maps.isEmpty()) return;
+        var door = door();
         int at = door == null ? (step > 0 ? -1 : 0) : Math.max(0, maps.indexOf(door));
-        door = maps.get(Math.floorMod(at + step, maps.size()));
+        chosen.put(MarkerKind.Ref.MAP, maps.get(Math.floorMod(at + step, maps.size())));
     }
 
     /**
@@ -122,8 +148,21 @@ final class EditorSession {
     void cyclePool(int step) {
         var pools = map.pools();
         if (pools.isEmpty()) return;
-        int at = Math.max(0, pools.indexOf(pool));
-        pool = pools.get(Math.floorMod(at + step, pools.size()));
+        int at = Math.max(0, pools.indexOf(pool()));
+        choosePool(pools.get(Math.floorMod(at + step, pools.size())));
+    }
+
+    /**
+     * Chooses the map's first pool, or none while it has none.
+     */
+    private void firstPool() {
+        var pools = map.pools();
+        choosePool(pools.isEmpty() ? null : pools.getFirst());
+    }
+
+    private void choosePool(String pool) {
+        if (pool == null) chosen.remove(MarkerKind.Ref.POOL);
+        else chosen.put(MarkerKind.Ref.POOL, pool);
     }
 
     /**
@@ -140,20 +179,21 @@ final class EditorSession {
         if (history.isEmpty()) return false;
         map.restore(history.removeLast());
         pending = null;
-        var pools = map.pools();
-        if (pool == null || !pools.contains(pool)) pool = pools.isEmpty() ? null : pools.getFirst();
+        if (!map.pools().contains(pool())) firstPool();
         dirty = true;
         return true;
     }
 
     void newPool() {
         checkpoint();
-        pool = map.addPool();
+        var pool = map.addPool();
+        choosePool(pool);
         changed();
         say(Text.get(Txt.EDITOR_MADE_POOL, pool));
     }
 
     void deletePool() {
+        var pool = pool();
         if (pool == null) return;
         checkpoint();
         if (!map.removePool(pool)) {
@@ -161,8 +201,7 @@ final class EditorSession {
             return;
         }
         say(Text.get(Txt.EDITOR_POOL_DELETED, pool));
-        var pools = map.pools();
-        pool = pools.isEmpty() ? null : pools.getFirst();
+        firstPool();
         changed();
     }
 
@@ -170,6 +209,7 @@ final class EditorSession {
      * Changes the chosen pool's weight of {@code enemy} by {@code step}.
      */
     void weigh(EnemyDef enemy, int step) {
+        var pool = pool();
         if (pool == null) return;
         int weight = map.weight(pool, enemy);
         if (weight + step < 0) return;

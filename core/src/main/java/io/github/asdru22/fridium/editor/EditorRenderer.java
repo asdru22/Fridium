@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.entities.DecoSprites;
@@ -39,6 +40,10 @@ final class EditorRenderer implements Disposable {
      */
     private static final float LIT_ALPHA = 0.35f;
     private static final float HOLE_ALPHA = 0.18f;
+    /**
+     * Alpha kept by a marker seen from behind, which the game does not draw, so it can still be found and turned.
+     */
+    private static final float BEHIND_ALPHA = 0.35f;
     /**
      * Depth added to a marker, so it is drawn after the top block of its tile at the same spot.
      */
@@ -130,13 +135,15 @@ final class EditorRenderer implements Disposable {
         for (var m : map.markers()) {
             rotation.toView(m.f(), m.g(), view);
             float top = map.top(m.f(), m.g());
-            queue.add(actor(looks.of(m.kind(), map, m.pool()), view.x, view.y, top, 1));
+            var facing = looks.facing(m.kind(), m.turn());
+            var inView = facing == null ? null : rotation.facing(facing);
+            queue.add(actor(looks.of(m.kind(), map, m.ref(), inView), view.x, view.y, top, 1, inView));
         }
         if (ghost != null) {
             rotation.toView(ghost.f(), ghost.g(), view);
             queue.add(ghost.block()
                 ? new Draw(ghost.region(), view.x, view.y, ghost.h(), Iso.depth(view.x, view.y, ghost.h()), GHOST_ALPHA, false)
-                : actor(ghost.region(), view.x, view.y, ghost.h(), GHOST_ALPHA));
+                : actor(ghost.region(), view.x, view.y, ghost.h(), GHOST_ALPHA, ghost.facing()));
         }
         queue.sort(BACK_TO_FRONT);
 
@@ -148,7 +155,12 @@ final class EditorRenderer implements Disposable {
         batch.setColor(Color.WHITE);
     }
 
-    private static Draw actor(TextureRegion region, float f, float g, float h, float alpha) {
+    /**
+     * A marker's picture, faint when {@code facing} (in the view; null for one that looks the same from everywhere)
+     * looks away, as the game hides it behind its wall.
+     */
+    private static Draw actor(TextureRegion region, float f, float g, float h, float alpha, Direction facing) {
+        if (facing != null && facing.back) alpha *= BEHIND_ALPHA;
         return new Draw(region, f, g, h, Iso.depth(f, g, h) + MARKER_BIAS, alpha, false);
     }
 

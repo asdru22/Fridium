@@ -1,3 +1,5 @@
+- move all mds into docs, and split claude into specialized files for the game (combat, creative, multiplayer, content, ...)
+- remove shadow from door, fix player clipping trough door (is between door and adjacent tile)
 - make coins on ground display Coin x<amount>
 - make coin pickup range a stat, change stats to basic, skill related, other..
 - fix coin texture, put it in 1 continuous sprite
@@ -9,18 +11,5 @@
 - make abilities in a skill tree that have the same input lock a another ability with the same input. Then, make it possible for 2 different branches to rejoin into 1. maybe the optimal design is to add a list of @Archer/Warrior skills as both parents and children.
 - squish when the character falls from from 1 tile or more
 - stats in inventory dont update as soon as you unqeuip an item
-
-## 11. Hero saves — Opus 5.5
-
-- `HeroSheet.toData()` / `HeroSheet.of(data)`: `HeroSheetData` of ids only (version, hero class, skill points, unlocked
-  skill ids, items through `ItemInstance.toData`, level, XP, coins), like network messages. Renamed content breaks old
-  saves; the version allows migrating them.
-- `server/HeroStore` seam: `load(key)`, `save(key, data)`. Adapters: JSON files in a `saves/` folder, and in memory for
-  tests.
-- Save at the end of each match, when a player leaves, and every so often; never during a tick.
-- `Room`: a player may bring a saved hero, whose class it takes; one hero per class still holds.
-- Open: whose disk holds a guest's save. Host's disk: the server stays the authority, but a guest resumes only with the
-  same host. Guest's disk: the client sends its sheet on join, so heroes travel between hosts, but a client can edit
-  its save. Only the `HeroStore` adapter depends on it.
-- Tests: `of(toData())` round trip keeps every part; unknown ids in a save are refused.
-
+- cursor for doors, need to hold left click for 1 s to enter. use existing bar for attack speed to display that. Also make characters enter enter different levels independently. only exception is the lobby door, which only the host can enter, and will teleport everyone to the next level. 
+- pressing ctrl z in creative crashes the game

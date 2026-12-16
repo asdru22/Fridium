@@ -1,21 +1,26 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.entities.TileSprites;
+
+import java.util.Map;
 
 /**
  * Stacks one kind of block: on the tile clicked, or next to the side face clicked, level with it: filling the gap
  * there, or floating over air when that stack is lower. Right click takes the block clicked out of its stack, whatever its kind; blocks above it stay,
- * floating.
+ * floating. A directional block, such as a path or a bridge, goes down turned as far as the {@link Target#turn}.
  */
 final class BlockTool implements Tool {
     private final BlockDef block;
-    private final TextureRegion sprite;
+    private final TileSprites tiles;
 
-    BlockTool(BlockDef block, TextureRegion sprite) {
+    BlockTool(BlockDef block, TileSprites tiles) {
         this.block = block;
-        this.sprite = sprite;
+        this.tiles = tiles;
     }
 
     @Override
@@ -29,8 +34,8 @@ final class BlockTool implements Tool {
     }
 
     @Override
-    public TextureRegion icon(EditorMap map, String pool) {
-        return sprite;
+    public TextureRegion icon(EditorMap map, Map<MarkerKind.Ref, String> chosen) {
+        return tiles.sprite(block);
     }
 
     @Override
@@ -40,7 +45,7 @@ final class BlockTool implements Tool {
 
     @Override
     public boolean apply(EditorMap map, Target target) {
-        return map.placeAt(target.f(), target.g(), target.slot(), block);
+        return map.placeAt(target.f(), target.g(), target.slot(), placed(target));
     }
 
     @Override
@@ -51,7 +56,16 @@ final class BlockTool implements Tool {
 
     @Override
     public Ghost ghost(EditorMap map, Target target) {
-        float h = map.landing(target.f(), target.g(), target.slot(), block);
-        return Float.isNaN(h) ? null : new Ghost(sprite, target.f(), target.g(), h, true);
+        var placed = placed(target);
+        float h = map.landing(target.f(), target.g(), target.slot(), placed);
+        if (Float.isNaN(h)) return null;
+        return new Ghost(tiles.sprite(Blocks.inView(placed, target.view())), target.f(), target.g(), h, true);
+    }
+
+    /**
+     * The block put down at {@code target}: this tool's, turned.
+     */
+    private BlockDef placed(Target target) {
+        return Blocks.turned(block, target.turn());
     }
 }

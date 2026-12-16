@@ -32,6 +32,37 @@ class LevelFormatTest {
     }
 
     @Test
+    void turnedMarkersKeepTheirTurnAndOthersNeverTurn() {
+        var level = Level.builder(3, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
+            .column(2, 0, List.of(Blocks.GRASS))
+            .mark(new Marker(MarkerKind.HERO, 2, 0))
+            .mark(new Marker(MarkerKind.DOOR, 0, 0, Level.PARSED_DOOR, 3))
+            .mark(new Marker(MarkerKind.CHEST, 1, 0, null, 2))
+            .build();
+        var text = LevelFormat.writeCompact(level);
+        assertEquals(1, text.split("\"turn\"").length - 1, text);
+        var read = LevelFormat.read(text);
+        assertEquals(level.markers(), read.markers());
+        assertEquals(3, read.markers(MarkerKind.DOOR).getFirst().turn());
+        assertEquals(0, read.markers(MarkerKind.CHEST).getFirst().turn());
+    }
+
+    @Test
+    void markersWriteWhatTheyNameUnderTheirKindsKeyOnly() {
+        var level = Level.parse("PDO");
+        var text = LevelFormat.writeCompact(level);
+        assertTrue(text.contains("\"to\":\"" + Level.PARSED_DOOR + "\""), text);
+        assertTrue(text.contains("\"pool\":\"" + Level.PARSED_POOL + "\""), text);
+        assertFalse(text.substring(text.indexOf("\"markers\"")).contains("null"), text);
+        assertEquals(level.markers(), LevelFormat.read(text).markers());
+        // A key belonging to another kind's ref is ignored, not taken as this kind's.
+        var read = LevelFormat.read("""
+            {"width": 1, "height": 1, "tiles": ["", "grass"], "rows": [[1]],
+             "markers": [{"kind": "hero", "f": 0, "g": 0, "pool": null, "to": "cave"}]}""");
+        assertEquals(List.of(new Marker(MarkerKind.HERO, 0, 0)), read.markers());
+    }
+
+    @Test
     void decosSurviveARoundTripWithoutChangingTheGround() {
         var level = LevelFormat.read("""
             {"width": 2, "height": 1, "tiles": ["", "grass", "grass_path_we"], "rows": [[1, 2]],

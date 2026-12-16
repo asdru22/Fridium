@@ -133,6 +133,8 @@ public final class RenderSystem implements GameSystem, Disposable {
             .orElse(FacingComponent.Direction.DOWN_RIGHT);
         var animator = e.getComponent(AnimatorComponent.class);
         var clip = v.clip(animator.map(AnimatorComponent::action).orElse(Action.IDLE));
+        // Hidden from this side, as a door behind its wall.
+        if (clip.facing(direction) == null) return;
         float clipTime = animator.map(AnimatorComponent::time).orElse(time);
         float flash = e.getComponent(HitFlashComponent.class).map(HitFlashComponent::intensity).orElse(0f);
         var dying = e.getComponent(DyingComponent.class);
@@ -146,7 +148,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             : actorDepth.of(t.pos);
         e.getComponent(LightBeamComponent.class)
             .ifPresent(b -> queue.add(new BeamDraw(t, b.rarity(), depth - BeamDraw.BIAS)));
-        queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), direction.flip(), clipTime,
+        queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), clip.mirrors(direction), clipTime,
             v.layer(), depth, flash, alpha, v.outlined()));
     }
 

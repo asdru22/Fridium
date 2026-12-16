@@ -41,7 +41,7 @@ class CollisionTest {
         var level = Level.builder(3, 1)
             .column(0, 0, List.of(Blocks.GRASS))
             .column(2, 0, List.of(Blocks.GRASS))
-            .mark(new Marker(MarkerKind.HERO, 0, 0, null))
+            .mark(new Marker(MarkerKind.HERO, 0, 0))
             .build();
         var pos = new Vector3(0, 0, FLOOR);
         assertEquals(1, Collision.slide(level, pos, 0.5f, 0));

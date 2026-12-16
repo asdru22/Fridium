@@ -127,7 +127,7 @@ final class ToolGrid {
         boolean chosen = index == session.selected();
         kit.rect(chosen ? Palette.GOLD : Palette.OUTLINE, 1, rect.x, rect.y, rect.width, rect.height);
         kit.rect(over ? HOVER : BUTTON, 1, rect.x + size, rect.y + size, rect.width - 2 * size, rect.height - 2 * size);
-        var icon = tool.icon(session.map, session.pool());
+        var icon = tool.icon(session.map, session.chosen());
         if (icon != null) {
             float iw = icon.getRegionWidth() * size, ih = icon.getRegionHeight() * size;
             kit.batch().setColor(Color.WHITE);

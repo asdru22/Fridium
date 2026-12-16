@@ -34,7 +34,8 @@ import java.util.Map;
  *   "pools": [ { "name": "orcs", "mobs": [ { "enemy": "orc", "weight": 1 } ] } ],
  *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ] }
  * </pre>
- * A door marker names the map it leads to: {@code { "kind": "door", "f": 0, "g": 0, "to": "cave" }}.
+ * A marker that names something writes it under its kind's {@link MarkerKind.Ref#key}: a mob its pool, a door the
+ * map it leads to, {@code { "kind": "door", "f": 0, "g": 0, "to": "cave" }}.
  */
 public final class LevelFormat {
     /**
@@ -106,8 +107,8 @@ public final class LevelFormat {
             m.kind = marker.kind().id;
             m.f = marker.f();
             m.g = marker.g();
-            m.pool = marker.pool();
-            m.to = marker.to();
+            m.ref = marker.ref();
+            m.turn = marker.turn();
             return m;
         }).toArray(MarkerFile[]::new);
         return file;
@@ -154,8 +155,7 @@ public final class LevelFormat {
         }
         if (file.markers != null) {
             for (var m : file.markers) {
-                var kind = MarkerKind.byId(m.kind);
-                b.mark(new Marker(kind, m.f, m.g, kind.pooled ? m.pool : null, kind.leads ? m.to : null));
+                b.mark(new Marker(MarkerKind.byId(m.kind), m.f, m.g, m.ref, m.turn));
             }
         }
         return b.build();
@@ -246,13 +246,49 @@ public final class LevelFormat {
         public int weight;
     }
 
-    public static final class MarkerFile {
+    /**
+     * A marker, written with its ref under the key its kind's {@link MarkerKind.Ref} names, and that key only, so
+     * a new kind of ref needs no field here. Keys of other refs are ignored when read.
+     */
+    public static final class MarkerFile implements Json.Serializable {
         public String kind;
         public int f, g;
-        public String pool;
         /**
-         * The map a door leads to; null for other kinds.
+         * What the marker names; null when its kind names nothing.
          */
-        public String to;
+        public String ref;
+        /**
+         * {@link Marker#turn}; written only when not 0.
+         */
+        public int turn;
+
+        @Override
+        public void write(Json json) {
+            json.writeValue("kind", kind);
+            json.writeValue("f", f);
+            json.writeValue("g", g);
+            var key = key(kind);
+            if (key != null && ref != null) json.writeValue(key, ref);
+            if (turn != 0) json.writeValue("turn", turn);
+        }
+
+        @Override
+        public void read(Json json, JsonValue data) {
+            kind = data.getString("kind", null);
+            f = data.getInt("f", 0);
+            g = data.getInt("g", 0);
+            var key = key(kind);
+            ref = key == null ? null : data.getString(key, null);
+            turn = data.getInt("turn", 0);
+        }
+
+        /**
+         * The key {@code kind}'s ref is written under; null for a kind naming nothing, or an unknown kind, which
+         * {@link LevelFormat#read} refuses.
+         */
+        private static String key(String kind) {
+            for (var k : MarkerKind.values()) if (k.id.equals(kind)) return k.ref.key;
+            return null;
+        }
     }
 }

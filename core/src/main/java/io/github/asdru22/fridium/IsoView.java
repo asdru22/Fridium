@@ -155,13 +155,6 @@ public final class IsoView {
      * view: the facing of its world direction turned by the nearest quarter turn.
      */
     public Direction facing(Direction facing) {
-        int quarters = quarters();
-        float f = facing.worldF, g = facing.worldG;
-        for (int i = 0; i < quarters; i++) {
-            float turned = -g;
-            g = f;
-            f = turned;
-        }
-        return facing.towardWorld(f, g);
+        return facing.turned(quarters());
     }
 }

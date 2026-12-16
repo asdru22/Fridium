@@ -227,7 +227,7 @@ public final class GameServer implements Disposable {
         if (!party.canStart() || !room.start(connection)) return;
         sendRoom();
         for (int id : room.connections()) party.bind(id);
-        enterLevel(firstMap, first);
+        enterLevel(firstMap, first, null);
         save();
         Log.info("Server", "Game started with " + party.players().size + " players");
     }
@@ -246,14 +246,19 @@ public final class GameServer implements Disposable {
             return;
         }
         party.reached(map);
-        enterLevel(map, level);
+        enterLevel(map, level, match.map());
         save();
         Log.info("Server", "Party moved to " + map);
     }
 
-    private void enterLevel(String map, Level level) {
+    /**
+     * Starts the match on {@code level} and brings every player in: through the doors leading back to the map with id
+     * {@code from}, or at the hero spawns when it is null.
+     */
+    private void enterLevel(String map, Level level, String from) {
         inLobby = MapFiles.LOBBY.equals(map);
         match = new Match(map, level, outbox, party.players(), rng, party.record(), inLobby);
+        match.arriveFrom(from);
         for (var entry : party.players()) match.enter(entry.key);
         awaitAway();
     }

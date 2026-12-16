@@ -84,7 +84,7 @@ public final class Blocks {
     /**
      * Stone brick: a tile with one is a wall, whatever its height.
      */
-    public static final BlockDef WALL = BlockDef.of("wall", Sprites.BLOCKS_WALL, 1, Trait.SOLID);
+    public static final BlockDef WALL = BlockDef.of("wall", Sprites.BLOCKS_WALL, 1);
     /**
      * An invisible wall: its tile is solid at every height, like a {@link #WALL}, but only creative mode draws it.
      * Projectiles never pass it either, however high they fly.
@@ -96,8 +96,8 @@ public final class Blocks {
      * creative mode's palette, and missing from {@link #all}: nothing draws it.
      */
 
-    public static final BlockDef BRIDGE_NS = BlockDef.of("bridge_ns", Sprites.BLOCKS_BRIDGE_NS, 1, Trait.SOLID);
-    public static final BlockDef BRIDGE_WE = BlockDef.of("bridge_we", Sprites.BLOCKS_BRIDGE_WE, 1, Trait.SOLID);
+    public static final BlockDef BRIDGE_NS = BlockDef.of("bridge_ns", Sprites.BLOCKS_BRIDGE_NS, 1);
+    public static final BlockDef BRIDGE_WE = BlockDef.of("bridge_we", Sprites.BLOCKS_BRIDGE_WE, 1);
 
     public static final BlockDef AIR = BlockDef.of("air", Sprites.MISSING_BLOCK, 1, Trait.AIR);
 
@@ -121,6 +121,14 @@ public final class Blocks {
             if (TURNED.put(looks[i], looks[(i + 1) % looks.length]) != null)
                 throw new IllegalStateException("Block " + looks[i].id() + " turns twice");
         }
+    }
+
+    /**
+     * {@code block} turned {@code quarters} quarter turns, the way a view turned that far shows it: another block for a
+     * directional one, like a path or a bridge, otherwise itself. The creative mode turns what it puts down with it.
+     */
+    public static BlockDef turned(BlockDef block, int quarters) {
+        return inView(block, quarters);
     }
 
     /**
