@@ -1,10 +1,11 @@
 package io.github.asdru22.fridium.systems.render;
 
 import io.github.asdru22.fridium.render.Palette;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Rectangle;
+import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.Ui;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
@@ -56,6 +57,7 @@ public final class SkillTreeSystem implements GameSystem {
     private final PixelKit kit;
     private final GamePixels canvas;
     private final Controls controls;
+    private final Ui ui;
     private final GameClient client;
     private final SkillsComponent skills;
     private final TextureRegion icon;
@@ -75,17 +77,19 @@ public final class SkillTreeSystem implements GameSystem {
     private SkillNode selected;
 
     /**
-     * Per frame: game pixels per screen pixel inverse (the whole-number scale), whether the mouse was just clicked, and
-     * where the tree starts.
+     * Per frame: game pixels per screen pixel inverse (the whole-number scale) and where the tree starts.
      */
     private int size;
-    private boolean click;
+    private final Rectangle bounds = new Rectangle(), popup = new Rectangle();
+    private final Rectangle confirm = new Rectangle(), cancel = new Rectangle();
     private int originX, topY;
 
-    public SkillTreeSystem(PixelKit kit, GamePixels canvas, Controls controls, GameClient client, SkillsComponent skills, TextureRegion icon) {
+    public SkillTreeSystem(PixelKit kit, GamePixels canvas, Controls controls, Ui ui, GameClient client, SkillsComponent skills,
+                           TextureRegion icon) {
         this.kit = kit;
         this.canvas = canvas;
         this.controls = controls;
+        this.ui = ui;
         this.client = client;
         this.skills = skills;
         this.icon = icon;
@@ -130,7 +134,7 @@ public final class SkillTreeSystem implements GameSystem {
         }
         size = canvas.scale();
         int width = canvas.width(), height = canvas.height();
-        click = open && Gdx.input.isButtonJustPressed(Buttons.LEFT);
+        if (open) ui.modal();
 
         kit.beginScreen();
         if (open) drawScreen(width, height);
@@ -158,7 +162,7 @@ public final class SkillTreeSystem implements GameSystem {
         // The window of an open skill takes the click; a click that closes it must not also pick the skill under it.
         boolean modal = selected != null;
         for (var cell : cells) {
-            if (drawNode(cell, !modal) && click) selected = cell.node();
+            if (drawNode(cell, !modal)) selected = cell.node();
         }
         if (modal) drawPopup(width, height);
     }
@@ -190,12 +194,14 @@ public final class SkillTreeSystem implements GameSystem {
     }
 
     /**
-     * Draws the skill; returns whether the mouse is over it and it can be picked.
+     * Draws the skill; returns whether it was clicked while it can be picked.
      */
     private boolean drawNode(SkillTree.Cell cell, boolean pickable) {
         var node = cell.node();
         int x = nodeX(cell), y = nodeY(cell);
-        boolean hover = pickable && canvas.over(x, y, NODE, NODE);
+        bounds.set(x, y, NODE, NODE);
+        boolean hover = pickable && ui.hovering(bounds);
+        boolean clicked = pickable && ui.area(bounds);
         Color fill;
         String mark;
         if (skills.has(node)) {
@@ -208,7 +214,7 @@ public final class SkillTreeSystem implements GameSystem {
         canvas.framed(x, y, NODE, NODE, fill, hover ? TEXT : Palette.OUTLINE);
         canvas.center(mark, x + NODE / 2, y + (NODE - PixelFont.HEIGHT) / 2, Palette.OUTLINE);
         canvas.center(node.name().toUpperCase(), x + NODE / 2, y - 3 - PixelFont.HEIGHT, TEXT);
-        return hover;
+        return clicked;
     }
 
     private void drawPopup(int width, int height) {
@@ -223,17 +229,6 @@ public final class SkillTreeSystem implements GameSystem {
         int h = PAD + PixelFont.HEIGHT + 5 + lines.size() * LINE + 4 + 2 * LINE + 5 + BUTTON_HEIGHT + PAD;
         int x = (width - POPUP_WIDTH) / 2, y = (height - h) / 2;
         int confirmX = x + PAD, cancelX = confirmX + BUTTON_WIDTH + BUTTON_GAP, buttonY = y + PAD;
-
-        if (click) {
-            if (canConfirm && canvas.over(confirmX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT)) {
-                var request = new Protocol.UnlockSkill();
-                request.id = node.id();
-                client.send(request);
-                selected = null;
-            } else if (canvas.over(cancelX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT) || !canvas.over(x, y, POPUP_WIDTH, h)) {
-                selected = null;
-            }
-        }
 
         canvas.fill(DIM, 0, 0, width, height);
         canvas.framed(x, y, POPUP_WIDTH, h, Palette.PANEL, Palette.GOLD);
@@ -257,14 +252,17 @@ public final class SkillTreeSystem implements GameSystem {
         else if (!missing.isEmpty()) canvas.text("NEEDS: " + missing, x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
         else if (!affordable) canvas.text("NOT ENOUGH POINTS", x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
 
-        button("CONFIRM", confirmX, buttonY, canConfirm);
-        button("CANCEL", cancelX, buttonY, true);
-    }
-
-    private void button(String label, int x, int y, boolean enabled) {
-        boolean hover = enabled && canvas.over(x, y, BUTTON_WIDTH, BUTTON_HEIGHT);
-        canvas.framed(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, enabled ? Palette.READY : Palette.LOCKED, hover ? TEXT : Palette.OUTLINE);
-        canvas.center(label, x + BUTTON_WIDTH / 2, y + (BUTTON_HEIGHT - PixelFont.HEIGHT) / 2, TEXT);
+        popup.set(x, y, POPUP_WIDTH, h);
+        confirm.set(confirmX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
+        cancel.set(cancelX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
+        boolean confirmed = ui.button(confirm, Txt.SKILLS_CONFIRM, canConfirm);
+        boolean cancelled = ui.button(cancel, Txt.SKILLS_CANCEL, true);
+        if (confirmed) {
+            var request = new Protocol.UnlockSkill();
+            request.id = node.id();
+            client.send(request);
+        }
+        if (confirmed || cancelled || ui.clickedOutside(popup)) selected = null;
     }
 
     /**

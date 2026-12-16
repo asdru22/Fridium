@@ -33,8 +33,15 @@ import java.util.Map;
  * @param refill     if not null it cannot be killed: seconds without a hit after which its health refills
  */
 public record EnemyDef(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,
-                       Strike strike, Hop hop, LootTable loot, XpDrop xp, CoinDrop coins, Map<EffectDef, Float> effects,
-                       FacingComponent.Direction facing, Float refill) {
+                       Strike strike,
+                       Hop hop,
+                       LootTable loot,
+                       XpDrop xp,
+                       CoinDrop coins,
+                       Map<EffectDef, Float> effects,
+                       FacingComponent.Direction facing,
+                       Float refill
+) {
     /**
      * An enemy that registers itself in {@link Enemies}, so only call it for a constant there.
      */

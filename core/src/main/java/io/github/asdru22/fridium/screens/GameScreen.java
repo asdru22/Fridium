@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.combat.AttackMirror;
@@ -47,7 +48,9 @@ import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
 import io.github.asdru22.fridium.ui.GamePixels;
+import io.github.asdru22.fridium.ui.PixelPainter;
 import io.github.asdru22.fridium.ui.Pointer;
+import io.github.asdru22.fridium.ui.Ui;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +69,10 @@ public final class GameScreen extends ScreenAdapter {
     private final GameEnd end;
     private final Session session;
     private final Controls controls;
+    /**
+     * The widgets of the windows over the game, which also says when the mouse is theirs.
+     */
+    private final Ui ui;
     private final ExtendViewport viewport;
     private final World world;
     private final RenderSystem renderSystem;
@@ -101,21 +108,32 @@ public final class GameScreen extends ScreenAdapter {
         // Read once a frame by PointerSystem; aiming, hovering and the windows all use it.
         var pointer = new Pointer();
         var canvas = new GamePixels(kit, pointer);
+        ui = new Ui(new GdxRawInput(), new Ui.Mouse() {
+            @Override
+            public float x() {
+                return pointer.uiX();
+            }
+
+            @Override
+            public float y() {
+                return pointer.uiY();
+            }
+        }, new PixelPainter(kit, pointer::scale, pointer::scale));
         // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
         var skills = new SkillsComponent(SkillTrees.of(hero), 0);
-        skillTree = new SkillTreeSystem(kit, canvas, controls, client, skills, sprites.ui().skillPoint());
+        skillTree = new SkillTreeSystem(kit, canvas, controls, ui, client, skills, sprites.ui().skillPoint());
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
         // Unknown until the server reports the player's level and XP.
         var progress = new ProgressViewComponent();
         // Where coins the hero takes fly to, placed by CoinHudSystem.
         var coins = new CoinCounterComponent();
-        inventory = new InventorySystem(kit, canvas, controls, client, items, progress, skills, sprites.inventory(),
+        inventory = new InventorySystem(kit, canvas, controls, ui, client, items, progress, skills, sprites.inventory(),
             sprites.characters(), skillTree::isOpen);
         // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
         BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
         var itemHover = new ItemHoverSystem(kit, viewport, pointer, menuOpen, view);
-        BooleanSupplier attackBlocked = () -> menuOpen.getAsBoolean() || itemHover.hovering();
+        BooleanSupplier attackBlocked = () -> ui.takesMouse() || itemHover.hovering();
         var heroDef = Heroes.of(hero);
         var attack = new AttackMirror();
         // XP the specks have yet to carry to the hero.
@@ -125,7 +143,7 @@ public final class GameScreen extends ScreenAdapter {
                 FlightTarget.screen(coins.icon, viewport, view), xp))
             .addSystem(new PointerSystem(viewport, pointer))
             .addSystem(new AimSystem(pointer, level, view))
-            .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, menuOpen))
+            .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, ui::takesMouse))
             .addSystem(new ClientInputSystem(controls, client, attackBlocked, view, attack,
                 () -> Combat.cooldown(Hero.stats(heroDef, skills, items))))
             .addSystem(new PredictionSystem(level))
@@ -224,7 +242,9 @@ public final class GameScreen extends ScreenAdapter {
         }
         view.update(delta);
         ScreenUtils.clear(.14f, .15f, .2f, 1f);
+        ui.begin();
         world.update(delta);
+        ui.end();
     }
 
     @Override

@@ -14,12 +14,12 @@ public final class WarriorSkills {
         CommonSkills.DAMAGE);
     public static final SkillNode HEALING_TOTEM = SkillNode.ability("healing-totem",
         "Plants a totem at your feet that heals allies around it.", 2, "RLL", Abilities.HEALING_TOTEM, SPIKE_TOTEM);
-    public static final SkillNode SUMMON_WOLF = SkillNode.ability("summon-wolf",
-        "Summons a wolf that fights by your side until it or you fall.", 2, "RLR", Abilities.SUMMON_WOLF,
+    public static final SkillNode STRENGTH = SkillNode.ability("strength",
+        "Raises your damage for a while.", 2, "RLR", Abilities.STRENGTH,
         CommonSkills.DAMAGE);
 
     public static final SkillTree TREE = SkillTree.of(HeroClass.WARRIOR, CommonSkills.DAMAGE, DASH, SPIKE_TOTEM,
-        HEALING_TOTEM, SUMMON_WOLF);
+        HEALING_TOTEM, STRENGTH);
 
     private WarriorSkills() {
     }

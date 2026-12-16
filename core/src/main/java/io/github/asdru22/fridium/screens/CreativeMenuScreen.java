@@ -5,22 +5,28 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.Main;
+import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.PixelPainter;
+import io.github.asdru22.fridium.ui.Ui;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * The menu of creative mode: 1 builds a new map, 2 edits the chosen one. Left and right choose the map, from the
- * built-in test room and those saved in {@link MapFiles#FOLDER}, the lobby among them. Shows why the editor closed,
- * if it did for a reason, in red.
+ * The menu of creative mode: a list of "new map" and one row per map to edit, from the built-in test room and those
+ * saved in {@link MapFiles#FOLDER}, the lobby among them, picked with up and down and ENTER or the mouse. 1 also builds
+ * a new map and 2 edits the last one chosen. Shows why the editor closed, if it did for a reason, in red.
  */
 public final class CreativeMenuScreen extends ScreenAdapter {
-    private static final String[] OPTIONS = {"1 NEW MAP", "2 EDIT MAP"};
     private static final Color TITLE = new Color(1f, 0.85f, 0.4f, 1f);
     private static final Color ERROR = new Color(1f, 0.4f, 0.4f, 1f);
     private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
@@ -38,7 +44,13 @@ public final class CreativeMenuScreen extends ScreenAdapter {
     private final PixelKit kit;
     private final String message;
     private final List<String> maps;
-    private int map;
+    private final Ui ui;
+    private final Rectangle rows = new Rectangle();
+    private int size = MIN_SIZE;
+    /**
+     * Highlighted row: 0 is the new map, the maps follow.
+     */
+    private int selected;
 
     public CreativeMenuScreen(Main main, PixelKit kit, String message) {
         this.main = main;
@@ -46,37 +58,39 @@ public final class CreativeMenuScreen extends ScreenAdapter {
         this.batch = kit.batch();
         this.message = message;
         maps = MapFiles.names();
-        map = Math.max(0, maps.indexOf(chosen));
+        selected = maps.indexOf(chosen) + 1;
+        ui = new Ui(new GdxRawInput(), Ui.Mouse.window(), new PixelPainter(kit, () -> 1, () -> size));
     }
 
     @Override
     public void render(float delta) {
-        if (Gdx.input.isKeyJustPressed(Keys.LEFT)) map = Math.floorMod(map - 1, maps.size());
-        if (Gdx.input.isKeyJustPressed(Keys.RIGHT)) map = Math.floorMod(map + 1, maps.size());
-        chosen = maps.get(map);
-        if (Gdx.input.isKeyJustPressed(Keys.NUM_1)) main.create(null);
-        else if (Gdx.input.isKeyJustPressed(Keys.NUM_2)) main.create(chosen);
-        // Switching screens disposed this one: draw nothing more with it.
-        if (main.getScreen() != this) return;
-
         ScreenUtils.clear(.14f, .15f, .2f, 1f);
         int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
-        int size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
+        size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
         int line = (PixelFont.HEIGHT + 4) * size;
         kit.beginScreen();
         int y = h / 2 + line * 4;
         kit.centered("CREATIVE", TITLE, w, y, size * 2);
         y -= line * 2;
-        for (var option : OPTIONS) {
-            kit.centered(option, Color.WHITE, w, y, size);
-            y -= line;
-        }
-        y -= line / 2;
-        kit.centered("< MAP: " + chosen.toUpperCase(Locale.ROOT) + " >", TITLE, w, y, size);
-        y -= line;
-        kit.centered("LEFT / RIGHT TO CHOOSE", DIM, w, y, size);
+        var labels = new ArrayList<String>();
+        labels.add(Text.get(Txt.CREATIVE_NEW_MAP));
+        labels.addAll(maps);
+        int widest = labels.stream().mapToInt(row -> kit.font().width("> " + row + " <")).max().orElse(0) * size;
+        // The first row's text baseline is at y.
+        rows.set((w - widest) / 2f, y - 2 * size - (labels.size() - 1) * line, widest, labels.size() * line);
+        ui.begin();
+        var choice = ui.list(rows, labels, selected);
+        ui.end();
+        selected = choice.selected();
+        if (selected > 0) chosen = maps.get(selected - 1);
+        y -= line * labels.size() + line / 2;
+        kit.centered(Text.get(Txt.CREATIVE_HINT), DIM, w, y, size);
         if (message != null) kit.centered(message.toUpperCase(Locale.ROOT), ERROR, w, y - line * 2, size);
         batch.end();
         batch.setColor(Color.WHITE);
+
+        // Last, as opening the editor disposes this screen.
+        if (Gdx.input.isKeyJustPressed(Keys.NUM_1) || choice.picked() && selected == 0) main.create(null);
+        else if (Gdx.input.isKeyJustPressed(Keys.NUM_2) || choice.picked()) main.create(chosen);
     }
 }

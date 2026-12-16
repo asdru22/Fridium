@@ -98,17 +98,24 @@ final class HeroCards {
     }
 
     /**
-     * Draws every card as last laid out, the animations {@code time} seconds in. {@code owner} names who plays a hero,
-     * null for none; {@code mine} is the hero of the player looking, or null. The batch must be begun in window pixels.
+     * Where {@code hero}'s card was last laid out, in window pixels.
      */
-    void draw(float time, int size, Function<HeroClass, String> owner, HeroClass mine) {
+    Rectangle bounds(HeroClass hero) {
+        return cards[hero.ordinal()];
+    }
+
+    /**
+     * Draws every card as last laid out, the animations {@code time} seconds in. {@code owner} names who plays a hero,
+     * null for none; {@code mine} is the hero of the player looking and {@code hovered} the one under the mouse, or null. The batch must be begun in window pixels.
+     */
+    void draw(float time, int size, Function<HeroClass, String> owner, HeroClass mine, HeroClass hovered) {
         var batch = kit.batch();
         float gap = GAP * size;
         for (int i = 0; i < HEROES.length; i++) {
             var hero = HEROES[i];
             var card = cards[i];
             var name = owner.apply(hero);
-            var edge = hero == mine ? Palette.READY : name != null ? Palette.LOCKED : Palette.OUTLINE;
+            var edge = hero == hovered ? Color.WHITE : hero == mine ? Palette.READY : name != null ? Palette.LOCKED : Palette.OUTLINE;
             kit.rect(edge, 1, card.x - size, card.y - size, card.width + 2 * size, card.height + 2 * size);
             kit.rect(Palette.PANEL, 1, card.x, card.y, card.width, card.height);
 

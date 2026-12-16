@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
@@ -9,6 +8,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
+import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.level.LevelFormat;
@@ -18,6 +18,10 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.PixelPainter;
+import io.github.asdru22.fridium.ui.Ui;
 
 import java.util.Locale;
 
@@ -42,6 +46,8 @@ public final class RoomScreen extends ScreenAdapter {
         .on(Protocol.Refused.class, (none, m) -> refused(m.reason))
         .on(Protocol.LevelData.class, (none, m) -> play(m.json));
     private final Rectangle startButton = new Rectangle();
+    private final Ui ui;
+    private int size = MIN_SIZE;
     /**
      * Null once handed to the game, or disposed.
      */
@@ -57,6 +63,7 @@ public final class RoomScreen extends ScreenAdapter {
         this.kit = kit;
         this.session = session;
         cards = new HeroCards(kit, sprites.characters());
+        ui = new Ui(new GdxRawInput(), Ui.Mouse.window(), new PixelPainter(kit, () -> 1, () -> size));
     }
 
     @Override
@@ -75,7 +82,7 @@ public final class RoomScreen extends ScreenAdapter {
         }
 
         int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
-        int size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
+        size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
         int line = (PixelFont.HEIGHT + 4) * size;
         float y = h - line * 2;
         float titleY = y;
@@ -84,31 +91,32 @@ public final class RoomScreen extends ScreenAdapter {
         y -= line;
         float bottom = cards.layout(w, y, size);
         float startY = bottom - line * 2;
-        String start = "START";
-        float startW = kit.font().width(start) * size + 4 * size;
+        float startW = kit.font().width(Text.get(Txt.ROOM_START)) * size + 4 * size;
         startButton.set((w - startW) / 2, startY - 2 * size, startW, PixelFont.HEIGHT * size + 4 * size);
 
         input();
 
         ScreenUtils.clear(.14f, .15f, .2f, 1f);
         kit.beginScreen();
+        ui.begin();
         centered("CHOOSE YOUR HERO", titleY, size * 2, Palette.GOLD, w);
         if (state == null) {
             centered("JOINING...", playersY, size, DIM, w);
         } else {
             centered(players(), playersY, size, Color.WHITE, w);
-            cards.draw(time, size, this::owner, mine());
+            var mouse = Ui.Mouse.window();
+            var hovered = cards.at(mouse.x(), mouse.y());
+            if (hovered != null && ui.area(cards.bounds(hovered))) toggle(hovered);
+            cards.draw(time, size, this::owner, mine(), hovered);
             if (hosting()) {
-                kit.rect(state.ready ? Palette.READY : Palette.LOCKED, 1, startButton.x, startButton.y, startButton.width,
-                    startButton.height);
-                if (state.ready) centered(start, startY, size, Palette.OUTLINE, Palette.WHITE_SHADOW, w);
-                else centered(start, startY, size, DIM, w);
+                if (ui.button(startButton, Txt.ROOM_START, state.ready)) start();
                 if (!state.ready) centered("EVERYONE PICKS A HERO FIRST", startY - line * 2, size, DIM, w);
             } else {
                 centered(state.ready ? "WAITING FOR THE HOST" : "EVERYONE PICKS A HERO", startY, size, DIM, w);
             }
         }
         centered("1-" + HeroCards.heroes().length + " OR CLICK: PICK / DROP   ESC: LEAVE", line, size, DIM, w);
+        ui.end();
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
     }
@@ -123,12 +131,6 @@ public final class RoomScreen extends ScreenAdapter {
         var heroes = HeroCards.heroes();
         for (int i = 0; i < heroes.length && i < 9; i++)
             if (Gdx.input.isKeyJustPressed(Keys.NUM_1 + i)) toggle(heroes[i]);
-        if (Gdx.input.isButtonJustPressed(Buttons.LEFT)) {
-            float x = Gdx.input.getX(), y = Gdx.graphics.getHeight() - Gdx.input.getY();
-            var hero = cards.at(x, y);
-            if (hero != null) toggle(hero);
-            else if (startButton.contains(x, y)) start();
-        }
         if (Gdx.input.isKeyJustPressed(Keys.ENTER) || Gdx.input.isKeyJustPressed(Keys.NUMPAD_ENTER)) start();
     }
 

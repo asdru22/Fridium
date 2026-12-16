@@ -9,6 +9,7 @@ import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.ui.GamePixels;
+import io.github.asdru22.fridium.ui.Ui;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
@@ -76,6 +77,7 @@ public final class InventorySystem implements GameSystem {
     private final PixelKit kit;
     private final GamePixels canvas;
     private final Controls controls;
+    private final Ui ui;
     private final GameClient client;
     private final InventoryComponent inventory;
     private final ProgressViewComponent progress;
@@ -134,12 +136,14 @@ public final class InventorySystem implements GameSystem {
         }
     };
 
-    public InventorySystem(PixelKit kit, GamePixels canvas, Controls controls, GameClient client, InventoryComponent inventory,
+    public InventorySystem(PixelKit kit, GamePixels canvas, Controls controls, Ui ui, GameClient client,
+                           InventoryComponent inventory,
                            ProgressViewComponent progress, SkillsComponent skills, InventorySprites sprites, CharacterSprites characters,
                            BooleanSupplier blocked) {
         this.kit = kit;
         this.canvas = canvas;
         this.controls = controls;
+        this.ui = ui;
         this.client = client;
         this.inventory = inventory;
         this.progress = progress;
@@ -196,7 +200,10 @@ public final class InventorySystem implements GameSystem {
         if (inventory.get(held) == null) held = -1;
 
         kit.beginScreen();
-        if (open) drawScreen(width, height);
+        if (open) {
+            ui.modal();
+            drawScreen(width, height);
+        }
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
         // Heard while no tooltip took it, the wheel scrolls nothing later.

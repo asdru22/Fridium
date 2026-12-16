@@ -23,6 +23,10 @@ public final class ScriptedRawInput implements RawInput {
         if (buttons.add(button)) newButtons.add(button);
     }
 
+    public void releaseButton(int button) {
+        buttons.remove(button);
+    }
+
     public void nextFrame() {
         newKeys.clear();
         newButtons.clear();

@@ -14,7 +14,12 @@ public enum Txt {
     MENU_JOIN_GAME,
     MENU_HINT,
     MENU_NAME_REQUIRED,
-    HUD_XP_GAINED;
+    HUD_XP_GAINED,
+    CREATIVE_NEW_MAP,
+    CREATIVE_HINT,
+    ROOM_START,
+    SKILLS_CONFIRM,
+    SKILLS_CANCEL;
 
     private final String key = name().toLowerCase(Locale.ROOT).replaceFirst("_", ".");
 
