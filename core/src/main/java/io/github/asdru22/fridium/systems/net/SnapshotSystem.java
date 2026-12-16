@@ -3,19 +3,13 @@ package io.github.asdru22.fridium.systems.net;
 import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.ability.DashComponent;
-import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
-import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealsTakenComponent;
-import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
-import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
-import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
-import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
@@ -29,6 +23,7 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.net.sync.StateFields;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,15 +65,6 @@ public final class SnapshotSystem implements GameSystem {
             s.vh = v.v.z;
         });
         e.getComponent(FacingComponent.class).ifPresent(f -> s.facing = (byte) f.direction.ordinal());
-        e.getComponent(HealthComponent.class).ifPresent(h -> {
-            s.health = (float) h.current();
-            s.maxHealth = (float) h.max();
-        });
-        e.getComponent(io.github.asdru22.fridium.components.combat.LevelComponent.class).ifPresent(l -> s.level = l.level);
-        e.getComponent(ManaComponent.class).ifPresent(m -> {
-            s.mana = (float) m.current();
-            s.maxMana = (float) m.max();
-        });
         e.getComponent(TeamComponent.class).ifPresent(team -> s.team = team.team());
         s.dying = e.hasComponent(DyingComponent.class);
         e.getComponent(DashComponent.class).ifPresent(d -> {
@@ -88,17 +74,8 @@ public final class SnapshotSystem implements GameSystem {
         e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);
         e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());
         e.getComponent(ArrowRainComponent.class).ifPresent(r -> s.radius = r.radius);
-        e.getComponent(TotemComponent.class).ifPresent(totem -> {
-            s.radius = totem.def.radius();
-            s.lifeLeft = totem.lifeLeft;
-            s.lifetime = totem.def.lifetime();
-        });
-        if (e.hasComponent(MeleeAttackComponent.class)) s.reach = Combat.stat(e, Stat.RANGE);
-        e.getComponent(EffectsComponent.class).map(EffectsComponent::active).filter(a -> !a.isEmpty()).ifPresent(active -> {
-            s.effects = active.stream().map(a -> a.def.id()).toArray(String[]::new);
-            s.effectProgress = new float[active.size()];
-            for (int i = 0; i < s.effectProgress.length; i++) s.effectProgress[i] = active.get(i).progress();
-        });
+        e.getComponent(TotemComponent.class).ifPresent(totem -> s.radius = totem.def.radius());
+        for (var field : StateFields.ALL) field.write(e, s);
         return s;
     }
 

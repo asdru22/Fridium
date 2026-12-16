@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.level;
 
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.random.Weighted;
 
 import java.util.List;
 import java.util.SplittableRandom;
@@ -11,17 +12,13 @@ import java.util.SplittableRandom;
  */
 public final class SpawnPool {
     private final String name;
-    private final List<Entry> entries;
-    private final int totalWeight;
+    private final Weighted<Entry> entries;
 
     public SpawnPool(String name, List<Entry> entries) {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("A spawn pool needs a name");
         if (entries.isEmpty()) throw new IllegalArgumentException("Spawn pool " + name + " has no mob");
         this.name = name;
-        this.entries = List.copyOf(entries);
-        int total = 0;
-        for (var entry : entries) total += entry.weight();
-        totalWeight = total;
+        this.entries = new Weighted<>(entries, Entry::weight);
     }
 
     public String name() {
@@ -29,19 +26,14 @@ public final class SpawnPool {
     }
 
     public List<Entry> entries() {
-        return entries;
+        return entries.entries();
     }
 
     /**
      * One mob, picked by weight.
      */
     public EnemyDef roll(SplittableRandom rng) {
-        int at = rng.nextInt(totalWeight);
-        for (var entry : entries) {
-            at -= entry.weight();
-            if (at < 0) return entry.enemy();
-        }
-        throw new IllegalStateException("Weights add up to more than their total");
+        return entries.pick(rng).enemy();
     }
 
     /**

@@ -35,7 +35,6 @@ public final class CreativeMenuScreen extends ScreenAdapter {
 
     private final Main main;
     private final SpriteBatch batch;
-    private final PixelFont font;
     private final PixelKit kit;
     private final String message;
     private final List<String> maps;
@@ -45,7 +44,6 @@ public final class CreativeMenuScreen extends ScreenAdapter {
         this.main = main;
         this.kit = kit;
         this.batch = kit.batch();
-        this.font = kit.font();
         this.message = message;
         maps = MapFiles.names();
         map = Math.max(0, maps.indexOf(chosen));
@@ -67,26 +65,18 @@ public final class CreativeMenuScreen extends ScreenAdapter {
         int line = (PixelFont.HEIGHT + 4) * size;
         kit.beginScreen();
         int y = h / 2 + line * 4;
-        text("CREATIVE", TITLE, w, y, size * 2);
+        kit.centered("CREATIVE", TITLE, w, y, size * 2);
         y -= line * 2;
         for (var option : OPTIONS) {
-            text(option, Color.WHITE, w, y, size);
+            kit.centered(option, Color.WHITE, w, y, size);
             y -= line;
         }
         y -= line / 2;
-        text("< MAP: " + chosen.toUpperCase(Locale.ROOT) + " >", TITLE, w, y, size);
+        kit.centered("< MAP: " + chosen.toUpperCase(Locale.ROOT) + " >", TITLE, w, y, size);
         y -= line;
-        text("LEFT / RIGHT TO CHOOSE", DIM, w, y, size);
-        if (message != null) text(message.toUpperCase(Locale.ROOT), ERROR, w, y - line * 2, size);
+        kit.centered("LEFT / RIGHT TO CHOOSE", DIM, w, y, size);
+        if (message != null) kit.centered(message.toUpperCase(Locale.ROOT), ERROR, w, y - line * 2, size);
         batch.end();
         batch.setColor(Color.WHITE);
-    }
-
-    /**
-     * Draws {@code text} centered across a screen {@code w} pixels wide, with its baseline at {@code y}.
-     */
-    private void text(String text, Color color, int w, int y, int size) {
-        batch.setColor(color);
-        font.draw(batch, text, Math.round((w - font.width(text) * size) / 2f), y, size);
     }
 }

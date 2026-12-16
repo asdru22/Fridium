@@ -1,12 +1,10 @@
 package io.github.asdru22.fridium.systems.render;
 
 import io.github.asdru22.fridium.render.Palette;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
@@ -19,6 +17,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.ui.Pointer;
 
 /**
  * Updates {@link OverheadBarComponent}s and draws them above their entity's head, Clash Royale style: a level badge (when the
@@ -58,22 +57,22 @@ public final class OverheadBarSystem implements GameSystem {
     private final PixelKit kit;
     private final SpriteBatch batch;
     private final Viewport viewport;
-    private final Vector3 cursor = new Vector3();
+    private final Pointer pointer;
     private final Vector2 screen = new Vector2();
     private final Rectangle barRect = new Rectangle();
     private final OverheadFade fade;
 
-    public OverheadBarSystem(PixelKit kit, Viewport viewport, IsoView view) {
+    public OverheadBarSystem(PixelKit kit, Viewport viewport, Pointer pointer, IsoView view) {
         this.view = view;
         fade = new OverheadFade(view);
         this.kit = kit;
         this.batch = kit.batch();
         this.viewport = viewport;
+        this.pointer = pointer;
     }
 
     @Override
     public void update(World world, float delta) {
-        viewport.unproject(cursor.set(Gdx.input.getX(), Gdx.input.getY(), 0));
         float scale = Iso.scale(viewport);
 
         fade.findPlayer(world);
@@ -87,7 +86,7 @@ public final class OverheadBarSystem implements GameSystem {
             if (gauge.isEmpty()) return;
             float fraction = gauge.get().fraction();
             view.toScreen(t.pos, screen);
-            boolean hovered = Iso.onBody(cursor.x - screen.x, cursor.y - screen.y);
+            boolean hovered = Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y);
             bar.update(delta, hovered, fraction);
             if (bar.alpha() <= 0) return;
 

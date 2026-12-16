@@ -1,0 +1,99 @@
+package io.github.asdru22.fridium.ui;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import io.github.asdru22.fridium.systems.render.PixelKit;
+
+/**
+ * Client side: draws HUD and windows in game pixels, at the whole-number {@link Pointer#scale}, origin at the window's
+ * bottom-left corner, and tells whether the mouse is over a rectangle. Every window draws through it, so the
+ * rectangle, frame and text rules live here only. Call between {@link PixelKit#beginScreen} and the batch's end.
+ */
+public final class GamePixels {
+    private final PixelKit kit;
+    private final Pointer pointer;
+
+    public GamePixels(PixelKit kit, Pointer pointer) {
+        this.kit = kit;
+        this.pointer = pointer;
+    }
+
+    public PixelKit kit() {
+        return kit;
+    }
+
+    /**
+     * Screen pixels per game pixel this frame.
+     */
+    public int scale() {
+        return pointer.scale();
+    }
+
+    /**
+     * The window's size in whole game pixels.
+     */
+    public int width() {
+        return Gdx.graphics.getWidth() / scale();
+    }
+
+    public int height() {
+        return Gdx.graphics.getHeight() / scale();
+    }
+
+    public float mouseX() {
+        return pointer.uiX();
+    }
+
+    public float mouseY() {
+        return pointer.uiY();
+    }
+
+    /**
+     * Whether the mouse is inside the rectangle.
+     */
+    public boolean over(int x, int y, int w, int h) {
+        float mx = mouseX(), my = mouseY();
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    /**
+     * Fills a rectangle with {@code c}.
+     */
+    public void fill(Color c, int x, int y, int w, int h) {
+        int s = scale();
+        kit.rect(c, 1, x * s, y * s, w * s, h * s);
+    }
+
+    /**
+     * {@code inside} with a one game pixel border of {@code border} around it.
+     */
+    public void framed(int x, int y, int w, int h, Color inside, Color border) {
+        fill(border, x - 1, y - 1, w + 2, h + 2);
+        fill(inside, x, y, w, h);
+    }
+
+    /**
+     * Shadowed text with its baseline-left corner at (x, baseline).
+     */
+    public void text(String text, int x, int baseline, Color color) {
+        int s = scale();
+        kit.text(text, x * s, baseline * s, s, color, 1);
+    }
+
+    /**
+     * Shadowed text centered on {@code centerX}.
+     */
+    public void center(String text, int centerX, int baseline, Color color) {
+        text(text, centerX - kit.font().width(text) / 2, baseline, color);
+    }
+
+    /**
+     * {@code region} stretched over the rectangle, untinted.
+     */
+    public void draw(TextureRegion region, float x, float y, float w, float h) {
+        int s = scale();
+        kit.batch().setColor(Color.WHITE);
+        kit.batch().draw(region, x * s, y * s, w * s, h * s);
+    }
+}

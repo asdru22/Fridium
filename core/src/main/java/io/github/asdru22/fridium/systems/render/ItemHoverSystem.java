@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.systems.render;
 
 import io.github.asdru22.fridium.render.RarityLooks;
 import io.github.asdru22.fridium.render.Palette;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
@@ -16,6 +15,7 @@ import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.ui.Pointer;
 
 import java.util.function.BooleanSupplier;
 
@@ -46,11 +46,11 @@ public final class ItemHoverSystem implements GameSystem {
 
     private final PixelKit kit;
     private final Viewport viewport;
+    private final Pointer pointer;
     /**
      * Whether a screen over the game wants the mouse: items under it are not hovered.
      */
     private final BooleanSupplier mouseTaken;
-    private final Vector3 cursor = new Vector3();
     private final Vector2 screen = new Vector2();
     /**
      * The hovered item, or null: its network id, name, and where its name goes.
@@ -69,10 +69,12 @@ public final class ItemHoverSystem implements GameSystem {
      */
     private Vector3 hero;
 
-    public ItemHoverSystem(PixelKit kit, Viewport viewport, BooleanSupplier mouseTaken, IsoView view) {
+    public ItemHoverSystem(PixelKit kit, Viewport viewport, Pointer pointer, BooleanSupplier mouseTaken,
+                           IsoView view) {
         this.view = view;
         this.kit = kit;
         this.viewport = viewport;
+        this.pointer = pointer;
         this.mouseTaken = mouseTaken;
     }
 
@@ -101,7 +103,6 @@ public final class ItemHoverSystem implements GameSystem {
     public void update(World world, float delta) {
         name = null;
         if (mouseTaken.getAsBoolean()) return;
-        viewport.unproject(cursor.set(Gdx.input.getX(), Gdx.input.getY(), 0));
         bestDepth = Float.NEGATIVE_INFINITY;
         float scale = Iso.scale(viewport);
         hero = world.first(PlayerComponent.class)
@@ -110,7 +111,7 @@ public final class ItemHoverSystem implements GameSystem {
             var replica = e.getComponent(ReplicaComponent.class);
             if (replica.isEmpty()) return;
             view.toScreen(t.pos, screen);
-            if (!Iso.onBody(cursor.x - screen.x, cursor.y - screen.y)) return;
+            if (!Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y)) return;
             float depth = view.depth(t.pos);
             if (depth <= bestDepth) return;
             bestDepth = depth;

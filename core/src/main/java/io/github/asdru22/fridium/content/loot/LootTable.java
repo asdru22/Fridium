@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.loot;
 
 import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.random.Weighted;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,20 +17,13 @@ import java.util.function.Consumer;
  */
 public final class LootTable {
     private final int rolls;
-    private final List<Entry> entries;
-    private final int totalWeight;
+    private final Weighted<Entry> entries;
 
     private LootTable(int rolls, List<Entry> entries) {
         if (rolls < 1) throw new IllegalArgumentException("A loot table rolls at least once");
         if (entries.isEmpty()) throw new IllegalArgumentException("A loot table needs an entry");
         this.rolls = rolls;
-        this.entries = List.copyOf(entries);
-        int total = 0;
-        for (var entry : entries) {
-            if (entry.weight() < 1) throw new IllegalArgumentException("Loot weight must be at least 1");
-            total += entry.weight();
-        }
-        totalWeight = total;
+        this.entries = new Weighted<>(entries, Entry::weight);
     }
 
     public static Builder builder() {
@@ -41,11 +35,7 @@ public final class LootTable {
     }
 
     public List<Entry> entries() {
-        return entries;
-    }
-
-    public int totalWeight() {
-        return totalWeight;
+        return entries.entries();
     }
 
     /**
@@ -61,16 +51,7 @@ public final class LootTable {
      * Rolls {@link #rolls} times, giving every item found to {@code out}.
      */
     void rollInto(SplittableRandom rng, Consumer<ItemDef> out) {
-        for (int i = 0; i < rolls; i++) pick(rng).give(rng, out);
-    }
-
-    private Entry pick(SplittableRandom rng) {
-        int at = rng.nextInt(totalWeight);
-        for (var entry : entries) {
-            at -= entry.weight();
-            if (at < 0) return entry;
-        }
-        throw new IllegalStateException("Weights add up to more than their total");
+        for (int i = 0; i < rolls; i++) entries.pick(rng).give(rng, out);
     }
 
     /**

@@ -66,6 +66,14 @@ public final class Iso {
         return viewport.getScreenWidth() / viewport.getWorldWidth();
     }
 
+    /**
+     * Screen pixels per game pixel for HUD and windows: {@link #scale} rounded to a whole number, at least 1, so UI
+     * pixels stay crisp at any window size.
+     */
+    public static int uiScale(Viewport viewport) {
+        return Math.max(1, Math.round(scale(viewport)));
+    }
+
     // Higher means closer to the camera, so drawn later
     public static float depth(Vector3 pos) {
         return depth(pos.x, pos.y, pos.z);

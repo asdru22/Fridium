@@ -94,7 +94,7 @@ public final class PlayerHudSystem implements GameSystem {
         if (combo != null) denials = combo.denials;
         mana.tick(delta, m == null ? 0 : m.fraction(), m == null ? 0 : m.current(), m == null ? mana.max : m.max(), denied);
 
-        int size = Math.max(1, Math.round(Iso.scale(viewport)));
+        int size = Iso.uiScale(viewport);
         kit.beginScreen();
         int top = Gdx.graphics.getHeight() - MARGIN * size;
         top = draw(health, top, size) - BAR_GAP * size;

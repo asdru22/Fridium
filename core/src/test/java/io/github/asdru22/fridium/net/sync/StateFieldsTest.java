@@ -1,0 +1,78 @@
+package io.github.asdru22.fridium.net.sync;
+
+import io.github.asdru22.fridium.components.ability.LifetimeComponent;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.LevelComponent;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.net.Protocol;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+class StateFieldsTest {
+    private static Protocol.EntityState write(io.github.asdru22.fridium.ecs.Entity e) {
+        var s = new Protocol.EntityState();
+        for (var field : StateFields.ALL) field.write(e, s);
+        return s;
+    }
+
+    private static void read(io.github.asdru22.fridium.ecs.Entity e, Protocol.EntityState a, Protocol.EntityState b,
+                             float alpha) {
+        for (var field : StateFields.ALL) field.read(e, a, b, alpha);
+    }
+
+    @Test
+    void healthManaAndLevelReachTheReplica() {
+        var world = new World();
+        var health = new HealthComponent(50);
+        health.hurt(20);
+        var mana = new ManaComponent(40);
+        mana.spend(15);
+        var server = world.spawn()
+            .addComponent(HealthComponent.class, health)
+            .addComponent(ManaComponent.class, mana)
+            .addComponent(LevelComponent.class, new LevelComponent(7));
+        var s = write(server);
+
+        // The replica starts smaller: the maximum must be set before the value, or 30 would be clamped to 10.
+        var replica = world.spawn()
+            .addComponent(HealthComponent.class, new HealthComponent(10))
+            .addComponent(ManaComponent.class, new ManaComponent(10));
+        read(replica, s, s, 1);
+
+        var h = replica.getComponent(HealthComponent.class).orElseThrow();
+        assertEquals(50, h.max(), 1e-6);
+        assertEquals(30, h.current(), 1e-6);
+        var m = replica.getComponent(ManaComponent.class).orElseThrow();
+        assertEquals(40, m.max(), 1e-6);
+        assertEquals(25, m.current(), 1e-6);
+        assertEquals(7, replica.getComponent(LevelComponent.class).orElseThrow().level);
+    }
+
+    @Test
+    void levelZeroRemovesTheBadge() {
+        var world = new World();
+        var replica = world.spawn().addComponent(LevelComponent.class, new LevelComponent(3));
+        var s = new Protocol.EntityState();
+        read(replica, s, s, 0);
+        assertFalse(replica.hasComponent(LevelComponent.class));
+    }
+
+    @Test
+    void lifetimeIsInterpolated() {
+        var world = new World();
+        var replica = world.spawn().addComponent(LifetimeComponent.class, new LifetimeComponent(1));
+        var a = new Protocol.EntityState();
+        a.lifetime = 10;
+        a.lifeLeft = 6;
+        var b = new Protocol.EntityState();
+        b.lifetime = 10;
+        b.lifeLeft = 4;
+        read(replica, a, b, 0.5f);
+        var life = replica.getComponent(LifetimeComponent.class).orElseThrow();
+        assertEquals(10, life.max(), 1e-6);
+        assertEquals(5, life.current(), 1e-6);
+    }
+}

@@ -1,14 +1,12 @@
 package io.github.asdru22.fridium.systems.render;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.utils.Disposable;
-import com.badlogic.gdx.utils.viewport.Viewport;
-import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.ui.Pointer;
 
 import java.util.function.BooleanSupplier;
 
@@ -26,7 +24,7 @@ public final class CursorSystem implements GameSystem, Disposable {
     private static final Color EMPTY = new Color(0.2f, 0.2f, 0.25f, 1f);
 
     private final PixelKit kit;
-    private final Viewport viewport;
+    private final Pointer pointer;
     private final AtlasRegion aim, grab;
     /**
      * Whether a click now takes or opens what is under the mouse.
@@ -35,10 +33,10 @@ public final class CursorSystem implements GameSystem, Disposable {
     private final AttackMirror attack;
     private final SpriteShader shader;
 
-    public CursorSystem(PixelKit kit, Viewport viewport, AtlasRegion aim, AtlasRegion grab, BooleanSupplier grabbing,
+    public CursorSystem(PixelKit kit, Pointer pointer, AtlasRegion aim, AtlasRegion grab, BooleanSupplier grabbing,
                         AttackMirror attack) {
         this.kit = kit;
-        this.viewport = viewport;
+        this.pointer = pointer;
         this.aim = aim;
         this.grab = grab;
         this.grabbing = grabbing;
@@ -48,11 +46,11 @@ public final class CursorSystem implements GameSystem, Disposable {
 
     @Override
     public void update(World world, float delta) {
-        int size = Math.max(1, Math.round(Iso.scale(viewport)));
+        int size = pointer.scale();
         var cursor = grabbing.getAsBoolean() ? grab : aim;
         // Bottom-left corner of the sprite's full frame, the mouse on its middle pixel.
-        int x = Gdx.input.getX() - cursor.originalWidth / 2 * size;
-        int y = Gdx.graphics.getHeight() - Gdx.input.getY() - cursor.originalHeight / 2 * size;
+        int x = Math.round(pointer.screenX()) - cursor.originalWidth / 2 * size;
+        int y = Math.round(pointer.screenY()) - cursor.originalHeight / 2 * size;
         var batch = kit.batch();
 
         shader.begin();

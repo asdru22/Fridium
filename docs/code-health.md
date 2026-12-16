@@ -93,6 +93,15 @@ Status: A1-A8 fixed after `8ac4ce2` (uncommitted). A4 and A7 landed as `server/H
 
 ## B. Shallow modules and deep-module opportunities
 
+Status: B1-B5 done after `2fec583` (uncommitted). B1: `ui/GamePixels` (fill, framed, text, center, draw, over) replaces
+the private copies in `InventorySystem`, `SkillTreeSystem` and `StatsPanel`; `Iso.uiScale` is the one whole-pixel
+scale; `PixelKit.centered` replaces the menu screens' copies. Left: `editor/` keeps its own scale (clamped, zoomable)
+and upper-casing `text` wrappers (step 12 removes upper-casing). B2: `systems/input/PointerSystem` fills `ui/Pointer`
+(not a component, so it outlives the own hero), read by aim, hover, overhead bars, cursor and windows; `ItemHover` and
+`OverheadBar` now see the point from before the camera moves, like aim. B3: `net/sync/StateField` + `StateFields.ALL`
+for health, mana, level, lifetime, reach, effects (`StateFieldsTest`). B4: `random/Weighted` (`WeightedTest`). B5:
+`entities/Creature.spawn`.
+
 ### B1. Every window rebuilds the same pixel-UI toolkit
 
 - `systems/render/InventorySystem.java:409-434` and `systems/render/SkillTreeSystem.java:295-340` each define

@@ -64,7 +64,7 @@ public final class CoinHudSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        int size = Math.max(1, Math.round(Iso.scale(viewport)));
+        int size = Iso.uiScale(viewport);
         int shown = counter.shown(progress.coins);
         idle += delta;
         hop = Math.max(0, hop - delta);

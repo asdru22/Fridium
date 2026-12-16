@@ -6,8 +6,7 @@ import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.utils.viewport.Viewport;
-import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
@@ -54,7 +53,7 @@ public final class SkillTreeSystem implements GameSystem {
     private static final int ICON = 7, ICON_GAP = 2;
 
     private final PixelKit kit;
-    private final Viewport viewport;
+    private final GamePixels canvas;
     private final GameClient client;
     private final SkillsComponent skills;
     private final TextureRegion icon;
@@ -74,17 +73,16 @@ public final class SkillTreeSystem implements GameSystem {
     private SkillNode selected;
 
     /**
-     * Per frame: game pixels per screen pixel inverse (the whole-number scale), the mouse in game pixels with the origin
-     * at the window's bottom-left corner, whether it was just clicked, and where the tree starts.
+     * Per frame: game pixels per screen pixel inverse (the whole-number scale), whether the mouse was just clicked, and
+     * where the tree starts.
      */
     private int size;
-    private float mouseX, mouseY;
     private boolean click;
     private int originX, topY;
 
-    public SkillTreeSystem(PixelKit kit, Viewport viewport, GameClient client, SkillsComponent skills, TextureRegion icon) {
+    public SkillTreeSystem(PixelKit kit, GamePixels canvas, GameClient client, SkillsComponent skills, TextureRegion icon) {
         this.kit = kit;
-        this.viewport = viewport;
+        this.canvas = canvas;
         this.client = client;
         this.skills = skills;
         this.icon = icon;
@@ -127,10 +125,8 @@ public final class SkillTreeSystem implements GameSystem {
             open = !open;
             selected = null;
         }
-        size = Math.max(1, Math.round(Iso.scale(viewport)));
-        int width = Gdx.graphics.getWidth() / size, height = Gdx.graphics.getHeight() / size;
-        mouseX = Gdx.input.getX() / (float) size;
-        mouseY = (Gdx.graphics.getHeight() - Gdx.input.getY()) / (float) size;
+        size = canvas.scale();
+        int width = canvas.width(), height = canvas.height();
         click = open && Gdx.input.isButtonJustPressed(Buttons.LEFT);
 
         kit.beginScreen();
@@ -148,11 +144,11 @@ public final class SkillTreeSystem implements GameSystem {
 
     private void drawScreen(int width, int height) {
         int px = MARGIN, py = MARGIN, pw = width - 2 * MARGIN, ph = height - 2 * MARGIN;
-        framed(px, py, pw, ph, Palette.PANEL, Palette.OUTLINE);
-        text("SKILLS", px + PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
+        canvas.framed(px, py, pw, ph, Palette.PANEL, Palette.OUTLINE);
+        canvas.text("SKILLS", px + PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
         iconText(String.valueOf(skills.points()), px + pw - PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
         var hint = "CLICK A SKILL    K: CLOSE";
-        text(hint, px + (pw - kit.font().width(hint)) / 2, py + PAD, Palette.LOCKED);
+        canvas.text(hint, px + (pw - kit.font().width(hint)) / 2, py + PAD, Palette.LOCKED);
 
         int treeWidth = cols * NODE + (cols - 1) * COL_GAP;
         int treeHeight = rows * NODE + (rows - 1) * ROW_GAP;
@@ -192,9 +188,9 @@ public final class SkillTreeSystem implements GameSystem {
         int x2 = nodeX(to), y2 = nodeY(to) + NODE / 2;
         int mid = x1 + (x2 - x1) / 2;
         var color = skills.has(from.node()) ? Palette.GOLD : Palette.LOCKED;
-        fill(color, x1, y1, Math.max(1, mid - x1), 1);
-        fill(color, mid, Math.min(y1, y2), 1, Math.abs(y2 - y1) + 1);
-        fill(color, mid, y2, Math.max(1, x2 - mid), 1);
+        canvas.fill(color, x1, y1, Math.max(1, mid - x1), 1);
+        canvas.fill(color, mid, Math.min(y1, y2), 1, Math.abs(y2 - y1) + 1);
+        canvas.fill(color, mid, y2, Math.max(1, x2 - mid), 1);
     }
 
     /**
@@ -203,7 +199,7 @@ public final class SkillTreeSystem implements GameSystem {
     private boolean drawNode(SkillTree.Cell cell, boolean pickable) {
         var node = cell.node();
         int x = nodeX(cell), y = nodeY(cell);
-        boolean hover = pickable && over(x, y, NODE, NODE);
+        boolean hover = pickable && canvas.over(x, y, NODE, NODE);
         Color fill;
         String mark;
         if (skills.has(node)) {
@@ -213,9 +209,9 @@ public final class SkillTreeSystem implements GameSystem {
             fill = skills.canUnlock(node) ? Palette.READY : Palette.LOCKED;
             mark = String.valueOf(node.cost());
         }
-        framed(x, y, NODE, NODE, fill, hover ? TEXT : Palette.OUTLINE);
-        center(mark, x + NODE / 2, y + (NODE - PixelFont.HEIGHT) / 2, Palette.OUTLINE);
-        center(node.name().toUpperCase(), x + NODE / 2, y - 3 - PixelFont.HEIGHT, TEXT);
+        canvas.framed(x, y, NODE, NODE, fill, hover ? TEXT : Palette.OUTLINE);
+        canvas.center(mark, x + NODE / 2, y + (NODE - PixelFont.HEIGHT) / 2, Palette.OUTLINE);
+        canvas.center(node.name().toUpperCase(), x + NODE / 2, y - 3 - PixelFont.HEIGHT, TEXT);
         return hover;
     }
 
@@ -233,46 +229,46 @@ public final class SkillTreeSystem implements GameSystem {
         int confirmX = x + PAD, cancelX = confirmX + BUTTON_WIDTH + BUTTON_GAP, buttonY = y + PAD;
 
         if (click) {
-            if (canConfirm && over(confirmX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT)) {
+            if (canConfirm && canvas.over(confirmX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT)) {
                 var request = new Protocol.UnlockSkill();
                 request.id = node.id();
                 client.send(request);
                 selected = null;
-            } else if (over(cancelX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT) || !over(x, y, POPUP_WIDTH, h)) {
+            } else if (canvas.over(cancelX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT) || !canvas.over(x, y, POPUP_WIDTH, h)) {
                 selected = null;
             }
         }
 
-        fill(DIM, 0, 0, width, height);
-        framed(x, y, POPUP_WIDTH, h, Palette.PANEL, Palette.GOLD);
+        canvas.fill(DIM, 0, 0, width, height);
+        canvas.framed(x, y, POPUP_WIDTH, h, Palette.PANEL, Palette.GOLD);
         int top = y + h - PAD;
-        text(node.name().toUpperCase(), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
+        canvas.text(node.name().toUpperCase(), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
         // An ability's clicks, on the opposite side of the title.
         var clicks = node.clicks();
         if (clicks != null)
-            text(clicks, x + POPUP_WIDTH - PAD - kit.font().width(clicks), top - PixelFont.HEIGHT, Palette.GOLD);
+            canvas.text(clicks, x + POPUP_WIDTH - PAD - kit.font().width(clicks), top - PixelFont.HEIGHT, Palette.GOLD);
         top -= PixelFont.HEIGHT + 5;
         for (var line : lines) {
-            text(line, x + PAD, top - PixelFont.HEIGHT, TEXT);
+            canvas.text(line, x + PAD, top - PixelFont.HEIGHT, TEXT);
             top -= LINE;
         }
         top -= 4;
         icon(x + PAD, top - PixelFont.HEIGHT);
-        text("COST: " + node.cost() + (node.cost() == 1 ? " POINT" : " POINTS"), x + PAD + ICON + ICON_GAP,
+        canvas.text("COST: " + node.cost() + (node.cost() == 1 ? " POINT" : " POINTS"), x + PAD + ICON + ICON_GAP,
             top - PixelFont.HEIGHT, TEXT);
         top -= LINE;
-        if (unlocked) text("UNLOCKED", x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
-        else if (!missing.isEmpty()) text("NEEDS: " + missing, x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
-        else if (!affordable) text("NOT ENOUGH POINTS", x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
+        if (unlocked) canvas.text("UNLOCKED", x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
+        else if (!missing.isEmpty()) canvas.text("NEEDS: " + missing, x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
+        else if (!affordable) canvas.text("NOT ENOUGH POINTS", x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
 
         button("CONFIRM", confirmX, buttonY, canConfirm);
         button("CANCEL", cancelX, buttonY, true);
     }
 
     private void button(String label, int x, int y, boolean enabled) {
-        boolean hover = enabled && over(x, y, BUTTON_WIDTH, BUTTON_HEIGHT);
-        framed(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, enabled ? Palette.READY : Palette.LOCKED, hover ? TEXT : Palette.OUTLINE);
-        center(label, x + BUTTON_WIDTH / 2, y + (BUTTON_HEIGHT - PixelFont.HEIGHT) / 2, TEXT);
+        boolean hover = enabled && canvas.over(x, y, BUTTON_WIDTH, BUTTON_HEIGHT);
+        canvas.framed(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, enabled ? Palette.READY : Palette.LOCKED, hover ? TEXT : Palette.OUTLINE);
+        canvas.center(label, x + BUTTON_WIDTH / 2, y + (BUTTON_HEIGHT - PixelFont.HEIGHT) / 2, TEXT);
     }
 
     /**
@@ -293,35 +289,12 @@ public final class SkillTreeSystem implements GameSystem {
         return lines;
     }
 
-    private boolean over(int x, int y, int w, int h) {
-        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-    }
-
-    /**
-     * A rectangle in game pixels, origin at the window's bottom-left corner.
-     */
-    private void fill(Color c, int x, int y, int w, int h) {
-        kit.rect(c, 1, x * size, y * size, w * size, h * size);
-    }
-
-    /**
-     * {@code inside} with a one game pixel border of {@code border} around it.
-     */
-    private void framed(int x, int y, int w, int h, Color inside, Color border) {
-        fill(border, x - 1, y - 1, w + 2, h + 2);
-        fill(inside, x, y, w, h);
-    }
-
-    private void text(String text, int x, int baseline, Color color) {
-        kit.text(text, x * size, baseline * size, size, color, 1);
-    }
-
     /**
      * {@code text} ending at {@code right}, with the skill point icon before it.
      */
     private void iconText(String text, int right, int baseline, Color color) {
         int x = right - kit.font().width(text);
-        text(text, x, baseline, color);
+        canvas.text(text, x, baseline, color);
         icon(x - ICON_GAP - ICON, baseline);
     }
 
@@ -329,11 +302,6 @@ public final class SkillTreeSystem implements GameSystem {
      * The skill point icon with its left edge at {@code x}, centered on a text line whose baseline is {@code baseline}.
      */
     private void icon(int x, int baseline) {
-        kit.batch().setColor(Color.WHITE);
-        kit.batch().draw(icon, x * size, (baseline - (ICON - PixelFont.HEIGHT) / 2) * size, ICON * size, ICON * size);
-    }
-
-    private void center(String text, int centerX, int baseline, Color color) {
-        text(text, centerX - kit.font().width(text) / 2, baseline, color);
+        canvas.draw(icon, x, baseline - (ICON - PixelFont.HEIGHT) / 2, ICON, ICON);
     }
 }

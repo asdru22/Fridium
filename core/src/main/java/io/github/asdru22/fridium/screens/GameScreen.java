@@ -39,10 +39,13 @@ import io.github.asdru22.fridium.systems.camera.CameraSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
 import io.github.asdru22.fridium.systems.input.DebugEnchantSystem;
+import io.github.asdru22.fridium.systems.input.PointerSystem;
 import io.github.asdru22.fridium.systems.input.WorldClickSystem;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
+import io.github.asdru22.fridium.ui.GamePixels;
+import io.github.asdru22.fridium.ui.Pointer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -89,27 +92,31 @@ public final class GameScreen extends ScreenAdapter {
         viewport = new ExtendViewport(240, 210, new OrthographicCamera());
         view = IsoView.of(level);
         var rng = new SplittableRandom();
+        // Read once a frame by PointerSystem; aiming, hovering and the windows all use it.
+        var pointer = new Pointer();
+        var canvas = new GamePixels(kit, pointer);
         // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
         var skills = new SkillsComponent(SkillTrees.of(hero), 0);
-        skillTree = new SkillTreeSystem(kit, viewport, client, skills, sprites.ui().skillPoint());
+        skillTree = new SkillTreeSystem(kit, canvas, client, skills, sprites.ui().skillPoint());
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
         // Unknown until the server reports the player's level and XP.
         var progress = new ProgressViewComponent();
         // Where coins the hero takes fly to, placed by CoinHudSystem.
         var coins = new CoinCounterComponent();
-        inventory = new InventorySystem(kit, viewport, client, items, progress, skills, sprites.inventory(),
+        inventory = new InventorySystem(kit, canvas, client, items, progress, skills, sprites.inventory(),
             sprites.characters(), skillTree::isOpen);
         // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
         BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
-        var itemHover = new ItemHoverSystem(kit, viewport, menuOpen, view);
+        var itemHover = new ItemHoverSystem(kit, viewport, pointer, menuOpen, view);
         BooleanSupplier attackBlocked = () -> menuOpen.getAsBoolean() || itemHover.hovering();
         var heroDef = Heroes.of(hero);
         var attack = new AttackMirror();
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
                 FlightTarget.screen(coins.icon, viewport, view)))
-            .addSystem(new AimSystem(viewport, level, view))
+            .addSystem(new PointerSystem(viewport, pointer))
+            .addSystem(new AimSystem(pointer, level, view))
             .addSystem(new WorldClickSystem(client, itemHover::hoveredId, menuOpen))
             .addSystem(new ClientInputSystem(client, attackBlocked, view, attack,
                 () -> Combat.cooldown(Hero.stats(heroDef, skills, items))))
@@ -124,7 +131,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))
             .addSystem(new ParticleSystem(kit, viewport, level, view))
             .addSystem(new SpeckSystem(kit, viewport, view))
-            .addSystem(new OverheadBarSystem(kit, viewport, view))
+            .addSystem(new OverheadBarSystem(kit, viewport, pointer, view))
             .addSystem(itemHover)
             .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
             .addSystem(new DamagePopupSystem(kit, viewport, view))
@@ -132,7 +139,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), inventory::isOpen))
             .addSystem(inventory)
             .addSystem(skillTree)
-            .addSystem(cursor = new CursorSystem(kit, viewport, sprites.ui().cursor(heroDef),
+            .addSystem(cursor = new CursorSystem(kit, pointer, sprites.ui().cursor(heroDef),
                 sprites.ui().grabCursor(), itemHover::inReach, attack));
 
         input.addProcessor(inventory.input());

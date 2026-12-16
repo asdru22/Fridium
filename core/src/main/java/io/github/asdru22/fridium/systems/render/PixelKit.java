@@ -88,6 +88,16 @@ public final class PixelKit implements Disposable {
     }
 
     /**
+     * Draws {@code text} in {@code color}, unshadowed, centered across a screen {@code width} window pixels wide, its
+     * baseline at {@code y}, font pixels {@code size} screen pixels wide. For menus drawn straight in window pixels.
+     * Leaves the batch's colour changed.
+     */
+    public void centered(String text, Color color, int width, int y, int size) {
+        batch.setColor(color);
+        font.draw(batch, text, Math.round((width - font.width(text) * size) / 2f), y, size);
+    }
+
+    /**
      * Draws a bar whose inside is {@code width} by {@code height} at (x, y): a {@link Palette#OUTLINE} {@code unit}
      * thick around it, the {@code empty} colour behind if not null, the {@link Palette#TRAIL} up to {@code trail} and
      * {@code fill} up to {@code fraction}, both fractions of the width. Widths are rounded to {@code step}, the

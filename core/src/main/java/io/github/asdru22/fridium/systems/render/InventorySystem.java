@@ -9,8 +9,7 @@ import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.utils.viewport.Viewport;
-import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
@@ -74,7 +73,7 @@ public final class InventorySystem implements GameSystem {
      */
     private final Color tooltipOutline = new Color();
     private final PixelKit kit;
-    private final Viewport viewport;
+    private final GamePixels canvas;
     private final GameClient client;
     private final InventoryComponent inventory;
     private final ProgressViewComponent progress;
@@ -97,11 +96,9 @@ public final class InventorySystem implements GameSystem {
     private int held = -1;
 
     /**
-     * Per frame: the whole-number scale, the mouse in game pixels with the origin at the window's bottom-left corner,
-     * and the panel's bottom-left corner.
+     * Per frame: the whole-number scale and the panel's bottom-left corner.
      */
     private int size;
-    private float mouseX, mouseY;
     private int panelX, panelY;
     /**
      * Top of the row of portrait, slots and bag, in game pixels.
@@ -135,11 +132,11 @@ public final class InventorySystem implements GameSystem {
         }
     };
 
-    public InventorySystem(PixelKit kit, Viewport viewport, GameClient client, InventoryComponent inventory,
+    public InventorySystem(PixelKit kit, GamePixels canvas, GameClient client, InventoryComponent inventory,
                            ProgressViewComponent progress, SkillsComponent skills, InventorySprites sprites, CharacterSprites characters,
                            BooleanSupplier blocked) {
         this.kit = kit;
-        this.viewport = viewport;
+        this.canvas = canvas;
         this.client = client;
         this.inventory = inventory;
         this.progress = progress;
@@ -147,7 +144,7 @@ public final class InventorySystem implements GameSystem {
         this.skills = skills;
         this.hero = Heroes.of(inventory.hero());
         this.portrait = new HeroPortrait(characters, hero);
-        this.stats = new StatsPanel(kit);
+        this.stats = new StatsPanel(canvas);
         this.blocked = blocked;
     }
 
@@ -190,10 +187,8 @@ public final class InventorySystem implements GameSystem {
             open = !open;
             held = -1;
         }
-        size = Math.max(1, Math.round(Iso.scale(viewport)));
-        int width = Gdx.graphics.getWidth() / size, height = Gdx.graphics.getHeight() / size;
-        mouseX = Gdx.input.getX() / (float) size;
-        mouseY = (Gdx.graphics.getHeight() - Gdx.input.getY()) / (float) size;
+        size = canvas.scale();
+        int width = canvas.width(), height = canvas.height();
         // The held item may be gone once the server answers, for instance after a respawn.
         if (inventory.get(held) == null) held = -1;
 
@@ -209,7 +204,7 @@ public final class InventorySystem implements GameSystem {
     private void drawHint(int width, int height) {
         var text = "I: INVENTORY";
         // Under the skill tree's points line, at the top-right corner.
-        text(text, width - MARGIN - kit.font().width(text), height - MARGIN - PixelFont.HEIGHT - LINE, TEXT);
+        canvas.text(text, width - MARGIN - kit.font().width(text), height - MARGIN - PixelFont.HEIGHT - LINE, TEXT);
     }
 
     private void drawScreen(int width, int height) {
@@ -223,13 +218,13 @@ public final class InventorySystem implements GameSystem {
         panelX = (width - pw) / 2;
         panelY = (height - ph) / 2;
         rowTop = panelY + ph - PAD - PixelFont.HEIGHT - PAD;
-        framed(panelX, panelY, pw, ph, Palette.PANEL, Palette.OUTLINE);
-        text("INVENTORY", panelX + PAD, panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
+        canvas.framed(panelX, panelY, pw, ph, Palette.PANEL, Palette.OUTLINE);
+        canvas.text("INVENTORY", panelX + PAD, panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
         var name = inventory.hero().name();
-        text(name, panelX + pw - PAD - kit.font().width(name), panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
+        canvas.text(name, panelX + pw - PAD - kit.font().width(name), panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
 
         drawPortrait(panelX + PAD, rowTop - (rowHeight + PORTRAIT_H) / 2);
-        stats.draw(panelX + PAD, rowTop - rowHeight - PAD, size);
+        stats.draw(panelX + PAD, rowTop - rowHeight - PAD);
 
         int hovered = -1;
         for (int i = 0; i < InventoryComponent.CELLS; i++) {
@@ -237,7 +232,7 @@ public final class InventorySystem implements GameSystem {
         }
         handleClicks(hovered, pw, ph);
 
-        if (held >= 0) drawIcon(inventory.get(held).def(), Math.round(mouseX) - CELL / 2, Math.round(mouseY) - CELL / 2);
+        if (held >= 0) drawIcon(inventory.get(held).def(), Math.round(canvas.mouseX()) - CELL / 2, Math.round(canvas.mouseY()) - CELL / 2);
         else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(hovered, width, height);
         else tooltipCell = -1;
     }
@@ -246,7 +241,7 @@ public final class InventorySystem implements GameSystem {
      * The hero's idle animation, bottom-left corner at {@code x}, {@code y}, on a cell-coloured backdrop.
      */
     private void drawPortrait(int x, int y) {
-        framed(x, y, PORTRAIT_W, PORTRAIT_H, CELL_BACK, Palette.OUTLINE);
+        canvas.framed(x, y, PORTRAIT_W, PORTRAIT_H, CELL_BACK, Palette.OUTLINE);
         portrait.draw(kit.batch(), time, x * size, y * size, PORTRAIT_SCALE * size, Color.WHITE);
     }
 
@@ -256,7 +251,7 @@ public final class InventorySystem implements GameSystem {
         if (left) {
             if (hovered < 0) {
                 // A click outside the panel puts the item back; inside it, between cells, keeps holding it.
-                if (!over(panelX, panelY, pw, ph)) held = -1;
+                if (!canvas.over(panelX, panelY, pw, ph)) held = -1;
             } else if (held < 0) {
                 if (inventory.get(hovered) != null) held = hovered;
             } else if (hovered == held) {
@@ -321,8 +316,8 @@ public final class InventorySystem implements GameSystem {
      */
     private boolean drawCell(int index) {
         int x = cellX(index), y = cellY(index);
-        boolean hover = over(x, y, CELL, CELL);
-        framed(x, y, CELL, CELL, CELL_BACK, hover ? TEXT : Palette.OUTLINE);
+        boolean hover = canvas.over(x, y, CELL, CELL);
+        canvas.framed(x, y, CELL, CELL, CELL_BACK, hover ? TEXT : Palette.OUTLINE);
 
         // The held item follows the mouse, so its cell already looks empty.
         var item = index == held ? null : inventory.get(index);
@@ -345,8 +340,7 @@ public final class InventorySystem implements GameSystem {
      * A cell-sized sprite with its bottom-left corner at {@code x}, {@code y} in game pixels.
      */
     private void sprite(TextureRegion region, int x, int y) {
-        kit.batch().setColor(Color.WHITE);
-        kit.batch().draw(region, x * size, y * size, CELL * size, CELL * size);
+        canvas.draw(region, x, y, CELL, CELL);
     }
 
     /**
@@ -370,8 +364,8 @@ public final class InventorySystem implements GameSystem {
         }
         w += 2 * PAD;
         h += -(LINE - PixelFont.HEIGHT) + 2 * PAD;
-        int x = Math.round(mouseX) + 8, y = Math.round(mouseY) - h - 4;
-        if (x + w > width) x = Math.round(mouseX) - 8 - w;
+        int x = Math.round(canvas.mouseX()) + 8, y = Math.round(canvas.mouseY()) - h - 4;
+        if (x + w > width) x = Math.round(canvas.mouseX()) - 8 - w;
         x = Math.max(1, x);
         // A one game pixel border stays inside the window on every side.
         int overflow = h - (height - 2);
@@ -386,7 +380,7 @@ public final class InventorySystem implements GameSystem {
         var rarity = RarityLooks.color(inventory.get(cell).def().rarity());
         tooltipOutline.set(rarity.r * TOOLTIP_OUTLINE_SHADE, rarity.g * TOOLTIP_OUTLINE_SHADE,
             rarity.b * TOOLTIP_OUTLINE_SHADE, rarity.a);
-        framed(x, y, w, h, Palette.PANEL, tooltipOutline);
+        canvas.framed(x, y, w, h, Palette.PANEL, tooltipOutline);
         int top = y + h - PAD;
         for (var line : lines) {
             kit.text(line.text(), (x + PAD) * size, (top - textHeight(line)) * size, size * line.scale(), line.color(), 1);
@@ -406,32 +400,5 @@ public final class InventorySystem implements GameSystem {
      */
     private static int textHeight(ItemTooltip.Line line) {
         return Math.round(PixelFont.HEIGHT * line.scale());
-    }
-
-    private boolean over(int x, int y, int w, int h) {
-        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-    }
-
-    /**
-     * A rectangle in game pixels, origin at the window's bottom-left corner.
-     */
-    private void fill(Color c, int x, int y, int w, int h) {
-        kit.rect(c, 1, x * size, y * size, w * size, h * size);
-    }
-
-    /**
-     * {@code inside} with a one game pixel border of {@code border} around it.
-     */
-    private void framed(int x, int y, int w, int h, Color inside, Color border) {
-        fill(border, x - 1, y - 1, w + 2, h + 2);
-        fill(inside, x, y, w, h);
-    }
-
-    private void text(String text, int x, int baseline, Color color) {
-        kit.text(text, x * size, baseline * size, size, color, 1);
-    }
-
-    private void center(String text, int centerX, int baseline, Color color) {
-        text(text, centerX - kit.font().width(text) / 2, baseline, color);
     }
 }

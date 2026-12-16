@@ -9,15 +9,11 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.ComboComponent;
-import io.github.asdru22.fridium.components.ability.LifetimeComponent;
-import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
-import io.github.asdru22.fridium.components.combat.HealthComponent;
-import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
@@ -26,7 +22,6 @@ import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
-import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
@@ -48,6 +43,7 @@ import io.github.asdru22.fridium.entities.XpDust;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.net.sync.StateFields;
 
 import java.util.random.RandomGenerator;
 
@@ -228,26 +224,7 @@ public final class NetSyncSystem implements GameSystem {
             v.set(a.vf, a.vg, a.vh).lerp(to.set(b.vf, b.vg, b.vh), alpha);
             e.getComponent(FacingComponent.class).ifPresent(f -> f.direction = FacingComponent.Direction.of(b.facing));
         }
-        // Maxima first: equipment changes them, and the new value may be above the old maximum.
-        e.getComponent(HealthComponent.class).ifPresent(h -> {
-            h.setMax(b.maxHealth);
-            h.set(b.health);
-        });
-        e.getComponent(ManaComponent.class).ifPresent(m -> {
-            m.setMax(b.maxMana);
-            m.set(b.mana);
-        });
-        // A hero's level changes during play; level 0 shows no badge.
-        if (b.level > 0) e.getOrAdd(LevelComponent.class, () -> new LevelComponent(b.level)).level = b.level;
-        else e.removeComponent(LevelComponent.class);
-        // Interpolated like the position, so the bar drains smoothly between snapshots.
-        e.getComponent(LifetimeComponent.class).ifPresent(life -> {
-            life.setMax(b.lifetime);
-            life.set(a.lifeLeft + (b.lifeLeft - a.lifeLeft) * alpha);
-        });
-
-        replica.reach = b.reach;
-        e.getComponent(EffectIconsComponent.class).ifPresent(icons -> icons.sync(b.effects, b.effectProgress));
+        for (var field : StateFields.ALL) field.read(e, a, b, alpha);
 
         if (b.attackSeq != replica.attackSeq) {
             replica.attackSeq = b.attackSeq;
