@@ -99,7 +99,7 @@ final class Match {
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))
             .addSystem(pickups)
-            .addSystem(new CoinPickupSystem(this::coinsTaken))
+            .addSystem(new CoinPickupSystem(level, this::coinsTaken))
             .addSystem(new ProjectileSystem(rng, level, hits))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())

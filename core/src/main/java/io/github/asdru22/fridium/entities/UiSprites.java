@@ -17,8 +17,8 @@ public final class UiSprites {
         this.atlas = atlas;
         skillPoint = atlas.region(Sprites.UI_SKILL_POINT);
         grabCursor = atlas.region(Sprites.UI_CURSOR_GRAB);
-        // Sprites.UI_COIN once someone draws sprites/ui/coin.png.
-        coin = atlas.region(Sprites.MISSING_ITEM);
+        // The coin on the floor, facing the player.
+        coin = atlas.frames(Sprites.PROPS_COIN).first();
     }
 
     /**

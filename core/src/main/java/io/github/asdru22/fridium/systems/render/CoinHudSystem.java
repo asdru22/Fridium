@@ -25,9 +25,9 @@ public final class CoinHudSystem implements GameSystem {
      */
     private static final int MARGIN = 6;
     /**
-     * Size the icon is drawn at, in game pixels, and the gap to the count.
+     * Size of the icon's frame, in game pixels, and the gap to the count.
      */
-    private static final int ICON = 8, GAP = 2;
+    private static final int ICON = 11, GAP = 1;
     /**
      * Seconds the counter stays after the last change, and seconds it takes to fade in or out.
      */
@@ -88,7 +88,9 @@ public final class CoinHudSystem implements GameSystem {
         kit.beginScreen();
         batch.setColor(1, 1, 1, alpha);
         int lift = hop > 0 ? HOP : 0;
-        batch.draw(coin, x * size, (y + lift) * size, ICON * size, ICON * size);
+        // The packer trims empty pixels: the offsets put what is left back in its place within the frame.
+        batch.draw(coin, (x + coin.offsetX) * size, (y + lift + coin.offsetY) * size,
+            coin.getRegionWidth() * size, coin.getRegionHeight() * size);
         kit.text(text, (x + ICON + GAP) * size, (y + (ICON - PixelFont.HEIGHT) / 2) * size, size, Palette.GOLD, alpha);
         batch.end();
         batch.setColor(Color.WHITE);

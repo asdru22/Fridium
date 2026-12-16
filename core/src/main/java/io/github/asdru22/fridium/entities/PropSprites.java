@@ -18,8 +18,7 @@ public final class PropSprites {
         this.atlas = atlas;
         // Sprites.PROPS_CHEST once someone draws sprites/props/chest.png.
         chest = atlas.region(Sprites.PROPS_CHEST);
-        // Sprites.FX_COIN once someone draws sprites/fx/coin_N.png.
-        coin = atlas.frames(Sprites.MISSING_ENTITY);
+        coin = atlas.frames(Sprites.PROPS_COIN);
     }
 
     public AtlasRegion chest() {
@@ -27,7 +26,7 @@ public final class PropSprites {
     }
 
     /**
-     * The frames of a pile of coins lying on the floor.
+     * The frames of a coin spinning on the floor, one full turn.
      */
     public Array<AtlasRegion> coin() {
         return coin;
