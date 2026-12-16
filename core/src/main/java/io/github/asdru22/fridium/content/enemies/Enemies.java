@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.enemies;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Strike;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
@@ -33,7 +34,15 @@ public final class Enemies {
         new EnemyDef.Chase(2.5f, 7, 9, 0.8f),
         new Strike(1.4f, 0.3f, 1.2f, 0.3f),
         new EnemyDef.Hop(9, 1), LootTables.ORC, new XpDrop(5, 10), new CoinDrop(1, 4),
-        Map.of(Effects.STRENGTH, 600f));
+        Map.of(Effects.STRENGTH, 600f), FacingComponent.Direction.DOWN_LEFT, null);
+
+    /**
+     * Target practice for the lobby: stands still, never strikes, cannot die and gives nothing. Its health refills after
+     * 3 s without a hit.
+     */
+    public static final EnemyDef DUMMY = EnemyDef.of("dummy", Sprites.CHARACTERS_TRAINING_DUMMY,
+        Map.of(Stat.MAX_HEALTH, 1000.0), 1, Hit.Kind.MELEE,
+        null, null, null, null, XpDrop.NONE, CoinDrop.NONE, Map.of(), FacingComponent.Direction.DOWN_RIGHT, 3f);
 
     private Enemies() {
     }

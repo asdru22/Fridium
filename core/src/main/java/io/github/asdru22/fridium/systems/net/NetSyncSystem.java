@@ -249,6 +249,9 @@ public final class NetSyncSystem implements GameSystem {
         if (target == null) return;
         target.getOrAdd(HitFlashComponent.class, HitFlashComponent::new).trigger(Combat.FLASH);
         target.getComponent(OverheadBarComponent.class).ifPresent(OverheadBarComponent::reveal);
+        // Only looks drawn with a hit animation flinch; the others just flash.
+        if (target.getComponent(VisualComponent.class).filter(v -> v.has(AnimatorComponent.Action.HIT)).isPresent())
+            target.getComponent(AnimatorComponent.class).ifPresent(a -> a.play(AnimatorComponent.Action.HIT));
         if (target.hasComponent(CameraTargetComponent.class))
             target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(Combat.SHAKE, Combat.SHAKE_TIME);
         DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind, h.dodged));

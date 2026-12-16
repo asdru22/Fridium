@@ -29,6 +29,11 @@ import io.github.asdru22.fridium.combat.perks.HealOnHit;
 import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.launch.Presets;
+import io.github.asdru22.fridium.components.inventory.LootComponent;
+import io.github.asdru22.fridium.components.physics.KnockbackComponent;
+import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.systems.combat.HitReactionSystem;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -232,5 +237,24 @@ class HitResolverTest {
         var pos = monster.getComponent(TransformComponent.class).orElseThrow().pos;
         assertSame(hero, targeting.nearestHostile(monster, pos).entity());
         assertSame(monster, targeting.nearestHostile(Team.HEROES, new Vector3(1.1f, 1, 0)).entity());
+    }
+
+    @Test
+    void theDummyNeverDiesAndRefillsWhenLeftAlone() {
+        var attacker = actor(Team.HEROES, 1, 1);
+        var dummy = EnemySpawner.spawn(world, Enemies.DUMMY, 2, 1);
+        var health = dummy.getComponent(HealthComponent.class).orElseThrow();
+
+        hits.land(attacker, dummy, new Hit(1e6, false, Hit.Kind.MELEE), new Vector2(1, 0), 1);
+        assertEquals(1, health.current());
+        assertFalse(dummy.hasComponent(KnockbackComponent.class));
+
+        var reactions = new HitReactionSystem(LEVEL);
+        reactions.update(world, 2.9f);
+        assertEquals(1, health.current());
+        reactions.update(world, 0.2f);
+        assertEquals(health.max(), health.current());
+        assertFalse(dummy.hasComponent(LootComponent.class));
+        assertEquals(0, Enemies.DUMMY.xp().max());
     }
 }

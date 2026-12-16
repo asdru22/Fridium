@@ -148,6 +148,10 @@ public final class Protocol {
          * The side it fights on, or null for an entity without a team.
          */
         public Team team;
+        /**
+         * Nothing can kill it, so it shows no health bar.
+         */
+        public boolean unkillable;
         public boolean dying, dashing;
         /**
          * Whether a dash kicks up dust this tick: it is on the floor.

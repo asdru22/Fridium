@@ -8,6 +8,8 @@ import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.components.combat.UnkillableComponent;
+import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.stats.Stat;
@@ -59,6 +61,7 @@ public final class HitResolver {
      * Lands {@code hit} from {@code attacker} on {@code target}, unless the target dodges it ({@link Stat#DODGE_CHANCE}):
      * no damage or knockback, only invulnerability frames. Otherwise damage reduced by the target's {@link Stat#DEFENSE},
      * invulnerability frames, and knockback of {@code knockback} tiles along {@code away}, further on a killing hit.
+     * No hit kills an {@link UnkillableComponent} target, or knocks back an {@link ImmovableComponent} one.
      * The hit as it landed is kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
      * health bar, damage number and camera shake themselves. The health it took, never more than the target had, is
      * credited to the attacker's player ({@link Credit}) in the target's {@link DamageLedgerComponent}, which splits
@@ -84,10 +87,16 @@ public final class HitResolver {
             Credit.ownerOf(attacker).ifPresent(owner ->
                 target.getOrAdd(DamageLedgerComponent.class, DamageLedgerComponent::new).record(owner, taken));
         });
+        target.getComponent(UnkillableComponent.class).ifPresent(unkillable -> {
+            unkillable.idle = 0;
+            target.getComponent(HealthComponent.class)
+                .ifPresent(h -> h.set(Math.max(h.current(), UnkillableComponent.FLOOR)));
+        });
         boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
         if (kill) knockback *= Combat.KILL_KNOCKBACK;
         target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);
-        if (knockback > 0) target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
+        if (knockback > 0 && !target.hasComponent(ImmovableComponent.class))
+            target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
         target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
         log(landed, target);
         for (var perk : perks(attacker)) perk.onHit(this, attacker, target, landed);

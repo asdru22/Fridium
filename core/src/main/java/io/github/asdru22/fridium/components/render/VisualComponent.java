@@ -35,6 +35,13 @@ public record VisualComponent(Map<Action, Clip> clips, int layer, boolean outlin
         return new VisualComponent(Map.of(Action.IDLE, new Clip(animation, animation, 0)), layer, false);
     }
 
+    /**
+     * Whether it has its own clip for {@code action}, not only the {@link Action#IDLE} fallback.
+     */
+    public boolean has(Action action) {
+        return clips.containsKey(action);
+    }
+
     public Clip clip(Action action) {
         return clips.getOrDefault(action, clips.get(Action.IDLE));
     }

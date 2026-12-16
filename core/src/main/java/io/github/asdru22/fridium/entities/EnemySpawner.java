@@ -7,18 +7,20 @@ import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.components.combat.UnkillableComponent;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.HopComponent;
+import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
 /**
- * Server side: turns an {@link EnemyDef} into a {@link Team#MONSTERS} enemy that chases its nearest foe and strikes
- * in melee, on a {@link Creature} body. Clients add its sprite and health bar.
+ * Server side: turns an {@link EnemyDef} into a {@link Team#MONSTERS} enemy on a {@link Creature} body, which chases
+ * its nearest foe and strikes in melee if the def says so. Clients add its sprite and health bar.
  */
 public final class EnemySpawner {
     private EnemySpawner() {
@@ -30,16 +32,21 @@ public final class EnemySpawner {
         var hop = def.hop();
         var effects = new EffectsComponent();
         def.effects().forEach((effect, seconds) -> effects.apply(stats, effect, seconds));
-        return Creature.spawn(world, def.look(), stats, effects, FacingComponent.Direction.DOWN_LEFT,
+        var enemy = Creature.spawn(world, def.look(), stats, effects, def.facing(),
                 f, g, Level.FLOOR_H)
-            .addComponent(HopComponent.class, new HopComponent(hop.speed(), hop.maxStep()))
-            .addComponent(ChaseAIComponent.class,
-                new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance()))
             .addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS))
-            .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
-            .addComponent(StrikeComponent.class, new StrikeComponent(def.strike()))
             .addComponent(LevelComponent.class, new LevelComponent(def.level()))
-            .addComponent(LootComponent.class, new LootComponent(def.loot(), def.coins()))
             .addComponent(XpDropComponent.class, new XpDropComponent(def.xp()));
+        if (hop != null) enemy.addComponent(HopComponent.class, new HopComponent(hop.speed(), hop.maxStep()));
+        if (chase != null) enemy.addComponent(ChaseAIComponent.class,
+            new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance()));
+        else enemy.addComponent(ImmovableComponent.class, new ImmovableComponent());
+        if (def.strike() != null) enemy
+            .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
+            .addComponent(StrikeComponent.class, new StrikeComponent(def.strike()));
+        if (def.loot() != null) enemy.addComponent(LootComponent.class, new LootComponent(def.loot(), def.coins()));
+        if (def.refill() != null)
+            enemy.addComponent(UnkillableComponent.class, new UnkillableComponent(def.refill()));
+        return enemy;
     }
 }

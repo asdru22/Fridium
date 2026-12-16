@@ -67,5 +67,5 @@ public final class AnimatorComponent implements Component {
         time += delta;
     }
 
-    public enum Action {IDLE, WALK, ATTACK}
+    public enum Action {IDLE, WALK, ATTACK, HIT}
 }

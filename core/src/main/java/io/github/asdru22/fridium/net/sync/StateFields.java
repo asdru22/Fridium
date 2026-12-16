@@ -12,7 +12,8 @@ public final class StateFields {
         new LevelField(),
         new LifetimeField(),
         new ReachField(),
-        new EffectsField());
+        new EffectsField(),
+        new UnkillableField());
 
     private StateFields() {
     }
