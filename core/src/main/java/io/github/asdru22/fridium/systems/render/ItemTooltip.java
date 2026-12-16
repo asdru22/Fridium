@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.render.RarityLooks;
 import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
@@ -78,7 +79,7 @@ public final class ItemTooltip {
         if (itemDef.level() > 0)
             requirements.add(new Line("Requires level " + itemDef.level(),
                 itemDef.level() > level ? Palette.DENIED : Color.WHITE));
-        if (!hero.canUse(type)) requirements.add(new Line(hero.name() + " cannot use", Palette.DENIED));
+        if (!Heroes.of(hero).canUse(type)) requirements.add(new Line(hero.name() + " cannot use", Palette.DENIED));
         if (detailed) addSection(lines, requirements);
         var price = new ArrayList<Line>();
         price.add(new Line(sellText(itemDef), Palette.GOLD));

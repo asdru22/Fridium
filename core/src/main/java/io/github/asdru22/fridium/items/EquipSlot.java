@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.sprites.Sprites;
  */
 public enum EquipSlot {
     /**
-     * Each hero has its own silhouette here, {@link io.github.asdru22.fridium.net.HeroClass#emptySlot}, so this one is
+     * Each hero has its own silhouette here, {@link io.github.asdru22.fridium.content.heroes.HeroDef#emptySlot}, so this one is
      * only the placeholder.
      */
     WEAPON(Sprites.MISSING_ITEM),

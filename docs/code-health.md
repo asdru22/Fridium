@@ -157,6 +157,15 @@ for health, mana, level, lifetime, reach, effects (`StateFieldsTest`). B4: `rand
 
 ## C. Classes with more than one job, long classes and methods
 
+Status: C1-C5 done after `0a19973` (uncommitted). C1: `net/Outbox` (`KryoOutbox`, test `RecordingOutbox`) in front of
+KryoNet for `GameServer`, `Match` and `SnapshotSystem`; `server/SheetMessages` builds the state messages; `Log` replaces
+`Gdx.app.log` on the server and in `HitResolver` (also F4's seam). New `MatchTest` (enter, respawn, sell routing,
+strangers, debug enchant only in playtests) and `SnapshotSystemTest` (visibility per player, tick stamps). C2:
+`GameScreen` takes a `launch/GameEnd`; `BackToEditor` owns P; `Main.playingFromCreative` is gone. C3: world drawables
+are `WorldDrawable` records with `draw(WorldPainter)`; `ShadowQueue` holds shadow and ring placement; `RenderSystem` is
+about 190 lines. C4: `SnapshotSystem.update` and `ProjectileSystem.update` split; the rest are left to steps 6-8 as
+planned. C5: `weapons` and `weaponSlot` live on `HeroDef` (`canUse`, `emptySlot`); `HeroClass` is a bare id.
+
 ### C1. `server/Match` (384 lines) has four jobs
 
 - The system chain (`:93-117`), populating markers (`:119-122`), routing play messages, and turning

@@ -10,6 +10,8 @@ import io.github.asdru22.fridium.entities.SpriteAtlas;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.client.Session;
+import io.github.asdru22.fridium.launch.BackToEditor;
+import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.launch.LaunchMode;
 import io.github.asdru22.fridium.launch.LaunchModes;
 import io.github.asdru22.fridium.net.Network;
@@ -75,13 +77,6 @@ public class Main extends Game {
     }
 
     /**
-     * Whether the game on is one played from creative mode, which goes back to it when it ends.
-     */
-    public boolean playingFromCreative() {
-        return editing != null;
-    }
-
-    /**
      * Hosts a game on localhost as {@code name}: players gather in the room, then play the lobby,
      * {@value MapFiles#LOBBY} in {@link MapFiles#FOLDER}. Back to the menu with the reason if that fails.
      */
@@ -123,10 +118,12 @@ public class Main extends Game {
     }
 
     /**
-     * Plays {@code level} as {@code hero} in {@code session}, which the new screen takes over.
+     * Plays {@code level} as {@code hero} in {@code session}, which the new screen takes over. Leaving goes back to the
+     * editor for a game played from creative mode, otherwise where the launch mode says.
      */
     public void play(Session session, Level level, HeroClass hero) {
-        switchTo(new GameScreen(this, kit, sprites, session, level, hero));
+        GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
+        switchTo(new GameScreen(kit, sprites, session, level, hero, end));
     }
 
     /**

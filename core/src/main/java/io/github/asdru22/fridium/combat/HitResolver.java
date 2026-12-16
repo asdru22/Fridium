@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.combat;
 
-import com.badlogic.gdx.Gdx;
+import io.github.asdru22.fridium.Log;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.components.combat.DamageLedgerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -115,9 +115,7 @@ public final class HitResolver {
     }
 
     private static void log(Hit hit, Entity target) {
-        // Tests run without a libGDX application.
-        if (Gdx.app == null) return;
-        target.getComponent(HealthComponent.class).ifPresent(health -> Gdx.app.log("Combat",
+        target.getComponent(HealthComponent.class).ifPresent(health -> Log.info("Combat",
             "%s hit %.1f%s%s, target health %.1f"
                 .formatted(hit.hitKind(), hit.amount(), hit.crit() ? " (crit)" : "", hit.dodged() ? " (dodged)" : "",
                     health.current())));

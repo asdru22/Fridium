@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.entities;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.content.items.Items;
@@ -13,7 +15,7 @@ import java.util.Map;
 /**
  * Client side: what the inventory screen draws, from {@code inventory/} in the {@link SpriteAtlas}, each {@link #SIZE}
  * pixels square. Each equipment slot shows a silhouette while empty, {@link EquipSlot#empty}; the weapon slot's is
- * {@link HeroClass#emptySlot}, since each hero has its own weapon ({@code weapon_assassin} waits for a hero not in the
+ * {@link HeroDef#emptySlot}, since each hero has its own weapon ({@code weapon_assassin} waits for a hero not in the
  * game yet). An item's icon is {@link ItemDef#sprite}. A slot, hero or item without a sprite file shows the atlas'
  * {@code missing}. Kept apart from {@link ItemDef} and {@link EquipSlot}, which the server uses too and so
  * must not hold textures.
@@ -35,7 +37,7 @@ public final class InventorySprites {
         missing = atlas.missing();
         for (var hero : HeroClass.values()) {
             var heroSlots = new EnumMap<EquipSlot, AtlasRegion>(EquipSlot.class);
-            for (var slot : EquipSlot.values()) heroSlots.put(slot, atlas.region(hero.emptySlot(slot)));
+            for (var slot : EquipSlot.values()) heroSlots.put(slot, atlas.region(Heroes.of(hero).emptySlot(slot)));
             slots.put(hero, heroSlots);
         }
         for (var item : Items.all()) items.put(item, atlas.region(item.sprite()));

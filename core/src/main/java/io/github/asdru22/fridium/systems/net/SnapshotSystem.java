@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.net;
 
-import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
@@ -22,6 +21,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.sync.StateFields;
 
@@ -38,7 +38,7 @@ import java.util.function.Predicate;
  * Add it last, so snapshots show the finished tick.
  */
 public final class SnapshotSystem implements GameSystem {
-    private final Server server;
+    private final Outbox outbox;
     /**
      * The networked entities of this tick's snapshot, each with who may see it.
      */
@@ -46,8 +46,8 @@ public final class SnapshotSystem implements GameSystem {
     private int tick;
     private int nextId = 1;
 
-    public SnapshotSystem(Server server) {
-        this.server = server;
+    public SnapshotSystem(Outbox outbox) {
+        this.outbox = outbox;
     }
 
     private static Protocol.EntityState state(Entity e, NetIdComponent id, NetKindComponent kind, TransformComponent t) {
@@ -102,7 +102,14 @@ public final class SnapshotSystem implements GameSystem {
         world.eachEntity(NetKindComponent.class, (e, k) -> {
             if (!e.hasComponent(NetIdComponent.class)) assignId(e);
         });
+        sendEvents(world);
+        if (tick % Network.SNAPSHOT_EVERY == 0) sendSnapshot(world);
+    }
 
+    /**
+     * Sends this tick's hits, heals and impacts to everyone and each combo result to its player, then forgets them.
+     */
+    private void sendEvents(World world) {
         world.each(HitsTakenComponent.class, NetIdComponent.class, (taken, id) -> {
             for (var hit : taken.hits) {
                 var event = new Protocol.HitEvent();
@@ -112,7 +119,7 @@ public final class SnapshotSystem implements GameSystem {
                 event.crit = hit.crit();
                 event.kind = hit.hitKind();
                 event.dodged = hit.dodged();
-                server.sendToAllTCP(event);
+                outbox.toAll(event);
             }
             taken.hits.clear();
         });
@@ -123,7 +130,7 @@ public final class SnapshotSystem implements GameSystem {
             event.tick = tick;
             event.targetId = id.id();
             event.amount = (float) taken.amount;
-            server.sendToAllTCP(event);
+            outbox.toAll(event);
             taken.amount = 0;
         });
 
@@ -136,26 +143,29 @@ public final class SnapshotSystem implements GameSystem {
             event.h = impact.pos().z;
             event.df = impact.dir().x;
             event.dg = impact.dir().y;
-            server.sendToAllTCP(event);
+            outbox.toAll(event);
             world.despawn(e);
         });
 
         world.each(PlayerInputComponent.class, ClientConnectionComponent.class, (in, connection) -> {
-            for (var result : in.results) server.sendToTCP(connection.connectionId(), result);
+            for (var result : in.results) outbox.toOne(connection.connectionId(), result);
             in.results.clear();
         });
+    }
 
-        if (tick % Network.SNAPSHOT_EVERY != 0) return;
+    /**
+     * Sends the state of every networked entity, each client only the entities it may see.
+     */
+    private void sendSnapshot(World world) {
         world.eachEntity(NetIdComponent.class, NetKindComponent.class, (e, id, kind) ->
             e.getComponent(TransformComponent.class).ifPresent(t -> sent.add(new Sent(state(e, id, kind, t),
                 e.getComponent(VisibilityComponent.class).map(VisibilityComponent::visibleTo).orElse(null)))));
         if (sent.stream().allMatch(Sent::isPublic)) {
-            server.sendToAllTCP(snapshot(s -> true));
+            outbox.toAll(snapshot(s -> true));
         } else {
             // Loot rolled for one player is never sent to the others, so their clients cannot show or learn of it.
-            for (var connection : server.getConnections()) {
-                int connectionId = connection.getID();
-                server.sendToTCP(connectionId, snapshot(s -> s.visibleTo(connectionId)));
+            for (int connectionId : outbox.connections()) {
+                outbox.toOne(connectionId, snapshot(s -> s.visibleTo(connectionId)));
             }
         }
         sent.clear();

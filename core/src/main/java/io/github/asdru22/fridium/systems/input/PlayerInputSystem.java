@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.input;
 
-import com.badlogic.gdx.Gdx;
+import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.abilities.Ability;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
@@ -63,7 +63,7 @@ public final class PlayerInputSystem implements GameSystem {
         for (var c : casts) {
             var aim = c.caster.getComponent(AimComponent.class);
             if (aim.isEmpty()) continue;
-            Gdx.app.log("Ability", c.ability.id());
+            Log.info("Ability", c.ability.id());
             c.ability.cast(world, c.caster, aim.get().target);
             result(c.caster, c.ability, Protocol.CastResult.Outcome.CAST);
         }

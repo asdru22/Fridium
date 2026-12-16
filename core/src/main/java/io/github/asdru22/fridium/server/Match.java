@@ -1,10 +1,9 @@
 package io.github.asdru22.fridium.server;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.IntMap;
-import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
@@ -23,6 +22,7 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.MessageHandlers;
+import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
@@ -54,7 +54,7 @@ import java.util.SplittableRandom;
  * Tick thread only.
  */
 final class Match {
-    private final Server server;
+    private final Outbox outbox;
     private final Level level;
     /**
      * Every player in the match by connection id, shared with the {@link GameServer}, which adds and removes them.
@@ -80,13 +80,13 @@ final class Match {
     private final boolean playtest;
     private int joined;
 
-    Match(Level level, Server server, IntMap<Player> players, SplittableRandom rng, boolean playtest) {
+    Match(Level level, Outbox outbox, IntMap<Player> players, SplittableRandom rng, boolean playtest) {
         this.level = level;
         this.playtest = playtest;
-        this.server = server;
+        this.outbox = outbox;
         this.players = players;
         var nav = NavGrid.of(level);
-        snapshots = new SnapshotSystem(server);
+        snapshots = new SnapshotSystem(outbox);
         pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(rng);
         var hits = new HitResolver(rng);
@@ -129,7 +129,7 @@ final class Match {
     void enter(int connection) {
         var data = new Protocol.LevelData();
         data.json = LevelFormat.writeCompact(level);
-        server.sendToTCP(connection, data);
+        outbox.toOne(connection, data);
         spawnHero(connection, players.get(connection));
     }
 
@@ -167,7 +167,7 @@ final class Match {
         player.hero = hero;
         var welcome = new Protocol.Welcome();
         welcome.heroId = snapshots.assignId(hero);
-        server.sendToTCP(connection, welcome);
+        outbox.toOne(connection, welcome);
         send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
     }
 
@@ -181,7 +181,7 @@ final class Match {
         int before = player.sheet.progress().level();
         send(connection, player, player.sheet.gainXp(amount, body(player)));
         if (player.sheet.progress().level() > before)
-            Gdx.app.log("Server", player.name + " reached level " + player.sheet.progress().level());
+            Log.info("Server", player.name + " reached level " + player.sheet.progress().level());
     }
 
     /**
@@ -196,7 +196,7 @@ final class Match {
         gained.g = at.y;
         gained.h = at.z;
         gained.amount = amount;
-        server.sendToTCP(connection, gained);
+        outbox.toOne(connection, gained);
         gainXp(connection, amount);
     }
 
@@ -204,31 +204,7 @@ final class Match {
      * Sends the client of {@code connection} the state of each changed part of its player's {@link HeroSheet}.
      */
     private void send(int connection, Player player, Set<HeroSheet.Part> changed) {
-        if (changed.contains(HeroSheet.Part.SKILLS)) sendSkills(connection, player);
-        if (changed.contains(HeroSheet.Part.INVENTORY)) sendInventory(connection, player);
-        if (changed.contains(HeroSheet.Part.PROGRESS)) sendProgress(connection, player);
-    }
-
-    /**
-     * Tells the client its player's level, XP and coins, for its HUD.
-     */
-    private void sendProgress(int connection, Player player) {
-        var state = new Protocol.ProgressState();
-        var progress = player.sheet.progress();
-        state.level = progress.level();
-        state.xp = progress.xp();
-        state.xpToNext = progress.xpToNext();
-        state.coins = progress.coins();
-        server.sendToTCP(connection, state);
-    }
-
-    /**
-     * Tells the client what is in every cell of its inventory.
-     */
-    private void sendInventory(int connection, Player player) {
-        var state = new Protocol.InventoryState();
-        state.cells = player.sheet.inventory().data();
-        server.sendToTCP(connection, state);
+        for (var message : SheetMessages.of(player.sheet, changed)) outbox.toOne(connection, message);
     }
 
     /**
@@ -238,7 +214,7 @@ final class Match {
     private void pickedUp(int connection, int itemId) {
         var message = new Protocol.PickedUp();
         message.id = itemId;
-        server.sendToTCP(connection, message);
+        outbox.toOne(connection, message);
         var player = players.get(connection);
         if (player != null) send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
     }
@@ -254,7 +230,7 @@ final class Match {
         var gained = new Protocol.CoinsGained();
         gained.id = pileId;
         gained.amount = amount;
-        server.sendToTCP(connection, gained);
+        outbox.toOne(connection, gained);
         send(connection, player, player.sheet.addCoins(amount));
     }
 
@@ -268,18 +244,8 @@ final class Match {
         var item = player.sheet.inventory().get(cell);
         var changed = player.sheet.sell(cell);
         if (!changed.isEmpty())
-            Gdx.app.log("Server", player.name + " sold " + item.def().id() + " for " + item.def().value());
+            Log.info("Server", player.name + " sold " + item.def().id() + " for " + item.def().value());
         send(connection, player, changed);
-    }
-
-    /**
-     * Tells the client its skill points and unlocked skills, for its skill tree screen.
-     */
-    private void sendSkills(int connection, Player player) {
-        var state = new Protocol.SkillState();
-        state.points = player.sheet.skills().points();
-        state.unlocked = player.sheet.skills().unlockedIds();
-        server.sendToTCP(connection, state);
     }
 
     /**
@@ -289,7 +255,7 @@ final class Match {
         for (var entry : players) {
             if (world.contains(entry.value.hero)) continue;
             spawnHero(entry.key, entry.value);
-            Gdx.app.log("Server", entry.value.name + " respawned");
+            Log.info("Server", entry.value.name + " respawned");
         }
     }
 
@@ -305,7 +271,7 @@ final class Match {
         var player = livingPlayer(connection);
         if (player == null) return;
         var changed = player.sheet.unlockSkill(id, player.hero);
-        if (!changed.isEmpty()) Gdx.app.log("Server", player.name + " unlocked " + id);
+        if (!changed.isEmpty()) Log.info("Server", player.name + " unlocked " + id);
         send(connection, player, changed);
     }
 
@@ -329,7 +295,7 @@ final class Match {
         var changed = player.sheet.enchant(cell, enchant, body(player));
         if (changed.isEmpty()) return false;
         send(connection, player, changed);
-        Gdx.app.log("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().id() + " "
+        Log.info("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().id() + " "
             + enchant.level());
         return true;
     }
@@ -350,7 +316,7 @@ final class Match {
         int level = Math.min(def.maxLevel(), (item == null ? 0 : item.level(def)) + 1);
         if (!enchant(connection, message.cell, new Enchant(def, level)) && item != null) {
             var conflict = item.conflict(def);
-            Gdx.app.log("Server", item.def().id() + " refused " + def.id()
+            Log.info("Server", item.def().id() + " refused " + def.id()
                 + (conflict != null ? ": incompatible with " + conflict.id() : ": no room"));
         }
     }

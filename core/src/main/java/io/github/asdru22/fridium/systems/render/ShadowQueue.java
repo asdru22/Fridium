@@ -1,0 +1,197 @@
+package io.github.asdru22.fridium.systems.render;
+
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.ShadowComponent;
+import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
+import io.github.asdru22.fridium.physics.Collision;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Places what lies flat on the ground for {@link RenderSystem}: entity shadows, {@link AreaIndicatorComponent} rings
+ * and swing previews. A shadow or ring over tiles of different heights splits into one piece per tile, each on that
+ * tile's top. Those on the floor wait here, drawn in one go after the floor layer and before the rest; those on raised
+ * tiles go to the system's sorted queue, to sort with the actors just before what stands there, so the blocks of a hill
+ * in front of them still hide them.
+ */
+final class ShadowQueue {
+    /**
+     * Tile of a whole shadow or ring, not split into pieces.
+     */
+    static final int NO_TILE = Integer.MIN_VALUE;
+    /**
+     * Depth subtracted from a raised shadow, so it is drawn before an entity standing at the same spot.
+     */
+    static final float SHADOW_BIAS = 0.001f;
+    /**
+     * Depth subtracted from a raised indicator, so it is drawn before shadows there.
+     */
+    private static final float INDICATOR_BIAS = 0.002f;
+    /**
+     * Depth added to a piece over its tile's top block, more than any bias, so the piece is drawn after the block.
+     */
+    private static final float PIECE_OFFSET = 0.01f;
+    /**
+     * Shadow opacity on the floor.
+     */
+    private static final float SHADOW_ALPHA = 0.35f;
+    /**
+     * Height above the floor, in tiles, at which a shadow reaches its smallest and faintest.
+     */
+    private static final float SHADOW_FADE_HEIGHT = 3;
+    private static final float SHADOW_MIN_SCALE = 0.4f;
+
+    private final Level level;
+    private final IsoView view;
+    /**
+     * Where raised pieces go: the system's queue, sorted with everything else.
+     */
+    private final List<WorldDrawable> raised;
+    /**
+     * What lies on the floor, in drawing order: previews, then indicators, then shadows.
+     */
+    private final List<WorldDrawable> floor = new ArrayList<>();
+
+    ShadowQueue(Level level, IsoView view, List<WorldDrawable> raised) {
+        this.level = level;
+        this.view = view;
+        this.raised = raised;
+    }
+
+    /**
+     * Forgets last frame's floor. Queue previews, then indicators, then shadows, so they are drawn in that order.
+     */
+    void clear() {
+        floor.clear();
+    }
+
+    /**
+     * Queues a weapon's swing preview on the floor.
+     */
+    void preview(SwingPreviewComponent preview) {
+        floor.add(new PreviewDraw(preview));
+    }
+
+    /**
+     * Queues an indicator's ring on the ground under {@code t}.
+     */
+    void indicator(AreaIndicatorComponent a, TransformComponent t) {
+        float f = t.pos.x, g = t.pos.y, h = surface(f, g, t.pos.z + Collision.STEP_UP);
+        boolean split = split(f, g, a.radius, h, (tf, tg, top) ->
+            queue(new IndicatorDraw(f, g, top, a, pieceDepth(tf, tg, top, INDICATOR_BIAS), tf, tg)));
+        if (!split) queue(new IndicatorDraw(f, g, h, a, raisedDepth(f, g, h, INDICATOR_BIAS), NO_TILE, NO_TILE));
+    }
+
+    /**
+     * Queues a shadow on the ground under the entity at {@code t}, faded by {@code alpha}. An actor's ground is the
+     * highest tile under its footprint, where it stands; a {@code point}, like an arrow, has no footprint, so its ground
+     * is the one tile under it, even right beside a raised tile.
+     */
+    void shadow(TransformComponent t, ShadowComponent s, float alpha, boolean point) {
+        float h = point ? surface(t.pos.x, t.pos.y, t.pos.z) : Collision.ground(level, t.pos.x, t.pos.y, t.pos.z);
+        float rise = Math.max(0, t.pos.z - h);
+        float shrink = Math.max(SHADOW_MIN_SCALE, 1 - rise / SHADOW_FADE_HEIGHT);
+        int width = Math.max(1, Math.round(s.width() * shrink));
+        float opacity = SHADOW_ALPHA * shrink * alpha;
+        float f = t.pos.x, g = t.pos.y;
+        // Tiles higher than the ground get no piece: the shadow would climb onto their top instead of stopping at the wall.
+        boolean split = split(f, g, radius(width), h, (tf, tg, top) -> {
+            if (top > h) return;
+            queue(new ShadowDraw(f, g, top, s.lift(), s.shift(), width, opacity, pieceDepth(tf, tg, top, SHADOW_BIAS),
+                tf, tg));
+        });
+        if (!split) queue(new ShadowDraw(f, g, h, s.lift(), s.shift(), width, opacity,
+            raisedDepth(f, g, h, SHADOW_BIAS), NO_TILE, NO_TILE));
+    }
+
+    /**
+     * Draws what lies on the floor. Call between the batch's begin and end.
+     */
+    void drawFloor(WorldPainter painter) {
+        for (var d : floor) d.draw(painter);
+    }
+
+    /**
+     * Height of the floor under the point (f, g) at height {@code h}: the top of the highest block there no higher than
+     * {@code h}, so not a block floating overhead.
+     */
+    float surface(float f, float g, float h) {
+        return tileSurface(Level.tile(f), Level.tile(g), h);
+    }
+
+    /**
+     * Depth of a piece lying on top of tile (tf, tg): just after the tile's top block, so an actor in front of a raised
+     * tile still covers the piece there. Like {@link #raisedDepth}, a bigger {@code bias} draws earlier. A full top
+     * block sits a block under the top; a half one only half a block, so it is the next whole height up.
+     */
+    float pieceDepth(int tf, int tg, float top, float bias) {
+        return view.depth(new Vector3(tf, tg, (float) Math.ceil(top - 1))) + PIECE_OFFSET - bias;
+    }
+
+    /**
+     * Depth of a flat thing on the ground at height h, a little behind whatever stands at the same spot.
+     */
+    private float raisedDepth(float f, float g, float h, float bias) {
+        return view.depth(new Vector3(f, g, h)) - bias;
+    }
+
+    private void queue(ShadowDraw draw) {
+        (draw.h() > Level.FLOOR_H ? raised : floor).add(draw);
+    }
+
+    private void queue(IndicatorDraw draw) {
+        (draw.h() > Level.FLOOR_H ? raised : floor).add(draw);
+    }
+
+    /**
+     * Radius in tiles of the circle on the ground that an ellipse {@code width} pixels wide shows: see
+     * {@link IndicatorDraw}.
+     */
+    private static float radius(int width) {
+        return width / (4 * (float) Math.sqrt(2) * Iso.UNIT);
+    }
+
+    /**
+     * {@link #surface} of tile (tf, tg); its top where nothing is that low, as in a wall's side.
+     */
+    private float tileSurface(int tf, int tg, float h) {
+        float floor = level.floor(tf, tg, h + Collision.EPSILON);
+        return Float.isNaN(floor) ? level.top(tf, tg) : floor;
+    }
+
+    /**
+     * For a circle of {@code radius} tiles on the ground around (f, g): returns false when every tile it covers has its
+     * top at {@code h}, so it can be drawn whole. Otherwise calls {@code piece} with each tile in the grid it covers and
+     * that tile's top, and returns true.
+     */
+    private boolean split(float f, float g, float radius, float h, Piece piece) {
+        int f0 = Level.tile(f - radius), f1 = Level.tile(f + radius);
+        int g0 = Level.tile(g - radius), g1 = Level.tile(g + radius);
+        boolean flat = true;
+        for (int tf = f0; tf <= f1 && flat; tf++) {
+            for (int tg = g0; tg <= g1; tg++) {
+                if (level.inside(tf, tg) && tileSurface(tf, tg, h) != h) flat = false;
+            }
+        }
+        if (flat) return false;
+        for (int tf = f0; tf <= f1; tf++) {
+            for (int tg = g0; tg <= g1; tg++) {
+                if (level.inside(tf, tg)) piece.at(tf, tg, tileSurface(tf, tg, h));
+            }
+        }
+        return true;
+    }
+
+    /**
+     * One piece of a split circle: tile (tf, tg) and the height of its top.
+     */
+    private interface Piece {
+        void at(int tf, int tg, float top);
+    }
+}

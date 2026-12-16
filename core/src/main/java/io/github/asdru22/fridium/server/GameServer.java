@@ -1,15 +1,17 @@
 package io.github.asdru22.fridium.server;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.IntMap;
 import com.esotericsoftware.kryonet.Connection;
 import com.esotericsoftware.kryonet.Listener;
 import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.KryoOutbox;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 
 import java.io.IOException;
@@ -33,6 +35,7 @@ public final class GameServer implements Disposable {
      */
     private static final int MAX_BEHIND = 5;
     private final Server server = new Server(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
+    private final Outbox outbox = new KryoOutbox(server);
     private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
     private final SplittableRandom rng = new SplittableRandom();
     private final Room room;
@@ -118,7 +121,7 @@ public final class GameServer implements Disposable {
             Thread.currentThread().interrupt();
         } catch (RuntimeException e) {
             // Closing the port disconnects every client, which sends them back to the menu instead of freezing.
-            Gdx.app.error("Server", "Tick failed, stopping", e);
+            Log.error("Server", "Tick failed, stopping", e);
             running = false;
             server.stop();
         }
@@ -136,11 +139,11 @@ public final class GameServer implements Disposable {
         if (refusal.isPresent()) {
             var refused = new Protocol.Refused();
             refused.reason = refusal.get();
-            server.sendToTCP(connection, refused);
-            Gdx.app.log("Server", "Client " + connection + " refused: " + refused.reason);
+            outbox.toOne(connection, refused);
+            Log.info("Server", "Client " + connection + " refused: " + refused.reason);
             return;
         }
-        Gdx.app.log("Server", "Client " + connection + " joined as " + room.name(connection));
+        Log.info("Server", "Client " + connection + " joined as " + room.name(connection));
         sendRoom();
     }
 
@@ -155,16 +158,16 @@ public final class GameServer implements Disposable {
         if (!room.start(connection)) return;
         sendRoom();
         for (int id : room.connections()) players.put(id, new Player(room.name(id), new HeroSheet(room.hero(id), start)));
-        match = new Match(first, server, players, rng, playtest);
+        match = new Match(first, outbox, players, rng, playtest);
         for (int id : room.connections()) match.enter(id);
-        Gdx.app.log("Server", "Game started with " + players.size + " players");
+        Log.info("Server", "Game started with " + players.size + " players");
     }
 
     /**
      * Tells every seated client who sits where with which hero, as each sees it.
      */
     private void sendRoom() {
-        for (int id : room.connections()) server.sendToTCP(id, room.state(id));
+        for (int id : room.connections()) outbox.toOne(id, room.state(id));
     }
 
     private void leave(int connection) {
@@ -172,7 +175,7 @@ public final class GameServer implements Disposable {
         var player = players.remove(connection);
         if (player != null && match != null) match.leave(player);
         if (!room.started()) sendRoom();
-        Gdx.app.log("Server", "Client " + connection + " left");
+        Log.info("Server", "Client " + connection + " left");
     }
 
     /**

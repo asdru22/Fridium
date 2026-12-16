@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.components.inventory;
 
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.items.Enchant;
@@ -112,7 +113,7 @@ public final class InventoryComponent implements Component {
         var slot = slotOf(index);
         if (item == null || slot == null) return true;
         var type = item.def().type();
-        return type.slot == slot && hero.canUse(type);
+        return type.slot == slot && Heroes.of(hero).canUse(type);
     }
 
     /**

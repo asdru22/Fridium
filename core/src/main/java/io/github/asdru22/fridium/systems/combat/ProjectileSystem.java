@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
@@ -74,57 +75,76 @@ public final class ProjectileSystem implements GameSystem {
                 world.despawn(arrow);
                 return;
             }
-            // Arrows fly over walls lower than them, unlike actors, which no wall lets through. A sealed tile, such
-            // as a barrier, reaches up forever, so they always fly into its side.
-            boolean sealed = level.sealedAt(at.pos.x, at.pos.y);
-            // Under a floating block it flies on, until it hits the block or the floor.
-            float top = sealed ? Float.POSITIVE_INFINITY : level.blockTopAt(at.pos.x, at.pos.y, at.pos.z);
-            if (!Float.isNaN(top)) {
-                // Where it was before this tick's move: above the top means it came down onto the tile, below means it
-                // flew into its side, and then it goes back there so it sticks out of the face.
-                var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);
-                boolean landed = at.pos.z - vel.z * delta > top;
-                if (!landed && p.bounces > 0) {
-                    bounce(p, at.pos, vel, delta);
-                    impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), new Vector2(p.dir)));
-                    return;
-                }
-                if (landed) at.pos.z = top;
-                else at.pos.mulAdd(vel, -delta);
-                impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), new Vector2(p.dir)));
-                // A sealed tile may be invisible, so an arrow stuck in it would hang in the air.
-                if (!p.type.sticks() || sealed) {
-                    world.despawn(arrow);
-                    return;
-                }
-                // Keep the pitch of the last frame in the air, so it stays nose-down in the ground.
-                arrow.removeComponent(VelocityComponent.class).removeComponent(GravityComponent.class);
-                p.stuck = 0;
-                return;
-            }
-            // Several targets may overlap it this tick: hit them in turn until it runs out of pierce. Each target
-            // joins `struck`, so the loop ends.
-            while (true) {
-                var target = Hits.first(world, hits, p.shooter, (e, t) -> !p.struck.contains(e)
-                    && Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) <= HIT_RADIUS
-                    && at.pos.z <= t.pos.z + HIT_HEIGHT);
-                if (target.isEmpty()) return;
-                p.struck.add(target.get());
-                impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), new Vector2(p.dir)));
-                var hit = p.hit != null ? Optional.of(p.hit) : Combat.attack(p.shooter, rng);
-                hit.ifPresent(h -> {
-                    hits.land(p.shooter, target.get(), h, p.dir, p.knockback);
-                    if (p.type.splash() > 0) splash(world, p, at, h);
-                });
-                if (--p.pierce < 0) {
-                    world.despawn(arrow);
-                    return;
-                }
-            }
+            if (!reachBlock(world, arrow, p, at, delta)) strike(world, arrow, p, at);
         });
         // Spawned after the loop: spawning adds to the entity list being iterated.
         for (var impact : impacts) world.spawn().addComponent(ImpactComponent.class, impact);
         impacts.clear();
+    }
+
+    /**
+     * Whether the flying {@code arrow} is inside a block, in which case it lands on its top, bounces off its side or
+     * sticks in it (or despawns where it cannot stick).
+     */
+    private boolean reachBlock(World world, Entity arrow, ProjectileComponent p, TransformComponent at, float delta) {
+        // Arrows fly over walls lower than them, unlike actors, which no wall lets through. A sealed tile, such
+        // as a barrier, reaches up forever, so they always fly into its side.
+        boolean sealed = level.sealedAt(at.pos.x, at.pos.y);
+        // Under a floating block it flies on, until it hits the block or the floor.
+        float top = sealed ? Float.POSITIVE_INFINITY : level.blockTopAt(at.pos.x, at.pos.y, at.pos.z);
+        if (Float.isNaN(top)) return false;
+        // Where it was before this tick's move: above the top means it came down onto the tile, below means it
+        // flew into its side, and then it goes back there so it sticks out of the face.
+        var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);
+        boolean landed = at.pos.z - vel.z * delta > top;
+        if (!landed && p.bounces > 0) {
+            bounce(p, at.pos, vel, delta);
+            impact(p, at);
+            return true;
+        }
+        if (landed) at.pos.z = top;
+        else at.pos.mulAdd(vel, -delta);
+        impact(p, at);
+        // A sealed tile may be invisible, so an arrow stuck in it would hang in the air.
+        if (!p.type.sticks() || sealed) {
+            world.despawn(arrow);
+            return true;
+        }
+        // Keep the pitch of the last frame in the air, so it stays nose-down in the ground.
+        arrow.removeComponent(VelocityComponent.class).removeComponent(GravityComponent.class);
+        p.stuck = 0;
+        return true;
+    }
+
+    /**
+     * Hits the targets the flying {@code arrow} overlaps, in turn, until it runs out of pierce and despawns.
+     */
+    private void strike(World world, Entity arrow, ProjectileComponent p, TransformComponent at) {
+        // Each target joins `struck`, so the loop ends.
+        while (true) {
+            var target = Hits.first(world, hits, p.shooter, (e, t) -> !p.struck.contains(e)
+                && Vector2.dst(at.pos.x, at.pos.y, t.pos.x, t.pos.y) <= HIT_RADIUS
+                && at.pos.z <= t.pos.z + HIT_HEIGHT);
+            if (target.isEmpty()) return;
+            p.struck.add(target.get());
+            impact(p, at);
+            var hit = p.hit != null ? Optional.of(p.hit) : Combat.attack(p.shooter, rng);
+            hit.ifPresent(h -> {
+                hits.land(p.shooter, target.get(), h, p.dir, p.knockback);
+                if (p.type.splash() > 0) splash(world, p, at, h);
+            });
+            if (--p.pierce < 0) {
+                world.despawn(arrow);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Records an impact where the projectile is now, for clients to show.
+     */
+    private void impact(ProjectileComponent p, TransformComponent at) {
+        impacts.add(new ImpactComponent(p.type.style(), new Vector3(at.pos), new Vector2(p.dir)));
     }
 
     /**

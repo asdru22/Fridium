@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.net.HeroClass;
 
 /**
  * What a new {@link HeroSheet} starts with: its level, skills and items. Each preset builds its own, so a new hero
- * class needs no edits here: items go by {@link HeroClass#canUse}, skills by the class's tree.
+ * class needs no edits here: items go by {@link io.github.asdru22.fridium.content.heroes.HeroDef#canUse}, skills by the class's tree.
  */
 public enum HeroStart {
     /**

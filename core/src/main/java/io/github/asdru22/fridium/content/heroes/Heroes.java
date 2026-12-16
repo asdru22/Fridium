@@ -4,11 +4,13 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.content.Registry;
+import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Every hero a player can pick. The abilities each casts come from its skill tree, not from here: a hero starts with
@@ -26,6 +28,7 @@ public final class Heroes {
      * Swings a sword on left click; cannot attack without a weapon equipped.
      */
     public static final HeroDef WARRIOR = HeroDef.of(HeroClass.WARRIOR, Sprites.CHARACTERS_WARRIOR, Sprites.UI_CURSOR_WARRIOR,
+        Set.of(ItemType.SWORD, ItemType.SPEAR), Sprites.INVENTORY_WEAPON_WARRIOR,
         Map.of(Stat.MAX_HEALTH, 100.0,
             Stat.DAMAGE, 0.0,
             Stat.CRIT_CHANCE, 0.2,
@@ -39,6 +42,7 @@ public final class Heroes {
      * The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
      */
     public static final HeroDef ARCHER = HeroDef.of(HeroClass.ARCHER, Sprites.CHARACTERS_ARCHER, Sprites.UI_CURSOR_ARCHER,
+        Set.of(ItemType.BOW), Sprites.INVENTORY_WEAPON_ARCHER,
         Map.of(
             Stat.MAX_HEALTH, 70.0,
             Stat.DAMAGE, 0.0,
