@@ -18,8 +18,8 @@ public final class Presets {
     private static final Map<String, HeroPreset> ALL = new LinkedHashMap<>();
 
     /**
-     * For testing: the level cap, every skill it can hold ({@link SkillPick#ALL}) with the usual starting points left
-     * over, and every item the hero can use.
+     * For testing: level 5, every skill it can hold ({@link SkillPick#ALL}) with 100 points left over, the basic weapon
+     * worn and a kit of items in the bag, the same for every class.
      */
     public static final HeroPreset MAXED = add("maxed", new HeroPreset(5, 0, 0, SkillPick.ALL,
         100, List.of(), Stream.of(ArcherWeapons.COOL_BOW, WarriorWeapons.DULL_SWORD, WarriorWeapons.SPEAR, Artefacts.AMULET,

@@ -5,7 +5,6 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.Helmets;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
-import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -73,20 +72,20 @@ class HeroStartTest {
     }
 
     @Test
-    void maxedGivesUsableItemsAWeaponAndEverySkill() {
+    void maxedGivesAUsableWeaponItsBagItemsAndEverySkill() {
         for (var heroClass : HeroClass.values()) {
             var sheet = HeroSheet.of(Presets.MAXED.startFor(heroClass));
             var inventory = sheet.inventory();
             assertNotNull(inventory.equipped(EquipSlot.WEAPON), heroClass + " has a weapon");
-            for (int i = 0; i < InventoryComponent.CELLS; i++) {
-                var item = inventory.get(i);
-                if (item != null) assertTrue(Heroes.of(heroClass).canUse(item.def().type()), item.def().id());
-            }
+            assertTrue(Heroes.of(heroClass).canUse(inventory.equipped(EquipSlot.WEAPON).def().type()));
+            // The rest of the kit waits in the bag, the same for every class.
+            for (int i = 0; i < Presets.MAXED.bag().size(); i++)
+                assertEquals(Presets.MAXED.bag().get(i), inventory.get(i), "cell " + i);
             // Every skill, except where a rival (same combo) was taken instead.
             for (var node : SkillTrees.of(heroClass).nodes())
                 assertTrue(sheet.skills().has(node) ^ sheet.skills().lockedBy(node) != null, node.id());
             assertEquals(Presets.MAXED.skillPoints(), sheet.skills().points());
-            assertEquals(LevelCurve.MAX_LEVEL, sheet.progress().level());
+            assertEquals(Presets.MAXED.level(), sheet.progress().level());
         }
     }
 

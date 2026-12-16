@@ -82,11 +82,11 @@ public final class Blocks {
      */
     public static final BlockDef GRASS_PATH_CROSS = BlockDef.of("grass_path_cross", Sprites.BLOCKS_GRASS_PATH_CROSS, 1);
     /**
-     * Stone brick: a tile with one is a wall, whatever its height.
+     * Stone brick: a full block, stacked up for walls. Not {@link BlockDef.Trait#SOLID}.
      */
     public static final BlockDef WALL = BlockDef.of("wall", Sprites.BLOCKS_WALL, 1);
     /**
-     * An invisible wall: its tile is solid at every height, like a {@link #WALL}, but only creative mode draws it.
+     * An invisible wall: its tile is solid at every height, but only creative mode draws it.
      * Projectiles never pass it either, however high they fly.
      */
     public static final BlockDef BARRIER = BlockDef.of("barrier", Sprites.BLOCKS_BARRIER, 1,
