@@ -45,10 +45,6 @@ public final class GameServer implements Disposable {
      */
     private final HeroPreset preset;
     /**
-     * Whether testing shortcuts are allowed: only when one player tests a map, never in a real game.
-     */
-    private final boolean playtest;
-    /**
      * Each player of the started game, by connection id; empty before. Tick thread only.
      */
     private final IntMap<Player> players = new IntMap<>();
@@ -68,13 +64,11 @@ public final class GameServer implements Disposable {
 
     /**
      * A game for at most {@code capacity} players, who all enter {@code first} when it starts, each hero beginning as
-     * {@code preset} says, or {@link HeroStart#basic} when it is null. A {@code playtest} accepts testing shortcuts
-     * such as {@link Protocol.DebugEnchant}.
+     * {@code preset} says, or {@link HeroStart#basic} when it is null.
      */
-    public GameServer(Level first, int capacity, HeroPreset preset, boolean playtest) {
+    public GameServer(Level first, int capacity, HeroPreset preset) {
         this.first = first;
         this.preset = preset;
-        this.playtest = playtest;
         this.room = new Room(capacity);
     }
 
@@ -165,7 +159,7 @@ public final class GameServer implements Disposable {
             var sheet = HeroSheet.of(preset == null ? HeroStart.basic(hero) : preset.startFor(hero));
             players.put(id, new Player(room.name(id), sheet));
         }
-        match = new Match(first, outbox, players, rng, playtest);
+        match = new Match(first, outbox, players, rng);
         for (int id : room.connections()) match.enter(id);
         Log.info("Server", "Game started with " + players.size + " players");
     }

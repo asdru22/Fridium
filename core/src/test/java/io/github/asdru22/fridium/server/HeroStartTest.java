@@ -83,7 +83,7 @@ class HeroStartTest {
                 if (item != null) assertTrue(Heroes.of(heroClass).canUse(item.def().type()), item.def().id());
             }
             for (var node : SkillTrees.of(heroClass).nodes()) assertTrue(sheet.skills().has(node), node.id());
-            assertEquals(SkillTrees.START_POINTS, sheet.skills().points());
+            assertEquals(Presets.MAXED.skillPoints(), sheet.skills().points());
             assertEquals(LevelCurve.MAX_LEVEL, sheet.progress().level());
         }
     }

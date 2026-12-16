@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Cursor.SystemCursor;
@@ -15,6 +14,8 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.launch.GameEnd;
@@ -39,7 +40,6 @@ import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
-import io.github.asdru22.fridium.systems.input.DebugEnchantSystem;
 import io.github.asdru22.fridium.systems.input.PointerSystem;
 import io.github.asdru22.fridium.systems.input.WorldClickSystem;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
@@ -57,12 +57,14 @@ import java.util.function.BooleanSupplier;
  * One level being played, seen by one player through its {@link Session}, which this screen disposes when it ends.
  * Its world holds only what is drawn: replicas of the server's entities, with every bar, number and particle made
  * here. The level's blocks are not entities: {@link RenderSystem} draws them. The host sends the level when the game
- * starts, so a joining player needs no copy of the map. Q and E turn the {@link IsoView}. ESC, or losing the server,
- * leaves through its {@link GameEnd}, which may add a key of its own.
+ * starts, so a joining player needs no copy of the map. {@link Action#TURN_LEFT} and {@link Action#TURN_RIGHT} turn the
+ * {@link IsoView}. {@link Action#BACK}, or losing the server, leaves through its {@link GameEnd}, which may add a key of
+ * its own.
  */
 public final class GameScreen extends ScreenAdapter {
     private final GameEnd end;
     private final Session session;
+    private final Controls controls;
     private final ExtendViewport viewport;
     private final World world;
     private final RenderSystem renderSystem;
@@ -70,7 +72,7 @@ public final class GameScreen extends ScreenAdapter {
     private final InventorySystem inventory;
     private final CursorSystem cursor;
     /**
-     * How this player sees the world: Q and E turn it.
+     * How this player sees the world, turned by the player.
      */
     private final IsoView view;
     /**
@@ -83,7 +85,9 @@ public final class GameScreen extends ScreenAdapter {
      * just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
      * client. Leaving goes where {@code end} says.
      */
-    public GameScreen(PixelKit kit, ClientSprites sprites, Session session, Level level, HeroClass hero, GameEnd end) {
+    public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Session session, Level level, HeroClass hero,
+                      GameEnd end) {
+        this.controls = controls;
         this.end = end;
         this.session = session;
         GameClient client = session.client();
@@ -98,14 +102,14 @@ public final class GameScreen extends ScreenAdapter {
         var canvas = new GamePixels(kit, pointer);
         // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
         var skills = new SkillsComponent(SkillTrees.of(hero), 0);
-        skillTree = new SkillTreeSystem(kit, canvas, client, skills, sprites.ui().skillPoint());
+        skillTree = new SkillTreeSystem(kit, canvas, controls, client, skills, sprites.ui().skillPoint());
         // Empty until the server reports the player's items.
         var items = new InventoryComponent(hero);
         // Unknown until the server reports the player's level and XP.
         var progress = new ProgressViewComponent();
         // Where coins the hero takes fly to, placed by CoinHudSystem.
         var coins = new CoinCounterComponent();
-        inventory = new InventorySystem(kit, canvas, client, items, progress, skills, sprites.inventory(),
+        inventory = new InventorySystem(kit, canvas, controls, client, items, progress, skills, sprites.inventory(),
             sprites.characters(), skillTree::isOpen);
         // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
         BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();
@@ -118,17 +122,16 @@ public final class GameScreen extends ScreenAdapter {
                 FlightTarget.screen(coins.icon, viewport, view)))
             .addSystem(new PointerSystem(viewport, pointer))
             .addSystem(new AimSystem(pointer, level, view))
-            .addSystem(new WorldClickSystem(client, itemHover::hoveredId, menuOpen))
-            .addSystem(new ClientInputSystem(client, attackBlocked, view, attack,
+            .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, menuOpen))
+            .addSystem(new ClientInputSystem(controls, client, attackBlocked, view, attack,
                 () -> Combat.cooldown(Hero.stats(heroDef, skills, items))))
-            .addSystem(new DebugEnchantSystem(client))
             .addSystem(new PredictionSystem(level))
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new FlightSystem())
             .addSystem(new CameraSystem(viewport, view, rng))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
-            .addSystem(new SwingPreviewSystem(items, attackBlocked))
+            .addSystem(new SwingPreviewSystem(controls, items, attackBlocked))
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))
             .addSystem(new ParticleSystem(kit, viewport, level, view))
             .addSystem(new SpeckSystem(kit, viewport, view))
@@ -201,8 +204,8 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        // ESC first closes the skill tree's and inventory's windows, and only then leaves the game.
-        if (Gdx.input.isKeyJustPressed(Keys.ESCAPE) && !skillTree.back() && !inventory.back() || end.asked()) {
+        // Back (ESC) first closes the skill tree's and inventory's windows, and only then leaves the game.
+        if (controls.justPressed(Action.BACK) && !skillTree.back() && !inventory.back() || end.asked()) {
             end.leave(null);
             return;
         }
@@ -210,10 +213,10 @@ public final class GameScreen extends ScreenAdapter {
             end.leave("Disconnected");
             return;
         }
-        // Q and E turn the view a quarter turn either way, unless a window over the game is open.
+        // The view turns a quarter turn either way, unless a window over the game is open.
         if (!skillTree.isOpen() && !inventory.isOpen()) {
-            if (Gdx.input.isKeyJustPressed(Keys.Q)) view.turn(-1);
-            if (Gdx.input.isKeyJustPressed(Keys.E)) view.turn(1);
+            if (controls.justPressed(Action.TURN_LEFT)) view.turn(-1);
+            if (controls.justPressed(Action.TURN_RIGHT)) view.turn(1);
         }
         view.update(delta);
         ScreenUtils.clear(.14f, .15f, .2f, 1f);

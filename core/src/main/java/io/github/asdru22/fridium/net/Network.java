@@ -82,7 +82,6 @@ public final class Network {
         kryo.register(Protocol.ItemData[].class);
         kryo.register(Protocol.InventoryState.class);
         kryo.register(Protocol.PickedUp.class);
-        kryo.register(Protocol.DebugEnchant.class);
         kryo.register(Protocol.CoinsGained.class);
         kryo.register(Protocol.SellItem.class);
     }

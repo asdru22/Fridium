@@ -8,8 +8,6 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
-import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
-import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -68,21 +66,15 @@ final class Match {
         .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
         .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
         .on(Protocol.Interact.class, (id, m) -> interact(id, m.id))
-        .on(Protocol.SellItem.class, (id, m) -> sell(id, m.cell))
-        .on(Protocol.DebugEnchant.class, this::debugEnchant);
+        .on(Protocol.SellItem.class, (id, m) -> sell(id, m.cell));
     private final World world;
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
     private final ChestSystem chests;
-    /**
-     * Whether this is a playtest, where testing shortcuts such as {@link Protocol.DebugEnchant} are allowed.
-     */
-    private final boolean playtest;
     private int joined;
 
-    Match(Level level, Outbox outbox, IntMap<Player> players, SplittableRandom rng, boolean playtest) {
+    Match(Level level, Outbox outbox, IntMap<Player> players, SplittableRandom rng) {
         this.level = level;
-        this.playtest = playtest;
         this.outbox = outbox;
         this.players = players;
         var nav = NavGrid.of(level);
@@ -298,27 +290,6 @@ final class Match {
         Log.info("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().id() + " "
             + enchant.level());
         return true;
-    }
-
-    /**
-     * Playtest only: raises the enchantment by one level on the item in the cell, or adds it at level 1.
-     */
-    private void debugEnchant(int connection, Protocol.DebugEnchant message) {
-        var player = players.get(connection);
-        if (!playtest || player == null || message.enchant == null) return;
-        EnchantmentDef def;
-        try {
-            def = Enchantments.get(message.enchant);
-        } catch (IllegalArgumentException e) {
-            return;
-        }
-        var item = player.sheet.inventory().get(message.cell);
-        int level = Math.min(def.maxLevel(), (item == null ? 0 : item.level(def)) + 1);
-        if (!enchant(connection, message.cell, new Enchant(def, level)) && item != null) {
-            var conflict = item.conflict(def);
-            Log.info("Server", item.def().id() + " refused " + def.id()
-                + (conflict != null ? ": incompatible with " + conflict.id() : ": no room"));
-        }
     }
 
     /**

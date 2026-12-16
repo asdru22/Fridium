@@ -6,10 +6,11 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.Input.Buttons;
-import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.ui.GamePixels;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
@@ -28,16 +29,16 @@ import io.github.asdru22.fridium.net.Protocol;
 import java.util.function.BooleanSupplier;
 
 /**
- * Client side: the inventory screen. I opens and closes it; while it is open it takes the mouse ({@link #isOpen}).
+ * Client side: the inventory screen. {@link Action#INVENTORY} opens and closes it; while it is open it takes the mouse ({@link #isOpen}).
  * The hero idles on the left, its equipment slots stand in a column beside it, the bag's
  * {@link InventoryComponent#ROWS} by {@link InventoryComponent#COLUMNS} cells on the right, and its {@link StatsPanel}
  * runs below. The stats are worked out here from the hero, its unlocked skills and worn items as the server last
  * reported them ({@link Hero#stats}), so timed effects do not show. A left click picks an item up and a second one puts
  * it down, swapping with whatever is there; a right click equips a bag item or puts an equipped one back in the bag, and
- * with Shift held sells a bag item at once ({@link Protocol.SellItem}). Each move is
+ * with {@link Action#SELL_MODIFIER} held sells a bag item at once ({@link Protocol.SellItem}). Each move is
  * sent as {@link Protocol.MoveItem}; the server checks it and answers with the new {@link Protocol.InventoryState}, so
  * nothing moves on screen until it agrees. A held item is only let go in a cell it fits; clicked elsewhere, it stays
- * held; equip slots it cannot go in, for its type or the hero's level, are dimmed. Hovering an item shows its {@link ItemTooltip}, detailed while Ctrl is held; one taller than the window scrolls
+ * held; equip slots it cannot go in, for its type or the hero's level, are dimmed. Hovering an item shows its {@link ItemTooltip}, detailed while {@link Action#DETAILS_MODIFIER} is held; one taller than the window scrolls
  * with the mouse wheel, which only an {@link InputProcessor} hears ({@link #input}). Sizes are in game pixels, drawn as
  * whole screen pixels like {@link SkillTreeSystem}. Add it before the skill tree, which closes it while open.
  */
@@ -74,6 +75,7 @@ public final class InventorySystem implements GameSystem {
     private final Color tooltipOutline = new Color();
     private final PixelKit kit;
     private final GamePixels canvas;
+    private final Controls controls;
     private final GameClient client;
     private final InventoryComponent inventory;
     private final ProgressViewComponent progress;
@@ -83,7 +85,7 @@ public final class InventorySystem implements GameSystem {
     private final HeroPortrait portrait;
     private final StatsPanel stats;
     /**
-     * Whether another screen, such as the skill tree, is open: this one then closes and ignores I.
+     * Whether another screen, such as the skill tree, is open: this one then closes and ignores its key.
      */
     private final BooleanSupplier blocked;
     private final Protocol.MoveItem move = new Protocol.MoveItem();
@@ -132,11 +134,12 @@ public final class InventorySystem implements GameSystem {
         }
     };
 
-    public InventorySystem(PixelKit kit, GamePixels canvas, GameClient client, InventoryComponent inventory,
+    public InventorySystem(PixelKit kit, GamePixels canvas, Controls controls, GameClient client, InventoryComponent inventory,
                            ProgressViewComponent progress, SkillsComponent skills, InventorySprites sprites, CharacterSprites characters,
                            BooleanSupplier blocked) {
         this.kit = kit;
         this.canvas = canvas;
+        this.controls = controls;
         this.client = client;
         this.inventory = inventory;
         this.progress = progress;
@@ -183,7 +186,7 @@ public final class InventorySystem implements GameSystem {
             held = -1;
             return;
         }
-        if (Gdx.input.isKeyJustPressed(Keys.I)) {
+        if (controls.justPressed(Action.INVENTORY)) {
             open = !open;
             held = -1;
         }
@@ -202,7 +205,7 @@ public final class InventorySystem implements GameSystem {
     }
 
     private void drawHint(int width, int height) {
-        var text = "I: INVENTORY";
+        var text = controls.label(Action.INVENTORY).toUpperCase() + ": INVENTORY";
         // Under the skill tree's points line, at the top-right corner.
         canvas.text(text, width - MARGIN - kit.font().width(text), height - MARGIN - PixelFont.HEIGHT - LINE, TEXT);
     }
@@ -263,7 +266,7 @@ public final class InventorySystem implements GameSystem {
         } else if (right && held < 0 && hovered >= 0) {
             var item = inventory.get(hovered);
             if (item == null) return;
-            if (shift()) {
+            if (controls.down(Action.SELL_MODIFIER)) {
                 if (InventoryComponent.slotOf(hovered) != null) return;
                 sell.cell = hovered;
                 client.send(sell);
@@ -274,10 +277,6 @@ public final class InventorySystem implements GameSystem {
                 : inventory.firstFree();
             if (to >= 0) send(hovered, to);
         }
-    }
-
-    private static boolean shift() {
-        return Gdx.input.isKeyPressed(Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Keys.SHIFT_RIGHT);
     }
 
     private void send(int from, int to) {
@@ -348,7 +347,7 @@ public final class InventorySystem implements GameSystem {
      * moved to stay inside it. One taller than the window starts at its top and scrolls with the wheel.
      */
     private void drawTooltip(int cell, int width, int height) {
-        boolean detailed = Gdx.input.isKeyPressed(Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Keys.CONTROL_RIGHT);
+        boolean detailed = controls.down(Action.DETAILS_MODIFIER);
         if (cell != tooltipCell || detailed != tooltipDetailed) {
             tooltipCell = cell;
             tooltipDetailed = detailed;

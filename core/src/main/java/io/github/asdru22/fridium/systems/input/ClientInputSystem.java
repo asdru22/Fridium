@@ -1,10 +1,9 @@
 package io.github.asdru22.fridium.systems.input;
 
 import io.github.asdru22.fridium.IsoView;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Buttons;
-import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
@@ -21,15 +20,15 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * Client side: reads the keyboard and mouse and sends them to the server as a {@link Protocol.Input}, every frame.
+ * Client side: asks {@link Controls} what the player does and sends it to the server as a {@link Protocol.Input}, every frame.
  * <ul>
- * <li>W, A, S, D are relative to the screen, so the direction is rotated 45 degrees into the isometric f and g axes:
+ * <li>The move actions are relative to the screen, so the direction is rotated 45 degrees into the isometric f and g axes:
  * up on screen is +f +g, right on screen is +f -g, in the {@link IsoView}'s turned axes.</li>
- * <li>SPACE jumps; the aim is the {@link AimComponent} target that {@link AimSystem} set on the client's own hero.</li>
- * <li>Mouse combos are read here, into the hero's {@link ComboComponent}, so the HUD shows them at once: a right
- * click starts one, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
- * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. Left clicks inside a combo only count toward
- * it; any other left click is an attack.</li>
+ * <li>{@link Action#JUMP} jumps; the aim is the {@link AimComponent} target that {@link AimSystem} set on the client's own hero.</li>
+ * <li>Combos are read here, into the hero's {@link ComboComponent}, so the HUD shows them at once: a press of
+ * {@link Action#COMBO} (right click) starts one, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
+ * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. {@link Action#ATTACK} (left click) presses
+ * inside a combo only count toward it; any other one is an attack.</li>
  * </ul>
  * Each attack click sent also starts the {@link AttackMirror}'s cooldown.
  * Each input sent is also queued on the hero's {@link PredictionComponent}, for
@@ -46,6 +45,7 @@ public final class ClientInputSystem implements GameSystem {
     public static final float COMBO_WINDOW = 0.8f;
 
     private final GameClient client;
+    private final Controls controls;
     /**
      * Whether a screen over the game, such as the skill tree, wants the mouse: clicks then neither attack nor start combos.
      */
@@ -62,36 +62,37 @@ public final class ClientInputSystem implements GameSystem {
     private final Vector2 dir = new Vector2();
     private int seq;
 
-    public ClientInputSystem(GameClient client, BooleanSupplier mouseTaken, IsoView view, AttackMirror attack,
+    public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier mouseTaken, IsoView view, AttackMirror attack,
                              Supplier<Optional<Float>> cooldown) {
         this.attack = attack;
         this.cooldown = cooldown;
         this.view = view;
+        this.controls = controls;
         this.client = client;
         this.mouseTaken = mouseTaken;
     }
 
-    private static float axis(int positive, int negative) {
-        return (Gdx.input.isKeyPressed(positive) ? 1 : 0) - (Gdx.input.isKeyPressed(negative) ? 1 : 0);
+    private float axis(Action positive, Action negative) {
+        return (controls.down(positive) ? 1 : 0) - (controls.down(negative) ? 1 : 0);
     }
 
     @Override
     public void update(World world, float delta) {
-        float up = axis(Keys.W, Keys.S);
-        float right = axis(Keys.D, Keys.A);
+        float up = axis(Action.MOVE_UP, Action.MOVE_DOWN);
+        float right = axis(Action.MOVE_RIGHT, Action.MOVE_LEFT);
         // Up and right on screen, in the view's f and g, then turned into the world's.
         view.dirFromView(up + right, up - right, dir).nor();
         input.moveF = dir.x;
         input.moveG = dir.y;
         input.seq = ++seq;
-        input.jumps = Gdx.input.isKeyJustPressed(Keys.SPACE) ? 1 : 0;
+        input.jumps = controls.justPressed(Action.JUMP) ? 1 : 0;
         input.attacks = 0;
         input.combo = null;
         attack.tick(delta);
 
         boolean free = !mouseTaken.getAsBoolean();
-        boolean leftClick = free && Gdx.input.isButtonJustPressed(Buttons.LEFT);
-        boolean rightClick = free && !leftClick && Gdx.input.isButtonJustPressed(Buttons.RIGHT);
+        boolean leftClick = free && controls.justPressed(Action.ATTACK);
+        boolean rightClick = free && !leftClick && controls.justPressed(Action.COMBO);
         world.eachEntity(PlayerComponent.class, AimComponent.class, (e, p, aim) -> {
             input.aimF = aim.target.x;
             input.aimG = aim.target.y;

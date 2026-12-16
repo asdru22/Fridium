@@ -36,14 +36,13 @@ class MatchTest {
     /**
      * A match on an empty room with only {@link #ME} in it, already entered, and nothing sent yet.
      */
-    private Match entered(boolean playtest) {
-        return entered(playtest, "#####", "#.P.#", "#####");
+    private Match entered() {
+        return entered("#####", "#.P.#", "#####");
     }
 
-    private Match entered(boolean playtest, String... rows) {
+    private Match entered(String... rows) {
         players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match(Level.parse(rows), outbox, players, new SplittableRandom(1),
-            playtest);
+        var match = new Match(Level.parse(rows), outbox, players, new SplittableRandom(1));
         match.enter(ME);
         return match;
     }
@@ -65,7 +64,7 @@ class MatchTest {
 
     @Test
     void enteringSendsTheLevelThenTheHeroThenTheWholeSheet() {
-        entered(false);
+        entered();
         assertEquals(List.of(Protocol.LevelData.class, Protocol.Welcome.class, Protocol.SkillState.class,
             Protocol.InventoryState.class, Protocol.ProgressState.class), outbox.kindsTo(ME));
         assertNotNull(me().hero);
@@ -73,7 +72,7 @@ class MatchTest {
 
     @Test
     void aDeadHeroIsReplacedAndTheClientWelcomedToTheNewOne() {
-        var match = entered(false);
+        var match = entered();
         var first = me().hero;
         int firstId = outbox.to(ME, Protocol.Welcome.class).getFirst().heroId;
         outbox.clear();
@@ -88,7 +87,7 @@ class MatchTest {
 
     @Test
     void sellingPaysAndSendsTheInventoryAndCoins() {
-        var match = entered(false);
+        var match = entered();
         int cell = storeHelmet();
         outbox.clear();
 
@@ -103,7 +102,7 @@ class MatchTest {
 
     @Test
     void messagesFromAConnectionWithNoPlayerChangeNothing() {
-        var match = entered(false);
+        var match = entered();
         int cell = storeHelmet();
         outbox.clear();
         var sell = new Protocol.SellItem();
@@ -116,7 +115,7 @@ class MatchTest {
 
     @Test
     void movingAnItemSwapsTheCellsAndSendsTheInventory() {
-        var match = entered(false);
+        var match = entered();
         int from = storeHelmet();
         int to = from + 1;
         outbox.clear();
@@ -133,7 +132,7 @@ class MatchTest {
 
     @Test
     void movingAnItemIntoASlotThatDoesNotTakeItSendsNothing() {
-        var match = entered(false);
+        var match = entered();
         int from = storeHelmet();
         outbox.clear();
 
@@ -148,7 +147,7 @@ class MatchTest {
 
     @Test
     void unlockingASkillSpendsPointsAndSendsTheSkills() {
-        var match = entered(false);
+        var match = entered();
         match.gainXp(ME, 1_000_000);
         int points = me().sheet.skills().points();
         outbox.clear();
@@ -164,7 +163,7 @@ class MatchTest {
 
     @Test
     void enchantingSendsTheInventoryAndAnEmptyCellIsRefused() {
-        var match = entered(false);
+        var match = entered();
         int cell = storeHelmet();
         outbox.clear();
         var enchant = new Enchant(Enchantments.PROTECTION, 1);
@@ -178,7 +177,7 @@ class MatchTest {
 
     @Test
     void clickingAnItemInReachPicksItUp() {
-        var match = entered(false, "#####", "#PI.#", "#####");
+        var match = entered("#####", "#PI.#", "#####");
         // A new item cannot be taken for half a second.
         for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
         int itemId = -1;
@@ -203,7 +202,7 @@ class MatchTest {
 
     @Test
     void aPlayerWithoutABodyCannotSell() {
-        var match = entered(false);
+        var match = entered();
         int cell = storeHelmet();
         // No body in the world, as between a death and the respawn.
         match.leave(me());
@@ -221,29 +220,12 @@ class MatchTest {
 
     @Test
     void xpForAPlayerWhoLeftIsDropped() {
-        var match = entered(false);
+        var match = entered();
         match.leave(me());
         players.remove(ME);
         outbox.clear();
         match.gainXp(ME, 100);
         match.tick(Network.TICK);
         assertTrue(outbox.to(ME).isEmpty(), "no XP, no respawn");
-    }
-
-    @Test
-    void debugEnchantingWorksOnlyInPlaytests() {
-        for (boolean playtest : new boolean[]{false, true}) {
-            players.clear();
-            var match = entered(playtest);
-            int cell = storeHelmet();
-            outbox.clear();
-            var enchant = new Protocol.DebugEnchant();
-            enchant.cell = cell;
-            enchant.enchant = Enchantments.PROTECTION.id();
-            match.handle(ME, enchant);
-            assertEquals(playtest ? 1 : 0, me().sheet.inventory().get(cell).level(Enchantments.PROTECTION),
-                "playtest " + playtest);
-            assertEquals(playtest, !outbox.to(ME, Protocol.InventoryState.class).isEmpty(), "playtest " + playtest);
-        }
     }
 }

@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.input;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Buttons;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
@@ -11,13 +11,14 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
 /**
- * Client side: a left click on a thing in the world, such as an item lying there or a chest, sends a
+ * Client side: {@link Action#ATTACK} (left click) on a thing in the world, such as an item lying there or a chest, sends a
  * {@link Protocol.Interact} for the server to take the item or open the chest. Items are never picked up by walking
  * over them. What is under the cursor comes from {@link io.github.asdru22.fridium.systems.render.ItemHoverSystem} as
  * of the last frame, which is what the player saw when clicking. Add it before {@link ClientInputSystem}, which leaves
  * such a click alone instead of attacking.
  */
 public final class WorldClickSystem implements GameSystem {
+    private final Controls controls;
     private final GameClient client;
     /**
      * Network id of the thing under the cursor, or -1.
@@ -29,7 +30,8 @@ public final class WorldClickSystem implements GameSystem {
     private final BooleanSupplier mouseTaken;
     private final Protocol.Interact interact = new Protocol.Interact();
 
-    public WorldClickSystem(GameClient client, IntSupplier hovered, BooleanSupplier mouseTaken) {
+    public WorldClickSystem(Controls controls, GameClient client, IntSupplier hovered, BooleanSupplier mouseTaken) {
+        this.controls = controls;
         this.client = client;
         this.hovered = hovered;
         this.mouseTaken = mouseTaken;
@@ -37,7 +39,7 @@ public final class WorldClickSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        if (!Gdx.input.isButtonJustPressed(Buttons.LEFT) || mouseTaken.getAsBoolean()) return;
+        if (!controls.justPressed(Action.ATTACK) || mouseTaken.getAsBoolean()) return;
         int id = hovered.getAsInt();
         if (id < 0) return;
         interact.id = id;

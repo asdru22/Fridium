@@ -370,13 +370,4 @@ public final class Protocol {
             }
         }
     }
-
-    /**
-     * Client to server, playtest only: enchant the item in this inventory cell with the enchantment of this id, one
-     * level higher than it has, until enchanting during play has its own way in. Any other server ignores it.
-     */
-    public static final class DebugEnchant {
-        public int cell;
-        public String enchant;
-    }
 }

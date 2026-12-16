@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Buttons;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * Client side: while the player holds the left mouse button for more than {@link #HOLD} seconds, makes a
+ * Client side: while the player holds {@link Action#ATTACK} (left mouse button) for more than {@link #HOLD} seconds, makes a
  * {@link SwingPreviewComponent}: the area the equipped weapon's attack covers around their hero, toward the aim
  * ({@code reach} comes from the server in the hero's snapshot, since only it knows the
  * {@link io.github.asdru22.fridium.stats.Stat#RANGE}). A plain click shows nothing. {@link RenderSystem} draws it, so add
@@ -30,6 +30,7 @@ public final class SwingPreviewSystem implements GameSystem {
     private static final float FADE_IN = 0.1f;
     private static final float ALPHA = 0.22f;
 
+    private final Controls controls;
     private final InventoryComponent inventory;
     /**
      * Whether a screen or an item under the cursor takes the click, so it is not an attack.
@@ -38,7 +39,8 @@ public final class SwingPreviewSystem implements GameSystem {
     private final List<SwingPreviewComponent> previews = new ArrayList<>();
     private float held;
 
-    public SwingPreviewSystem(InventoryComponent inventory, BooleanSupplier mouseTaken) {
+    public SwingPreviewSystem(Controls controls, InventoryComponent inventory, BooleanSupplier mouseTaken) {
+        this.controls = controls;
         this.inventory = inventory;
         this.mouseTaken = mouseTaken;
     }
@@ -46,7 +48,7 @@ public final class SwingPreviewSystem implements GameSystem {
     @Override
     public void update(World world, float delta) {
         world.eachEntity(SwingPreviewComponent.class, (e, p) -> world.despawn(e));
-        boolean down = Gdx.input.isButtonPressed(Buttons.LEFT) && !mouseTaken.getAsBoolean();
+        boolean down = controls.down(Action.ATTACK) && !mouseTaken.getAsBoolean();
         held = down ? held + delta : 0;
         var weapon = inventory.weapon();
         if (held <= HOLD || weapon == null) return;

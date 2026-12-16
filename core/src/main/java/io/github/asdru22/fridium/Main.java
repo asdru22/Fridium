@@ -9,7 +9,11 @@ import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.SpriteAtlas;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.client.Controls;
+import io.github.asdru22.fridium.client.GdxRawInput;
+import io.github.asdru22.fridium.client.PreferencesSettingsStore;
 import io.github.asdru22.fridium.client.Session;
+import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.launch.BackToEditor;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.launch.LaunchMode;
@@ -42,6 +46,8 @@ public class Main extends Game {
     private SpriteBatch batch;
     private PixelKit kit;
     private LaunchMode mode;
+    private Settings settings;
+    private Controls controls;
     /**
      * The creative screen a game played from it goes back to, null when no such game is on. Kept, not disposed,
      * meanwhile, so the editor's unsaved map, undo steps and camera are still there.
@@ -55,6 +61,8 @@ public class Main extends Game {
         sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
+        settings = new PreferencesSettingsStore(Gdx.app.getPreferences(PreferencesSettingsStore.FILE)).load();
+        controls = new Controls(settings, new GdxRawInput());
         mode.start(this);
     }
 
@@ -84,7 +92,7 @@ public class Main extends Game {
     public void host(String name) {
         var lobby = load(MapFiles.LOBBY);
         if (lobby == null) return;
-        open(() -> Session.host(new GameServer(lobby, Room.capacity(), mode.preset(), false)), name, null,
+        open(() -> Session.host(new GameServer(lobby, Room.capacity(), mode.preset())), name, null,
             "Could not host: port " + Network.PORT + " in use?");
     }
 
@@ -114,7 +122,7 @@ public class Main extends Game {
     }
 
     private void playtest(Level level, HeroClass hero, HeroPreset preset) {
-        open(() -> Session.host(new GameServer(level, 1, preset, true)), TESTER, hero,
+        open(() -> Session.host(new GameServer(level, 1, preset)), TESTER, hero,
             "Could not host: port " + Network.PORT + " in use?");
     }
 
@@ -124,7 +132,7 @@ public class Main extends Game {
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
-        switchTo(new GameScreen(kit, sprites, session, level, hero, end));
+        switchTo(new GameScreen(kit, sprites, controls, session, level, hero, end));
     }
 
     /**

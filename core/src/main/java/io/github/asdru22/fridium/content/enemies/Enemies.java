@@ -42,7 +42,7 @@ public final class Enemies {
      */
     public static final EnemyDef DUMMY = EnemyDef.of("dummy", Sprites.CHARACTERS_TRAINING_DUMMY,
         Map.of(Stat.MAX_HEALTH, 1000.0), 1, Hit.Kind.MELEE,
-        null, null, null, null, XpDrop.NONE, CoinDrop.NONE, Map.of(), FacingComponent.Direction.DOWN_RIGHT, 3f);
+        null, null, null, null, XpDrop.NONE, CoinDrop.NONE, Map.of(), FacingComponent.Direction.UP_RIGHT, 3f);
 
     private Enemies() {
     }

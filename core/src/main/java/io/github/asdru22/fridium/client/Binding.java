@@ -1,0 +1,122 @@
+package io.github.asdru22.fridium.client;
+
+import com.badlogic.gdx.Input.Buttons;
+import com.badlogic.gdx.Input.Keys;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.IntFunction;
+
+/**
+ * The key or mouse button an {@link Action} is bound to. {@link #save} and {@link #parse} are its stored form.
+ */
+public sealed interface Binding {
+    static Binding key(int code) {
+        return new Key(code);
+    }
+
+    static Binding button(int code) {
+        return new Button(code);
+    }
+
+    /**
+     * The binding {@link #save} wrote as {@code text}, empty if it is none.
+     */
+    static Optional<Binding> parse(String text) {
+        Map<String, IntFunction<Binding>> kinds = Map.of(Key.PREFIX, Binding::key, Button.PREFIX, Binding::button);
+        int colon = text.indexOf(':');
+        var kind = kinds.get(text.substring(0, colon + 1));
+        if (kind == null) return Optional.empty();
+        try {
+            return Optional.of(kind.apply(Integer.parseInt(text.substring(colon + 1))));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
+    boolean down(RawInput input);
+
+    boolean justPressed(RawInput input);
+
+    String label();
+
+    String save();
+
+    /**
+     * A keyboard key. Shift, Ctrl and Alt stand for the pair of them: either side of the keyboard works, and both are
+     * the same binding.
+     */
+    record Key(int code) implements Binding {
+        private static final String PREFIX = "key:";
+
+        /**
+         * A modifier: the two keys that are it, and its name.
+         */
+        private record Pair(int left, int right, String label) {
+        }
+
+        private static final Pair[] PAIRS = {
+            new Pair(Keys.SHIFT_LEFT, Keys.SHIFT_RIGHT, "Shift"),
+            new Pair(Keys.CONTROL_LEFT, Keys.CONTROL_RIGHT, "Ctrl"),
+            new Pair(Keys.ALT_LEFT, Keys.ALT_RIGHT, "Alt"),
+        };
+
+        public Key {
+            for (var pair : PAIRS) if (code == pair.right) code = pair.left;
+        }
+
+        private Optional<Pair> pair() {
+            for (var pair : PAIRS) if (code == pair.left) return Optional.of(pair);
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean down(RawInput input) {
+            return input.keyDown(code) || pair().map(p -> input.keyDown(p.right)).orElse(false);
+        }
+
+        @Override
+        public boolean justPressed(RawInput input) {
+            return input.keyJustPressed(code) || pair().map(p -> input.keyJustPressed(p.right)).orElse(false);
+        }
+
+        @Override
+        public String label() {
+            return pair().map(Pair::label).orElseGet(() -> Keys.toString(code));
+        }
+
+        @Override
+        public String save() {
+            return PREFIX + code;
+        }
+    }
+
+    /**
+     * A mouse button.
+     */
+    record Button(int code) implements Binding {
+        private static final String PREFIX = "button:";
+        private static final Map<Integer, String> LABELS = Map.of(
+            Buttons.LEFT, "Left click", Buttons.RIGHT, "Right click", Buttons.MIDDLE, "Middle click");
+
+        @Override
+        public boolean down(RawInput input) {
+            return input.buttonDown(code);
+        }
+
+        @Override
+        public boolean justPressed(RawInput input) {
+            return input.buttonJustPressed(code);
+        }
+
+        @Override
+        public String label() {
+            return LABELS.getOrDefault(code, "Mouse " + (code + 1));
+        }
+
+        @Override
+        public String save() {
+            return PREFIX + code;
+        }
+    }
+}

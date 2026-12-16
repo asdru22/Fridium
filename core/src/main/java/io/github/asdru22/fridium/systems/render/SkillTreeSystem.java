@@ -3,10 +3,11 @@ package io.github.asdru22.fridium.systems.render;
 import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
-import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.ui.GamePixels;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
@@ -22,11 +23,11 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Client side: the skill tree screen. K opens and closes it; while it is open it covers the game and takes the mouse
+ * Client side: the skill tree screen. {@link Action#SKILLS} opens and closes it; while it is open it covers the game and takes the mouse
  * ({@link #isOpen}). Skills are squares in columns by depth, joined to what they need by lines: gold when unlocked,
  * green when they can be unlocked now, grey otherwise. Clicking one opens a window with its description and cost and a
  * Confirm button, which sends {@link Protocol.UnlockSkill}; the server then answers with the new
- * {@link Protocol.SkillState}. Closed, it only shows a "K: SKILLS" hint with the points to spend. Sizes are in game
+ * {@link Protocol.SkillState}. Closed, it only shows the points to spend. Sizes are in game
  * pixels, drawn as whole screen pixels like {@link PlayerHudSystem}. Add it after the HUD, so it is on top.
  */
 public final class SkillTreeSystem implements GameSystem {
@@ -54,6 +55,7 @@ public final class SkillTreeSystem implements GameSystem {
 
     private final PixelKit kit;
     private final GamePixels canvas;
+    private final Controls controls;
     private final GameClient client;
     private final SkillsComponent skills;
     private final TextureRegion icon;
@@ -80,9 +82,10 @@ public final class SkillTreeSystem implements GameSystem {
     private boolean click;
     private int originX, topY;
 
-    public SkillTreeSystem(PixelKit kit, GamePixels canvas, GameClient client, SkillsComponent skills, TextureRegion icon) {
+    public SkillTreeSystem(PixelKit kit, GamePixels canvas, Controls controls, GameClient client, SkillsComponent skills, TextureRegion icon) {
         this.kit = kit;
         this.canvas = canvas;
+        this.controls = controls;
         this.client = client;
         this.skills = skills;
         this.icon = icon;
@@ -121,7 +124,7 @@ public final class SkillTreeSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        if (Gdx.input.isKeyJustPressed(Keys.K)) {
+        if (controls.justPressed(Action.SKILLS)) {
             open = !open;
             selected = null;
         }
@@ -147,7 +150,7 @@ public final class SkillTreeSystem implements GameSystem {
         canvas.framed(px, py, pw, ph, Palette.PANEL, Palette.OUTLINE);
         canvas.text("SKILLS", px + PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
         iconText(String.valueOf(skills.points()), px + pw - PAD, py + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
-        var hint = "CLICK A SKILL    K: CLOSE";
+        var hint = "CLICK A SKILL    " + controls.label(Action.SKILLS).toUpperCase() + ": CLOSE";
         canvas.text(hint, px + (pw - kit.font().width(hint)) / 2, py + PAD, Palette.LOCKED);
 
         int treeWidth = cols * NODE + (cols - 1) * COL_GAP;
