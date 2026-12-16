@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
@@ -34,7 +35,7 @@ import java.util.function.BooleanSupplier;
  * it down, swapping with whatever is there; a right click equips a bag item or puts an equipped one back in the bag. Each move is
  * sent as {@link Protocol.MoveItem}; the server checks it and answers with the new {@link Protocol.InventoryState}, so
  * nothing moves on screen until it agrees. A held item is only let go in a cell it fits; clicked elsewhere, it stays
- * held. Hovering an item shows its {@link ItemTooltip}, detailed while Ctrl is held; one taller than the window scrolls
+ * held; equip slots it cannot go in, for its type or the hero's level, are dimmed. Hovering an item shows its {@link ItemTooltip}, detailed while Ctrl is held; one taller than the window scrolls
  * with the mouse wheel, which only an {@link InputProcessor} hears ({@link #input}). Sizes are in game pixels, drawn as
  * whole screen pixels like {@link SkillTreeSystem}. Add it before the skill tree, which closes it while open.
  */
@@ -62,6 +63,10 @@ public final class InventorySystem implements GameSystem {
      */
     private static final float TOOLTIP_OUTLINE_SHADE = 0.6f;
     /**
+     * Opacity of the black over an equip slot the held item cannot go in.
+     */
+    private static final float DIM = 0.6f;
+    /**
      * The tooltip's outline colour, refilled each frame.
      */
     private final Color tooltipOutline = new Color();
@@ -69,6 +74,7 @@ public final class InventorySystem implements GameSystem {
     private final Viewport viewport;
     private final GameClient client;
     private final InventoryComponent inventory;
+    private final ProgressViewComponent progress;
     private final InventorySprites sprites;
     private final SkillsComponent skills;
     private final HeroDef hero;
@@ -126,12 +132,13 @@ public final class InventorySystem implements GameSystem {
     };
 
     public InventorySystem(PixelKit kit, Viewport viewport, GameClient client, InventoryComponent inventory,
-                           SkillsComponent skills, InventorySprites sprites, CharacterSprites characters,
+                           ProgressViewComponent progress, SkillsComponent skills, InventorySprites sprites, CharacterSprites characters,
                            BooleanSupplier blocked) {
         this.kit = kit;
         this.viewport = viewport;
         this.client = client;
         this.inventory = inventory;
+        this.progress = progress;
         this.sprites = sprites;
         this.skills = skills;
         this.hero = Heroes.of(inventory.hero());
@@ -250,7 +257,7 @@ public final class InventorySystem implements GameSystem {
                 if (inventory.get(hovered) != null) held = hovered;
             } else if (hovered == held) {
                 held = -1;
-            } else if (inventory.canMove(held, hovered)) {
+            } else if (canMove(held, hovered)) {
                 send(held, hovered);
                 held = -1;
             }
@@ -265,10 +272,17 @@ public final class InventorySystem implements GameSystem {
     }
 
     private void send(int from, int to) {
-        if (!inventory.canMove(from, to)) return;
+        if (!canMove(from, to)) return;
         move.from = from;
         move.to = to;
         client.send(move);
+    }
+
+    /**
+     * Whether the server will accept this move: the items fit and the hero's level allows wearing them.
+     */
+    private boolean canMove(int from, int to) {
+        return inventory.canMove(from, to) && inventory.levelAllows(from, to, progress.level);
     }
 
     /**
@@ -301,6 +315,8 @@ public final class InventorySystem implements GameSystem {
         var slot = InventoryComponent.slotOf(index);
         if (item != null) drawIcon(item.def(), x, y);
         else if (slot != null) sprite(sprites.emptySlot(slot, inventory.hero()), x, y);
+        if (slot != null && held >= 0 && index != held && !canMove(held, index))
+            kit.rect(Color.BLACK, DIM, x * size, y * size, CELL * size, CELL * size);
         return hover;
     }
 
@@ -331,7 +347,7 @@ public final class InventorySystem implements GameSystem {
             tooltipScroll = 0;
             wheel = 0;
         }
-        var lines = ItemTooltip.of(inventory.get(cell), inventory, detailed);
+        var lines = ItemTooltip.of(inventory.get(cell), inventory, progress.level, detailed);
         int w = 0;
         int h = 0;
         for (var line : lines) {

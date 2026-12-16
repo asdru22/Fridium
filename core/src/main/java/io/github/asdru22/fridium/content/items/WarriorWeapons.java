@@ -24,7 +24,7 @@ public final class WarriorWeapons {
      * A narrow, long pierce that pushes harder than the {@link #DULL_SWORD}, and is faster: a thrust every 0.4 s.
      */
     public static final ItemDef SPEAR = ItemDef.weapon("spear", "Spear", Sprites.MISSING_ITEM,
-        ItemType.SPEAR, Rarity.RARE, new AttackShape.Line(0.6f),
+        ItemType.SPEAR, Rarity.RARE, 3, new AttackShape.Line(0.6f),
         Bonus.flat(Stat.RANGE, 3),
         Bonus.flat(Stat.KNOCKBACK, 0.4),
         Bonus.flat(Stat.ATTACK_SPEED, 0.66));

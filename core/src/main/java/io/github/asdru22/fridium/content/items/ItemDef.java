@@ -22,43 +22,61 @@ import java.util.List;
  *                the server holds no textures.
  * @param type    the slot it is worn in, and for weapons what a hero checks to allow it
  * @param rarity  how rare it is: its name colour and the light beam over it on the floor
+ * @param level   the hero level it takes to wear it; below that it can only sit in the bag
  * @param set     the armor set it is a piece of, or null for none
  * @param bonuses what it adds to its wearer's stats
  * @param shape   for a melee weapon, the shape of its attacks; null for anything else, a bow included. How far they
  *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
  *                other items and effects can change them too.
  */
-public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, ArmorSetDef set,
-                      List<Bonus> bonuses, AttackShape shape)
+public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape)
     implements Equippable {
     public ItemDef {
         if (rarity == null) throw new IllegalArgumentException(id + ": no rarity");
+        if (level < 0) throw new IllegalArgumentException(id + ": negative level");
         bonuses = List.copyOf(bonuses);
     }
 
     /**
-     * An item with {@code bonuses} that does not shape melee attacks. Registers itself in {@link Items}, so only call it
+     * An item of level 0 with {@code bonuses} that does not shape melee attacks. Registers itself in {@link Items}, so only call it
      * for the constant of an item, in a group class listed there.
      */
     public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
                              Bonus... bonuses) {
-        return of(id, name, sprite, type, rarity, null, bonuses);
+        return of(id, name, sprite, type, rarity, 0, null, bonuses);
+    }
+
+    /**
+     * An item that takes {@code level} to wear; otherwise like {@link #of}.
+     */
+    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+                             Bonus... bonuses) {
+        return of(id, name, sprite, type, rarity, level, null, bonuses);
     }
 
     /**
      * A piece of armor {@code set}; otherwise like {@link #of}.
      */
-    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, ArmorSetDef set,
-                             Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, set, List.of(bonuses), null));
+    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+                             ArmorSetDef set, Bonus... bonuses) {
+        return register(new ItemDef(id, name, sprite, type, rarity, level, set, List.of(bonuses), null));
     }
 
     /**
-     * A melee weapon with attacks of {@code shape}; registers itself like {@link #of}.
+     * A melee weapon of level 0 with attacks of {@code shape}; registers itself like {@link #of}.
      */
     public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
                                  AttackShape shape, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, null, List.of(bonuses), shape));
+        return weapon(id, name, sprite, type, rarity, 0, shape, bonuses);
+    }
+
+    /**
+     * A melee weapon that takes {@code level} to wear; otherwise like {@link #weapon}.
+     */
+    public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+                                 AttackShape shape, Bonus... bonuses) {
+        return register(new ItemDef(id, name, sprite, type, rarity, level, null, List.of(bonuses), shape));
     }
 
     private static ItemDef register(ItemDef item) {

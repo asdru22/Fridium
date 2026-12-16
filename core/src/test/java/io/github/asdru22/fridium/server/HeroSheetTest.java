@@ -1,9 +1,13 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.components.combat.LevelComponent;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.items.Helmets;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.items.EquipSlot;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +60,27 @@ class HeroSheetTest {
         assertFalse(sheet.skills().has(first));
         assertEquals(EnumSet.of(HeroSheet.Part.SKILLS), sheet.unlockSkill(first.id(), sheet.spawn(world, 1, 1)));
         assertTrue(sheet.skills().has(first));
+    }
+
+    @Test
+    void anItemIsWornOnlyFromItsLevel() {
+        var inventory = sheet.inventory();
+        int cell = inventory.firstFree();
+        assertTrue(inventory.store(ItemInstance.plain(Helmets.IRON_HELMET)));
+        int slot = InventoryComponent.slotCell(EquipSlot.HELMET);
+        for (int level = 0; level < Helmets.IRON_HELMET.level() - 1; level++)
+            sheet.gainXp(LevelCurve.xpToNext(level), null);
+        assertTrue(sheet.moveItem(cell, slot, null).isEmpty());
+        // Swapping the empty slot with the bag item would equip it too.
+        assertTrue(sheet.moveItem(slot, cell, null).isEmpty());
+        assertNull(inventory.get(slot));
+        sheet.gainXp(LevelCurve.xpToNext(sheet.progress().level()), null);
+        assertEquals(EnumSet.of(HeroSheet.Part.INVENTORY), sheet.moveItem(cell, slot, null));
+    }
+
+    @Test
+    void theTestKitIsAtTheLevelCap() {
+        assertEquals(LevelCurve.MAX_LEVEL, new HeroSheet(HeroClass.values()[0], true).progress().level());
     }
 
     @Test

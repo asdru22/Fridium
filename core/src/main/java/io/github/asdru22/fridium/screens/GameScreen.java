@@ -88,7 +88,7 @@ public final class GameScreen extends ScreenAdapter {
         var items = new InventoryComponent(hero);
         // Unknown until the server reports the player's level and XP.
         var progress = new ProgressViewComponent();
-        inventory = new InventorySystem(kit, viewport, client, items, skills, sprites.inventory(),
+        inventory = new InventorySystem(kit, viewport, client, items, progress, skills, sprites.inventory(),
             sprites.characters(), skillTree::isOpen);
         // A screen over the game takes the mouse, so the world under it is neither hovered nor clicked.
         BooleanSupplier menuOpen = () -> skillTree.isOpen() || inventory.isOpen();

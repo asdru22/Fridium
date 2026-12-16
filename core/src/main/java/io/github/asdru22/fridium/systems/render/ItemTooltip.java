@@ -14,9 +14,10 @@ import java.util.Locale;
 
 /**
  * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, one line per stat modifier, one
- * per enchantment (such as "Protection II"), its armor set with how many of its pieces are worn, and a warning when the
- * player's hero cannot equip it. The detailed tooltip (Ctrl held) adds what each enchantment does, what the set gives
- * (grayed out until all its pieces are worn) and the set's pieces, those worn brighter. {@link InventorySystem} draws
+ * per enchantment (such as "Protection II"), and its armor set with how many of its pieces are worn.
+ * The detailed tooltip (Ctrl held) adds what each enchantment does, what the set gives (grayed out until all its pieces
+ * are worn), the set's pieces, those worn brighter, then the level it takes to wear (if above 0) and a warning when the
+ * player's hero cannot equip it. {@link InventorySystem} draws
  * them. An empty line comes before the stats, the enchantments and the set, each only when the item has some.
  */
 public final class ItemTooltip {
@@ -34,9 +35,9 @@ public final class ItemTooltip {
 
     /**
      * The tooltip of {@code item}, as seen by the owner of {@code inventory}: its hero decides whether the item can be
-     * used, its worn items how much of a set is on.
+     * used, its worn items how much of a set is on. The required level is white if the hero's {@code level} reaches it, else red.
      */
-    public static List<Line> of(ItemInstance item, InventoryComponent inventory, boolean detailed) {
+    public static List<Line> of(ItemInstance item, InventoryComponent inventory, int level, boolean detailed) {
         var itemDef = item.def();
         var hero = inventory.hero();
         var lines = new ArrayList<Line>();
@@ -55,9 +56,14 @@ public final class ItemTooltip {
         var set = new ArrayList<Line>();
         if (itemDef.set() != null) addSet(set, itemDef.set(), inventory, detailed);
         addSection(lines, set);
-        if (!hero.canUse(type)) lines.add(new Line(hero.name() + " CANNOT USE", Palette.DENIED));
-        if (!detailed && (!item.enchants().isEmpty() || itemDef.set() != null))
-            lines.add(new Line("CTRL: DETAILS", Palette.LOCKED));
+        var requirements = new ArrayList<Line>();
+        if (itemDef.level() > 0)
+            requirements.add(new Line("Requires level " + itemDef.level(),
+                itemDef.level() > level ? Palette.DENIED : Color.WHITE));
+        if (!hero.canUse(type)) requirements.add(new Line(hero.name() + " cannot use", Palette.DENIED));
+        if (detailed) addSection(lines, requirements);
+        else if (!item.enchants().isEmpty() || itemDef.set() != null || !requirements.isEmpty())
+            lines.add(new Line("CTRL: Details", Palette.LOCKED));
         return lines;
     }
 

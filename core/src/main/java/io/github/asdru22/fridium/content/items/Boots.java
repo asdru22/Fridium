@@ -14,7 +14,7 @@ public final class Boots {
     public static final ItemDef LEATHER_BOOTS = ItemDef.of("boots", "Leather Boots", Sprites.MISSING_ITEM, ItemType.BOOTS, Rarity.COMMON,
         Bonus.flat(Stat.DEFENSE, 1));
     public static final ItemDef IRON_BOOTS = ItemDef.of("iron_boots", "Iron Boots", Sprites.MISSING_ITEM, ItemType.BOOTS,
-        Rarity.RARE, ArmorSets.IRON,
+        Rarity.RARE, 1, ArmorSets.IRON,
         Bonus.flat(Stat.DEFENSE, 2));
 
     private Boots() {

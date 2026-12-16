@@ -12,3 +12,13 @@
 - localization
 - effects on your hero arent displayed below the character but on your ur to the top right (remove skill points and inventory text)a
 - code report/diagnosiss
+- when everyone dies/ game is over, display stats such as
+  - player with most damage dealt 
+  - player with most damage taken 
+  - monsters killed total, and below split per player  
+  - player with most deaths
+  - player that healed the most
+  - total coins collected, below split per player. improve ui to avoid bad design wtith names taking up most of the space, and clutter w monsters killed 
+  - total xp colleccted, below per player (and level in parenthesis)
+  - time alive (from the moment they left the lobby)
+- localization and fix caps

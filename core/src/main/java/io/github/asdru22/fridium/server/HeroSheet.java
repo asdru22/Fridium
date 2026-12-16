@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -38,10 +39,10 @@ final class HeroSheet {
     private final HeroClass kind;
     private final SkillsComponent skills;
     private final InventoryComponent inventory;
-    private final Progress progress = new Progress();
+    private final Progress progress;
 
     /**
-     * A new hero at level 0.
+     * A new hero at level 0, or at the level cap with the test kit, so all its gear can be worn.
      *
      * @param fullKit true for the test kit: every item (the first usable per slot worn), every skill unlocked and
      *                {@link SkillTrees#START_POINTS} skill points; false for the basic one: only a weapon and no skill
@@ -49,6 +50,7 @@ final class HeroSheet {
      */
     HeroSheet(HeroClass kind, boolean fullKit) {
         this.kind = kind;
+        this.progress = new Progress(fullKit ? LevelCurve.MAX_LEVEL : 0);
         this.skills = new SkillsComponent(SkillTrees.of(kind), fullKit ? SkillTrees.START_POINTS : 0);
         if (fullKit) skills.unlockAll();
         this.inventory = fullKit ? InventoryComponent.starter(kind) : InventoryComponent.basic(kind);
@@ -111,10 +113,11 @@ final class HeroSheet {
     }
 
     /**
-     * Swaps two inventory cells, if the items fit where they go; the body's stats follow what it now wears.
+     * Swaps two inventory cells, if the items fit where they go and the hero's level is high enough for what would be
+     * worn; the body's stats follow what it now wears.
      */
     Set<Part> moveItem(int from, int to, Entity body) {
-        if (!inventory.move(from, to)) return EnumSet.noneOf(Part.class);
+        if (!inventory.levelAllows(from, to, progress.level()) || !inventory.move(from, to)) return EnumSet.noneOf(Part.class);
         if (body != null) Hero.equipmentChanged(body);
         return EnumSet.of(Part.INVENTORY);
     }

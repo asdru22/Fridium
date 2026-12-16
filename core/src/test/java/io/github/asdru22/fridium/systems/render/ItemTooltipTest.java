@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
+import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.Boots;
@@ -57,11 +58,22 @@ class ItemTooltipTest {
     }
 
     @Test
+    void levelIsDetailOnlyAndRedOnlyAboveTheHeros() {
+        var item = ItemInstance.plain(Helmets.IRON_HELMET);
+        int needed = Helmets.IRON_HELMET.level();
+        var below = ItemTooltip.of(item, wearing(), needed - 1, true);
+        var at = ItemTooltip.of(item, wearing(), needed, true);
+        assertFalse(texts(ItemTooltip.of(item, wearing(), needed, false)).contains("LEVEL " + needed));
+        assertTrue(below.contains(new ItemTooltip.Line("LEVEL " + needed, Palette.DENIED)));
+        assertTrue(at.contains(new ItemTooltip.Line("LEVEL " + needed, Color.WHITE)));
+    }
+
+    @Test
     void detailedAddsEnchantmentDescriptions() {
         var item = ItemInstance.plain(Chestplates.IRON_CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 2));
         var inventory = wearing();
-        var brief = texts(ItemTooltip.of(item, inventory, false));
-        var detailed = texts(ItemTooltip.of(item, inventory, true));
+        var brief = texts(ItemTooltip.of(item, inventory, 0, false));
+        var detailed = texts(ItemTooltip.of(item, inventory, 0, true));
         assertTrue(brief.contains("PROTECTION II"));
         assertTrue(brief.contains("CTRL: DETAILS"));
         assertFalse(detailed.contains("CTRL: DETAILS"));
@@ -72,7 +84,7 @@ class ItemTooltipTest {
     void setShowsPiecesWornAndGraysOutUntilComplete() {
         var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
         var inventory = wearing(helmet, ItemInstance.plain(Chestplates.IRON_CHESTPLATE));
-        var lines = ItemTooltip.of(helmet, inventory, true);
+        var lines = ItemTooltip.of(helmet, inventory, 0, true);
         var set = lines.stream().filter(l -> l.text().startsWith("IRON SET")).findFirst().orElseThrow();
         assertEquals("IRON SET (2/3)", set.text());
         assertEquals(Palette.LOCKED, set.color());
@@ -83,7 +95,7 @@ class ItemTooltipTest {
 
         var full = wearing(helmet, ItemInstance.plain(Chestplates.IRON_CHESTPLATE), ItemInstance.plain(Boots.IRON_BOOTS));
         assertNotNull(full.equipped(EquipSlot.BOOTS));
-        var complete = ItemTooltip.of(helmet, full, false).stream()
+        var complete = ItemTooltip.of(helmet, full, 0, false).stream()
             .filter(l -> l.text().startsWith("IRON SET")).findFirst().orElseThrow();
         assertEquals("IRON SET (3/3)", complete.text());
         assertEquals(Palette.GOLD, complete.color());

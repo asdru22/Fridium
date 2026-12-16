@@ -106,7 +106,7 @@ tick). Client: `PickupFlightComponent`/`System` became `FlightComponent` (`Fligh
 `SpeckSystem`) that float off the mob and speed up into the own hero, like fairy dust. Step 10 adds a
 HUD-point `FlightTarget`.
 
-## 6. Item level lock — Sonnet 5.5
+## 6. Item level lock — Sonnet 5.5 (done)
 
 - `ItemDef.level` (default 0 through the factory), set per item in the group classes.
 - `HeroSheet.moveItem`: a move that would equip an item is refused when `progress.level() < def.level`; it may still

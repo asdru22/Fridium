@@ -64,6 +64,18 @@ public final class InventoryComponent implements Component {
         return inventory;
     }
 
+    /**
+     * Whether a hero at {@code level} may wear what swapping cells {@code from} and {@code to} would put in a slot.
+     * A swap moves both ways, so both items are checked. Says nothing about whether they fit ({@link #canMove}).
+     */
+    public boolean levelAllows(int from, int to, int level) {
+        return wearable(get(from), to, level) && wearable(get(to), from, level);
+    }
+
+    private static boolean wearable(ItemInstance item, int cell, int level) {
+        return item == null || slotOf(cell) == null || item.def().level() <= level;
+    }
+
     public static int slotCell(EquipSlot slot) {
         return BAG + slot.ordinal();
     }

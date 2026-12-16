@@ -14,6 +14,18 @@ public final class Progress {
     private int xp;
     private int coins;
 
+    /**
+     * Starts at {@code level}, 0 to {@link LevelCurve#MAX_LEVEL}, with no XP or coins.
+     */
+    public Progress(int level) {
+        if (level < 0 || level > LevelCurve.MAX_LEVEL) throw new IllegalArgumentException("No level " + level);
+        this.level = level;
+    }
+
+    public Progress() {
+        this(0);
+    }
+
     public int level() {
         return level;
     }

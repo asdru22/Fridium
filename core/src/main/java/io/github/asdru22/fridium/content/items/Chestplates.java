@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.stats.Stat;
  */
 public final class Chestplates {
     public static final ItemDef IRON_CHESTPLATE = ItemDef.of("chestplate", "Iron Chestplate", Sprites.MISSING_ITEM,
-        ItemType.CHESTPLATE, Rarity.EPIC, ArmorSets.IRON,
+        ItemType.CHESTPLATE, Rarity.EPIC, 1, ArmorSets.IRON,
         Bonus.flat(Stat.DEFENSE, 4),
         Bonus.flat(Stat.MAX_HEALTH, 25));
 
