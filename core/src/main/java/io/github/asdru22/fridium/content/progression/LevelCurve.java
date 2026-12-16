@@ -22,7 +22,7 @@ public final class LevelCurve {
         return (int) Math.round(20 * Math.pow(level + 1, 1.5));
     }
 
-    public static int getSkillPointsPerLevel(int level){
-        return (SKILL_POINTS_PER_LEVEL);
+    public static int getSkillPointsPerLevel (int level){
+        return  SKILL_POINTS_PER_LEVEL;
     }
 }
