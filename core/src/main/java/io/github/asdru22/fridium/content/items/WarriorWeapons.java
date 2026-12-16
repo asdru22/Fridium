@@ -28,7 +28,7 @@ public final class WarriorWeapons {
         Bonus.flat(Stat.RANGE, 3),
         Bonus.flat(Stat.DAMAGE, 1124),
         Bonus.flat(Stat.KNOCKBACK, 0.4),
-        Bonus.flat(Stat.ATTACK_SPEED, 0.66));
+        Bonus.flat(Stat.ATTACK_SPEED, 2.6));
 
     private WarriorWeapons() {
     }

@@ -2,16 +2,26 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.Targeting;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+
+import java.util.Map;
 
 /**
  * What a totem does each time its period comes round: one class per behaviour, held by its
  * {@link io.github.asdru22.fridium.content.totems.TotemDef}, so a new behaviour is a new class and not a branch in
  * {@link io.github.asdru22.fridium.systems.ability.TotemSystem}. Server side. Hits land through
- * {@link Pulse#hits}, with the totem as attacker, so they never reach its allies.
+ * {@link Pulse#hits}, with the totem as attacker, so they never reach its allies. As {@link DescriptionArgs}, it gives the numbers its totem's description names, none
+ * unless it overrides {@link #args}; {@code stats} are its owner's.
  */
-public interface TotemAction {
+public interface TotemAction extends DescriptionArgs {
+    @Override
+    default Map<String, Double> args(StatsComponent stats) {
+        return Map.of();
+    }
+
     /**
      * Acts once. Called outside {@link World} iteration, so it may spawn entities.
      */

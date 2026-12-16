@@ -2,6 +2,10 @@ package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.AttackShape;
+import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.Description;
+import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
@@ -11,7 +15,9 @@ import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * An equippable a player can carry in their inventory: data only, one instance per id in {@link Items}. Items hold no
@@ -115,6 +121,16 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
     }
 
     /**
+     * What it does, for an artefact (other items have no description text): the bundle's
+     * {@code item.<id>.description}, naming each stat it changes by the stat's name in lower case ({@code {max_health}};
+     * a percent as the percent), and for an active one the numbers of its {@link Activation}.
+     */
+    public Description description() {
+        var args = DescriptionArgs.of(stats());
+        return Description.of(Description.key("item", id), activation == null ? args : args.and(activation));
+    }
+
+    /**
      * One stat modifier an item gives, as {@link StatNode#flat}, {@link StatNode#percent} or
      * {@link StatNode#multiplier} would build it.
      */
@@ -144,7 +160,8 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
      * @param aimed    whether it acts toward the cursor, so its wearer turns that way first
      * @param manaCost mana each use takes from its wearer's {@code ManaComponent}, like an ability's
      */
-    public record Activation(ArtefactAction action, float cooldown, boolean aimed, double manaCost) {
+    public record Activation(ArtefactAction action, float cooldown, boolean aimed, double manaCost)
+        implements DescriptionArgs {
         public Activation {
             if (action == null) throw new IllegalArgumentException("no action");
             if (cooldown <= 0) throw new IllegalArgumentException("cooldown must be positive");
@@ -156,6 +173,18 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
          */
         public Activation(ArtefactAction action, float cooldown, boolean aimed) {
             this(action, cooldown, aimed, 0);
+        }
+
+        /**
+         * Its action's numbers, then {@code cooldown} in seconds for the wearer
+         * ({@link Combat#cooldown(StatsComponent, float)}) and {@code mana}.
+         */
+        @Override
+        public Map<String, Double> args(StatsComponent stats) {
+            var args = new HashMap<>(action.args(stats));
+            args.put("cooldown", (double) Combat.cooldown(stats, cooldown));
+            args.put("mana", manaCost);
+            return args;
         }
     }
 }

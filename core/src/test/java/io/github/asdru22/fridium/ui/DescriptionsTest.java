@@ -1,0 +1,67 @@
+package io.github.asdru22.fridium.ui;
+
+import com.badlogic.gdx.files.FileHandle;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.enchantments.Enchantments;
+import io.github.asdru22.fridium.content.items.Artefacts;
+import io.github.asdru22.fridium.content.skills.ArcherSkills;
+import io.github.asdru22.fridium.content.skills.WarriorSkills;
+import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.text.Text;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.io.File;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DescriptionsTest {
+    @BeforeAll
+    static void load() {
+        Text.load(new FileHandle(new File("../assets/i18n/strings")));
+    }
+
+    @Test
+    void placeholdersTakeCompactNumbers() {
+        assertEquals("Deals 12.4m damage in 1.5s",
+            Descriptions.fill("test", "Deals {damage} damage in {cooldown}s", Map.of("damage", 12_400_000.0, "cooldown", 1.5)));
+    }
+
+    @Test
+    void aMissingNumberNamesTheTextAndPlaceholder() {
+        var e = assertThrows(IllegalArgumentException.class,
+            () -> Descriptions.fill("skill.test.description", "Deals {damage} damage", Map.of()));
+        assertTrue(e.getMessage().contains("skill.test.description"));
+        assertTrue(e.getMessage().contains("{damage}"));
+    }
+
+    @Test
+    void abilityDamageFollowsTheHerosStatsAndCostFollows() {
+        var plain = Descriptions.of(WarriorSkills.DASH.description(), new StatsComponent());
+        var strong = Descriptions.of(WarriorSkills.DASH.description(), new StatsComponent().with(Stat.ABILITY_DAMAGE, 5));
+        assertTrue(plain.contains("dealing 10 damage"), plain);
+        assertTrue(strong.contains("dealing 15 damage"), strong);
+        assertTrue(strong.endsWith(" Costs 30 mana."), strong);
+    }
+
+    @Test
+    void statSkillNamesItsOwnModifier() {
+        assertEquals("Raises your max mana by 20.",
+            Descriptions.of(ArcherSkills.TOTEM_MASTERY.description(), new StatsComponent()));
+    }
+
+    @Test
+    void artefactCooldownFollowsCooldownReduction() {
+        var text = Descriptions.of(Artefacts.STORM_ORB.description(),
+            new StatsComponent().with(Stat.COOLDOWN_REDUCTION, 50));
+        assertTrue(text.contains("Recharges in 1.5s."), text);
+    }
+
+    @Test
+    void enchantmentNamesItsNumbersAtItsLevel() {
+        assertEquals("+15 defense", Descriptions.of(Enchantments.PROTECTION.description(3), new StatsComponent()));
+        assertEquals("Deals 6 damage back to attackers",
+            Descriptions.of(Enchantments.THORNS.description(3), new StatsComponent()));
+    }
+}

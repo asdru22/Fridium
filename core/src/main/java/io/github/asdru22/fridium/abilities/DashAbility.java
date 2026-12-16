@@ -3,11 +3,14 @@ package io.github.asdru22.fridium.abilities;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.DashComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
+
+import java.util.Map;
 
 /**
  * Dashes toward the cursor, stopping on it or after {@link #RANGE} tiles, whichever is nearer. Every entity passed
@@ -42,6 +45,11 @@ public final class DashAbility implements Ability {
     @Override
     public double manaCost() {
         return COST;
+    }
+
+    @Override
+    public Map<String, Double> args(StatsComponent stats) {
+        return Map.of("damage", stats.abilityDamage(DAMAGE), "range", (double) RANGE);
     }
 
     @Override

@@ -4,7 +4,10 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Perk;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
+
+import java.util.Map;
 
 /**
  * Hurts back whoever hits its holder, by {@code amount} damage with no knockback, wherever they stand. The hit back
@@ -16,5 +19,10 @@ public record Thorns(double amount) implements Perk {
     public void onHurt(HitResolver hits, Entity self, Entity attacker, Hit landed) {
         if (attacker == null || !hits.canHit(self, attacker)) return;
         hits.land(self, attacker, new Hit(amount, false, Hit.Kind.MAGIC), new Vector2(), 0);
+    }
+
+    @Override
+    public Map<String, Double> args(StatsComponent stats) {
+        return Map.of("damage", amount);
     }
 }

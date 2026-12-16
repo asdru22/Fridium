@@ -4,8 +4,11 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.TotemAction;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.entities.ProjectileSpawner;
+
+import java.util.Map;
 
 /**
  * Shoots {@code projectile} at the nearest foe within the totem's radius, flying straight at {@code speed} tiles per
@@ -37,5 +40,10 @@ public record ShootNearest(ProjectileDef projectile, float speed, double damage,
         if (dir.isZero()) dir.set(1, 0);
         ProjectileSpawner.spawn(pulse.world(), projectile, pulse.totem(), start, vel, dir.nor(), knockback,
             Combat.abilityHit(pulse.owner(), damage));
+    }
+
+    @Override
+    public Map<String, Double> args(StatsComponent stats) {
+        return Map.of("damage", stats.abilityDamage(damage));
     }
 }

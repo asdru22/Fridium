@@ -38,15 +38,16 @@ public final class Text {
         return bundle.format(txt.key(), args);
     }
 
-    public static String item(ItemDef item) {
-        return name("item", item.id());
+    /**
+     * The text under {@code key} as written, placeholders and all, for
+     * {@link io.github.asdru22.fridium.ui.Descriptions} to fill in.
+     */
+    public static String template(String key) {
+        return bundle.get(key);
     }
 
-    /**
-     * What {@code item} does, in words. Only artefacts have one.
-     */
-    public static String itemDescription(ItemDef item) {
-        return bundle.get("item." + item.id() + ".description");
+    public static String item(ItemDef item) {
+        return name("item", item.id());
     }
 
     public static String effect(EffectDef effect) {
@@ -68,19 +69,8 @@ public final class Text {
         return name("enchantment", enchantment.id());
     }
 
-    /**
-     * What {@code enchantment} does per level, in words, for the item tooltip's detailed view.
-     */
-    public static String enchantmentDescription(EnchantmentDef enchantment) {
-        return bundle.get("enchantment." + enchantment.id() + ".description");
-    }
-
     public static String set(ArmorSetDef set) {
         return name("set", set.id());
-    }
-
-    public static String setDescription(ArmorSetDef set) {
-        return bundle.get("set." + set.id() + ".description");
     }
 
     public static String itemType(ItemType type) {

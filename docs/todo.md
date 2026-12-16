@@ -1,1 +1,1 @@
-- dont show keybind on artefact hud icon if the artefact has no ability
+- dont show keybind on artefact hud icon if the artefact has no ability (no ctrl or shift)

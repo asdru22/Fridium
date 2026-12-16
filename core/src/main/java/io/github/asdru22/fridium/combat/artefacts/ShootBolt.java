@@ -4,9 +4,12 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.entities.ProjectileSpawner;
+
+import java.util.Map;
 
 /**
  * Shoots {@code projectile} level along the floor toward the aim, at {@code speed} tiles per second from
@@ -31,5 +34,13 @@ public record ShootBolt(ProjectileDef projectile, float speed, double damage, fl
             ProjectileSpawner.spawn(use.world(), projectile, use.user(), start, vel, dir, knockback,
                 Combat.abilityHit(use.user(), damage));
         });
+    }
+
+    /**
+     * {@code damage} is what one bolt deals the wearer's foes.
+     */
+    @Override
+    public Map<String, Double> args(StatsComponent stats) {
+        return Map.of("damage", stats.abilityDamage(damage));
     }
 }

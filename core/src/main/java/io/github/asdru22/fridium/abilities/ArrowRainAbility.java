@@ -4,12 +4,15 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
+
+import java.util.Map;
 
 /**
  * Rains {@link #ARROWS} arrows from the sky onto random spots within {@link #RADIUS} tiles of the cursor (at most {@link #RANGE} tiles from the caster), marked by a
@@ -51,6 +54,20 @@ public final class ArrowRainAbility implements Ability {
         return COST;
     }
 
+    /**
+     * Arrows one cast drops for a caster with {@code stats}: {@link #ARROWS} plus its {@link Stat#ARROW_RAIN_ARROWS}.
+     */
+    public static int arrows(StatsComponent stats) {
+        return ARROWS + (int) Math.round(stats.value(Stat.ARROW_RAIN_ARROWS));
+    }
+
+    @Override
+    public Map<String, Double> args(StatsComponent stats) {
+        return Map.of("damage", stats.abilityDamage(DAMAGE),
+            "arrows", (double) arrows(stats),
+            "radius", (double) RADIUS);
+    }
+
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
         float knockback = Combat.stat(caster, Stat.KNOCKBACK);
@@ -62,7 +79,7 @@ public final class ArrowRainAbility implements Ability {
         });
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
-            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, ARROWS + Math.round(Combat.stat(caster, Stat.ARROW_RAIN_ARROWS)), RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
+            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, caster.getComponent(StatsComponent.class).map(ArrowRainAbility::arrows).orElse(ARROWS), RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.AREA, null));
     }
 }

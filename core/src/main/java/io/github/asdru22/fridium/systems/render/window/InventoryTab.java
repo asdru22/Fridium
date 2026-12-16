@@ -489,7 +489,8 @@ public final class InventoryTab implements WindowTab {
             tooltipDetailed = detailed;
             tooltipScroll = 0;
         }
-        var lines = ItemTooltip.of(inventory.get(cell), inventory, progress.level, detailed);
+        var lines = ItemTooltip.of(inventory.get(cell), inventory, Hero.stats(hero, skills, inventory),
+            progress.level, detailed);
         var rarity = RarityLooks.color(inventory.get(cell).def().rarity());
         tooltipOutline.set(rarity.r * TOOLTIP_OUTLINE_SHADE, rarity.g * TOOLTIP_OUTLINE_SHADE,
             rarity.b * TOOLTIP_OUTLINE_SHADE, rarity.a);

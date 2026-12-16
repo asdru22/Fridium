@@ -101,11 +101,11 @@ class SkillTreeTest {
     }
 
     private static SkillNode stat(String id, Need need) {
-        return SkillNode.of(id, id, "", 1, s -> io.github.asdru22.fridium.stats.StatNode.empty(), need);
+        return SkillNode.of(id, id, 1, s -> io.github.asdru22.fridium.stats.StatNode.empty(), need);
     }
 
     private static SkillNode ability(String id, String combo, Need need) {
-        return SkillNode.ability(id, "", 1, combo, io.github.asdru22.fridium.abilities.Abilities.DASH, need);
+        return SkillNode.ability(id, 1, combo, io.github.asdru22.fridium.abilities.Abilities.DASH, need);
     }
 
     @Test

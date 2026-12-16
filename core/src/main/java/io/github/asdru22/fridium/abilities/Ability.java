@@ -1,14 +1,24 @@
 package io.github.asdru22.fridium.abilities;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
+import java.util.Map;
+
 /**
  * Something a character casts with a click combo, paying {@link #manaCost()} from its mana, then waiting out its
- * {@link #cooldown()}.
+ * {@link #cooldown()}. As {@link DescriptionArgs}, it gives the numbers its skill's description names (none unless it
+ * overrides {@link #args}); the skill adds mana cost and cooldown.
  */
-public interface Ability {
+public interface Ability extends DescriptionArgs {
+    @Override
+    default Map<String, Double> args(StatsComponent stats) {
+        return Map.of();
+    }
+
     /**
      * Unique; what the server sends, so the client names the ability itself.
      */

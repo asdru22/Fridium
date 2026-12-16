@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.RawInput;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.ecs.World;
@@ -19,12 +20,14 @@ import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.systems.render.TextWrap;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.Descriptions;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.Ui;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -74,6 +77,10 @@ public final class SkillsTab implements WindowTab {
     private final RawInput raw;
     private final GameClient client;
     private final SkillsComponent skills;
+    /**
+     * The own hero's stats, which a skill's description names its numbers from.
+     */
+    private final Supplier<StatsComponent> stats;
     private final TextureRegion icon;
     private final TooltipBox tooltip;
     private final List<SkillTree.Cell> cells;
@@ -99,13 +106,15 @@ public final class SkillsTab implements WindowTab {
      */
     private int originX, topY, colPitch;
 
-    public SkillsTab(GamePixels canvas, Ui ui, RawInput raw, GameClient client, SkillsComponent skills, TextureRegion icon) {
+    public SkillsTab(GamePixels canvas, Ui ui, RawInput raw, GameClient client, SkillsComponent skills,
+                     Supplier<StatsComponent> stats, TextureRegion icon) {
         this.kit = canvas.kit();
         this.canvas = canvas;
         this.ui = ui;
         this.raw = raw;
         this.client = client;
         this.skills = skills;
+        this.stats = stats;
         this.icon = icon;
         tooltip = new TooltipBox(canvas);
         cells = skills.tree().layout();
@@ -280,7 +289,7 @@ public final class SkillsTab implements WindowTab {
     private void drawPopup() {
         int width = canvas.width(), height = canvas.height();
         var node = selected;
-        var lines = TextWrap.lines(kit.font(), node.description(), POPUP_WIDTH - 2 * PAD);
+        var lines = TextWrap.lines(kit.font(), Descriptions.of(node.description(), stats.get()), POPUP_WIDTH - 2 * PAD);
         var need = node.requires();
         // For an any-of need nothing is missing once one parent is unlocked; until then, every parent would do.
         var missing = need.met(unlockedParents(node)) ? "" : need.parents().stream().filter(r -> !skills.has(r))

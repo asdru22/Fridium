@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.render.RarityLooks;
 import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.graphics.Color;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
@@ -13,6 +14,7 @@ import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.stats.StatNode;
+import io.github.asdru22.fridium.ui.Descriptions;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -53,27 +55,30 @@ public final class ItemTooltip {
 
     /**
      * The tooltip of {@code item}, as seen by the owner of {@code inventory}: its hero decides whether the item can be
-     * used, its worn items how much of a set is on. The required level is white if the hero's {@code level} reaches it, else red.
+     * used, its worn items how much of a set is on, its {@code stats} the numbers descriptions name ({@link Descriptions}).
+     * The required level is white if the hero's {@code level} reaches it, else red.
      */
-    public static List<Line> of(ItemInstance item, InventoryComponent inventory, int level, boolean detailed) {
+    public static List<Line> of(ItemInstance item, InventoryComponent inventory, StatsComponent stats, int level,
+                                boolean detailed) {
         var itemDef = item.def();
         var hero = inventory.hero();
         var lines = new ArrayList<Line>();
         var type = itemDef.type();
         lines.add(new Line(Text.item(itemDef), RarityLooks.color(itemDef.rarity()), NAME_SCALE));
         lines.add(new Line(Text.itemType(type), Palette.LOCKED));
-        if (detailed && type == ItemType.ARTEFACT) lines.add(new Line(Text.itemDescription(itemDef), Palette.DETAIL));
-        var stats = new ArrayList<Line>();
-        for (var m : itemDef.stats().modifiers()) stats.add(new Line(describe(m), Palette.READY));
-        addSection(lines, stats);
+        if (detailed && type == ItemType.ARTEFACT) lines.add(new Line(Descriptions.of(itemDef.description(), stats), Palette.DETAIL));
+        var modifiers = new ArrayList<Line>();
+        for (var m : itemDef.stats().modifiers()) modifiers.add(new Line(describe(m), Palette.READY));
+        addSection(lines, modifiers);
         var enchants = new ArrayList<Line>();
         for (var e : item.enchants()) {
             enchants.add(new Line(Text.enchantment(e.def()) + " " + roman(e.level()), Palette.ENCHANT));
-            if (detailed) enchants.add(new Line(INDENT + Text.enchantmentDescription(e.def()), Palette.DETAIL));
+            if (detailed) enchants.add(new Line(INDENT + Descriptions.of(e.def().description(e.level()), stats),
+                Palette.DETAIL));
         }
         addSection(lines, enchants);
         var set = new ArrayList<Line>();
-        if (itemDef.set() != null) addSet(set, itemDef.set(), inventory, detailed);
+        if (itemDef.set() != null) addSet(set, itemDef.set(), inventory, stats, detailed);
         addSection(lines, set);
         if (!detailed) {
             lines.add(new Line(Text.get(Txt.TOOLTIP_CTRL_DETAILS), Palette.LOCKED));
@@ -103,14 +108,15 @@ public final class ItemTooltip {
     /**
      * The set's name with its pieces worn, such as "Iron set (2/3)"; detailed, what it gives and each of its pieces.
      */
-    private static void addSet(List<Line> lines, ArmorSetDef set, InventoryComponent inventory, boolean detailed) {
+    private static void addSet(List<Line> lines, ArmorSetDef set, InventoryComponent inventory, StatsComponent stats,
+                               boolean detailed) {
         var pieces = Items.all().stream().filter(i -> i.set() == set).toList();
         int worn = (int) pieces.stream().filter(p -> worn(p, inventory)).count();
         boolean active = worn >= ArmorSetDef.PIECES;
         lines.add(new Line(Text.get(Txt.TOOLTIP_SET, Text.set(set), worn, ArmorSetDef.PIECES),
             active ? Palette.GOLD : Palette.LOCKED));
         if (!detailed) return;
-        lines.add(new Line(INDENT + Text.setDescription(set), active ? Palette.READY : Palette.LOCKED));
+        lines.add(new Line(INDENT + Descriptions.of(set.description(), stats), active ? Palette.READY : Palette.LOCKED));
         for (var piece : pieces)
             lines.add(new Line(INDENT + Text.item(piece), worn(piece, inventory) ? Palette.DETAIL : Palette.LOCKED));
     }

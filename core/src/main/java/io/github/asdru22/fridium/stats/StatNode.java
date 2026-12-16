@@ -159,6 +159,11 @@ public final class StatNode {
             Totals totals(double value) {
                 return new Totals(0, value, 1);
             }
+
+            @Override
+            public double given(double stored) {
+                return stored * 100;
+            }
         },
         /** {@code value} is a factor applied last. */
         MULTIPLIER {
@@ -183,6 +188,13 @@ public final class StatNode {
          * This kind's share of the totals for a stored modifier {@code value}.
          */
         abstract Totals totals(double value);
+
+        /**
+         * A stored modifier {@code value} as it was given to {@link #node}: the same, but for a percent.
+         */
+        public double given(double stored) {
+            return stored;
+        }
     }
 
     /**

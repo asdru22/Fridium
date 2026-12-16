@@ -4,9 +4,11 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hits;
 import io.github.asdru22.fridium.combat.TotemAction;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 
 import java.util.ArrayList;
+import java.util.Map;
 
 /**
  * Hurts every foe within the totem's radius for {@code damage}, scaled by its owner's
@@ -27,5 +29,10 @@ public record PulseDamage(double damage, float knockback) implements TotemAction
     }
 
     private record Struck(Entity target, Vector2 away) {
+    }
+
+    @Override
+    public Map<String, Double> args(StatsComponent stats) {
+        return Map.of("damage", stats.abilityDamage(damage));
     }
 }

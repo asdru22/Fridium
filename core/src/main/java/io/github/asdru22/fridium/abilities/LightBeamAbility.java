@@ -3,12 +3,15 @@ package io.github.asdru22.fridium.abilities;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.entities.ProjectileSpawner;
 import io.github.asdru22.fridium.stats.Stat;
+
+import java.util.Map;
 
 public final class LightBeamAbility implements Ability {
     public static final float RANGE = 15;
@@ -23,6 +26,21 @@ public final class LightBeamAbility implements Ability {
     @Override public String name() { return "Light Beam"; }
     @Override public double manaCost() { return COST; }
 
+    /**
+     * Tiles the bolt flies for a caster with {@code stats}: {@link #RANGE} plus its {@link Stat#LIGHT_BEAM_RANGE}.
+     */
+    public static float range(StatsComponent stats) {
+        return RANGE + (float) stats.value(Stat.LIGHT_BEAM_RANGE);
+    }
+
+    @Override
+    public Map<String, Double> args(StatsComponent stats) {
+        return Map.of("damage", stats.abilityDamage(DAMAGE),
+            "range", (double) range(stats),
+            "pierce", (double) Projectiles.LIGHT_BEAM.pierce(),
+            "bounces", (double) (int) stats.value(Stat.LIGHT_BEAM_BOUNCES));
+    }
+
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
         caster.getComponent(TransformComponent.class).ifPresent(t -> {
@@ -31,7 +49,7 @@ public final class LightBeamAbility implements Ability {
             dir.nor();
             Combat.playAttack(caster, dir);
             // A straight line sloping down just enough to reach the floor RANGE tiles away, where it fizzles out.
-            float flight = (RANGE + Combat.stat(caster, Stat.LIGHT_BEAM_RANGE)) / SPEED;
+            float flight = caster.getComponent(StatsComponent.class).map(LightBeamAbility::range).orElse(RANGE) / SPEED;
             var start = new Vector3(t.pos.x + dir.x * AHEAD, t.pos.y + dir.y * AHEAD, t.pos.z + HEIGHT);
             int bounces = (int) Combat.stat(caster, Stat.LIGHT_BEAM_BOUNCES);
             // A bouncing bolt flies level, so it lasts for all its bounces instead of fizzling out on the floor.

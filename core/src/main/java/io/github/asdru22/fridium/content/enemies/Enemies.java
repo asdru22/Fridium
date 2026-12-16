@@ -31,7 +31,7 @@ public final class Enemies {
      * drops each 1 to 4 coins.
      */
     public static final EnemyDef ORC = EnemyDef.of("orc", Sprites.CHARACTERS_ORC,
-        Map.of(Stat.MAX_HEALTH, 50.0, Stat.DAMAGE, 8.0, Stat.DEFENSE, 5.0), 1, Hit.Kind.MELEE,
+        Map.of(Stat.MAX_HEALTH, 20050.0, Stat.DAMAGE, 8.0, Stat.DEFENSE, 5.0), 1, Hit.Kind.MELEE,
         new EnemyDef.Chase(2.5f, 7, 9, 0.8f, EnemyDef.Chase.AGGRO_SECONDS, 3),
         new Strike(1.4f, 0.3f, 1.2f, 0.3f),
         new EnemyDef.Hop(9, 1), LootTables.ORC, new XpDrop(5, 10), new CoinDrop(1, 4),

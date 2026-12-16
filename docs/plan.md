@@ -46,6 +46,12 @@ The work falls into five groups:
   any hero can pick it up, as `game.md` already says ("Items dropped from a bag are public"). Only bag items drop, like
   selling: an equipped item goes to the bag first. The server removes it from the sheet and spawns it; the client
   never spawns it. Dropped items are not saved: an item left on the ground is gone when the game is saved and quit.
+- **Arrows go where the cursor points.** The aim target is the 3D point seen under the cursor: the frontmost surface
+  drawn there (a block's top or its front face, or the floor), or the middle of a hovered mob's body. The arrow's arc
+  passes through that point, then keeps falling until it hits something. Its distance is capped at `Stat.RANGE`
+  (beyond it, the same direction and height difference at range). This also changes flat ground: a shot at the floor
+  2 tiles away lands there, instead of flying on to full range as today. Abilities and swings keep using the
+  target's floor position.
 - **One character per map cell.** Maps already number their tiles (`tiles`/`decos` palettes, cells are indices);
   what costs space is the grid as JSON number arrays (`1, ` per cell). `rows` and `decoRows` become one string per
   row, one character per cell, from the alphabet `0-9a-zA-Z` (62 kinds; `0` still means nothing). A palette over 62
@@ -58,9 +64,6 @@ The work falls into five groups:
 1. **Bar text default (step 3).** `IN_BAR` assumed as the default, since the todo says hovering should be in the bars.
 2. **Drop key (step 7).** Q while hovering a bag item, assumed: Q turns the view only with no window open, so it is
    free while the inventory is open. Alternative: a modifier plus right click, like selling.
-3. **Arrow at a near raised tile (step 9).** Assumed: the arrow passes the hovered point at a standing mob's height
-   above that tile's top (so a mob there is hit) and, with nothing there, comes down on or just past that tile,
-   not far beyond it. Today arrows always fly toward full range; this changes only shots at higher ground.
 
 ## Order
 
@@ -73,7 +76,7 @@ The work falls into five groups:
 | 6 | Live descriptions | 3 | Opus 5.5 |
 | 7 | Drop bag item for teammates | new | Sonnet 5.5 |
 | 8 | Map rows as character strings | new | Sonnet 5.5 |
-| 9 | Arrows overshoot near raised tiles | 8 | Sonnet 5.5 |
+| 9 | Arrows go to the point under the cursor | 8 | Opus 5.5 |
 
 Dependencies: step 1 before 3 and 6 (they print numbers through it). Step 5 before 6 (both edit `SkillsTab`;
 6 changes its popup text). Steps 3, 4, 5 and 7 touch different files: any can run in parallel after 1. Step 7
@@ -157,21 +160,25 @@ touches `InventoryTab`, which no other step edits. Step 8 touches only `level/` 
   and bad index rejected. `EditorMapTest` still passes.
 - Update `docs/claude/creative.md` (map data).
 
-## 9. Arrows overshoot near raised tiles — Sonnet 5.5
+## 9. Arrows go to the point under the cursor — Opus 5.5
 
-Bug: aiming at a tile 1-2 blocks higher, 1-2 tiles from the hero, sends the arrow over it, as if aimed higher.
-Diagnose before fixing: reproduce in a test, then pick the fix.
+Bug: aiming at a tile 1-2 blocks higher, 1-2 tiles from the hero, sends the arrow over it, as if aimed higher. Two
+causes: `AimSystem.ground` keeps only a floor position (and may settle behind a block's face), and
+`ShootInputSystem` shapes every arc to land at full range, then tilts it by the height difference, so near the
+shooter the arrow is already above the tile.
 
-- Suspect A, aim (`systems/input/AimSystem.ground`): with the cursor on the block's front face or top edge, the
-  height search may settle on a point behind the block, so `AimComponent.target` is farther than the hovered tile.
-  Check by logging or drawing `aim.target` while hovering a raised tile's face and top.
-- Suspect B, launch (`systems/combat/ShootInputSystem`): the arc is shaped to come down at full `Stat.RANGE`, so at
-  1-2 tiles it is already well above the shooter; the tilt then adds the whole height difference, so the arrow
-  reaches the tile at flat-arc height plus the rise, above a mob's `HIT_HEIGHT`. `MIN_TILT_DISTANCE` (1 tile) also
-  spreads the rise over more distance than the target's real one.
-- Fix per open question 3: for a target higher than the shooter, launch so the arrow reaches the target point at
-  the tile's top plus a standing mob's mid height (`ProjectileSystem.HIT_HEIGHT`), then falls; leave flat and
-  downhill shots as they are. If A is the cause, fix the aim point instead and leave launch alone.
-- Tests: a server test (no GL) with a 1- and 2-block step 1 and 2 tiles away and a mob on it: the arrow hits the mob;
-  with no mob it lands on the step, not past it. Flat-ground range unchanged.
-- Update `docs/claude/combat.md` (projectiles).
+- Aim point in 3D: `AimComponent.target` gains a height (`h`, world blocks). `AimSystem` finds the frontmost surface
+  under the cursor: walk the view ray (through `IsoView`, so turned views work) from front to back and stop at the
+  first block top, block front face or floor it meets. A hovered mob gives its feet plus half its body height.
+  Shared ray code goes in `IsoView` or a small `level/` helper, tested without GL.
+- Network: `Protocol.Input` gains `aimH` next to `aimF`/`aimG` (`ClientInputSystem` writes it, `PlayerInputSystem`
+  reads it into the target). Abilities keep casting at the floor position.
+- Launch: `ShootInputSystem` solves the upward speed so the arc, at its fixed horizontal speed, passes through the
+  target point: with `t = distance / speed`, `lift = (dh + gravity * t * t / 2) / t`, from the bow's height. Distance
+  clamped between a small minimum (no near-vertical shots) and `Stat.RANGE`. `MIN_TILT_DISTANCE` and the full-range
+  arc go away.
+- Tests: server test (no GL) with a 1- and 2-block step 1 and 2 tiles away: aiming at its top, the arrow comes down
+  on the top; with a mob there it hits the mob; aiming at its front face, the arrow strikes the face. Flat ground: the
+  arrow lands at the aim point, and never beyond `Stat.RANGE`. Ray test: top, face and floor picked correctly in each
+  of the four view turns.
+- Update `docs/claude/combat.md` (projectiles) and `docs/claude/client-ui.md` (aim).

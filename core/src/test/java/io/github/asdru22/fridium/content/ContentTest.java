@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content;
 
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.DecoDef;
@@ -27,6 +28,7 @@ import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.ui.Descriptions;
 import com.badlogic.gdx.files.FileHandle;
 import io.github.asdru22.fridium.items.ItemType;
 import org.junit.jupiter.api.Test;
@@ -159,8 +161,6 @@ class ContentTest {
     void everyContentIdHasANameInTheBundle() {
         Text.load(new FileHandle(new File("../assets/i18n/strings")));
         for (var item : Items.all()) assertFalse(Text.item(item).isBlank(), item.id());
-        for (var item : Items.all())
-            if (item.type() == ItemType.ARTEFACT) assertFalse(Text.itemDescription(item).isBlank(), item.id());
         for (var effect : Effects.all()) {
             assertFalse(Text.effect(effect).isBlank(), effect.id());
             assertFalse(Text.effectDescription(effect).isBlank(), effect.id());
@@ -170,6 +170,24 @@ class ContentTest {
         for (var heroClass : HeroClass.values())
             for (var skill : SkillTrees.of(heroClass).nodes()) assertFalse(Text.skill(skill).isBlank(), skill.id());
         for (var stat : Stat.values()) assertFalse(Text.stat(stat).isBlank(), stat.name());
+    }
+
+    /**
+     * {@link Descriptions#of} throws for a missing text or a number its text names but its def does not give.
+     */
+    @Test
+    void everyDescriptionFillsIn() {
+        Text.load(new FileHandle(new File("../assets/i18n/strings")));
+        var stats = new StatsComponent();
+        for (var item : Items.all())
+            if (item.type() == ItemType.ARTEFACT) assertFalse(Descriptions.of(item.description(), stats).contains("{"), item.id());
+        for (var enchantment : Enchantments.all())
+            for (int level = 1; level <= enchantment.maxLevel(); level++)
+                assertFalse(Descriptions.of(enchantment.description(level), stats).contains("{"), enchantment.id());
+        for (var set : ArmorSets.all()) assertFalse(Descriptions.of(set.description(), stats).contains("{"), set.id());
+        for (var heroClass : HeroClass.values())
+            for (var skill : SkillTrees.of(heroClass).nodes())
+                assertFalse(Descriptions.of(skill.description(), stats).contains("{"), skill.id());
     }
 
     @Test

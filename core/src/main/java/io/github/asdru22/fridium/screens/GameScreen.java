@@ -28,6 +28,7 @@ import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
@@ -72,6 +73,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * One level being played, seen by one player through its {@link Session}, which this screen disposes when it ends.
@@ -181,12 +183,14 @@ public final class GameScreen extends ScreenAdapter {
         var progress = new ProgressViewComponent();
         // Where coins the hero takes fly to, placed by CoinHudSystem.
         var coins = new CoinCounterComponent();
+        // The own hero's stats as the server last reported its skills and items, for descriptions to name its numbers.
+        Supplier<StatsComponent> ownStats = () -> Hero.stats(Heroes.of(hero), skills, items);
         var inventoryTab = new InventoryTab(canvas, controls, ui, raw, client, items, progress, skills, sprites.inventory(),
             sprites.characters(), sprites.effects(), sprites.ui().coin());
         window = new CharacterWindowSystem(canvas, controls, ui, options::isOpen, List.of(inventoryTab,
             new StatsTab(canvas, skills, items),
             new LevelTab(canvas, progress, skills),
-            new SkillsTab(canvas, ui, raw, client, skills, sprites.ui().skillPoint())));
+            new SkillsTab(canvas, ui, raw, client, skills, ownStats, sprites.ui().skillPoint())));
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
         var itemHover = new ItemHoverSystem(kit, viewport, pointer,
             () -> window.isOpen() || options.isOpen() || doors.isOpen(), view);
@@ -231,7 +235,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new PlayerHudSystem(kit, viewport, progress, xp, tooltips,
                 () -> settings.barText))
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
-            .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, sprites.inventory(), tooltips))
+            .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, ownStats, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
             .addSystem(window)
             .addSystem(doors)

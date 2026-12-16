@@ -69,7 +69,14 @@ public final class Combat {
      * {@code base} less its {@link Stat#COOLDOWN_REDUCTION} percent, which the stat itself caps.
      */
     public static float cooldown(Entity user, float base) {
-        return base * (1 - stat(user, Stat.COOLDOWN_REDUCTION) / 100);
+        return user.getComponent(StatsComponent.class).map(stats -> cooldown(stats, base)).orElse(base);
+    }
+
+    /**
+     * {@link #cooldown(Entity, float)} for a hero with {@code stats}, such as the client's own hero in a description.
+     */
+    public static float cooldown(StatsComponent stats, float base) {
+        return (float) (base * (1 - stats.value(Stat.COOLDOWN_REDUCTION) / 100));
     }
 
     /**

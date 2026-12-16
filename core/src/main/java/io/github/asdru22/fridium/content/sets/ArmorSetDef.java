@@ -1,8 +1,12 @@
 package io.github.asdru22.fridium.content.sets;
 
 import io.github.asdru22.fridium.combat.Perk;
+import io.github.asdru22.fridium.content.Description;
+import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.stats.Source;
+import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.List;
 
@@ -24,6 +28,16 @@ public record ArmorSetDef(String id, List<Bonus> bonuses, List<Perk> perks) {
         bonuses = List.copyOf(bonuses);
         perks = List.copyOf(perks);
         if (bonuses.isEmpty() && perks.isEmpty()) throw new IllegalArgumentException(id + ": gives nothing");
+    }
+
+    /**
+     * What wearing all of it gives: the bundle's {@code set.<id>.description}, naming each stat it changes by the
+     * stat's name in lower case ({@code {defense}}) and the numbers of its perks.
+     */
+    public Description description() {
+        var source = new Source.Set(id);
+        var stats = StatNode.of(bonuses.stream().map(b -> b.build(source)).toArray(StatNode[]::new));
+        return Description.of(Description.key("set", id), DescriptionArgs.of(stats).and(DescriptionArgs.all(perks)));
     }
 
     /**

@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.combat.Cooldowns;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -18,15 +19,17 @@ import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.RadialSlot;
 import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.ui.Descriptions;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Client side: draws each worn artefact right of the health and mana bars, one {@link RadialSlot} per artefact slot
  * where {@link HudLayout} places it, slot 2 right of slot 1, with the key that uses it in its bottom-right corner. An
  * active artefact's slot is wiped over its slot's cooldown ({@link Cooldowns#artefact}) as the server reports it in the
- * own hero's {@link CooldownsComponent}; a passive one shows with no wipe. Its tooltip names it. Nothing for an empty
- * slot.
+ * own hero's {@link CooldownsComponent}; a passive one shows with no wipe. Its tooltip names it and says what it does,
+ * with the own hero's numbers ({@link Descriptions}). Nothing for an empty slot.
  */
 public final class ArtefactHudSystem implements GameSystem {
     /**
@@ -44,16 +47,21 @@ public final class ArtefactHudSystem implements GameSystem {
      * The player's items, as the server last reported them.
      */
     private final InventoryComponent inventory;
+    /**
+     * The player's stats, which an artefact's description names its numbers from.
+     */
+    private final Supplier<StatsComponent> stats;
     private final InventorySprites sprites;
     private final HudTooltips tooltips;
 
     public ArtefactHudSystem(PixelKit kit, Viewport viewport, Controls controls, InventoryComponent inventory,
-                             InventorySprites sprites, HudTooltips tooltips) {
+                             Supplier<StatsComponent> stats, InventorySprites sprites, HudTooltips tooltips) {
         this.tooltips = tooltips;
         this.kit = kit;
         this.viewport = viewport;
         this.controls = controls;
         this.inventory = inventory;
+        this.stats = stats;
         this.sprites = sprites;
     }
 
@@ -75,7 +83,9 @@ public final class ArtefactHudSystem implements GameSystem {
             RadialSlot.draw(kit, sprites.item(artefact.def()), (slot.x() + 1) * size, (slot.y() + 1) * size, size,
                 progress, 1);
             drawKey(controls.label(Action.ARTEFACTS.get(i)), (slot.x() + slot.w()) * size, slot.y() * size, size);
-            tooltips.offer(slot, List.of(Text.item(artefact.def())));
+            if (tooltips.hovers(slot))
+                tooltips.offer(slot, List.of(Text.item(artefact.def()),
+                    Descriptions.of(artefact.def().description(), stats.get())));
         }
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);

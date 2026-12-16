@@ -1,7 +1,11 @@
 package io.github.asdru22.fridium.content.enchantments;
 
 import io.github.asdru22.fridium.combat.Perk;
+import io.github.asdru22.fridium.content.Description;
+import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.stats.Source;
+import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.List;
 import java.util.function.IntFunction;
@@ -53,6 +57,17 @@ public record EnchantmentDef(String id, int maxLevel,
      */
     public List<Perk> perks(int level) {
         return perksAt.apply(checked(level));
+    }
+
+    /**
+     * What it does at {@code level}: the bundle's {@code enchantment.<id>.description}, naming each stat it changes by
+     * the stat's name in lower case ({@code {defense}}) and the numbers of its perks.
+     */
+    public Description description(int level) {
+        var source = new Source.Item(id);
+        var stats = StatNode.of(bonuses(level).stream().map(b -> b.build(source)).toArray(StatNode[]::new));
+        return Description.of(Description.key("enchantment", id),
+            DescriptionArgs.of(stats).and(DescriptionArgs.all(perks(level))));
     }
 
     private int checked(int level) {
