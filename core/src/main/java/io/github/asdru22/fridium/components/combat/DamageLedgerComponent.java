@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.ecs.Component;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.OptionalInt;
 
 /**
  * Server side, on whatever players hurt: how much damage each player dealt to it, by connection id, as
@@ -36,6 +37,20 @@ public final class DamageLedgerComponent implements Component {
      */
     public double damageBy(int connection) {
         return damage.getOrDefault(connection, 0.0);
+    }
+
+    /**
+     * The player who dealt the most damage, the first to deal some among equals; empty if nobody dealt any.
+     */
+    public OptionalInt top() {
+        int best = -1;
+        double most = 0;
+        for (var entry : damage.entrySet()) {
+            if (entry.getValue() <= most) continue;
+            most = entry.getValue();
+            best = entry.getKey();
+        }
+        return best < 0 ? OptionalInt.empty() : OptionalInt.of(best);
     }
 
     /**

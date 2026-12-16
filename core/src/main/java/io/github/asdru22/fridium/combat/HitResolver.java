@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.combat.UnkillableComponent;
+import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -33,9 +34,33 @@ public final class HitResolver {
      * Rolls the chances a hit meets as it lands, such as a dodge.
      */
     private final RandomGenerator rng;
+    /**
+     * Hears the damage each player deals and takes.
+     */
+    private final CombatRecord record;
+    private final Healing healing;
 
+    /**
+     * A resolver whose hits count for no statistics.
+     */
     public HitResolver(RandomGenerator rng) {
+        this(rng, CombatRecord.NONE);
+    }
+
+    /**
+     * A resolver telling {@code record} the damage of every hit and, through {@link #healing}, every heal.
+     */
+    public HitResolver(RandomGenerator rng, CombatRecord record) {
         this.rng = rng;
+        this.record = record;
+        this.healing = new Healing(record);
+    }
+
+    /**
+     * Heals for the same {@link CombatRecord}, so a perk, totem or artefact that heals needs only this resolver.
+     */
+    public Healing healing() {
+        return healing;
     }
 
     /**
@@ -65,7 +90,8 @@ public final class HitResolver {
      * The hit as it landed is kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
      * health bar, damage number and camera shake themselves. The health it took, never more than the target had, is
      * credited to the attacker's player ({@link Credit}) in the target's {@link DamageLedgerComponent}, which splits
-     * rewards when it dies. Then the {@link Perk}s run: the attacker's
+     * rewards when it dies, and told to the {@link CombatRecord}: dealt by that player, taken by the target's if it is
+     * a hero. Then the {@link Perk}s run: the attacker's
      * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a dodged hit
      * runs none. The target is invulnerable by then, so a perk that hits back cannot start an endless exchange.
      * Callers check {@link #canHit} first.
@@ -84,8 +110,12 @@ public final class HitResolver {
             // Only the health the hit actually took counts, so overkill does not inflate a share.
             double taken = Math.min(landed.amount(), Math.max(0, h.current()));
             h.hurt(landed.amount());
-            Credit.ownerOf(attacker).ifPresent(owner ->
-                target.getOrAdd(DamageLedgerComponent.class, DamageLedgerComponent::new).record(owner, taken));
+            Credit.ownerOf(attacker).ifPresent(owner -> {
+                target.getOrAdd(DamageLedgerComponent.class, DamageLedgerComponent::new).record(owner, taken);
+                if (taken > 0) record.damageDealt(owner, taken);
+            });
+            if (taken > 0) target.getComponent(ClientConnectionComponent.class)
+                .ifPresent(c -> record.damageTaken(c.connectionId(), taken));
         });
         target.getComponent(UnkillableComponent.class).ifPresent(unkillable -> {
             unkillable.idle = 0;

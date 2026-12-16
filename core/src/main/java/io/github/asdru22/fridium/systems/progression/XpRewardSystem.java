@@ -14,7 +14,7 @@ import java.util.SplittableRandom;
  * Server side: when a mob with {@link XpDropComponent} starts dying, rolls its XP once and splits it among the players
  * who hurt it, by the share of its damage each dealt ({@link DamageLedgerComponent}): {@code round(xp * share)}. A
  * player who dealt none gets none; a mob nobody hurt gives nothing. Each grant goes to {@link Listener}, which gives it
- * to the player whether its hero is alive or not. Add it after
+ * to the player whether its hero is alive or not. The kill goes to the player who dealt the largest share. Add it after
  * {@link io.github.asdru22.fridium.systems.combat.DeathSystem}, which marks the mob dying.
  */
 public final class XpRewardSystem implements GameSystem {
@@ -35,6 +35,7 @@ public final class XpRewardSystem implements GameSystem {
             if (ledger.isEmpty()) return;
             double total = ledger.get().total();
             if (!(total > 0)) return;
+            ledger.get().top().ifPresent(listener::kill);
             int amount = xp.drop.roll(rng);
             ledger.get().forEach((connection, damage) -> {
                 int share = (int) Math.round(amount * damage / total);
@@ -43,12 +44,18 @@ public final class XpRewardSystem implements GameSystem {
         });
     }
 
-    @FunctionalInterface
     public interface Listener {
         /**
          * The player with {@code connectionId} earned {@code amount} XP from a mob that died at {@code at}. Called while
          * iterating the world, and {@code at} is the mob's own position: copy it to keep it.
          */
         void gainXp(int connectionId, int amount, Vector3 at);
+
+        /**
+         * The player with {@code connectionId} dealt the largest share of a mob that started dying: the kill is its.
+         * Called before the mob's XP grants.
+         */
+        default void kill(int connectionId) {
+        }
     }
 }

@@ -383,4 +383,45 @@ public final class Protocol {
             }
         }
     }
+
+    /**
+     * Server to every client, once, when the last living hero of a game outside the lobby has died: what each player
+     * did in the game. The client shows it instead of the level, which the server stops.
+     */
+    public static final class GameSummary {
+        /**
+         * Every player of the game, those who left included, in the order they sat down in the room.
+         */
+        public PlayerSummary[] players;
+        /**
+         * One award per {@link AwardKind}, in its order.
+         */
+        public Award[] awards;
+        /**
+         * How long the game lasted since the players left the lobby, in seconds.
+         */
+        public float seconds;
+    }
+
+    /**
+     * One player's totals in a {@link GameSummary}. Health in hit points, time in seconds.
+     */
+    public static final class PlayerSummary {
+        public String name;
+        public HeroClass hero;
+        public int level;
+        public float damageDealt, damageTaken, healed;
+        public int kills, deaths, coins, xp, abilities;
+        public float manaSpent;
+    }
+
+    /**
+     * Who leads one {@link AwardKind} of a {@link GameSummary}: {@code winners} are indices into
+     * {@link GameSummary#players}, several on a tie, none when nobody scored above 0.
+     */
+    public static final class Award {
+        public AwardKind kind;
+        public int[] winners;
+        public float value;
+    }
 }

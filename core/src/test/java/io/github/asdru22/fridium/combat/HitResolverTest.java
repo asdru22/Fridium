@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
@@ -87,6 +88,33 @@ class HitResolverTest {
 
         monster.getComponent(HealthComponent.class).orElseThrow().hurt(1000);
         assertFalse(hits.canHit(hero, monster));
+    }
+
+    @Test
+    void theRecordHearsDamageDealtByAPlayerAndTakenByAHeroCappedAtTheHealthLeft() {
+        double[] dealt = {0}, taken = {0};
+        var recorded = new HitResolver(new SplittableRandom(1), new CombatRecord() {
+            @Override
+            public void damageDealt(int connection, double amount) {
+                assertEquals(1, connection);
+                dealt[0] += amount;
+            }
+
+            @Override
+            public void damageTaken(int connection, double amount) {
+                assertEquals(2, connection);
+                taken[0] += amount;
+            }
+        });
+        var hero = actor(Team.HEROES, 1, 1)
+            .addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(1));
+        var other = actor(Team.MONSTERS, 2, 1)
+            .addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(2));
+        recorded.land(hero, other, new Hit(40, false, Hit.Kind.MELEE), new Vector2(1, 0), 0);
+        other.removeComponent(InvulnerableComponent.class);
+        recorded.land(hero, other, new Hit(500, false, Hit.Kind.MELEE), new Vector2(1, 0), 0);
+        assertEquals(100, dealt[0], 1e-9);
+        assertEquals(100, taken[0], 1e-9);
     }
 
     @Test

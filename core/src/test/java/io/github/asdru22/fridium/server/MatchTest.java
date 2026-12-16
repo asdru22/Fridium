@@ -26,25 +26,55 @@ import static org.junit.jupiter.api.Assertions.*;
 class MatchTest {
     private static final int ME = 1;
     private static final int STRANGER = 2;
+    private static final int FRIEND = 3;
     /**
      * Ticks a dying hero takes at most before it is despawned; far more than the death animation.
      */
     private static final int DEATH_TICKS = 10 * Network.TICK_RATE;
-    private final RecordingOutbox outbox = new RecordingOutbox(ME);
+    private final RecordingOutbox outbox = new RecordingOutbox(ME, FRIEND);
     private final IntMap<Player> players = new IntMap<>();
+    private final GameRecord record = new GameRecord();
 
     /**
-     * A match on an empty room with only {@link #ME} in it, already entered, and nothing sent yet.
+     * A lobby match on an empty room with only {@link #ME} in it, already entered.
      */
     private Match entered() {
         return entered("#####", "#.P.#", "#####");
     }
 
     private Match entered(String... rows) {
+        return entered(true, rows);
+    }
+
+    /**
+     * A match outside the lobby, or in it, on an empty room with each of {@code connections} in it, already entered.
+     */
+    private Match game(boolean lobby, int... connections) {
+        var heroes = HeroClass.values();
+        for (int i = 0; i < connections.length; i++) {
+            var sheet = HeroSheet.of(HeroStart.basic(heroes[i % heroes.length]));
+            players.put(connections[i], new Player("p" + connections[i], sheet));
+            record.join(connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
+        }
+        var match = new Match(Level.parse("#####", "#.P.#", "#####"), outbox, players, new SplittableRandom(1),
+            record, lobby);
+        for (int connection : connections) match.enter(connection);
+        return match;
+    }
+
+    private Match entered(boolean lobby, String... rows) {
         players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match(Level.parse(rows), outbox, players, new SplittableRandom(1));
+        var match = new Match(Level.parse(rows), outbox, players, new SplittableRandom(1), record, lobby);
         match.enter(ME);
         return match;
+    }
+
+    private static void kill(Player player) {
+        player.hero.getComponent(HealthComponent.class).orElseThrow().hurt(Double.MAX_VALUE);
+    }
+
+    private List<Protocol.GameSummary> summaries() {
+        return outbox.to(RecordingOutbox.ALL, Protocol.GameSummary.class);
     }
 
     private Player me() {
@@ -227,5 +257,66 @@ class MatchTest {
         match.gainXp(ME, 100);
         match.tick(Network.TICK);
         assertTrue(outbox.to(ME).isEmpty(), "no XP, no respawn");
+    }
+
+    @Test
+    void outsideTheLobbyTheLastHeroDyingEndsTheGameWithNoRespawn() {
+        var match = game(false, ME);
+        outbox.clear();
+        kill(me());
+        for (int i = 0; i < DEATH_TICKS && !match.over(); i++) match.tick(Network.TICK);
+
+        assertTrue(match.over());
+        assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "no respawn");
+        var summary = summaries();
+        assertEquals(1, summary.size());
+        assertEquals(1, summary.getFirst().players[0].deaths);
+        assertEquals("p" + ME, summary.getFirst().players[0].name);
+    }
+
+    @Test
+    void theGameGoesOnWhileAnyHeroLives() {
+        var match = game(false, ME, FRIEND);
+        kill(me());
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
+        assertFalse(match.over());
+        assertTrue(summaries().isEmpty());
+
+        kill(players.get(FRIEND));
+        for (int i = 0; i < DEATH_TICKS && !match.over(); i++) match.tick(Network.TICK);
+        assertTrue(match.over());
+        assertEquals(1, summaries().size());
+    }
+
+    @Test
+    void aPlayerLeavingCountsAsDeadForTheEnd() {
+        var match = game(false, ME, FRIEND);
+        kill(me());
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
+        match.leave(players.remove(FRIEND));
+        match.tick(Network.TICK);
+        match.tick(Network.TICK);
+        assertTrue(match.over());
+    }
+
+    @Test
+    void theLobbyNeverEnds() {
+        var match = game(true, ME);
+        kill(me());
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
+        assertFalse(match.over());
+        assertTrue(summaries().isEmpty());
+        assertEquals(0, record.summary().players[0].deaths, "nothing in the lobby is recorded");
+    }
+
+    @Test
+    void anEndedMatchSendsNothingMore() {
+        var match = game(false, ME);
+        kill(me());
+        for (int i = 0; i < DEATH_TICKS && !match.over(); i++) match.tick(Network.TICK);
+        outbox.clear();
+        match.tick(Network.TICK);
+        assertTrue(outbox.to(RecordingOutbox.ALL).isEmpty());
+        assertTrue(outbox.to(ME).isEmpty());
     }
 }

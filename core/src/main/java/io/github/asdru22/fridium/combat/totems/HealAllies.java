@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.combat.totems;
 
-import io.github.asdru22.fridium.combat.Healing;
 import io.github.asdru22.fridium.combat.TotemAction;
 
 /**
@@ -10,6 +9,7 @@ import io.github.asdru22.fridium.combat.TotemAction;
 public record HealAllies(double amount) implements TotemAction {
     @Override
     public void act(Pulse pulse) {
-        pulse.targets().eachAlly(pulse.totem(), pulse.at(), pulse.radius(), ally -> Healing.heal(ally, amount));
+        pulse.targets().eachAlly(pulse.totem(), pulse.at(), pulse.radius(),
+            ally -> pulse.hits().healing().heal(pulse.totem(), ally, amount));
     }
 }

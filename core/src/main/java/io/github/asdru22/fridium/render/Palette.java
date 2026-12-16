@@ -102,6 +102,24 @@ public final class Palette {
      */
     public static final Color COOLDOWN_EMPTY = new Color(0.2f, 0.2f, 0.25f, 1f);
 
+    /**
+     * One colour per player of a game, by seat: their share of a split bar in the game summary. As many as
+     * {@link io.github.asdru22.fridium.server.Room#MAX_PLAYERS}.
+     */
+    private static final Color[] PLAYERS = {
+        new Color(0.35f, 0.6f, 1f, 1f),
+        new Color(0.95f, 0.45f, 0.3f, 1f),
+        new Color(0.45f, 0.85f, 0.5f, 1f),
+        new Color(0.85f, 0.55f, 0.95f, 1f),
+    };
+
+    /**
+     * The colour of the player at {@code seat}, counted from 0; seats past the last colour reuse them.
+     */
+    public static Color player(int seat) {
+        return PLAYERS[seat % PLAYERS.length];
+    }
+
     private Palette() {
     }
 }

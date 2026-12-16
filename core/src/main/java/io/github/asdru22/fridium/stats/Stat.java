@@ -47,18 +47,29 @@ public enum Stat {
      */
     LIGHT_BEAM_BOUNCES(0),
     /**
-     * Percent taken off the cooldown of active artefacts: 10 makes them ready again 10% sooner. Capped at
-     * {@link io.github.asdru22.fridium.combat.Combat#MAX_ARTEFACT_COOLDOWN_REDUCTION}.
+     * Percent taken off the cooldown of active artefacts: 10 makes them ready again 10% sooner. At most 80, so an
+     * artefact never becomes free to spam.
      */
-    ARTEFACT_COOLDOWN(0);
+    ARTEFACT_COOLDOWN(0, 80);
 
-    final double min;
+    final double min, max;
 
+    /**
+     * A stat of at least {@code min}, with no maximum.
+     */
     Stat(double min) {
-        this.min = min;
+        this(min, Double.POSITIVE_INFINITY);
     }
 
+    Stat(double min, double max) {
+        this.min = min;
+        this.max = max;
+    }
+
+    /**
+     * {@code v} kept between this stat's minimum and maximum.
+     */
     public double clamp(double v) {
-        return Math.max(v, min); // dont really care about max rn
+        return Math.clamp(v, min, max);
     }
 }

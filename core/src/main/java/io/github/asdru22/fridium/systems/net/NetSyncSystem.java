@@ -42,6 +42,7 @@ import io.github.asdru22.fridium.entities.Dust;
 import io.github.asdru22.fridium.entities.XpDust;
 import io.github.asdru22.fridium.components.progression.XpCounterComponent;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
@@ -58,7 +59,7 @@ import java.util.random.RandomGenerator;
  * the newest snapshot, interpolating between the two snapshots around it. Hits, heals, projectile impacts and XP dust are shown, and deaths, attacks
  * and dashes played, when the drawn moment reaches the tick they happened on. The client's own hero is the exception:
  * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
- * {@link PredictionComponent}. Add it first.
+ * {@link PredictionComponent}. The {@link Protocol.GameSummary} that ends a game goes to whoever shows it. Add it first.
  */
 public final class NetSyncSystem implements GameSystem {
     /**
@@ -125,7 +126,7 @@ public final class NetSyncSystem implements GameSystem {
 
     public NetSyncSystem(GameClient client, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
                          InventoryComponent inventory, ProgressViewComponent progress, CoinCounterComponent coins,
-                         FlightTarget coinCounter, XpCounterComponent xp) {
+                         FlightTarget coinCounter, XpCounterComponent xp, Consumer<Protocol.GameSummary> gameOver) {
         this.client = client;
         this.coins = coins;
         this.coinCounter = coinCounter;
@@ -148,7 +149,8 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.XpGained.class, (world, m) -> xpGained(m))
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
             .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id))
-            .on(Protocol.CoinsGained.class, (world, m) -> coinsGained(world, m));
+            .on(Protocol.CoinsGained.class, (world, m) -> coinsGained(world, m))
+            .on(Protocol.GameSummary.class, (world, m) -> gameOver.accept(m));
     }
 
     @Override

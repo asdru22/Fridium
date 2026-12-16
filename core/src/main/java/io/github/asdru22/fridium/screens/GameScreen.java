@@ -39,8 +39,10 @@ import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
+import io.github.asdru22.fridium.systems.camera.SpectateSystem;
 import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
 import io.github.asdru22.fridium.systems.input.PointerSystem;
@@ -61,6 +63,7 @@ import io.github.asdru22.fridium.ui.Ui;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -70,11 +73,24 @@ import java.util.function.BooleanSupplier;
  * starts, so a joining player needs no copy of the map. {@link Action#TURN_LEFT} and {@link Action#TURN_RIGHT} turn the
  * {@link IsoView}. {@link Action#BACK} steps back in the character window, else opens and closes the
  * {@link OptionsPanel}; the game runs on under it while the hero stands still. Its "leave game", or losing the server,
- * leaves through its {@link GameEnd}, which may add a key of its own.
+ * leaves through its {@link GameEnd}, which may add a key of its own. While the own hero is dead, the camera watches a
+ * teammate ({@link SpectateSystem}). When the server says the game is over, the session and its
+ * {@link Protocol.GameSummary} go on to whoever shows it.
  */
 public final class GameScreen extends ScreenAdapter {
     private final GameEnd end;
-    private final Session session;
+    /**
+     * Null once handed on with the game's summary.
+     */
+    private Session session;
+    /**
+     * Shows the game's summary, taking over the session.
+     */
+    private final BiConsumer<Session, Protocol.GameSummary> gameOver;
+    /**
+     * The summary of the game, once the server ended it; shown after this frame.
+     */
+    private Protocol.GameSummary summary;
     private final Controls controls;
     private final OptionsPanel options;
     /**
@@ -101,11 +117,14 @@ public final class GameScreen extends ScreenAdapter {
     /**
      * {@code kit} is what {@link Main} draws with, shared by the render systems. Plays {@code level}, which the server
      * just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
-     * client. Leaving goes where {@code end} says.
+     * client. Leaving goes where {@code end} says; when the game is over, the session and the summary go to
+     * {@code gameOver}.
      */
     public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Settings settings, OptionsPanel options,
-                      Session session, Level level, HeroClass hero, GameEnd end) {
+                      Session session, Level level, HeroClass hero, GameEnd end,
+                      BiConsumer<Session, Protocol.GameSummary> gameOver) {
         this.controls = controls;
+        this.gameOver = gameOver;
         this.options = options;
         this.end = end;
         this.session = session;
@@ -155,7 +174,7 @@ public final class GameScreen extends ScreenAdapter {
         var xp = new XpCounterComponent();
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
-                FlightTarget.screen(coins.icon, viewport, view), xp))
+                FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m))
             .addSystem(new PointerSystem(viewport, pointer))
             .addSystem(new AimSystem(pointer, level, view))
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
@@ -166,6 +185,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new FlightSystem())
+            .addSystem(new SpectateSystem())
             .addSystem(new CameraSystem(viewport, view, rng))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
             .addSystem(new SwingPreviewSystem(controls, items, attackBlocked))
@@ -270,6 +290,12 @@ public final class GameScreen extends ScreenAdapter {
         world.update(delta);
         ui.end();
         // Last, as leaving disposes this screen.
+        if (summary != null) {
+            var playing = session;
+            session = null;
+            gameOver.accept(playing, summary);
+            return;
+        }
         if (options.leaveAsked()) end.leave(null);
     }
 
@@ -280,7 +306,7 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
-        session.dispose();
+        if (session != null) session.dispose();
         renderSystem.dispose();
         cursor.dispose();
     }

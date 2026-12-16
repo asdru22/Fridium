@@ -50,7 +50,10 @@ import java.util.SplittableRandom;
  * One level being played: its {@link World}, with every server system, and the heroes of the players in it. Mobs,
  * items and chests appear at the level's markers when it is made; each player's hero once it {@link #enter enters}.
  * Moving everyone to another level means a new match for the same players, who keep their {@link HeroSheet}s.
- * Tick thread only.
+ * <p>
+ * In the lobby a dead hero comes back, and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
+ * stays dead, its player keeping its sheet with no body, and once no player has a hero left the game is over: every
+ * client gets the {@link Protocol.GameSummary} and the match stops. Tick thread only.
  */
 final class Match {
     private final Outbox outbox;
@@ -72,19 +75,36 @@ final class Match {
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
     private final ChestSystem chests;
+    /**
+     * Whether this is the lobby, where heroes respawn and nothing is recorded.
+     */
+    private final boolean lobby;
+    /**
+     * Where the game's statistics go; a throwaway one in the lobby.
+     */
+    private final GameRecord record;
     private int joined;
+    /**
+     * Whether the game ended here: nothing more is ticked.
+     */
+    private boolean over;
 
-    Match(Level level, Outbox outbox, IntMap<Player> players, SplittableRandom rng) {
+    /**
+     * A match on {@code level} for {@code players}, reporting to {@code record} unless it is the {@code lobby}.
+     */
+    Match(Level level, Outbox outbox, IntMap<Player> players, SplittableRandom rng, GameRecord record, boolean lobby) {
         this.level = level;
         this.outbox = outbox;
         this.players = players;
+        this.lobby = lobby;
+        this.record = lobby ? new GameRecord() : record;
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(outbox);
         pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(rng);
-        var hits = new HitResolver(rng);
+        var hits = new HitResolver(rng, this.record);
         world = new World()
-            .addSystem(new PlayerInputSystem(level))
+            .addSystem(new PlayerInputSystem(level, this.record::abilityUsed))
             .addSystem(new ArtefactSystem(hits))
             .addSystem(new LeashSystem())
             .addSystem(new ChaseSystem(nav))
@@ -104,9 +124,19 @@ final class Match {
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new TotemSystem(hits))
             .addSystem(new AnimationSystem())
-            .addSystem(new DeathSystem())
+            .addSystem(new DeathSystem(this.record::death))
             .addSystem(new MobLootSystem(rng))
-            .addSystem(new XpRewardSystem(rng, this::rewardXp))
+            .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
+                @Override
+                public void gainXp(int connection, int amount, Vector3 at) {
+                    rewardXp(connection, amount, at);
+                }
+
+                @Override
+                public void kill(int connection) {
+                    Match.this.record.kill(connection);
+                }
+            }))
             .addSystem(chests)
             .addSystem(snapshots);
 
@@ -142,11 +172,35 @@ final class Match {
     }
 
     /**
-     * One server step: every system, then a new hero for each player whose hero died.
+     * One server step: every system, then, in the lobby, a new hero for each player whose hero died; elsewhere, the
+     * end of the game once no player has a hero. Nothing once the game is over.
      */
     void tick(float delta) {
+        if (over) return;
         world.update(delta);
-        respawnDead();
+        // The lobby's record is thrown away, so the game's length runs only once the players left the lobby.
+        record.tick(delta);
+        if (lobby) respawnDead();
+        else endIfAllDead();
+    }
+
+    /**
+     * Whether the game ended in this match.
+     */
+    boolean over() {
+        return over;
+    }
+
+    /**
+     * Ends the game once every player's hero is gone: dead and despawned, or left with its player. A match nobody is in
+     * any more has nobody to tell.
+     */
+    private void endIfAllDead() {
+        if (players.size == 0) return;
+        for (var player : players.values()) if (body(player) != null) return;
+        over = true;
+        outbox.toAll(record.summary());
+        Log.info("Server", "Game over");
     }
 
     /**
@@ -174,8 +228,10 @@ final class Match {
         if (player == null) return;
         int before = player.sheet.progress().level();
         send(connection, player, player.sheet.gainXp(amount, body(player)));
-        if (player.sheet.progress().level() > before)
-            Log.info("Server", player.name + " reached level " + player.sheet.progress().level());
+        int now = player.sheet.progress().level();
+        if (now == before) return;
+        record.level(connection, now);
+        Log.info("Server", player.name + " reached level " + now);
     }
 
     /**
@@ -191,6 +247,7 @@ final class Match {
         gained.h = at.z;
         gained.amount = amount;
         outbox.toOne(connection, gained);
+        record.xp(connection, amount);
         gainXp(connection, amount);
     }
 
@@ -225,6 +282,7 @@ final class Match {
         gained.id = pileId;
         gained.amount = amount;
         outbox.toOne(connection, gained);
+        record.coins(connection, amount);
         send(connection, player, player.sheet.addCoins(amount));
     }
 
@@ -243,7 +301,7 @@ final class Match {
     }
 
     /**
-     * Respawns each hero that died and was despawned by {@link DeathSystem}.
+     * Respawns each hero that died and was despawned by {@link DeathSystem}. Lobby only.
      */
     private void respawnDead() {
         for (var entry : players) {
@@ -306,7 +364,7 @@ final class Match {
     }
 
     /**
-     * The player of {@code connection} if its hero is in the world, or null: between a death and the respawn there is
+     * The player of {@code connection} if its hero is in the world, or null: after a death, until a respawn, there is
      * no hero to change.
      */
     private Player livingPlayer(int connection) {
@@ -315,7 +373,7 @@ final class Match {
     }
 
     /**
-     * The player's hero if it is in the world, or null between a death and the respawn.
+     * The player's hero if it is in the world, or null after a death, until a respawn.
      */
     private Entity body(Player player) {
         return player.hero != null && world.contains(player.hero) ? player.hero : null;

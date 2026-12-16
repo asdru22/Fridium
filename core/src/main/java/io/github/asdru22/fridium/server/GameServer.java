@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit;
  * The authoritative game, hosted inside the host player's process: a KryoNet server on localhost that clients join, the
  * host's own client included, stepped {@link Network#TICK_RATE} times a second on a thread of its own. Clients first sit
  * in the {@link Room} and pick their heroes; once the host starts, the room locks and everyone enters a {@link Match}
- * on the first level. Everything is only touched on the tick thread: KryoNet's thread hands each message over through
+ * on the first level. The game's statistics are kept in one {@link GameRecord} across its matches. Everything is only touched on the tick thread: KryoNet's thread hands each message over through
  * {@link #inbox}.
  */
 public final class GameServer implements Disposable {
@@ -40,6 +40,11 @@ public final class GameServer implements Disposable {
     private final SplittableRandom rng = new SplittableRandom();
     private final Room room;
     private final Level first;
+    /**
+     * Whether {@link #first} is the lobby, where heroes respawn and nothing is recorded.
+     */
+    private final boolean firstIsLobby;
+    private final GameRecord record = new GameRecord();
     /**
      * The preset every hero starts from, or null for {@link HeroStart#basic}.
      */
@@ -63,11 +68,12 @@ public final class GameServer implements Disposable {
     private volatile boolean running;
 
     /**
-     * A game for at most {@code capacity} players, who all enter {@code first} when it starts, each hero beginning as
-     * {@code preset} says, or {@link HeroStart#basic} when it is null.
+     * A game for at most {@code capacity} players, who all enter {@code first}, the lobby if {@code lobby}, when it
+     * starts, each hero beginning as {@code preset} says, or {@link HeroStart#basic} when it is null.
      */
-    public GameServer(Level first, int capacity, HeroPreset preset) {
+    public GameServer(Level first, boolean lobby, int capacity, HeroPreset preset) {
         this.first = first;
+        this.firstIsLobby = lobby;
         this.preset = preset;
         this.room = new Room(capacity);
     }
@@ -158,8 +164,9 @@ public final class GameServer implements Disposable {
             var hero = room.hero(id);
             var sheet = HeroSheet.of(preset == null ? HeroStart.basic(hero) : preset.startFor(hero));
             players.put(id, new Player(room.name(id), sheet));
+            record.join(id, room.name(id), hero, sheet.progress().level());
         }
-        match = new Match(first, outbox, players, rng);
+        match = new Match(first, outbox, players, rng, record, firstIsLobby);
         for (int id : room.connections()) match.enter(id);
         Log.info("Server", "Game started with " + players.size + " players");
     }

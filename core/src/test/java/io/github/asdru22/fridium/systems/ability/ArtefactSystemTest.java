@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.systems.ability;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.ArtefactAction;
-import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
@@ -99,7 +98,8 @@ class ArtefactSystemTest {
         hero.addComponent(StatsComponent.class, new StatsComponent().with(Stat.ARTEFACT_COOLDOWN, 500));
         press(hero, 3, 3);
         world.update(0.1f);
-        double floor = 2 * (1 - Combat.MAX_ARTEFACT_COOLDOWN_REDUCTION / 100);
+        double floor = 2 * (1 - Stat.ARTEFACT_COOLDOWN.clamp(500) / 100);
+        assertTrue(floor > 0, "the cap leaves some cooldown");
         assertEquals(floor, hero.getComponent(ArtefactCooldownComponent.class).orElseThrow().total, 1e-6);
     }
 

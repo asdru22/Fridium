@@ -84,5 +84,11 @@ public final class Network {
         kryo.register(Protocol.PickedUp.class);
         kryo.register(Protocol.CoinsGained.class);
         kryo.register(Protocol.SellItem.class);
+        kryo.register(AwardKind.class);
+        kryo.register(Protocol.PlayerSummary.class);
+        kryo.register(Protocol.PlayerSummary[].class);
+        kryo.register(Protocol.Award.class);
+        kryo.register(Protocol.Award[].class);
+        kryo.register(Protocol.GameSummary.class);
     }
 }

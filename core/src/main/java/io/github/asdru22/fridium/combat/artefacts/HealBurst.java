@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.combat.artefacts;
 
 import io.github.asdru22.fridium.combat.ArtefactAction;
-import io.github.asdru22.fridium.combat.Healing;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 
 /**
@@ -12,6 +11,6 @@ public record HealBurst(double amount, float radius) implements ArtefactAction {
     @Override
     public void use(Use use) {
         use.user().getComponent(TransformComponent.class).ifPresent(t ->
-            use.targets().eachAlly(use.user(), t.pos, radius, ally -> Healing.heal(ally, amount)));
+            use.targets().eachAlly(use.user(), t.pos, radius, ally -> use.hits().healing().heal(use.user(), ally, amount)));
     }
 }

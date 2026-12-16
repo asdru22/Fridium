@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
+import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -26,7 +27,8 @@ import java.util.List;
  * Server side: acts on each hero's {@link PlayerInputComponent}. Movement and jumping go through
  * {@link Movement#steer}, at the {@link WasdMovementComponent} speed; the aim point sets the {@link AimComponent}; an attack
  * press swings or shoots this tick if the cooldown is over, and is dropped otherwise; a finished combo casts the bound ability if the {@link ManaComponent} pays
- * for it, and reports the result to the player. Dying heroes ignore their input. Add it first.
+ * for it, and reports the result to the player; each cast is told to the {@link Listener} by the hero's connection id.
+ * Dying heroes ignore their input. Add it first.
  */
 public final class PlayerInputSystem implements GameSystem {
     /**
@@ -34,9 +36,19 @@ public final class PlayerInputSystem implements GameSystem {
      */
     private final List<Cast> casts = new ArrayList<>();
     private final Level level;
+    private final Listener listener;
 
+    /**
+     * Tells nobody of casts.
+     */
     public PlayerInputSystem(Level level) {
+        this(level, (connection, mana) -> {
+        });
+    }
+
+    public PlayerInputSystem(Level level, Listener listener) {
         this.level = level;
+        this.listener = listener;
     }
 
     /**
@@ -66,6 +78,8 @@ public final class PlayerInputSystem implements GameSystem {
             Log.info("Ability", c.ability.id());
             c.ability.cast(world, c.caster, aim.get().target);
             result(c.caster, c.ability, Protocol.CastResult.Outcome.CAST);
+            c.caster.getComponent(ClientConnectionComponent.class)
+                .ifPresent(conn -> listener.cast(conn.connectionId(), c.ability.manaCost()));
         }
         casts.clear();
     }
@@ -100,5 +114,13 @@ public final class PlayerInputSystem implements GameSystem {
     }
 
     private record Cast(Entity caster, Ability ability) {
+    }
+
+    @FunctionalInterface
+    public interface Listener {
+        /**
+         * The hero of {@code connectionId} cast an ability, paying {@code mana}.
+         */
+        void cast(int connectionId, double mana);
     }
 }

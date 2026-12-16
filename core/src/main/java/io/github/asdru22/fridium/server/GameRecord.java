@@ -1,0 +1,168 @@
+package io.github.asdru22.fridium.server;
+
+import com.badlogic.gdx.utils.IntMap;
+import io.github.asdru22.fridium.combat.CombatRecord;
+import io.github.asdru22.fridium.net.AwardKind;
+import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Protocol;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Server side: the statistics of one game, kept per player by connection id. It outlives each {@link Match}, like
+ * {@link Player}, and keeps players who left, so the summary still counts what they did. The few places that decide
+ * each fact report it here ({@link io.github.asdru22.fridium.combat.HitResolver}, the healing, kills, deaths, XP and
+ * coins); who leads what is decided only in {@link #summary}. Facts about a connection that never {@link #join}ed are
+ * ignored. Tick thread only.
+ */
+final class GameRecord implements CombatRecord {
+    /**
+     * Each player's totals by connection id, in the order they joined.
+     */
+    private final IntMap<Seat> seats = new IntMap<>();
+    private final List<Seat> order = new ArrayList<>();
+    /**
+     * Seconds the game has lasted outside the lobby.
+     */
+    private float seconds;
+
+    /**
+     * Seats the player of {@code connection}, called {@code name}, playing {@code hero} from {@code level}.
+     */
+    void join(int connection, String name, HeroClass hero, int level) {
+        var seat = new Seat(name, hero, level);
+        seats.put(connection, seat);
+        order.add(seat);
+    }
+
+    @Override
+    public void damageDealt(int connection, double amount) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.damageDealt += amount;
+    }
+
+    @Override
+    public void damageTaken(int connection, double amount) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.damageTaken += amount;
+    }
+
+    @Override
+    public void healed(int connection, double amount) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.healed += amount;
+    }
+
+    /**
+     * The player of {@code connection} dealt the largest share of a mob that died.
+     */
+    void kill(int connection) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.kills++;
+    }
+
+    /**
+     * The hero of {@code connection} died.
+     */
+    void death(int connection) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.deaths++;
+    }
+
+    /**
+     * The hero of {@code connection} cast an ability, paying {@code mana}.
+     */
+    void abilityUsed(int connection, double mana) {
+        var seat = seats.get(connection);
+        if (seat == null) return;
+        seat.abilities++;
+        seat.manaSpent += mana;
+    }
+
+    void coins(int connection, int amount) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.coins += amount;
+    }
+
+    void xp(int connection, int amount) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.xp += amount;
+    }
+
+    /**
+     * The player of {@code connection} is now at {@code level}.
+     */
+    void level(int connection, int level) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.level = level;
+    }
+
+    /**
+     * {@code delta} seconds of play outside the lobby passed.
+     */
+    void tick(float delta) {
+        seconds += delta;
+    }
+
+    /**
+     * Every player's totals, and the leaders of each {@link AwardKind}: all who share the highest score, none when it
+     * is not above 0.
+     */
+    Protocol.GameSummary summary() {
+        var summary = new Protocol.GameSummary();
+        summary.seconds = seconds;
+        summary.players = new Protocol.PlayerSummary[order.size()];
+        for (int i = 0; i < order.size(); i++) summary.players[i] = order.get(i).summary();
+        var kinds = AwardKind.values();
+        summary.awards = new Protocol.Award[kinds.length];
+        for (int i = 0; i < kinds.length; i++) summary.awards[i] = award(kinds[i], summary.players);
+        return summary;
+    }
+
+    private static Protocol.Award award(AwardKind kind, Protocol.PlayerSummary[] players) {
+        double best = 0;
+        for (var player : players) best = Math.max(best, kind.of(player));
+        var winners = new ArrayList<Integer>();
+        if (best > 0) for (int i = 0; i < players.length; i++) if (kind.of(players[i]) == best) winners.add(i);
+        var award = new Protocol.Award();
+        award.kind = kind;
+        award.value = (float) best;
+        award.winners = winners.stream().mapToInt(Integer::intValue).toArray();
+        return award;
+    }
+
+    /**
+     * One player's totals so far.
+     */
+    private static final class Seat {
+        final String name;
+        final HeroClass hero;
+        int level;
+        double damageDealt, damageTaken, healed, manaSpent;
+        int kills, deaths, coins, xp, abilities;
+
+        Seat(String name, HeroClass hero, int level) {
+            this.name = name;
+            this.hero = hero;
+            this.level = level;
+        }
+
+        Protocol.PlayerSummary summary() {
+            var s = new Protocol.PlayerSummary();
+            s.name = name;
+            s.hero = hero;
+            s.level = level;
+            s.damageDealt = (float) damageDealt;
+            s.damageTaken = (float) damageTaken;
+            s.healed = (float) healed;
+            s.kills = kills;
+            s.deaths = deaths;
+            s.coins = coins;
+            s.xp = xp;
+            s.abilities = abilities;
+            s.manaSpent = (float) manaSpent;
+            return s;
+        }
+    }
+}
