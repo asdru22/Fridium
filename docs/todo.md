@@ -1,3 +1,7 @@
 - make coins per party and not per player
 - make scrolling change camera angle, with same "steps"/sensitivity it has right now for zooming. Make alt + scroll zoom the camera in/out
 - dynamic artefact/abiltiy description based on live hero stats (i.e "deals %s damage")
+- crits should be rolled per attack, not per hit. i.e. area attacks should either all be crits or not.
+- healthbar and mana bar hovering should be in the bars, not a separate tooltip
+- utility function/method to display every 10^3 numers contractions. i.e. 1200 -> 1.2k, 12_400_000 -> 12.4m . Applied to stats, coins, health/damage popups, and the stats at the end.
+- 

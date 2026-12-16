@@ -28,6 +28,7 @@ import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
+import io.github.asdru22.fridium.systems.ability.CooldownSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
 import io.github.asdru22.fridium.systems.ability.TotemSystem;
@@ -132,6 +133,7 @@ final class Match {
         var hits = new HitResolver(rng, this.record);
         world = new World()
             .addSystem(new MovementStatsSystem())
+            .addSystem(new CooldownSystem())
             .addSystem(new PlayerInputSystem(level, this.record::abilityUsed))
             .addSystem(new ArtefactSystem(hits))
             .addSystem(new LeashSystem())

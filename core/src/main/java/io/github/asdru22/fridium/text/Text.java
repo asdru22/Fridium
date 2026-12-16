@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Locale;
@@ -95,6 +96,13 @@ public final class Text {
      */
     public static String stat(Stat stat) {
         return bundle.get("stat." + stat.name().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * What a level reward brings, such as "Second artefact slot", for the level page.
+     */
+    public static String levelReward(LevelRewards.Reward reward) {
+        return bundle.get("level.reward." + reward.name().toLowerCase(Locale.ROOT));
     }
 
     private static String name(String kind, String id) {

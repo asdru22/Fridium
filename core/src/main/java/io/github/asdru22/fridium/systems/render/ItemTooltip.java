@@ -119,7 +119,7 @@ public final class ItemTooltip {
      * Whether {@code piece} is equipped in its slot.
      */
     private static boolean worn(ItemDef piece, InventoryComponent inventory) {
-        var equipped = inventory.equipped(piece.type().slot);
+        var equipped = inventory.equipped(piece.type().slot());
         return equipped != null && equipped.def() == piece;
     }
 

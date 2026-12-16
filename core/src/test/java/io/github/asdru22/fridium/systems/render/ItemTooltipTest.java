@@ -60,7 +60,7 @@ class ItemTooltipTest {
         for (var item : items) {
             int cell = inventory.firstFree();
             assertTrue(inventory.store(item));
-            assertTrue(inventory.move(cell, InventoryComponent.slotCell(item.def().type().slot)));
+            assertTrue(inventory.move(cell, InventoryComponent.slotCell(item.def().type().slot())));
         }
         return inventory;
     }

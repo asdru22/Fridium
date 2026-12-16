@@ -6,13 +6,13 @@ import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
-import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.progression.Progress;
 import io.github.asdru22.fridium.server.save.HeroSheetData;
 
@@ -116,13 +116,13 @@ final class HeroSheet {
     }
 
     /**
-     * Adds {@code amount} XP. Each level gained gives {@link LevelCurve#getSkillPointsPerLevel} skill points, and the
+     * Adds {@code amount} XP. Each level gained gives {@link LevelRewards#skillPoints} skill points, and the
      * body takes the new level at once.
      */
     Set<Part> gainXp(int amount, Entity body) {
         int levels = progress.gainXp(amount);
         if (levels == 0) return EnumSet.of(Part.PROGRESS);
-        skills.grantPoints(LevelCurve.getSkillPointsPerLevel(levels));
+        skills.grantPoints(LevelRewards.skillPoints(levels));
         if (body != null) body.getComponent(LevelComponent.class).ifPresent(l -> l.level = progress.level());
         return EnumSet.of(Part.PROGRESS, Part.SKILLS);
     }

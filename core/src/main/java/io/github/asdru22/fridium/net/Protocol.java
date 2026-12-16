@@ -122,9 +122,10 @@ public final class Protocol {
          */
         public String combo;
         /**
-         * Whether the worn artefact was used since the previous message.
+         * Artefact slots used since the previous message: bit {@code n - 1} for slot {@code n}
+         * ({@link io.github.asdru22.fridium.items.EquipSlot#artefactSlot}).
          */
-        public boolean artefact;
+        public int artefacts;
     }
 
     /**
@@ -209,10 +210,11 @@ public final class Protocol {
          */
         public float[] effectDuration;
         /**
-         * For a hero that used an active artefact: seconds before it can be used again, and the whole cooldown; 0
-         * otherwise.
+         * For a hero: ids of its running cooldowns ({@link io.github.asdru22.fridium.combat.Cooldowns}), with the
+         * seconds each has left and lasts in all. Null while none runs.
          */
-        public float artefactLeft, artefactCooldown;
+        public String[] cooldowns;
+        public float[] cooldownLeft, cooldownTotal;
         /**
          * For a hero: walking speed and upward jump speed, in tiles per second, so its client predicts it with them.
          */
@@ -393,13 +395,18 @@ public final class Protocol {
      */
     public static final class CastResult {
         /**
-         * The id of the ability the combo is bound to ({@code Abilities.get}).
+         * The id of the ability the combo is bound to ({@code Abilities.get}), or of the artefact used
+         * ({@code Items.get}, with {@link #artefact} set).
          */
         public String ability;
+        /**
+         * Whether {@link #ability} names an artefact item rather than an ability.
+         */
+        public boolean artefact;
         public Outcome outcome;
 
         public enum Outcome {
-            CAST(false), NO_MANA(true);
+            CAST(false), NO_MANA(true), ON_COOLDOWN(true);
 
             /**
              * Whether the ability was refused: the HUD shows it as a failure.

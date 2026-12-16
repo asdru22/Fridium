@@ -3,7 +3,9 @@ package io.github.asdru22.fridium.systems.input;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.abilities.Ability;
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
@@ -26,8 +28,10 @@ import java.util.List;
 /**
  * Server side: acts on each hero's {@link PlayerInputComponent}. Movement and jumping go through
  * {@link Movement#steer}, at the {@link WasdMovementComponent} speed; the aim point sets the {@link AimComponent}; an attack
- * press swings or shoots this tick if the cooldown is over, and is dropped otherwise; a finished combo casts the bound ability if the {@link ManaComponent} pays
- * for it, and reports the result to the player; each cast is told to the {@link Listener} by the hero's connection id.
+ * press swings or shoots this tick if the cooldown is over, and is dropped otherwise; a finished combo casts the bound
+ * ability if its cooldown in the {@link CooldownsComponent} is over and the {@link ManaComponent} pays for it, then
+ * starts that cooldown ({@link Combat#cooldown(Entity, float)}), and reports the result to the player; each cast is
+ * told to the {@link Listener} by the hero's connection id.
  * Dying heroes ignore their input. Add it first.
  */
 public final class PlayerInputSystem implements GameSystem {
@@ -55,12 +59,7 @@ public final class PlayerInputSystem implements GameSystem {
      * Queues the result of a combo for the hero's player, who words it.
      */
     private static void result(Entity hero, Ability ability, Protocol.CastResult.Outcome outcome) {
-        hero.getComponent(PlayerInputComponent.class).ifPresent(in -> {
-            var r = new Protocol.CastResult();
-            r.ability = ability.id();
-            r.outcome = outcome;
-            in.results.add(r);
-        });
+        hero.getComponent(PlayerInputComponent.class).ifPresent(in -> in.report(ability.id(), false, outcome));
     }
 
     @Override
@@ -77,6 +76,8 @@ public final class PlayerInputSystem implements GameSystem {
             if (aim.isEmpty()) continue;
             Log.info("Ability", c.ability.id());
             c.ability.cast(world, c.caster, aim.get().target);
+            if (c.ability.cooldown() > 0) c.caster.getOrAdd(CooldownsComponent.class, CooldownsComponent::new).cooldowns
+                .start(c.ability.id(), Combat.cooldown(c.caster, c.ability.cooldown()));
             result(c.caster, c.ability, Protocol.CastResult.Outcome.CAST);
             c.caster.getComponent(ClientConnectionComponent.class)
                 .ifPresent(conn -> listener.cast(conn.connectionId(), c.ability.manaCost()));
@@ -104,6 +105,13 @@ public final class PlayerInputSystem implements GameSystem {
         for (var combo : in.combos) {
             var ability = abilities.map(a -> a.get(combo)).orElse(null);
             if (ability == null) continue;
+            boolean ready = e.getComponent(CooldownsComponent.class)
+                .map(c -> c.cooldowns.ready(ability.id())).orElse(true);
+            // A second combo in the same tick would find the cooldown not started yet.
+            if (!ready || ability.cooldown() > 0 && casts.stream().anyMatch(c -> c.caster == e && c.ability == ability)) {
+                result(e, ability, Protocol.CastResult.Outcome.ON_COOLDOWN);
+                continue;
+            }
             var mana = e.getComponent(ManaComponent.class);
             if (mana.isEmpty() || !mana.get().spend(ability.manaCost())) {
                 result(e, ability, Protocol.CastResult.Outcome.NO_MANA);

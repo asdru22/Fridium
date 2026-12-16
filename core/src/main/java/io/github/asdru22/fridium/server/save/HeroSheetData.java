@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.HeroStart;
 import io.github.asdru22.fridium.server.SkillPick;
 
@@ -49,7 +50,7 @@ public final class HeroSheetData {
             if (node == null) throw new IllegalArgumentException(hero + " has no skill " + id);
             picked.add(node);
         }
-        int earned = LevelCurve.getSkillPointsPerLevel(lv);
+        int earned = LevelRewards.skillPoints(lv);
         int spent = picked.stream().mapToInt(SkillNode::cost).sum();
         int points = Math.clamp(skillPoints, 0, Math.max(0, earned - spent));
         return new HeroStart(hero, lv, x, Math.max(0, coins), SkillPick.of(picked.toArray(SkillNode[]::new)), points,

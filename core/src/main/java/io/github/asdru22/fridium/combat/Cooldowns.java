@@ -1,0 +1,89 @@
+package io.github.asdru22.fridium.combat;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Every cooldown one entity has running, keyed by what it cools down: an ability id, or an artefact slot
+ * ({@link #artefact}). The one place time is counted for abilities and artefacts alike, so callers only ask
+ * {@link #ready} and {@link #start}; {@link io.github.asdru22.fridium.systems.ability.CooldownSystem} ticks it. A
+ * cooldown that runs out is forgotten, so an id never started is ready.
+ */
+public final class Cooldowns {
+    private final Map<String, Entry> running = new LinkedHashMap<>();
+
+    /**
+     * The cooldown id of artefact slot {@code slot}, counted from 1.
+     */
+    public static String artefact(int slot) {
+        return "artefact." + slot;
+    }
+
+    public boolean ready(String id) {
+        return !running.containsKey(id);
+    }
+
+    /**
+     * Starts {@code id}'s cooldown of {@code seconds}, replacing any running one. 0 or less leaves it ready.
+     */
+    public void start(String id, float seconds) {
+        if (seconds <= 0) running.remove(id);
+        else running.put(id, new Entry(seconds, seconds));
+    }
+
+    /**
+     * Sets {@code id} to {@code left} seconds out of {@code total}, as a client copies them from the server.
+     */
+    public void set(String id, float left, float total) {
+        if (left <= 0 || total <= 0) running.remove(id);
+        else running.put(id, new Entry(left, total));
+    }
+
+    /**
+     * Counts every cooldown down by {@code delta} seconds, forgetting those that run out.
+     */
+    public void tick(float delta) {
+        running.replaceAll((id, e) -> new Entry(e.left - delta, e.total));
+        running.values().removeIf(e -> e.left <= 0);
+    }
+
+    /**
+     * Seconds before {@code id} is ready, 0 when it is.
+     */
+    public float left(String id) {
+        var e = running.get(id);
+        return e == null ? 0 : e.left;
+    }
+
+    /**
+     * Seconds {@code id}'s running cooldown lasts in all, 0 when it is ready.
+     */
+    public float total(String id) {
+        var e = running.get(id);
+        return e == null ? 0 : e.total;
+    }
+
+    /**
+     * How much of {@code id}'s cooldown is still to run, from 1 just after it started to 0 when ready.
+     */
+    public float fraction(String id) {
+        var e = running.get(id);
+        return e == null ? 0 : Math.clamp(e.left / e.total, 0, 1);
+    }
+
+    /**
+     * The ids cooling down, in the order they started.
+     */
+    public Set<String> running() {
+        return Collections.unmodifiableSet(running.keySet());
+    }
+
+    public void clear() {
+        running.clear();
+    }
+
+    private record Entry(float left, float total) {
+    }
+}

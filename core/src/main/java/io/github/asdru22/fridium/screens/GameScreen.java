@@ -229,7 +229,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new DamagePopupSystem(kit, viewport, view))
             .addSystem(new PlayerHudSystem(kit, viewport, progress, xp, tooltips))
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
-            .addSystem(new ArtefactHudSystem(kit, viewport, items, sprites.inventory(), tooltips))
+            .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
             .addSystem(window)
             .addSystem(doors)

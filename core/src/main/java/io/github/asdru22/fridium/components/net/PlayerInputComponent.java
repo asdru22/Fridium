@@ -35,7 +35,8 @@ public final class PlayerInputComponent implements Component {
      */
     public int jumps, attacks;
     /**
-     * Artefact uses not yet acted on; {@link io.github.asdru22.fridium.systems.ability.ArtefactSystem} acts on them.
+     * Artefact slots pressed and not yet acted on, as a mask like {@link Protocol.Input#artefacts};
+     * {@link io.github.asdru22.fridium.systems.ability.ArtefactSystem} acts on them.
      */
     public int artefacts;
 
@@ -48,7 +49,21 @@ public final class PlayerInputComponent implements Component {
         aim.set(in.aimF, in.aimG);
         jumps += in.jumps;
         attacks += in.attacks;
-        if (in.artefact) artefacts++;
+        artefacts |= in.artefacts;
         if (in.combo != null) combos.add(in.combo);
+    }
+
+    /**
+     * Queues the result of a cast or an artefact use for the player, who words it.
+     *
+     * @param id       the ability's id, or the artefact item's
+     * @param artefact whether {@code id} names an artefact
+     */
+    public void report(String id, boolean artefact, Protocol.CastResult.Outcome outcome) {
+        var r = new Protocol.CastResult();
+        r.ability = id;
+        r.artefact = artefact;
+        r.outcome = outcome;
+        results.add(r);
     }
 }

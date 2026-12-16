@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.render;
 
+import io.github.asdru22.fridium.items.EquipSlot;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,7 +25,9 @@ class HudLayoutTest {
             assertTrue(layout.effect(HudLayout.ROW - 1).x() >= 0);
             assertTrue(layout.health().x() + layout.health().w() < layout.mana().x());
             assertEquals(layout.mana().x() + layout.mana().w(), layout.xp().x() + layout.xp().w());
-            assertTrue(layout.artefact().x() + layout.artefact().w() <= width);
+            var lastArtefact = layout.artefact(EquipSlot.ARTEFACTS.size() - 1);
+            assertTrue(lastArtefact.x() + lastArtefact.w() <= width);
+            assertEquals(layout.artefact(0).x() + HudLayout.SLOT + HudLayout.ARTEFACT_GAP, layout.artefact(1).x());
         }
     }
 }

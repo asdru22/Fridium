@@ -30,8 +30,8 @@ import java.util.function.Supplier;
  * {@link Action#COMBO} (right click) starts one if an unlocked skill has a combo, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
  * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. {@link Action#ATTACK} (left click) presses
  * inside a combo only count toward it; any other one is an attack.</li>
- * <li>{@link Action#ARTEFACT} uses the worn artefact, only while no window is open: inside one the same key may show
- * item details.</li>
+ * <li>{@link Action#ARTEFACTS} use the artefact worn in their slot, only while no window is open: inside one the same
+ * keys may show item details or sell.</li>
  * </ul>
  * Each attack click sent also starts the {@link AttackMirror}'s cooldown.
  * Each input sent is also queued on the hero's {@link PredictionComponent}, for
@@ -92,6 +92,16 @@ public final class ClientInputSystem implements GameSystem {
         this.mouseTaken = mouseTaken;
     }
 
+    /**
+     * The artefact keys pressed this frame, as the mask {@link Protocol.Input#artefacts} carries.
+     */
+    private int artefactsPressed() {
+        int mask = 0;
+        for (int i = 0; i < Action.ARTEFACTS.size(); i++)
+            if (controls.justPressed(Action.ARTEFACTS.get(i))) mask |= 1 << i;
+        return mask;
+    }
+
     private float axis(Action positive, Action negative) {
         return (controls.down(positive) ? 1 : 0) - (controls.down(negative) ? 1 : 0);
     }
@@ -109,7 +119,7 @@ public final class ClientInputSystem implements GameSystem {
         input.jumps = !still && controls.justPressed(Action.JUMP) ? 1 : 0;
         input.attacks = 0;
         input.combo = null;
-        input.artefact = !still && !windowOpen.getAsBoolean() && controls.justPressed(Action.ARTEFACT);
+        input.artefacts = still || windowOpen.getAsBoolean() ? 0 : artefactsPressed();
         attack.tick(delta);
 
         boolean free = !mouseTaken.getAsBoolean();

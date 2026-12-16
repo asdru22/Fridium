@@ -64,7 +64,7 @@ public record HeroDef(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set
      * Whether this hero may equip items of {@code type}. Any item can still be carried in the bag.
      */
     public boolean canUse(ItemType type) {
-        return type.slot != EquipSlot.WEAPON || weapons.contains(type);
+        return !type.fits(EquipSlot.WEAPON) || weapons.contains(type);
     }
 
     /**

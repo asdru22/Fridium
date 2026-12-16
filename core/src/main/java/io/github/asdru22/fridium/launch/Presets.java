@@ -21,7 +21,7 @@ public final class Presets {
      * For testing: the level cap, every skill with the usual starting points left over, and every item the hero can
      * use.
      */
-    public static final HeroPreset MAXED = add("maxed", new HeroPreset(2, 0, 0, SkillPick.ALL,
+    public static final HeroPreset MAXED = add("maxed", new HeroPreset(5, 0, 0, SkillPick.ALL,
         100, List.of(), Stream.of(ArcherWeapons.COOL_BOW, WarriorWeapons.DULL_SWORD, WarriorWeapons.SPEAR, Artefacts.AMULET,
             Artefacts.STORM_ORB, Artefacts.MENDING_CHARM).map(ItemInstance::plain).toList() ));
     /**

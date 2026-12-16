@@ -90,7 +90,7 @@ class ContentTest {
     @Test
     void everySetHasOnePiecePerArmorSlot() {
         for (var set : ArmorSets.all()) {
-            var slots = Items.all().stream().filter(item -> item.set() == set).map(item -> item.type().slot).toList();
+            var slots = Items.all().stream().filter(item -> item.set() == set).map(item -> item.type().slot()).toList();
             assertEquals(ArmorSetDef.PIECES, slots.size(), set.id());
             assertEquals(Set.of(EquipSlot.HELMET, EquipSlot.CHESTPLATE, EquipSlot.BOOTS), Set.copyOf(slots), set.id());
         }
@@ -104,7 +104,7 @@ class ContentTest {
     @Test
     void onlyWeaponSlotItemsShapeMeleeAttacks() {
         for (var item : Items.all()) {
-            if (item.shape() != null) assertEquals(EquipSlot.WEAPON, item.type().slot, item.id());
+            if (item.shape() != null) assertEquals(EquipSlot.WEAPON, item.type().slot(), item.id());
         }
         assertNull(ArcherWeapons.BOW.shape(), "a bow shoots, it does not swing");
         assertNotNull(WarriorWeapons.SPEAR.shape());

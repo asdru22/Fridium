@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.Helmets;
 import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.stats.Stat;
@@ -26,8 +27,10 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.content.items.Boots;
 import io.github.asdru22.fridium.content.items.Chestplates;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.SkillPick;
+import io.github.asdru22.fridium.server.save.HeroSheetData;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -63,7 +66,7 @@ class InventoryComponentTest {
     void starterEquipsUsableItemsAndBagsTheRest() {
         var warrior = kit(HeroClass.WARRIOR);
         assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON).def());
-        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT).def());
+        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT_1).def());
         assertSame(Helmets.IRON_HELMET, warrior.equipped(EquipSlot.HELMET).def());
         assertTrue(bagCellOf(warrior, WarriorWeapons.SPEAR) >= 0);
         assertTrue(bagCellOf(warrior, ArcherWeapons.BOW) >= 0);
@@ -219,5 +222,58 @@ class InventoryComponentTest {
         client.sync(server.data());
         for (int i = 0; i < InventoryComponent.CELLS; i++) assertEquals(server.get(i), client.get(i));
         assertSame(ArcherWeapons.BOW, client.equipped(EquipSlot.WEAPON).def());
+    }
+
+    private static final int ARTEFACT_1 = InventoryComponent.slotCell(EquipSlot.ARTEFACT_1);
+    private static final int ARTEFACT_2 = InventoryComponent.slotCell(EquipSlot.ARTEFACT_2);
+    private static final int SLOT_2_LEVEL = LevelRewards.levelOf(LevelRewards.Reward.ARTEFACT_SLOT_2);
+
+    @Test
+    void theSameArtefactIsNeverWornTwice() {
+        var warrior = kit(HeroClass.WARRIOR);
+        assertTrue(warrior.store(ItemInstance.plain(Artefacts.AMULET)));
+        int second = bagCellOf(warrior, Artefacts.AMULET);
+        assertFalse(warrior.canMove(second, ARTEFACT_2));
+        assertFalse(warrior.move(second, ARTEFACT_2));
+        assertNull(warrior.equipped(EquipSlot.ARTEFACT_2));
+
+        // Another artefact goes in, and the two slots may swap what they hold.
+        assertTrue(warrior.store(ItemInstance.plain(Artefacts.STORM_ORB)));
+        assertTrue(warrior.move(bagCellOf(warrior, Artefacts.STORM_ORB), ARTEFACT_2));
+        assertTrue(warrior.move(ARTEFACT_1, ARTEFACT_2));
+        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT_2).def());
+        assertSame(Artefacts.STORM_ORB, warrior.equipped(EquipSlot.ARTEFACT_1).def());
+        // A swap that would put the same one in both is refused too.
+        assertFalse(warrior.canMove(second, ARTEFACT_1));
+    }
+
+    @Test
+    void theSecondArtefactSlotOpensAtItsLevel() {
+        var warrior = kit(HeroClass.WARRIOR);
+        assertTrue(warrior.store(ItemInstance.plain(Artefacts.STORM_ORB)));
+        int orb = bagCellOf(warrior, Artefacts.STORM_ORB);
+        assertTrue(warrior.canMove(orb, ARTEFACT_2), "it fits; only the level is short");
+        assertFalse(warrior.levelAllows(orb, ARTEFACT_2, SLOT_2_LEVEL - 1));
+        assertTrue(warrior.levelAllows(orb, ARTEFACT_2, SLOT_2_LEVEL));
+        assertTrue(warrior.levelAllows(orb, ARTEFACT_1, SLOT_2_LEVEL - 1), "the first slot is always open");
+    }
+
+    @Test
+    void wearingFromTheBagPicksAnEmptyOpenSlot() {
+        var warrior = kit(HeroClass.WARRIOR);
+        assertTrue(warrior.store(ItemInstance.plain(Artefacts.STORM_ORB)));
+        int orb = bagCellOf(warrior, Artefacts.STORM_ORB);
+        assertEquals(ARTEFACT_2, warrior.wearCell(orb, SLOT_2_LEVEL));
+        assertEquals(ARTEFACT_1, warrior.wearCell(orb, SLOT_2_LEVEL - 1), "below the level it swaps with the first");
+    }
+
+    @Test
+    void aSavedWornArtefactLoadsIntoTheFirstSlot() {
+        var data = new HeroSheetData();
+        data.hero = HeroClass.WARRIOR;
+        data.worn = new Protocol.ItemData[]{ItemInstance.plain(Artefacts.AMULET).toData()};
+        var inventory = data.toStart().newInventory();
+        assertSame(Artefacts.AMULET, inventory.equipped(EquipSlot.ARTEFACT_1).def());
+        assertNull(inventory.equipped(EquipSlot.ARTEFACT_2));
     }
 }

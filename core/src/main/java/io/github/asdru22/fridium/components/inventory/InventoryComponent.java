@@ -32,15 +32,17 @@ public final class InventoryComponent implements Component {
     }
 
     /**
-     * Whether a hero at {@code level} may wear what swapping cells {@code from} and {@code to} would put in a slot.
-     * A swap moves both ways, so both items are checked. Says nothing about whether they fit ({@link #canMove}).
+     * Whether a hero at {@code level} may wear what swapping cells {@code from} and {@code to} would put in a slot:
+     * the item's level is reached and the slot is {@link EquipSlot#open open}. A swap moves both ways, so both items
+     * are checked. Says nothing about whether they fit ({@link #canMove}).
      */
     public boolean levelAllows(int from, int to, int level) {
         return wearable(get(from), to, level) && wearable(get(to), from, level);
     }
 
     private static boolean wearable(ItemInstance item, int cell, int level) {
-        return item == null || slotOf(cell) == null || item.def().level() <= level;
+        var slot = slotOf(cell);
+        return item == null || slot == null || item.def().level() <= level && slot.open(level);
     }
 
     public static int slotCell(EquipSlot slot) {
@@ -106,22 +108,55 @@ public final class InventoryComponent implements Component {
     }
 
     /**
-     * Whether {@code item} may sit in cell {@code index}: anything goes in the bag, a slot takes only its own type of
-     * item, and only one the hero may use.
+     * Whether {@code item} may sit in cell {@code index}: anything goes in the bag, a slot takes only a type of item
+     * that fits it, and only one the hero may use.
      */
     public boolean fits(int index, ItemInstance item) {
         var slot = slotOf(index);
         if (item == null || slot == null) return true;
         var type = item.def().type();
-        return type.slot == slot && Heroes.of(hero).canUse(type);
+        return type.fits(slot) && Heroes.of(hero).canUse(type);
     }
 
     /**
-     * Whether the item in {@code from} can swap places with whatever is in {@code to}.
+     * Whether the item in {@code from} can swap places with whatever is in {@code to}. Besides {@link #fits}, the same
+     * item (by its def) is never worn in two slots at once, such as one artefact in both artefact slots.
      */
     public boolean canMove(int from, int to) {
         if (from == to || from < 0 || to < 0 || from >= CELLS || to >= CELLS || cells[from] == null) return false;
-        return fits(to, cells[from]) && fits(from, cells[to]);
+        return fits(to, cells[from]) && fits(from, cells[to])
+            && !wornElsewhere(cells[from], to, from) && !wornElsewhere(cells[to], from, to);
+    }
+
+    /**
+     * Whether putting {@code item} in cell {@code into} would wear its def twice: another slot than {@code into} and
+     * {@code leaving} (the cell the swap empties) already holds it.
+     */
+    private boolean wornElsewhere(ItemInstance item, int into, int leaving) {
+        if (item == null || slotOf(into) == null) return false;
+        for (var slot : EquipSlot.values()) {
+            int cell = slotCell(slot);
+            if (cell != into && cell != leaving && cells[cell] != null && cells[cell].def() == item.def()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The slot cell a hero at {@code level} would wear the item in cell {@code from} in when it asks for no slot,
+     * such as a right click in the bag: the first open slot its type fits that is empty, else the first it could swap
+     * into; -1 if none would take it.
+     */
+    public int wearCell(int from, int level) {
+        var item = get(from);
+        if (item == null) return -1;
+        int swap = -1;
+        for (var slot : item.def().type().slots) {
+            int cell = slotCell(slot);
+            if (!canMove(from, cell) || !levelAllows(from, cell, level)) continue;
+            if (cells[cell] == null) return cell;
+            if (swap < 0) swap = cell;
+        }
+        return swap;
     }
 
     /**

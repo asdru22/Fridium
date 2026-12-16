@@ -14,7 +14,7 @@ public final class StateFields {
         new ReachField(),
         new EffectsField(),
         new UnkillableField(),
-        new ArtefactCooldownField(),
+        new CooldownsField(),
         new DoorField(),
         new CoinAmountField(),
         new MovementField());

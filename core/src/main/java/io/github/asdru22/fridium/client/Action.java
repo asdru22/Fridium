@@ -4,6 +4,8 @@ import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import io.github.asdru22.fridium.text.Txt;
 
+import java.util.List;
+
 /**
  * Something the player can do in a game, asked of {@link Controls} instead of a key. Menu and editor keys are not
  * actions: they stay as they are.
@@ -24,10 +26,16 @@ public enum Action {
     NEXT_TAB(Binding.key(Keys.TAB), When.WINDOW, Txt.OPTIONS_NEXT_TAB),
     TURN_LEFT(Binding.key(Keys.Q), When.NO_WINDOW, Txt.OPTIONS_TURN_LEFT),
     TURN_RIGHT(Binding.key(Keys.E), When.NO_WINDOW, Txt.OPTIONS_TURN_RIGHT),
-    ARTEFACT(Binding.key(Keys.CONTROL_LEFT), When.NO_WINDOW, Txt.OPTIONS_ARTEFACT),
+    ARTEFACT_1(Binding.key(Keys.CONTROL_LEFT), When.NO_WINDOW, Txt.OPTIONS_ARTEFACT_1),
+    ARTEFACT_2(Binding.key(Keys.SHIFT_LEFT), When.NO_WINDOW, Txt.OPTIONS_ARTEFACT_2),
     SELL_MODIFIER(Binding.key(Keys.SHIFT_LEFT), When.WINDOW, Txt.OPTIONS_SELL_MODIFIER),
     DETAILS_MODIFIER(Binding.key(Keys.CONTROL_LEFT), When.WINDOW, Txt.OPTIONS_DETAILS_MODIFIER),
     BACK(Binding.key(Keys.ESCAPE), When.ALWAYS, Txt.OPTIONS_BACK_KEY);
+
+    /**
+     * The keys of the artefact slots, in the order of {@code items/EquipSlot.ARTEFACTS}.
+     */
+    public static final List<Action> ARTEFACTS = List.of(ARTEFACT_1, ARTEFACT_2);
 
     /**
      * While which screens an action does something.

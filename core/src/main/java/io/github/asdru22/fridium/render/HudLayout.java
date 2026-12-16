@@ -4,7 +4,7 @@ package io.github.asdru22.fridium.render;
  * Client side: where each part of the bottom HUD goes, worked out in one place so the systems drawing them never
  * disagree. All in whole game pixels, origin at the window's bottom-left corner; every rectangle includes its one pixel
  * outline. Health and mana stand side by side at the bottom centre, the XP bar spans both above them with the level
- * over it, the artefact slot stands right of the bars and the own hero's effects left of them.
+ * over it, the artefact slots stand right of the bars and the own hero's effects left of them.
  *
  * @param width the window's width in game pixels
  */
@@ -26,6 +26,10 @@ public record HudLayout(int width) {
      * Side of an effect or artefact slot: an 11 pixel icon and its outline.
      */
     public static final int SLOT = 13;
+    /**
+     * Game pixels between two artefact slots.
+     */
+    public static final int ARTEFACT_GAP = 3;
     /**
      * Effects in one row of the grid before a new row starts above.
      */
@@ -79,8 +83,11 @@ public record HudLayout(int width) {
         return levelBaseline() + TEXT_HEIGHT + TEXT_GAP;
     }
 
-    public Rect artefact() {
-        return new Rect(right() + SIDE_GAP, MARGIN, SLOT, SLOT);
+    /**
+     * Slot of artefact slot {@code i}, from 0: they stand in a row right of the bars.
+     */
+    public Rect artefact(int i) {
+        return new Rect(right() + SIDE_GAP + i * (SLOT + ARTEFACT_GAP), MARGIN, SLOT, SLOT);
     }
 
     /**

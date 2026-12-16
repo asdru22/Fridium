@@ -4,8 +4,8 @@ import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
-import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.text.Text;
@@ -14,7 +14,8 @@ import io.github.asdru22.fridium.ui.GamePixels;
 
 /**
  * Client side: the character window's level page. The hero's level, drawn large, a wide XP bar towards the next level
- * with its XP written under it, then skill points per level and those left to spend. All as the server last reported them. Centred at the top of its area; sizes are in game pixels.
+ * with its XP written under it, then skill points per level and those left to spend, then every one-off
+ * {@link LevelRewards.Reward} with its level, bright once reached. All as the server last reported them. Centred at the top of its area; sizes are in game pixels.
  */
 public final class LevelTab implements WindowTab {
     /**
@@ -82,10 +83,17 @@ public final class LevelTab implements WindowTab {
         canvas.center(xp, center, top - PixelFont.HEIGHT, Palette.DETAIL);
         top -= LINE + SECTION_GAP;
 
-        line(Text.get(Txt.WINDOW_POINTS_PER_LEVEL, Integer.toString(LevelCurve.getSkillPointsPerLevel(1))),
+        line(Text.get(Txt.WINDOW_POINTS_PER_LEVEL, Integer.toString(LevelRewards.skillPoints(1))),
             center, top, Palette.READY);
         top -= LINE;
         line(Text.get(Txt.WINDOW_POINTS_UNSPENT, Integer.toString(skills.points())), center, top, Palette.GOLD);
+        top -= LINE + SECTION_GAP;
+
+        for (var reward : LevelRewards.all()) {
+            var text = Text.get(Txt.WINDOW_LEVEL_REWARD, Integer.toString(reward.level), Text.levelReward(reward));
+            line(text, center, top, LevelRewards.reached(reward, progress.level) ? Palette.READY : Palette.LOCKED);
+            top -= LINE;
+        }
     }
 
     private void line(String text, int center, int top, Color color) {

@@ -34,7 +34,8 @@ public record HeroPreset(int level, int xp, int coins, SkillPick skills, int ski
         var taken = EnumSet.noneOf(EquipSlot.class);
         for (var item : wear) {
             if (!def.canUse(item.def().type())) continue;
-            if (taken.add(item.def().type().slot)) worn.add(item);
+            var slot = item.def().type().slots.stream().filter(s -> !taken.contains(s)).findFirst();
+            if (slot.isPresent() && taken.add(slot.get())) worn.add(item);
             else spare.add(item);
         }
         if (!taken.contains(EquipSlot.WEAPON)) worn.add(HeroStart.basicWeapon(hero));

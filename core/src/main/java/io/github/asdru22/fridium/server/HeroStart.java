@@ -25,7 +25,7 @@ import java.util.List;
  * @param coins       coins already owned
  * @param skills      skills already unlocked
  * @param skillPoints points left to spend, on top of what {@code skills} cost
- * @param worn        items worn, each in the slot of its type
+ * @param worn        items worn, each in the first slot of its type still empty
  * @param bag         items in the bag, filled from the first cell
  */
 public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick skills, int skillPoints,
@@ -49,7 +49,7 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
         var inventory = new InventoryComponent(hero);
         int slot = InventoryComponent.slotCell(EquipSlot.WEAPON);
         return Items.all().stream()
-            .filter(def -> def.type().slot == EquipSlot.WEAPON)
+            .filter(def -> def.type().fits(EquipSlot.WEAPON))
             .map(ItemInstance::plain)
             .filter(item -> inventory.fits(slot, item))
             .findFirst()
@@ -91,16 +91,17 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
     /**
      * The starting items.
      *
-     * @throws IllegalArgumentException for a worn item the class cannot use or whose slot is taken, or a bag that
+     * @throws IllegalArgumentException for a worn item the class cannot use or whose slots are all taken, or a bag that
      *                                  overflows
      */
     public InventoryComponent newInventory() {
         var inventory = new InventoryComponent(hero);
         for (var item : worn) {
-            int slot = InventoryComponent.slotCell(item.def().type().slot);
             int free = inventory.firstFree();
-            // Through the bag, the inventory's one way in.
-            if (inventory.get(slot) != null || !inventory.store(item) || !inventory.move(free, slot))
+            // Through the bag, the inventory's one way in; into the first of its slots still empty.
+            int slot = item.def().type().slots.stream().mapToInt(InventoryComponent::slotCell)
+                .filter(cell -> inventory.get(cell) == null).findFirst().orElse(-1);
+            if (slot < 0 || !inventory.store(item) || !inventory.move(free, slot))
                 throw new IllegalArgumentException(hero + " cannot wear " + item.def().id());
         }
         for (var item : bag)

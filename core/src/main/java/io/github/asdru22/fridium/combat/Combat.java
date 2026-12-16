@@ -65,11 +65,11 @@ public final class Combat {
     }
 
     /**
-     * Seconds before {@code user} may use an artefact again after one of {@code base} seconds: {@code base} less its
-     * {@link Stat#ARTEFACT_COOLDOWN} percent, which the stat itself caps.
+     * Seconds before {@code user} may cast an ability or use an artefact again after one of {@code base} seconds:
+     * {@code base} less its {@link Stat#COOLDOWN_REDUCTION} percent, which the stat itself caps.
      */
-    public static float artefactCooldown(Entity user, float base) {
-        return base * (1 - stat(user, Stat.ARTEFACT_COOLDOWN) / 100);
+    public static float cooldown(Entity user, float base) {
+        return base * (1 - stat(user, Stat.COOLDOWN_REDUCTION) / 100);
     }
 
     /**

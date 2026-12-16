@@ -54,7 +54,8 @@ this file.
 - **XP** comes from mobs a player damaged: each mob's XP is split by share of damage dealt (pets and totems count for
   their owner), and reaches the hero even if it died meanwhile. Level cap 30; each level needs more XP
   (`content/progression/LevelCurve`).
-- Each level gives **skill points** (1 per level) to spend in the class's **skill tree**. A skill needs its parent
+- Each level gives **skill points** (1 per level, `progression/LevelRewards`), and some levels a one-off reward
+  (level 5: second artefact slot), listed on the Level tab to spend in the class's **skill tree**. A skill needs its parent
   skills first and either grants an ability or raises stats. Some skills are shared by every class
   (`content/skills/CommonSkills`).
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
@@ -62,14 +63,16 @@ this file.
 
 ## Items
 
-- Worn slots: weapon, helmet, chestplate, boots, artefact. Bag of 40 cells (`InventoryComponent`). Items may need a
+- Worn slots: weapon, helmet, chestplate, boots, artefact 1, artefact 2 (opens at level 5; the same artefact can't be
+  worn twice). Bag of 40 cells (`InventoryComponent`). Items may need a
   hero level to wear.
 - Items give stat bonuses. Rarity: common, rare, epic, legendary, mythic.
 - An item holds up to 3 **enchantments** (e.g. protection, growth, leech, thorns), some of which cannot share an item.
   Enchantments add stats or perks (effects on hit, on kill, on being hurt).
 - **Armor sets**: wearing all three pieces of one set (helmet, chestplate, boots) adds the set's bonuses and perks.
-- **Artefacts**: active ones are used with a key (Ctrl by default) and then cool down; passive ones (amulets) just give
-  stats.
+- **Artefacts**: active ones are used with their slot's key (Ctrl for slot 1, Shift for slot 2 by default), may cost
+  mana, and then cool down; passive ones (amulets) just give stats. Abilities may have cooldowns too; cooldown
+  reduction shortens both.
 
 ## Loot is per player
 
@@ -87,5 +90,5 @@ Keep new gameplay inside these unless the plan changes them:
 - Death matters outside the lobby; the lobby is for setup and practice.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
-Planned changes to these rules (artefact slots, skill exclusivity, per-player levels) are in
+Planned changes to these rules (skill exclusivity, per-player levels) are in
 `docs/plan.md`; update this file as each lands.

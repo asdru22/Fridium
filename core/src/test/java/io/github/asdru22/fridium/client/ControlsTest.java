@@ -32,7 +32,7 @@ class ControlsTest {
         assertEquals(Optional.of(Action.MOVE_UP), controls.rebind(Action.JUMP, Binding.key(Keys.W)));
         assertEquals(Action.JUMP.defaultBinding(), settings.binding(Action.JUMP));
         // Either Ctrl is the same key.
-        assertEquals(Optional.of(Action.ARTEFACT), controls.rebind(Action.JUMP, Binding.key(Keys.CONTROL_RIGHT)));
+        assertEquals(Optional.of(Action.ARTEFACT_1), controls.rebind(Action.JUMP, Binding.key(Keys.CONTROL_RIGHT)));
     }
 
     @Test

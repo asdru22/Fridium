@@ -53,10 +53,10 @@ public enum Stat {
      */
     LIGHT_BEAM_BOUNCES(SKILL, 0),
     /**
-     * Percent taken off the cooldown of active artefacts: 10 makes them ready again 10% sooner. At most 80, so an
-     * artefact never becomes free to spam.
+     * Percent taken off the cooldown of abilities and active artefacts: 10 makes them ready again 10% sooner. At most
+     * 80, so nothing becomes free to spam.
      */
-    ARTEFACT_COOLDOWN(SKILL, 0, 80),
+    COOLDOWN_REDUCTION(SKILL, 0, 80),
     /**
      * Tiles on the floor within which a hero takes a pile of coins.
      */

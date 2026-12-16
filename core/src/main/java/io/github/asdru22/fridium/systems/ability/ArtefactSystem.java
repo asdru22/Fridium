@@ -5,8 +5,10 @@ import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.Cooldowns;
 import io.github.asdru22.fridium.combat.HitResolver;
-import io.github.asdru22.fridium.components.ability.ArtefactCooldownComponent;
+import io.github.asdru22.fridium.components.ability.CooldownsComponent;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -16,16 +18,19 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Server side: uses the worn artefact of each hero whose player pressed the artefact key
- * ({@link PlayerInputComponent#artefacts}). Only an artefact with an {@link ItemDef.Activation} does anything, and only
- * once its {@link ArtefactCooldownComponent} has run out, which takes the artefact's cooldown less the wearer's
- * {@link io.github.asdru22.fridium.stats.Stat#ARTEFACT_COOLDOWN} ({@link Combat#artefactCooldown}); a press it cannot
- * act on is dropped. An aimed artefact first turns its wearer toward the aim. Counts every cooldown down. Add it after
+ * Server side: uses the artefact worn in each artefact slot whose key the hero's player pressed
+ * ({@link PlayerInputComponent#artefacts}, one bit per {@link EquipSlot#ARTEFACTS} slot). Only an artefact with an
+ * {@link ItemDef.Activation} does anything, and only once the slot's cooldown ({@link Cooldowns#artefact}) has run out
+ * and its wearer pays the mana cost; the cooldown then starts at the artefact's less the wearer's
+ * {@link io.github.asdru22.fridium.stats.Stat#COOLDOWN_REDUCTION} ({@link Combat#cooldown(Entity, float)}). Each
+ * press of an active artefact is reported to the player like a cast: used, not ready or not enough mana. An aimed
+ * artefact first turns its wearer toward the aim. {@link CooldownSystem} counts the cooldowns down. Add it after
  * {@link io.github.asdru22.fridium.systems.input.PlayerInputSystem}.
  */
 public final class ArtefactSystem implements GameSystem {
@@ -42,16 +47,14 @@ public final class ArtefactSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        world.each(ArtefactCooldownComponent.class, c -> c.left = Math.max(0, c.left - delta));
         world.eachEntity(PlayerInputComponent.class, (e, in) -> {
-            boolean pressed = in.artefacts > 0;
+            int pressed = in.artefacts;
             in.artefacts = 0;
-            if (!pressed || !Combat.alive(e)) return;
-            var artefact = activeArtefact(e);
-            if (artefact == null) return;
-            boolean ready = e.getComponent(ArtefactCooldownComponent.class)
-                .map(ArtefactCooldownComponent::ready).orElse(true);
-            if (ready) due.add(new Due(e, artefact, new Vector2(in.aim)));
+            if (pressed == 0 || !Combat.alive(e)) return;
+            for (var slot : EquipSlot.ARTEFACTS) {
+                int n = slot.artefactSlot();
+                if ((pressed & 1 << n - 1) != 0) press(e, in, slot, n);
+            }
         });
         if (due.isEmpty()) return;
         targets.refresh(world);
@@ -59,12 +62,29 @@ public final class ArtefactSystem implements GameSystem {
         due.clear();
     }
 
+    private void press(Entity hero, PlayerInputComponent in, EquipSlot slot, int n) {
+        var artefact = activeArtefact(hero, slot);
+        if (artefact == null) return;
+        var id = Cooldowns.artefact(n);
+        boolean ready = hero.getComponent(CooldownsComponent.class).map(c -> c.cooldowns.ready(id)).orElse(true);
+        if (!ready) {
+            in.report(artefact.id(), true, Outcome.ON_COOLDOWN);
+            return;
+        }
+        double cost = artefact.activation().manaCost();
+        if (cost > 0 && !hero.getComponent(ManaComponent.class).map(m -> m.spend(cost)).orElse(false)) {
+            in.report(artefact.id(), true, Outcome.NO_MANA);
+            return;
+        }
+        due.add(new Due(hero, artefact, id, new Vector2(in.aim)));
+    }
+
     /**
-     * The artefact {@code hero} wears if it can be used, or null if it wears none or a passive one.
+     * The artefact {@code hero} wears in {@code slot} if it can be used, or null if it wears none or a passive one.
      */
-    private static ItemDef activeArtefact(Entity hero) {
+    private static ItemDef activeArtefact(Entity hero, EquipSlot slot) {
         return hero.getComponent(InventoryComponent.class)
-            .map(inventory -> inventory.equipped(EquipSlot.ARTEFACT))
+            .map(inventory -> inventory.equipped(slot))
             .map(ItemInstance::def)
             .filter(def -> def.activation() != null)
             .orElse(null);
@@ -80,10 +100,12 @@ public final class ArtefactSystem implements GameSystem {
         }
         Log.info("Artefact", d.artefact.id());
         activation.action().use(new ArtefactAction.Use(world, hits, targets, d.hero, d.aim));
-        d.hero.getOrAdd(ArtefactCooldownComponent.class, ArtefactCooldownComponent::new)
-            .start(Combat.artefactCooldown(d.hero, activation.cooldown()));
+        d.hero.getOrAdd(CooldownsComponent.class, CooldownsComponent::new).cooldowns
+            .start(d.cooldown, Combat.cooldown(d.hero, activation.cooldown()));
+        d.hero.getComponent(PlayerInputComponent.class)
+            .ifPresent(in -> in.report(d.artefact.id(), true, Outcome.CAST));
     }
 
-    private record Due(Entity hero, ItemDef artefact, Vector2 aim) {
+    private record Due(Entity hero, ItemDef artefact, String cooldown, Vector2 aim) {
     }
 }

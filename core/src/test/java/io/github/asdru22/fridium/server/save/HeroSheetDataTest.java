@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server.save;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,7 +26,7 @@ class HeroSheetDataTest {
         assertEquals(LevelCurve.MAX_LEVEL, start.level());
         assertEquals(0, start.xp(), "no XP at the cap");
         assertEquals(0, start.coins());
-        assertEquals(LevelCurve.getSkillPointsPerLevel(LevelCurve.MAX_LEVEL), start.skillPoints(),
+        assertEquals(LevelRewards.skillPoints(LevelCurve.MAX_LEVEL), start.skillPoints(),
             "no more points than the levels gave");
     }
 

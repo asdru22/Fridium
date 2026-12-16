@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
@@ -73,6 +74,7 @@ public final class Hero {
             .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
             .addComponent(AimComponent.class, new AimComponent())
             .addComponent(PlayerInputComponent.class, new PlayerInputComponent())
+            .addComponent(CooldownsComponent.class, new CooldownsComponent())
             .addComponent(AnimatorComponent.class, new AnimatorComponent())
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.HERO, def.heroClass().name()))
             .addComponent(AbilitiesComponent.class, abilities)

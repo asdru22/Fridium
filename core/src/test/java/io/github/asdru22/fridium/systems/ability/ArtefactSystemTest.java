@@ -5,7 +5,9 @@ import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
-import io.github.asdru22.fridium.components.ability.ArtefactCooldownComponent;
+import io.github.asdru22.fridium.combat.Cooldowns;
+import io.github.asdru22.fridium.components.ability.CooldownsComponent;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
@@ -22,6 +24,7 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
@@ -32,20 +35,36 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ArtefactSystemTest {
-    private final World world = new World().addSystem(new ArtefactSystem(new HitResolver(new SplittableRandom(1))));
+    private final World world = new World()
+        .addSystem(new CooldownSystem())
+        .addSystem(new ArtefactSystem(new HitResolver(new SplittableRandom(1))));
 
     /**
      * An artefact not registered in {@code Items}, doing {@code action}.
      */
     private static ItemDef artefact(ArtefactAction action, float cooldown, boolean aimed) {
-        return new ItemDef("test", Sprites.MISSING_ITEM, ItemType.ARTEFACT, Rarity.RARE, 0, null, List.of(),
-            null, 0, new ItemDef.Activation(action, cooldown, aimed));
+        return artefact(action, cooldown, aimed, 0);
     }
 
+    private static ItemDef artefact(ArtefactAction action, float cooldown, boolean aimed, double manaCost) {
+        return new ItemDef("test", Sprites.MISSING_ITEM, ItemType.ARTEFACT, Rarity.RARE, 0, null, List.of(),
+            null, 0, new ItemDef.Activation(action, cooldown, aimed, manaCost));
+    }
+
+    /**
+     * A hero wearing {@code worn} in its artefact slots, from slot 1 on.
+     */
     private Entity hero(ItemDef worn, float f, float g) {
+        return hero(f, g, worn);
+    }
+
+    private Entity hero(float f, float g, ItemDef... worn) {
         var inventory = new InventoryComponent(HeroClass.values()[0]);
-        assertTrue(inventory.store(ItemInstance.plain(worn)));
-        assertTrue(inventory.move(inventory.firstFree() - 1, InventoryComponent.slotCell(EquipSlot.ARTEFACT)));
+        for (int i = 0; i < worn.length; i++) {
+            assertTrue(inventory.store(ItemInstance.plain(worn[i])));
+            assertTrue(inventory.move(inventory.firstFree() - 1,
+                InventoryComponent.slotCell(EquipSlot.ARTEFACTS.get(i))));
+        }
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_RIGHT))
@@ -56,10 +75,23 @@ class ArtefactSystemTest {
     }
 
     private void press(Entity hero, float aimF, float aimG) {
+        press(hero, 1, aimF, aimG);
+    }
+
+    /**
+     * Presses the key of artefact slot {@code slot}, counted from 1.
+     */
+    private void press(Entity hero, int slot, float aimF, float aimG) {
         var in = hero.getComponent(PlayerInputComponent.class).orElseThrow();
         in.aim.set(aimF, aimG);
-        in.artefacts++;
+        in.artefacts |= 1 << slot - 1;
     }
+
+    private static Cooldowns cooldowns(Entity hero) {
+        return hero.getComponent(CooldownsComponent.class).orElseThrow().cooldowns;
+    }
+
+    private static final String SLOT_1 = Cooldowns.artefact(1), SLOT_2 = Cooldowns.artefact(2);
 
     @Test
     void anActiveArtefactActsOnceAndNotAgainUntilItsCooldownIsOver() {
@@ -69,7 +101,7 @@ class ArtefactSystemTest {
         press(hero, 3, 3);
         world.update(0.1f);
         assertEquals(1, used[0]);
-        assertEquals(1, hero.getComponent(ArtefactCooldownComponent.class).orElseThrow().left, 1e-6);
+        assertEquals(1, cooldowns(hero).left(SLOT_1), 1e-6);
 
         press(hero, 3, 3);
         world.update(0.5f);
@@ -82,25 +114,76 @@ class ArtefactSystemTest {
     }
 
     @Test
-    void artefactCooldownTakesItsPercentOffTheCooldown() {
+    void cooldownReductionTakesItsPercentOffTheCooldown() {
         var hero = hero(artefact(use -> { }, 2, false), 2, 2);
-        hero.addComponent(StatsComponent.class, new StatsComponent().with(Stat.ARTEFACT_COOLDOWN, 25));
+        hero.addComponent(StatsComponent.class, new StatsComponent().with(Stat.COOLDOWN_REDUCTION, 25));
         press(hero, 3, 3);
         world.update(0.1f);
-        var cooldown = hero.getComponent(ArtefactCooldownComponent.class).orElseThrow();
-        assertEquals(1.5, cooldown.total, 1e-6, "25% less than 2 seconds");
-        assertEquals(1.5, cooldown.left, 1e-6);
+        assertEquals(1.5, cooldowns(hero).total(SLOT_1), 1e-6, "25% less than 2 seconds");
+        assertEquals(1.5, cooldowns(hero).left(SLOT_1), 1e-6);
     }
 
     @Test
-    void artefactCooldownReductionIsCapped() {
+    void cooldownReductionIsCapped() {
         var hero = hero(artefact(use -> { }, 2, false), 2, 2);
-        hero.addComponent(StatsComponent.class, new StatsComponent().with(Stat.ARTEFACT_COOLDOWN, 500));
+        hero.addComponent(StatsComponent.class, new StatsComponent().with(Stat.COOLDOWN_REDUCTION, 500));
         press(hero, 3, 3);
         world.update(0.1f);
-        double floor = 2 * (1 - Stat.ARTEFACT_COOLDOWN.clamp(500) / 100);
+        double floor = 2 * (1 - Stat.COOLDOWN_REDUCTION.clamp(500) / 100);
         assertTrue(floor > 0, "the cap leaves some cooldown");
-        assertEquals(floor, hero.getComponent(ArtefactCooldownComponent.class).orElseThrow().total, 1e-6);
+        assertEquals(floor, cooldowns(hero).total(SLOT_1), 1e-6);
+    }
+
+    @Test
+    void eachSlotFiresOnItsOwnKeyAndCooldown() {
+        int[] used = {0, 0};
+        var hero = hero(2, 2, artefact(use -> used[0]++, 1, false), artefact(use -> used[1]++, 3, false));
+
+        press(hero, 2, 3, 3);
+        world.update(0.1f);
+        assertArrayEquals(new int[]{0, 1}, used, "only slot 2's key was pressed");
+        assertTrue(cooldowns(hero).ready(SLOT_1));
+        assertFalse(cooldowns(hero).ready(SLOT_2));
+
+        press(hero, 1, 3, 3);
+        press(hero, 2, 3, 3);
+        world.update(0.1f);
+        assertArrayEquals(new int[]{1, 1}, used, "slot 1 is ready, slot 2 still cooling down");
+    }
+
+    @Test
+    void aUseSpendsItsManaAndIsRefusedWithoutEnough() {
+        int[] used = {0};
+        var hero = hero(artefact(use -> used[0]++, 1, false, 30), 2, 2);
+        var mana = new ManaComponent(50);
+        hero.addComponent(ManaComponent.class, mana);
+
+        press(hero, 3, 3);
+        world.update(0.1f);
+        assertEquals(1, used[0]);
+        assertEquals(20, mana.current(), 1e-6);
+
+        world.update(1);
+        press(hero, 3, 3);
+        world.update(0.1f);
+        assertEquals(1, used[0], "20 mana is short of 30");
+        assertEquals(20, mana.current(), 1e-6, "a refused use spends nothing");
+        assertTrue(cooldowns(hero).ready(SLOT_1), "nor starts the cooldown");
+        var results = hero.getComponent(PlayerInputComponent.class).orElseThrow().results;
+        assertEquals(Protocol.CastResult.Outcome.NO_MANA, results.peek().outcome);
+        assertTrue(results.peek().artefact);
+    }
+
+    @Test
+    void aPressOnCooldownIsReported() {
+        var hero = hero(artefact(use -> { }, 1, false), 2, 2);
+        press(hero, 3, 3);
+        world.update(0.1f);
+        press(hero, 3, 3);
+        world.update(0.1f);
+        var results = hero.getComponent(PlayerInputComponent.class).orElseThrow().results;
+        assertEquals(Protocol.CastResult.Outcome.CAST, results.first().outcome);
+        assertEquals(Protocol.CastResult.Outcome.ON_COOLDOWN, results.peek().outcome);
     }
 
     @Test
@@ -135,7 +218,7 @@ class ArtefactSystemTest {
         var hero = hero(Artefacts.AMULET, 2, 2);
         press(hero, 3, 3);
         world.update(0.1f);
-        assertFalse(hero.hasComponent(ArtefactCooldownComponent.class));
+        assertFalse(hero.hasComponent(CooldownsComponent.class));
         assertEquals(0, hero.getComponent(PlayerInputComponent.class).orElseThrow().artefacts, "the press is dropped");
     }
 

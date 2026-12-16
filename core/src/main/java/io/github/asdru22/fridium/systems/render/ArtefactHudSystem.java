@@ -4,7 +4,10 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
-import io.github.asdru22.fridium.components.ability.ArtefactCooldownComponent;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.Controls;
+import io.github.asdru22.fridium.combat.Cooldowns;
+import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -19,14 +22,24 @@ import io.github.asdru22.fridium.text.Text;
 import java.util.List;
 
 /**
- * Client side: draws the worn artefact right of the health and mana bars, in the {@link RadialSlot} {@link HudLayout}
- * places there. An active artefact's slot is wiped over the cooldown the server reports in the own hero's
- * {@link ArtefactCooldownComponent}; a passive one shows with no wipe. Its tooltip
- * names it. Nothing while no artefact is worn.
+ * Client side: draws each worn artefact right of the health and mana bars, one {@link RadialSlot} per artefact slot
+ * where {@link HudLayout} places it, slot 2 right of slot 1, with the key that uses it in its bottom-right corner. An
+ * active artefact's slot is wiped over its slot's cooldown ({@link Cooldowns#artefact}) as the server reports it in the
+ * own hero's {@link CooldownsComponent}; a passive one shows with no wipe. Its tooltip names it. Nothing for an empty
+ * slot.
  */
 public final class ArtefactHudSystem implements GameSystem {
+    /**
+     * Key labels are drawn this much of the HUD's scale, rounded to whole window pixels per font pixel.
+     */
+    private static final float KEY_SCALE = 1 / 3f;
+    /**
+     * Opacity of the black box behind a key label.
+     */
+    private static final float KEY_BACK_ALPHA = 0.6f;
     private final PixelKit kit;
     private final Viewport viewport;
+    private final Controls controls;
     /**
      * The player's items, as the server last reported them.
      */
@@ -34,29 +47,49 @@ public final class ArtefactHudSystem implements GameSystem {
     private final InventorySprites sprites;
     private final HudTooltips tooltips;
 
-    public ArtefactHudSystem(PixelKit kit, Viewport viewport, InventoryComponent inventory, InventorySprites sprites,
-                             HudTooltips tooltips) {
+    public ArtefactHudSystem(PixelKit kit, Viewport viewport, Controls controls, InventoryComponent inventory,
+                             InventorySprites sprites, HudTooltips tooltips) {
         this.tooltips = tooltips;
         this.kit = kit;
         this.viewport = viewport;
+        this.controls = controls;
         this.inventory = inventory;
         this.sprites = sprites;
     }
 
     @Override
     public void update(World world, float delta) {
-        var artefact = inventory.equipped(EquipSlot.ARTEFACT);
-        if (artefact == null) return;
-        float progress = artefact.def().activation() == null ? 0 : world.first(PlayerComponent.class)
-            .flatMap(hero -> hero.getComponent(ArtefactCooldownComponent.class))
-            .map(ArtefactCooldownComponent::fractionLeft).orElse(0f);
+        if (EquipSlot.ARTEFACTS.stream().allMatch(slot -> inventory.equipped(slot) == null)) return;
+        var cooldowns = world.first(PlayerComponent.class)
+            .flatMap(hero -> hero.getComponent(CooldownsComponent.class))
+            .map(c -> c.cooldowns).orElse(null);
         int size = Iso.uiScale(viewport);
-        var slot = new HudLayout(Gdx.graphics.getWidth() / size).artefact();
+        var layout = new HudLayout(Gdx.graphics.getWidth() / size);
         kit.beginScreen();
-        RadialSlot.draw(kit, sprites.item(artefact.def()), (slot.x() + 1) * size, (slot.y() + 1) * size, size,
-            progress, 1);
-        tooltips.offer(slot, List.of(Text.item(artefact.def())));
+        for (int i = 0; i < EquipSlot.ARTEFACTS.size(); i++) {
+            var artefact = inventory.equipped(EquipSlot.ARTEFACTS.get(i));
+            if (artefact == null) continue;
+            float progress = artefact.def().activation() == null || cooldowns == null
+                ? 0 : cooldowns.fraction(Cooldowns.artefact(i + 1));
+            var slot = layout.artefact(i);
+            RadialSlot.draw(kit, sprites.item(artefact.def()), (slot.x() + 1) * size, (slot.y() + 1) * size, size,
+                progress, 1);
+            drawKey(controls.label(Action.ARTEFACTS.get(i)), (slot.x() + slot.w()) * size, slot.y() * size, size);
+            tooltips.offer(slot, List.of(Text.item(artefact.def())));
+        }
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
+    }
+
+    /**
+     * The key label, a third of the HUD's scale, on a translucent black box whose bottom-right corner is at
+     * {@code right}, {@code bottom} in window pixels.
+     */
+    private void drawKey(String key, int right, int bottom, int size) {
+        int scale = Math.max(1, Math.round(size * KEY_SCALE));
+        int w = kit.font().width(key) * scale, h = PixelFont.HEIGHT * scale;
+        int x = right - w - scale;
+        kit.rect(Color.BLACK, KEY_BACK_ALPHA, x - scale, bottom, w + 2 * scale, h + 2 * scale);
+        kit.text(key, x, bottom + scale, scale, Color.WHITE, 1);
     }
 }

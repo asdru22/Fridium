@@ -142,11 +142,20 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
      * @param action   what a use does
      * @param cooldown seconds before it can be used again
      * @param aimed    whether it acts toward the cursor, so its wearer turns that way first
+     * @param manaCost mana each use takes from its wearer's {@code ManaComponent}, like an ability's
      */
-    public record Activation(ArtefactAction action, float cooldown, boolean aimed) {
+    public record Activation(ArtefactAction action, float cooldown, boolean aimed, double manaCost) {
         public Activation {
             if (action == null) throw new IllegalArgumentException("no action");
             if (cooldown <= 0) throw new IllegalArgumentException("cooldown must be positive");
+            if (manaCost < 0) throw new IllegalArgumentException("negative mana cost");
+        }
+
+        /**
+         * One that costs no mana.
+         */
+        public Activation(ArtefactAction action, float cooldown, boolean aimed) {
+            this(action, cooldown, aimed, 0);
         }
     }
 }

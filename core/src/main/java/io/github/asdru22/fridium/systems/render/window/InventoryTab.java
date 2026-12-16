@@ -27,6 +27,7 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.RadialSlot;
@@ -45,8 +46,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client side: the character window's first tab. The hero idles on the left, its equipment slots stand in a column
- * beside it and the bag's {@link InventoryComponent#ROWS} by {@link InventoryComponent#COLUMNS} cells on the right.
+ * Client side: the character window's first tab. The hero idles on the left, its equipment slots stand in a grid of
+ * {@link #SLOT_COLUMNS} columns beside it, in {@link EquipSlot} order left to right and top to bottom (weapon, helmet,
+ * chestplate, boots, artefact 1, artefact 2), and the bag's {@link InventoryComponent#ROWS} by {@link InventoryComponent#COLUMNS} cells on the right.
  * The hero's level shows under the portrait, their coins under it. Below the row, on the left, DPS and true HP, worked out from the
  * hero, its unlocked skills and worn items as the server last reported them, less a worn item being held
  * ({@link Hero#stats}), so timed effects do not count; on the right, the own hero's active effects, each with its icon, name and seconds left, its description
@@ -57,7 +59,8 @@ import java.util.List;
  * ({@link Protocol.SellItem}). Each move is sent as {@link Protocol.MoveItem}; the server checks it and answers with
  * the new {@link Protocol.InventoryState}, so nothing moves on screen until it agrees. A held item is only let go in a
  * cell it fits; clicked elsewhere in the window, it stays held; equip slots it cannot go in, for its type or the
- * hero's level, are dimmed. Hovering an item shows its {@link ItemTooltip}, detailed while
+ * hero's level, are dimmed. A slot the hero's level has not opened yet ({@link EquipSlot#unlock}) is always dimmed,
+ * and hovering it names the level it opens at. Hovering an item shows its {@link ItemTooltip}, detailed while
  * {@link Action#DETAILS_MODIFIER} is held; one taller than the window scrolls with the mouse wheel. Sizes are in game
  * pixels.
  */
@@ -67,6 +70,10 @@ public final class InventoryTab implements WindowTab {
      * whole screen pixels to nearly fill the cell, keeping about a one pixel margin.
      */
     private static final int BIG_CELL = 15, SMALL_CELL = InventorySprites.SIZE + 2, GAP = 2;
+    /**
+     * Columns of the equipment slot grid.
+     */
+    private static final int SLOT_COLUMNS = 2;
     /**
      * Game pixels between the portrait, the equipment column and the bag, and between the row of them and the summary.
      */
@@ -216,7 +223,7 @@ public final class InventoryTab implements WindowTab {
             portraitScale = SMALL_PORTRAIT;
         }
         int rowWidth = rowWidth();
-        int columnHeight = EquipSlot.values().length * (cell + GAP) - GAP;
+        int columnHeight = slotRows() * (cell + GAP) - GAP;
         int portraitH = portraitH() + LEVEL_GAP + PixelFont.HEIGHT + COINS_GAP + coin.originalHeight;
         int rowHeight = Math.max(columnHeight, portraitH);
         left = area.x() + Math.max(0, (area.w() - rowWidth) / 2);
@@ -237,6 +244,11 @@ public final class InventoryTab implements WindowTab {
             drawIcon(inventory.get(held).def(), canvas.mouseX(), canvas.mouseY());
         } else if (hovered >= 0 && inventory.get(hovered) != null) {
             drawItemTooltip(hovered);
+        } else if (locked(hovered)) {
+            tooltipCell = -1;
+            var slot = InventoryComponent.slotOf(hovered);
+            tooltip.draw(List.of(new ItemTooltip.Line(Text.get(Txt.WINDOW_SLOT_LOCKED,
+                Integer.toString(LevelRewards.levelOf(slot.unlock))), Palette.LOCKED)), Palette.OUTLINE, 0);
         } else {
             tooltipCell = -1;
             if (hoveredEffect != null) tooltip.draw(effectLines(hoveredEffect), Palette.OUTLINE, 0);
@@ -244,11 +256,27 @@ public final class InventoryTab implements WindowTab {
     }
 
     /**
-     * Width of the row of portrait, equipment column and bag at this frame's sizes.
+     * Width of the row of portrait, equipment grid and bag at this frame's sizes.
      */
     private int rowWidth() {
         int bagWidth = InventoryComponent.COLUMNS * (cell + GAP) - GAP;
-        return portraitW() + GROUP_GAP + cell + GROUP_GAP + bagWidth;
+        return portraitW() + GROUP_GAP + slotsWidth() + GROUP_GAP + bagWidth;
+    }
+
+    private int slotsWidth() {
+        return SLOT_COLUMNS * (cell + GAP) - GAP;
+    }
+
+    private static int slotRows() {
+        return (EquipSlot.values().length + SLOT_COLUMNS - 1) / SLOT_COLUMNS;
+    }
+
+    /**
+     * Whether cell {@code index} is an equip slot the hero's level has not opened yet.
+     */
+    private boolean locked(int index) {
+        var slot = InventoryComponent.slotOf(index);
+        return slot != null && progress.known && !slot.open(progress.level);
     }
 
     private int portraitW() {
@@ -376,7 +404,7 @@ public final class InventoryTab implements WindowTab {
                 return;
             }
             int to = InventoryComponent.slotOf(hovered) == null
-                ? InventoryComponent.slotCell(item.def().type().slot)
+                ? inventory.wearCell(hovered, progress.level)
                 : inventory.firstFree();
             if (to >= 0) send(hovered, to);
         }
@@ -397,17 +425,18 @@ public final class InventoryTab implements WindowTab {
     }
 
     /**
-     * Bottom-left corner of cell {@code index}: slots in a column from the top, the bag in rows from the top.
+     * Bottom-left corner of cell {@code index}: slots in a grid from the top left, the bag in rows from the top.
      */
     private int cellX(int index) {
-        int column = left + portraitW() + GROUP_GAP;
-        if (InventoryComponent.slotOf(index) != null) return column;
-        return column + cell + GROUP_GAP + (index % InventoryComponent.COLUMNS) * (cell + GAP);
+        int slots = left + portraitW() + GROUP_GAP;
+        var slot = InventoryComponent.slotOf(index);
+        if (slot != null) return slots + (slot.ordinal() % SLOT_COLUMNS) * (cell + GAP);
+        return slots + slotsWidth() + GROUP_GAP + (index % InventoryComponent.COLUMNS) * (cell + GAP);
     }
 
     private int cellY(int index) {
         var slot = InventoryComponent.slotOf(index);
-        int row = slot != null ? slot.ordinal() : index / InventoryComponent.COLUMNS;
+        int row = slot != null ? slot.ordinal() / SLOT_COLUMNS : index / InventoryComponent.COLUMNS;
         return rowTop - row * (cell + GAP) - cell;
     }
 
@@ -424,7 +453,7 @@ public final class InventoryTab implements WindowTab {
         var slot = InventoryComponent.slotOf(index);
         if (item != null) drawIcon(item.def(), x + cell / 2f, y + cell / 2f);
         else if (slot != null) sprite(sprites.emptySlot(slot, inventory.hero()), x + cell / 2f, y + cell / 2f);
-        if (slot != null && held >= 0 && index != held && !canMove(held, index)) {
+        if (locked(index) || slot != null && held >= 0 && index != held && !canMove(held, index)) {
             int size = canvas.scale();
             kit.rect(Color.BLACK, DIM, x * size, y * size, cell * size, cell * size);
         }
