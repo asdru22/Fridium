@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.loot.LootTable;
+import io.github.asdru22.fridium.content.progression.XpDrop;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -23,16 +24,17 @@ import java.util.Map;
  * @param strike     how it attacks them
  * @param hop        how it gets up steps; heroes must jump
  * @param loot       what it drops for every player when it dies, rolled for each separately
+ * @param xp         XP it gives every player when it dies, rolled for each separately
  * @param effects    timed effects it spawns with, and seconds each lasts
  */
 public record EnemyDef(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,
-                       Strike strike, Hop hop, LootTable loot, Map<EffectDef, Float> effects) {
+                       Strike strike, Hop hop, LootTable loot, XpDrop xp, Map<EffectDef, Float> effects) {
     /**
      * An enemy that registers itself in {@link Enemies}, so only call it for a constant there.
      */
     static EnemyDef of(String id, SpriteRef look, Map<Stat, Double> stats, int level, Hit.Kind attackKind, Chase chase,
-                       Strike strike, Hop hop, LootTable loot, Map<EffectDef, Float> effects) {
-        return Enemies.REGISTRY.register(new EnemyDef(id, look, stats, level, attackKind, chase, strike, hop, loot,
+                       Strike strike, Hop hop, LootTable loot, XpDrop xp, Map<EffectDef, Float> effects) {
+        return Enemies.REGISTRY.register(new EnemyDef(id, look, stats, level, attackKind, chase, strike, hop, loot, xp,
             effects));
     }
 

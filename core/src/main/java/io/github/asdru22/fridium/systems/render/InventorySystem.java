@@ -10,10 +10,15 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.Protocol;
@@ -22,9 +27,11 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Client side: the inventory screen. I opens and closes it; while it is open it takes the mouse ({@link #isOpen}).
- * The equipment slots stand in a column on the left, the bag's {@link InventoryComponent#ROWS} by
- * {@link InventoryComponent#COLUMNS} cells on the right. A left click picks an item up and a second one puts it down,
- * swapping with whatever is there; a right click equips a bag item or puts an equipped one back in the bag. Each move is
+ * The hero idles on the left, its equipment slots stand in a column beside it, the bag's
+ * {@link InventoryComponent#ROWS} by {@link InventoryComponent#COLUMNS} cells on the right, and its {@link StatsPanel}
+ * runs below. The stats are worked out here from the hero, its unlocked skills and worn items as the server last
+ * reported them ({@link Hero#stats}), so timed effects do not show. A left click picks an item up and a second one puts
+ * it down, swapping with whatever is there; a right click equips a bag item or puts an equipped one back in the bag. Each move is
  * sent as {@link Protocol.MoveItem}; the server checks it and answers with the new {@link Protocol.InventoryState}, so
  * nothing moves on screen until it agrees. A held item is only let go in a cell it fits; clicked elsewhere, it stays
  * held. Hovering an item shows its {@link ItemTooltip}, detailed while Ctrl is held; one taller than the window scrolls
@@ -39,9 +46,11 @@ public final class InventorySystem implements GameSystem {
     private static final int GROUP_GAP = 10;
     private static final int PAD = 6, MARGIN = 8;
     /**
-     * Game pixels from one text line's top to the next's.
+     * How many times its size in the world the hero is drawn, and its frame in game pixels.
      */
-    private static final int LINE = PixelFont.HEIGHT + 3;
+    private static final int PORTRAIT_SCALE = 2;
+    private static final int PORTRAIT_W = HeroPortrait.WIDTH * PORTRAIT_SCALE;
+    private static final int PORTRAIT_H = HeroPortrait.HEIGHT * PORTRAIT_SCALE;
     private static final Color TEXT = Color.WHITE;
     private static final Color CELL_BACK = new Color(0.16f, 0.16f, 0.24f, 1f);
     private final PixelKit kit;
@@ -49,6 +58,10 @@ public final class InventorySystem implements GameSystem {
     private final GameClient client;
     private final InventoryComponent inventory;
     private final InventorySprites sprites;
+    private final SkillsComponent skills;
+    private final HeroDef hero;
+    private final HeroPortrait portrait;
+    private final StatsPanel stats;
     /**
      * Whether another screen, such as the skill tree, is open: this one then closes and ignores I.
      */
@@ -68,6 +81,14 @@ public final class InventorySystem implements GameSystem {
     private int size;
     private float mouseX, mouseY;
     private int panelX, panelY;
+    /**
+     * Top of the row of portrait, slots and bag, in game pixels.
+     */
+    private int rowTop;
+    /**
+     * Seconds the portrait has idled.
+     */
+    private float time;
 
     /**
      * The cell whose tooltip is shown, or -1, and whether it is detailed: either changing scrolls back to the top.
@@ -93,12 +114,17 @@ public final class InventorySystem implements GameSystem {
     };
 
     public InventorySystem(PixelKit kit, Viewport viewport, GameClient client, InventoryComponent inventory,
-                           InventorySprites sprites, BooleanSupplier blocked) {
+                           SkillsComponent skills, InventorySprites sprites, CharacterSprites characters,
+                           BooleanSupplier blocked) {
         this.kit = kit;
         this.viewport = viewport;
         this.client = client;
         this.inventory = inventory;
         this.sprites = sprites;
+        this.skills = skills;
+        this.hero = Heroes.of(inventory.hero());
+        this.portrait = new HeroPortrait(characters, hero);
+        this.stats = new StatsPanel(kit);
         this.blocked = blocked;
     }
 
@@ -131,6 +157,7 @@ public final class InventorySystem implements GameSystem {
     @Override
     public void update(World world, float delta) {
         tooltipScrolls = false;
+        time += delta;
         if (blocked.getAsBoolean()) {
             open = false;
             held = -1;
@@ -165,16 +192,21 @@ public final class InventorySystem implements GameSystem {
     private void drawScreen(int width, int height) {
         int bagWidth = InventoryComponent.COLUMNS * (CELL + GAP) - GAP;
         int columnHeight = EquipSlot.values().length * (CELL + GAP) - GAP;
-        int pw = PAD + CELL + GROUP_GAP + bagWidth + PAD;
-        int ph = PAD + PixelFont.HEIGHT + PAD + columnHeight + PAD + PixelFont.HEIGHT + PAD;
+        int rowHeight = Math.max(columnHeight, PORTRAIT_H);
+        stats.set(Hero.stats(hero, skills, inventory));
+        int inner = Math.max(PORTRAIT_W + GROUP_GAP + CELL + GROUP_GAP + bagWidth, stats.width());
+        int pw = PAD + inner + PAD;
+        int ph = PAD + StatsPanel.height() + PAD + rowHeight + PAD + PixelFont.HEIGHT + PAD;
         panelX = (width - pw) / 2;
         panelY = (height - ph) / 2;
+        rowTop = panelY + ph - PAD - PixelFont.HEIGHT - PAD;
         framed(panelX, panelY, pw, ph, Palette.PANEL, Palette.OUTLINE);
         text("INVENTORY", panelX + PAD, panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
-        var hero = inventory.hero().name();
-        text(hero, panelX + pw - PAD - kit.font().width(hero), panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
-        var hint = "CLICK: MOVE   RIGHT CLICK: EQUIP   I: CLOSE";
-        text(hint, panelX + (pw - kit.font().width(hint)) / 2, panelY + PAD, Palette.LOCKED);
+        var name = inventory.hero().name();
+        text(name, panelX + pw - PAD - kit.font().width(name), panelY + ph - PAD - PixelFont.HEIGHT, Palette.GOLD);
+
+        drawPortrait(panelX + PAD, rowTop - (rowHeight + PORTRAIT_H) / 2);
+        stats.draw(panelX + PAD, rowTop - rowHeight - PAD, size);
 
         int hovered = -1;
         for (int i = 0; i < InventoryComponent.CELLS; i++) {
@@ -185,6 +217,14 @@ public final class InventorySystem implements GameSystem {
         if (held >= 0) drawIcon(inventory.get(held).def(), Math.round(mouseX) - CELL / 2, Math.round(mouseY) - CELL / 2);
         else if (hovered >= 0 && inventory.get(hovered) != null) drawTooltip(hovered, width, height);
         else tooltipCell = -1;
+    }
+
+    /**
+     * The hero's idle animation, bottom-left corner at {@code x}, {@code y}, on a cell-coloured backdrop.
+     */
+    private void drawPortrait(int x, int y) {
+        framed(x, y, PORTRAIT_W, PORTRAIT_H, CELL_BACK, Palette.OUTLINE);
+        portrait.draw(kit.batch(), time, x * size, y * size, PORTRAIT_SCALE * size, Color.WHITE);
     }
 
     private void handleClicks(int hovered, int pw, int ph) {
@@ -224,12 +264,13 @@ public final class InventorySystem implements GameSystem {
      */
     private int cellX(int index) {
         var slot = InventoryComponent.slotOf(index);
-        if (slot != null) return panelX + PAD;
-        return panelX + PAD + CELL + GROUP_GAP + (index % InventoryComponent.COLUMNS) * (CELL + GAP);
+        int column = panelX + PAD + PORTRAIT_W + GROUP_GAP;
+        if (slot != null) return column;
+        return column + CELL + GROUP_GAP + (index % InventoryComponent.COLUMNS) * (CELL + GAP);
     }
 
     private int cellY(int index) {
-        int top = panelY + PAD + PixelFont.HEIGHT + PAD + EquipSlot.values().length * (CELL + GAP) - GAP;
+        int top = rowTop;
         var slot = InventoryComponent.slotOf(index);
         int row = slot != null ? slot.ordinal() : index / InventoryComponent.COLUMNS;
         return top - row * (CELL + GAP) - CELL;
@@ -300,7 +341,7 @@ public final class InventorySystem implements GameSystem {
             tooltipScroll = 0;
             y = Math.clamp(y, 1, height - 1 - h);
         }
-        framed(x, y, w, h, Palette.PANEL, Palette.GOLD);
+        framed(x, y, w, h, Palette.PANEL, RarityLooks.color(inventory.get(cell).def().rarity()));
         int top = y + h - PAD;
         for (var line : lines) {
             kit.text(line.text(), (x + PAD) * size, (top - textHeight(line)) * size, size * line.scale(), line.color(), 1);

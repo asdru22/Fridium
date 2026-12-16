@@ -95,8 +95,14 @@ public final class HitResolver {
      * The hit with its amount reduced by the target's {@link Stat#DEFENSE}, so clients show the damage actually dealt.
      */
     private static Hit applyDefense(Entity target, Hit hit) {
-        var defense = Combat.stat(target, Stat.DEFENSE);
-        return new Hit(hit.amount() * K / (K + defense), hit.crit(), hit.hitKind(), false);
+        return new Hit(defended(hit.amount(), Combat.stat(target, Stat.DEFENSE)), hit.crit(), hit.hitKind(), false);
+    }
+
+    /**
+     * What is left of {@code amount} damage once {@code defense} has reduced it.
+     */
+    public static double defended(double amount, double defense) {
+        return amount * K / (K + defense);
     }
 
     private static void log(Hit hit, Entity target) {

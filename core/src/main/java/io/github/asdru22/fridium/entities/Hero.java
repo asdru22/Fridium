@@ -24,6 +24,7 @@ import io.github.asdru22.fridium.components.physics.*;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.stats.Loadout;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.List;
@@ -65,11 +66,9 @@ public final class Hero {
      */
     public static Entity spawn(World world, HeroDef def, float f, float g, SkillsComponent skills,
                                InventoryComponent inventory) {
-        var stats = def.newStats();
         var loadout = inventory.loadout();
-        stats.setEquipment(loadout);
         var abilities = new AbilitiesComponent();
-        skills.apply(stats, abilities);
+        var stats = stats(def, skills, loadout, abilities);
         var hero = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VelocityComponent.class, new VelocityComponent())
@@ -94,6 +93,25 @@ public final class Hero {
             .addComponent(SkillsComponent.class, skills);
         def.attack().accept(hero, inventory);
         return hero;
+    }
+
+    /**
+     * The stats a new hero of {@code def} has with {@code skills} unlocked and {@code inventory}'s items worn, without
+     * timed effects: what clients show of their own hero, built the way {@link #spawn} builds them.
+     */
+    public static StatsComponent stats(HeroDef def, SkillsComponent skills, InventoryComponent inventory) {
+        return stats(def, skills, inventory.loadout(), new AbilitiesComponent());
+    }
+
+    /**
+     * Base stats, then worn items, then skills, which also grant their abilities to {@code abilities}.
+     */
+    private static StatsComponent stats(HeroDef def, SkillsComponent skills, Loadout loadout,
+                                        AbilitiesComponent abilities) {
+        var stats = def.newStats();
+        stats.setEquipment(loadout);
+        skills.apply(stats, abilities);
+        return stats;
     }
 
     /**

@@ -34,6 +34,7 @@ import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
+import io.github.asdru22.fridium.systems.progression.XpDropSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
@@ -107,6 +108,7 @@ final class Match {
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem())
             .addSystem(new MobLootSystem(rng))
+            .addSystem(new XpDropSystem(rng, this::gainXp))
             .addSystem(chests)
             .addSystem(snapshots);
 
