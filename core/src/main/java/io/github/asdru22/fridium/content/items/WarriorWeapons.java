@@ -14,7 +14,7 @@ public final class WarriorWeapons {
     /**
      * A 120-degree sweep.
      */
-    public static final ItemDef DULL_SWORD = ItemDef.weapon("dull_sword", "Dull Sword", Sprites.ITEMS_DULL_SWORD,
+    public static final ItemDef DULL_SWORD = ItemDef.weapon("dull_sword", Sprites.ITEMS_DULL_SWORD,
         ItemType.SWORD, Rarity.COMMON, new AttackShape.Arc(110),
         Bonus.flat(Stat.DAMAGE, 11),
         Bonus.flat(Stat.RANGE, 1.5),
@@ -23,7 +23,7 @@ public final class WarriorWeapons {
     /**
      * A narrow, long pierce that pushes harder than the {@link #DULL_SWORD}, and is faster: a thrust every 0.4 s.
      */
-    public static final ItemDef SPEAR = ItemDef.weapon("spear", "Spear", Sprites.MISSING_ITEM,
+    public static final ItemDef SPEAR = ItemDef.weapon("spear", Sprites.MISSING_ITEM,
         ItemType.SPEAR, Rarity.RARE, 3, new AttackShape.Line(0.6f),
         Bonus.flat(Stat.RANGE, 3),
         Bonus.flat(Stat.KNOCKBACK, 0.4),

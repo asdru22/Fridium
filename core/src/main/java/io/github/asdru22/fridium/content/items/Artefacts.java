@@ -14,19 +14,19 @@ import io.github.asdru22.fridium.stats.Stat;
  * ({@link ItemDef#artefact}).
  */
 public final class Artefacts {
-    public static final ItemDef AMULET = ItemDef.of("amulet", "Amulet", Sprites.ITEMS_AMULET, ItemType.ARTEFACT, Rarity.LEGENDARY, 2,
+    public static final ItemDef AMULET = ItemDef.of("amulet", Sprites.ITEMS_AMULET, ItemType.ARTEFACT, Rarity.LEGENDARY, 2,
         Bonus.flat(Stat.MAX_HEALTH, 30),
         Bonus.percent(Stat.DAMAGE, 40));
     /**
      * Aimed: shoots a bolt toward the cursor.
      */
-    public static final ItemDef STORM_ORB = ItemDef.artefact("storm_orb", "Storm Orb", Sprites.ITEMS_AMULET, Rarity.RARE,
+    public static final ItemDef STORM_ORB = ItemDef.artefact("storm_orb", Sprites.ITEMS_AMULET, Rarity.RARE,
         1, new ItemDef.Activation(new ShootBolt(Projectiles.BOLT, 14, 25, 0.5f), 3, true),
         Bonus.flat(Stat.MAX_MANA, 10));
     /**
      * Self-cast: heals its wearer and allies nearby.
      */
-    public static final ItemDef MENDING_CHARM = ItemDef.artefact("mending_charm", "Mending Charm", Sprites.ITEMS_AMULET,
+    public static final ItemDef MENDING_CHARM = ItemDef.artefact("mending_charm", Sprites.ITEMS_AMULET,
         Rarity.RARE, 1, new ItemDef.Activation(new HealBurst(30, 3), 12, false),
         Bonus.flat(Stat.MAX_HEALTH, 10));
 

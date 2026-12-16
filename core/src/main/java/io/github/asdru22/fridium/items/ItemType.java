@@ -5,19 +5,17 @@ package io.github.asdru22.fridium.items;
  * {@link io.github.asdru22.fridium.net.HeroClass} checks to allow it.
  */
 public enum ItemType {
-    SWORD("Sword", EquipSlot.WEAPON),
-    SPEAR("Spear", EquipSlot.WEAPON),
-    BOW("Bow", EquipSlot.WEAPON),
-    HELMET("Helmet", EquipSlot.HELMET),
-    CHESTPLATE("Chestplate", EquipSlot.CHESTPLATE),
-    BOOTS("Boots", EquipSlot.BOOTS),
-    ARTEFACT("Artefact", EquipSlot.ARTEFACT);
+    SWORD(EquipSlot.WEAPON),
+    SPEAR(EquipSlot.WEAPON),
+    BOW(EquipSlot.WEAPON),
+    HELMET(EquipSlot.HELMET),
+    CHESTPLATE(EquipSlot.CHESTPLATE),
+    BOOTS(EquipSlot.BOOTS),
+    ARTEFACT(EquipSlot.ARTEFACT);
 
-    public final String displayName;
     public final EquipSlot slot;
 
-    ItemType(String displayName, EquipSlot slot) {
-        this.displayName = displayName;
+    ItemType(EquipSlot slot) {
         this.slot = slot;
     }
 }

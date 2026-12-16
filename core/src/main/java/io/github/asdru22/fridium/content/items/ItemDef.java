@@ -18,7 +18,6 @@ import java.util.List;
  * state of their own, so server and clients look them up there by {@link #id}, the only thing sent over the network.
  *
  * @param id      unique key in {@link Items}
- * @param name    shown in the tooltip
  * @param sprite  the icon the inventory screen draws; {@code Sprites.MISSING} for an item nobody drew yet. A name only:
  *                the server holds no textures.
  * @param type    the slot it is worn in, and for weapons what a hero checks to allow it
@@ -32,7 +31,7 @@ import java.util.List;
  * @param value   coins it sells for; the factories take its {@link Rarity#value}
  * @param activation for an active artefact, what using it does; null for anything else, passive artefacts included
  */
-public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                       ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, int value, Activation activation)
     implements Equippable {
     public ItemDef {
@@ -48,49 +47,49 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
      * An item of level 0 with {@code bonuses} that does not shape melee attacks. Registers itself in {@link Items}, so only call it
      * for the constant of an item, in a group class listed there.
      */
-    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
+    public static ItemDef of(String id, SpriteRef sprite, ItemType type, Rarity rarity,
                              Bonus... bonuses) {
-        return of(id, name, sprite, type, rarity, 0, null, bonuses);
+        return of(id, sprite, type, rarity, 0, null, bonuses);
     }
 
     /**
      * An item that takes {@code level} to wear; otherwise like {@link #of}.
      */
-    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+    public static ItemDef of(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                              Bonus... bonuses) {
-        return of(id, name, sprite, type, rarity, level, null, bonuses);
+        return of(id, sprite, type, rarity, level, null, bonuses);
     }
 
     /**
      * A piece of armor {@code set}; otherwise like {@link #of}.
      */
-    public static ItemDef of(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+    public static ItemDef of(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                              ArmorSetDef set, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, level, set, List.of(bonuses), null, rarity.value, null));
+        return register(new ItemDef(id, sprite, type, rarity, level, set, List.of(bonuses), null, rarity.value, null));
     }
 
     /**
      * A melee weapon of level 0 with attacks of {@code shape}; registers itself like {@link #of}.
      */
-    public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity,
+    public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity,
                                  AttackShape shape, Bonus... bonuses) {
-        return weapon(id, name, sprite, type, rarity, 0, shape, bonuses);
+        return weapon(id, sprite, type, rarity, 0, shape, bonuses);
     }
 
     /**
      * A melee weapon that takes {@code level} to wear; otherwise like {@link #weapon}.
      */
-    public static ItemDef weapon(String id, String name, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+    public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                                  AttackShape shape, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, type, rarity, level, null, List.of(bonuses), shape, rarity.value, null));
+        return register(new ItemDef(id, sprite, type, rarity, level, null, List.of(bonuses), shape, rarity.value, null));
     }
 
     /**
      * An artefact its wearer uses with the artefact key, doing {@code activation}; registers itself like {@link #of}.
      */
-    public static ItemDef artefact(String id, String name, SpriteRef sprite, Rarity rarity, int level,
+    public static ItemDef artefact(String id, SpriteRef sprite, Rarity rarity, int level,
                                    Activation activation, Bonus... bonuses) {
-        return register(new ItemDef(id, name, sprite, ItemType.ARTEFACT, rarity, level, null, List.of(bonuses), null,
+        return register(new ItemDef(id, sprite, ItemType.ARTEFACT, rarity, level, null, List.of(bonuses), null,
             rarity.value, activation));
     }
 

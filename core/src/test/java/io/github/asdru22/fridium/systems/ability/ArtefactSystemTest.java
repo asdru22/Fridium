@@ -38,7 +38,7 @@ class ArtefactSystemTest {
      * An artefact not registered in {@code Items}, doing {@code action}.
      */
     private static ItemDef artefact(ArtefactAction action, float cooldown, boolean aimed) {
-        return new ItemDef("test", "Test", Sprites.MISSING_ITEM, ItemType.ARTEFACT, Rarity.RARE, 0, null, List.of(),
+        return new ItemDef("test", Sprites.MISSING_ITEM, ItemType.ARTEFACT, Rarity.RARE, 0, null, List.of(),
             null, 0, new ItemDef.Activation(action, cooldown, aimed));
     }
 
@@ -166,7 +166,7 @@ class ArtefactSystemTest {
 
     @Test
     void onlyAnArtefactMayBeUsed() {
-        assertThrows(IllegalArgumentException.class, () -> new ItemDef("test", "Test", Sprites.MISSING_ITEM,
+        assertThrows(IllegalArgumentException.class, () -> new ItemDef("test", Sprites.MISSING_ITEM,
             ItemType.HELMET, Rarity.RARE, 0, null, List.of(), null, 0, new ItemDef.Activation(use -> { }, 1, false)));
     }
 

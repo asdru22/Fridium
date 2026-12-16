@@ -3,9 +3,13 @@ package io.github.asdru22.fridium.text;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.I18NBundle;
 import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.skills.SkillNode;
+import io.github.asdru22.fridium.items.ItemType;
+import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Locale;
 
@@ -54,6 +58,36 @@ public final class Text {
 
     public static String enchantment(EnchantmentDef enchantment) {
         return name("enchantment", enchantment.id());
+    }
+
+    /**
+     * What {@code enchantment} does per level, in words, for the item tooltip's detailed view.
+     */
+    public static String enchantmentDescription(EnchantmentDef enchantment) {
+        return bundle.get("enchantment." + enchantment.id() + ".description");
+    }
+
+    public static String set(ArmorSetDef set) {
+        return name("set", set.id());
+    }
+
+    public static String setDescription(ArmorSetDef set) {
+        return bundle.get("set." + set.id() + ".description");
+    }
+
+    public static String itemType(ItemType type) {
+        return bundle.get("type." + type.name().toLowerCase(Locale.ROOT));
+    }
+
+    public static String hero(HeroClass hero) {
+        return bundle.get("hero." + hero.name().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * A stat's label, such as "Max health", for stat sheets and tooltips.
+     */
+    public static String stat(Stat stat) {
+        return bundle.get("stat." + stat.name().toLowerCase(Locale.ROOT));
     }
 
     private static String name(String kind, String id) {

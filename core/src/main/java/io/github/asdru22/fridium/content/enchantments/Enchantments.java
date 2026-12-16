@@ -26,23 +26,19 @@ public final class Enchantments {
     /**
      * Raises defense by 5 per level.
      */
-    public static final EnchantmentDef PROTECTION = EnchantmentDef.ofBonuses("protection", "Protection", 4,
-        "+5 defense per level", level -> List.of(Bonus.flat(Stat.DEFENSE, 5 * level)));
+    public static final EnchantmentDef PROTECTION = EnchantmentDef.ofBonuses("protection", 4, level -> List.of(Bonus.flat(Stat.DEFENSE, 5 * level)));
     /**
      * Raises maximum health by 10 per level.
      */
-    public static final EnchantmentDef GROWTH = EnchantmentDef.ofBonuses("growth", "Growth", 4,
-        "+10 max health per level", level -> List.of(Bonus.flat(Stat.MAX_HEALTH, 10 * level)));
+    public static final EnchantmentDef GROWTH = EnchantmentDef.ofBonuses("growth", 4, level -> List.of(Bonus.flat(Stat.MAX_HEALTH, 10 * level)));
     /**
      * Heals its wearer a little on each hit they land.
      */
-    public static final EnchantmentDef LEECH = EnchantmentDef.ofPerks("leech", "Leech", 3,
-        "Heals 1 health per level on each hit landed", level -> List.of(new HealOnHit(level)));
+    public static final EnchantmentDef LEECH = EnchantmentDef.ofPerks("leech", 3, level -> List.of(new HealOnHit(level)));
     /**
      * Hurts back whoever hits its wearer.
      */
-    public static final EnchantmentDef THORNS = EnchantmentDef.ofPerks("thorns", "Thorns", 3,
-        "Deals 2 damage per level back to attackers", level -> List.of(new Thorns(2 * level)));
+    public static final EnchantmentDef THORNS = EnchantmentDef.ofPerks("thorns", 3, level -> List.of(new Thorns(2 * level)));
 
     /**
      * For each enchantment, those that cannot share an item with it. Symmetric.
