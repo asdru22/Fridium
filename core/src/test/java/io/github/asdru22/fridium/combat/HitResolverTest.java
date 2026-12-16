@@ -28,6 +28,7 @@ import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 import io.github.asdru22.fridium.combat.perks.HealOnHit;
 import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
+import io.github.asdru22.fridium.server.HeroStart;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -209,7 +210,7 @@ class HitResolverTest {
     void swordArcSkipsAnAllyAndHitsAFoe() {
         world.addSystem(new AttackInputSystem(rng, hits));
         var warrior = Hero.spawn(world, Heroes.WARRIOR, 3.5f, 3.5f,
-            new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), 0));
+            new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), 0), HeroStart.MAXED.inventory(HeroClass.WARRIOR));
         // Both stand in the arc, straight along the default aim.
         var ally = actor(Team.HEROES, 3.5f, 2.9f);
         var monster = actor(Team.MONSTERS, 3.6f, 2.8f);

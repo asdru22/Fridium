@@ -40,13 +40,13 @@ public final class PlayerInputSystem implements GameSystem {
     }
 
     /**
-     * Queues a message for the hero's player, such as "Dash Cast".
+     * Queues the result of a combo for the hero's player, who words it.
      */
-    private static void result(Entity hero, String text, boolean failed) {
+    private static void result(Entity hero, Ability ability, Protocol.CastResult.Outcome outcome) {
         hero.getComponent(PlayerInputComponent.class).ifPresent(in -> {
             var r = new Protocol.CastResult();
-            r.text = text;
-            r.failed = failed;
+            r.ability = ability.id();
+            r.outcome = outcome;
             in.results.add(r);
         });
     }
@@ -63,9 +63,9 @@ public final class PlayerInputSystem implements GameSystem {
         for (var c : casts) {
             var aim = c.caster.getComponent(AimComponent.class);
             if (aim.isEmpty()) continue;
-            Gdx.app.log("Ability", c.ability.name());
+            Gdx.app.log("Ability", c.ability.id());
             c.ability.cast(world, c.caster, aim.get().target);
-            result(c.caster, c.ability.name() + " Cast", false);
+            result(c.caster, c.ability, Protocol.CastResult.Outcome.CAST);
         }
         casts.clear();
     }
@@ -92,7 +92,7 @@ public final class PlayerInputSystem implements GameSystem {
             if (ability == null) continue;
             var mana = e.getComponent(ManaComponent.class);
             if (mana.isEmpty() || !mana.get().spend(ability.manaCost())) {
-                result(e, "Not enough mana", true);
+                result(e, ability, Protocol.CastResult.Outcome.NO_MANA);
                 continue;
             }
             casts.add(new Cast(e, ability));

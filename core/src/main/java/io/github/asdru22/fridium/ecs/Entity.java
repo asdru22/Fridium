@@ -39,6 +39,14 @@ public final class Entity {
         return this;
     }
 
+    /**
+     * Removes every component that is a {@code kind}, such as all those implementing one marker interface.
+     */
+    public Entity removeComponents(Class<?> kind) {
+        components.removeAll(kind);
+        return this;
+    }
+
     public boolean hasComponent(Class<? extends Component> type) {
         return components.has(type);
     }

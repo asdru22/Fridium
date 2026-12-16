@@ -131,7 +131,59 @@ public final class StatNode {
         return stat.clamp(totals().get(stat).calculate(base));
     }
 
-    public enum Type {FLAT, PERCENT, MULTIPLIER}
+    /**
+     * How a modifier's value joins the stat: each kind builds its node and its share of the totals, so a new kind is
+     * one more constant here.
+     */
+    public enum Type {
+        /** {@code value} is added to the base. */
+        FLAT {
+            @Override
+            public StatNode node(Stat stat, double value, Source source) {
+                return flat(stat, value, source);
+            }
+
+            @Override
+            Totals totals(double value) {
+                return new Totals(value, 0, 1);
+            }
+        },
+        /** {@code value} is in percent when built (10 = +10%), stored as a fraction (0.1). */
+        PERCENT {
+            @Override
+            public StatNode node(Stat stat, double value, Source source) {
+                return percent(stat, value, source);
+            }
+
+            @Override
+            Totals totals(double value) {
+                return new Totals(0, value, 1);
+            }
+        },
+        /** {@code value} is a factor applied last. */
+        MULTIPLIER {
+            @Override
+            public StatNode node(Stat stat, double value, Source source) {
+                return multiplier(stat, value, source);
+            }
+
+            @Override
+            Totals totals(double value) {
+                return new Totals(0, 0, value);
+            }
+        };
+
+        /**
+         * A node with one modifier of this kind, {@code value} given as {@link StatNode#flat}, {@link StatNode#percent}
+         * or {@link StatNode#multiplier} take it.
+         */
+        public abstract StatNode node(Stat stat, double value, Source source);
+
+        /**
+         * This kind's share of the totals for a stored modifier {@code value}.
+         */
+        abstract Totals totals(double value);
+    }
 
     /**
      * {@code value} is added for FLAT, a fraction for PERCENT (0.1 is +10%), and a factor for MULTIPLIER.
@@ -143,11 +195,7 @@ public final class StatNode {
         static final Totals IDENTITY = new Totals(0, 0, 1);
 
         static Totals of(Modifier m) {
-            return switch (m.type()) {
-                case FLAT -> new Totals(m.value(), 0, 1);
-                case PERCENT -> new Totals(0, m.value(), 1);
-                case MULTIPLIER -> new Totals(0, 0, m.value());
-            };
+            return m.type().totals(m.value());
         }
 
         Totals combine(Totals o) {

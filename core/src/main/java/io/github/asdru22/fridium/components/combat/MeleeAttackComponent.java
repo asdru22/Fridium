@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.components.combat;
 
 import io.github.asdru22.fridium.combat.AttackClock;
 import io.github.asdru22.fridium.content.items.ItemDef;
-import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.components.control.ControlComponent;
 
 /**
  * Attacks on left click toward the entity's {@link io.github.asdru22.fridium.components.control.AimComponent}, at most as often as its {@link io.github.asdru22.fridium.stats.Stat#ATTACK_SPEED}
@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.ecs.Component;
  * {@link AttackerComponent}. A hero's weapon follows its inventory: {@link io.github.asdru22.fridium.entities.Hero#equipmentChanged}
  * sets it.
  */
-public final class MeleeAttackComponent implements Component {
+public final class MeleeAttackComponent implements ControlComponent {
     /**
      * A weapon with a {@link ItemDef#shape}; null when unarmed: no attack.
      */

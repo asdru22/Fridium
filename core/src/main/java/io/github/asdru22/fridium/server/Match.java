@@ -268,7 +268,7 @@ final class Match {
         var item = player.sheet.inventory().get(cell);
         var changed = player.sheet.sell(cell);
         if (!changed.isEmpty())
-            Gdx.app.log("Server", player.name + " sold " + item.def().name() + " for " + item.def().value());
+            Gdx.app.log("Server", player.name + " sold " + item.def().id() + " for " + item.def().value());
         send(connection, player, changed);
     }
 
@@ -329,7 +329,7 @@ final class Match {
         var changed = player.sheet.enchant(cell, enchant, body(player));
         if (changed.isEmpty()) return false;
         send(connection, player, changed);
-        Gdx.app.log("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().name() + " "
+        Gdx.app.log("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().id() + " "
             + enchant.level());
         return true;
     }
@@ -350,8 +350,8 @@ final class Match {
         int level = Math.min(def.maxLevel(), (item == null ? 0 : item.level(def)) + 1);
         if (!enchant(connection, message.cell, new Enchant(def, level)) && item != null) {
             var conflict = item.conflict(def);
-            Gdx.app.log("Server", item.def().name() + " refused " + def.name()
-                + (conflict != null ? ": incompatible with " + conflict.name() : ": no room"));
+            Gdx.app.log("Server", item.def().id() + " refused " + def.id()
+                + (conflict != null ? ": incompatible with " + conflict.id() : ": no room"));
         }
     }
 

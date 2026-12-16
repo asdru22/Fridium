@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.systems.render.Palette;
+import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 

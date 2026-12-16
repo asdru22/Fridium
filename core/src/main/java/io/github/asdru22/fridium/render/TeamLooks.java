@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.systems.render;
+package io.github.asdru22.fridium.render;
 
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.combat.Team;

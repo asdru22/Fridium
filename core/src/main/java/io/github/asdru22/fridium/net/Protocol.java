@@ -343,11 +343,28 @@ public final class Protocol {
     }
 
     /**
-     * Server to one client: the result of its last combo, such as "Dash Cast" or "Not enough mana".
+     * Server to one client: the result of its last combo. The client words it, such as "Dash Cast" or "Not enough
+     * mana".
      */
     public static final class CastResult {
-        public String text;
-        public boolean failed;
+        /**
+         * The id of the ability the combo is bound to ({@code Abilities.get}).
+         */
+        public String ability;
+        public Outcome outcome;
+
+        public enum Outcome {
+            CAST(false), NO_MANA(true);
+
+            /**
+             * Whether the ability was refused: the HUD shows it as a failure.
+             */
+            public final boolean failed;
+
+            Outcome(boolean failed) {
+                this.failed = failed;
+            }
+        }
     }
 
     /**

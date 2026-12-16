@@ -28,6 +28,13 @@ final class ComponentMap {
         components.remove(type);
     }
 
+    /**
+     * Removes every component that is a {@code kind}, such as all those implementing one marker interface.
+     */
+    void removeAll(Class<?> kind) {
+        components.values().removeIf(kind::isInstance);
+    }
+
     boolean has(Class<? extends Component> type) {
         return components.containsKey(type);
     }

@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.render.RarityLooks;
+import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector2;

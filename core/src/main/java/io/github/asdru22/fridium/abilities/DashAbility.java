@@ -30,6 +30,11 @@ public final class DashAbility implements Ability {
     private static final double COST = 30;
 
     @Override
+    public String id() {
+        return "dash";
+    }
+
+    @Override
     public String name() {
         return "Dash";
     }

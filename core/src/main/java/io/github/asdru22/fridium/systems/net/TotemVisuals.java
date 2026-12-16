@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.PropSprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.systems.render.Palette;
+import io.github.asdru22.fridium.render.Palette;
 
 /**
  * {@link NetKind#TOTEM}: a totem's sprite standing on the floor, a bar of the time it has left on hover, and a ring on

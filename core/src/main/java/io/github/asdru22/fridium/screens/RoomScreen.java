@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.systems.render.Palette;
+import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 

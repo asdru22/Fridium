@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.editor;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
-import io.github.asdru22.fridium.systems.render.Palette;
+import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 

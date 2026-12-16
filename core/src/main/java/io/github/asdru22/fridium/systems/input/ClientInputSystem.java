@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
@@ -25,7 +26,7 @@ import java.util.function.Supplier;
  * <li>W, A, S, D are relative to the screen, so the direction is rotated 45 degrees into the isometric f and g axes:
  * up on screen is +f +g, right on screen is +f -g, in the {@link IsoView}'s turned axes.</li>
  * <li>SPACE jumps; the aim is the {@link AimComponent} target that {@link AimSystem} set on the client's own hero.</li>
- * <li>Mouse combos are read here, into the hero's {@link AbilitiesComponent}, so the HUD shows them at once: a right
+ * <li>Mouse combos are read here, into the hero's {@link ComboComponent}, so the HUD shows them at once: a right
  * click starts one, and after {@link AbilitiesComponent#COMBO_LENGTH} clicks the combo is sent for the server to cast.
  * A combo is dropped after {@link #COMBO_WINDOW} seconds without a click. Left clicks inside a combo only count toward
  * it; any other left click is an attack.</li>
@@ -94,7 +95,7 @@ public final class ClientInputSystem implements GameSystem {
         world.eachEntity(PlayerComponent.class, AimComponent.class, (e, p, aim) -> {
             input.aimF = aim.target.x;
             input.aimG = aim.target.y;
-            boolean taken = e.getComponent(AbilitiesComponent.class)
+            boolean taken = e.getComponent(ComboComponent.class)
                 .map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
             if (leftClick && !taken) {
                 input.attacks = 1;
@@ -115,7 +116,7 @@ public final class ClientInputSystem implements GameSystem {
     /**
      * Adds this frame's click to the combo in progress; returns whether a left click went into it.
      */
-    private boolean combo(AbilitiesComponent a, boolean left, boolean right, float delta) {
+    private boolean combo(ComboComponent a, boolean left, boolean right, float delta) {
         a.idle += delta;
         a.messageShown = Math.max(0, a.messageShown - delta);
         if (a.idle > COMBO_WINDOW) a.combo.setLength(0);

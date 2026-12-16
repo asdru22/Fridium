@@ -120,11 +120,7 @@ public record ItemDef(String id, String name, SpriteRef sprite, ItemType type, R
         }
 
         public StatNode build(Source source) {
-            return switch (type) {
-                case FLAT -> StatNode.flat(stat, value, source);
-                case PERCENT -> StatNode.percent(stat, value, source);
-                case MULTIPLIER -> StatNode.multiplier(stat, value, source);
-            };
+            return type.node(stat, value, source);
         }
     }
 }

@@ -1,11 +1,12 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
-import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
@@ -85,12 +86,12 @@ public final class PlayerHudSystem implements GameSystem {
         var player = world.first(PlayerComponent.class).orElse(null);
         var h = player == null ? null : player.getComponent(HealthComponent.class).orElse(null);
         var m = player == null ? null : player.getComponent(ManaComponent.class).orElse(null);
-        var abilities = player == null ? null : player.getComponent(AbilitiesComponent.class).orElse(null);
+        var combo = player == null ? null : player.getComponent(ComboComponent.class).orElse(null);
 
         boolean hurt = h != null && health.shown >= 0 && h.fraction() < health.shown;
         health.tick(delta, h == null ? 0 : h.fraction(), h == null ? 0 : h.current(), h == null ? health.max : h.max(), hurt);
-        boolean denied = abilities != null && denials >= 0 && abilities.denials != denials;
-        if (abilities != null) denials = abilities.denials;
+        boolean denied = combo != null && denials >= 0 && combo.denials != denials;
+        if (combo != null) denials = combo.denials;
         mana.tick(delta, m == null ? 0 : m.fraction(), m == null ? 0 : m.current(), m == null ? mana.max : m.max(), denied);
 
         int size = Math.max(1, Math.round(Iso.scale(viewport)));
@@ -99,12 +100,12 @@ public final class PlayerHudSystem implements GameSystem {
         top = draw(health, top, size) - BAR_GAP * size;
         if (m != null) top = draw(mana, top, size) - BAR_GAP * size;
         if (progress.known) top = drawXp(top, size) - BAR_GAP * size;
-        if (abilities != null) {
+        if (combo != null) {
             // The combo in progress, or else the result of the last one.
-            boolean inCombo = !abilities.combo.isEmpty();
-            String text = inCombo ? String.join("-", abilities.combo.toString().split(""))
-                : abilities.messageShown > 0 ? abilities.message : null;
-            var color = !inCombo && abilities.messageFailed ? FAILED : COMBO;
+            boolean inCombo = !combo.combo.isEmpty();
+            String text = inCombo ? String.join("-", combo.combo.toString().split(""))
+                : combo.messageShown > 0 ? combo.message : null;
+            var color = !inCombo && combo.messageFailed ? FAILED : COMBO;
             if (text != null) kit.text(text, MARGIN * size, top - (PixelFont.HEIGHT + 1) * size, size, color, 1);
         }
         batch.end();

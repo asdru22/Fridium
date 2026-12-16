@@ -8,7 +8,7 @@ import com.badlogic.gdx.utils.IntSet;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
-import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.LifetimeComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
@@ -337,9 +337,9 @@ public final class NetSyncSystem implements GameSystem {
     private void castResult(Protocol.CastResult r) {
         var hero = replicas.get(heroId);
         if (hero == null) return;
-        hero.getComponent(AbilitiesComponent.class).ifPresent(a -> {
-            if (r.failed) a.denials++;
-            a.show(r.text, r.failed);
+        hero.getComponent(ComboComponent.class).ifPresent(c -> {
+            if (r.outcome.failed) c.denials++;
+            c.show(CastResultText.of(r), r.outcome.failed);
         });
     }
 }

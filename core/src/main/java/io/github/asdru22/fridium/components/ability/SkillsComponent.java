@@ -5,7 +5,6 @@ import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -32,13 +31,6 @@ public final class SkillsComponent implements Component {
 
     public int points() {
         return points;
-    }
-
-    /**
-     * Unlocked skills, in unlock order.
-     */
-    public Set<SkillNode> unlocked() {
-        return Collections.unmodifiableSet(unlocked);
     }
 
     /**
@@ -101,15 +93,6 @@ public final class SkillsComponent implements Component {
     public void grantPoints(int n) {
         if (n < 0) throw new IllegalArgumentException("Negative skill points " + n);
         points += n;
-    }
-
-    /**
-     * Unlocks every skill of the tree without spending points, for the test kit. {@link SkillTree} lists each skill's
-     * requirements before it, so tree order is an order where nothing comes before what it requires. Heroes get the
-     * skills' effects through {@link #apply}, as for any unlocked skill.
-     */
-    public void unlockAll() {
-        for (var node : tree.nodes()) unlocked.add(node);
     }
 
     /**

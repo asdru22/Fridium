@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.components.ability;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
-import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.components.control.ControlComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 
 import java.util.HashSet;
@@ -13,7 +13,7 @@ import java.util.Set;
  * seconds, hitting each entity it passes through once. {@link io.github.asdru22.fridium.systems.ability.DashSystem}
  * moves it and removes this component when the dash ends.
  */
-public final class DashComponent implements Component {
+public final class DashComponent implements ControlComponent {
     /**
      * Unit vector of the dash, on the f and g axes.
      */

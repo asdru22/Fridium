@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.camera;
 
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -12,6 +11,8 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+
+import java.util.SplittableRandom;
 
 /**
  * Centers the camera on the entity with {@link CameraTargetComponent}, snapped to real screen pixels, offset at random by its
@@ -29,6 +30,10 @@ public final class CameraSystem implements GameSystem {
     private static final float HEIGHT_FOLLOW_RATE = 12;
 
     private final Viewport viewport;
+    /**
+     * Picks each frame's shake offset.
+     */
+    private final SplittableRandom rng;
     private final Vector2 screen = new Vector2();
     private final Vector3 focus = new Vector3();
     /**
@@ -40,9 +45,17 @@ public final class CameraSystem implements GameSystem {
      */
     private float height;
 
-    public CameraSystem(Viewport viewport, IsoView view) {
+    public CameraSystem(Viewport viewport, IsoView view, SplittableRandom rng) {
         this.view = view;
+        this.rng = rng;
         this.viewport = viewport;
+    }
+
+    /**
+     * A random offset between {@code -r} and {@code r}.
+     */
+    private float spread(float r) {
+        return (float) (rng.nextDouble() * 2 - 1) * r;
     }
 
     @Override
@@ -61,7 +74,7 @@ public final class CameraSystem implements GameSystem {
             e.getComponent(CameraShakeComponent.class).ifPresent(s -> {
                 s.tick(delta);
                 float r = s.strength();
-                screen.add(MathUtils.random(-r, r), MathUtils.random(-r, r));
+                screen.add(spread(r), spread(r));
             });
             // The camera sits at the center of the viewport. With an odd screen size that center is half a screen
             // pixel off the grid, so offset by it: then every snapped sprite lands exactly on a screen pixel.

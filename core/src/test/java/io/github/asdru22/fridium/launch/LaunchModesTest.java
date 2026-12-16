@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.launch;
 
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.server.HeroStart;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -22,8 +23,11 @@ class LaunchModesTest {
 
     @Test
     void aRoomIsPlaytestedAsTheNamedHero() {
-        assertEquals(new PlaytestLaunch("testroom", HeroClass.ARCHER), parse(Map.of(ROOM, "testroom", HERO, "archer")));
-        assertEquals(new PlaytestLaunch("cave", HeroClass.values()[0]), parse(Map.of(ROOM, "cave")));
+        assertEquals(new PlaytestLaunch("testroom", HeroClass.ARCHER, HeroStart.MAXED),
+            parse(Map.of(ROOM, "testroom", HERO, "archer")));
+        assertEquals(new PlaytestLaunch("cave", HeroClass.values()[0], HeroStart.MAXED), parse(Map.of(ROOM, "cave")));
+        assertEquals(new PlaytestLaunch("cave", HeroClass.values()[0], HeroStart.BASIC),
+            parse(Map.of(ROOM, "cave", PRESET, "basic")));
     }
 
     @Test
@@ -31,5 +35,7 @@ class LaunchModesTest {
         assertThrows(IllegalArgumentException.class, () -> parse(Map.of(CREATIVE, "true", ROOM, "testroom")));
         assertThrows(IllegalArgumentException.class, () -> parse(Map.of(HERO, "archer")));
         assertThrows(IllegalArgumentException.class, () -> parse(Map.of(ROOM, "testroom", HERO, "wizard")));
+        assertThrows(IllegalArgumentException.class, () -> parse(Map.of(PRESET, "basic")));
+        assertThrows(IllegalArgumentException.class, () -> parse(Map.of(ROOM, "testroom", PRESET, "godly")));
     }
 }

@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
+import io.github.asdru22.fridium.server.HeroStart;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -49,7 +50,8 @@ class MovementTest {
 				.addSystem(new PhysicsSystem(LEVEL));
 		var spawn = LEVEL.heroSpawns().first();
 		var hero = Hero.spawn(world, Heroes.WARRIOR, spawn.x, spawn.y,
-				new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), SkillTrees.START_POINTS));
+				new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), SkillTrees.START_POINTS),
+				HeroStart.MAXED.inventory(HeroClass.WARRIOR));
 		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
 		var params = Movement.Params.of(hero);
 

@@ -54,13 +54,6 @@ public final class Hero {
     }
 
     /**
-     * Spawns a hero of {@code def} with the starting items. It casts nothing until its skills grant it.
-     */
-    public static Entity spawn(World world, HeroDef def, float f, float g, SkillsComponent skills) {
-        return spawn(world, def, f, g, skills, InventoryComponent.starter(def.heroClass()));
-    }
-
-    /**
      * Spawns a hero of {@code def} with the skills the player has unlocked so far and their items. It casts nothing
      * until its skills grant it, and cannot attack without a weapon equipped.
      */

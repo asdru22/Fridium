@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.combat.DerivedStats;
 import io.github.asdru22.fridium.components.combat.StatsComponent;

@@ -8,6 +8,11 @@ import io.github.asdru22.fridium.ecs.World;
  * Something a character casts with a click combo, paying {@link #manaCost()} from its mana.
  */
 public interface Ability {
+    /**
+     * Unique; what the server sends, so the client names the ability itself.
+     */
+    String id();
+
     String name();
 
     double manaCost();

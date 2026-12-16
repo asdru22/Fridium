@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HeroSheetTest {
     private final World world = new World();
-    private final HeroSheet sheet = new HeroSheet(HeroClass.values()[0], false);
+    private final HeroSheet sheet = new HeroSheet(HeroClass.values()[0], HeroStart.BASIC);
 
     private static int level(Entity body) {
         return body.getComponent(LevelComponent.class).orElseThrow().level;
@@ -80,7 +80,7 @@ class HeroSheetTest {
 
     @Test
     void theTestKitIsAtTheLevelCap() {
-        assertEquals(LevelCurve.MAX_LEVEL, new HeroSheet(HeroClass.values()[0], true).progress().level());
+        assertEquals(LevelCurve.MAX_LEVEL, new HeroSheet(HeroClass.values()[0], HeroStart.MAXED).progress().level());
     }
 
     @Test

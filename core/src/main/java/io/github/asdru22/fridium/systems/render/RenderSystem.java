@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.render.RarityLooks;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;

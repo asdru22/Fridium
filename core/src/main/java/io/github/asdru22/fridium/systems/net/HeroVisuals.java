@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
-import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -19,7 +19,7 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.systems.render.TeamLooks;
+import io.github.asdru22.fridium.render.TeamLooks;
 
 /**
  * {@link NetKind#HERO}: another player's hero gets a health bar and effect icons; the client's own hero gets the
@@ -45,7 +45,7 @@ final class HeroVisuals implements ReplicaVisuals {
             .addComponent(CameraTargetComponent.class, new CameraTargetComponent())
             .addComponent(AimComponent.class, new AimComponent())
             .addComponent(MouseAimComponent.class, new MouseAimComponent())
-            .addComponent(AbilitiesComponent.class, new AbilitiesComponent())
+            .addComponent(ComboComponent.class, new ComboComponent())
             // What PredictionSystem moves it with; the values match the server's Hero.
             .addComponent(PredictionComponent.class, new PredictionComponent())
             .addComponent(WasdMovementComponent.class, new WasdMovementComponent(Hero.SPEED))

@@ -5,7 +5,6 @@ import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.stats.Loadout;
@@ -16,8 +15,8 @@ import java.util.ArrayList;
  * A player's items: a bag of {@link #ROWS} by {@link #COLUMNS} cells holding anything, then one cell per
  * {@link EquipSlot}. Every cell has an index: the bag's come first, row by row, then the slots in
  * {@link EquipSlot} order ({@link #slotCell}). Like {@link io.github.asdru22.fridium.components.ability.SkillsComponent}
- * it belongs to the player, not to one hero: each new hero gets this same instance and {@link #apply applies} it, so
- * items survive death. Clients keep a mirror that only shows what the server last reported ({@link #sync}).
+ * it belongs to the player, not to one hero: each new hero is built from this same instance's {@link #loadout}, so
+ * items survive death. What a new player starts with is {@code server/HeroStart}'s. Clients keep a mirror that only shows what the server last reported ({@link #sync}).
  */
 public final class InventoryComponent implements Component {
     public static final int COLUMNS = 10, ROWS = 4;
@@ -29,39 +28,6 @@ public final class InventoryComponent implements Component {
 
     public InventoryComponent(HeroClass hero) {
         this.hero = hero;
-    }
-
-    /**
-     * An inventory holding every {@link Items item}, plain: the first one {@code hero} may use for each slot is worn (in
-     * registration order), the rest go in the bag.
-     *
-     * @throws IllegalStateException if the bag is too small
-     */
-    public static InventoryComponent starter(HeroClass hero) {
-        var inventory = new InventoryComponent(hero);
-        for (var def : Items.all()) {
-            var item = ItemInstance.plain(def);
-            int slot = slotCell(def.type().slot);
-            if (inventory.cells[slot] == null && inventory.fits(slot, item)) inventory.cells[slot] = item;
-            else if (!inventory.store(item)) throw new IllegalStateException(hero + "'s starting bag is too full");
-        }
-        return inventory;
-    }
-
-    /**
-     * An inventory holding only the first weapon {@code hero} may use, worn, in registration order: the basic kit,
-     * with no armor and an empty bag.
-     */
-    public static InventoryComponent basic(HeroClass hero) {
-        var inventory = new InventoryComponent(hero);
-        int slot = slotCell(EquipSlot.WEAPON);
-        for (var def : Items.all()) {
-            var item = ItemInstance.plain(def);
-            if (def.type().slot != EquipSlot.WEAPON || !inventory.fits(slot, item)) continue;
-            inventory.cells[slot] = item;
-            break;
-        }
-        return inventory;
     }
 
     /**

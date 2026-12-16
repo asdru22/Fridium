@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sprites.SpriteRef;
-import io.github.asdru22.fridium.systems.render.TeamLooks;
+import io.github.asdru22.fridium.render.TeamLooks;
 
 /**
  * {@link NetKind#ACTOR}: a creature that is not a hero, an enemy or a pet, drawn with the strip its

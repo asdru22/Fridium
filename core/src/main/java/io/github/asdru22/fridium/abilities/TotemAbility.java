@@ -11,11 +11,12 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
  * Plants a totem of {@code def} at the caster's feet, on the caster's team. Ignores the cursor: a totem guards where
  * its owner stands.
  *
+ * @param id       unique, sent over the network
  * @param name     shown when cast
  * @param manaCost mana it takes
  * @param def      the totem it plants
  */
-public record TotemAbility(String name, double manaCost, TotemDef def) implements Ability {
+public record TotemAbility(String id, String name, double manaCost, TotemDef def) implements Ability {
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
         caster.getComponent(TransformComponent.class).ifPresent(t ->

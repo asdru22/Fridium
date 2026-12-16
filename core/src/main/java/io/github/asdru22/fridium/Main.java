@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.screens.CreativeScreen;
 import io.github.asdru22.fridium.screens.GameScreen;
 import io.github.asdru22.fridium.screens.RoomScreen;
 import io.github.asdru22.fridium.server.GameServer;
+import io.github.asdru22.fridium.server.HeroStart;
 import io.github.asdru22.fridium.server.Room;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 
@@ -87,7 +88,7 @@ public class Main extends Game {
     public void host(String name) {
         var lobby = load(MapFiles.LOBBY);
         if (lobby == null) return;
-        open(() -> Session.host(new GameServer(lobby, Room.capacity(), false, false)), name, null,
+        open(() -> Session.host(new GameServer(lobby, Room.capacity(), HeroStart.BASIC, false)), name, null,
             "Could not host: port " + Network.PORT + " in use?");
     }
 
@@ -99,12 +100,12 @@ public class Main extends Game {
     }
 
     /**
-     * Plays the saved map {@code map} alone as {@code hero}: hosts it for one player, who picks {@code hero} and starts
-     * at once, so a playtest goes through the same room and server as a game.
+     * Plays the saved map {@code map} alone as {@code hero}, beginning as {@code start} says: hosts it for one player,
+     * who picks {@code hero} and starts at once, so a playtest goes through the same room and server as a game.
      */
-    public void playtest(String map, HeroClass hero) {
+    public void playtest(String map, HeroClass hero, HeroStart start) {
         var level = load(map);
-        if (level != null) playtest(level, hero, map.equals(MapFiles.TESTROOM));
+        if (level != null) playtest(level, hero, start);
     }
 
     /**
@@ -113,11 +114,11 @@ public class Main extends Game {
      */
     public void playFromCreative(CreativeScreen from, Level level, HeroClass hero) {
         editing = from;
-        playtest(level, hero, false);
+        playtest(level, hero, HeroStart.MAXED);
     }
 
-    private void playtest(Level level, HeroClass hero, boolean fullKit) {
-        open(() -> Session.host(new GameServer(level, 1, fullKit, true)), TESTER, hero,
+    private void playtest(Level level, HeroClass hero, HeroStart start) {
+        open(() -> Session.host(new GameServer(level, 1, start, true)), TESTER, hero,
             "Could not host: port " + Network.PORT + " in use?");
     }
 

@@ -118,7 +118,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new FlightSystem())
-            .addSystem(new CameraSystem(viewport, view))
+            .addSystem(new CameraSystem(viewport, view, rng))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
             .addSystem(new SwingPreviewSystem(items, attackBlocked))
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))

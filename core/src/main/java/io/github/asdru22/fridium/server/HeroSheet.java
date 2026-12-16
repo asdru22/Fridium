@@ -6,8 +6,6 @@ import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
-import io.github.asdru22.fridium.content.progression.LevelCurve;
-import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
@@ -42,18 +40,13 @@ final class HeroSheet {
     private final Progress progress;
 
     /**
-     * A new hero at level 0, or at the level cap with the test kit, so all its gear can be worn.
-     *
-     * @param fullKit true for the test kit: every item (the first usable per slot worn), every skill unlocked and
-     *                {@link SkillTrees#START_POINTS} skill points; false for the basic one: only a weapon and no skill
-     *                points
+     * A new hero of class {@code kind}, with the level, skills and items {@code start} gives.
      */
-    HeroSheet(HeroClass kind, boolean fullKit) {
+    HeroSheet(HeroClass kind, HeroStart start) {
         this.kind = kind;
-        this.progress = new Progress(fullKit ? LevelCurve.MAX_LEVEL : 0);
-        this.skills = new SkillsComponent(SkillTrees.of(kind), fullKit ? SkillTrees.START_POINTS : 0);
-        if (fullKit) skills.unlockAll();
-        this.inventory = fullKit ? InventoryComponent.starter(kind) : InventoryComponent.basic(kind);
+        this.progress = new Progress(start.level());
+        this.skills = start.skills(kind);
+        this.inventory = start.inventory(kind);
     }
 
     HeroClass kind() {

@@ -12,11 +12,12 @@ import io.github.asdru22.fridium.entities.PetSpawner;
  * Summons a pet of {@code def} at the caster's side, on the caster's team. A caster has at most one pet of each kind:
  * summoning again sends the old one away.
  *
+ * @param id       unique, sent over the network
  * @param name     shown when cast
  * @param manaCost mana it takes
  * @param def      the pet it summons
  */
-public record SummonAbility(String name, double manaCost, PetDef def) implements Ability {
+public record SummonAbility(String id, String name, double manaCost, PetDef def) implements Ability {
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
         var at = caster.getComponent(TransformComponent.class);

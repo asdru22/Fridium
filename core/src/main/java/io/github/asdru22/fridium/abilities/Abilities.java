@@ -1,21 +1,42 @@
 package io.github.asdru22.fridium.abilities;
 
+import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.content.totems.Totems;
 
 /**
  * Every ability in the game, one instance each: abilities hold no state of their own. Skill nodes grant them from
- * here, so naming one that does not exist does not compile.
+ * here, so naming one that does not exist does not compile. The server sends an ability's id; {@link #get} turns it
+ * back into the constant.
  */
 public final class Abilities {
-    public static final Ability ARROW_RAIN = new ArrowRainAbility();
-    public static final Ability LIGHT_BEAM = new LightBeamAbility();
-    public static final Ability DASH = new DashAbility();
-    public static final Ability SPIKE_TOTEM = new TotemAbility("Spike Totem", 30, Totems.SPIKES);
-    public static final Ability SENTRY_TOTEM = new TotemAbility("Sentry Totem", 30, Totems.SENTRY);
-    public static final Ability HEALING_TOTEM = new TotemAbility("Healing Totem", 35, Totems.HEALING);
-    public static final Ability SUMMON_WOLF = new SummonAbility("Summon Wolf", 40, Pets.WOLF);
+    /**
+     * Declared before the constants: each registers itself through {@link #add}.
+     */
+    private static final Registry<String, Ability> REGISTRY = new Registry<>("ability", Ability::id);
+
+    public static final Ability ARROW_RAIN = add(new ArrowRainAbility());
+    public static final Ability LIGHT_BEAM = add(new LightBeamAbility());
+    public static final Ability DASH = add(new DashAbility());
+    public static final Ability SPIKE_TOTEM = add(new TotemAbility("spike_totem", "Spike Totem", 30, Totems.SPIKES));
+    public static final Ability SENTRY_TOTEM = add(new TotemAbility("sentry_totem", "Sentry Totem", 30, Totems.SENTRY));
+    public static final Ability HEALING_TOTEM = add(new TotemAbility("healing_totem", "Healing Totem", 35,
+        Totems.HEALING));
+    public static final Ability SUMMON_WOLF = add(new SummonAbility("summon_wolf", "Summon Wolf", 40, Pets.WOLF));
 
     private Abilities() {
+    }
+
+    private static Ability add(Ability ability) {
+        return REGISTRY.register(ability);
+    }
+
+    /**
+     * The ability with this id, for ids that arrived over the network.
+     *
+     * @throws IllegalArgumentException for an unknown id
+     */
+    public static Ability get(String id) {
+        return REGISTRY.get(id);
     }
 }

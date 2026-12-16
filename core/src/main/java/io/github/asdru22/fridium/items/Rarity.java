@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.items;
 
 /**
  * How rare an item is, lowest first. Data only: clients pick the colour and light beam in
- * {@link io.github.asdru22.fridium.systems.render.RarityLooks}. Enchanting does not change it.
+ * {@link io.github.asdru22.fridium.render.RarityLooks}. Enchanting does not change it.
  */
 public enum Rarity {
     COMMON(5), RARE(15), EPIC(40), LEGENDARY(100), MYTHIC(250);

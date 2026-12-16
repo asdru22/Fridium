@@ -19,6 +19,7 @@ public final class LightBeamAbility implements Ability {
     /** Same launch offsets as ShootInputSystem, in tiles. */
     private static final float HEIGHT = 0.6f, AHEAD = 0.35f;
 
+    @Override public String id() { return "light_beam"; }
     @Override public String name() { return "Light Beam"; }
     @Override public double manaCost() { return COST; }
 

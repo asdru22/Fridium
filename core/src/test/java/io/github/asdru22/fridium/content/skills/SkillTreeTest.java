@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.skills;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.Hero;
@@ -47,26 +48,6 @@ class SkillTreeTest {
         }
     }
 
-    /**
-     * The test kit starts with every skill: each node is unlocked, and none comes before a node it requires.
-     */
-    @Test
-    void unlockAllUnlocksEveryNodeRequirementsFirst() {
-        for (var heroClass : HeroClass.values()) {
-            var tree = SkillTrees.of(heroClass);
-            var skills = new SkillsComponent(tree, 0);
-            skills.unlockAll();
-            assertEquals(0, skills.points(), "unlockAll spends no points");
-            var order = java.util.List.of(skills.unlockedIds());
-            for (var node : tree.nodes()) {
-                assertTrue(skills.has(node), node.id() + " unlocked");
-                for (var need : node.requires())
-                    assertTrue(order.indexOf(need.id()) < order.indexOf(node.id()),
-                        node.id() + " after " + need.id());
-            }
-        }
-    }
-
     @Test
     void damageSkillAddsOneDamage() {
         var stats = new StatsComponent().with(Stat.DAMAGE, 8);
@@ -101,7 +82,8 @@ class SkillTreeTest {
     void skillsSurviveRespawn() {
         var world = new World();
         var skills = archerSkills();
-        var first = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills);
+        var inventory = new InventoryComponent(HeroClass.ARCHER);
+        var first = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills, inventory);
         var stats = first.getComponent(StatsComponent.class).orElseThrow();
         var abilities = first.getComponent(AbilitiesComponent.class).orElseThrow();
         assertNull(abilities.get("RLL"));
@@ -112,7 +94,7 @@ class SkillTreeTest {
         double withSkills = stats.value(Stat.DAMAGE);
         assertTrue(withSkills > before);
 
-        var second = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills);
+        var second = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills, inventory);
         assertEquals(withSkills, second.getComponent(StatsComponent.class).orElseThrow().value(Stat.DAMAGE), 1e-9);
         assertNotNull(second.getComponent(AbilitiesComponent.class).orElseThrow().get("RLL"));
         assertEquals(2, skills.points());

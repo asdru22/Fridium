@@ -37,6 +37,11 @@ public final class ArrowRainAbility implements Ability {
     private static final double COST = 25;
 
     @Override
+    public String id() {
+        return "arrow_rain";
+    }
+
+    @Override
     public String name() {
         return "Arrow Rain";
     }

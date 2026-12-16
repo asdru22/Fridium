@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.render.RarityLooks;
+import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.items.ItemDef;
@@ -9,8 +11,11 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.DoubleFunction;
 
 /**
  * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, one line per stat modifier, one
@@ -137,12 +142,23 @@ public final class ItemTooltip {
      * times 100 (the modifier holds a fraction), multipliers after a {@code *}.
      */
     static String describe(StatNode.Modifier m) {
-        var stat = m.stat().name().replace('_', ' ');
-        return switch (m.type()) {
-            case FLAT -> signed(m.value()) + " " + stat;
-            case PERCENT -> signed(m.value() * 100) + "% " + stat;
-            case MULTIPLIER -> "*" + number(m.value()) + " " + stat;
-        };
+        return AMOUNTS.get(m.type()).apply(m.value()) + " " + m.stat().name().replace('_', ' ');
+    }
+
+    /**
+     * How each modifier kind writes its amount. One entry per {@link StatNode.Type}: a missing one fails when the class
+     * loads, not when an item first shows.
+     */
+    private static final Map<StatNode.Type, DoubleFunction<String>> AMOUNTS = amounts();
+
+    private static Map<StatNode.Type, DoubleFunction<String>> amounts() {
+        var m = new EnumMap<StatNode.Type, DoubleFunction<String>>(StatNode.Type.class);
+        m.put(StatNode.Type.FLAT, ItemTooltip::signed);
+        m.put(StatNode.Type.PERCENT, v -> signed(v * 100) + "%");
+        m.put(StatNode.Type.MULTIPLIER, v -> "*" + number(v));
+        for (var t : StatNode.Type.values())
+            if (!m.containsKey(t)) throw new IllegalStateException("no tooltip amount for " + t);
+        return m;
     }
 
     private static String signed(double v) {

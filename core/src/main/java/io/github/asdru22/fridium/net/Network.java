@@ -68,6 +68,7 @@ public final class Network {
         kryo.register(Protocol.HealEvent.class);
         kryo.register(Protocol.Impact.class);
         kryo.register(Protocol.CastResult.class);
+        kryo.register(Protocol.CastResult.Outcome.class);
         kryo.register(Protocol.UnlockSkill.class);
         kryo.register(String[].class);
         kryo.register(float[].class);

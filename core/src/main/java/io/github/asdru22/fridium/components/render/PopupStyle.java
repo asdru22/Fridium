@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.components.render;
 
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.combat.Hit;
-import io.github.asdru22.fridium.systems.render.Palette;
+import io.github.asdru22.fridium.render.Palette;
 
 /**
  * What a popup counts, and so its text and colour.
