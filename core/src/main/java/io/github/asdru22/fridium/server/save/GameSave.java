@@ -11,7 +11,7 @@ public final class GameSave {
     /**
      * Format of this class; a save with an older one can be migrated when read.
      */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     public int version = VERSION;
     /**
@@ -23,8 +23,8 @@ public final class GameSave {
      */
     public long created, played;
     /**
-     * Id of the last map the party reached outside the lobby, null while it never left the lobby: the lobby's door
-     * leads back there.
+     * Id of the last map the host reached outside the lobby, null while it never left the lobby: the lobby's door
+     * leads back there. Version 1, before players went through doors on their own, kept only this, for every hero.
      */
     public String level;
     /**
@@ -53,6 +53,10 @@ public final class GameSave {
          * The player's statistics so far.
          */
         public Protocol.PlayerSummary totals;
+        /**
+         * Id of the last map this hero reached outside the lobby, or null (always null in version 1).
+         */
+        public String level;
     }
 
     /**

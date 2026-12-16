@@ -39,7 +39,7 @@ class ClientInputSystemTest {
         // Never connected, so what the system sends goes nowhere.
         var client = new GameClient();
         world.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
-            () -> false, new IsoView(0, 0), new AttackMirror(), Optional::empty, skills));
+            () -> false, new IsoView(0, 0), new AttackMirror(), Optional::empty, skills, () -> -1));
 
         raw.pressButton(Buttons.RIGHT);
         world.update(1 / 60f);

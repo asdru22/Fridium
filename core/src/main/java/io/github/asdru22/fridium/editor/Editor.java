@@ -101,7 +101,7 @@ public final class Editor implements Disposable {
     }
 
     /**
-     * The map as it is now, as a level to play, or null after saying why it cannot be played (no hero spawn, say).
+     * The map as it is now, as a level to play, or null after saying why it cannot be played (a marker over a hole, say).
      */
     public Level playable() {
         try {
@@ -228,7 +228,7 @@ public final class Editor implements Disposable {
      * Picks the zoom that shows the default area when first shown.
      */
     public void resize(Viewport viewport) {
-        if (pixel == 0) pixel = MathUtils.clamp(Math.round(Iso.scale(viewport)), MIN_PIXEL, MAX_PIXEL);
+        if (pixel == 0) pixel = MathUtils.clamp(Math.round(Iso.viewportScale(viewport)), MIN_PIXEL, MAX_PIXEL);
     }
 
     /**
@@ -272,7 +272,8 @@ public final class Editor implements Disposable {
      */
     private void placeCamera(Viewport viewport) {
         var camera = (OrthographicCamera) viewport.getCamera();
-        camera.zoom = Iso.scale(viewport) / pixel;
+        // viewportScale, not scale: scale divides by the zoom set here, so each frame would undo the last one's.
+        camera.zoom = Iso.viewportScale(viewport) / pixel;
         rotation.toView(focus.x, focus.y, view);
         float x = Iso.screenX(view.x, view.y) + Iso.SPRITE_CENTER, y = Iso.screenY(view.x, view.y, Level.FLOOR_H) + Iso.UNIT;
         camera.position.set(Iso.snap(x, pixel), Iso.snap(y, pixel), 0);

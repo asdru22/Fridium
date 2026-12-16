@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.inventory.DoorStateComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -66,6 +67,10 @@ public final class ItemHoverSystem implements GameSystem {
     private float boxX, boxY, boxW, boxH;
     private boolean inReach;
     /**
+     * Whether the hovered thing is a door, which opens by holding rather than clicking.
+     */
+    private boolean door;
+    /**
      * Whether a click acts on the hovered thing.
      */
     private boolean clickable;
@@ -102,6 +107,20 @@ public final class ItemHoverSystem implements GameSystem {
      */
     public boolean inReach() {
         return hovering() && inReach;
+    }
+
+    /**
+     * Network id of the door the cursor was over last frame, or -1.
+     */
+    public int hoveredDoor() {
+        return hovering() && door ? id : -1;
+    }
+
+    /**
+     * Whether the cursor was over a door the own hero is close enough to hold open.
+     */
+    public boolean doorInReach() {
+        return inReach() && door;
     }
 
     @Override
@@ -146,6 +165,7 @@ public final class ItemHoverSystem implements GameSystem {
             nameColor = RarityLooks.color(label.rarity());
             id = replica.get().id;
             clickable = clickableOnes;
+            door = e.hasComponent(DoorStateComponent.class);
             inReach = clickableOnes && hero != null && Reach.within(hero, t.pos, label.reach());
             boxW = kit.font().width(label.name()) * TEXT_SIZE + 2 * PADDING;
             boxH = PixelFont.HEIGHT * TEXT_SIZE + 2 * PADDING;

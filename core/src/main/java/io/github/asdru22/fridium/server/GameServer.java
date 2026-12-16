@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.List;
 import java.util.Queue;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -31,8 +30,9 @@ import java.util.function.Function;
  * The authoritative game, hosted inside the host player's process: a KryoNet server on localhost that clients join, the
  * host's own client included, stepped {@link Network#TICK_RATE} times a second on a thread of its own. Clients first sit
  * in the {@link Room} and pick their heroes; once the host starts, the room locks and everyone enters a {@link Match}
- * on the first level. A door moves the whole party to a new match on another level. The heroes and the game's
- * statistics, kept across matches, and the game's save are the {@link Party}'s. Everything is only touched on the tick
+ * on the first level. From there each player goes through doors on its own, so several levels may be in play at once,
+ * one match each ({@link Matches}). The heroes and the game's statistics, kept across matches, and the game's save are
+ * the {@link Party}'s. Everything is only touched on the tick
  * thread: KryoNet's thread hands each message over through {@link #inbox}.
  */
 public final class GameServer implements Disposable {
@@ -61,7 +61,7 @@ public final class GameServer implements Disposable {
      */
     private final String firstMap;
     /**
-     * What each client message about the room does, by connection id. Messages about play go to the {@link #match}.
+     * What each client message about the room does, by connection id. Messages about play go to the player's match.
      */
     private final MessageHandlers<Integer> handlers = new MessageHandlers<Integer>()
         .on(Protocol.Join.class, (id, m) -> join(id, m.name))
@@ -69,13 +69,9 @@ public final class GameServer implements Disposable {
         .on(Protocol.StartMatch.class, (id, m) -> start(id))
         .on(Protocol.LeaveBehind.class, (id, m) -> leaveBehind(id, m.name));
     /**
-     * The level being played; null until the host starts.
+     * The levels being played; null until the host starts.
      */
-    private Match match;
-    /**
-     * Whether {@link #match} is in the lobby, where heroes respawn, nothing is recorded and doors wait for away players.
-     */
-    private boolean inLobby;
+    private Matches matches;
     private boolean over;
     private float sinceSave;
     private Thread thread;
@@ -154,7 +150,7 @@ public final class GameServer implements Disposable {
         try {
             while (running) {
                 for (Runnable r; (r = inbox.poll()) != null; ) r.run();
-                if (match != null) step();
+                if (matches != null) step();
                 next += TICK_NANOS;
                 long wait = next - System.nanoTime();
                 if (wait > 0) TimeUnit.NANOSECONDS.sleep(wait);
@@ -171,32 +167,30 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * One tick of the match, then what it asked for between ticks: the end of the game, a move through a door, or a
-     * save that is due.
+     * One tick of every match, then what it asked for between ticks: the end of the game, or a save that is due, as
+     * after a move through a door.
      */
     private void step() {
-        match.tick(Network.TICK);
         if (over) return;
-        if (match.over()) {
+        boolean moved = matches.tick(Network.TICK);
+        if (matches.over()) {
             over = true;
             party.over();
             return;
         }
-        var crossing = match.crossing();
-        if (crossing != null) move(party.destination(crossing, inLobby));
         sinceSave += Network.TICK;
-        if (sinceSave >= AUTOSAVE) save();
+        if (moved || sinceSave >= AUTOSAVE) save();
     }
 
     /**
      * Room messages first; the rest belong to the match, once there is one. KryoNet's keep-alives fit neither.
      */
     private void handle(int connection, Object message) {
-        if (!handlers.handle(connection, message) && match != null) match.handle(connection, message);
+        if (!handlers.handle(connection, message) && matches != null) matches.handle(connection, message);
     }
 
     /**
-     * Seats the player; one coming back to a started game under the name of its hero enters the current level.
+     * Seats the player; one coming back to a started game under the name of its hero enters the level it was on.
      */
     private void join(int connection, String name) {
         var refusal = room.join(connection, name);
@@ -209,10 +203,9 @@ public final class GameServer implements Disposable {
         }
         Log.info("Server", "Client " + connection + " joined as " + room.name(connection));
         sendRoom();
-        if (match == null) return;
+        if (matches == null) return;
         party.bind(connection);
-        match.enter(connection);
-        awaitAway();
+        matches.enter(connection);
         save();
     }
 
@@ -227,47 +220,17 @@ public final class GameServer implements Disposable {
         if (!party.canStart() || !room.start(connection)) return;
         sendRoom();
         for (int id : room.connections()) party.bind(id);
-        enterLevel(firstMap, first, null);
+        matches = new Matches(outbox, party, first, firstMap, maps, rng);
+        matches.start();
         save();
         Log.info("Server", "Game started with " + party.players().size + " players");
     }
 
     /**
-     * Moves every player to the map with id {@code map}: a new match there, which each enters. A map that cannot be
-     * loaded leaves the party where it is.
-     */
-    private void move(String map) {
-        Level level;
-        try {
-            level = maps.apply(map);
-        } catch (RuntimeException e) {
-            Log.error("Server", "Door to " + map + " leads nowhere", e);
-            match.stayAfterCrossing();
-            return;
-        }
-        party.reached(map);
-        enterLevel(map, level, match.map());
-        save();
-        Log.info("Server", "Party moved to " + map);
-    }
-
-    /**
-     * Starts the match on {@code level} and brings every player in: through the doors leading back to the map with id
-     * {@code from}, or at the hero spawns when it is null.
-     */
-    private void enterLevel(String map, Level level, String from) {
-        inLobby = MapFiles.LOBBY.equals(map);
-        match = new Match(map, level, outbox, party.players(), rng, party.record(), inLobby);
-        match.arriveFrom(from);
-        for (var entry : party.players()) match.enter(entry.key);
-        awaitAway();
-    }
-
-    /**
-     * Makes the lobby's doors wait for every away player whose hero lives; doors elsewhere never wait.
+     * Makes the lobby's doors wait for every away player whose hero lives.
      */
     private void awaitAway() {
-        if (match != null) match.await(inLobby ? party.awaited() : List.of());
+        if (matches != null) matches.awaitAway();
     }
 
     /**
@@ -291,9 +254,9 @@ public final class GameServer implements Disposable {
     private void leave(int connection) {
         if (!room.leave(connection)) return;
         var player = party.leave(connection);
-        if (player != null && match != null) match.leave(player);
+        if (player != null && matches != null) matches.leave(connection);
         sendRoom();
-        if (match != null) {
+        if (matches != null) {
             awaitAway();
             save();
         }
@@ -302,7 +265,7 @@ public final class GameServer implements Disposable {
 
     private void save() {
         sinceSave = 0;
-        if (match == null || over) return;
+        if (matches == null || over) return;
         try {
             party.save();
         } catch (RuntimeException e) {

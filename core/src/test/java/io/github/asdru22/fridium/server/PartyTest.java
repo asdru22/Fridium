@@ -75,7 +75,7 @@ class PartyTest {
         ann.gainXp(500, null);
         ann.addCoins(42);
         ann.inventory().store(ItemInstance.plain(Helmets.IRON_HELMET).withEnchant(new Enchant(Enchantments.GROWTH, 2)));
-        party.reached("cave");
+        party.reached(connected(party, ANN), "cave");
         party.save();
 
         var room = new Room(2);
@@ -140,7 +140,7 @@ class PartyTest {
     @Test
     void theLobbyIsNoLevelToComeBackTo() {
         var party = started(new Room(2));
-        party.reached(MapFiles.LOBBY);
+        party.reached(connected(party, ANN), MapFiles.LOBBY);
         assertEquals("door", party.destination("door", true));
     }
 

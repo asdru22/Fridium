@@ -19,17 +19,20 @@ this file.
 
 - Every game starts in the **lobby** (`maps/lobby.json`): a safe level with a training dummy that cannot die and gives
   nothing. Dying in the lobby respawns you; nothing done there counts toward the game's statistics.
-- A **door** leads to another level. The party moves through levels by doors; a level is rebuilt fresh each time it is
-  entered (mobs, chests, floor items, pets and totems do not carry over).
+- A **door** leads to another level; holding the button on it for a second opens it. Each player goes through doors on
+  their own, so the party may be spread over several levels. The lobby's door is the host's alone and takes everyone in
+  the lobby to the last level the host reached. A level is rebuilt fresh once nobody is left on it (mobs, chests, floor
+  items, pets and totems do not carry over).
 - Outside the lobby **death is permanent** for that hero in this game: it leaves a grave where it fell and its player
-  watches a living teammate. Reviving at the grave is planned, not built.
-- The game is **over** when no hero is alive (players who left count as dead). Everyone sees a summary: awards, totals
+  watches a living teammate, on another level if nobody lives on theirs. Reviving at the grave is planned, not built.
+- The game is **over** when no hero is alive on any level (players who left count as dead). Everyone sees a summary: awards, totals
   (kills, coins, XP, abilities used, mana spent) per player, and the game's length. Game over deletes the save.
 - **Saves**: a hosted game is saved (heroes' level, XP, coins, skills, items, graves, totals, last level reached) and
   can be resumed from the host menu. A resumed game starts in the lobby; players come back by name and get their hero.
   Playtests, creative mode and preset starts are never saved.
 - A player who leaves keeps their hero reserved under their name; rejoining under that name takes it back. Lobby doors
-  wait for away players whose hero is alive, unless the host leaves them behind.
+  wait for away players whose hero is alive, unless the host leaves them behind. A returning player comes back on the
+  level they left.
 
 ## Fighting
 

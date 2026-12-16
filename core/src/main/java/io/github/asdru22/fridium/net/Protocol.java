@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.net;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.text.Txt;
 
 /**
  * Messages between the server and its clients, sent over TCP by KryoNet. Each is a plain class with public fields
@@ -126,6 +127,11 @@ public final class Protocol {
          * ({@link io.github.asdru22.fridium.items.EquipSlot#artefactSlot}).
          */
         public int artefacts;
+        /**
+         * Network id of the door the player holds the left button on this frame, or -1: held for
+         * {@link io.github.asdru22.fridium.entities.Door#HOLD} seconds, it opens.
+         */
+        public int door = -1;
     }
 
     /**
@@ -227,6 +233,10 @@ public final class Protocol {
          * For a pile of coins: how many it is worth; 0 for anything else.
          */
         public int amount;
+        /**
+         * For a hero holding a door: how far the hold is, from 0 to 1 when the door opens; 0 for anything else.
+         */
+        public float doorHold;
     }
 
     /**
@@ -417,6 +427,14 @@ public final class Protocol {
                 this.failed = failed;
             }
         }
+    }
+
+    /**
+     * Server to one client: what its player tried is not theirs to do, such as a lobby door only the host may open. The
+     * client shows the reason as it shows a refused cast.
+     */
+    public static final class Denied {
+        public Txt reason;
     }
 
     /**

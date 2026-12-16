@@ -16,6 +16,7 @@ public final class StateFields {
         new UnkillableField(),
         new CooldownsField(),
         new DoorField(),
+        new DoorHoldField(),
         new CoinAmountField(),
         new MovementField());
 

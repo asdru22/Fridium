@@ -65,10 +65,9 @@ class EditorMapTest {
     }
 
     @Test
-    void savingNeedsAHeroAndUsablePools() {
+    void savingNeedsNoHeroButUsablePools() {
         var map = EditorMap.blank();
-        var error = assertThrows(IllegalArgumentException.class, map::toLevel);
-        assertTrue(error.getMessage().contains("hero"));
+        assertNotNull(map.toLevel(), "doors or the floor stand in for hero spawns");
         assertTrue(map.mark(new Marker(MarkerKind.HERO, 10, 10)));
 
         assertFalse(map.mark(new Marker(MarkerKind.MOB, 11, 11, "pool1")), "no such pool yet");

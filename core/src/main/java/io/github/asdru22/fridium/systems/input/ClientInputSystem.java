@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.net.Protocol;
 
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -32,6 +33,8 @@ import java.util.function.Supplier;
  * inside a combo only count toward it; any other one is an attack.</li>
  * <li>{@link Action#ARTEFACTS} use the artefact worn in their slot, only while no window is open: inside one the same
  * keys may show item details or sell.</li>
+ * <li>{@link Action#ATTACK} held on a door sends that door every frame ({@link Protocol.Input#door}), for the server
+ * to open it once held long enough. A door under the cursor blocks attacks like a window does.</li>
  * </ul>
  * Each attack click sent also starts the {@link AttackMirror}'s cooldown.
  * Each input sent is also queued on the hero's {@link PredictionComponent}, for
@@ -71,6 +74,10 @@ public final class ClientInputSystem implements GameSystem {
      */
     private final Supplier<Optional<Float>> cooldown;
     /**
+     * Network id of the door the button would hold now, under a cursor the game has, or -1.
+     */
+    private final IntSupplier heldDoor;
+    /**
      * Reused every frame: KryoNet serializes it as it is sent.
      */
     private final Protocol.Input input = new Protocol.Input();
@@ -80,8 +87,9 @@ public final class ClientInputSystem implements GameSystem {
     public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier halted,
                              BooleanSupplier mouseTaken, BooleanSupplier windowOpen, IsoView view,
                              AttackMirror attack, Supplier<Optional<Float>> cooldown,
-                             SkillsComponent skills) {
+                             SkillsComponent skills, IntSupplier heldDoor) {
         this.skills = skills;
+        this.heldDoor = heldDoor;
         this.windowOpen = windowOpen;
         this.halted = halted;
         this.attack = attack;
@@ -120,6 +128,7 @@ public final class ClientInputSystem implements GameSystem {
         input.attacks = 0;
         input.combo = null;
         input.artefacts = still || windowOpen.getAsBoolean() ? 0 : artefactsPressed();
+        input.door = !still && controls.down(Action.ATTACK) ? heldDoor.getAsInt() : -1;
         attack.tick(delta);
 
         boolean free = !mouseTaken.getAsBoolean();

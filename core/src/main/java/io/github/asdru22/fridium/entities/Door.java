@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.physics.Reach;
 
 /**
- * Server side: a door standing on the floor, which a hero next to it clicks to take the whole party to another level
+ * Server side: a door standing on the floor, which a hero next to it holds open to go to another level
  * ({@link io.github.asdru22.fridium.systems.inventory.DoorSystem}).
  */
 public final class Door {
@@ -20,6 +20,10 @@ public final class Door {
      * How close a hero must be to open a door.
      */
     public static final Reach.Range REACH = new Reach.Range(1.5f, 1f);
+    /**
+     * Seconds a player holds the button on a door before it opens.
+     */
+    public static final float HOLD = 1f;
 
     private Door() {
     }

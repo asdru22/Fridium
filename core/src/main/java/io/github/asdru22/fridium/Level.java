@@ -75,6 +75,14 @@ public final class Level {
     private final Map<MarkerKind, List<Marker>> byKind = new EnumMap<>(MarkerKind.class);
     private final Map<String, SpawnPool> pools;
     private final Array<Vector2> heroSpawns = new Array<>();
+    /**
+     * Every door's tile, in marker order.
+     */
+    private final Array<Vector2> doors = new Array<>();
+    /**
+     * The first tile one can stand on, only for a level with no hero spawn and no door; else empty.
+     */
+    private Array<Vector2> standable = new Array<>();
     private final float maxBlocks;
 
     private Level(Builder b) {
@@ -128,7 +136,9 @@ public final class Level {
         }
         byKind.replaceAll((kind, list) -> List.copyOf(list));
         for (var spawn : byKind.get(MarkerKind.HERO)) heroSpawns.add(new Vector2(spawn.f(), spawn.g()));
-        if (heroSpawns.isEmpty()) throw new IllegalArgumentException("Level has no hero spawn");
+        for (var door : byKind.get(MarkerKind.DOOR)) doors.add(new Vector2(door.f(), door.g()));
+        // A level with neither hero spawns nor doors still has somewhere to stand.
+        if (heroSpawns.isEmpty() && doors.isEmpty()) standable = firstFloor();
     }
 
     public static Builder builder(int width, int height) {
@@ -325,22 +335,45 @@ public final class Level {
     }
 
     /**
-     * Where heroes appear, in join order; later ones reuse them.
+     * The tiles of the hero spawn markers, in marker order; may be empty. Heroes appear at {@link #spawns}.
      */
     public Array<Vector2> heroSpawns() {
         return heroSpawns;
     }
 
     /**
-     * Where heroes coming from the map with id {@code from} appear, in join order: on the tiles of the doors leading
-     * back there, or at the {@link #heroSpawns} when no door does (or {@code from} is null).
+     * Where heroes appear when they come in other than through a door (the game's start, a respawn, a player coming
+     * back), in join order, later ones reusing them: the hero spawn markers, which a level may lack; then its doors;
+     * for a level with neither, its lowest tile one can stand on. Never empty.
+     */
+    public Array<Vector2> spawns() {
+        if (!heroSpawns.isEmpty()) return heroSpawns;
+        return doors.isEmpty() ? standable : doors;
+    }
+
+    /**
+     * Where heroes coming through a door from the map with id {@code from} (null for a map only in memory) appear, in
+     * join order: on the tiles of the doors leading back there; when none does, on any door, so a door always decides;
+     * only a level with no door falls back to its {@link #spawns}. Never empty.
      */
     public Array<Vector2> arrivals(String from) {
-        if (from == null) return heroSpawns;
-        var doors = new Array<Vector2>();
+        var back = new Array<Vector2>();
         for (var door : markers(MarkerKind.DOOR))
-            if (door.names(MarkerKind.Ref.MAP, from)) doors.add(new Vector2(door.f(), door.g()));
-        return doors.isEmpty() ? heroSpawns : doors;
+            if (from != null && door.names(MarkerKind.Ref.MAP, from)) back.add(new Vector2(door.f(), door.g()));
+        if (!back.isEmpty()) return back;
+        return doors.isEmpty() ? spawns() : doors;
+    }
+
+    /**
+     * The lowest tile one can stand on, the first such in row order, so not on top of a wall.
+     */
+    private Array<Vector2> firstFloor() {
+        int best = -1;
+        for (int i = 0; i < solid.length; i++) if (!solid[i] && (best < 0 || tops[i] < tops[best])) best = i;
+        if (best < 0) throw new IllegalArgumentException("Level has no tile to stand on");
+        var found = new Array<Vector2>();
+        found.add(new Vector2(best % width, best / width));
+        return found;
     }
 
     /**

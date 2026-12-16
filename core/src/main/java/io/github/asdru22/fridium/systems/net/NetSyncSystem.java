@@ -33,6 +33,7 @@ import io.github.asdru22.fridium.entities.*;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.net.sync.StateFields;
 
 import java.util.function.Consumer;
@@ -138,6 +139,7 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.HealEvent.class, (world, m) -> pendingHeals.add(m))
             .on(Protocol.Impact.class, (world, m) -> pendingImpacts.add(m))
             .on(Protocol.CastResult.class, (world, m) -> castResult(m))
+            .on(Protocol.Denied.class, (world, m) -> denied(m))
             .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
             .on(Protocol.ProgressState.class, (world, m) -> progress.sync(m))
             .on(Protocol.XpGained.class, (world, m) -> xpGained(m))
@@ -340,6 +342,18 @@ public final class NetSyncSystem implements GameSystem {
         hero.getComponent(ComboComponent.class).ifPresent(c -> {
             if (r.outcome.failed) c.denials++;
             c.show(CastResultText.of(r), r.outcome.failed);
+        });
+    }
+
+    /**
+     * Shows why the server refused what the player tried, where a refused cast shows.
+     */
+    private void denied(Protocol.Denied d) {
+        var hero = replicas.get(heroId);
+        if (hero == null || d.reason == null) return;
+        hero.getComponent(ComboComponent.class).ifPresent(c -> {
+            c.denials++;
+            c.show(Text.get(d.reason), true);
         });
     }
 

@@ -43,7 +43,8 @@ final class Party {
     private final String id;
     private final long created;
     /**
-     * The last map the party reached outside the lobby, or null.
+     * The last map the host reached outside the lobby, or null: kept apart from the host's {@link Player#level}, as
+     * the host may be away, or another player may host a saved game.
      */
     private String level;
     private boolean restored;
@@ -82,6 +83,8 @@ final class Party {
         for (var h : save.heroes) {
             var grave = h.grave == null ? null : new Grave(h.grave.map, h.grave.f, h.grave.g, h.grave.h);
             var player = new Player(h.name, HeroSheet.of(h.sheet.toStart()), grave);
+            // Saves before players went through doors on their own kept only the party's level.
+            player.level = h.level != null || save.version >= 2 ? h.level : save.level;
             party.heroes.put(key(h.name), player);
             room.reserve(h.name, player.sheet.kind());
         }
@@ -97,6 +100,21 @@ final class Party {
 
     GameRecord record() {
         return record;
+    }
+
+    /**
+     * Whether the player of {@code connection} hosts the game.
+     */
+    boolean hosts(int connection) {
+        return room.hosts(connection);
+    }
+
+    /**
+     * The host's player, or null while the host is not connected.
+     */
+    Player host() {
+        for (IntMap.Entry<Player> entry : new IntMap.Entries<Player>(players)) if (room.hosts(entry.key)) return entry.value;
+        return null;
     }
 
     /**
@@ -158,17 +176,23 @@ final class Party {
     }
 
     /**
-     * Where a door leading to {@code to} takes the party: from the lobby, back to the level it last reached, if any.
+     * Where a door leading to {@code to} takes its player: from the lobby, back to the last level the host reached, if
+     * any.
      */
     String destination(String to, boolean fromLobby) {
-        return fromLobby && level != null ? level : to;
+        if (!fromLobby) return to;
+        var host = host();
+        var last = host != null && host.level != null ? host.level : level;
+        return last != null ? last : to;
     }
 
     /**
-     * The party reached the map {@code map}; the lobby is not a level to come back to.
+     * {@code player} reached the map {@code map}; the lobby is not a level to come back to.
      */
-    void reached(String map) {
-        if (!MapFiles.LOBBY.equals(map)) level = map;
+    void reached(Player player, String map) {
+        if (MapFiles.LOBBY.equals(map)) return;
+        player.level = map;
+        if (player == host()) level = map;
     }
 
     /**
@@ -205,6 +229,7 @@ final class Party {
         h.name = player.name;
         h.sheet = player.sheet.toData();
         h.totals = record.totals(player.name);
+        h.level = player.level;
         if (player.grave != null) {
             h.grave = new GameSave.SavedGrave();
             h.grave.map = player.grave.map();

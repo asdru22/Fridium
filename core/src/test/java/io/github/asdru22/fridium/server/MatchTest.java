@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -58,25 +59,22 @@ class MatchTest {
             players.put(connections[i], new Player("p" + connections[i], sheet));
             record.join(connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
         }
-        var match = new Match("test", Level.parse("#####", "#.P.#", "#####"), outbox, players, new SplittableRandom(1),
-            record, lobby);
-        for (int connection : connections) match.enter(connection);
+        var match = new Match("test", Level.parse("#####", "#.P.#", "#####"), outbox, new SplittableRandom(1),
+            record, lobby, connection -> true);
+        for (int connection : connections) match.enter(connection, players.get(connection));
         return match;
     }
 
     private Match entered(boolean lobby, String... rows) {
         players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match("test", Level.parse(rows), outbox, players, new SplittableRandom(1), record, lobby);
-        match.enter(ME);
+        var match = new Match("test", Level.parse(rows), outbox, new SplittableRandom(1), record, lobby,
+            connection -> connection == ME);
+        match.enter(ME, me());
         return match;
     }
 
     private static void kill(Player player) {
         player.hero.getComponent(HealthComponent.class).orElseThrow().hurt(Double.MAX_VALUE);
-    }
-
-    private List<Protocol.GameSummary> summaries() {
-        return outbox.to(RecordingOutbox.ALL, Protocol.GameSummary.class);
     }
 
     private Player me() {
@@ -234,12 +232,11 @@ class MatchTest {
 
     @Test
     void aPlayerWithoutABodyCannotSell() {
-        var match = entered();
+        var match = game(false, ME, FRIEND);
         int cell = storeHelmet();
-        // No body in the world, as between a death and the respawn.
-        match.leave(me());
-        match.tick(0);
-        players.get(ME).hero = null;
+        // No body in the world, as after a death outside the lobby.
+        kill(me());
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         outbox.clear();
 
         var sell = new Protocol.SellItem();
@@ -253,8 +250,7 @@ class MatchTest {
     @Test
     void xpForAPlayerWhoLeftIsDropped() {
         var match = entered();
-        match.leave(me());
-        players.remove(ME);
+        assertSame(me(), match.leave(ME));
         outbox.clear();
         match.gainXp(ME, 100);
         match.tick(Network.TICK);
@@ -262,64 +258,37 @@ class MatchTest {
     }
 
     @Test
-    void outsideTheLobbyTheLastHeroDyingEndsTheGameWithNoRespawn() {
+    void outsideTheLobbyADeadHeroStaysDead() {
         var match = game(false, ME);
         outbox.clear();
         kill(me());
-        for (int i = 0; i < DEATH_TICKS && !match.over(); i++) match.tick(Network.TICK);
-
-        assertTrue(match.over());
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "no respawn");
-        var summary = summaries();
-        assertEquals(1, summary.size());
-        assertEquals(1, summary.getFirst().players[0].deaths);
-        assertEquals("p" + ME, summary.getFirst().players[0].name);
+        assertFalse(match.hasLife());
+        assertEquals(1, record.summary().players[0].deaths);
     }
 
     @Test
-    void theGameGoesOnWhileAnyHeroLives() {
-        var match = game(false, ME, FRIEND);
-        kill(me());
-        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
-        assertFalse(match.over());
-        assertTrue(summaries().isEmpty());
-
-        kill(players.get(FRIEND));
-        for (int i = 0; i < DEATH_TICKS && !match.over(); i++) match.tick(Network.TICK);
-        assertTrue(match.over());
-        assertEquals(1, summaries().size());
-    }
-
-    @Test
-    void aPlayerLeavingCountsAsDeadForTheEnd() {
-        var match = game(false, ME, FRIEND);
-        kill(me());
-        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
-        match.leave(players.remove(FRIEND));
-        match.tick(Network.TICK);
-        match.tick(Network.TICK);
-        assertTrue(match.over());
-    }
-
-    @Test
-    void theLobbyNeverEnds() {
+    void theLobbyLivesOnAfterADeathAndRecordsNothing() {
         var match = game(true, ME);
         kill(me());
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
-        assertFalse(match.over());
-        assertTrue(summaries().isEmpty());
+        assertTrue(match.hasLife());
         assertEquals(0, record.summary().players[0].deaths, "nothing in the lobby is recorded");
     }
 
     @Test
-    void anEndedMatchSendsNothingMore() {
-        var match = game(false, ME);
-        kill(me());
-        for (int i = 0; i < DEATH_TICKS && !match.over(); i++) match.tick(Network.TICK);
-        outbox.clear();
+    void leavingTakesTheBodyAndSendsTheLevelOnlyToItsPlayers() {
+        var match = game(false, ME, FRIEND);
         match.tick(Network.TICK);
-        assertTrue(outbox.to(RecordingOutbox.ALL).isEmpty());
-        assertTrue(outbox.to(ME).isEmpty());
+        var friend = match.leave(FRIEND);
+        assertNull(friend.hero);
+        assertFalse(match.has(FRIEND));
+        outbox.clear();
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
+        assertFalse(outbox.to(ME, Protocol.Snapshot.class).isEmpty());
+        assertTrue(outbox.to(FRIEND).isEmpty(), "a player gone from the level hears nothing of it");
+        assertTrue(outbox.to(RecordingOutbox.ALL).isEmpty(), "never to every client of the server");
     }
 
     /**
@@ -334,20 +303,24 @@ class MatchTest {
         return door;
     }
 
-    private void click(Match match, int id) {
-        var interact = new Protocol.Interact();
-        interact.id = id;
-        match.handle(ME, interact);
-        match.tick(Network.TICK);
+    /**
+     * Holds the button on the door with network id {@code id} for {@code seconds}, as {@code connection}'s player.
+     */
+    private static void hold(Match match, int connection, int id, float seconds) {
+        var input = new Protocol.Input();
+        input.door = id;
+        match.handle(connection, input);
+        for (int i = 0; i < Math.round(seconds * Network.TICK_RATE); i++) match.tick(Network.TICK);
     }
 
     @Test
-    void clickingAnOpenDoorInReachLeadsWhereItsMarkerSays() {
+    void holdingAnOpenDoorInReachLeadsWhereItsMarkerSays() {
         var match = entered("#####", "#PD.#", "#####");
         match.tick(Network.TICK);
-        assertNull(match.crossing());
-        click(match, door().id);
-        assertEquals(Level.PARSED_DOOR, match.crossing());
+        assertTrue(match.takeCrossings().isEmpty());
+        hold(match, ME, door().id, 1.5f);
+        assertEquals(List.of(new Match.Crossing(ME, Level.PARSED_DOOR)), match.takeCrossings());
+        assertTrue(match.takeCrossings().isEmpty(), "taken once");
     }
 
     @Test
@@ -356,22 +329,35 @@ class MatchTest {
         match.await(List.of("Bob"));
         match.tick(Network.TICK);
         assertArrayEquals(new String[]{"Bob"}, door().waiting);
-        click(match, door().id);
-        assertNull(match.crossing());
+        hold(match, ME, door().id, 1.5f);
+        assertTrue(match.takeCrossings().isEmpty());
 
         match.await(List.of());
         match.tick(Network.TICK);
         assertArrayEquals(new String[0], door().waiting);
-        click(match, door().id);
-        assertEquals(Level.PARSED_DOOR, match.crossing());
+        hold(match, ME, door().id, 1.5f);
+        assertEquals(1, match.takeCrossings().size());
     }
 
     @Test
     void aDoorOutOfReachStaysShut() {
         var match = entered("########", "#P....D#", "########");
         match.tick(Network.TICK);
-        click(match, door().id);
-        assertNull(match.crossing());
+        hold(match, ME, door().id, 1.5f);
+        assertTrue(match.takeCrossings().isEmpty());
+    }
+
+    @Test
+    void aDoorThePlayerMayNotOpenIsRefusedOnce() {
+        players.put(FRIEND, new Player("friend", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
+        var match = entered("#####", "#PD.#", "#####");
+        match.enter(FRIEND, players.get(FRIEND));
+        match.tick(Network.TICK);
+        hold(match, FRIEND, door().id, 2);
+        assertTrue(match.takeCrossings().isEmpty(), "only ME may open doors here");
+        var denied = outbox.to(FRIEND, Protocol.Denied.class);
+        assertEquals(1, denied.size());
+        assertEquals(Txt.DOOR_HOST_ONLY, denied.getFirst().reason);
     }
 
     @Test
@@ -392,9 +378,9 @@ class MatchTest {
     void aDeadHeroGetsNoBodyInTheLobbyAndItsPlayerWatches() {
         players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0])),
             new Grave("cave", 1, 1, 1)));
-        var match = new Match(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), outbox, players,
-            new SplittableRandom(1), record, true);
-        match.enter(ME);
+        var match = new Match(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), outbox,
+            new SplittableRandom(1), record, true, connection -> true);
+        match.enter(ME, me());
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "never spawned, never respawned");
         assertEquals(List.of(Protocol.LevelData.class, Protocol.SkillState.class, Protocol.InventoryState.class,

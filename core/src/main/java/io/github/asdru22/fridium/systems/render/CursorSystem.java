@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.client.AttackBarStyle;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.inventory.DoorHoldStateComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.render.AttackBarLook;
 import io.github.asdru22.fridium.combat.AttackMirror;
@@ -23,7 +24,8 @@ import java.util.function.Supplier;
  * Client side: draws the hero's cursor sprite centred on the mouse, outlined like the world's sprites, and,
  * while the attack cools down, a bar that fills until the {@link AttackMirror} is ready, placed by the chosen
  * {@link AttackBarStyle}'s {@link AttackBarLook}. The screen hides the system
- * cursor. Over a window or a thing in reach, the grab cursor takes the hero's place. Sizes are in game pixels, drawn as whole screen pixels like the HUD. Add it last, so it is on top of the
+ * cursor. Over a window or a thing in reach, the grab cursor takes the hero's place; over a door in reach, the door
+ * cursor, and while the player holds a door the bar fills with the hold ({@link DoorHoldStateComponent}) instead. Sizes are in game pixels, drawn as whole screen pixels like the HUD. Add it last, so it is on top of the
  * windows too.
  */
 public final class CursorSystem implements GameSystem, Disposable {
@@ -36,16 +38,23 @@ public final class CursorSystem implements GameSystem, Disposable {
     private final Supplier<AttackBarStyle> style;
     private final Vector2 feet = new Vector2();
     private final Pointer pointer;
-    private final AtlasRegion aim, grab;
+    private final AtlasRegion aim, grab, door;
     /**
      * Whether a click now takes or opens what is under the mouse, or lands on a window.
      */
     private final BooleanSupplier grabbing;
+    /**
+     * Whether the mouse is over a door the own hero reaches.
+     */
+    private final BooleanSupplier onDoor;
     private final AttackMirror attack;
     private final SpriteShader shader;
 
-    public CursorSystem(PixelKit kit, Viewport viewport, IsoView view, Pointer pointer, AtlasRegion aim, AtlasRegion grab, BooleanSupplier grabbing,
-                        AttackMirror attack, Supplier<AttackBarStyle> style) {
+    public CursorSystem(PixelKit kit, Viewport viewport, IsoView view, Pointer pointer, AtlasRegion aim, AtlasRegion grab,
+                        AtlasRegion door, BooleanSupplier grabbing, BooleanSupplier onDoor, AttackMirror attack,
+                        Supplier<AttackBarStyle> style) {
+        this.door = door;
+        this.onDoor = onDoor;
         this.viewport = viewport;
         this.view = view;
         this.style = style;
@@ -62,7 +71,7 @@ public final class CursorSystem implements GameSystem, Disposable {
     public void update(World world, float delta) {
         int size = pointer.scale();
         boolean grabs = grabbing.getAsBoolean();
-        var cursor = grabs ? grab : aim;
+        var cursor = onDoor.getAsBoolean() ? door : grabs ? grab : aim;
         // Bottom-left corner of the sprite's full frame, the mouse on its middle pixel.
         int x = Math.round(pointer.screenX()) - cursor.originalWidth / 2 * size;
         int y = Math.round(pointer.screenY()) - cursor.originalHeight / 2 * size;
@@ -77,16 +86,26 @@ public final class CursorSystem implements GameSystem, Disposable {
         batch.end();
         shader.end();
 
-        float readiness = attack.readiness();
+        float hold = doorHold(world);
+        float readiness = hold > 0 ? hold : attack.readiness();
         if (readiness < 1) {
             var frame = new AttackBarLook.Frame(size,
                 x + (cursor.originalWidth - AttackBarLook.WIDTH) / 2 * size, y - (AttackBarLook.HEIGHT + 1) * size,
-                grabs, heroFeet(world));
+                // A door hold shows its bar even under the door cursor, which OnCursor would otherwise skip.
+                grabs && hold <= 0, heroFeet(world));
             kit.beginScreen();
             style.get().look().draw(kit, frame, readiness);
             batch.end();
         }
         batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * How far the own player's hold on a door is, or 0 while it holds none.
+     */
+    private static float doorHold(World world) {
+        return world.first(PlayerComponent.class).flatMap(e -> e.getComponent(DoorHoldStateComponent.class))
+            .map(h -> h.fraction).orElse(0f);
     }
 
     /**

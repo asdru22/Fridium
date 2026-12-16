@@ -20,8 +20,20 @@ class ArrivalsTest {
     }
 
     @Test
-    void withNoDoorBackOrNoOriginArrivesAtTheHeroSpawns() {
-        assertEquals(LEVEL.heroSpawns(), LEVEL.arrivals("somewhere_else"));
-        assertEquals(LEVEL.heroSpawns(), LEVEL.arrivals(null));
+    void withNoDoorBackADoorStillDecides() {
+        assertEquals(new Vector2(2, 0), LEVEL.arrivals("somewhere_else").first());
+        assertEquals(new Vector2(2, 0), LEVEL.arrivals(null).first(), "from a map only in memory");
+    }
+
+    @Test
+    void comingInOtherwiseArrivesAtTheHeroSpawns() {
+        assertEquals(LEVEL.heroSpawns(), LEVEL.spawns());
+    }
+
+    @Test
+    void aLevelNeedsNoHeroSpawn() {
+        assertEquals(new Vector2(2, 0), Level.parse("..D").spawns().first(), "its doors stand in");
+        assertEquals(new Vector2(1, 0), Level.parse("#..").spawns().first(), "else its first floor tile");
+        assertEquals(new Vector2(1, 0), Level.parse("#..").arrivals("x").first());
     }
 }

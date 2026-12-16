@@ -102,9 +102,9 @@ class LevelFormatTest {
     @Test
     void badMapsAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("not json"));
-        // No hero spawn.
-        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
-            {"width": 1, "height": 1, "tiles": ["grass"], "rows": [[0]]}"""));
+        // No hero spawn is fine: heroes then stand on the first floor tile.
+        assertEquals(1, LevelFormat.read("""
+            {"width": 1, "height": 1, "tiles": ["grass"], "rows": [[0]]}""").spawns().size);
         // A mob marker naming a pool the level lacks.
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
             {"width": 2, "height": 1, "tiles": ["grass"], "rows": [[0, 0]],

@@ -348,7 +348,7 @@ public final class EditorMap {
      * The level built here: the smallest rectangle holding every block and marker, with every pool that has an
      * enemy.
      *
-     * @throws IllegalArgumentException saying what is wrong, such as no hero spawn or a marker over a hole
+     * @throws IllegalArgumentException saying what is wrong, such as a marker over a hole
      */
     public Level toLevel() {
         int f0 = width, g0 = height, f1 = -1, g1 = -1;
@@ -381,8 +381,6 @@ public final class EditorMap {
                 throw new IllegalArgumentException("Pool " + m.ref() + " has no mob");
             b.mark(m.moved(-f0, -g0));
         }
-        if (markers.values().stream().noneMatch(m -> m.kind() == MarkerKind.HERO))
-            throw new IllegalArgumentException("Map needs a hero spawn");
         return b.build();
     }
 

@@ -10,6 +10,10 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.components.ability.TotemComponent;
+import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
+import io.github.asdru22.fridium.components.ai.RoamComponent;
+import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -51,19 +55,23 @@ import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.MovementStatsSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.IntPredicate;
 
 /**
- * One level being played: its {@link World}, with every server system, and the heroes of the players in it. Mobs,
+ * One level being played: its {@link World}, with every server system, and the players in it with their heroes. Mobs,
  * items and chests appear at the level's markers when it is made; each player's hero once it {@link #enter enters}.
- * Moving everyone to another level means a new match for the same players, who keep their {@link HeroSheet}s.
+ * Players come and go one at a time, through doors ({@link #takeCrossings}), keeping their {@link HeroSheet}s;
+ * {@link Matches} moves them and keeps one match per map in play. Messages "to everyone" reach only this match's
+ * players ({@link MatchOutbox}).
  * <p>
  * In the lobby a dead hero comes back, and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
- * stays dead, its player keeping its sheet with no body, and once no player has a hero left the game is over: every
- * client gets the {@link Protocol.GameSummary} and the match stops. Tick thread only.
+ * stays dead, its player keeping its sheet with no body and watching the others; whether the game is over is for
+ * {@link Matches} to say, as it looks at every match. Tick thread only.
  */
 final class Match {
     private final Outbox outbox;
@@ -73,9 +81,9 @@ final class Match {
      */
     private final String map;
     /**
-     * Every player in the match by connection id, shared with the {@link GameServer}, which adds and removes them.
+     * Every player in the match by connection id, dead or alive; {@link #enter} and {@link #leave} change it.
      */
-    private final IntMap<Player> players;
+    private final IntMap<Player> players = new IntMap<>();
     /**
      * What each client message about play does, by connection id.
      */
@@ -91,9 +99,9 @@ final class Match {
     private final ChestSystem chests;
     private final DoorSystem doors;
     /**
-     * Id of the map an opened door leads to, until the {@link GameServer} moves the party there; null before.
+     * Players who opened a door this tick, until {@link Matches} moves them.
      */
-    private String crossing;
+    private final List<Crossing> crossings = new ArrayList<>();
     /**
      * Whether this is the lobby, where heroes respawn and nothing is recorded.
      */
@@ -103,33 +111,40 @@ final class Match {
      */
     private final GameRecord record;
     private int joined;
-    /**
-     * Where heroes entering this match appear: {@link Level#arrivals} for the map the party came from.
-     */
-    private Array<Vector2> arrivals;
-    /**
-     * Whether the game ended here: nothing more is ticked.
-     */
-    private boolean over;
 
     /**
-     * A match on {@code level}, loaded from the map with id {@code map}, for {@code players}, reporting to
-     * {@code record} unless it is the {@code lobby}.
+     * A match on {@code level}, loaded from the map with id {@code map}, sending through {@code outbox} to its players
+     * only, reporting to {@code record} unless it is the {@code lobby}. Only players whose connection
+     * {@code mayOpenDoors} accepts open its doors.
      */
-    Match(String map, Level level, Outbox outbox, IntMap<Player> players, SplittableRandom rng, GameRecord record,
-          boolean lobby) {
+    Match(String map, Level level, Outbox outbox, SplittableRandom rng, GameRecord record, boolean lobby,
+          IntPredicate mayOpenDoors) {
         this.map = map;
         this.level = level;
-        this.outbox = outbox;
-        this.players = players;
+        this.outbox = new MatchOutbox(outbox, players);
         this.lobby = lobby;
         this.record = lobby ? new GameRecord() : record;
-        arrivals = level.heroSpawns();
         var nav = NavGrid.of(level);
-        snapshots = new SnapshotSystem(outbox);
+        snapshots = new SnapshotSystem(this.outbox);
         pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(rng);
-        doors = new DoorSystem(to -> crossing = to);
+        doors = new DoorSystem(hero -> hero.getComponent(ClientConnectionComponent.class)
+            .map(c -> mayOpenDoors.test(c.connectionId())).orElse(false), new DoorSystem.Listener() {
+            @Override
+            public void cross(Entity hero, String to) {
+                hero.getComponent(ClientConnectionComponent.class)
+                    .ifPresent(c -> crossings.add(new Crossing(c.connectionId(), to)));
+            }
+
+            @Override
+            public void refused(Entity hero) {
+                hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> {
+                    var denied = new Protocol.Denied();
+                    denied.reason = Txt.DOOR_HOST_ONLY;
+                    Match.this.outbox.toOne(c.connectionId(), denied);
+                });
+            }
+        });
         var hits = new HitResolver(rng, this.record);
         world = new World()
             .addSystem(new MovementStatsSystem())
@@ -173,26 +188,89 @@ final class Match {
             .addSystem(doors)
             .addSystem(snapshots);
 
+        // Every spawner puts things at floor height: each is lifted onto its tile, which may be raised.
         for (var at : level.markers(MarkerKind.MOB))
-            EnemySpawner.spawn(world, level.pool(at.ref()).roll(rng), at.f(), at.g());
-        for (var at : level.markers(MarkerKind.ITEM)) Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g());
-        for (var at : level.markers(MarkerKind.CHEST)) Chest.spawn(world, LootTables.CHEST, at.f(), at.g());
+            grounded(EnemySpawner.spawn(world, level.pool(at.ref()).roll(rng), at.f(), at.g()));
+        for (var at : level.markers(MarkerKind.ITEM))
+            grounded(Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
+        for (var at : level.markers(MarkerKind.CHEST)) grounded(Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
         for (var at : level.markers(MarkerKind.DOOR))
-            Door.spawn(world, at.ref(), at.f(), at.g(), Door.facing(at.turn()));
+            grounded(Door.spawn(world, at.ref(), at.f(), at.g(), Door.facing(at.turn())));
     }
 
     /**
-     * Sends the client of {@code connection}, which must be in {@link #players}, the level, then gives it a hero in
-     * it, unless its hero is dead: then it only gets its sheet, and watches the others. The level comes first, so the
+     * Puts {@code e} on the top of the tile it stands on, rather than at {@link Level#FLOOR_H} where spawners put it.
+     */
+    private Entity grounded(Entity e) {
+        e.getComponent(TransformComponent.class).ifPresent(t -> {
+            t.pos.z = level.top(Math.round(t.pos.x), Math.round(t.pos.y));
+            e.getComponent(RoamComponent.class).ifPresent(roam -> roam.home.z = t.pos.z);
+        });
+        return e;
+    }
+
+    /**
+     * Brings {@code player}, playing on {@code connection}, into this match other than through a door, as at the
+     * game's start or coming back to it: its hero appears at the level's {@link Level#spawns}. See
+     * {@link #enter(int, Player, Array)}.
+     */
+    void enter(int connection, Player player) {
+        enter(connection, player, level.spawns());
+    }
+
+    /**
+     * Brings {@code player}, playing on {@code connection}, into this match through a door from the map with id
+     * {@code from} (null for a map only in memory): its hero appears on a door, as {@link Level#arrivals} says. See
+     * {@link #enter(int, Player, Array)}.
+     */
+    void arrive(int connection, Player player, String from) {
+        enter(connection, player, level.arrivals(from));
+    }
+
+    /**
+     * Sends the client of {@code connection} the level, then gives {@code player} a hero at the next of {@code at},
+     * unless its hero is dead: then it only gets its sheet, and watches the others. The level comes first, so the
      * client has its world before the first snapshot.
      */
-    void enter(int connection) {
+    private void enter(int connection, Player player, Array<Vector2> at) {
+        players.put(connection, player);
+        player.map = map;
         var data = new Protocol.LevelData();
         data.json = LevelFormat.writeCompact(level);
         outbox.toOne(connection, data);
-        var player = players.get(connection);
         if (player.dead()) send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
-        else spawnHero(connection, player, arrivals);
+        else spawnHero(connection, player, at);
+    }
+
+    /**
+     * Whether the player of {@code connection} is in this match.
+     */
+    boolean has(int connection) {
+        return players.containsKey(connection);
+    }
+
+    /**
+     * The connection of every player in this match.
+     */
+    int[] connections() {
+        return outbox.connections();
+    }
+
+    boolean isEmpty() {
+        return players.size == 0;
+    }
+
+    boolean lobby() {
+        return lobby;
+    }
+
+    /**
+     * Whether a hero lives here: a body in the world, or, in the lobby, any player whose hero is not dead for good, as
+     * it comes back.
+     */
+    boolean hasLife() {
+        for (var player : players.values()) if (lobby ? !player.dead() : body(player) != null) return true;
+        return false;
     }
 
     /**
@@ -203,14 +281,6 @@ final class Match {
     }
 
     /**
-     * The party came through a door from the map with id {@code from}: heroes entering from now on appear on the doors
-     * leading back there, if there are any.
-     */
-    void arriveFrom(String from) {
-        arrivals = level.arrivals(from);
-    }
-
-    /**
      * Makes every door wait for the players named {@code names}, or open when it is empty.
      */
     void await(List<String> names) {
@@ -218,24 +288,32 @@ final class Match {
     }
 
     /**
-     * Id of the map a door was opened to, or null if none was: the {@link GameServer} moves the party there.
+     * The players who opened a door since the last call, each with the id of the map it leads to, in order; forgets
+     * them.
      */
-    String crossing() {
-        return crossing;
+    List<Crossing> takeCrossings() {
+        var taken = List.copyOf(crossings);
+        crossings.clear();
+        return taken;
     }
 
     /**
-     * Forgets the door last opened, whose level could not be reached, so the party stays and may open it again.
+     * Takes the player of {@code connection} out of this match, as it leaves the game or the level: its hero's body
+     * goes, with the pets and totems it brought. Returns the player, or null if it was not here.
      */
-    void stayAfterCrossing() {
-        crossing = null;
-    }
-
-    /**
-     * Removes the hero of {@code player}, who left the game.
-     */
-    void leave(Player player) {
-        if (player.hero != null) world.despawn(player.hero);
+    Player leave(int connection) {
+        var player = players.remove(connection);
+        if (player == null || player.hero == null) return player;
+        var hero = player.hero;
+        world.eachEntity(FollowOwnerComponent.class, (e, pet) -> {
+            if (pet.owner() == hero) world.despawn(e);
+        });
+        world.eachEntity(TotemComponent.class, (e, totem) -> {
+            if (totem.owner == hero) world.despawn(e);
+        });
+        world.despawn(hero);
+        player.hero = null;
+        return player;
     }
 
     /**
@@ -246,35 +324,11 @@ final class Match {
     }
 
     /**
-     * One server step: every system, then, in the lobby, a new hero for each player whose hero died; elsewhere, the
-     * end of the game once no player has a hero. Nothing once the game is over.
+     * One server step: every system, then, in the lobby, a new hero for each player whose hero died.
      */
     void tick(float delta) {
-        if (over) return;
         world.update(delta);
-        // The lobby's record is thrown away, so the game's length runs only once the players left the lobby.
-        record.tick(delta);
         if (lobby) respawnDead();
-        else endIfAllDead();
-    }
-
-    /**
-     * Whether the game ended in this match.
-     */
-    boolean over() {
-        return over;
-    }
-
-    /**
-     * Ends the game once every player's hero is gone: dead and despawned, or left with its player. A match nobody is in
-     * any more has nobody to tell.
-     */
-    private void endIfAllDead() {
-        if (players.size == 0) return;
-        for (var player : players.values()) if (body(player) != null) return;
-        over = true;
-        outbox.toAll(record.summary());
-        Log.info("Server", "Game over");
     }
 
     /**
@@ -283,7 +337,7 @@ final class Match {
      */
     private void spawnHero(int connection, Player player, Array<Vector2> spawns) {
         var at = spawns.get(joined++ % spawns.size);
-        var hero = player.sheet.spawn(world, at.x, at.y);
+        var hero = grounded(player.sheet.spawn(world, at.x, at.y));
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
         player.hero = hero;
         var welcome = new Protocol.Welcome();
@@ -392,7 +446,7 @@ final class Match {
     private void respawnDead() {
         for (var entry : players) {
             if (entry.value.dead() || world.contains(entry.value.hero)) continue;
-            spawnHero(entry.key, entry.value, level.heroSpawns());
+            spawnHero(entry.key, entry.value, level.spawns());
             Log.info("Server", entry.value.name + " respawned");
         }
     }
@@ -439,15 +493,14 @@ final class Match {
     }
 
     /**
-     * Queues the player's click on a thing in the world for {@link PickupSystem}, {@link ChestSystem} and
-     * {@link DoorSystem}: each acts only on its own kind of thing, and checks reach.
+     * Queues the player's click on a thing in the world for {@link PickupSystem} and {@link ChestSystem}: each acts
+     * only on its own kind of thing, and checks reach. Doors open by holding instead ({@link Protocol.Input#door}).
      */
     private void interact(int connection, int id) {
         var player = livingPlayer(connection);
         if (player == null) return;
         pickups.request(player.hero, id);
         chests.request(player.hero, id);
-        doors.request(player.hero, id);
     }
 
     /**
@@ -464,5 +517,11 @@ final class Match {
      */
     private Entity body(Player player) {
         return player.hero != null && world.contains(player.hero) ? player.hero : null;
+    }
+
+    /**
+     * The player of {@code connection} opened a door to the map with id {@code to}.
+     */
+    record Crossing(int connection, String to) {
     }
 }
