@@ -1,0 +1,41 @@
+package io.github.asdru22.fridium.combat;
+
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
+import io.github.asdru22.fridium.components.ability.TotemComponent;
+import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.content.totems.Totems;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.entities.ProjectileSpawner;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BelongingsTest {
+    @Test
+    void whatAnOwnerBroughtGoesWithItAndTheRestStays() {
+        var world = new World();
+        var ann = world.spawn();
+        var bob = world.spawn();
+        var orc = EnemySpawner.spawn(world, Enemies.ORC, 3, 1);
+        var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, ann));
+        var gone = List.of(totem, arrow(world, ann), arrow(world, totem), world.spawn()
+            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(ann, 3, 1, 0, null)));
+        var stays = List.of(arrow(world, bob), arrow(world, orc));
+        // Despawns happen as a system finishes.
+        world.addSystem((w, delta) -> Belongings.despawn(w, ann)).update(0);
+        for (var e : gone) assertFalse(world.contains(e));
+        for (var e : stays) assertTrue(world.contains(e));
+    }
+
+    private static Entity arrow(World world, Entity shooter) {
+        return ProjectileSpawner.spawn(world, Projectiles.ARROW, shooter, new Vector3(2, 1, 5), new Vector3(),
+            new Vector2(1, 0), 0, null);
+    }
+}

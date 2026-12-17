@@ -13,24 +13,19 @@ import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.List;
-import java.util.function.Predicate;
 
 /**
  * Server side: a living hero opens a door once its player has held the button on it
  * ({@link PlayerInputComponent#door}) for {@link Door#HOLD} seconds, in reach the whole time, while the door awaits
- * nobody. Letting go, walking out of reach or holding another door starts the hold over. Opening hands the hero and
- * the door's destination to the {@link Listener}, which moves whoever goes through. A hero that may not open doors
- * here, such as a guest in the lobby, is refused once per hold.
+ * nobody and every living hero of the world is within {@link Door#GATHER} of it: the party goes through together.
+ * Letting go, walking out of reach or holding another door starts the hold over. While someone is missing the hold
+ * does not count, and the hero holding is refused once each time the party is not all there. Opening hands the hero and the door's destination to the {@link Listener}, which
+ * moves the party.
  */
 public final class DoorSystem implements GameSystem {
     private final Listener listener;
-    /**
-     * Whether a hero may open the doors of this world.
-     */
-    private final Predicate<Entity> mayOpen;
 
-    public DoorSystem(Predicate<Entity> mayOpen, Listener listener) {
-        this.mayOpen = mayOpen;
+    public DoorSystem(Listener listener) {
         this.listener = listener;
     }
 
@@ -52,28 +47,39 @@ public final class DoorSystem implements GameSystem {
                 return;
             }
             if (hold.door != in.door) hold.start(in.door);
-            if (!mayOpen.test(hero)) {
+            if (!gathered(world, door)) {
                 if (!hold.refused) listener.refused(hero);
                 hold.refused = true;
+                hold.seconds = 0;
                 return;
             }
+            hold.refused = false;
             hold.seconds += delta;
             if (hold.seconds < Door.HOLD) return;
             hold.release();
-            listener.cross(hero, door.to);
+            listener.cross(hero, door.getComponent(DoorComponent.class).orElseThrow().to);
         });
+    }
+
+    /**
+     * Whether every living hero of {@code world} is within {@link Door#GATHER} of {@code door}.
+     */
+    private static boolean gathered(World world, Entity door) {
+        var at = door.getComponent(TransformComponent.class).orElseThrow().pos;
+        return world.find(PlayerInputComponent.class, TransformComponent.class,
+            (hero, in, t) -> !hero.hasComponent(DyingComponent.class) && !Reach.within(t.pos, at, Door.GATHER)).isEmpty();
     }
 
     /**
      * The door with network id {@code id} if it awaits nobody and a hero at {@code from} reaches it, else null.
      */
-    private static DoorComponent openDoorInReach(World world, int id, TransformComponent from) {
+    private static Entity openDoorInReach(World world, int id, TransformComponent from) {
         var found = world.find(DoorComponent.class, NetIdComponent.class, (e, d, netId) -> netId.id() == id);
         if (found.isEmpty()) return null;
         var door = found.get().getComponent(DoorComponent.class).orElseThrow();
         var at = found.get().getComponent(TransformComponent.class);
         if (at.isEmpty() || !door.open() || !Reach.within(from.pos, at.get().pos, Door.REACH)) return null;
-        return door;
+        return found.get();
     }
 
     /**
@@ -81,12 +87,12 @@ public final class DoorSystem implements GameSystem {
      */
     public interface Listener {
         /**
-         * {@code hero} opened a door leading to the map with id {@code to}.
+         * {@code hero} opened a door leading to the map with id {@code to}, with the whole party at it.
          */
         void cross(Entity hero, String to);
 
         /**
-         * {@code hero} holds a door it may not open.
+         * {@code hero} holds a door while some living hero is not near it.
          */
         void refused(Entity hero);
     }

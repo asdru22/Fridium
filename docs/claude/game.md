@@ -33,9 +33,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   statistics. Time stands still
   for heroes there: cooldowns and effects do not run, mana does not refill and nothing heals, so
   going back there gains nothing.
-- A **door** leads to another level; holding the button on it for a second opens it. Each player goes through doors on
-  their own, so the party may be spread over several levels. The lobby's door is the host's alone and takes everyone in
-  the lobby to the last level the host reached. What the party does to a level lasts for the whole game, saves included: killed mobs
+- A **door** leads to another level; holding the button on it for a second opens it, but only while every living hero
+  of the party is near it. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
+  door leads to the last level the host reached. Routes with side branches are planned (`docs/plan.md`). What the party does to a level lasts for the whole game, saves included: killed mobs
   stay dead, taken items stay taken, and an opened chest stays gone for who opened it. Once nobody is left on a level,
   mobs still alive go back to their places unhurt, and loot left on the floor, pets and totems are gone.
 - A hero keeps its health, mana, cooldowns and timed effects through doors and through leaving and resuming the game:
@@ -48,15 +48,13 @@ next game starts a new one from the beginning. Judge new work against this, even
   effects, graves, totals, last level reached; what was done on each level; the seed) and
   can be resumed from the host menu. A resumed game starts in the lobby; each player gets its hero back by its
   computer's id, whatever the player is called now (copies of the game on one computer, for testing only: in the order they join).
-  Up to 60 s of play may be lost when the game is killed, but all of it together, and mob loot rolls the same again;
-  a death and an opened chest are saved at once. A save from an older version of the game is refused.
+  Up to 60 s of play may be lost when the game is killed, but all of it together, so a mob killed again gives its
+  loot only once; a death and an opened chest are saved at once. A save from an older version of the game is refused.
   Playtests, creative mode and preset starts are never saved.
 - A player who leaves keeps their hero reserved for their id; rejoining takes it back. The name is chosen once, on
-  first launch, and changed only from the main menu's options; it is only for show and may repeat. A player who rejoins a game in progress starts in the
-  lobby and opens its door for themselves, back to the level they were on. If the host leaves, everyone is sent back
-  to the menu, and the game goes on from its save. Lobby doors
-  wait for away players whose hero is alive, unless the host leaves them behind. A returning player comes back on the
-  level they left.
+  first launch, and changed only from the main menu's options; it is only for show and may repeat. A player who rejoins a game in progress joins the
+  party where it is. If the host leaves, everyone is sent back to the menu, and the game goes on from its save. Lobby
+  doors wait for away players whose hero is alive, unless the host leaves them behind.
 
 ## Fighting
 

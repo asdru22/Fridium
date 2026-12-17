@@ -1,0 +1,111 @@
+package io.github.asdru22.fridium.server;
+
+import io.github.asdru22.fridium.components.inventory.ChestComponent;
+import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.level.Marker;
+
+import java.util.Optional;
+import java.util.SplittableRandom;
+
+/**
+ * Server side, one per {@link Match}: ties what the match spawns from its map's markers to the map's
+ * {@link LevelState}. Says what is gone for good, marks what is spawned with its marker
+ * ({@link SpawnMarkerComponent}), records kills, pickups and opened chests, and gives the rolls that must come out the
+ * same on every visit: which mob a marker spawns, and each player's loot from a chest. Tick thread only.
+ */
+final class LevelRecorder {
+    private final LevelState state;
+    /**
+     * For loot of a chest that came from no marker, which need not roll the same again.
+     */
+    private final SplittableRandom rng;
+    /**
+     * Whether a chest was opened since {@link #takeChanged} last asked.
+     */
+    private boolean changed;
+
+    LevelRecorder(LevelState state, SplittableRandom rng) {
+        this.state = state;
+        this.rng = rng;
+    }
+
+    /**
+     * Whether what {@code marker} spawns is gone for good: a mob killed or an item taken.
+     */
+    boolean gone(Marker marker) {
+        return state.used(marker);
+    }
+
+    /**
+     * Random numbers for which mob {@code marker} spawns: the same mob on every visit.
+     */
+    SplittableRandom mobRoll(Marker marker) {
+        return state.rng(marker, "mob");
+    }
+
+    /**
+     * Keeps {@code marker} on {@code e}, which it spawned, so what happens to {@code e} is recorded for it.
+     */
+    Entity mark(Marker marker, Entity e) {
+        return e.addComponent(SpawnMarkerComponent.class, new SpawnMarkerComponent(marker));
+    }
+
+    /**
+     * The mob of {@code marker} is dying. Told every tick until it is gone; only the first time changes anything. Not
+     * saved at once: a game killed before the next save gets the mob back, but also loses what its kill gave.
+     */
+    void killed(Marker marker) {
+        state.use(marker);
+    }
+
+    /**
+     * {@code drop} was picked up; if it came from a marker, it stays taken.
+     */
+    void taken(Entity drop) {
+        marker(drop).ifPresent(state::use);
+    }
+
+    /**
+     * The player with id {@code uid} opened {@code chest}; if it came from a marker, it stays open for that player.
+     */
+    void opened(Entity chest, String uid) {
+        marker(chest).ifPresent(marker -> {
+            state.open(marker, uid);
+            changed = true;
+        });
+    }
+
+    /**
+     * Marks every chest of {@code world} the player with id {@code uid} opened before as opened for its new
+     * {@code connection}.
+     */
+    void reopen(World world, int connection, String uid) {
+        world.each(ChestComponent.class, SpawnMarkerComponent.class, (chest, from) -> {
+            if (state.opened(from.marker(), uid)) chest.openedBy.add(connection);
+        });
+    }
+
+    /**
+     * Random numbers for {@code chest}'s loot for the player with id {@code uid}: for a chest of the map, the same
+     * every time for that player.
+     */
+    SplittableRandom chestRolls(Entity chest, String uid) {
+        return marker(chest).map(marker -> state.rng(marker, "loot " + uid)).orElse(rng);
+    }
+
+    /**
+     * Whether a chest was opened since the last call, so the game is saved now: closing the game must never let a
+     * chest be opened twice. Forgets it.
+     */
+    boolean takeChanged() {
+        boolean taken = changed;
+        changed = false;
+        return taken;
+    }
+
+    private static Optional<Marker> marker(Entity e) {
+        return e.getComponent(SpawnMarkerComponent.class).map(SpawnMarkerComponent::marker);
+    }
+}

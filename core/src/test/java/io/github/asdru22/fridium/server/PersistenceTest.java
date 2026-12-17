@@ -1,18 +1,8 @@
 package io.github.asdru22.fridium.server;
 
-import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.math.Vector3;
 import java.util.List;
 import io.github.asdru22.fridium.combat.Healing;
-import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
-import io.github.asdru22.fridium.components.ability.TotemComponent;
-import io.github.asdru22.fridium.content.projectiles.Projectiles;
-import io.github.asdru22.fridium.content.totems.Totems;
-import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.entities.ProjectileSpawner;
-import java.util.ArrayList;
-import io.github.asdru22.fridium.components.inventory.ItemComponent;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Cooldowns;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
@@ -36,6 +26,7 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
+import io.github.asdru22.fridium.server.save.VitalsData;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.combat.DeathSystem;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
@@ -82,7 +73,7 @@ class PersistenceTest {
 
     private Match match(Party party, String... rows) {
         return new Match(CAVE, Level.parse(rows), party.levelState(CAVE), outbox, new SplittableRandom(1),
-            party.record(), false, connection -> true);
+            party.record(), false);
     }
 
     private Match entered(Party party, int connection, String... rows) {
@@ -117,6 +108,17 @@ class PersistenceTest {
                 .filter(e -> e.kind == NetKind.ACTOR).count());
             match.leave(ANN);
         }
+    }
+
+    @Test
+    void aBodyTakesOverTheVitalsItStartedFrom() {
+        var party = fresh(ANN);
+        var ann = party.players().get(ANN);
+        ann.vitals = new VitalsData();
+        ann.vitals.health = 50;
+        entered(party, ANN, "#####", "#.P.#", "#####");
+        assertNull(ann.vitals, "no stale copy beside the body");
+        assertEquals(50, ann.vitalsNow().health);
     }
 
     @Test
@@ -234,9 +236,10 @@ class PersistenceTest {
      */
     private List<String> chestLoot(Match match) {
         interact(match, ANN, seen(match, ANN, NetKind.CHEST).id);
-        var items = new ArrayList<String>();
-        match.world().each(ItemComponent.class, item -> items.add(item.item.def().id()));
-        return items;
+        outbox.clear();
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
+        return Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
+            .filter(e -> e.kind == NetKind.ITEM).map(e -> e.look).sorted().toList();
     }
 
     @Test
@@ -247,31 +250,6 @@ class PersistenceTest {
         assertTrue(party.levelState(MapFiles.LOBBY).used(MOB));
         assertTrue(reloaded(party).levelState(MapFiles.LOBBY).used(MOB), "nor in a reloaded game");
         assertEquals(0, party.toSave().levels.length);
-    }
-
-    @Test
-    void whatAHeroBroughtLeavesWithItAndTheRestStays() {
-        var party = fresh(ANN, BOB);
-        var match = match(party, "#####", "#.P.#", "#####");
-        match.enter(ANN, party.players().get(ANN));
-        match.enter(BOB, party.players().get(BOB));
-        var world = match.world();
-        var ann = party.players().get(ANN).hero;
-        var bob = party.players().get(BOB).hero;
-        var orc = EnemySpawner.spawn(world, Enemies.ORC, 3, 1);
-        var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, ann));
-        var gone = List.of(totem, arrow(world, ann), arrow(world, totem), world.spawn()
-            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(ann, 3, 1, 0, null)));
-        var stays = List.of(arrow(world, bob), arrow(world, orc));
-        match.leave(ANN);
-        world.update(0);
-        for (var e : gone) assertFalse(world.contains(e));
-        for (var e : stays) assertTrue(world.contains(e));
-    }
-
-    private static Entity arrow(World world, Entity shooter) {
-        return ProjectileSpawner.spawn(world, Projectiles.ARROW, shooter, new Vector3(2, 1, 5), new Vector3(),
-            new Vector2(1, 0), 0, null);
     }
 
     @Test

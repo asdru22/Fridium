@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
+import io.github.asdru22.fridium.systems.inventory.LootRolls;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
 import io.github.asdru22.fridium.items.ItemInstance;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class LootVisibilityTest {
     private static final LootTable BOW = LootTable.builder().item(1, TestItems.BOW).build();
     private static final int ITEM_ID = 7;
     private final PickupSystem pickups = new PickupSystem((connection, item) -> { });
-    private final ChestSystem chests = new ChestSystem(new SplittableRandom(1));
+    private final ChestSystem chests = new ChestSystem(LootRolls.shared(new SplittableRandom(1)), (connection, chest) -> { });
     private final World world = new World()
         .addSystem(new MobLootSystem(new SplittableRandom(1)))
         .addSystem(chests)

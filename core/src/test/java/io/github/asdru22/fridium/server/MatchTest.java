@@ -66,15 +66,14 @@ class MatchTest {
             record.join(connections[i], "pc" + connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
         }
         var match = new Match("test", Level.parse("#####", "#.P.#", "#####"), new LevelState(7), outbox, new SplittableRandom(1),
-            record, lobby, connection -> true);
+            record, lobby);
         for (int connection : connections) match.enter(connection, players.get(connection));
         return match;
     }
 
     private Match entered(boolean lobby, String... rows) {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match("test", Level.parse(rows), new LevelState(7), outbox, new SplittableRandom(1), record, lobby,
-            connection -> connection == ME);
+        var match = new Match("test", Level.parse(rows), new LevelState(7), outbox, new SplittableRandom(1), record, lobby);
         match.enter(ME, me());
         return match;
     }
@@ -399,16 +398,22 @@ class MatchTest {
     }
 
     @Test
-    void aDoorThePlayerMayNotOpenIsRefusedOnce() {
+    void aDoorWaitsForTheWholePartyAndSaysSoOnce() {
         players.put(FRIEND, new Player("friend-pc", "friend", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = entered("#####", "#PD.#", "#####");
+        var match = entered("##########", "#PD......#", "##########");
         match.enter(FRIEND, players.get(FRIEND));
+        var friend = players.get(FRIEND).hero.getComponent(TransformComponent.class).orElseThrow().pos;
+        friend.x = 8;
         match.tick(Network.TICK);
-        hold(match, FRIEND, door().id, 2);
-        assertTrue(match.takeCrossings().isEmpty(), "only ME may open doors here");
-        var denied = outbox.to(FRIEND, Protocol.Denied.class);
+        hold(match, ME, door().id, 2);
+        assertTrue(match.takeCrossings().isEmpty(), "the friend is too far");
+        var denied = outbox.to(ME, Protocol.Denied.class);
         assertEquals(1, denied.size());
-        assertEquals(Txt.DOOR_HOST_ONLY, denied.getFirst().reason);
+        assertEquals(Txt.DOOR_GATHER, denied.getFirst().reason);
+
+        friend.x = 3;
+        hold(match, ME, door().id, 1.5f);
+        assertEquals(1, match.takeCrossings().size());
     }
 
     @Test
@@ -430,7 +435,7 @@ class MatchTest {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0])),
             new Grave("cave", 1, 1, 1)));
         var match = new Match(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), new LevelState(7), outbox,
-            new SplittableRandom(1), record, true, connection -> true);
+            new SplittableRandom(1), record, true);
         match.enter(ME, me());
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "never spawned, never respawned");

@@ -43,7 +43,7 @@ public final class GameServer implements Disposable {
     private static final int MAX_BEHIND = 5;
     /**
      * Seconds between saves while nothing else saves the game. Killing the game goes back to the last save, all of it
-     * together, and a mob's loot rolls come out the same again; an opened chest saves at once, so it never rolls twice.
+     * together, so a mob killed again gives its loot only once; an opened chest saves at once.
      */
     private static final float AUTOSAVE = 60f;
     private final Server server = new Server(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);

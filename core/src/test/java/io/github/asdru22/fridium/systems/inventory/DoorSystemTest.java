@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.inventory;
 
+import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.DoorComponent;
 import io.github.asdru22.fridium.components.inventory.DoorHoldComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
@@ -31,8 +32,8 @@ class DoorSystemTest {
             .addComponent(NetIdComponent.class, new NetIdComponent(DOOR));
     }
 
-    private void open(boolean mayOpen) {
-        world.addSystem(new DoorSystem(e -> mayOpen, new DoorSystem.Listener() {
+    private void open() {
+        world.addSystem(new DoorSystem(new DoorSystem.Listener() {
             @Override
             public void cross(Entity hero, String to) {
                 crossed.add(to);
@@ -52,7 +53,7 @@ class DoorSystemTest {
 
     @Test
     void opensAfterASecondHeldAndNotBefore() {
-        open(true);
+        open();
         hold(DOOR, 9);
         assertTrue(crossed.isEmpty(), "0.9 s is not enough");
         hold(DOOR, 1);
@@ -61,7 +62,7 @@ class DoorSystemTest {
 
     @Test
     void lettingGoStartsTheHoldOver() {
-        open(true);
+        open();
         hold(DOOR, 8);
         hold(-1, 1);
         assertEquals(0, hero.getComponent(DoorHoldComponent.class).orElseThrow().seconds);
@@ -73,7 +74,7 @@ class DoorSystemTest {
 
     @Test
     void walkingOutOfReachStartsTheHoldOver() {
-        open(true);
+        open();
         hold(DOOR, 8);
         hero.getComponent(TransformComponent.class).orElseThrow().pos.set(9, 9, 0);
         hold(DOOR, 5);
@@ -83,13 +84,30 @@ class DoorSystemTest {
     }
 
     @Test
-    void aHeroThatMayNotOpenIsRefusedOncePerHold() {
-        open(false);
+    void aDoorWaitsForEveryLivingHeroAndRefusesOnceEachTime() {
+        open();
+        var friend = world.spawn()
+            .addComponent(PlayerInputComponent.class, new PlayerInputComponent())
+            .addComponent(TransformComponent.class, new TransformComponent(9, 1, 0));
         hold(DOOR, 20);
         assertTrue(crossed.isEmpty());
         assertEquals(List.of(hero), refused);
-        hold(-1, 1);
+        friend.getComponent(TransformComponent.class).orElseThrow().pos.set(3, 1, 0);
+        hold(DOOR, 10);
+        assertEquals(List.of("cave"), crossed, "the hold counts from when everyone is there");
+        friend.getComponent(TransformComponent.class).orElseThrow().pos.set(9, 1, 0);
         hold(DOOR, 1);
-        assertEquals(2, refused.size(), "a new hold is refused again");
+        assertEquals(2, refused.size(), "refused again once the party splits");
+    }
+
+    @Test
+    void aDyingHeroIsNotWaitedFor() {
+        open();
+        world.spawn()
+            .addComponent(PlayerInputComponent.class, new PlayerInputComponent())
+            .addComponent(TransformComponent.class, new TransformComponent(9, 1, 0))
+            .addComponent(DyingComponent.class, new DyingComponent());
+        hold(DOOR, 10);
+        assertEquals(List.of("cave"), crossed);
     }
 }

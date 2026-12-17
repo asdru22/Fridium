@@ -14,7 +14,6 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.SplittableRandom;
-import java.util.function.IntFunction;
 
 /**
  * Server side: rolls a loot table, and coins, for a player and drops what they got at a point, visible and pickable by
@@ -38,11 +37,9 @@ final class LootDrops {
     }
 
     /**
-     * One separate roll for every connected player, whether or not they helped, each from {@code rngFor} that player's
-     * connection.
+     * One separate roll for every connected player, whether or not they helped.
      */
-    static void dropForEveryone(World world, IntFunction<SplittableRandom> rngFor, LootTable table, CoinDrop coins,
-                                Vector3 at) {
+    static void dropForEveryone(World world, SplittableRandom rng, LootTable table, CoinDrop coins, Vector3 at) {
         var connections = new IntArray();
         var luck = new FloatArray();
         world.eachEntity(ClientConnectionComponent.class, (hero, c) -> {
@@ -50,7 +47,6 @@ final class LootDrops {
             luck.add(Combat.stat(hero, Stat.LUCK));
         });
         for (int i = 0; i < connections.size; i++) {
-            var rng = rngFor.apply(connections.get(i));
             dropFor(world, rng, table, luck.get(i), at, connections.get(i));
             coinsFor(world, rng, coins, at, connections.get(i));
         }

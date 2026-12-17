@@ -11,8 +11,6 @@ import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
-import io.github.asdru22.fridium.components.inventory.ChestComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
@@ -69,7 +67,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
-import java.util.function.IntPredicate;
 
 /**
  * One level being played: its {@link World}, with every server system, and the players in it with their heroes. Mobs,
@@ -89,7 +86,7 @@ final class Match {
     private static final float DROP_DISTANCE = 1.5f;
     private final Outbox outbox;
     /**
-     * For rolls that need not come out the same again: combat, roaming, XP.
+     * For rolls that need not come out the same again: combat, roaming, XP, mob loot.
      */
     private final SplittableRandom rng;
     private final Level level;
@@ -98,9 +95,9 @@ final class Match {
      */
     private final String map;
     /**
-     * What was done on the level for good, before this match and in it.
+     * Records what happens for good to what the map placed, and rolls what must roll the same again.
      */
-    private final LevelState state;
+    private final LevelRecorder recorder;
     /**
      * Every player in the match by connection id, dead or alive; {@link #enter} and {@link #leave} change it.
      */
@@ -134,31 +131,30 @@ final class Match {
     private final GameRecord record;
     private int joined;
     /**
-     * Whether something happened since {@link #takeSaveDue} last asked that a closed game must not undo: a hero died
-     * for good, or a chest was opened.
+     * Whether a hero died for good since {@link #takeSaveDue} last asked.
      */
-    private boolean saveDue;
+    private boolean death;
 
     /**
-     * A match on {@code level}, loaded from the map with id {@code map}, as {@code state} left it, sending through {@code outbox} to its players
-     * only, reporting to {@code record} unless it is the {@code lobby}. Only players whose connection
-     * {@code mayOpenDoors} accepts open its doors.
+     * A match on {@code level}, loaded from the map with id {@code map}, as {@code state} left it, sending through
+     * {@code outbox} to its players only, reporting to {@code record} unless it is the {@code lobby}. A door opens only
+     * with every living hero near it ({@link DoorSystem}).
      */
     Match(String map, Level level, LevelState state, Outbox outbox, SplittableRandom rng, GameRecord record,
-          boolean lobby, IntPredicate mayOpenDoors) {
+          boolean lobby) {
         this.map = map;
         this.level = level;
-        this.state = state;
         this.rng = rng;
+        recorder = new LevelRecorder(state, rng);
         this.outbox = new MatchOutbox(outbox, players);
         this.lobby = lobby;
         this.record = lobby ? new GameRecord() : record;
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(this.outbox);
         pickups = new PickupSystem(this::pickedUp);
-        chests = new ChestSystem(this::lootRolls, this::chestOpened);
-        doors = new DoorSystem(hero -> hero.getComponent(ClientConnectionComponent.class)
-            .map(c -> mayOpenDoors.test(c.connectionId())).orElse(false), new DoorSystem.Listener() {
+        chests = new ChestSystem(this::chestRolls, (connection, chest) ->
+            player(connection).ifPresent(player -> recorder.opened(chest, player.uid)));
+        doors = new DoorSystem(new DoorSystem.Listener() {
             @Override
             public void cross(Entity hero, String to) {
                 hero.getComponent(ClientConnectionComponent.class)
@@ -169,7 +165,7 @@ final class Match {
             public void refused(Entity hero) {
                 hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> {
                     var denied = new Protocol.Denied();
-                    denied.reason = Txt.DOOR_HOST_ONLY;
+                    denied.reason = Txt.DOOR_GATHER;
                     Match.this.outbox.toOne(c.connectionId(), denied);
                 });
             }
@@ -202,8 +198,8 @@ final class Match {
             .addSystem(new AreaFlashSystem())
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem(this::died))
-            .addSystem(new MobClearSystem(state::use))
-            .addSystem(new MobLootSystem(this::lootRolls))
+            .addSystem(new MobClearSystem(recorder::killed))
+            .addSystem(new MobLootSystem(rng))
             .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
                 @Override
                 public void gainXp(int connection, int amount, Vector3 at) {
@@ -220,9 +216,9 @@ final class Match {
             .addSystem(snapshots);
 
         // Every spawner puts things at floor height: each is lifted onto its tile, which may be raised.
-        for (var at : level.markers(MarkerKind.MOB)) if (!state.used(at))
-            placed(at, EnemySpawner.spawn(world, level.pool(at.ref()).roll(state.rng(at, "mob")), at.f(), at.g()));
-        for (var at : level.markers(MarkerKind.ITEM)) if (!state.used(at))
+        for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at))
+            placed(at, EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g()));
+        for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at))
             placed(at, Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
         for (var at : level.markers(MarkerKind.CHEST))
             placed(at, Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
@@ -231,10 +227,10 @@ final class Match {
     }
 
     /**
-     * {@link #grounded Grounds} {@code e} and keeps {@code marker}, which it came from, on it.
+     * {@link #grounded Grounds} {@code e} and has the recorder mark it with {@code marker}, which it came from.
      */
     private void placed(Marker marker, Entity e) {
-        grounded(e).addComponent(SpawnMarkerComponent.class, new SpawnMarkerComponent(marker));
+        recorder.mark(marker, grounded(e));
     }
 
     /**
@@ -275,9 +271,7 @@ final class Match {
         players.put(connection, player);
         player.map = map;
         // A player who comes back has a new connection, but the chests it opened stay gone for it.
-        world.each(ChestComponent.class, SpawnMarkerComponent.class, (chest, from) -> {
-            if (state.opened(from.marker(), player.uid)) chest.openedBy.add(connection);
-        });
+        recorder.reopen(world, connection, player.uid);
         var data = new Protocol.LevelData();
         data.json = LevelFormat.writeCompact(level);
         outbox.toOne(connection, data);
@@ -314,13 +308,6 @@ final class Match {
     boolean hasLife() {
         for (var player : players.values()) if (lobby ? !player.dead() : body(player).isPresent()) return true;
         return false;
-    }
-
-    /**
-     * What is in play, for tests.
-     */
-    World world() {
-        return world;
     }
 
     /**
@@ -393,6 +380,8 @@ final class Match {
         var hero = grounded(player.sheet.spawn(world, at.x, at.y));
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
         if (player.vitals != null) player.vitals.applyTo(hero);
+        // The body knows better from now on (Player.vitalsNow).
+        player.vitals = null;
         if (lobby) hero.addComponent(TimeStoppedComponent.class, new TimeStoppedComponent());
         player.hero = hero;
         var welcome = new Protocol.Welcome();
@@ -453,21 +442,11 @@ final class Match {
      * hero, and sends its new inventory. Other clients just see the item gone from the next snapshot.
      */
     private void pickedUp(int connection, Entity drop) {
-        drop.getComponent(SpawnMarkerComponent.class).ifPresent(from -> state.use(from.marker()));
+        recorder.taken(drop);
         var message = new Protocol.PickedUp();
         message.id = drop.getComponent(NetIdComponent.class).orElseThrow().id();
         outbox.toOne(connection, message);
         player(connection).ifPresent(player -> send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY)));
-    }
-
-    /**
-     * Remembers that the player of {@code connection} opened {@code chest}.
-     */
-    private void chestOpened(int connection, Entity chest) {
-        player(connection).ifPresent(player -> chest.getComponent(SpawnMarkerComponent.class)
-            .ifPresent(from -> state.open(from.marker(), player.uid)));
-        // Saved at once, so closing the game and opening the chest again never rolls its loot a second time.
-        saveDue = true;
     }
 
     /**
@@ -523,31 +502,27 @@ final class Match {
     private void died(int connection) {
         record.death(connection);
         if (lobby) return;
-        saveDue = true;
+        death = true;
         player(connection).ifPresent(player -> hero(player)
             .flatMap(hero -> hero.getComponent(TransformComponent.class))
             .ifPresent(t -> player.grave = new Grave(map, t.pos.x, t.pos.y, t.pos.z)));
     }
 
     /**
-     * Whether the game must be saved now, as a hero died for good or a chest was opened since the last call; forgets
-     * it.
+     * Whether the game must be saved now, as a hero died for good or a chest was opened since the last call: closing
+     * the game must not undo a death, nor let a chest be opened twice. Forgets it.
      */
     boolean takeSaveDue() {
-        boolean taken = saveDue;
-        saveDue = false;
+        boolean taken = death | recorder.takeChanged();
+        death = false;
         return taken;
     }
 
     /**
-     * Random numbers for {@code source}'s loot for the player of {@code connection}: for a chest or mob of the map, the
-     * same every time for that player, so a reloaded save rolls it the same again.
+     * Random numbers for {@code chest}'s loot for the player of {@code connection} ({@link LevelRecorder#chestRolls}).
      */
-    private SplittableRandom lootRolls(Entity source, int connection) {
-        var from = source.getComponent(SpawnMarkerComponent.class);
-        var player = player(connection);
-        if (from.isEmpty() || player.isEmpty()) return rng;
-        return state.rng(from.get().marker(), "loot " + player.get().uid);
+    private SplittableRandom chestRolls(Entity chest, int connection) {
+        return player(connection).map(player -> recorder.chestRolls(chest, player.uid)).orElse(rng);
     }
 
     /**
@@ -557,7 +532,6 @@ final class Match {
     private void respawnDead() {
         for (var entry : players) {
             if (entry.value.dead() || world.contains(entry.value.hero)) continue;
-            entry.value.vitals = null;
             spawnHero(entry.key, entry.value, level.spawns());
             Log.info("Server", entry.value.name + " respawned");
         }

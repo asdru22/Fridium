@@ -35,8 +35,8 @@ final class Player {
      */
     Grave grave;
     /**
-     * How its last body was when it left its level, for the next one to start from; null to start full. While there is
-     * a body, {@link #vitalsNow} knows better.
+     * How its last body was when it left its level, for the next one to start from; null to start full, and while
+     * there is a body, which {@link #vitalsNow} reads instead.
      */
     VitalsData vitals;
 

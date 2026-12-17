@@ -21,6 +21,10 @@ public final class Door {
      */
     public static final Reach.Range REACH = new Reach.Range(1.5f, 1f);
     /**
+     * How close every living hero of the party must be for a door to open: the party goes through together.
+     */
+    public static final Reach.Range GATHER = new Reach.Range(3f, 2f);
+    /**
      * Seconds a player holds the button on a door before it opens.
      */
     public static final float HOLD = 1f;

@@ -15,7 +15,6 @@ import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
-import java.util.SplittableRandom;
 
 /**
  * Server side: a living hero opens a chest for their player when the player clicks it (a
@@ -34,14 +33,6 @@ public final class ChestSystem implements GameSystem {
      * Clicks not handled yet. Filled and drained on the tick thread.
      */
     private final Queue<Request> requests = new ArrayDeque<>();
-
-    /**
-     * Tells nobody of opened chests.
-     */
-    public ChestSystem(SplittableRandom rng) {
-        this(LootRolls.shared(rng), (connection, chest) -> {
-        });
-    }
 
     /**
      * Rolls each player's loot from {@code rolls} and tells {@code opened} of every chest a player opened.
