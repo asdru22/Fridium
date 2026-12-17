@@ -61,9 +61,11 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
    crossing and kept while nobody is connected. `moveWatchers`, `Player.map` and `Player.level` are gone: the
    party's last level is `Party.level` alone (`Party.reached(map)`), and the save no longer keeps one per hero (old
    saves still load, the field is ignored).
-3. **Room ids and seeds** (Opus). `server/RoomId(depth, branch, index)` with its JSON form for the save, and
-   `Seeds.of(seed, depth, branch, index)`. `Party` keeps `LevelState`s by `RoomId` instead of by map id. `GameSave`
-   version bump: the current depth and the rooms' states.
+3. **Room ids and seeds** (Opus). Done. `server/RoomId(depth, branch, index)` with its saved form
+   (`GameSave.SavedRoomId`), and `Seeds.of(seed, depth, branch, index)` (`RoomId.seed`). `Party` keeps `LevelState`s
+   by `RoomId`. `GameSave` version 5: the current depth (`depth`) and every room reached (`rooms`, touched or not, as
+   a room's seed now depends on its id). Until step 4, `Party.room(map)` makes each hand-made map the spine room it
+   was first reached as, else the next depth down; step 4 replaces it.
 4. **Route generation** (Opus). `server/route/Route`: from the seed and a depth, how many branches, how long each,
    what each one's last room holds. Pure and tested. Doors carry a `RoomId` instead of a map id.
 5. **Room generation** (Sonnet). Build a `Level` for a `RoomId` from its seed: size, walls, mob markers from the

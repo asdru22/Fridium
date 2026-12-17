@@ -6,6 +6,8 @@ import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.level.MapFiles;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.save.GameSave;
@@ -139,6 +141,31 @@ class PartyTest {
         assertEquals(new Grave("cave", 1, 2, 3), bob.grave);
         room.join(ANN, "ann-pc", "Ann");
         assertTrue(restored.canStart());
+    }
+
+    @Test
+    void eachNewMapIsTheSpineRoomOfTheNextDepthAndKeepsItAfterTheSave() {
+        var party = started(new Room(2));
+        assertEquals(0, party.depth(), "still in the lobby");
+        party.reached("cave");
+        party.reached("pit");
+        assertEquals(RoomId.spine(1), party.room("cave"));
+        assertEquals(RoomId.spine(2), party.room("pit"));
+        assertEquals(2, party.depth());
+        party.reached("cave");
+        assertEquals(1, party.depth(), "going back up keeps the room");
+        party.reached(MapFiles.LOBBY);
+        assertEquals(1, party.depth(), "the lobby is no room");
+        party.levelState("pit").use(new Marker(MarkerKind.CHEST, 2, 1));
+        party.save();
+
+        var restored = Party.restore(new Room(2), store, store.load("game"), () -> now);
+        assertEquals(1, restored.depth());
+        assertEquals(RoomId.spine(2), restored.room("pit"));
+        assertEquals(RoomId.spine(3), restored.room("hole"));
+        assertTrue(restored.levelState(RoomId.spine(2)).used(new Marker(MarkerKind.CHEST, 2, 1)));
+        assertEquals(party.levelState("cave").rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong(),
+            restored.levelState("cave").rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong());
     }
 
     @Test

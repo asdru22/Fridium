@@ -4,15 +4,15 @@ import io.github.asdru22.fridium.net.Protocol;
 
 /**
  * One game as its host keeps it between sessions: every hero of the party, where the party got to, what it did
- * for good on each level, and the game's statistics so far. Ids only, plain fields for the JSON reader. Heroes and
- * levels are one file on purpose: after a crash both go back to the same moment. Not kept: where heroes stood, pets,
+ * for good in each room, and the game's statistics so far. Ids only, plain fields for the JSON reader. Heroes and
+ * rooms are one file on purpose: after a crash both go back to the same moment. Not kept: where heroes stood, pets,
  * totems, hurt mobs and loot lying in a level.
  */
 public final class GameSave {
     /**
      * Format of this class; a save with an older one is refused.
      */
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
 
     public int version = VERSION;
     /**
@@ -29,13 +29,17 @@ public final class GameSave {
      */
     public String level;
     /**
+     * Depth of the room the party last reached, 0 while it never left the lobby.
+     */
+    public int depth;
+    /**
      * Decides every roll that must come out the same when the party comes back.
      */
     public long seed;
     /**
-     * Every level the party changed.
+     * Every room the party reached.
      */
-    public SavedLevel[] levels = new SavedLevel[0];
+    public SavedRoom[] rooms = new SavedRoom[0];
     /**
      * Every hero, in the order its player first joined.
      */
@@ -74,15 +78,26 @@ public final class GameSave {
     }
 
     /**
-     * What the party did for good on one map; the map itself says everything else.
+     * What the party did for good in one room; its map says everything else.
      */
-    public static final class SavedLevel {
+    public static final class SavedRoom {
+        public SavedRoomId room;
+        /**
+         * Id of the hand-made map the room was built from.
+         */
         public String map;
         /**
          * Tiles of the markers whose mob was killed or whose item was taken.
          */
         public SavedTile[] used = new SavedTile[0];
         public SavedChest[] chests = new SavedChest[0];
+    }
+
+    /**
+     * A {@link io.github.asdru22.fridium.server.RoomId}.
+     */
+    public static final class SavedRoomId {
+        public int depth, branch, index;
     }
 
     public static final class SavedTile {

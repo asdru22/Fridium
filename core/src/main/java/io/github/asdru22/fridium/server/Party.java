@@ -11,11 +11,12 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.LongSupplier;
 
 /**
- * Every hero of one game, whether its player is connected or away, what they did on each level, and the game's save.
+ * Every hero of one game, whether its player is connected or away, what they did in each room, and the game's save.
  * A hero belongs to its player's id in the game ({@link Room#join}): a player who leaves, or one coming back to a saved
  * game, gets the same hero by joining from the same computer, whatever it is called now, as the {@link Room} keeps the
  * hero for that id. The doors of the lobby wait for every away player whose hero lives
@@ -38,9 +39,14 @@ final class Party {
      */
     private final Map<String, Player> heroes = new LinkedHashMap<>();
     /**
-     * What was done on each level, by map id (null for a map only in memory), made when first entered.
+     * What was done in each room, made when first entered.
      */
-    private final Map<String, LevelState> levels = new HashMap<>();
+    private final Map<RoomId, LevelState> rooms = new HashMap<>();
+    /**
+     * The hand-made map each room was built from (null for a map only in memory), in the order first reached. Until
+     * doors name rooms, a map is a spine room, the next depth down when first reached ({@link #room}).
+     */
+    private final Map<RoomId, String> maps = new LinkedHashMap<>();
     /**
      * Decides every roll that must come out the same when the party comes back to a level.
      */
@@ -57,6 +63,10 @@ final class Party {
      * back there. One for the whole party, as it travels together.
      */
     private String level;
+    /**
+     * Depth of the room the party last reached, 0 while it never left the lobby.
+     */
+    private int depth;
     private boolean restored;
 
     private Party(Room room, HeroPreset preset, GameRecord record, SaveStore store, String id, long created,
@@ -97,8 +107,13 @@ final class Party {
         long seed = save.seed;
         var party = new Party(room, null, GameRecord.restore(save.seconds, totals), store, save.id, save.created, seed,
             clock);
-        for (var l : save.levels) party.levels.put(l.map, LevelState.restore(Seeds.of(seed, l.map), l));
+        for (var r : save.rooms) {
+            var id = RoomId.of(r.room);
+            party.rooms.put(id, LevelState.restore(id.seed(seed), r));
+            party.maps.put(id, r.map);
+        }
         party.level = save.level;
+        party.depth = save.depth;
         party.restored = true;
         for (var h : save.heroes) {
             var grave = h.grave == null ? null : new Grave(h.grave.map, h.grave.f, h.grave.g, h.grave.h);
@@ -125,12 +140,42 @@ final class Party {
     }
 
     /**
-     * What was done so far on the map with id {@code map}. The lobby keeps nothing: each call gives an untouched one,
-     * empty once the run {@link #begun}.
+     * What was done so far on the map with id {@code map}: in its {@link #room}. The lobby keeps nothing: each call
+     * gives an untouched one, empty once the run {@link #begun}.
      */
     LevelState levelState(String map) {
         if (MapFiles.LOBBY.equals(map)) return begun() ? LevelState.spent(seed) : new LevelState(Seeds.of(seed, map));
-        return levels.computeIfAbsent(map, m -> new LevelState(Seeds.of(seed, m)));
+        return levelState(room(map));
+    }
+
+    /**
+     * What was done so far in {@code room}, whose rolls follow from {@link RoomId#seed}.
+     */
+    LevelState levelState(RoomId room) {
+        return rooms.computeIfAbsent(room, r -> new LevelState(r.seed(seed)));
+    }
+
+    /**
+     * The room the map with id {@code map} (not the lobby) is: the one it was first reached as, else the spine room
+     * below the deepest one so far. Stands in for the rooms doors will name, while doors still name maps.
+     */
+    RoomId room(String map) {
+        int deepest = 0;
+        for (var entry : maps.entrySet()) {
+            if (Objects.equals(entry.getValue(), map)) return entry.getKey();
+            deepest = Math.max(deepest, entry.getKey().depth());
+        }
+        var room = RoomId.spine(deepest + 1);
+        maps.put(room, map);
+        levelState(room);
+        return room;
+    }
+
+    /**
+     * Depth of the room the party last reached, 0 while it never left the lobby.
+     */
+    int depth() {
+        return depth;
     }
 
     GameRecord record() {
@@ -219,7 +264,9 @@ final class Party {
      * The party reached the map {@code map}; the lobby is not a level to come back to.
      */
     void reached(String map) {
-        if (!MapFiles.LOBBY.equals(map)) level = map;
+        if (MapFiles.LOBBY.equals(map)) return;
+        level = map;
+        depth = room(map).depth();
     }
 
     /**
@@ -246,9 +293,11 @@ final class Party {
         save.created = created;
         save.played = clock.getAsLong();
         save.level = level;
+        save.depth = depth;
         save.seed = seed;
-        save.levels = levels.entrySet().stream().filter(e -> !e.getValue().untouched())
-            .map(e -> e.getValue().toSave(e.getKey())).toArray(GameSave.SavedLevel[]::new);
+        // Untouched rooms too: a room keeps its seed, so a living mob stays the same mob.
+        save.rooms = rooms.entrySet().stream().map(e -> e.getValue().toSave(e.getKey(), maps.get(e.getKey())))
+            .toArray(GameSave.SavedRoom[]::new);
         save.seconds = record.seconds();
         save.heroes = heroes.values().stream().map(this::saved).toArray(GameSave.SavedHero[]::new);
         return save;

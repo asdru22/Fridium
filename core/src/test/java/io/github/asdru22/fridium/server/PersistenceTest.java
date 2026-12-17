@@ -249,7 +249,7 @@ class PersistenceTest {
         party.reached(CAVE);
         assertTrue(party.levelState(MapFiles.LOBBY).used(MOB));
         assertTrue(reloaded(party).levelState(MapFiles.LOBBY).used(MOB), "nor in a reloaded game");
-        assertEquals(0, party.toSave().levels.length);
+        assertEquals(1, party.toSave().rooms.length, "the cave alone");
     }
 
     @Test
@@ -276,13 +276,15 @@ class PersistenceTest {
     }
 
     @Test
-    void onlyChangedLevelsAreSavedAndNeverTheLobby() {
+    void everyRoomReachedIsSavedButNeverTheLobby() {
         var party = fresh(ANN);
-        party.levelState(CAVE);
         party.levelState(MapFiles.LOBBY).use(MOB);
-        assertEquals(0, party.toSave().levels.length);
+        assertEquals(0, party.toSave().rooms.length);
         assertFalse(party.levelState(MapFiles.LOBBY).used(MOB));
-        party.levelState(CAVE).use(MOB);
-        assertEquals(1, party.toSave().levels.length);
+        party.levelState(CAVE);
+        var saved = party.toSave().rooms;
+        assertEquals(1, saved.length, "untouched, it keeps its seed");
+        assertEquals(CAVE, saved[0].map);
+        assertEquals(RoomId.spine(1), RoomId.of(saved[0].room));
     }
 }

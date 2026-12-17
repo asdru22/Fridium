@@ -54,9 +54,9 @@ final class LevelState {
     }
 
     /**
-     * The level {@code saved} kept, with the {@code seed} it had.
+     * The room {@code saved} kept, with the {@code seed} it had.
      */
-    static LevelState restore(long seed, GameSave.SavedLevel saved) {
+    static LevelState restore(long seed, GameSave.SavedRoom saved) {
         var state = new LevelState(seed);
         for (var at : saved.used) state.used.add(new Tile(at.f, at.g));
         for (var chest : saved.chests)
@@ -100,17 +100,11 @@ final class LevelState {
     }
 
     /**
-     * Whether the level is still as its map says, so there is nothing to save.
+     * Room {@code room}, built from the map with id {@code map}, as a save keeps it.
      */
-    boolean untouched() {
-        return used.isEmpty() && opened.isEmpty();
-    }
-
-    /**
-     * The level with map id {@code map} as a save keeps it.
-     */
-    GameSave.SavedLevel toSave(String map) {
-        var saved = new GameSave.SavedLevel();
+    GameSave.SavedRoom toSave(RoomId room, String map) {
+        var saved = new GameSave.SavedRoom();
+        saved.room = room.toSave();
         saved.map = map;
         saved.used = used.stream().map(tile -> {
             var at = new GameSave.SavedTile();

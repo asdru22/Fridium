@@ -24,6 +24,14 @@ public final class Seeds {
         return mix(mix(seed, f), g);
     }
 
+    /**
+     * The seed of the room at {@code depth}, {@code branch} (0 = the spine) and {@code index} (its place in the branch,
+     * 0 = the spine room) under {@code seed}: the same room is built the same way on every visit.
+     */
+    public static long of(long seed, int depth, int branch, int index) {
+        return mix(mix(mix(seed, depth), branch), index);
+    }
+
     private static long mix(long seed, long part) {
         return new SplittableRandom(seed ^ new SplittableRandom(part).nextLong()).nextLong();
     }
