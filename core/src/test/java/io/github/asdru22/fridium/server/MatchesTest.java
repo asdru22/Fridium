@@ -33,8 +33,8 @@ class MatchesTest {
      * hero spawn, leads to {@link Level#PARSED_DOOR}, an empty room with no door.
      */
     private Matches started(String firstMap) {
-        room.join(ANN, List.of("ann-pc"), "Ann");
-        room.join(BOB, List.of("bob-pc"), "Bob");
+        room.join(ANN, "ann-pc", "Ann");
+        room.join(BOB, "bob-pc", "Bob");
         room.pick(ANN, HeroClass.WARRIOR);
         room.pick(BOB, HeroClass.ARCHER);
         assertTrue(room.start(ANN));

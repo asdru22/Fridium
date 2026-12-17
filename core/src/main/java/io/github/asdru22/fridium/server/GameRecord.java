@@ -41,28 +41,27 @@ final class GameRecord implements CombatRecord {
 
     /**
      * Seats the player of {@code connection}, with id {@code uid} and called {@code name}, playing {@code hero} from
-     * {@code level}. A player the record knows ({@link Owner}) goes on with its totals, under its new name.
+     * {@code level}. A player the record knows by its id goes on with its totals, under its new name.
      */
     void join(int connection, String uid, String name, HeroClass hero, int level) {
-        var seat = seat(uid, name).orElseGet(() -> {
-            var added = new Seat(hero, level);
+        var seat = seat(uid).orElseGet(() -> {
+            var added = new Seat(uid, hero, level);
             order.add(added);
             return added;
         });
-        seat.uid = uid;
         seat.name = name;
         seats.put(connection, seat);
     }
 
-    private Optional<Seat> seat(String uid, String name) {
-        return Owner.find(order, s -> new Owner(s.uid, s.name), uid, name);
+    private Optional<Seat> seat(String uid) {
+        return order.stream().filter(s -> s.uid.equals(uid)).findFirst();
     }
 
     /**
-     * The totals of {@code owner}, or null if it never joined.
+     * The totals of the player with id {@code uid}, or null if it never joined.
      */
-    Protocol.PlayerSummary totals(Owner owner) {
-        return seat(owner.uid(), owner.name()).map(Seat::summary).orElse(null);
+    Protocol.PlayerSummary totals(String uid) {
+        return seat(uid).map(Seat::summary).orElse(null);
     }
 
     /**
@@ -178,20 +177,21 @@ final class GameRecord implements CombatRecord {
      * One player's totals so far.
      */
     private static final class Seat {
-        String uid, name;
+        final String uid;
+        String name;
         final HeroClass hero;
         int level;
         double damageDealt, damageTaken, healed, manaSpent;
         int kills, deaths, coins, xp, abilities;
 
-        Seat(HeroClass hero, int level) {
+        Seat(String uid, HeroClass hero, int level) {
+            this.uid = uid;
             this.hero = hero;
             this.level = level;
         }
 
         static Seat of(String uid, Protocol.PlayerSummary s) {
-            var seat = new Seat(s.hero, s.level);
-            seat.uid = uid;
+            var seat = new Seat(uid, s.hero, s.level);
             seat.name = s.name;
             seat.damageDealt = s.damageDealt;
             seat.damageTaken = s.damageTaken;

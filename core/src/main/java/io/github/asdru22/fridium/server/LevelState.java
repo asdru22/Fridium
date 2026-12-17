@@ -65,11 +65,12 @@ final class LevelState {
     }
 
     /**
-     * Random numbers for what {@code marker} spawns: the same each time, so a mob that was not killed is the same mob
-     * when the party comes back.
+     * Random numbers for the roll called {@code roll} of {@code marker}, such as which mob it spawns: the same each
+     * time, so a mob that was not killed is the same mob when the party comes back. Each roll has its own, so one says
+     * nothing of another.
      */
-    SplittableRandom rng(Marker marker) {
-        return new SplittableRandom(Seeds.of(seed, marker.f(), marker.g()));
+    SplittableRandom rng(Marker marker, String roll) {
+        return new SplittableRandom(Seeds.of(Seeds.of(seed, marker.f(), marker.g()), roll));
     }
 
     /**

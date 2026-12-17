@@ -12,8 +12,8 @@ class RoomTest {
 
     private static Room twoSeats() {
         var room = new Room(2);
-        assertTrue(room.join(HOST, List.of("ann-pc"), "ann").isEmpty());
-        assertTrue(room.join(GUEST, List.of("bob-pc"), "bob").isEmpty());
+        assertTrue(room.join(HOST, "ann-pc", "ann").isEmpty());
+        assertTrue(room.join(GUEST, "bob-pc", "bob").isEmpty());
         return room;
     }
 
@@ -59,10 +59,10 @@ class RoomTest {
     @Test
     void aStartedRoomTurnsNewcomersAwayAndKeepsHeroes() {
         var room = new Room(4);
-        room.join(HOST, List.of("ann-pc"), "ann");
+        room.join(HOST, "ann-pc", "ann");
         room.pick(HOST, HeroClass.WARRIOR);
         assertTrue(room.start(HOST));
-        assertEquals("Game already started", room.join(LATE, List.of("cal-pc"), "cal").orElseThrow());
+        assertEquals("Game already started", room.join(LATE, "cal-pc", "cal").orElseThrow());
         assertFalse(room.pick(HOST, HeroClass.ARCHER));
         assertEquals(List.of(HOST), room.connections());
     }
@@ -70,17 +70,17 @@ class RoomTest {
     @Test
     void aFullRoomTurnsNewcomersAway() {
         var room = twoSeats();
-        assertEquals("Room is full", room.join(LATE, List.of("cal-pc"), "cal").orElseThrow());
+        assertEquals("Room is full", room.join(LATE, "cal-pc", "cal").orElseThrow());
     }
 
     @Test
-    void namesAreCleanedAndUnique() {
+    void namesAreCleanedAndMayRepeat() {
         var room = new Room(4);
-        assertTrue(room.join(HOST, List.of("ann lee!-pc"), "Ann Lee!").isEmpty());
+        assertTrue(room.join(HOST, "ann-pc", "Ann Lee!").isEmpty());
         assertEquals("Ann_Lee", room.name(HOST));
-        assertTrue(room.join(GUEST, List.of("ann_lee-pc"), "ann_lee").isPresent(), "names differ in more than case");
-        assertTrue(room.join(LATE, List.of("!!!-pc"), "!!!").isPresent(), "nothing is left of it");
-        assertTrue(room.join(LATE, List.of("a_very_long_name_indeed-pc"), "a_very_long_name_indeed").isEmpty());
+        assertTrue(room.join(GUEST, "bob-pc", "Ann_Lee").isEmpty(), "a name is only shown");
+        assertTrue(room.join(LATE, "cal-pc", "!!!").isPresent(), "nothing is left of it");
+        assertTrue(room.join(LATE, "cal-pc", "a_very_long_name_indeed").isEmpty());
         assertEquals("a_very_long_", room.name(LATE));
     }
 
@@ -113,7 +113,7 @@ class RoomTest {
     void aKeptHeroGoesToItsIdUnderAnyNameAndStaysTheirs() {
         var room = new Room(2);
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
-        assertTrue(room.join(HOST, List.of("ann-pc"), "Zoe").isEmpty());
+        assertTrue(room.join(HOST, "ann-pc", "Zoe").isEmpty());
         assertEquals("Zoe", room.name(HOST));
         assertTrue(room.away().isEmpty());
         assertEquals(HeroClass.ARCHER, room.hero(HOST));
@@ -125,7 +125,7 @@ class RoomTest {
     void nobodyElseMayPickAKeptHero() {
         var room = new Room(2);
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
-        room.join(GUEST, List.of("bob-pc"), "bob");
+        room.join(GUEST, "bob-pc", "bob");
         assertFalse(room.pick(GUEST, HeroClass.ARCHER));
         assertTrue(room.pick(GUEST, HeroClass.WARRIOR));
         assertEquals(List.of("Ann"), room.away());
@@ -138,21 +138,21 @@ class RoomTest {
     void afterTheStartOnlyAPlayerWithAKeptHeroMayJoin() {
         var room = new Room(3);
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
-        room.join(GUEST, List.of("bob-pc"), "bob");
+        room.join(GUEST, "bob-pc", "bob");
         room.pick(GUEST, HeroClass.WARRIOR);
         assertTrue(room.start(GUEST), "the host may start before everyone came back");
-        assertFalse(room.join(LATE, List.of("carl-pc"), "carl").isEmpty());
-        assertTrue(room.join(LATE, List.of("ann-pc"), "ann").isEmpty());
+        assertFalse(room.join(LATE, "carl-pc", "carl").isEmpty());
+        assertTrue(room.join(LATE, "ann-pc", "ann").isEmpty());
         assertTrue(room.away().isEmpty());
     }
 
     @Test
-    void aHeroNoLongerKeptFreesItsName() {
+    void aHeroNoLongerKeptIsFreeToPick() {
         var room = new Room(2);
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
-        assertTrue(room.unreserve("ann-pc", "ann"));
-        assertFalse(room.unreserve("ann-pc", "ann"));
-        room.join(HOST, List.of("ann-pc"), "Ann");
+        assertTrue(room.unreserve("ann-pc"));
+        assertFalse(room.unreserve("ann-pc"));
+        room.join(HOST, "ann-pc", "Ann");
         assertNull(room.hero(HOST));
         assertTrue(room.pick(HOST, HeroClass.ARCHER));
     }
@@ -161,44 +161,33 @@ class RoomTest {
     void aNameAloneGivesNobodyAKeptHero() {
         var room = new Room(3);
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
-        assertEquals("Name Ann is taken", room.join(GUEST, List.of("bob-pc"), "Ann").orElseThrow());
-        assertTrue(room.join(GUEST, List.of("bob-pc"), "Bob").isEmpty());
+        assertTrue(room.join(GUEST, "bob-pc", "Ann").isEmpty());
         assertNull(room.hero(GUEST));
+        assertEquals(List.of("Ann"), room.away());
     }
 
     @Test
-    void aHeroWithNoIdGoesToTheFirstUnderItsName() {
+    void copiesOnOneComputerGetIdsInJoinOrder() {
         var room = new Room(3);
-        room.reserve(null, "Ann", HeroClass.ARCHER);
-        assertTrue(room.join(HOST, List.of("ann-pc"), "ANN").isEmpty());
-        assertEquals(HeroClass.ARCHER, room.hero(HOST));
-        assertTrue(room.away().isEmpty());
+        room.reserve("pc", "Ann", HeroClass.ARCHER);
+        room.reserve("pc#2", "Bob", HeroClass.WARRIOR);
+        assertTrue(room.join(GUEST, "pc", "Bob").isEmpty());
+        assertEquals("pc", room.uid(GUEST));
+        assertEquals(HeroClass.ARCHER, room.hero(GUEST), "the id decides, not the name");
+        assertTrue(room.join(HOST, "pc", "Ann").isEmpty());
+        assertEquals("pc#2", room.uid(HOST));
+        assertEquals(HeroClass.WARRIOR, room.hero(HOST));
+        room.leave(GUEST);
+        assertTrue(room.join(LATE, "pc", "Cal").isEmpty());
+        assertEquals("pc", room.uid(LATE), "a freed id is taken again");
     }
 
     @Test
-    void twoCopiesHoldingTheSameIdsGetDifferentHeroesTheirNamesFirst() {
-        var room = new Room(3);
-        room.reserve("a", "Ann", HeroClass.ARCHER);
-        room.reserve("b", "Bob", HeroClass.WARRIOR);
-        assertTrue(room.join(GUEST, List.of("a", "b"), "Bob").isEmpty());
-        assertEquals(HeroClass.WARRIOR, room.hero(GUEST));
-        assertTrue(room.join(HOST, List.of("a", "b"), "Zoe").isEmpty());
-        assertEquals(HeroClass.ARCHER, room.hero(HOST));
-        assertEquals("a", room.uid(HOST));
-        assertEquals("a", room.state(HOST).uid, "a player is told its own id");
-        assertNotEquals("a", room.state(GUEST).uid, "and only its own");
-    }
-
-    @Test
-    void aNewPlayerKeepsAnIdItHoldsOrGetsANewOne() {
-        var room = new Room(3, () -> "new");
-        room.reserve("a", "Ann", HeroClass.ARCHER);
-        assertTrue(room.join(HOST, List.of("a", "mine"), "Bob").isEmpty());
-        assertEquals("a", room.uid(HOST), "Ann's id gives Ann's hero, whatever the name");
-        assertTrue(room.join(GUEST, List.of("a"), "Cal").isEmpty());
-        assertEquals("new", room.uid(GUEST), "an id in use is not shared");
-        assertNull(room.hero(GUEST));
-        assertTrue(room.join(LATE, List.of("old"), "Dan").isEmpty());
-        assertEquals("old", room.uid(LATE));
+    void aPlayerWithNoDeviceGetsANewId() {
+        var room = new Room(2);
+        assertTrue(room.join(HOST, null, "Ann").isEmpty());
+        assertTrue(room.join(GUEST, " ", "Bob").isEmpty());
+        assertNotNull(room.uid(HOST));
+        assertNotEquals(room.uid(HOST), room.uid(GUEST));
     }
 }

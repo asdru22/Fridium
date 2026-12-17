@@ -29,8 +29,8 @@ class PartyTest {
      */
     private Party started(Room room) {
         var party = Party.fresh(room, null, store, "game", 7, () -> now);
-        assertTrue(room.join(ANN, List.of("ann-pc"), "Ann").isEmpty());
-        assertTrue(room.join(BOB, List.of("bob-pc"), "Bob").isEmpty());
+        assertTrue(room.join(ANN, "ann-pc", "Ann").isEmpty());
+        assertTrue(room.join(BOB, "bob-pc", "Bob").isEmpty());
         room.pick(ANN, HeroClass.WARRIOR);
         room.pick(BOB, HeroClass.ARCHER);
         assertTrue(room.start(ANN));
@@ -44,7 +44,7 @@ class PartyTest {
     }
 
     @Test
-    void aPlayerWhoLeftIsAwaitedAndGetsItsHeroBackUnderItsName() {
+    void aPlayerWhoLeftIsAwaitedAndGetsItsHeroBackFromItsComputer() {
         var room = new Room(2);
         var party = started(room);
         var ann = connected(party, ANN);
@@ -52,21 +52,23 @@ class PartyTest {
         party.leave(ANN);
         assertEquals(List.of("Ann"), party.awaited());
 
-        assertTrue(room.join(ANN_AGAIN, List.of("ann-pc"), "ann").isEmpty(), "the room keeps Ann's hero for her");
+        assertTrue(room.join(ANN_AGAIN, "ann-pc", "ann").isEmpty(), "the room keeps Ann's hero for her");
         assertSame(ann, party.bind(ANN_AGAIN));
         assertTrue(party.awaited().isEmpty());
     }
 
     @Test
-    void leavingAnAwayPlayerBehindStopsTheWaitAndFreesTheName() {
+    void leavingAnAwayPlayerBehindStopsTheWait() {
         var room = new Room(2);
         var party = started(room);
-        assertFalse(party.leaveBehind("Bob"), "Bob is here");
+        assertFalse(party.leaveBehind(0, "Bob"), "Bob is here");
         room.leave(BOB);
         party.leave(BOB);
-        assertTrue(party.leaveBehind("bob"));
+        assertFalse(party.leaveBehind(0, "Ann"), "the list changed since the host saw it");
+        assertFalse(party.leaveBehind(1, "Bob"));
+        assertTrue(party.leaveBehind(0, "Bob"));
         assertTrue(party.awaited().isEmpty());
-        assertFalse(room.join(NEWCOMER, List.of("bob-pc"), "Bob").isEmpty(), "the game started and keeps nothing for Bob");
+        assertFalse(room.join(NEWCOMER, "bob-pc", "Bob").isEmpty(), "the game started and keeps nothing for Bob");
         assertEquals(1, party.toSave().heroes.length);
     }
 
@@ -83,7 +85,7 @@ class PartyTest {
         var room = new Room(2);
         var restored = Party.restore(room, store, store.load("game"), () -> now);
         assertEquals(List.of("Ann", "Bob"), restored.awaited());
-        assertTrue(room.join(ANN, List.of("ann-pc"), "ANN").isEmpty());
+        assertTrue(room.join(ANN, "ann-pc", "ANN").isEmpty());
         assertEquals(HeroClass.WARRIOR, room.hero(ANN), "Ann's hero is kept for her");
         assertFalse(room.pick(ANN, null), "and cannot be dropped");
         var back = restored.bind(ANN).sheet;
@@ -110,7 +112,7 @@ class PartyTest {
     void aFullSheetSurvivesTheSave() {
         var room = new Room(2);
         var party = Party.fresh(room, Presets.MAXED, store, "game", 7, () -> now);
-        room.join(ANN, List.of("ann-pc"), "Ann");
+        room.join(ANN, "ann-pc", "Ann");
         room.pick(ANN, HeroClass.ARCHER);
         room.start(ANN);
         var sheet = party.bind(ANN).sheet;
@@ -131,11 +133,11 @@ class PartyTest {
         var room = new Room(2);
         var restored = Party.restore(room, store, store.load("game"), () -> now);
         assertEquals(List.of("Ann"), restored.awaited(), "nobody waits for a dead hero");
-        room.join(BOB, List.of("bob-pc"), "Bob");
+        room.join(BOB, "bob-pc", "Bob");
         assertFalse(restored.canStart(), "only a dead hero is seated");
         var bob = restored.bind(BOB);
         assertEquals(new Grave("cave", 1, 2, 3), bob.grave);
-        room.join(ANN, List.of("ann-pc"), "Ann");
+        room.join(ANN, "ann-pc", "Ann");
         assertTrue(restored.canStart());
     }
 
@@ -161,7 +163,7 @@ class PartyTest {
     void aGameWithNoStoreIsNeverSaved() {
         var room = new Room(1);
         var party = Party.fresh(room, null, null, "game", 7, () -> now);
-        room.join(ANN, List.of("ann-pc"), "Ann");
+        room.join(ANN, "ann-pc", "Ann");
         room.pick(ANN, HeroClass.WARRIOR);
         room.start(ANN);
         party.bind(ANN);
@@ -190,7 +192,7 @@ class PartyTest {
 
         var room = new Room(2);
         var restored = Party.restore(room, store, save, () -> now);
-        room.join(ANN_AGAIN, List.of("ann-pc"), "Ann");
+        room.join(ANN_AGAIN, "ann-pc", "Ann");
         restored.bind(ANN_AGAIN);
         restored.record().kill(ANN_AGAIN);
         var summary = restored.record().summary();
@@ -208,7 +210,7 @@ class PartyTest {
 
         var room = new Room(2);
         var restored = Party.restore(room, store, store.load("game"), () -> now);
-        assertTrue(room.join(ANN_AGAIN, List.of("ann-pc"), "Zoe").isEmpty());
+        assertTrue(room.join(ANN_AGAIN, "ann-pc", "Zoe").isEmpty());
         var zoe = restored.bind(ANN_AGAIN);
         assertEquals(42, zoe.sheet.progress().coins());
         assertEquals("Zoe", zoe.name);
@@ -222,25 +224,10 @@ class PartyTest {
     }
 
     @Test
-    void aSaveWithoutIdsGivesItsHeroesByNameOnceThenById() {
-        var party = started(new Room(2));
-        connected(party, ANN).sheet.addCoins(42);
-        party.record().kill(ANN);
-        var old = party.toSave();
-        for (var hero : old.heroes) hero.uid = null;
-
-        var room = new Room(2);
-        var restored = Party.restore(room, store, old, () -> now);
-        assertTrue(room.join(ANN, List.of("new-pc"), "ann").isEmpty());
-        assertEquals(42, restored.bind(ANN).sheet.progress().coins());
-        var saved = restored.toSave().heroes;
-        assertEquals("new-pc", saved[0].uid);
-        assertEquals(1, saved[0].totals.kills);
-        assertNull(saved[1].uid, "Bob did not come back yet");
-        assertNotNull(saved[1].totals);
-        room.leave(ANN);
-        restored.leave(ANN);
-        assertTrue(room.join(ANN_AGAIN, List.of("new-pc"), "Zoe").isEmpty());
-        assertEquals(42, restored.bind(ANN_AGAIN).sheet.progress().coins());
+    void aSaveFromAnOlderVersionIsRefused() {
+        started(new Room(2)).save();
+        GameSave save = store.load("game");
+        save.version = GameSave.VERSION - 1;
+        assertThrows(IllegalArgumentException.class, () -> Party.restore(new Room(2), store, save, () -> now));
     }
 }

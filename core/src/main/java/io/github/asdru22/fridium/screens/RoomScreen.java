@@ -9,7 +9,6 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.GdxRawInput;
-import io.github.asdru22.fridium.client.PlayerIds;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.level.LevelFormat;
@@ -43,8 +42,7 @@ public final class RoomScreen extends ScreenAdapter {
     private final PixelKit kit;
     private final HeroCards cards;
     private final MessageHandlers<Void> handlers = new MessageHandlers<Void>()
-        .on(Protocol.Hello.class, (none, m) -> join(m.game))
-        .on(Protocol.RoomState.class, (none, m) -> roomState(m))
+        .on(Protocol.RoomState.class, (none, m) -> state = m)
         .on(Protocol.Refused.class, (none, m) -> refused(m.reason))
         .on(Protocol.LevelData.class, (none, m) -> play(m.json));
     private final Rectangle startButton = new Rectangle();
@@ -54,32 +52,14 @@ public final class RoomScreen extends ScreenAdapter {
      * Null once handed to the game, or disposed.
      */
     private Session session;
-    private final String name;
-    /**
-     * The hero a playtest picks and starts with at once; null in a game.
-     */
-    private final HeroClass playtest;
-    private final PlayerIds ids;
-    /**
-     * Id of the game, from its {@link Protocol.Hello}; null until then.
-     */
-    private String game;
     /**
      * The room as last reported; null until the server seats this player.
      */
     private Protocol.RoomState state;
     private float time;
 
-    /**
-     * Joins as {@code name}, with the ids {@code ids} keeps for the game; a playtest, never saved, as {@code playtest}
-     * with none, picking that hero and starting.
-     */
-    public RoomScreen(Main main, PixelKit kit, ClientSprites sprites, Session session, String name,
-                      HeroClass playtest, PlayerIds ids) {
+    public RoomScreen(Main main, PixelKit kit, ClientSprites sprites, Session session) {
         this.main = main;
-        this.name = name;
-        this.playtest = playtest;
-        this.ids = ids;
         this.kit = kit;
         this.session = session;
         cards = new HeroCards(kit, sprites.characters());
@@ -141,30 +121,6 @@ public final class RoomScreen extends ScreenAdapter {
         ui.end();
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
-    }
-
-    /**
-     * Sits down in the room of the game with id {@code game}, saying who this player was in it.
-     */
-    private void join(String game) {
-        this.game = game;
-        var join = new Protocol.Join();
-        join.name = name;
-        join.ids = playtest == null ? ids.of(game).toArray(String[]::new) : new String[0];
-        session.client().send(join);
-        if (playtest == null) return;
-        var pick = new Protocol.PickHero();
-        pick.hero = playtest;
-        session.client().send(pick);
-        session.client().send(new Protocol.StartMatch());
-    }
-
-    /**
-     * Shows the room, and keeps this player's id in the game for the next time.
-     */
-    private void roomState(Protocol.RoomState room) {
-        state = room;
-        if (playtest == null) ids.remember(game, room.uid);
     }
 
     private void receive() {

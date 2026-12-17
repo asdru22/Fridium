@@ -10,17 +10,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
- * Who plays, before the game starts: each client takes a seat under a name, then picks a hero no one else has, or
- * drops it again. The host, the first to sit, starts the game once everyone has a hero; from then on the room is
- * locked and turns every newcomer away. Pure rules, no network: the {@link GameServer} sends what changed.
- * Seats are keyed by connection id and kept in join order.
+ * Who plays, before the game starts: each client takes a seat, then picks a hero no one else has, or drops it again.
+ * The host, the first to sit, starts the game once everyone has a hero; from then on the room is locked and turns every
+ * newcomer away. Pure rules, no network: the {@link GameServer} sends what changed. Seats are keyed by connection id
+ * and kept in join order.
  * <p>
- * A hero of the game whose player is away, such as one from a save or one whose player left, is
- * {@link #reserve reserved} for the player's id in this game: joining with it, under any name, takes its seat with
- * that hero, which cannot be dropped, even after the start; nobody else may pick it.
+ * Each seat has an id in the game, made from the device id its client sent: that id says whose a hero is. The name is
+ * only shown, and may repeat. A hero of the game whose player is away, such as one from a save or one whose player
+ * left, is {@link #reserve reserved} for its id: joining with it takes its seat with that hero, which cannot be dropped,
+ * even after the start; nobody else may pick it.
  */
 public final class Room {
     /**
@@ -29,31 +29,19 @@ public final class Room {
     public static final int MAX_PLAYERS = 4;
 
     private final int capacity;
-    /**
-     * Makes the id of a new player.
-     */
-    private final Supplier<String> newIds;
     private final Map<Integer, Seat> seats = new LinkedHashMap<>();
     /**
-     * Every hero kept for a player, seated or away, in the order they were reserved.
+     * Every hero kept for a player, seated or away, by the player's id, in the order they were reserved.
      */
-    private final List<Reservation> reserved = new ArrayList<>();
+    private final Map<String, Reservation> reserved = new LinkedHashMap<>();
     private boolean locked;
 
     /**
      * A room for at most {@code capacity} players.
      */
     public Room(int capacity) {
-        this(capacity, () -> UUID.randomUUID().toString());
-    }
-
-    /**
-     * A room for at most {@code capacity} players, whose new players get ids from {@code newIds}.
-     */
-    public Room(int capacity, Supplier<String> newIds) {
         if (capacity < 1) throw new IllegalArgumentException("Room for " + capacity + " players");
         this.capacity = capacity;
-        this.newIds = newIds;
     }
 
     /**
@@ -64,27 +52,19 @@ public final class Room {
     }
 
     /**
-     * Seats {@code connection} as {@code name}, {@linkplain PlayerNames#clean cleaned}, holding the ids {@code uids}
-     * its computer kept for this game: of those no seated player has, one a hero is kept for gets that hero, one kept
-     * under the same name first. A new player keeps the first of them no hero is kept for, or gets a new id. Empty if it sat down, or sat already; otherwise why it may not, to tell the player. Names stay unique
-     * in a game, away players included, as players tell each other apart by them.
+     * Seats {@code connection} as {@code name}, {@linkplain PlayerNames#clean cleaned}, from the computer with id
+     * {@code device}. Its id in the game is {@code device}, or, for a second copy of the game on that computer,
+     * {@code device#2}, and so on in join order; a hero kept for that id is its own. A null or blank {@code device}
+     * gets a new id. Empty if it sat down, or sat already; otherwise why it may not, to tell the player.
      */
-    public Optional<String> join(int connection, List<String> uids, String name) {
+    public Optional<String> join(int connection, String device, String name) {
         if (seats.containsKey(connection)) return Optional.empty();
-        var clean = PlayerNames.clean(name);
-        var held = uids == null ? List.<String>of() : uids.stream().filter(id -> id != null && !id.isBlank()
-            && seats.values().stream().noneMatch(seat -> seat.uid.equals(id))).toList();
-        var kept = claimable(held, clean).orElse(null);
+        var uid = freeId(device);
+        var kept = reserved.get(uid);
         if (locked && kept == null) return Optional.of("Game already started");
         if (seats.size() >= capacity) return Optional.of("Room is full");
+        var clean = PlayerNames.clean(name);
         if (clean.isEmpty()) return Optional.of("Name it with letters or digits");
-        boolean taken = seats.values().stream().anyMatch(seat -> seat.name.equalsIgnoreCase(clean))
-            || reserved.stream().anyMatch(r -> r != kept && r.owner.name().equalsIgnoreCase(clean));
-        if (taken) return Optional.of("Name " + clean + " is taken");
-        String uid;
-        if (kept != null && kept.owner.uid() != null) uid = kept.owner.uid();
-        else uid = held.stream().filter(id -> reserved.stream().noneMatch(r -> id.equals(r.owner.uid()))).findFirst()
-            .orElseGet(newIds);
         var seat = new Seat(uid, clean);
         if (kept != null) {
             seat.hero = kept.hero;
@@ -95,47 +75,44 @@ public final class Room {
     }
 
     /**
+     * The first of {@code device}, {@code device#2}, {@code device#3}... no seated player has.
+     */
+    private String freeId(String device) {
+        if (device == null || device.isBlank()) device = UUID.randomUUID().toString();
+        var id = device;
+        for (int copy = 2; seated(id); copy++) id = device + "#" + copy;
+        return id;
+    }
+
+    private boolean seated(String uid) {
+        return seats.values().stream().anyMatch(seat -> seat.uid.equals(uid));
+    }
+
+    /**
      * Keeps {@code hero} for the player with id {@code uid}, now called {@code name}, in place of what was kept for it.
-     * A null {@code uid} keeps it for whoever joins under that name first, for saves that know no ids.
      */
     public void reserve(String uid, String name, HeroClass hero) {
-        var kept = new Reservation(new Owner(uid, name), hero);
-        kept(uid, name).ifPresentOrElse(old -> reserved.set(reserved.indexOf(old), kept), () -> reserved.add(kept));
+        reserved.put(uid, new Reservation(name, hero));
     }
 
     /**
-     * The hero kept for a player holding the free ids {@code held}, called {@code name}: one kept for those ids, under
-     * that name first; or one from a save that knew no ids, kept under that name.
+     * Stops keeping a hero for the player with id {@code uid}. False if none was kept.
      */
-    private Optional<Reservation> claimable(List<String> held, String name) {
-        var mine = reserved.stream().filter(r -> held.contains(r.owner.uid())).toList();
-        return mine.stream().filter(r -> r.owner.name().equalsIgnoreCase(name)).findFirst()
-            .or(() -> mine.stream().findFirst())
-            .or(() -> reserved.stream().filter(r -> r.owner.uid() == null && r.owner.name().equalsIgnoreCase(name))
-                .findFirst());
-    }
-
-    private Optional<Reservation> kept(String uid, String name) {
-        return Owner.find(reserved, Reservation::owner, uid, name);
-    }
-
-    /**
-     * Stops keeping a hero for the player with id {@code uid}, called {@code name}. False if none was kept.
-     */
-    public boolean unreserve(String uid, String name) {
-        return kept(uid, name).map(reserved::remove).orElse(false);
+    public boolean unreserve(String uid) {
+        return reserved.remove(uid) != null;
     }
 
     /**
      * Names of the players a hero is kept for who have no seat, in the order they were reserved.
      */
     public List<String> away() {
-        return awayHeroes().stream().map(r -> r.owner.name()).toList();
+        return awayHeroes().stream().map(Reservation::name).toList();
     }
 
     private List<Reservation> awayHeroes() {
-        return reserved.stream().filter(r -> seats.values().stream()
-            .noneMatch(seat -> kept(seat.uid, seat.name).filter(k -> k == r).isPresent())).toList();
+        var away = new ArrayList<Reservation>();
+        for (var entry : reserved.entrySet()) if (!seated(entry.getKey())) away.add(entry.getValue());
+        return away;
     }
 
     /**
@@ -154,7 +131,7 @@ public final class Room {
         var seat = seats.get(connection);
         if (seat == null || locked || seat.fixed || seat.hero == hero) return false;
         if (hero != null) for (var other : seats.values()) if (other.hero == hero) return false;
-        if (hero != null) for (var r : reserved) if (r.hero == hero) return false;
+        if (hero != null) for (var r : reserved.values()) if (r.hero == hero) return false;
         seat.hero = hero;
         return true;
     }
@@ -204,8 +181,8 @@ public final class Room {
     }
 
     /**
-     * Id in this game of the player at {@code connection}, null without a seat. Sent to that player only: whoever has
-     * it gets that player's hero.
+     * Id in this game of the player at {@code connection}, null without a seat. Never sent to clients: whoever has it
+     * gets that player's hero.
      */
     public String uid(int connection) {
         var seat = seats.get(connection);
@@ -233,17 +210,14 @@ public final class Room {
         for (var entry : seats.entrySet()) {
             state.names[i] = entry.getValue().name;
             state.heroes[i] = entry.getValue().hero;
-            if (entry.getKey() == connection) {
-                state.you = i;
-                state.uid = entry.getValue().uid;
-            }
+            if (entry.getKey() == connection) state.you = i;
             i++;
         }
         state.host = 0;
         state.ready = ready();
         state.started = locked;
         var away = awayHeroes();
-        state.away = away.stream().map(r -> r.owner.name()).toArray(String[]::new);
+        state.away = away.stream().map(Reservation::name).toArray(String[]::new);
         state.awayHeroes = away.stream().map(Reservation::hero).toArray(HeroClass[]::new);
         return state;
     }
@@ -255,7 +229,7 @@ public final class Room {
         return seats.isEmpty() ? -1 : seats.keySet().iterator().next();
     }
 
-    private record Reservation(Owner owner, HeroClass hero) {
+    private record Reservation(String name, HeroClass hero) {
     }
 
     private static final class Seat {

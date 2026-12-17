@@ -27,7 +27,8 @@ import java.util.List;
  * or the keybinds page (a row per {@link Action} with its key, reset). Picking an action's row waits for the key or
  * button to bind it to; Escape gives up, except for {@link Action#BACK}, which it binds. Every change is saved at once.
  * The menu shows it through {@link io.github.asdru22.fridium.screens.OptionsScreen}, starting at the options page; a
- * game over itself, starting at the pause page. {@link #back} steps up one page, closing from the first. Its owner calls
+ * game over itself, starting at the pause page. Only the menu's options page has a row to change the player's name,
+ * which hands over to its owner's {@code rename}. {@link #back} steps up one page, closing from the first. Its owner calls
  * {@link #update} every frame and reads {@link #capturing} before that, so a key being bound means nothing else.
  */
 public final class OptionsPanel {
@@ -63,6 +64,10 @@ public final class OptionsPanel {
      * Whether it is over a game, which it can leave.
      */
     private final boolean inGame;
+    /**
+     * Opens the name screen; null where the name may not change.
+     */
+    private final Runnable rename;
     private final Ui ui;
     private final Rectangle list = new Rectangle();
     private int size = MIN_SIZE;
@@ -79,12 +84,13 @@ public final class OptionsPanel {
     private String clash;
 
     public OptionsPanel(PixelKit kit, Settings settings, SettingsStore store, Controls controls, RawInput input,
-                        boolean inGame) {
+                        boolean inGame, Runnable rename) {
         this.kit = kit;
         this.settings = settings;
         this.store = store;
         this.controls = controls;
         this.inGame = inGame;
+        this.rename = rename;
         ui = new Ui(input, Ui.Mouse.window(), new PixelPainter(kit, () -> 1, () -> size));
     }
 
@@ -189,10 +195,12 @@ public final class OptionsPanel {
     }
 
     private List<Row> optionsRows() {
-        return List.of(
-            new Row(Text.get(Txt.OPTIONS_UI), () -> show(Page.UI)),
-            new Row(Text.get(Txt.OPTIONS_KEYBINDS), () -> show(Page.KEYBINDS)),
-            backRow());
+        var rows = new ArrayList<Row>();
+        if (rename != null) rows.add(new Row(Text.get(Txt.MENU_NAME, settings.name), rename));
+        rows.add(new Row(Text.get(Txt.OPTIONS_UI), () -> show(Page.UI)));
+        rows.add(new Row(Text.get(Txt.OPTIONS_KEYBINDS), () -> show(Page.KEYBINDS)));
+        rows.add(backRow());
+        return rows;
     }
 
     private List<Row> uiRows() {

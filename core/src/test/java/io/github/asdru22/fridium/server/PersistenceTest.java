@@ -58,7 +58,7 @@ class PersistenceTest {
 
     private static Party seated(Party party, Room room, int... connections) {
         for (int c : connections) {
-            assertTrue(room.join(c, List.of(c == BOB ? "bob-pc" : "ann-pc"), c == BOB ? "Bob" : "Ann").isEmpty());
+            assertTrue(room.join(c, c == BOB ? "bob-pc" : "ann-pc", c == BOB ? "Bob" : "Ann").isEmpty());
             if (room.hero(c) == null) room.pick(c, c == BOB ? HeroClass.ARCHER : HeroClass.WARRIOR);
         }
         assertTrue(room.start(connections[0]));
@@ -202,11 +202,11 @@ class PersistenceTest {
         var party = fresh(ANN);
         var match = entered(party, ANN, "#####", "#.P.#", "#####");
         match.tick(Network.TICK);
-        assertFalse(match.takeDeath());
+        assertFalse(match.takeSaveDue());
         of(party, HealthComponent.class).hurt(Double.MAX_VALUE);
         match.tick(Network.TICK);
-        assertTrue(match.takeDeath());
-        assertFalse(match.takeDeath());
+        assertTrue(match.takeSaveDue());
+        assertFalse(match.takeSaveDue());
         assertNull(party.toSave().heroes[0].vitals);
     }
 
@@ -217,6 +217,16 @@ class PersistenceTest {
         var back = reloaded(party);
         var first = chestLoot(entered(party, ANN, rows));
         assertEquals(first, chestLoot(entered(back, ANN, rows)));
+    }
+
+    @Test
+    void openingAChestIsSavedAtOnce() {
+        var match = entered(fresh(ANN), ANN, "#####", "#PC.#", "#####");
+        match.tick(Network.TICK);
+        assertFalse(match.takeSaveDue());
+        chestLoot(match);
+        assertTrue(match.takeSaveDue(), "so closing the game never opens it a second time");
+        assertFalse(match.takeSaveDue());
     }
 
     /**
@@ -277,13 +287,14 @@ class PersistenceTest {
     @Test
     void theSeedIsSavedAndDecidesEachMarkersRolls() {
         var party = fresh(ANN);
-        long roll = party.levelState(CAVE).rng(MOB).nextLong();
-        assertEquals(roll, party.levelState(CAVE).rng(MOB).nextLong());
-        assertEquals(roll, reloaded(party).levelState(CAVE).rng(MOB).nextLong(), "an untouched level too");
+        long roll = party.levelState(CAVE).rng(MOB, "mob").nextLong();
+        assertEquals(roll, party.levelState(CAVE).rng(MOB, "mob").nextLong());
+        assertEquals(roll, reloaded(party).levelState(CAVE).rng(MOB, "mob").nextLong(), "an untouched level too");
         party.levelState(CAVE).use(MOB);
-        assertEquals(roll, reloaded(party).levelState(CAVE).rng(MOB).nextLong());
-        assertNotEquals(roll, party.levelState("other").rng(MOB).nextLong());
-        assertNotEquals(roll, party.levelState(CAVE).rng(new Marker(MarkerKind.CHEST, 1, 2)).nextLong());
+        assertEquals(roll, reloaded(party).levelState(CAVE).rng(MOB, "mob").nextLong());
+        assertNotEquals(roll, party.levelState("other").rng(MOB, "mob").nextLong());
+        assertNotEquals(roll, party.levelState(CAVE).rng(new Marker(MarkerKind.CHEST, 1, 2), "mob").nextLong());
+        assertNotEquals(roll, party.levelState(CAVE).rng(MOB, "loot").nextLong(), "each roll of a marker is its own");
     }
 
     @Test
@@ -295,18 +306,5 @@ class PersistenceTest {
         assertFalse(party.levelState(MapFiles.LOBBY).used(MOB));
         party.levelState(CAVE).use(MOB);
         assertEquals(1, party.toSave().levels.length);
-    }
-
-    @Test
-    void aVersion2SaveLoadsWithUntouchedLevelsFullHeroesAndASeedOfItsOwn() {
-        fresh(ANN).save();
-        GameSave old = store.load("game");
-        old.version = 2;
-        old.seed = 0;
-        old.heroes[0].vitals = null;
-        var party = Party.restore(new Room(2), store, old, () -> 1000);
-        assertTrue(party.levelState(CAVE).untouched());
-        assertEquals(old.created, party.toSave().seed);
-        assertEquals(GameSave.VERSION, party.toSave().version);
     }
 }

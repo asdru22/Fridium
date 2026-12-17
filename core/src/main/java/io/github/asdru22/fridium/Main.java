@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.PreferencesSettingsStore;
-import io.github.asdru22.fridium.client.PlayerIds;
+import io.github.asdru22.fridium.client.DeviceId;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.client.SettingsStore;
@@ -26,6 +26,7 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.screens.CreativeScreen;
 import io.github.asdru22.fridium.screens.GameScreen;
 import io.github.asdru22.fridium.screens.HostScreen;
+import io.github.asdru22.fridium.screens.NameScreen;
 import io.github.asdru22.fridium.screens.OptionsScreen;
 import io.github.asdru22.fridium.screens.RoomScreen;
 import io.github.asdru22.fridium.screens.SummaryScreen;
@@ -85,14 +86,14 @@ public class Main extends Game {
     }
 
     /**
-     * The name last played under; empty the first time.
+     * The name the player goes by; empty until it chose one ({@link #askName}).
      */
     public String lastName() {
         return settings.name;
     }
 
     /**
-     * Keeps {@code name} to offer it next time.
+     * Keeps {@code name} for every later game.
      */
     public void rememberName(String name) {
         if (name.equals(settings.name)) return;
@@ -101,14 +102,18 @@ public class Main extends Game {
     }
 
     /**
-     * Shows the options, which go back to the menu.
+     * Lets the player type its name, then goes on to {@code done}.
      */
-    public void options() {
-        switchTo(new OptionsScreen(this, optionsPanel(false)));
+    public void askName(Runnable done) {
+        switchTo(new NameScreen(this, kit, done));
     }
 
-    private OptionsPanel optionsPanel(boolean inGame) {
-        return new OptionsPanel(kit, settings, store, controls, new GdxRawInput(), inGame);
+    /**
+     * Shows the options, which go back to the menu. Only these, not the options over a game, change the name.
+     */
+    public void options() {
+        switchTo(new OptionsScreen(this, new OptionsPanel(kit, settings, store, controls, new GdxRawInput(), false,
+            () -> askName(this::options))));
     }
 
     /**
@@ -204,7 +209,7 @@ public class Main extends Game {
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
-        switchTo(new GameScreen(kit, sprites, controls, settings, store, optionsPanel(true), session, level, hero, end,
+        switchTo(new GameScreen(kit, sprites, controls, settings, store, new OptionsPanel(kit, settings, store, controls, new GdxRawInput(), true, null), session, level, hero, end,
             (playing, summary) -> switchTo(new SummaryScreen(kit, sprites.characters(), playing, summary, end)),
             (playing, next) -> play(playing, next, hero)));
     }
@@ -238,9 +243,9 @@ public class Main extends Game {
     }
 
     /**
-     * Opens a session and shows its room, which sits down as {@code name}; when {@code hero} is not null, as a playtest:
-     * it also picks it and starts the game, which a lone host may do at once. Back to the menu with {@code failure} if the
-     * session cannot open.
+     * Opens a session, sits down in its room as {@code name}, from this computer ({@link DeviceId}), and shows the room;
+     * when {@code hero} is not null, also picks it and starts the game, which a lone host may do at once. Back to the
+     * menu with {@code failure} if the session cannot open.
      */
     private void open(Connect connect, String name, HeroClass hero, String failure) {
         Session session;
@@ -251,7 +256,17 @@ public class Main extends Game {
             showMenu(failure);
             return;
         }
-        switchTo(new RoomScreen(this, kit, sprites, session, name, hero, PlayerIds.standard()));
+        var join = new Protocol.Join();
+        join.device = DeviceId.standard();
+        join.name = name;
+        session.client().send(join);
+        if (hero != null) {
+            var pick = new Protocol.PickHero();
+            pick.hero = hero;
+            session.client().send(pick);
+            session.client().send(new Protocol.StartMatch());
+        }
+        switchTo(new RoomScreen(this, kit, sprites, session));
     }
 
     /**

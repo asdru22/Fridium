@@ -10,9 +10,9 @@ import io.github.asdru22.fridium.net.Protocol;
  */
 public final class GameSave {
     /**
-     * Format of this class; a save with an older one can be migrated when read.
+     * Format of this class; a save with an older one is refused.
      */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     public int version = VERSION;
     /**
@@ -25,16 +25,15 @@ public final class GameSave {
     public long created, played;
     /**
      * Id of the last map the host reached outside the lobby, null while it never left the lobby: the lobby's door
-     * leads back there. Version 1, before players went through doors on their own, kept only this, for every hero.
+     * leads back there.
      */
     public String level;
     /**
-     * Decides every roll that must come out the same when the party comes back. Version 3; older saves get one from
-     * {@link #created}.
+     * Decides every roll that must come out the same when the party comes back.
      */
     public long seed;
     /**
-     * Every level the party changed. Version 3; in older saves every level is untouched.
+     * Every level the party changed.
      */
     public SavedLevel[] levels = new SavedLevel[0];
     /**
@@ -51,13 +50,12 @@ public final class GameSave {
      */
     public static final class SavedHero {
         /**
-         * Its player's id in this game, which brings the hero back when a player holding it joins, whatever it is
-         * called then. Null in a save from before version 3: the first player to join under {@link #name} gets the
-         * hero.
+         * Its player's id in this game ({@link io.github.asdru22.fridium.server.Room#join}), which brings the hero back
+         * when that player joins from the same computer, whatever it is called then.
          */
         public String uid;
         /**
-         * What the player was last called.
+         * What the player was last called, for display only.
          */
         public String name;
         public HeroSheetData sheet;
@@ -66,8 +64,7 @@ public final class GameSave {
          */
         public SavedGrave grave;
         /**
-         * The hero's health, mana, cooldowns and effects, or null if it starts full, is dead, or the save is older
-         * than version 3.
+         * The hero's health, mana, cooldowns and effects, or null if it starts full or is dead.
          */
         public VitalsData vitals;
         /**
@@ -75,7 +72,7 @@ public final class GameSave {
          */
         public Protocol.PlayerSummary totals;
         /**
-         * Id of the last map this hero reached outside the lobby, or null (always null in version 1).
+         * Id of the last map this hero reached outside the lobby, or null.
          */
         public String level;
     }

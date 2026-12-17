@@ -37,7 +37,6 @@ import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
-import io.github.asdru22.fridium.random.Seeds;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
@@ -135,9 +134,10 @@ final class Match {
     private final GameRecord record;
     private int joined;
     /**
-     * Whether a hero died for good since {@link #takeDeath} last asked.
+     * Whether something happened since {@link #takeSaveDue} last asked that a closed game must not undo: a hero died
+     * for good, or a chest was opened.
      */
-    private boolean death;
+    private boolean saveDue;
 
     /**
      * A match on {@code level}, loaded from the map with id {@code map}, as {@code state} left it, sending through {@code outbox} to its players
@@ -221,7 +221,7 @@ final class Match {
 
         // Every spawner puts things at floor height: each is lifted onto its tile, which may be raised.
         for (var at : level.markers(MarkerKind.MOB)) if (!state.used(at))
-            placed(at, EnemySpawner.spawn(world, level.pool(at.ref()).roll(state.rng(at)), at.f(), at.g()));
+            placed(at, EnemySpawner.spawn(world, level.pool(at.ref()).roll(state.rng(at, "mob")), at.f(), at.g()));
         for (var at : level.markers(MarkerKind.ITEM)) if (!state.used(at))
             placed(at, Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
         for (var at : level.markers(MarkerKind.CHEST))
@@ -466,6 +466,8 @@ final class Match {
     private void chestOpened(int connection, Entity chest) {
         player(connection).ifPresent(player -> chest.getComponent(SpawnMarkerComponent.class)
             .ifPresent(from -> state.open(from.marker(), player.uid)));
+        // Saved at once, so closing the game and opening the chest again never rolls its loot a second time.
+        saveDue = true;
     }
 
     /**
@@ -521,18 +523,19 @@ final class Match {
     private void died(int connection) {
         record.death(connection);
         if (lobby) return;
-        death = true;
+        saveDue = true;
         player(connection).ifPresent(player -> hero(player)
             .flatMap(hero -> hero.getComponent(TransformComponent.class))
             .ifPresent(t -> player.grave = new Grave(map, t.pos.x, t.pos.y, t.pos.z)));
     }
 
     /**
-     * Whether a hero died for good since the last call; forgets it.
+     * Whether the game must be saved now, as a hero died for good or a chest was opened since the last call; forgets
+     * it.
      */
-    boolean takeDeath() {
-        boolean taken = death;
-        death = false;
+    boolean takeSaveDue() {
+        boolean taken = saveDue;
+        saveDue = false;
         return taken;
     }
 
@@ -543,8 +546,8 @@ final class Match {
     private SplittableRandom lootRolls(Entity source, int connection) {
         var from = source.getComponent(SpawnMarkerComponent.class);
         var player = player(connection);
-        if (from.isEmpty() || player.isEmpty() || player.get().uid == null) return rng;
-        return new SplittableRandom(Seeds.of(state.rng(from.get().marker()).nextLong(), player.get().uid));
+        if (from.isEmpty() || player.isEmpty()) return rng;
+        return state.rng(from.get().marker(), "loot " + player.get().uid);
     }
 
     /**

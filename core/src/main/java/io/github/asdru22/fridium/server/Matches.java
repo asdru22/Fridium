@@ -104,8 +104,8 @@ final class Matches {
 
     /**
      * One tick of every match, then what it asked for: moves through doors, dead players sent where someone lives, and
-     * the end of the game. Returns whether anyone changed level or died, so the game is saved now: closing the
-     * game must never undo a death. Nothing once over.
+     * the end of the game. Returns whether anyone changed level, died or opened a chest, so the game is saved now:
+     * closing the game must never undo a death or let a chest be opened twice. Nothing once over.
      */
     boolean tick(float delta) {
         if (over) return false;
@@ -114,7 +114,7 @@ final class Matches {
         // The lobby's record is thrown away, so the game's length runs only while someone is out of the lobby.
         if (playing.stream().anyMatch(m -> !m.lobby())) party.record().tick(delta);
         boolean due = false;
-        for (var match : playing) due |= match.takeDeath();
+        for (var match : playing) due |= match.takeSaveDue();
         for (var match : playing)
             for (var crossing : match.takeCrossings()) due |= cross(match, crossing);
         moveWatchers();

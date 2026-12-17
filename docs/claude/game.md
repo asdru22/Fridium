@@ -27,9 +27,10 @@ next game starts a new one from the beginning. Judge new work against this, even
 
 ## A run
 
-- Every game starts in the **lobby** (`maps/lobby.json`): a safe level with a training dummy that cannot die and gives
-  nothing; the dummy is there only before the run begins, so a
-  resumed or rejoined game finds none. Dying in the lobby respawns you; nothing done there counts toward the game's statistics. Time stands still
+- Every game starts in the **lobby** (`maps/lobby.json`): a waiting room, nothing more. No enemies, no chests, no
+  other content, so nobody can die there; only a training dummy that cannot die, fights back or gives anything, and
+  only before the run begins, so a resumed or rejoined game finds none. Nothing done there counts toward the game's
+  statistics. Time stands still
   for heroes there: cooldowns and effects do not run, mana does not refill and nothing heals, so
   going back there gains nothing.
 - A **door** leads to another level; holding the button on it for a second opens it. Each player goes through doors on
@@ -45,13 +46,13 @@ next game starts a new one from the beginning. Judge new work against this, even
   (kills, coins, XP, abilities used, mana spent) per player, and the game's length. Game over deletes the save.
 - **Saves**: a hosted game is saved (heroes' level, XP, coins, skills, items, health, mana, cooldowns,
   effects, graves, totals, last level reached; what was done on each level; the seed) and
-  can be resumed from the host menu. A resumed game starts in the lobby; each player gets its hero back by the id its
-  computer kept for that game (one per game), whatever the player is called now. Up to 60 s of play may be lost when
-  the game is killed, but all of it together, and loot rolls the same again, so that gains nothing; a death is saved at
-  once.
+  can be resumed from the host menu. A resumed game starts in the lobby; each player gets its hero back by its
+  computer's id, whatever the player is called now (copies of the game on one computer, for testing only: in the order they join).
+  Up to 60 s of play may be lost when the game is killed, but all of it together, and mob loot rolls the same again;
+  a death and an opened chest are saved at once. A save from an older version of the game is refused.
   Playtests, creative mode and preset starts are never saved.
-- A player who leaves keeps their hero reserved for their id in that game; rejoining takes it back. Names are only for
-  show, unique within a game, and may change between sessions. A player who rejoins a game in progress starts in the
+- A player who leaves keeps their hero reserved for their id; rejoining takes it back. The name is chosen once, on
+  first launch, and changed only from the main menu's options; it is only for show and may repeat. A player who rejoins a game in progress starts in the
   lobby and opens its door for themselves, back to the level they were on. If the host leaves, everyone is sent back
   to the menu, and the game goes on from its save. Lobby doors
   wait for away players whose hero is alive, unless the host leaves them behind. A returning player comes back on the
@@ -117,7 +118,7 @@ Keep new gameplay inside these unless the plan changes them:
 - Leaving the game and coming back must never pay: no healing, no waiting out, no second roll, nothing undone. What a
   hero brought (pets, totems, projectiles) goes when it leaves; when the whole party leaves, so does everything in flight.
 - Anything random that must be the same after loading comes from the game's seed, never from a fresh roll.
-- Death matters outside the lobby; the lobby is for setup and practice.
+- Death matters outside the lobby; the lobby is only a waiting room, where nobody can die.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
 Planned changes to these rules (per-player levels) are in

@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.List;
 import java.util.Queue;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -44,7 +43,7 @@ public final class GameServer implements Disposable {
     private static final int MAX_BEHIND = 5;
     /**
      * Seconds between saves while nothing else saves the game. Killing the game goes back to the last save, all of it
-     * together, and loot rolls come out the same again, so losing up to this much gains nothing.
+     * together, and a mob's loot rolls come out the same again; an opened chest saves at once, so it never rolls twice.
      */
     private static final float AUTOSAVE = 60f;
     private final Server server = new Server(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
@@ -66,10 +65,10 @@ public final class GameServer implements Disposable {
      * What each client message about the room does, by connection id. Messages about play go to the player's match.
      */
     private final MessageHandlers<Integer> handlers = new MessageHandlers<Integer>()
-        .on(Protocol.Join.class, (id, m) -> join(id, m.ids == null ? List.of() : List.of(m.ids), m.name))
+        .on(Protocol.Join.class, (id, m) -> join(id, m.device, m.name))
         .on(Protocol.PickHero.class, (id, m) -> pick(id, m.hero))
         .on(Protocol.StartMatch.class, (id, m) -> start(id))
-        .on(Protocol.LeaveBehind.class, (id, m) -> leaveBehind(id, m.name));
+        .on(Protocol.LeaveBehind.class, (id, m) -> leaveBehind(id, m.index, m.name));
     /**
      * The levels being played; null until the host starts.
      */
@@ -102,10 +101,11 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * The game {@code save} kept, going on in {@code lobby}, kept in {@code saves}: its players join with the ids
-     * their computers kept for it to get their heroes back, and the lobby's doors wait for them.
+     * The game {@code save} kept, going on in {@code lobby}, kept in {@code saves}: its players join from the same
+     * computers to get their heroes back, and the lobby's doors wait for them.
      *
-     * @throws IllegalArgumentException if the save names a skill, item, enchantment or effect that does not exist
+     * @throws IllegalArgumentException if the save is from an older version, or names a skill, item, enchantment or
+     *                                  effect that does not exist
      */
     public static GameServer restore(Level lobby, int capacity, Function<String, Level> maps, SaveStore saves,
                                      GameSave save) {
@@ -123,16 +123,6 @@ public final class GameServer implements Disposable {
     public void start() throws IOException {
         Network.register(server.getKryo());
         server.addListener(new Listener() {
-            @Override
-            public void connected(Connection connection) {
-                int id = connection.getID();
-                inbox.add(() -> {
-                    var hello = new Protocol.Hello();
-                    hello.game = party.game();
-                    outbox.toOne(id, hello);
-                });
-            }
-
             @Override
             public void disconnected(Connection connection) {
                 int id = connection.getID();
@@ -181,7 +171,7 @@ public final class GameServer implements Disposable {
 
     /**
      * One tick of every match, then what it asked for between ticks: the end of the game, or a save that is due, as
-     * after a move through a door or a hero's death.
+     * after a move through a door, a hero's death or an opened chest.
      */
     private void step() {
         if (over) return;
@@ -203,11 +193,10 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * Seats the player; one coming back to a started game with the id its hero is kept
-     * for enters the lobby.
+     * Seats the player; one coming back to a started game from the computer its hero is kept for enters the lobby.
      */
-    private void join(int connection, List<String> ids, String name) {
-        var refusal = room.join(connection, ids, name);
+    private void join(int connection, String device, String name) {
+        var refusal = room.join(connection, device, name);
         if (refusal.isPresent()) {
             var refused = new Protocol.Refused();
             refused.reason = refusal.get();
@@ -250,8 +239,8 @@ public final class GameServer implements Disposable {
     /**
      * Takes an away player's hero out of the game, if the host asked.
      */
-    private void leaveBehind(int connection, String name) {
-        if (!room.hosts(connection) || name == null || !party.leaveBehind(name)) return;
+    private void leaveBehind(int connection, int index, String name) {
+        if (!room.hosts(connection) || name == null || !party.leaveBehind(index, name)) return;
         Log.info("Server", name + " was left behind");
         awaitAway();
         sendRoom();

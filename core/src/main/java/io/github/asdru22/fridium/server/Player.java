@@ -11,11 +11,11 @@ import io.github.asdru22.fridium.server.save.VitalsData;
  */
 final class Player {
     /**
-     * Its id in this game ({@link Owner}); null for one from an older save that did not come back yet.
+     * Its id in this game ({@link Room#join}), which says whose the hero is.
      */
-    String uid;
+    final String uid;
     /**
-     * What it is called now; a player may come back under another name.
+     * What it is called now, for display only; a player may come back under another name.
      */
     String name;
     final HeroSheet sheet;
@@ -49,10 +49,6 @@ final class Player {
         this.name = name;
         this.sheet = sheet;
         this.grave = grave;
-    }
-
-    Owner owner() {
-        return new Owner(uid, name);
     }
 
     /**

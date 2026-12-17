@@ -51,6 +51,10 @@ public final class DoorWindowSystem implements GameSystem {
      * The player waiting for confirmation to be left behind, or null.
      */
     private String leaving;
+    /**
+     * Index of {@link #leaving} in the door's list.
+     */
+    private int leavingIndex;
 
     public DoorWindowSystem(GamePixels canvas, Controls controls, Ui ui, GameClient client, IntSupplier hovered,
                             BooleanSupplier covered) {
@@ -114,8 +118,10 @@ public final class DoorWindowSystem implements GameSystem {
         for (int i = 0; i < waiting.size(); i++) {
             int rowY = top - ROW * (i + 1);
             canvas.text(waiting.get(i), x + PAD, rowY + 4, Color.WHITE);
-            if (ui.button(place(x + WIDTH - PAD - BUTTON_W, rowY), Txt.DOOR_LEAVE_BEHIND, true))
+            if (ui.button(place(x + WIDTH - PAD - BUTTON_W, rowY), Txt.DOOR_LEAVE_BEHIND, true)) {
                 leaving = waiting.get(i);
+                leavingIndex = i;
+            }
         }
         if (ui.button(place(x + (WIDTH - BUTTON_W) / 2, y + PAD), Txt.DOOR_CLOSE, true)) door = null;
     }
@@ -129,6 +135,7 @@ public final class DoorWindowSystem implements GameSystem {
         int gap = 4, left = x + WIDTH / 2 - gap / 2 - BUTTON_W;
         if (ui.button(place(left, y + PAD), Txt.DOOR_LEAVE_BEHIND, true)) {
             var message = new Protocol.LeaveBehind();
+            message.index = leavingIndex;
             message.name = leaving;
             client.send(message);
             leaving = null;

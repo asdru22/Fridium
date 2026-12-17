@@ -2,22 +2,23 @@ package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.level.MapFiles;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.random.Seeds;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.LongSupplier;
 
 /**
- * Every hero of one game, whether its player is connected or away, what they did on each level, and the game's save. A hero belongs to its player's
- * id in this game: a player who leaves, or one coming back to a saved game, gets the same hero by joining with it, whatever its name,
- * which the {@link Room} keeps for it. The doors of the lobby wait for every away player whose hero lives
+ * Every hero of one game, whether its player is connected or away, what they did on each level, and the game's save.
+ * A hero belongs to its player's id in the game ({@link Room#join}): a player who leaves, or one coming back to a saved
+ * game, gets the same hero by joining from the same computer, whatever it is called now, as the {@link Room} keeps the
+ * hero for that id. The doors of the lobby wait for every away player whose hero lives
  * ({@link #awaited}); the host may leave one behind instead. Pure rules and the save, no network: the
  * {@link GameServer} sends what changed. Tick thread only.
  */
@@ -33,9 +34,9 @@ final class Party {
      */
     private final IntMap<Player> players = new IntMap<>();
     /**
-     * Every hero of the game, in the order their players first joined.
+     * Every hero of the game by its player's id, in the order they first joined.
      */
-    private final List<Player> heroes = new ArrayList<>();
+    private final Map<String, Player> heroes = new LinkedHashMap<>();
     /**
      * What was done on each level, by map id (null for a map only in memory), made when first entered.
      */
@@ -82,13 +83,18 @@ final class Party {
      * The game {@code save} kept, going on being saved in {@code store}: every saved hero is kept in {@code room} for
      * its player, and the record goes on from the saved totals.
      *
-     * @throws IllegalArgumentException if a hero of the save names a skill, item, enchantment or effect that does not exist
+     * @throws IllegalArgumentException if the save is from an older version, has a hero with no player id, or names a
+     *                                  skill, item, enchantment or effect that does not exist
      */
     static Party restore(Room room, SaveStore store, GameSave save, LongSupplier clock) {
+        if (save.version < GameSave.VERSION)
+            throw new IllegalArgumentException("made by an older version of the game");
         var totals = new ArrayList<GameRecord.Saved>();
-        for (var h : save.heroes) if (h.totals != null) totals.add(new GameRecord.Saved(h.uid, h.totals));
-        // Saves before version 3 had no seed.
-        long seed = save.version >= 3 ? save.seed : save.created;
+        for (var h : save.heroes) {
+            if (h.uid == null || h.uid.isBlank()) throw new IllegalArgumentException("hero " + h.name + " has no id");
+            if (h.totals != null) totals.add(new GameRecord.Saved(h.uid, h.totals));
+        }
+        long seed = save.seed;
         var party = new Party(room, null, GameRecord.restore(save.seconds, totals), store, save.id, save.created, seed,
             clock);
         for (var l : save.levels) party.levels.put(l.map, LevelState.restore(Seeds.of(seed, l.map), l));
@@ -97,10 +103,9 @@ final class Party {
         for (var h : save.heroes) {
             var grave = h.grave == null ? null : new Grave(h.grave.map, h.grave.f, h.grave.g, h.grave.h);
             var player = new Player(h.uid, h.name, HeroSheet.of(h.sheet.toStart()), grave);
-            // Saves before players went through doors on their own kept only the party's level.
-            player.level = h.level != null || save.version >= 2 ? h.level : save.level;
+            player.level = h.level;
             if (h.vitals != null && !player.dead()) player.vitals = h.vitals.checked();
-            party.heroes.add(player);
+            party.heroes.put(h.uid, player);
             room.reserve(h.uid, h.name, player.sheet.kind());
         }
         return party;
@@ -114,18 +119,10 @@ final class Party {
     }
 
     /**
-     * Id of this game, the same in every session of it, under which players' computers keep their ids. Says nothing of
-     * the seed.
-     */
-    String game() {
-        return id + "-" + Long.toHexString(Seeds.of(seed, "game"));
-    }
-
-    /**
      * Whether the run began: someone left the lobby for a level, or the game was saved before.
      */
     boolean begun() {
-        return restored || heroes.stream().anyMatch(p -> p.level != null);
+        return restored || heroes.values().stream().anyMatch(p -> p.level != null);
     }
 
     /**
@@ -163,7 +160,8 @@ final class Party {
     boolean canStart() {
         if (!restored) return true;
         for (int connection : room.connections()) {
-            if (hero(connection).filter(Player::dead).isEmpty()) return true;
+            var hero = heroes.get(room.uid(connection));
+            if (hero == null || !hero.dead()) return true;
         }
         return false;
     }
@@ -175,27 +173,16 @@ final class Party {
     Player bind(int connection) {
         var name = room.name(connection);
         var uid = room.uid(connection);
-        var player = hero(connection).orElseGet(() -> {
+        var player = heroes.computeIfAbsent(uid, id -> {
             var hero = room.hero(connection);
-            var sheet = HeroSheet.of(preset == null ? HeroStart.basic(hero) : preset.startFor(hero));
-            var added = new Player(uid, name, sheet);
-            heroes.add(added);
-            return added;
+            return new Player(id, name, HeroSheet.of(preset == null ? HeroStart.basic(hero) : preset.startFor(hero)));
         });
-        // It may have a new name, or be from a save that knew no uids.
-        player.uid = uid;
+        // It may come back under another name.
         player.name = name;
         room.reserve(uid, name, player.sheet.kind());
         players.put(connection, player);
         record.join(connection, uid, name, player.sheet.kind(), player.sheet.progress().level());
         return player;
-    }
-
-    /**
-     * The hero the game has for the seated player of {@code connection}, if any.
-     */
-    private Optional<Player> hero(int connection) {
-        return Owner.find(heroes, Player::owner, room.uid(connection), room.name(connection));
     }
 
     /**
@@ -209,22 +196,26 @@ final class Party {
      * Names of the away players whose heroes live, in the order they first joined: the lobby's doors wait for them.
      */
     List<String> awaited() {
-        var away = new ArrayList<String>();
-        for (var player : heroes) if (!player.dead() && !connected(player)) away.add(player.name);
+        return awaitedPlayers().stream().map(player -> player.name).toList();
+    }
+
+    private List<Player> awaitedPlayers() {
+        var away = new ArrayList<Player>();
+        for (var player : heroes.values()) if (!player.dead() && !connected(player)) away.add(player);
         return away;
     }
 
     /**
-     * Takes the hero of the away player called {@code name} out of the game and its save. False if no such player is
-     * away.
+     * Takes the hero of the away player at {@code index} of {@link #awaited}, called {@code name}, out of the game and
+     * its save. False if that player is not there under that name, as the list changed since the host saw it.
      */
-    boolean leaveBehind(String name) {
-        var player = heroes.stream().filter(p -> p.name.equalsIgnoreCase(name) && !connected(p)).findFirst();
-        player.ifPresent(away -> {
-            heroes.remove(away);
-            room.unreserve(away.uid, away.name);
-        });
-        return player.isPresent();
+    boolean leaveBehind(int index, String name) {
+        var away = awaitedPlayers();
+        if (index < 0 || index >= away.size() || !away.get(index).name.equals(name)) return false;
+        var player = away.get(index);
+        heroes.remove(player.uid);
+        room.unreserve(player.uid);
+        return true;
     }
 
     /**
@@ -273,7 +264,7 @@ final class Party {
         save.levels = levels.entrySet().stream().filter(e -> !e.getValue().untouched())
             .map(e -> e.getValue().toSave(e.getKey())).toArray(GameSave.SavedLevel[]::new);
         save.seconds = record.seconds();
-        save.heroes = heroes.stream().map(this::saved).toArray(GameSave.SavedHero[]::new);
+        save.heroes = heroes.values().stream().map(this::saved).toArray(GameSave.SavedHero[]::new);
         return save;
     }
 
@@ -282,7 +273,7 @@ final class Party {
         h.uid = player.uid;
         h.name = player.name;
         h.sheet = player.sheet.toData();
-        h.totals = record.totals(player.owner());
+        h.totals = record.totals(player.uid);
         h.level = player.level;
         h.vitals = player.vitalsNow();
         if (player.grave != null) {
