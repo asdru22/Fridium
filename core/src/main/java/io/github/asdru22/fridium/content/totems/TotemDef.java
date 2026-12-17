@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.totems;
 
 import io.github.asdru22.fridium.combat.TotemAction;
+import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
 /**
@@ -13,11 +14,12 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
  * @param sprite   what clients draw it with
  * @param lifetime seconds it stands
  * @param period   seconds between two of its actions; the first comes one period after it is planted
- * @param radius   tiles it reaches, drawn as a ring on the floor
+ * @param radius   tiles it reaches, drawn as a circle on the floor
+ * @param area     how that circle looks
  * @param action   what it does each period
  */
 public record TotemDef(String id, String name, SpriteRef sprite, float lifetime, float period, float radius,
-                       TotemAction action) {
+                       AreaLook area, TotemAction action) {
     public TotemDef {
         if (lifetime <= 0 || period <= 0 || radius <= 0)
             throw new IllegalArgumentException("Totem " + id + " needs a positive lifetime, period and radius");
@@ -27,7 +29,7 @@ public record TotemDef(String id, String name, SpriteRef sprite, float lifetime,
      * A totem that registers itself in {@link Totems}, so only call it for a constant there.
      */
     static TotemDef of(String id, String name, SpriteRef sprite, float lifetime, float period, float radius,
-                       TotemAction action) {
-        return Totems.REGISTRY.register(new TotemDef(id, name, sprite, lifetime, period, radius, action));
+                       AreaLook area, TotemAction action) {
+        return Totems.REGISTRY.register(new TotemDef(id, name, sprite, lifetime, period, radius, area, action));
     }
 }

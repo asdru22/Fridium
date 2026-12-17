@@ -2,10 +2,12 @@ package io.github.asdru22.fridium.systems.ability;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -26,7 +28,8 @@ class ArrowRainSystemTest {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(5, 5, Level.FLOOR_H))
             .addComponent(ArrowRainComponent.class,
-                new ArrowRainComponent(shooter, arrows, RADIUS, 0.25f, 0, new Hit(10, false, Hit.Kind.RANGED)));
+                new ArrowRainComponent(shooter, arrows, 0.25f, 0, new Hit(10, false, Hit.Kind.RANGED)))
+            .addComponent(AreaComponent.class, new AreaComponent(RADIUS, AreaLook.DANGER));
     }
 
     private List<Entity> arrows() {

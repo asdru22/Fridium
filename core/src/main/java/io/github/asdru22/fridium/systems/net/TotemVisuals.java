@@ -19,7 +19,7 @@ import io.github.asdru22.fridium.render.Palette;
 
 /**
  * {@link NetKind#TOTEM}: a totem's sprite standing on the floor, a bar of the time it has left on hover, and a ring on
- * the floor as wide as it reaches.
+ * the floor as wide as it reaches, as its {@link io.github.asdru22.fridium.content.totems.TotemDef#area} looks.
  */
 final class TotemVisuals implements ReplicaVisuals {
     private final PropSprites props;
@@ -33,7 +33,7 @@ final class TotemVisuals implements ReplicaVisuals {
         var def = Totems.get(s.look);
         e.addComponent(LifetimeComponent.class, new LifetimeComponent(s.lifetime))
             .addComponent(OverheadBarComponent.class, new OverheadBarComponent(Palette.LIFETIME))
-            .addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(s.radius))
+            .addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(8, Iso.FEET))
             .addComponent(VisualComponent.class, VisualComponent.of(
                 new Animation<>(1f, Array.with(new AtlasSprite(props.still(def.sprite())))), VisualComponent.ACTOR));

@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -39,7 +40,7 @@ class TotemSystemTest {
     }
 
     private static TotemDef totem(float lifetime, float period, float radius, TotemAction action) {
-        return new TotemDef("test", "Test Totem", Sprites.MISSING_ENTITY, lifetime, period, radius, action);
+        return new TotemDef("test", "Test Totem", Sprites.MISSING_ENTITY, lifetime, period, radius, AreaLook.DANGER, action);
     }
 
     private Entity plant(TotemDef def, Entity owner) {

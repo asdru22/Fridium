@@ -1,9 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
-import io.github.asdru22.fridium.components.ability.AreaFlashComponent;
-import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.ability.DashComponent;
-import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealsTakenComponent;
@@ -74,9 +71,6 @@ public final class SnapshotSystem implements GameSystem {
         });
         e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);
         e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());
-        e.getComponent(ArrowRainComponent.class).ifPresent(r -> s.radius = r.radius);
-        e.getComponent(TotemComponent.class).ifPresent(totem -> s.radius = totem.def.radius());
-        e.getComponent(AreaFlashComponent.class).ifPresent(flash -> s.radius = flash.radius);
         for (var field : StateFields.ALL) field.write(e, s);
         return s;
     }

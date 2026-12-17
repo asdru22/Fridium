@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -18,7 +19,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * Drops the arrows of each {@link ArrowRainComponent}: each starts {@link #HEIGHT} tiles up, falls at a slight slant and lands
- * on a random spot inside the rain's circle, then {@link ProjectileSystem} lands it like a shot arrow. Despawns a rain
+ * on a random spot inside the rain's circle (its {@link AreaComponent}, which it must have), then {@link ProjectileSystem} lands it like a shot arrow. Despawns a rain
  * once its last arrow is down. Clients draw the rain's circle from its radius in snapshots.
  */
 public final class ArrowRainSystem implements GameSystem {
@@ -61,9 +62,10 @@ public final class ArrowRainSystem implements GameSystem {
                 return;
             }
             rain.timer -= delta;
+            float radius = e.getComponent(AreaComponent.class).orElseThrow().radius();
             while (rain.remaining > 0 && rain.timer <= 0) {
                 // An exponent of 0.5 would spread the spots evenly over the circle; a higher one gathers them toward the middle.
-                float r = rain.radius * (float) Math.pow(rng.nextDouble(), CONVERGENCE);
+                float r = radius * (float) Math.pow(rng.nextDouble(), CONVERGENCE);
                 float angle = (float) rng.nextDouble() * MathUtils.PI2;
                 var offset = new Vector2(MathUtils.cos(angle) * r, MathUtils.sin(angle) * r);
                 drops.add(new Drop(rain, at.pos.x + offset.x, at.pos.y + offset.y, offset));

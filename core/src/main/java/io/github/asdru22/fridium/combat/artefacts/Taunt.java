@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.entities.AreaFlash;
 
@@ -35,7 +36,7 @@ public record Taunt(float radius, float seconds) implements ArtefactAction {
                     foe.getComponent(EffectsComponent.class).ifPresent(fx -> foe.getComponent(StatsComponent.class)
                         .ifPresent(stats -> fx.apply(stats, Effects.TAUNTED, seconds)));
                 }));
-            AreaFlash.spawn(use.world(), t.pos.x, t.pos.y, radius, FLASH_SECONDS);
+            AreaFlash.spawn(use.world(), t.pos.x, t.pos.y, radius, AreaLook.DANGER, FLASH_SECONDS);
         });
     }
 

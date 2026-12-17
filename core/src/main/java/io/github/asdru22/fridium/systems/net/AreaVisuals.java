@@ -7,11 +7,11 @@ import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 
 /**
- * {@link NetKind#AREA}: a circle on the floor, {@link Protocol.EntityState#radius} tiles wide.
+ * {@link NetKind#AREA}: a circle on the floor, sized and coloured by {@code AreaField}.
  */
 final class AreaVisuals implements ReplicaVisuals {
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
-        e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent(s.radius));
+        e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent());
     }
 }

@@ -3,10 +3,12 @@ package io.github.asdru22.fridium.content.abilities;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
@@ -79,7 +81,8 @@ public final class ArrowRainAbility implements Ability {
         });
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
-            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, caster.getComponent(StatsComponent.class).map(ArrowRainAbility::arrows).orElse(ARROWS), RADIUS, INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
+            .addComponent(ArrowRainComponent.class, new ArrowRainComponent(caster, caster.getComponent(StatsComponent.class).map(ArrowRainAbility::arrows).orElse(ARROWS), INTERVAL, knockback, Combat.abilityHit(caster, DAMAGE)))
+            .addComponent(AreaComponent.class, new AreaComponent(RADIUS, AreaLook.DANGER))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.AREA, null));
     }
 }

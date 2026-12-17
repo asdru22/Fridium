@@ -9,10 +9,12 @@ import java.util.Map;
 
 /**
  * The flat white textures {@link RenderSystem} lays on the ground, tinted when drawn: shadow ellipses and area
- * indicator rings, each twice as wide as tall. Made on demand, one per width in game pixels, and kept.
+ * indicator rings, filled or outlines, each twice as wide as tall. Made on demand, one per width in game pixels, and
+ * kept.
  */
 final class GroundTextures implements Disposable {
     private final Map<Integer, Texture> rings = new HashMap<>();
+    private final Map<Integer, Texture> outlines = new HashMap<>();
     private final Map<Integer, Texture> ellipses = new HashMap<>();
 
     /**
@@ -21,6 +23,13 @@ final class GroundTextures implements Disposable {
      */
     private static Texture makeRing(int width) {
         return maskTexture(width, GroundTextures::ringAlpha);
+    }
+
+    /**
+     * A white pixel-art ellipse outline {@code width} pixels wide and half as tall, empty inside, tinted when drawn.
+     */
+    private static Texture makeOutline(int width) {
+        return maskTexture(width, GroundTextures::outlineAlpha);
     }
 
     /**
@@ -56,10 +65,29 @@ final class GroundTextures implements Disposable {
      */
     static float ringAlpha(int x, int y, float rx, float ry) {
         if (!inEllipse(x, y, rx, ry)) return 0;
-        // On the edge when a 4-neighbour is outside.
-        boolean edge = !inEllipse(x - 1, y, rx, ry) || !inEllipse(x + 1, y, rx, ry)
+        return onEdge(x, y, rx, ry) ? 1f : 0.22f;
+    }
+
+    /**
+     * Opacity of pixel (x, y) of an outline with radii rx and ry: 1 on the edge, 0 elsewhere.
+     */
+    static float outlineAlpha(int x, int y, float rx, float ry) {
+        return inEllipse(x, y, rx, ry) && onEdge(x, y, rx, ry) ? 1 : 0;
+    }
+
+    /**
+     * The mask of a ring: {@link #ringAlpha} when filled, {@link #outlineAlpha} when not.
+     */
+    static PixelMask ringMask(boolean fill) {
+        return fill ? GroundTextures::ringAlpha : GroundTextures::outlineAlpha;
+    }
+
+    /**
+     * Whether pixel (x, y), inside the ellipse, has a 4-neighbour outside it.
+     */
+    private static boolean onEdge(int x, int y, float rx, float ry) {
+        return !inEllipse(x - 1, y, rx, ry) || !inEllipse(x + 1, y, rx, ry)
             || !inEllipse(x, y - 1, rx, ry) || !inEllipse(x, y + 1, rx, ry);
-        return edge ? 1f : 0.22f;
     }
 
     /**
@@ -75,10 +103,11 @@ final class GroundTextures implements Disposable {
     }
 
     /**
-     * A ring {@code width} pixels wide: see {@link #ringAlpha}.
+     * A ring {@code width} pixels wide, filled or an outline alone: see {@link #ringMask}.
      */
-    Texture ring(int width) {
-        return rings.computeIfAbsent(width, GroundTextures::makeRing);
+    Texture ring(int width, boolean fill) {
+        return fill ? rings.computeIfAbsent(width, GroundTextures::makeRing)
+            : outlines.computeIfAbsent(width, GroundTextures::makeOutline);
     }
 
     /**
@@ -94,6 +123,8 @@ final class GroundTextures implements Disposable {
         ellipses.clear();
         rings.values().forEach(Texture::dispose);
         rings.clear();
+        outlines.values().forEach(Texture::dispose);
+        outlines.clear();
     }
 
     /**
