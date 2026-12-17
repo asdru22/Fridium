@@ -47,7 +47,8 @@ next game starts a new one from the beginning. Judge new work against this, even
 - A hero keeps its health, mana, cooldowns and timed effects through doors and through leaving and resuming the game:
   neither heals, and no time passes while away.
 - Outside the lobby **death is permanent** for that hero in this game: it leaves a grave where it fell and its player
-  watches a living teammate. Reviving at the grave is planned, not built.
+  watches a living teammate, until a living teammate holds the button on the grave for 5 s without taking damage: the hero
+  comes back there with 10% of its max health.
 - The game is **over** when no hero of the connected players is alive (players who left count as dead). Everyone sees a summary: awards, totals
   (kills, coins, XP, abilities used, mana spent) per player, and the game's length. Game over deletes the save.
 - **Saves**: a hosted game is saved (heroes' level, XP, coins, skills, items, health, mana, cooldowns,

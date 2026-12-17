@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
@@ -9,7 +10,7 @@ import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.components.inventory.DoorStateComponent;
+import io.github.asdru22.fridium.components.render.HoldToUseComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -20,6 +21,7 @@ import io.github.asdru22.fridium.render.RarityLooks;
 import io.github.asdru22.fridium.ui.FrontmostHover;
 import io.github.asdru22.fridium.ui.Pointer;
 
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -67,9 +69,10 @@ public final class ItemHoverSystem implements GameSystem {
     private float boxX, boxY, boxW, boxH;
     private boolean inReach;
     /**
-     * Whether the hovered thing is a door, which opens by holding rather than clicking.
+     * The cursor of the hovered thing if it works by holding rather than clicking, such as a door
+     * ({@link HoldToUseComponent}), else null.
      */
-    private boolean door;
+    private AtlasRegion heldCursor;
     /**
      * Whether a click acts on the hovered thing.
      */
@@ -110,17 +113,18 @@ public final class ItemHoverSystem implements GameSystem {
     }
 
     /**
-     * Network id of the door the cursor was over last frame, or -1.
+     * Network id of the thing that works by holding, such as a door or a grave, the cursor was over last frame, or -1.
      */
-    public int hoveredDoor() {
-        return hovering() && door ? id : -1;
+    public int hoveredHeld() {
+        return hovering() && heldCursor != null ? id : -1;
     }
 
     /**
-     * Whether the cursor was over a door the own hero is close enough to hold open.
+     * The cursor of the thing that works by holding, such as a door or a grave, the cursor was over last frame with
+     * the own hero close enough to hold it; empty otherwise.
      */
-    public boolean doorInReach() {
-        return inReach() && door;
+    public Optional<AtlasRegion> heldInReach() {
+        return inReach() ? Optional.ofNullable(heldCursor) : Optional.empty();
     }
 
     @Override
@@ -164,7 +168,7 @@ public final class ItemHoverSystem implements GameSystem {
             nameColor = RarityLooks.color(label.rarity());
             id = replica.get().id;
             clickable = clickableOnes;
-            door = e.hasComponent(DoorStateComponent.class);
+            heldCursor = e.getComponent(HoldToUseComponent.class).map(HoldToUseComponent::cursor).orElse(null);
             inReach = clickableOnes && hero != null && Reach.within(hero, t.pos, label.reach());
             boxW = kit.font().width(label.name()) * TEXT_SIZE + 2 * PADDING;
             boxH = PixelFont.HEIGHT * TEXT_SIZE + 2 * PADDING;

@@ -33,8 +33,9 @@ import java.util.function.Supplier;
  * inside a combo only count toward it; any other one is an attack.</li>
  * <li>{@link Action#ARTEFACTS} use the artefact worn in their slot, only while no window is open: inside one the same
  * keys may show item details or sell.</li>
- * <li>{@link Action#ATTACK} held on a door sends that door every frame ({@link Protocol.Input#door}), for the server
- * to open it once held long enough. A door under the cursor blocks attacks like a window does.</li>
+ * <li>{@link Action#ATTACK} held on a door or a grave sends it every frame ({@link Protocol.Input#held}), for the
+ * server to open the door or bring the grave's hero back once held long enough. Such a thing under the cursor blocks
+ * attacks like a window does.</li>
  * </ul>
  * Each attack click sent also starts the {@link AttackMirror}'s cooldown.
  * Each input sent is also queued on the hero's {@link PredictionComponent}, for
@@ -74,9 +75,9 @@ public final class ClientInputSystem implements GameSystem {
      */
     private final Supplier<Optional<Float>> cooldown;
     /**
-     * Network id of the door the button would hold now, under a cursor the game has, or -1.
+     * Network id of the door or grave the button would hold now, under a cursor the game has, or -1.
      */
-    private final IntSupplier heldDoor;
+    private final IntSupplier held;
     /**
      * Reused every frame: KryoNet serializes it as it is sent.
      */
@@ -87,9 +88,9 @@ public final class ClientInputSystem implements GameSystem {
     public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier halted,
                              BooleanSupplier mouseTaken, BooleanSupplier windowOpen, IsoView view,
                              AttackMirror attack, Supplier<Optional<Float>> cooldown,
-                             SkillsComponent skills, IntSupplier heldDoor) {
+                             SkillsComponent skills, IntSupplier held) {
         this.skills = skills;
-        this.heldDoor = heldDoor;
+        this.held = held;
         this.windowOpen = windowOpen;
         this.halted = halted;
         this.attack = attack;
@@ -128,7 +129,7 @@ public final class ClientInputSystem implements GameSystem {
         input.attacks = 0;
         input.combo = null;
         input.artefacts = still || windowOpen.getAsBoolean() ? 0 : artefactsPressed();
-        input.door = !still && controls.down(Action.ATTACK) ? heldDoor.getAsInt() : -1;
+        input.held = !still && controls.down(Action.ATTACK) ? held.getAsInt() : -1;
         attack.tick(delta);
 
         boolean free = !mouseTaken.getAsBoolean();

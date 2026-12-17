@@ -29,9 +29,10 @@ final class ReplicaFactory {
         visuals.put(NetKind.AREA, new AreaVisuals());
         visuals.put(NetKind.ITEM, new ItemVisuals(sprites.inventory()));
         visuals.put(NetKind.CHEST, new ChestVisuals(sprites.props()));
-        visuals.put(NetKind.DOOR, new DoorVisuals(sprites.props()));
+        visuals.put(NetKind.DOOR, new DoorVisuals(sprites.props(), sprites.ui()));
         visuals.put(NetKind.TOTEM, new TotemVisuals(sprites.props()));
         visuals.put(NetKind.COIN, new CoinVisuals(sprites.props()));
+        visuals.put(NetKind.GRAVE, new GraveVisuals(sprites.props(), sprites.ui()));
         for (var kind : NetKind.values())
             if (!visuals.containsKey(kind)) throw new IllegalStateException("No replica visuals for " + kind);
     }

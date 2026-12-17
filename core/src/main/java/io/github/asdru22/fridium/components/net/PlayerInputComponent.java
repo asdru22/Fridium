@@ -40,10 +40,11 @@ public final class PlayerInputComponent implements Component {
      */
     public int artefacts;
     /**
-     * Network id of the door the player holds the button on, as its latest message says, or -1;
-     * {@link io.github.asdru22.fridium.systems.inventory.DoorSystem} counts how long.
+     * Network id of the thing the player holds the button on, as its latest message says, or -1;
+     * {@link io.github.asdru22.fridium.systems.inventory.DoorSystem} counts how long for a door,
+     * {@link io.github.asdru22.fridium.systems.level.ReviveSystem} for a grave.
      */
-    public int door = -1;
+    public int held = -1;
 
     /**
      * Adds one message: movement and aim are replaced, presses and combos pile up until the next tick.
@@ -55,7 +56,7 @@ public final class PlayerInputComponent implements Component {
         jumps += in.jumps;
         attacks += in.attacks;
         artefacts |= in.artefacts;
-        door = in.door;
+        held = in.held;
         if (in.combo != null) combos.add(in.combo);
     }
 

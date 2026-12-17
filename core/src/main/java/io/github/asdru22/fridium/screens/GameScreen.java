@@ -70,6 +70,7 @@ import io.github.asdru22.fridium.ui.Ui;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -212,7 +213,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked,
                 () -> window.isOpen() || options.isOpen() || doors.isOpen(), view, attack,
                 () -> Combat.cooldown(Hero.stats(heroDef, skills, items)), skills,
-                () -> mouseTaken.getAsBoolean() ? -1 : itemHover.hoveredDoor()))
+                () -> mouseTaken.getAsBoolean() ? -1 : itemHover.hoveredHeld()))
             .addSystem(new PredictionSystem(level))
             // After both have placed this frame's heights.
             .addSystem(new SquishSystem(level))
@@ -244,11 +245,12 @@ public final class GameScreen extends ScreenAdapter {
                 () -> window.isOpen() || options.isOpen() || doors.isOpen()))
             // Under the cursor, so it is drawn on top of the options too.
             .addSystem((w, delta) -> options.update())
-            // Over a window or a thing in reach, the grab cursor shows; over a door in reach, the door cursor.
+            // Over a window or a thing in reach, the grab cursor shows; over a door or a grave in reach, its own cursor.
             .addSystem(cursor = new CursorSystem(kit, viewport, view, pointer, sprites.ui().cursor(heroDef),
-                sprites.ui().grabCursor(), sprites.ui().doorCursor(),
+                sprites.ui().grabCursor(),
                 () -> mouseTaken.getAsBoolean() || itemHover.inReach(),
-                () -> !mouseTaken.getAsBoolean() && itemHover.doorInReach(), attack, () -> settings.attackBar));
+                () -> mouseTaken.getAsBoolean() ? Optional.empty() : itemHover.heldInReach(), attack,
+                () -> settings.attackBar));
 
         addScenery(sprites, level);
     }

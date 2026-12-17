@@ -77,7 +77,7 @@ class MatchesTest {
      */
     private void holdDoor(Matches matches, int connection) {
         var input = new Protocol.Input();
-        input.door = doorSeenBy(connection);
+        input.held = doorSeenBy(connection);
         matches.handle(connection, input);
         for (int i = 0; i < Network.TICK_RATE * 3 / 2; i++) matches.tick(Network.TICK);
     }

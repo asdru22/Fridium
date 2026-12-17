@@ -16,7 +16,7 @@ public final class PropSprites {
     static final int COIN_FRAME_W = 11;
 
     private final SpriteAtlas atlas;
-    private final AtlasRegion chest;
+    private final AtlasRegion chest, grave;
     private final AtlasRegion doorRight, doorLeft;
     private final Array<AtlasRegion> coin;
 
@@ -24,6 +24,7 @@ public final class PropSprites {
         this.atlas = atlas;
         // Sprites.PROPS_CHEST once someone draws sprites/props/chest.png.
         chest = atlas.region(Sprites.PROPS_CHEST);
+        grave = atlas.region(Sprites.PROPS_GRAVE);
         coin = atlas.strip(Sprites.PROPS_COIN, COIN_FRAME_W);
         // Sprites.PROPS_DOOR_RIGHT once someone draws sprites/props/door_right.png.
         doorRight = atlas.region(Sprites.PROPS_WOODEN_DOOR_RIGHT);
@@ -32,6 +33,13 @@ public final class PropSprites {
 
     public AtlasRegion chest() {
         return chest;
+    }
+
+    /**
+     * A dead hero's grave.
+     */
+    public AtlasRegion grave() {
+        return grave;
     }
 
     /**

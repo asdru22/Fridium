@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Server side: a living hero opens a door once its player has held the button on it
- * ({@link PlayerInputComponent#door}) for {@link Door#HOLD} seconds, in reach the whole time, while the door awaits
+ * ({@link PlayerInputComponent#held}) for {@link Door#HOLD} seconds, in reach the whole time, while the door awaits
  * nobody and every living hero of the world is within {@link Door#GATHER} of it: the party goes through together.
  * Letting go, walking out of reach or holding another door starts the hold over. While someone is missing the hold
  * does not count, and the hero holding is refused once each time the party is not all there. Opening hands the hero and the door's destination to the {@link Listener}, which
@@ -42,12 +42,12 @@ public final class DoorSystem implements GameSystem {
     public void update(World world, float delta) {
         world.eachEntity(PlayerInputComponent.class, TransformComponent.class, (hero, in, at) -> {
             var hold = hero.getOrAdd(DoorHoldComponent.class, DoorHoldComponent::new);
-            var door = in.door < 0 || hero.hasComponent(DyingComponent.class) ? null : openDoorInReach(world, in.door, at);
+            var door = in.held < 0 || hero.hasComponent(DyingComponent.class) ? null : openDoorInReach(world, in.held, at);
             if (door == null) {
                 hold.release();
                 return;
             }
-            if (hold.door != in.door) hold.start(in.door);
+            if (hold.door != in.held) hold.start(in.held);
             if (!gathered(world, door)) {
                 if (!hold.refused) listener.refused(hero);
                 hold.refused = true;

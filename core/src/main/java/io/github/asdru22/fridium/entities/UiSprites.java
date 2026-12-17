@@ -12,6 +12,7 @@ public final class UiSprites {
     private final AtlasRegion skillPoint;
     private final AtlasRegion grabCursor;
     private final AtlasRegion doorCursor;
+    private final AtlasRegion reviveCursor;
     private final AtlasRegion coin;
 
     public UiSprites(SpriteAtlas atlas) {
@@ -19,6 +20,7 @@ public final class UiSprites {
         skillPoint = atlas.region(Sprites.UI_SKILL_POINT);
         grabCursor = atlas.region(Sprites.UI_CURSOR_GRAB);
         doorCursor = atlas.region(Sprites.UI_CURSOR_DOOR);
+        reviveCursor = atlas.region(Sprites.UI_CURSOR_REVIVE);
         // The coin on the floor, facing the player.
         coin = atlas.strip(Sprites.PROPS_COIN, PropSprites.COIN_FRAME_W).first();
     }
@@ -49,6 +51,13 @@ public final class UiSprites {
      */
     public AtlasRegion doorCursor() {
         return doorCursor;
+    }
+
+    /**
+     * The cursor of every hero over a grave in reach, which holding the button revives.
+     */
+    public AtlasRegion reviveCursor() {
+        return reviveCursor;
     }
 
     /**

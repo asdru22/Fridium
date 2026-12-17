@@ -84,12 +84,11 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
    naming a depth (`Level.depth`, set in the editor) that depth's spine room; the editor offers exit names for doors.
    `route/Reward` and `PlainRooms` are gone.
 6. **Forget the depth behind** (Sonnet). Done (`Party.reached`). Crossing the main exit drops the old depth's `LevelState`s and saves.
-7. **Grave revive** (Opus). Can be built before the routes, on today's levels. A grave entity at `Player.grave`
-   (server, `NetKind.GRAVE`, sprite), spawned when a match holds a dead player's grave. `systems/level/ReviveSystem`
-   (tested): a living hero holding the button on a grave in reach for `Grave.REVIVE` (5 s), restarted when the
-   reviver takes damage, lets go or leaves reach. A revive clears `Player.grave`, sets `Player.vitals` to 10% of max
-   health, despawns the grave and spawns the hero there (`Match.spawnHero` at a point). Progress synced like
-   `doorHold`; cursor and bar as for doors.
+7. **Grave revive** (Opus). Done. `entities/Tombstone` (`NetKind.GRAVE`, `props/grave`) stands at `Player.grave`
+   while the party is in its room (`Match.placeGraves`). `systems/level/ReviveSystem` (tested): holding the button on
+   it (`Input.held`, which doors use too) for `Tombstone.REVIVE` (5 s), restarted by damage, letting go or leaving
+   reach. `Match.reviveHeld` clears `Player.grave`, despawns the grave and spawns the hero there at 10% of max
+   health. Progress is `EntityState.hold` (doors and graves); cursor and bar as for doors.
 8. **Spine respawn** (Sonnet). After step 4: crossing a main exit brings back every dead player of the party at 30%
    of max health, in the new spine room (`Matches.cross`, through the same revive path as step 7).
 9. **Door looks and labels** (Sonnet). Doors get more than one appearance:

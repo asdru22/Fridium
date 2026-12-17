@@ -49,7 +49,7 @@ class DoorSystemTest {
     }
 
     private void hold(int door, int steps) {
-        hero.getComponent(PlayerInputComponent.class).orElseThrow().door = door;
+        hero.getComponent(PlayerInputComponent.class).orElseThrow().held = door;
         for (int i = 0; i < steps; i++) world.update(STEP);
     }
 

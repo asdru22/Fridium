@@ -376,7 +376,7 @@ class MatchTest {
      */
     private static void hold(Match match, int connection, int id, float seconds) {
         var input = new Protocol.Input();
-        input.door = id;
+        input.held = id;
         match.handle(connection, input);
         for (int i = 0; i < Math.round(seconds * Network.TICK_RATE); i++) match.tick(Network.TICK);
     }
@@ -459,6 +459,58 @@ class MatchTest {
         assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "never spawned, never respawned");
         assertEquals(List.of(Protocol.LevelData.class, Protocol.SkillState.class, Protocol.InventoryState.class,
             Protocol.ProgressState.class), outbox.kindsTo(ME).subList(0, 4));
+    }
+
+    /**
+     * The newest state of the entity of kind {@code kind} in the snapshots {@link #ME} got, or null if the newest
+     * snapshot has none.
+     */
+    private Protocol.EntityState newest(NetKind kind) {
+        Protocol.Snapshot last = null;
+        for (int to : new int[]{RecordingOutbox.ALL, ME})
+            for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
+                if (last == null || snapshot.tick > last.tick) last = snapshot;
+        assertNotNull(last, "no snapshot");
+        for (var e : last.entities) if (e.kind == kind) return e;
+        return null;
+    }
+
+    @Test
+    void aLivingTeammateHoldingAGraveForFiveSecondsBringsItsHeroBackThereWithATenthOfItsHealth() {
+        var match = game(false, ME, FRIEND);
+        var friend = players.get(FRIEND);
+        kill(friend);
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
+        var grave = newest(NetKind.GRAVE);
+        assertNotNull(grave, "the grave stands once the body is gone");
+        assertEquals("p" + FRIEND, grave.look);
+        match.takeSaveDue();
+        int welcomes = outbox.to(FRIEND, Protocol.Welcome.class).size();
+
+        hold(match, ME, grave.id, 4.5f);
+        assertTrue(friend.dead(), "not yet");
+        hold(match, ME, grave.id, 1);
+        assertFalse(friend.dead());
+        assertEquals(welcomes + 1, outbox.to(FRIEND, Protocol.Welcome.class).size());
+        var health = friend.hero.getComponent(HealthComponent.class).orElseThrow();
+        assertEquals(health.max() * 0.1, health.current(), 1e-6);
+        var at = friend.hero.getComponent(TransformComponent.class).orElseThrow().pos;
+        assertEquals(grave.f, at.x, 0.01f);
+        assertEquals(grave.g, at.y, 0.01f);
+        assertTrue(match.takeSaveDue(), "a revive is saved");
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
+        assertNull(newest(NetKind.GRAVE), "the grave is gone");
+    }
+
+    @Test
+    void aGraveGoesWithItsPlayer() {
+        var match = game(false, ME, FRIEND);
+        kill(players.get(FRIEND));
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
+        assertNotNull(newest(NetKind.GRAVE));
+        match.leave(FRIEND);
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
+        assertNull(newest(NetKind.GRAVE));
     }
 
     @Test

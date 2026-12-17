@@ -43,5 +43,10 @@ public enum NetKind {
     /**
      * A pile of coins lying on the floor, taken by walking over it.
      */
-    COIN
+    COIN,
+    /**
+     * A dead hero's grave standing on the floor, which a living teammate holds to bring the hero back;
+     * {@link Protocol.EntityState#look} is the name of the dead hero's player.
+     */
+    GRAVE
 }

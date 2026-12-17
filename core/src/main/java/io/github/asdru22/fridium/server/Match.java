@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
@@ -26,6 +27,7 @@ import io.github.asdru22.fridium.entities.Chest;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.entities.Tombstone;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.LevelFormat;
@@ -36,6 +38,7 @@ import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
+import io.github.asdru22.fridium.systems.level.ReviveSystem;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
@@ -64,7 +67,10 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -77,8 +83,8 @@ import java.util.SplittableRandom;
  * match's players ({@link MatchOutbox}).
  * <p>
  * In the lobby a dead hero comes back, time stands still for heroes ({@link TimeStoppedComponent}), and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
- * stays dead, its player keeping its sheet with no body and watching the others; whether the game is over is for
- * {@link Matches} to say. Tick thread only.
+ * stays dead, its player keeping its sheet with no body and watching the others, until a teammate holds the button on
+ * its grave ({@link ReviveSystem}); whether the game is over is for {@link Matches} to say. Tick thread only.
  */
 final class Match {
     /**
@@ -123,6 +129,14 @@ final class Match {
      */
     private final List<Crossing> crossings = new ArrayList<>();
     /**
+     * The grave standing for each dead player in the match whose hero died in this room ({@link #placeGraves}).
+     */
+    private final Map<Player, Entity> tombstones = new IdentityHashMap<>();
+    /**
+     * Graves held long enough this tick, whose heroes come back once the systems are done ({@link #reviveHeld}).
+     */
+    private final List<Entity> revives = new ArrayList<>();
+    /**
      * Whether this is the lobby, where heroes respawn and nothing is recorded.
      */
     private final boolean lobby;
@@ -132,9 +146,9 @@ final class Match {
     private final GameRecord record;
     private int joined;
     /**
-     * Whether a hero died for good since {@link #takeSaveDue} last asked.
+     * Whether a hero died for good or came back at its grave since {@link #takeSaveDue} last asked.
      */
-    private boolean death;
+    private boolean lifeChanged;
 
     /**
      * A match at {@code place}, as {@code state} left it, sending through {@code outbox} to its players only,
@@ -213,6 +227,7 @@ final class Match {
             }))
             .addSystem(chests)
             .addSystem(doors)
+            .addSystem(new ReviveSystem(revives::add))
             .addSystem(snapshots);
 
         // Every spawner puts things at floor height: each is lifted onto its tile, which may be raised.
@@ -362,11 +377,66 @@ final class Match {
     }
 
     /**
-     * One server step: every system, then, in the lobby, a new hero for each player whose hero died.
+     * One server step: outside the lobby, each dead player's grave stands in its room first, so this tick's snapshot
+     * shows it; then every system; then, in the lobby, a new hero for each player whose hero died, and anywhere else
+     * the heroes revived at their graves come back.
      */
     void tick(float delta) {
+        if (!lobby) placeGraves();
         world.update(delta);
         if (lobby) respawnDead();
+        else reviveHeld();
+    }
+
+    /**
+     * Brings back the hero of each grave held long enough this tick ({@link ReviveSystem}), at its grave, with
+     * {@link Tombstone#HEALTH} of its max health: its player has no grave any more, and the grave goes.
+     */
+    private void reviveHeld() {
+        for (var tombstone : revives) {
+            for (var entry : players) {
+                var player = entry.value;
+                if (tombstones.get(player) != tombstone) continue;
+                var grave = player.grave;
+                player.grave = null;
+                tombstones.remove(player);
+                world.despawn(tombstone);
+                // A hero back from death starts afresh: no cooldowns or effects from before.
+                player.vitals = null;
+                spawnHero(entry.key, player, Array.with(new Vector2(grave.f(), grave.g())));
+                player.hero.getComponent(HealthComponent.class).ifPresent(h -> h.set(h.max() * Tombstone.HEALTH));
+                lifeChanged = true;
+                Log.info("Server", player.name + " was revived");
+                break;
+            }
+        }
+        revives.clear();
+    }
+
+    /**
+     * Keeps a grave standing for each player in the match whose hero died in this room and whose body is gone, and
+     * none for anyone else: a player who left, or one brought back.
+     */
+    private void placeGraves() {
+        var it = tombstones.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            if (players.containsValue(entry.getKey(), true) && diedHere(entry.getKey())) continue;
+            world.despawn(entry.getValue());
+            it.remove();
+        }
+        for (var player : players.values()) {
+            if (!diedHere(player) || tombstones.containsKey(player) || body(player).isPresent()) continue;
+            var grave = player.grave;
+            tombstones.put(player, grounded(Tombstone.spawn(world, player.name, grave.f(), grave.g())));
+        }
+    }
+
+    /**
+     * Whether the player's hero is dead and fell in this room.
+     */
+    private boolean diedHere(Player player) {
+        return player.dead() && Objects.equals(player.grave.room(), place.room());
     }
 
     /**
@@ -500,19 +570,19 @@ final class Match {
     private void died(int connection) {
         record.death(connection);
         if (lobby) return;
-        death = true;
+        lifeChanged = true;
         player(connection).ifPresent(player -> hero(player)
             .flatMap(hero -> hero.getComponent(TransformComponent.class))
             .ifPresent(t -> player.grave = new Grave(place.room(), t.pos.x, t.pos.y, t.pos.z)));
     }
 
     /**
-     * Whether the game must be saved now, as a hero died for good or a chest was opened since the last call: closing
-     * the game must not undo a death, nor let a chest be opened twice. Forgets it.
+     * Whether the game must be saved now, as a hero died for good or came back, or a chest was opened since the last
+     * call: closing the game must not undo a death or a revive, nor let a chest be opened twice. Forgets it.
      */
     boolean takeSaveDue() {
-        boolean taken = death | recorder.takeChanged();
-        death = false;
+        boolean taken = lifeChanged | recorder.takeChanged();
+        lifeChanged = false;
         return taken;
     }
 
@@ -577,7 +647,7 @@ final class Match {
 
     /**
      * Queues the player's click on a thing in the world for {@link PickupSystem} and {@link ChestSystem}: each acts
-     * only on its own kind of thing, and checks reach. Doors open by holding instead ({@link Protocol.Input#door}).
+     * only on its own kind of thing, and checks reach. Doors and graves work by holding instead ({@link Protocol.Input#held}).
      */
     private void interact(int connection, int id) {
         livingPlayer(connection).ifPresent(player -> {

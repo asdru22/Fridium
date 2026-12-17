@@ -138,10 +138,11 @@ public final class Protocol {
          */
         public int artefacts;
         /**
-         * Network id of the door the player holds the left button on this frame, or -1: held for
-         * {@link io.github.asdru22.fridium.entities.Door#HOLD} seconds, it opens.
+         * Network id of the thing the player holds the left button on this frame, or -1: a door opens once held for
+         * {@link io.github.asdru22.fridium.entities.Door#HOLD} seconds, a grave brings its hero back once held for
+         * {@link io.github.asdru22.fridium.entities.Tombstone#REVIVE} seconds.
          */
-        public int door = -1;
+        public int held = -1;
     }
 
     /**
@@ -254,9 +255,10 @@ public final class Protocol {
          */
         public int amount;
         /**
-         * For a hero holding a door: how far the hold is, from 0 to 1 when the door opens; 0 for anything else.
+         * For a hero holding a door or a grave: how far the hold is, from 0 to 1 when the door opens or the grave's
+         * hero comes back; 0 for anything else.
          */
-        public float doorHold;
+        public float hold;
         /**
          * For a mob: how many times it was taunted
          * ({@link io.github.asdru22.fridium.components.ai.AggroComponent#taunts}); a change shows the taunt mark over it.
