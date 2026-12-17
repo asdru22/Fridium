@@ -19,6 +19,11 @@ public final class Effects {
 
     public static final EffectDef STRENGTH = EffectDef.of("strength", "Strength", Sprites.EFFECTS_STRENGTH,
         Bonus.percent(Stat.DAMAGE, 25));
+    /**
+     * Shows that a mob was taunted and chases its taunter alone; changes no stat. Given and ended with the taunt
+     * ({@link io.github.asdru22.fridium.combat.artefacts.Taunt}, {@link io.github.asdru22.fridium.systems.ai.AggroSystem}).
+     */
+    public static final EffectDef TAUNTED = EffectDef.of("taunted", "Taunted", Sprites.EFFECTS_TAUNTED);
 
     private Effects() {
     }

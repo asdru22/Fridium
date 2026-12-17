@@ -70,6 +70,19 @@ public final class Targeting {
     }
 
     /**
+     * Calls {@code visit} with every living entity of another team than {@code self} within {@code radius} tiles of
+     * {@code pos} on the floor. Nothing if {@code self} has no team.
+     */
+    public void eachHostile(Entity self, Vector3 pos, float radius, Consumer<Entity> visit) {
+        var team = self.getComponent(TeamComponent.class);
+        if (team.isEmpty()) return;
+        for (var candidate : living) {
+            if (candidate.team == team.get().team()) continue;
+            if (Vector2.dst(pos.x, pos.y, candidate.pos.x, candidate.pos.y) <= radius) visit.accept(candidate.entity);
+        }
+    }
+
+    /**
      * A living entity, its team and its position, which stays live: it is the entity's own vector.
      */
     public record Target(Entity entity, Team team, Vector3 pos) {

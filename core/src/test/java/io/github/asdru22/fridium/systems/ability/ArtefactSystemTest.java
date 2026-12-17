@@ -6,6 +6,10 @@ import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
+import io.github.asdru22.fridium.combat.artefacts.Taunt;
+import io.github.asdru22.fridium.components.ai.AggroComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.combat.Cooldowns;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
@@ -245,6 +249,49 @@ class ArtefactSystemTest {
         assertEquals(80, health(ally), 1e-6);
         assertEquals(50, health(farAlly), 1e-6);
         assertEquals(50, health(foe), 1e-6);
+    }
+
+    @Test
+    void tauntMakesFoesInRangeChaseOnlyTheTaunterAndALaterTauntTakesThemOver() {
+        var first = hero(artefact(new Taunt(3, 5), 1, false), 2, 2);
+        var second = hero(artefact(new Taunt(3, 5), 1, false), 4, 2);
+        var near = foe(3, 2);
+        var far = foe(9, 9);
+
+        press(first, 2, 2);
+        world.update(0.1f);
+        assertSame(first, aggro(near).target);
+        assertTrue(aggro(near).taunted);
+        assertNull(aggro(far).target, "out of range");
+        assertTrue(effects(near).active().stream().anyMatch(a -> a.def == Effects.TAUNTED));
+
+        aggro(near).provoke(second);
+        assertSame(first, aggro(near).target, "a hit does not turn a taunted foe");
+
+        press(second, 4, 2);
+        world.update(0.1f);
+        assertSame(second, aggro(near).target, "the newer taunt wins");
+        assertEquals(2, aggro(near).taunts, "each taunt shows the mark");
+        assertEquals(0, aggro(far).taunts);
+    }
+
+    private Entity foe(float f, float g) {
+        var stats = new StatsComponent();
+        return world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
+            .addComponent(HealthComponent.class, new HealthComponent(100))
+            .addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS))
+            .addComponent(StatsComponent.class, stats)
+            .addComponent(EffectsComponent.class, new EffectsComponent())
+            .addComponent(AggroComponent.class, new AggroComponent(8));
+    }
+
+    private static AggroComponent aggro(Entity e) {
+        return e.getComponent(AggroComponent.class).orElseThrow();
+    }
+
+    private static EffectsComponent effects(Entity e) {
+        return e.getComponent(EffectsComponent.class).orElseThrow();
     }
 
     @Test

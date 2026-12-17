@@ -18,7 +18,8 @@ public final class StateFields {
         new DoorField(),
         new DoorHoldField(),
         new CoinAmountField(),
-        new MovementField());
+        new MovementField(),
+        new TauntField());
 
     private StateFields() {
     }

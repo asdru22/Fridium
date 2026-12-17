@@ -229,6 +229,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new ParticleSystem(kit, viewport, level, view))
             .addSystem(new SpeckSystem(kit, viewport, view))
             .addSystem(new OverheadBarSystem(kit, viewport, pointer, view))
+            .addSystem(new TauntMarkSystem(kit, viewport, view))
             .addSystem(itemHover)
             .addSystem(new EffectIconSystem(kit, viewport, sprites.effects(), view))
             .addSystem(new DamagePopupSystem(kit, viewport, view))

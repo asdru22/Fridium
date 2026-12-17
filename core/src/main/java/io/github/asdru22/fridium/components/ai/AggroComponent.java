@@ -22,21 +22,43 @@ public final class AggroComponent implements Component {
      * Seconds of anger left.
      */
     public float left;
+    /**
+     * Whether {@link #target} taunted it ({@link #taunt}): hits from anyone else leave it alone until it calms.
+     */
+    public boolean taunted;
+    /**
+     * How many times it was taunted so far: each new one shows the taunt mark over it ({@code TauntField}).
+     */
+    public int taunts;
 
     public AggroComponent(float seconds) {
         this.seconds = seconds;
     }
 
     /**
-     * Angry with {@code attacker} for {@link #seconds} from now, whoever it was angry with before.
+     * Angry with {@code attacker} for {@link #seconds} from now, whoever it was angry with before; ignored while
+     * {@link #taunted}.
      */
     public void provoke(Entity attacker) {
+        if (taunted) return;
         target = attacker;
         left = seconds;
+    }
+
+    /**
+     * Angry with {@code taunter} alone for {@code seconds}, whoever it was angry with before, an earlier taunter
+     * included; hits from others do not turn it until then.
+     */
+    public void taunt(Entity taunter, float seconds) {
+        target = taunter;
+        left = seconds;
+        taunted = true;
+        taunts++;
     }
 
     public void calm() {
         target = null;
         left = 0;
+        taunted = false;
     }
 }

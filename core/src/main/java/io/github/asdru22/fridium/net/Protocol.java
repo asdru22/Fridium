@@ -237,6 +237,11 @@ public final class Protocol {
          * For a hero holding a door: how far the hold is, from 0 to 1 when the door opens; 0 for anything else.
          */
         public float doorHold;
+        /**
+         * For a mob: how many times it was taunted
+         * ({@link io.github.asdru22.fridium.components.ai.AggroComponent#taunts}); a change shows the taunt mark over it.
+         */
+        public int taunts;
     }
 
     /**

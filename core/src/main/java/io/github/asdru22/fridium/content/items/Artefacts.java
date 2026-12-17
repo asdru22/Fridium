@@ -2,9 +2,9 @@ package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
 import io.github.asdru22.fridium.combat.artefacts.ShootBolt;
+import io.github.asdru22.fridium.combat.artefacts.Taunt;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
-import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
@@ -14,7 +14,11 @@ import io.github.asdru22.fridium.stats.Stat;
  * ({@link ItemDef#artefact}).
  */
 public final class Artefacts {
-    public static final ItemDef AMULET = ItemDef.of("amulet", Sprites.ITEMS_AMULET, ItemType.ARTEFACT, Rarity.LEGENDARY, 2,
+    /**
+     * Self-cast: taunts foes nearby into chasing its wearer alone.
+     */
+    public static final ItemDef AMULET = ItemDef.artefact("amulet", Sprites.ITEMS_AMULET, Rarity.LEGENDARY, 2,
+        new ItemDef.Activation(new Taunt(5, 6), 15, false),
         Bonus.flat(Stat.MAX_HEALTH, 30),
         Bonus.percent(Stat.DAMAGE, 40));
     /**

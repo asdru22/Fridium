@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
+import io.github.asdru22.fridium.components.render.TauntMarkComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -11,7 +12,8 @@ import io.github.asdru22.fridium.render.TeamLooks;
 
 /**
  * {@link NetKind#ACTOR}: a creature that is not a hero, an enemy or a pet, drawn with the strip its
- * {@link Protocol.EntityState#look} names, a health bar in its team's colour and effect icons.
+ * {@link Protocol.EntityState#look} names, a health bar in its team's colour, effect icons and the ">:(" it shows when
+ * taunted.
  */
 final class CreatureVisuals implements ReplicaVisuals {
     private final ActorVisuals actors;
@@ -24,6 +26,7 @@ final class CreatureVisuals implements ReplicaVisuals {
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         actors.add(e, s, new SpriteRef(s.look))
             .addComponent(OverheadBarComponent.class, new OverheadBarComponent(TeamLooks.health(s.team)))
-            .addComponent(EffectIconsComponent.class, new EffectIconsComponent());
+            .addComponent(EffectIconsComponent.class, new EffectIconsComponent())
+            .addComponent(TauntMarkComponent.class, new TauntMarkComponent());
     }
 }

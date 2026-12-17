@@ -28,6 +28,13 @@ public final class EffectsComponent implements Component {
     }
 
     /**
+     * Ends {@code def} now, if the owner of {@code stats} has it.
+     */
+    public void end(StatsComponent stats, EffectDef def) {
+        if (active.removeIf(a -> a.def == def)) stats.removeEffect(def);
+    }
+
+    /**
      * Counts every effect down by {@code delta} seconds and ends the ones that ran out.
      */
     public void tick(StatsComponent stats, float delta) {

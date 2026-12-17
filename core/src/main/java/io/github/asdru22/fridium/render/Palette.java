@@ -68,6 +68,10 @@ public final class Palette {
      */
     public static final Color PANEL = new Color(0.1f, 0.1f, 0.16f, 0.96f);
     /**
+     * The ">:(" over a mob that was just taunted.
+     */
+    public static final Color TAUNT_MARK = new Color(1f, 0.85f, 0.2f, 1f);
+    /**
      * Something earned or unlocked, and the headings over a window.
      */
     public static final Color GOLD = new Color(0.95f, 0.8f, 0.3f, 1f);
