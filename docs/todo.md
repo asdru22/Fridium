@@ -1,3 +1,0 @@
-- dont show keybind on artefact hud icon if the artefact has no ability (no ctrl or shift)
-- move ctrl to see more details, shift + right click to sell and q to drop as text in the inventory at the bottom
-- update tests to not use content items but their own things so that i can tweak item values without test complaining
