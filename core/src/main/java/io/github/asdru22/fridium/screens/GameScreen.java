@@ -321,7 +321,7 @@ public final class GameScreen extends ScreenAdapter {
     public void render(float delta) {
         // Back (ESC) first steps back: out of the options, then in the character window; with neither, opens options.
         if (controls.justPressed(Action.BACK) && !options.capturing()) {
-            if (options.isOpen()) options.close();
+            if (options.isOpen()) options.back();
             else if (!doors.back() && !window.back()) options.open();
         }
         if (!options.isOpen() && end.asked()) {

@@ -22,12 +22,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client side: the options, covering the whole window: a row per {@link Action} with its key, the attack bar style,
- * the bar text style and a reset. Picking an action's row waits for the key or button to bind it to; Escape gives up, except for
- * {@link Action#BACK}, which it binds. Every change is saved at once. The menu shows it through
- * {@link io.github.asdru22.fridium.screens.OptionsScreen}, a game over itself, where it can also ask to leave. Its
- * owner calls {@link #update} every frame and reads {@link #capturing} before that, so a key being bound means nothing
- * else.
+ * Client side: the options, covering the whole window, one {@link Page} at a time: over a game a pause page (resume,
+ * options, quit game), then the options page (UI, keybinds), then the UI page (attack bar style, bar text style, reset)
+ * or the keybinds page (a row per {@link Action} with its key, reset). Picking an action's row waits for the key or
+ * button to bind it to; Escape gives up, except for {@link Action#BACK}, which it binds. Every change is saved at once.
+ * The menu shows it through {@link io.github.asdru22.fridium.screens.OptionsScreen}, starting at the options page; a
+ * game over itself, starting at the pause page. {@link #back} steps up one page, closing from the first. Its owner calls
+ * {@link #update} every frame and reads {@link #capturing} before that, so a key being bound means nothing else.
  */
 public final class OptionsPanel {
     /**
@@ -36,6 +37,22 @@ public final class OptionsPanel {
     private static final int MIN_SIZE = 2;
 
     private record Row(String label, Runnable pick) {
+    }
+
+    /**
+     * One screen of the options; each knows its title and the page {@link #back} returns to.
+     */
+    private enum Page {
+        PAUSE(Txt.OPTIONS_PAUSE),
+        OPTIONS(Txt.OPTIONS_TITLE),
+        UI(Txt.OPTIONS_UI),
+        KEYBINDS(Txt.OPTIONS_KEYBINDS);
+
+        final Txt title;
+
+        Page(Txt title) {
+            this.title = title;
+        }
     }
 
     private final PixelKit kit;
@@ -51,6 +68,7 @@ public final class OptionsPanel {
     private int size = MIN_SIZE;
     private boolean open, leaveAsked;
     private int selected;
+    private Page page = Page.OPTIONS;
     /**
      * The action waiting for its new key, or null.
      */
@@ -72,7 +90,7 @@ public final class OptionsPanel {
 
     public void open() {
         open = true;
-        selected = 0;
+        show(inGame ? Page.PAUSE : Page.OPTIONS);
         capturing = null;
         clash = null;
         leaveAsked = false;
@@ -81,6 +99,27 @@ public final class OptionsPanel {
     public void close() {
         open = false;
         capturing = null;
+    }
+
+    /**
+     * Steps up one page, or closes from the first. Does nothing while a key is being bound.
+     */
+    public void back() {
+        if (capturing != null) return;
+        switch (page) {
+            case UI, KEYBINDS -> show(Page.OPTIONS);
+            case OPTIONS -> {
+                if (inGame) show(Page.PAUSE);
+                else close();
+            }
+            case PAUSE -> close();
+        }
+    }
+
+    private void show(Page next) {
+        page = next;
+        selected = 0;
+        clash = null;
     }
 
     public boolean isOpen() {
@@ -118,7 +157,7 @@ public final class OptionsPanel {
 
         kit.beginScreen();
         kit.rect(Palette.PANEL, 1, 0, 0, w, h);
-        kit.centered(Text.get(Txt.OPTIONS_TITLE), Palette.GOLD, w, titleY, size);
+        kit.centered(Text.get(page.title), Palette.GOLD, w, titleY, size);
         ui.begin();
         Ui.Choice choice = null;
         if (waiting) ui.rows(list, labels, selected);
@@ -134,6 +173,49 @@ public final class OptionsPanel {
     }
 
     private List<Row> rows() {
+        return switch (page) {
+            case PAUSE -> pauseRows();
+            case OPTIONS -> optionsRows();
+            case UI -> uiRows();
+            case KEYBINDS -> keybindRows();
+        };
+    }
+
+    private List<Row> pauseRows() {
+        return List.of(
+            new Row(Text.get(Txt.OPTIONS_RESUME), this::close),
+            new Row(Text.get(Txt.OPTIONS_OPTIONS), () -> show(Page.OPTIONS)),
+            new Row(Text.get(Txt.OPTIONS_LEAVE), () -> leaveAsked = true));
+    }
+
+    private List<Row> optionsRows() {
+        return List.of(
+            new Row(Text.get(Txt.OPTIONS_UI), () -> show(Page.UI)),
+            new Row(Text.get(Txt.OPTIONS_KEYBINDS), () -> show(Page.KEYBINDS)),
+            backRow());
+    }
+
+    private List<Row> uiRows() {
+        return List.of(
+            new Row(Text.get(Txt.OPTIONS_ATTACK_BAR, Text.get(settings.attackBar.title())), () -> {
+                var styles = AttackBarStyle.values();
+                settings.attackBar = styles[(settings.attackBar.ordinal() + 1) % styles.length];
+                save();
+            }),
+            new Row(Text.get(Txt.OPTIONS_BAR_TEXT, Text.get(settings.barText.title())), () -> {
+                var styles = BarTextStyle.values();
+                settings.barText = styles[(settings.barText.ordinal() + 1) % styles.length];
+                save();
+            }),
+            new Row(Text.get(Txt.OPTIONS_RESET), () -> {
+                settings.attackBar = new Settings().attackBar;
+                settings.barText = new Settings().barText;
+                save();
+            }),
+            backRow());
+    }
+
+    private List<Row> keybindRows() {
         var rows = new ArrayList<Row>();
         for (var action : Action.values()) {
             var title = Text.get(action.title());
@@ -144,25 +226,16 @@ public final class OptionsPanel {
                 clash = null;
             }));
         }
-        rows.add(new Row(Text.get(Txt.OPTIONS_ATTACK_BAR, Text.get(settings.attackBar.title())), () -> {
-            var styles = AttackBarStyle.values();
-            settings.attackBar = styles[(settings.attackBar.ordinal() + 1) % styles.length];
-            save();
-        }));
-        rows.add(new Row(Text.get(Txt.OPTIONS_BAR_TEXT, Text.get(settings.barText.title())), () -> {
-            var styles = BarTextStyle.values();
-            settings.barText = styles[(settings.barText.ordinal() + 1) % styles.length];
-            save();
-        }));
         rows.add(new Row(Text.get(Txt.OPTIONS_RESET), () -> {
             controls.reset();
-            settings.attackBar = new Settings().attackBar;
-            settings.barText = new Settings().barText;
             save();
         }));
-        rows.add(new Row(Text.get(inGame ? Txt.OPTIONS_RESUME : Txt.OPTIONS_BACK), this::close));
-        if (inGame) rows.add(new Row(Text.get(Txt.OPTIONS_LEAVE), () -> leaveAsked = true));
+        rows.add(backRow());
         return rows;
+    }
+
+    private Row backRow() {
+        return new Row(Text.get(Txt.OPTIONS_BACK), this::back);
     }
 
     private void capture() {

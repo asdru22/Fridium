@@ -27,7 +27,15 @@ final class CoinVisuals implements ReplicaVisuals {
      */
     private static final float FRAME_TIME = 0.1f;
     /**
-     * Game pixels the coin rises and sinks around its place, and seconds per full bob.
+     * Width in pixels of the coin sprite, drawn from its left edge, so its shadow is shifted to its centre.
+     */
+    private static final float SPRITE_SIZE = 11;
+    /**
+     * Game pixels the coin floats above the floor, enough that it clears its shadow even at the low end of its bob.
+     */
+    private static final float FLOAT_HEIGHT = 5;
+    /**
+     * Game pixels the coin rises and sinks around that height, and seconds per full bob.
      */
     private static final float BOB_PIXELS = 1.5f, BOB_PERIOD = 1.6f;
 
@@ -45,8 +53,8 @@ final class CoinVisuals implements ReplicaVisuals {
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         e.addComponent(CoinAmountComponent.class, new CoinAmountComponent())
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
-            .addComponent(ShadowComponent.class, new ShadowComponent(5, Iso.FEET))
-            .addComponent(HoverBobComponent.class, new HoverBobComponent(BOB_PIXELS, BOB_PERIOD))
+            .addComponent(ShadowComponent.class, new ShadowComponent(7, Iso.FEET, (SPRITE_SIZE - 2 * Iso.SPRITE_CENTER) / 2))
+            .addComponent(HoverBobComponent.class, new HoverBobComponent(FLOAT_HEIGHT, BOB_PIXELS, BOB_PERIOD))
             .addComponent(VisualComponent.class, new VisualComponent(
                 Map.of(Action.IDLE, new VisualComponent.Clip(spin, spin, 0)), VisualComponent.ACTOR, false));
     }

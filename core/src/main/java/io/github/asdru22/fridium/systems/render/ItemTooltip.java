@@ -80,16 +80,12 @@ public final class ItemTooltip {
         var set = new ArrayList<Line>();
         if (itemDef.set() != null) addSet(set, itemDef.set(), inventory, stats, detailed);
         addSection(lines, set);
-        if (!detailed) {
-            lines.add(new Line(Text.get(Txt.TOOLTIP_CTRL_DETAILS), Palette.LOCKED));
-            return lines;
-        }
+        if (!detailed) return lines;
         var footer = new ArrayList<Line>();
         if (itemDef.level() > 0)
             footer.add(new Line(Text.get(Txt.TOOLTIP_REQUIRES_LEVEL, itemDef.level()),
                 itemDef.level() > level ? Palette.DENIED : Color.WHITE));
         footer.add(new Line(sellText(itemDef), Palette.GOLD));
-        footer.add(new Line(Text.get(Txt.TOOLTIP_SELL_HINT), Palette.LOCKED));
         if (!Heroes.of(hero).canUse(type)) footer.add(new Line(Text.get(Txt.TOOLTIP_CANNOT_USE, Text.hero(hero)), Palette.DENIED));
         addSection(lines, footer);
         return lines;

@@ -27,6 +27,7 @@ public final class ArcherWeapons {
         Bonus.flat(Stat.KNOCKBACK, 0.2),
         Bonus.flat(Stat.ATTACK_SPEED, 1.2),
         Bonus.flat(Stat.MANA_REGEN,100),
+        Bonus.flat(Stat.ABILITY_DAMAGE,100),
         Bonus.flat(Stat.LIGHT_BEAM_BOUNCES,40));
 
     private ArcherWeapons() {

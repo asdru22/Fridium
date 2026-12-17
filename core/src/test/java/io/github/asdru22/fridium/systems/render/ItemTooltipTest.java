@@ -94,8 +94,6 @@ class ItemTooltipTest {
         var brief = texts(ItemTooltip.of(item, inventory, STATS, 0, false));
         var detailed = texts(ItemTooltip.of(item, inventory, STATS, 0, true));
         assertTrue(brief.contains("Protection II"));
-        assertTrue(brief.contains("Ctrl: details"));
-        assertFalse(detailed.contains("Ctrl: details"));
         assertTrue(detailed.stream().anyMatch(t -> t.contains(Descriptions.of(Enchantments.PROTECTION.description(2), STATS))));
     }
 
@@ -129,13 +127,11 @@ class ItemTooltipTest {
     }
 
     @Test
-    void priceAndHowToSellAreDetailOnly() {
+    void priceIsDetailOnly() {
         var item = ItemInstance.plain(TestItems.HELMET);
         var price = ItemTooltip.sellText(TestItems.HELMET);
         assertEquals("Sells for " + TestItems.HELMET.value() + " coins", price);
         assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, 0, false)).contains(price));
         assertTrue(texts(ItemTooltip.of(item, wearing(), STATS, 0, true)).contains(price));
-        assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, 0, false)).contains(Text.get(Txt.TOOLTIP_SELL_HINT)));
-        assertTrue(texts(ItemTooltip.of(item, wearing(), STATS, 0, true)).contains(Text.get(Txt.TOOLTIP_SELL_HINT)));
     }
 }
