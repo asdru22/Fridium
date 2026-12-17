@@ -12,7 +12,8 @@ import io.github.asdru22.fridium.ecs.Entity;
 public final class TotemComponent implements Component {
     public final TotemDef def;
     /**
-     * Who planted it. Stays set if the owner dies or leaves: the totem stands until its time is up.
+     * Who planted it. Stays set if the owner dies: the totem stands until its time is up. It goes with an
+     * owner who leaves.
      */
     public final Entity owner;
     /**

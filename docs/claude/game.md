@@ -9,28 +9,51 @@ this file.
 
 - Isometric pixel-art co-op action game. 1 to 4 players on one machine's network (localhost), each controlling one
   hero, fight monsters together through a chain of levels.
-- One player hosts (and is the host for every rule that needs one), the others join by name. Each player picks a
+- One player hosts (and is the host for every rule that needs one), the others join under a name. Each player picks a
   different hero class; no two players share a class, so the class count caps the party (`Room.MAX_PLAYERS`, 4).
 - Heroes today: **Warrior** (melee, sword or spear, tougher: 100 health, 80 mana) and **Archer** (ranged, bow,
   frailer: 70 health, 100 mana, higher crits) (`content/heroes/Heroes`). A hero cannot attack without a weapon its
   class can use.
 
+## End goal
+
+The game is heading for an **infinite dungeon**: the party goes ever deeper through rooms generated at random from the
+game's seed, and what it did to each room lasts for the whole game. When every hero is dead the dungeon is over and the
+next game starts a new one from the beginning. Judge new work against this, even where today's rules are simpler.
+
+- Built: cleared rooms stay cleared, hero vitals carry over, each game has a saved seed, the game ends when all die.
+- Not built: generated rooms. Today levels are hand-made maps joined by doors. A generated room must come only from the
+  seed and which room it is, so it is the same after loading the save, and the save need not hold its layout.
+
 ## A run
 
 - Every game starts in the **lobby** (`maps/lobby.json`): a safe level with a training dummy that cannot die and gives
-  nothing. Dying in the lobby respawns you; nothing done there counts toward the game's statistics.
+  nothing; the dummy is there only before the run begins, so a
+  resumed or rejoined game finds none. Dying in the lobby respawns you; nothing done there counts toward the game's statistics. Time stands still
+  for heroes there: cooldowns and effects do not run, mana does not refill and nothing heals, so
+  going back there gains nothing.
 - A **door** leads to another level; holding the button on it for a second opens it. Each player goes through doors on
   their own, so the party may be spread over several levels. The lobby's door is the host's alone and takes everyone in
-  the lobby to the last level the host reached. A level is rebuilt fresh once nobody is left on it (mobs, chests, floor
-  items, pets and totems do not carry over).
+  the lobby to the last level the host reached. What the party does to a level lasts for the whole game, saves included: killed mobs
+  stay dead, taken items stay taken, and an opened chest stays gone for who opened it. Once nobody is left on a level,
+  mobs still alive go back to their places unhurt, and loot left on the floor, pets and totems are gone.
+- A hero keeps its health, mana, cooldowns and timed effects through doors and through leaving and resuming the game:
+  neither heals, and no time passes while away.
 - Outside the lobby **death is permanent** for that hero in this game: it leaves a grave where it fell and its player
   watches a living teammate, on another level if nobody lives on theirs. Reviving at the grave is planned, not built.
 - The game is **over** when no hero is alive on any level (players who left count as dead). Everyone sees a summary: awards, totals
   (kills, coins, XP, abilities used, mana spent) per player, and the game's length. Game over deletes the save.
-- **Saves**: a hosted game is saved (heroes' level, XP, coins, skills, items, graves, totals, last level reached) and
-  can be resumed from the host menu. A resumed game starts in the lobby; players come back by name and get their hero.
+- **Saves**: a hosted game is saved (heroes' level, XP, coins, skills, items, health, mana, cooldowns,
+  effects, graves, totals, last level reached; what was done on each level; the seed) and
+  can be resumed from the host menu. A resumed game starts in the lobby; each player gets its hero back by the id its
+  computer kept for that game (one per game), whatever the player is called now. Up to 60 s of play may be lost when
+  the game is killed, but all of it together, and loot rolls the same again, so that gains nothing; a death is saved at
+  once.
   Playtests, creative mode and preset starts are never saved.
-- A player who leaves keeps their hero reserved under their name; rejoining under that name takes it back. Lobby doors
+- A player who leaves keeps their hero reserved for their id in that game; rejoining takes it back. Names are only for
+  show, unique within a game, and may change between sessions. A player who rejoins a game in progress starts in the
+  lobby and opens its door for themselves, back to the level they were on. If the host leaves, everyone is sent back
+  to the menu, and the game goes on from its save. Lobby doors
   wait for away players whose hero is alive, unless the host leaves them behind. A returning player comes back on the
   level they left.
 
@@ -90,7 +113,10 @@ Keep new gameplay inside these unless the plan changes them:
 
 - Co-op, never competitive: no friendly fire, no shared loot to race for, awards on the summary are for fun.
 - The server decides every outcome; clients only show it. Feedback (flashes, numbers, shake, particles) is client side.
-- A level is a fresh challenge: only what belongs to the hero (sheet, items, skills, coins, XP) carries between levels.
+- What is done stays done: no reward (mob, chest, item) can be had twice by leaving a level or reloading the save.
+- Leaving the game and coming back must never pay: no healing, no waiting out, no second roll, nothing undone. What a
+  hero brought (pets, totems, projectiles) goes when it leaves; when the whole party leaves, so does everything in flight.
+- Anything random that must be the same after loading comes from the game's seed, never from a fresh roll.
 - Death matters outside the lobby; the lobby is for setup and practice.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 

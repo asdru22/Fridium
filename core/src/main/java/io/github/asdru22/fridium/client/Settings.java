@@ -14,6 +14,10 @@ public final class Settings {
      * How far the player zoomed in: window pixels per game pixel added to the viewport's default, 0 for none.
      */
     public int zoom;
+    /**
+     * The name last played under, offered again in the menu.
+     */
+    public String name = "";
 
     public Settings() {
         for (var action : Action.values()) bindings.put(action, action.defaultBinding());
@@ -36,6 +40,7 @@ public final class Settings {
         copy.attackBar = attackBar;
         copy.barText = barText;
         copy.zoom = zoom;
+        copy.name = name;
         return copy;
     }
 }

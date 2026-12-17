@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.net.Protocol;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Server side: the statistics of one game, kept per player by connection id. It outlives each {@link Match}, like
@@ -31,34 +32,37 @@ final class GameRecord implements CombatRecord {
      * A record going on from {@code seconds} of play and the totals of each player so far, as a save kept them. The
      * players are bound to connections again as they {@link #join}.
      */
-    static GameRecord restore(float seconds, List<Protocol.PlayerSummary> totals) {
+    static GameRecord restore(float seconds, List<Saved> totals) {
         var record = new GameRecord();
         record.seconds = seconds;
-        for (var t : totals) record.order.add(Seat.of(t));
+        for (var t : totals) record.order.add(Seat.of(t.uid, t.totals));
         return record;
     }
 
     /**
-     * Seats the player of {@code connection}, called {@code name}, playing {@code hero} from {@code level}. A player
-     * coming back under a name the record knows (case ignored) goes on with its totals.
+     * Seats the player of {@code connection}, with id {@code uid} and called {@code name}, playing {@code hero} from
+     * {@code level}. A player the record knows ({@link Owner}) goes on with its totals, under its new name.
      */
-    void join(int connection, String name, HeroClass hero, int level) {
-        for (var seat : order) {
-            if (!seat.name.equalsIgnoreCase(name)) continue;
-            seats.put(connection, seat);
-            return;
-        }
-        var seat = new Seat(name, hero, level);
+    void join(int connection, String uid, String name, HeroClass hero, int level) {
+        var seat = seat(uid, name).orElseGet(() -> {
+            var added = new Seat(hero, level);
+            order.add(added);
+            return added;
+        });
+        seat.uid = uid;
+        seat.name = name;
         seats.put(connection, seat);
-        order.add(seat);
+    }
+
+    private Optional<Seat> seat(String uid, String name) {
+        return Owner.find(order, s -> new Owner(s.uid, s.name), uid, name);
     }
 
     /**
-     * The totals of the player called {@code name} (case ignored), or null if none joined under it.
+     * The totals of {@code owner}, or null if it never joined.
      */
-    Protocol.PlayerSummary totals(String name) {
-        for (var seat : order) if (seat.name.equalsIgnoreCase(name)) return seat.summary();
-        return null;
+    Protocol.PlayerSummary totals(Owner owner) {
+        return seat(owner.uid(), owner.name()).map(Seat::summary).orElse(null);
     }
 
     /**
@@ -165,23 +169,30 @@ final class GameRecord implements CombatRecord {
     }
 
     /**
+     * The totals a save kept of the player with id {@code uid}.
+     */
+    record Saved(String uid, Protocol.PlayerSummary totals) {
+    }
+
+    /**
      * One player's totals so far.
      */
     private static final class Seat {
-        final String name;
+        String uid, name;
         final HeroClass hero;
         int level;
         double damageDealt, damageTaken, healed, manaSpent;
         int kills, deaths, coins, xp, abilities;
 
-        Seat(String name, HeroClass hero, int level) {
-            this.name = name;
+        Seat(HeroClass hero, int level) {
             this.hero = hero;
             this.level = level;
         }
 
-        static Seat of(Protocol.PlayerSummary s) {
-            var seat = new Seat(s.name, s.hero, s.level);
+        static Seat of(String uid, Protocol.PlayerSummary s) {
+            var seat = new Seat(s.hero, s.level);
+            seat.uid = uid;
+            seat.name = s.name;
             seat.damageDealt = s.damageDealt;
             seat.damageTaken = s.damageTaken;
             seat.healed = s.healed;

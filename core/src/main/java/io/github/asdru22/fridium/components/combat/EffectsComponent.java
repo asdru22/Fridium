@@ -28,6 +28,16 @@ public final class EffectsComponent implements Component {
     }
 
     /**
+     * Gives {@code def} to the owner of {@code stats} as it was on an earlier body: {@code left} seconds still to run
+     * of {@code total}. Nothing if it has run out.
+     */
+    public void resume(StatsComponent stats, EffectDef def, float left, float total) {
+        if (left <= 0) return;
+        apply(stats, def, total);
+        for (var a : active) if (a.def == def) a.remaining = left;
+    }
+
+    /**
      * Ends {@code def} now, if the owner of {@code stats} has it.
      */
     public void end(StatsComponent stats, EffectDef def) {
@@ -70,6 +80,13 @@ public final class EffectsComponent implements Component {
          */
         public float duration() {
             return duration;
+        }
+
+        /**
+         * Seconds left.
+         */
+        public float remaining() {
+            return remaining;
         }
 
         /**

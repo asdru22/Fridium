@@ -16,7 +16,8 @@ import java.util.function.Function;
 
 /**
  * Every level in play once the game started: one {@link Match} per map with players in it, made when the first player
- * enters and dropped once the last one leaves, so the level starts fresh when someone comes back. Each player is in
+ * enters and dropped once the last one leaves. What was done there for good stays in the party's {@link LevelState}, so
+ * the next match on that map goes on from it. Each player is in
  * exactly one match and goes through doors on its own; only the lobby's door, which only the host opens, takes every
  * player in the lobby along, to the host's last level ({@link Party#destination}).
  * <p>
@@ -63,12 +64,13 @@ final class Matches {
     }
 
     /**
-     * Brings the player of {@code connection}, who joined a started game, back to the map it was on, or to the host's,
-     * or to the first level for a new player; to the first level too if that map cannot be loaded.
+     * Brings the player of {@code connection}, who joined a started game, into the lobby, from where its own door leads
+     * back to its level. Without a lobby (a playtest), back to the map it was on, or to the host's, or to the first
+     * level for a new player; to the first level too if that map cannot be loaded.
      */
     void enter(int connection) {
         var player = party.players().get(connection);
-        var map = Optional.ofNullable(player.map)
+        var map = MapFiles.LOBBY.equals(firstMap) ? firstMap : Optional.ofNullable(player.map)
             .or(() -> party.host().filter(host -> host != player).map(host -> host.map))
             .orElse(firstMap);
         Match match;
@@ -102,7 +104,8 @@ final class Matches {
 
     /**
      * One tick of every match, then what it asked for: moves through doors, dead players sent where someone lives, and
-     * the end of the game. Returns whether anyone changed level, so the game is worth saving. Nothing once over.
+     * the end of the game. Returns whether anyone changed level or died, so the game is saved now: closing the
+     * game must never undo a death. Nothing once over.
      */
     boolean tick(float delta) {
         if (over) return false;
@@ -110,13 +113,15 @@ final class Matches {
         for (var match : playing) match.tick(delta);
         // The lobby's record is thrown away, so the game's length runs only while someone is out of the lobby.
         if (playing.stream().anyMatch(m -> !m.lobby())) party.record().tick(delta);
-        boolean moved = false;
+        boolean due = false;
+        for (var match : playing) due |= match.takeDeath();
         for (var match : playing)
-            for (var crossing : match.takeCrossings()) moved |= cross(match, crossing);
+            for (var crossing : match.takeCrossings()) due |= cross(match, crossing);
         moveWatchers();
         dropEmpty();
+        awaitAway();
         if (!matches.isEmpty() && matches.values().stream().noneMatch(Match::hasLife)) end();
-        return moved;
+        return due;
     }
 
     /**
@@ -127,11 +132,20 @@ final class Matches {
     }
 
     /**
-     * Makes the lobby's doors wait for every away player whose hero lives; doors elsewhere never wait.
+     * Makes the lobby's doors wait for every away player whose hero lives while the party gathers there; doors elsewhere,
+     * and the lobby's own doors once someone plays a level, never wait.
      */
     void awaitAway() {
         var lobby = matches.get(MapFiles.LOBBY);
-        if (lobby != null) lobby.await(party.awaited());
+        if (lobby != null) lobby.await(playing() ? List.of() : party.awaited());
+    }
+
+    /**
+     * Whether someone is on a level other than the lobby. Until then the party gathers in the lobby, whose door only
+     * the host opens, for everyone; after, a player in the lobby came back to the game, and opens it for itself.
+     */
+    private boolean playing() {
+        return matches.values().stream().anyMatch(match -> !match.lobby());
     }
 
     /**
@@ -149,12 +163,18 @@ final class Matches {
     }
 
     /**
-     * Moves who went through a door: from the lobby, everyone in it, to the host's last level; elsewhere, only the
-     * player who opened it.
+     * Moves who went through a door: from the lobby while the party gathers, everyone in it, to the host's last level;
+     * from the lobby while others play, the player who came back, to its own last level; elsewhere, only the player
+     * who opened it.
      */
     private boolean cross(Match from, Match.Crossing crossing) {
         if (!from.has(crossing.connection())) return false;
         if (!from.lobby()) return move(crossing.connection(), from, crossing.to());
+        if (playing()) {
+            var player = party.players().get(crossing.connection());
+            var to = player.level != null ? player.level : party.destination(crossing.to(), true);
+            return move(crossing.connection(), from, to);
+        }
         var to = party.destination(crossing.to(), true);
         boolean moved = false;
         for (int connection : from.connections()) moved |= move(connection, from, to);
@@ -216,7 +236,9 @@ final class Matches {
     private Match newMatch(String map) {
         var level = Objects.equals(map, firstMap) ? first : maps.apply(map);
         boolean lobby = MapFiles.LOBBY.equals(map);
-        // Anyone opens the doors of a level; the lobby's door moves everyone, so only the host opens it.
-        return new Match(map, level, outbox, rng, party.record(), lobby, lobby ? party::hosts : connection -> true);
+        // Anyone opens the doors of a level; the lobby's door moves everyone while the party gathers, so then only the
+        // host opens it.
+        return new Match(map, level, party.levelState(map), outbox, rng, party.record(), lobby,
+            lobby ? connection -> playing() || party.hosts(connection) : connection -> true);
     }
 }

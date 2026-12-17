@@ -26,15 +26,15 @@ class MatchesTest {
     private static final int DEATH_TICKS = 10 * Network.TICK_RATE;
     private final RecordingOutbox outbox = new RecordingOutbox(ANN, BOB);
     private final Room room = new Room(2);
-    private final Party party = Party.fresh(room, null, null, "game", () -> 0);
+    private final Party party = Party.fresh(room, null, null, "game", 7, () -> 0);
 
     /**
      * A started game of Ann, the host, and Bob, both on a first level with id {@code firstMap} whose door, right of the
      * hero spawn, leads to {@link Level#PARSED_DOOR}, an empty room with no door.
      */
     private Matches started(String firstMap) {
-        room.join(ANN, "Ann");
-        room.join(BOB, "Bob");
+        room.join(ANN, List.of("ann-pc"), "Ann");
+        room.join(BOB, List.of("bob-pc"), "Bob");
         room.pick(ANN, HeroClass.WARRIOR);
         room.pick(BOB, HeroClass.ARCHER);
         assertTrue(room.start(ANN));
@@ -161,5 +161,23 @@ class MatchesTest {
         party.bind(ANN);
         matches.enter(ANN);
         assertEquals(Level.PARSED_DOOR, matches.matchOf(ANN).orElseThrow().map());
+    }
+
+    @Test
+    void aPlayerComingBackStartsInTheLobbyAndItsOwnDoorLeadsBack() {
+        var matches = started(MapFiles.LOBBY);
+        holdDoor(matches, ANN);
+        assertEquals(Level.PARSED_DOOR, matches.matchOf(BOB).orElseThrow().map(), "the host took everyone");
+        party.leave(BOB);
+        matches.leave(BOB);
+        party.bind(BOB);
+        matches.enter(BOB);
+        assertEquals(MapFiles.LOBBY, matches.matchOf(BOB).orElseThrow().map());
+
+        tickSnapshots(matches);
+        holdDoor(matches, BOB);
+        assertEquals(Level.PARSED_DOOR, matches.matchOf(BOB).orElseThrow().map(), "Bob may open it, for himself");
+        assertEquals(matches.matchOf(ANN), matches.matchOf(BOB));
+        assertTrue(outbox.to(BOB, Protocol.Denied.class).isEmpty());
     }
 }

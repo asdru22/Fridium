@@ -23,10 +23,25 @@ public final class Protocol {
     }
 
     /**
-     * Client to server, once after connecting: take a seat in the room under this name, which the server cleans with
-     * {@link PlayerNames#clean}. Answered with a {@link RoomState}, or a {@link Refused}.
+     * Server to client, as it connects: which game it is, so the client can say who it was in it.
+     */
+    public static final class Hello {
+        /**
+         * Id of the game, the same in every session of it.
+         */
+        public String game;
+    }
+
+    /**
+     * Client to server, once after the {@link Hello}: take a seat in the room under this name, which the server cleans
+     * with {@link PlayerNames#clean}. Answered with a {@link RoomState}, or a {@link Refused}.
      */
     public static final class Join {
+        /**
+         * Every id this computer was given in this game ({@link Hello#game}), by which the host knows its hero; none
+         * for a new player. Other players never get them: they would let them take that hero.
+         */
+        public String[] ids;
         public String name;
     }
 
@@ -64,6 +79,10 @@ public final class Protocol {
          */
         public String[] away;
         public HeroClass[] awayHeroes;
+        /**
+         * The id this client's player has in this game, for its computer to keep: only in its own copy.
+         */
+        public String uid;
     }
 
     /**

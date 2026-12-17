@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.PreferencesSettingsStore;
+import io.github.asdru22.fridium.client.PlayerIds;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.client.SettingsStore;
@@ -81,6 +82,22 @@ public class Main extends Game {
 
     public PixelKit kit() {
         return kit;
+    }
+
+    /**
+     * The name last played under; empty the first time.
+     */
+    public String lastName() {
+        return settings.name;
+    }
+
+    /**
+     * Keeps {@code name} to offer it next time.
+     */
+    public void rememberName(String name) {
+        if (name.equals(settings.name)) return;
+        settings.name = name;
+        store.save(settings);
     }
 
     /**
@@ -221,8 +238,8 @@ public class Main extends Game {
     }
 
     /**
-     * Opens a session, sits down in its room as {@code name} and shows the room; when {@code hero} is not null, also
-     * picks it and starts the game, which a lone host may do at once. Back to the menu with {@code failure} if the
+     * Opens a session and shows its room, which sits down as {@code name}; when {@code hero} is not null, as a playtest:
+     * it also picks it and starts the game, which a lone host may do at once. Back to the menu with {@code failure} if the
      * session cannot open.
      */
     private void open(Connect connect, String name, HeroClass hero, String failure) {
@@ -234,16 +251,7 @@ public class Main extends Game {
             showMenu(failure);
             return;
         }
-        var join = new Protocol.Join();
-        join.name = name;
-        session.client().send(join);
-        if (hero != null) {
-            var pick = new Protocol.PickHero();
-            pick.hero = hero;
-            session.client().send(pick);
-            session.client().send(new Protocol.StartMatch());
-        }
-        switchTo(new RoomScreen(this, kit, sprites, session));
+        switchTo(new RoomScreen(this, kit, sprites, session, name, hero, PlayerIds.standard()));
     }
 
     /**

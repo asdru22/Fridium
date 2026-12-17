@@ -3,6 +3,11 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.content.items.TestItems;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.ability.CooldownsComponent;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -57,18 +62,18 @@ class MatchTest {
         var heroes = HeroClass.values();
         for (int i = 0; i < connections.length; i++) {
             var sheet = HeroSheet.of(HeroStart.basic(heroes[i % heroes.length]));
-            players.put(connections[i], new Player("p" + connections[i], sheet));
-            record.join(connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
+            players.put(connections[i], new Player("pc" + connections[i], "p" + connections[i], sheet));
+            record.join(connections[i], "pc" + connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
         }
-        var match = new Match("test", Level.parse("#####", "#.P.#", "#####"), outbox, new SplittableRandom(1),
+        var match = new Match("test", Level.parse("#####", "#.P.#", "#####"), new LevelState(7), outbox, new SplittableRandom(1),
             record, lobby, connection -> true);
         for (int connection : connections) match.enter(connection, players.get(connection));
         return match;
     }
 
     private Match entered(boolean lobby, String... rows) {
-        players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match("test", Level.parse(rows), outbox, new SplittableRandom(1), record, lobby,
+        players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
+        var match = new Match("test", Level.parse(rows), new LevelState(7), outbox, new SplittableRandom(1), record, lobby,
             connection -> connection == ME);
         match.enter(ME, me());
         return match;
@@ -395,7 +400,7 @@ class MatchTest {
 
     @Test
     void aDoorThePlayerMayNotOpenIsRefusedOnce() {
-        players.put(FRIEND, new Player("friend", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
+        players.put(FRIEND, new Player("friend-pc", "friend", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
         var match = entered("#####", "#PD.#", "#####");
         match.enter(FRIEND, players.get(FRIEND));
         match.tick(Network.TICK);
@@ -422,9 +427,9 @@ class MatchTest {
 
     @Test
     void aDeadHeroGetsNoBodyInTheLobbyAndItsPlayerWatches() {
-        players.put(ME, new Player("me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0])),
+        players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0])),
             new Grave("cave", 1, 1, 1)));
-        var match = new Match(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), outbox,
+        var match = new Match(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), new LevelState(7), outbox,
             new SplittableRandom(1), record, true, connection -> true);
         match.enter(ME, me());
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
@@ -439,5 +444,30 @@ class MatchTest {
         kill(me());
         match.tick(Network.TICK);
         assertNull(me().grave);
+    }
+
+    /**
+     * Seconds left of a cooldown and an effect of 5 s, and mana gained from 0, after a second in a match.
+     */
+    private double[] afterASecond(boolean lobby) {
+        var match = game(lobby, ME);
+        var hero = me().hero;
+        var cooldowns = hero.getComponent(CooldownsComponent.class).orElseThrow().cooldowns;
+        var effects = hero.getComponent(EffectsComponent.class).orElseThrow();
+        var mana = hero.getComponent(ManaComponent.class).orElseThrow();
+        cooldowns.start("test", 5);
+        effects.apply(hero.getComponent(StatsComponent.class).orElseThrow(), Effects.STRENGTH, 5);
+        mana.set(0);
+        for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
+        return new double[]{cooldowns.left("test"), effects.active().getFirst().remaining(), mana.current()};
+    }
+
+    @Test
+    void timeStandsStillForHeroesInTheLobbyOnly() {
+        assertArrayEquals(new double[]{5, 5, 0}, afterASecond(true));
+        var outside = afterASecond(false);
+        assertEquals(4, outside[0], 0.1);
+        assertEquals(4, outside[1], 0.1);
+        assertTrue(outside[2] > 0);
     }
 }

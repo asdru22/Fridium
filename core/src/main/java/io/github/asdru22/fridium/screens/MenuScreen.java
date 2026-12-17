@@ -25,10 +25,13 @@ public final class MenuScreen extends ScreenAdapter {
      */
     private static final float BLINK = 0.5f;
     /**
-     * The name last typed and the option last chosen, kept for the next menu.
+     * The option last chosen, kept for the next menu.
      */
-    private static String name = "";
     private static int option;
+    /**
+     * The name typed, at first the one last played under.
+     */
+    private String name;
 
     private final Main main;
     private final InputAdapter typing = new InputAdapter() {
@@ -54,6 +57,7 @@ public final class MenuScreen extends ScreenAdapter {
     public MenuScreen(Main main, PixelKit kit, String message) {
         this.main = main;
         this.message = message;
+        name = main.lastName();
         page = new MenuPage(kit);
     }
 
@@ -90,6 +94,7 @@ public final class MenuScreen extends ScreenAdapter {
     }
 
     private void start() {
+        main.rememberName(name);
         if (OPTIONS[option] == Txt.MENU_OPTIONS) main.options();
         else if (name.isEmpty()) message = Text.get(Txt.MENU_NAME_REQUIRED);
         else if (option == 0) main.chooseGame(name);

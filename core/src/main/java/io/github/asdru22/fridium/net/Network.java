@@ -54,6 +54,7 @@ public final class Network {
         kryo.register(Hit.Kind.class);
         kryo.register(Team.class);
         kryo.register(Protocol.LevelData.class);
+        kryo.register(Protocol.Hello.class);
         kryo.register(Protocol.Join.class);
         kryo.register(HeroClass[].class);
         kryo.register(Protocol.Refused.class);

@@ -7,13 +7,16 @@ import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.inventory.ChestComponent;
+import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
-import io.github.asdru22.fridium.components.ability.TotemComponent;
-import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
+import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
@@ -28,10 +31,13 @@ import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.systems.level.MobClearSystem;
+import io.github.asdru22.fridium.random.Seeds;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
@@ -73,7 +79,7 @@ import java.util.function.IntPredicate;
  * {@link Matches} moves them and keeps one match per map in play. Messages "to everyone" reach only this match's
  * players ({@link MatchOutbox}).
  * <p>
- * In the lobby a dead hero comes back, and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
+ * In the lobby a dead hero comes back, time stands still for heroes ({@link TimeStoppedComponent}), and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
  * stays dead, its player keeping its sheet with no body and watching the others; whether the game is over is for
  * {@link Matches} to say, as it looks at every match. Tick thread only.
  */
@@ -83,11 +89,19 @@ final class Match {
      */
     private static final float DROP_DISTANCE = 1.5f;
     private final Outbox outbox;
+    /**
+     * For rolls that need not come out the same again: combat, roaming, XP.
+     */
+    private final SplittableRandom rng;
     private final Level level;
     /**
      * Id of the map {@link #level} was loaded from, for graves.
      */
     private final String map;
+    /**
+     * What was done on the level for good, before this match and in it.
+     */
+    private final LevelState state;
     /**
      * Every player in the match by connection id, dead or alive; {@link #enter} and {@link #leave} change it.
      */
@@ -120,23 +134,29 @@ final class Match {
      */
     private final GameRecord record;
     private int joined;
+    /**
+     * Whether a hero died for good since {@link #takeDeath} last asked.
+     */
+    private boolean death;
 
     /**
-     * A match on {@code level}, loaded from the map with id {@code map}, sending through {@code outbox} to its players
+     * A match on {@code level}, loaded from the map with id {@code map}, as {@code state} left it, sending through {@code outbox} to its players
      * only, reporting to {@code record} unless it is the {@code lobby}. Only players whose connection
      * {@code mayOpenDoors} accepts open its doors.
      */
-    Match(String map, Level level, Outbox outbox, SplittableRandom rng, GameRecord record, boolean lobby,
-          IntPredicate mayOpenDoors) {
+    Match(String map, Level level, LevelState state, Outbox outbox, SplittableRandom rng, GameRecord record,
+          boolean lobby, IntPredicate mayOpenDoors) {
         this.map = map;
         this.level = level;
+        this.state = state;
+        this.rng = rng;
         this.outbox = new MatchOutbox(outbox, players);
         this.lobby = lobby;
         this.record = lobby ? new GameRecord() : record;
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(this.outbox);
         pickups = new PickupSystem(this::pickedUp);
-        chests = new ChestSystem(rng);
+        chests = new ChestSystem(this::lootRolls, this::chestOpened);
         doors = new DoorSystem(hero -> hero.getComponent(ClientConnectionComponent.class)
             .map(c -> mayOpenDoors.test(c.connectionId())).orElse(false), new DoorSystem.Listener() {
             @Override
@@ -182,7 +202,8 @@ final class Match {
             .addSystem(new AreaFlashSystem())
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem(this::died))
-            .addSystem(new MobLootSystem(rng))
+            .addSystem(new MobClearSystem(state::use))
+            .addSystem(new MobLootSystem(this::lootRolls))
             .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
                 @Override
                 public void gainXp(int connection, int amount, Vector3 at) {
@@ -199,13 +220,21 @@ final class Match {
             .addSystem(snapshots);
 
         // Every spawner puts things at floor height: each is lifted onto its tile, which may be raised.
-        for (var at : level.markers(MarkerKind.MOB))
-            grounded(EnemySpawner.spawn(world, level.pool(at.ref()).roll(rng), at.f(), at.g()));
-        for (var at : level.markers(MarkerKind.ITEM))
-            grounded(Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
-        for (var at : level.markers(MarkerKind.CHEST)) grounded(Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
+        for (var at : level.markers(MarkerKind.MOB)) if (!state.used(at))
+            placed(at, EnemySpawner.spawn(world, level.pool(at.ref()).roll(state.rng(at)), at.f(), at.g()));
+        for (var at : level.markers(MarkerKind.ITEM)) if (!state.used(at))
+            placed(at, Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
+        for (var at : level.markers(MarkerKind.CHEST))
+            placed(at, Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
         for (var at : level.markers(MarkerKind.DOOR))
             grounded(Door.spawn(world, at.ref(), at.f(), at.g(), Door.facing(at.turn())));
+    }
+
+    /**
+     * {@link #grounded Grounds} {@code e} and keeps {@code marker}, which it came from, on it.
+     */
+    private void placed(Marker marker, Entity e) {
+        grounded(e).addComponent(SpawnMarkerComponent.class, new SpawnMarkerComponent(marker));
     }
 
     /**
@@ -245,6 +274,10 @@ final class Match {
     private void enter(int connection, Player player, Array<Vector2> at) {
         players.put(connection, player);
         player.map = map;
+        // A player who comes back has a new connection, but the chests it opened stay gone for it.
+        world.each(ChestComponent.class, SpawnMarkerComponent.class, (chest, from) -> {
+            if (state.opened(from.marker(), player.uid)) chest.openedBy.add(connection);
+        });
         var data = new Protocol.LevelData();
         data.json = LevelFormat.writeCompact(level);
         outbox.toOne(connection, data);
@@ -284,6 +317,13 @@ final class Match {
     }
 
     /**
+     * What is in play, for tests.
+     */
+    World world() {
+        return world;
+    }
+
+    /**
      * Id of the map this match plays.
      */
     String map() {
@@ -309,7 +349,7 @@ final class Match {
 
     /**
      * Takes the player of {@code connection} out of this match, as it leaves the game or the level: its hero's body
-     * goes, with the pets and totems it brought. Returns the player, if it was here.
+     * goes, with everything it brought ({@link Belongings}), and its next one starts with its health and mana. Returns the player, if it was here.
      */
     Optional<Player> leave(int connection) {
         var player = Optional.ofNullable(players.remove(connection));
@@ -318,18 +358,14 @@ final class Match {
     }
 
     /**
-     * Takes the player's hero out of the world, with the pets and totems it brought.
+     * Takes the player's hero out of the world, with everything it brought ({@link Belongings}).
      */
     private void removeHero(Player player) {
         if (player.hero == null) return;
         var hero = player.hero;
-        world.eachEntity(FollowOwnerComponent.class, (e, pet) -> {
-            if (pet.owner() == hero) world.despawn(e);
-        });
-        world.eachEntity(TotemComponent.class, (e, totem) -> {
-            if (totem.owner == hero) world.despawn(e);
-        });
+        Belongings.despawn(world, hero);
         world.despawn(hero);
+        player.vitals = player.vitalsNow();
         player.hero = null;
     }
 
@@ -349,13 +385,15 @@ final class Match {
     }
 
     /**
-     * Gives the player a new hero at the next of {@code spawns} and welcomes the client to it. The client then treats
+     * Gives the player a new hero at the next of {@code spawns}, as hurt as its last one left its level, and welcomes the client to it. The client then treats
      * the hero with that id as its own; a replica of an older hero of theirs is gone from snapshots by then.
      */
     private void spawnHero(int connection, Player player, Array<Vector2> spawns) {
         var at = spawns.get(joined++ % spawns.size);
         var hero = grounded(player.sheet.spawn(world, at.x, at.y));
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
+        if (player.vitals != null) player.vitals.applyTo(hero);
+        if (lobby) hero.addComponent(TimeStoppedComponent.class, new TimeStoppedComponent());
         player.hero = hero;
         var welcome = new Protocol.Welcome();
         welcome.heroId = snapshots.assignId(hero);
@@ -411,14 +449,23 @@ final class Match {
     }
 
     /**
-     * Tells the client whose hero took the item with network id {@code itemId}, so it can show the item flying to the
+     * Tells the client whose hero took {@code drop}, so it can show the item flying to the
      * hero, and sends its new inventory. Other clients just see the item gone from the next snapshot.
      */
-    private void pickedUp(int connection, int itemId) {
+    private void pickedUp(int connection, Entity drop) {
+        drop.getComponent(SpawnMarkerComponent.class).ifPresent(from -> state.use(from.marker()));
         var message = new Protocol.PickedUp();
-        message.id = itemId;
+        message.id = drop.getComponent(NetIdComponent.class).orElseThrow().id();
         outbox.toOne(connection, message);
         player(connection).ifPresent(player -> send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY)));
+    }
+
+    /**
+     * Remembers that the player of {@code connection} opened {@code chest}.
+     */
+    private void chestOpened(int connection, Entity chest) {
+        player(connection).ifPresent(player -> chest.getComponent(SpawnMarkerComponent.class)
+            .ifPresent(from -> state.open(from.marker(), player.uid)));
     }
 
     /**
@@ -474,9 +521,30 @@ final class Match {
     private void died(int connection) {
         record.death(connection);
         if (lobby) return;
+        death = true;
         player(connection).ifPresent(player -> hero(player)
             .flatMap(hero -> hero.getComponent(TransformComponent.class))
             .ifPresent(t -> player.grave = new Grave(map, t.pos.x, t.pos.y, t.pos.z)));
+    }
+
+    /**
+     * Whether a hero died for good since the last call; forgets it.
+     */
+    boolean takeDeath() {
+        boolean taken = death;
+        death = false;
+        return taken;
+    }
+
+    /**
+     * Random numbers for {@code source}'s loot for the player of {@code connection}: for a chest or mob of the map, the
+     * same every time for that player, so a reloaded save rolls it the same again.
+     */
+    private SplittableRandom lootRolls(Entity source, int connection) {
+        var from = source.getComponent(SpawnMarkerComponent.class);
+        var player = player(connection);
+        if (from.isEmpty() || player.isEmpty() || player.get().uid == null) return rng;
+        return new SplittableRandom(Seeds.of(state.rng(from.get().marker()).nextLong(), player.get().uid));
     }
 
     /**
@@ -486,6 +554,7 @@ final class Match {
     private void respawnDead() {
         for (var entry : players) {
             if (entry.value.dead() || world.contains(entry.value.hero)) continue;
+            entry.value.vitals = null;
             spawnHero(entry.key, entry.value, level.spawns());
             Log.info("Server", entry.value.name + " respawned");
         }

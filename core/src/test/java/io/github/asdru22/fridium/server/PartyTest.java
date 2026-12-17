@@ -28,9 +28,9 @@ class PartyTest {
      * A started new game of Ann (warrior) and Bob (archer), saved in {@link #store}.
      */
     private Party started(Room room) {
-        var party = Party.fresh(room, null, store, "game", () -> now);
-        assertTrue(room.join(ANN, "Ann").isEmpty());
-        assertTrue(room.join(BOB, "Bob").isEmpty());
+        var party = Party.fresh(room, null, store, "game", 7, () -> now);
+        assertTrue(room.join(ANN, List.of("ann-pc"), "Ann").isEmpty());
+        assertTrue(room.join(BOB, List.of("bob-pc"), "Bob").isEmpty());
         room.pick(ANN, HeroClass.WARRIOR);
         room.pick(BOB, HeroClass.ARCHER);
         assertTrue(room.start(ANN));
@@ -52,7 +52,7 @@ class PartyTest {
         party.leave(ANN);
         assertEquals(List.of("Ann"), party.awaited());
 
-        assertTrue(room.join(ANN_AGAIN, "ann").isEmpty(), "the room keeps Ann's hero for her");
+        assertTrue(room.join(ANN_AGAIN, List.of("ann-pc"), "ann").isEmpty(), "the room keeps Ann's hero for her");
         assertSame(ann, party.bind(ANN_AGAIN));
         assertTrue(party.awaited().isEmpty());
     }
@@ -66,7 +66,7 @@ class PartyTest {
         party.leave(BOB);
         assertTrue(party.leaveBehind("bob"));
         assertTrue(party.awaited().isEmpty());
-        assertFalse(room.join(NEWCOMER, "Bob").isEmpty(), "the game started and keeps nothing for Bob");
+        assertFalse(room.join(NEWCOMER, List.of("bob-pc"), "Bob").isEmpty(), "the game started and keeps nothing for Bob");
         assertEquals(1, party.toSave().heroes.length);
     }
 
@@ -83,7 +83,7 @@ class PartyTest {
         var room = new Room(2);
         var restored = Party.restore(room, store, store.load("game"), () -> now);
         assertEquals(List.of("Ann", "Bob"), restored.awaited());
-        assertTrue(room.join(ANN, "ANN").isEmpty());
+        assertTrue(room.join(ANN, List.of("ann-pc"), "ANN").isEmpty());
         assertEquals(HeroClass.WARRIOR, room.hero(ANN), "Ann's hero is kept for her");
         assertFalse(room.pick(ANN, null), "and cannot be dropped");
         var back = restored.bind(ANN).sheet;
@@ -109,8 +109,8 @@ class PartyTest {
     @Test
     void aFullSheetSurvivesTheSave() {
         var room = new Room(2);
-        var party = Party.fresh(room, Presets.MAXED, store, "game", () -> now);
-        room.join(ANN, "Ann");
+        var party = Party.fresh(room, Presets.MAXED, store, "game", 7, () -> now);
+        room.join(ANN, List.of("ann-pc"), "Ann");
         room.pick(ANN, HeroClass.ARCHER);
         room.start(ANN);
         var sheet = party.bind(ANN).sheet;
@@ -131,11 +131,11 @@ class PartyTest {
         var room = new Room(2);
         var restored = Party.restore(room, store, store.load("game"), () -> now);
         assertEquals(List.of("Ann"), restored.awaited(), "nobody waits for a dead hero");
-        room.join(BOB, "Bob");
+        room.join(BOB, List.of("bob-pc"), "Bob");
         assertFalse(restored.canStart(), "only a dead hero is seated");
         var bob = restored.bind(BOB);
         assertEquals(new Grave("cave", 1, 2, 3), bob.grave);
-        room.join(ANN, "Ann");
+        room.join(ANN, List.of("ann-pc"), "Ann");
         assertTrue(restored.canStart());
     }
 
@@ -160,8 +160,8 @@ class PartyTest {
     @Test
     void aGameWithNoStoreIsNeverSaved() {
         var room = new Room(1);
-        var party = Party.fresh(room, null, null, "game", () -> now);
-        room.join(ANN, "Ann");
+        var party = Party.fresh(room, null, null, "game", 7, () -> now);
+        room.join(ANN, List.of("ann-pc"), "Ann");
         room.pick(ANN, HeroClass.WARRIOR);
         room.start(ANN);
         party.bind(ANN);
@@ -190,12 +190,57 @@ class PartyTest {
 
         var room = new Room(2);
         var restored = Party.restore(room, store, save, () -> now);
-        room.join(ANN_AGAIN, "Ann");
+        room.join(ANN_AGAIN, List.of("ann-pc"), "Ann");
         restored.bind(ANN_AGAIN);
         restored.record().kill(ANN_AGAIN);
         var summary = restored.record().summary();
         assertEquals(2, summary.players.length);
         assertEquals(2, summary.players[0].kills);
         assertEquals(12f, summary.seconds);
+    }
+
+    @Test
+    void aPlayerBackUnderANewNameKeepsItsHeroAndTotals() {
+        var party = started(new Room(2));
+        connected(party, ANN).sheet.addCoins(42);
+        party.record().kill(ANN);
+        party.save();
+
+        var room = new Room(2);
+        var restored = Party.restore(room, store, store.load("game"), () -> now);
+        assertTrue(room.join(ANN_AGAIN, List.of("ann-pc"), "Zoe").isEmpty());
+        var zoe = restored.bind(ANN_AGAIN);
+        assertEquals(42, zoe.sheet.progress().coins());
+        assertEquals("Zoe", zoe.name);
+        assertEquals(List.of("Bob"), restored.awaited());
+        var saved = restored.toSave().heroes;
+        assertEquals(2, saved.length);
+        assertEquals("Zoe", saved[0].name);
+        assertEquals("ann-pc", saved[0].uid);
+        assertEquals("Zoe", saved[0].totals.name);
+        assertEquals(1, saved[0].totals.kills);
+    }
+
+    @Test
+    void aSaveWithoutIdsGivesItsHeroesByNameOnceThenById() {
+        var party = started(new Room(2));
+        connected(party, ANN).sheet.addCoins(42);
+        party.record().kill(ANN);
+        var old = party.toSave();
+        for (var hero : old.heroes) hero.uid = null;
+
+        var room = new Room(2);
+        var restored = Party.restore(room, store, old, () -> now);
+        assertTrue(room.join(ANN, List.of("new-pc"), "ann").isEmpty());
+        assertEquals(42, restored.bind(ANN).sheet.progress().coins());
+        var saved = restored.toSave().heroes;
+        assertEquals("new-pc", saved[0].uid);
+        assertEquals(1, saved[0].totals.kills);
+        assertNull(saved[1].uid, "Bob did not come back yet");
+        assertNotNull(saved[1].totals);
+        room.leave(ANN);
+        restored.leave(ANN);
+        assertTrue(room.join(ANN_AGAIN, List.of("new-pc"), "Zoe").isEmpty());
+        assertEquals(42, restored.bind(ANN_AGAIN).sheet.progress().coins());
     }
 }

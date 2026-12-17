@@ -25,14 +25,30 @@ import java.util.SplittableRandom;
  * for their own roll. Add it after physics, so the drops land.
  */
 public final class ChestSystem implements GameSystem {
-    private final SplittableRandom rng;
+    private final LootRolls rolls;
+    /**
+     * Told of every chest a player opened.
+     */
+    private final Listener opened;
     /**
      * Clicks not handled yet. Filled and drained on the tick thread.
      */
     private final Queue<Request> requests = new ArrayDeque<>();
 
+    /**
+     * Tells nobody of opened chests.
+     */
     public ChestSystem(SplittableRandom rng) {
-        this.rng = rng;
+        this(LootRolls.shared(rng), (connection, chest) -> {
+        });
+    }
+
+    /**
+     * Rolls each player's loot from {@code rolls} and tells {@code opened} of every chest a player opened.
+     */
+    public ChestSystem(LootRolls rolls, Listener opened) {
+        this.rolls = rolls;
+        this.opened = opened;
     }
 
     /**
@@ -61,9 +77,18 @@ public final class ChestSystem implements GameSystem {
         if (at.isEmpty() || contents.openedBy.contains(id)) return;
         if (!Reach.within(from.get().pos, at.get().pos, Chest.REACH)) return;
         contents.openedBy.add(id);
-        LootDrops.popFor(world, rng, contents.table, Combat.stat(hero, Stat.LUCK), at.get().pos, id);
+        opened.opened(id, found.get());
+        LootDrops.popFor(world, rolls.of(found.get(), id), contents.table, Combat.stat(hero, Stat.LUCK), at.get().pos, id);
     }
 
     private record Request(Entity hero, int chestId) {
+    }
+
+    @FunctionalInterface
+    public interface Listener {
+        /**
+         * The hero of the player with {@code connectionId} opened {@code chest}.
+         */
+        void opened(int connectionId, Entity chest);
     }
 }

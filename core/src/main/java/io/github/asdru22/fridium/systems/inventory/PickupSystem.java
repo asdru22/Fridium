@@ -20,7 +20,7 @@ import java.util.Queue;
 /**
  * Server side: a hero clicks an item in the world, a {@link Protocol.Interact} that {@link #request} queues; if the item
  * is within {@link Item#REACH} of the hero, the hero may take it and the bag has room, it goes in the first free bag cell
- * and the item despawns, and {@code pickedUp} is told the player's connection id and the item's network id, so its
+ * and the item despawns, and {@code pickedUp} is told the player's connection id and the item's entity, so its
  * client can be sent the new {@link Protocol.InventoryState} and show the item flying to the hero. A full bag, or an item
  * out of reach, leaves the item where it is. Each item goes to one hero only: the first request. Add it after physics,
  * so items have landed.
@@ -77,8 +77,7 @@ public final class PickupSystem implements GameSystem {
         if (!inventory.get().store(item.item)) return;
         item.taken = true;
         world.despawn(drop);
-        int itemId = drop.getComponent(NetIdComponent.class).orElseThrow().id();
-        hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> pickedUp.pickedUp(c.connectionId(), itemId));
+        hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> pickedUp.pickedUp(c.connectionId(), drop));
     }
 
     private record Request(Entity hero, int itemId) {
@@ -87,8 +86,8 @@ public final class PickupSystem implements GameSystem {
     @FunctionalInterface
     public interface Listener {
         /**
-         * The hero of the player with {@code connectionId} took the item with network id {@code itemId}.
+         * The hero of the player with {@code connectionId} took {@code drop}, which is about to despawn.
          */
-        void pickedUp(int connectionId, int itemId);
+        void pickedUp(int connectionId, Entity drop);
     }
 }

@@ -52,7 +52,7 @@ public final class Credit {
     /**
      * Who summoned or planted {@code e}, or null.
      */
-    private static Entity owner(Entity e) {
+    static Entity owner(Entity e) {
         var pet = e.getComponent(FollowOwnerComponent.class);
         if (pet.isPresent()) return pet.get().owner();
         return e.getComponent(TotemComponent.class).map(t -> t.owner).orElse(null);
