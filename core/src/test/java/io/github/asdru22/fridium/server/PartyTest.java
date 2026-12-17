@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.items.Helmets;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
@@ -11,12 +11,14 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class PartyTest {
     private static final int ANN = 1, BOB = 2, ANN_AGAIN = 3, NEWCOMER = 4;
     private final MemorySaveStore store = new MemorySaveStore();
@@ -74,7 +76,7 @@ class PartyTest {
         var ann = connected(party, ANN).sheet;
         ann.gainXp(500, null);
         ann.addCoins(42);
-        ann.inventory().store(ItemInstance.plain(Helmets.IRON_HELMET).withEnchant(new Enchant(Enchantments.GROWTH, 2)));
+        ann.inventory().store(ItemInstance.plain(TestItems.HELMET).withEnchant(new Enchant(Enchantments.GROWTH, 2)));
         party.reached(connected(party, ANN), "cave");
         party.save();
 

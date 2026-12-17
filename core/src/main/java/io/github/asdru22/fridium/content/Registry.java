@@ -73,6 +73,14 @@ public final class Registry<K, T> {
     }
 
     /**
+     * Takes {@code def} out again, so a test can register definitions of its own for the length of one test class
+     * without them showing up in {@link #all} for the next.
+     */
+    public void unregister(T def) {
+        if (byKey.remove(key.apply(def), def)) ordered.remove(def);
+    }
+
+    /**
      * The definition with key {@code k}, for keys that arrived over the network or from a saved map; code names
      * definitions by their constants.
      *

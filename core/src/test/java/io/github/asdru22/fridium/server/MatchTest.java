@@ -1,13 +1,12 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.items.Helmets;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.skills.CommonSkills;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
@@ -20,12 +19,14 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class MatchTest {
     private static final int ME = 1;
     private static final int STRANGER = 2;
@@ -85,7 +86,7 @@ class MatchTest {
      * Puts a plain helmet in the bag and returns its cell.
      */
     private int storeHelmet() {
-        var item = ItemInstance.plain(Helmets.IRON_HELMET);
+        var item = ItemInstance.plain(TestItems.HELMET);
         var inventory = me().sheet.inventory();
         assertTrue(inventory.store(item));
         for (int i = 0; i < InventoryComponent.CELLS; i++) if (inventory.get(i) == item) return i;
@@ -126,7 +127,7 @@ class MatchTest {
         assertTrue(match.handle(ME, sell));
 
         assertNull(me().sheet.inventory().get(cell));
-        assertEquals(Helmets.IRON_HELMET.value(), me().sheet.progress().coins());
+        assertEquals(TestItems.HELMET.value(), me().sheet.progress().coins());
         assertEquals(List.of(Protocol.InventoryState.class, Protocol.ProgressState.class), outbox.kindsTo(ME));
     }
 
@@ -226,7 +227,7 @@ class MatchTest {
         var inventory = me().sheet.inventory();
         boolean stored = false;
         for (int i = 0; i < InventoryComponent.BAG; i++)
-            stored |= inventory.get(i) != null && inventory.get(i).def() == WarriorWeapons.DULL_SWORD;
+            stored |= inventory.get(i) != null && inventory.get(i).def() == TestItems.SWORD;
         assertTrue(stored);
     }
 

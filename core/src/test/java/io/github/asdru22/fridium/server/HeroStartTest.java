@@ -1,21 +1,21 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
-import io.github.asdru22.fridium.content.items.ArcherWeapons;
-import io.github.asdru22.fridium.content.items.Helmets;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class HeroStartTest {
     private static HeroStart start(HeroClass hero, List<ItemInstance> worn, SkillPick skills) {
         return new HeroStart(hero, 5, 0, 0, skills, 0, worn, List.of());
@@ -24,8 +24,8 @@ class HeroStartTest {
     @Test
     void theSheetKeepsEveryPartOfTheStart() {
         var node = SkillTrees.of(HeroClass.WARRIOR).nodes().iterator().next();
-        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
-        var spear = ItemInstance.plain(WarriorWeapons.SPEAR);
+        var helmet = ItemInstance.plain(TestItems.HELMET);
+        var spear = ItemInstance.plain(TestItems.SPEAR);
         var sheet = HeroSheet.of(new HeroStart(HeroClass.WARRIOR, 4, 7, 90, SkillPick.of(node), 3, List.of(helmet),
             List.of(spear)));
         assertEquals(HeroClass.WARRIOR, sheet.kind());
@@ -40,11 +40,11 @@ class HeroStartTest {
 
     @Test
     void anItemThatCannotBeWornIsRefused() {
-        var bow = ItemInstance.plain(ArcherWeapons.BOW);
+        var bow = ItemInstance.plain(TestItems.BOW);
         assertThrows(IllegalArgumentException.class,
             () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(bow), SkillPick.NONE)));
         // The second helmet has no slot left.
-        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
+        var helmet = ItemInstance.plain(TestItems.HELMET);
         assertThrows(IllegalArgumentException.class,
             () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(helmet, helmet), SkillPick.NONE)));
     }

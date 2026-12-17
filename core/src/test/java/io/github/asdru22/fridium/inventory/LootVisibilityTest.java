@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.inventory;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
@@ -7,7 +8,6 @@ import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -19,13 +19,15 @@ import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
 import io.github.asdru22.fridium.items.ItemInstance;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class LootVisibilityTest {
-    private static final LootTable BOW = LootTable.builder().item(1, ArcherWeapons.BOW).build();
+    private static final LootTable BOW = LootTable.builder().item(1, TestItems.BOW).build();
     private static final int ITEM_ID = 7;
     private final PickupSystem pickups = new PickupSystem((connection, item) -> { });
     private final ChestSystem chests = new ChestSystem(new SplittableRandom(1));
@@ -46,7 +48,7 @@ class LootVisibilityTest {
 
     private static int bows(InventoryComponent inventory) {
         int n = 0;
-        for (int i = 0; i < InventoryComponent.BAG; i++) if (inventory.get(i) != null && inventory.get(i).def() == ArcherWeapons.BOW) n++;
+        for (int i = 0; i < InventoryComponent.BAG; i++) if (inventory.get(i) != null && inventory.get(i).def() == TestItems.BOW) n++;
         return n;
     }
 
@@ -64,7 +66,7 @@ class LootVisibilityTest {
         var heroA = lastHero;
         var b = hero(2, 0.1f, 0);
         var heroB = lastHero;
-        Item.spawnFor(world, ItemInstance.plain(ArcherWeapons.BOW), 0, 0, 1, 2).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
+        Item.spawnFor(world, ItemInstance.plain(TestItems.BOW), 0, 0, 1, 2).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
         pickups.request(heroA, ITEM_ID);
         world.update(0.1f);
@@ -77,7 +79,7 @@ class LootVisibilityTest {
     @Test
     void publicItemGoesToAnyHero() {
         var a = hero(1, 0, 0);
-        Item.spawn(world, ItemInstance.plain(ArcherWeapons.BOW), 0, 0).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
+        Item.spawn(world, ItemInstance.plain(TestItems.BOW), 0, 0).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
         pickups.request(lastHero, ITEM_ID);
         world.update(0.1f);

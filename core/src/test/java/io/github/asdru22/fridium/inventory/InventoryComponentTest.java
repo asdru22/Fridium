@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.inventory;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -9,10 +10,6 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.content.items.ItemDef;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
-import io.github.asdru22.fridium.content.items.ArcherWeapons;
-import io.github.asdru22.fridium.content.items.Helmets;
-import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
@@ -24,33 +21,33 @@ import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.content.items.Boots;
-import io.github.asdru22.fridium.content.items.Chestplates;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.SkillPick;
 import io.github.asdru22.fridium.server.save.HeroSheetData;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class InventoryComponentTest {
     /**
      * A kit of this test's own, so tuning the launch presets does not break it. A warrior wears the sword and carries
      * the spear and the bow; an archer wears the bow.
      */
     private static final HeroPreset KIT = new HeroPreset(LevelCurve.MAX_LEVEL, 0, 0, SkillPick.NONE, 0,
-        Stream.of(ArcherWeapons.BOW, WarriorWeapons.DULL_SWORD, WarriorWeapons.SPEAR, Helmets.IRON_HELMET,
-            Chestplates.IRON_CHESTPLATE, Boots.LEATHER_BOOTS, Artefacts.AMULET).map(ItemInstance::plain).toList(),
+        Stream.of(TestItems.BOW, TestItems.SWORD, TestItems.SPEAR, TestItems.HELMET,
+            TestItems.CHESTPLATE, TestItems.BOOTS, TestItems.AMULET).map(ItemInstance::plain).toList(),
         List.of());
 
     private static InventoryComponent kit(HeroClass hero) {
         var inventory = KIT.startFor(hero).newInventory();
-        if (hero == HeroClass.WARRIOR) inventory.store(ItemInstance.plain(ArcherWeapons.BOW));
+        if (hero == HeroClass.WARRIOR) inventory.store(ItemInstance.plain(TestItems.BOW));
         return inventory;
     }
 
@@ -65,26 +62,26 @@ class InventoryComponentTest {
     @Test
     void starterEquipsUsableItemsAndBagsTheRest() {
         var warrior = kit(HeroClass.WARRIOR);
-        assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON).def());
-        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT_1).def());
-        assertSame(Helmets.IRON_HELMET, warrior.equipped(EquipSlot.HELMET).def());
-        assertTrue(bagCellOf(warrior, WarriorWeapons.SPEAR) >= 0);
-        assertTrue(bagCellOf(warrior, ArcherWeapons.BOW) >= 0);
+        assertSame(TestItems.SWORD, warrior.equipped(EquipSlot.WEAPON).def());
+        assertSame(TestItems.AMULET, warrior.equipped(EquipSlot.ARTEFACT_1).def());
+        assertSame(TestItems.HELMET, warrior.equipped(EquipSlot.HELMET).def());
+        assertTrue(bagCellOf(warrior, TestItems.SPEAR) >= 0);
+        assertTrue(bagCellOf(warrior, TestItems.BOW) >= 0);
     }
 
     @Test
     void warriorCannotEquipBow() {
         var warrior = kit(HeroClass.WARRIOR);
-        int bow = bagCellOf(warrior, ArcherWeapons.BOW);
+        int bow = bagCellOf(warrior, TestItems.BOW);
         assertFalse(warrior.canMove(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         assertFalse(warrior.move(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
-        assertSame(WarriorWeapons.DULL_SWORD, warrior.equipped(EquipSlot.WEAPON).def());
+        assertSame(TestItems.SWORD, warrior.equipped(EquipSlot.WEAPON).def());
     }
 
     @Test
     void itemOnlyFitsItsOwnSlot() {
         var warrior = kit(HeroClass.WARRIOR);
-        int spear = bagCellOf(warrior, WarriorWeapons.SPEAR);
+        int spear = bagCellOf(warrior, TestItems.SPEAR);
         assertFalse(warrior.canMove(spear, InventoryComponent.slotCell(EquipSlot.HELMET)));
         // Swapping the equipped sword with a bag item that cannot go in its slot is refused too.
         int helmetSlot = InventoryComponent.slotCell(EquipSlot.HELMET);
@@ -97,12 +94,12 @@ class InventoryComponentTest {
         var stats = new StatsComponent();
         stats.setEquipment(warrior.loadout());
         assertEquals(1.5, stats.value(Stat.RANGE), 1e-9);
-        int spear = bagCellOf(warrior, WarriorWeapons.SPEAR);
+        int spear = bagCellOf(warrior, TestItems.SPEAR);
         assertTrue(warrior.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         stats.setEquipment(warrior.loadout());
         assertEquals(3, stats.value(Stat.RANGE), 1e-9);
-        assertSame(WarriorWeapons.SPEAR, warrior.weapon());
-        assertSame(WarriorWeapons.DULL_SWORD, warrior.get(spear).def());
+        assertSame(TestItems.SPEAR, warrior.weapon());
+        assertSame(TestItems.SWORD, warrior.get(spear).def());
     }
 
     @Test
@@ -125,9 +122,9 @@ class InventoryComponentTest {
 
         assertEquals(worn - 25, Hero.stats(Heroes.WARRIOR, skills, warrior, chest).value(Stat.MAX_HEALTH), 1e-9);
         // Lifting a bag item changes nothing, and nothing moves in the inventory itself.
-        assertEquals(worn, Hero.stats(Heroes.WARRIOR, skills, warrior, bagCellOf(warrior, WarriorWeapons.SPEAR))
+        assertEquals(worn, Hero.stats(Heroes.WARRIOR, skills, warrior, bagCellOf(warrior, TestItems.SPEAR))
             .value(Stat.MAX_HEALTH), 1e-9);
-        assertSame(Chestplates.IRON_CHESTPLATE, warrior.equipped(EquipSlot.CHESTPLATE).def());
+        assertSame(TestItems.CHESTPLATE, warrior.equipped(EquipSlot.CHESTPLATE).def());
     }
 
     @Test
@@ -141,12 +138,12 @@ class InventoryComponentTest {
 
         // Taking the chestplate off lowers the maximum health; equipping the spear changes the melee weapon.
         assertTrue(inventory.move(InventoryComponent.slotCell(EquipSlot.CHESTPLATE), inventory.firstFree()));
-        int spear = bagCellOf(inventory, WarriorWeapons.SPEAR);
+        int spear = bagCellOf(inventory, TestItems.SPEAR);
         assertTrue(inventory.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         Hero.equipmentChanged(hero);
 
         assertEquals(before - 25, health.max(), 1e-9);
-        assertSame(WarriorWeapons.SPEAR, hero.getComponent(MeleeAttackComponent.class).orElseThrow().weapon);
+        assertSame(TestItems.SPEAR, hero.getComponent(MeleeAttackComponent.class).orElseThrow().weapon);
     }
 
     private static Entity warrior(World world, InventoryComponent inventory) {
@@ -173,7 +170,7 @@ class InventoryComponentTest {
         var inventory = kit(HeroClass.WARRIOR);
         var hero = warrior(new World(), inventory);
         var stats = hero.getComponent(StatsComponent.class).orElseThrow();
-        int spear = bagCellOf(inventory, WarriorWeapons.SPEAR);
+        int spear = bagCellOf(inventory, TestItems.SPEAR);
         double before = stats.value(Stat.MAX_HEALTH);
 
         assertTrue(inventory.enchant(spear, new Enchant(Enchantments.GROWTH, 1)));
@@ -221,7 +218,7 @@ class InventoryComponentTest {
         var client = new InventoryComponent(HeroClass.ARCHER);
         client.sync(server.data());
         for (int i = 0; i < InventoryComponent.CELLS; i++) assertEquals(server.get(i), client.get(i));
-        assertSame(ArcherWeapons.BOW, client.equipped(EquipSlot.WEAPON).def());
+        assertSame(TestItems.BOW, client.equipped(EquipSlot.WEAPON).def());
     }
 
     private static final int ARTEFACT_1 = InventoryComponent.slotCell(EquipSlot.ARTEFACT_1);
@@ -231,18 +228,18 @@ class InventoryComponentTest {
     @Test
     void theSameArtefactIsNeverWornTwice() {
         var warrior = kit(HeroClass.WARRIOR);
-        assertTrue(warrior.store(ItemInstance.plain(Artefacts.AMULET)));
-        int second = bagCellOf(warrior, Artefacts.AMULET);
+        assertTrue(warrior.store(ItemInstance.plain(TestItems.AMULET)));
+        int second = bagCellOf(warrior, TestItems.AMULET);
         assertFalse(warrior.canMove(second, ARTEFACT_2));
         assertFalse(warrior.move(second, ARTEFACT_2));
         assertNull(warrior.equipped(EquipSlot.ARTEFACT_2));
 
         // Another artefact goes in, and the two slots may swap what they hold.
-        assertTrue(warrior.store(ItemInstance.plain(Artefacts.STORM_ORB)));
-        assertTrue(warrior.move(bagCellOf(warrior, Artefacts.STORM_ORB), ARTEFACT_2));
+        assertTrue(warrior.store(ItemInstance.plain(TestItems.ORB)));
+        assertTrue(warrior.move(bagCellOf(warrior, TestItems.ORB), ARTEFACT_2));
         assertTrue(warrior.move(ARTEFACT_1, ARTEFACT_2));
-        assertSame(Artefacts.AMULET, warrior.equipped(EquipSlot.ARTEFACT_2).def());
-        assertSame(Artefacts.STORM_ORB, warrior.equipped(EquipSlot.ARTEFACT_1).def());
+        assertSame(TestItems.AMULET, warrior.equipped(EquipSlot.ARTEFACT_2).def());
+        assertSame(TestItems.ORB, warrior.equipped(EquipSlot.ARTEFACT_1).def());
         // A swap that would put the same one in both is refused too.
         assertFalse(warrior.canMove(second, ARTEFACT_1));
     }
@@ -250,8 +247,8 @@ class InventoryComponentTest {
     @Test
     void theSecondArtefactSlotOpensAtItsLevel() {
         var warrior = kit(HeroClass.WARRIOR);
-        assertTrue(warrior.store(ItemInstance.plain(Artefacts.STORM_ORB)));
-        int orb = bagCellOf(warrior, Artefacts.STORM_ORB);
+        assertTrue(warrior.store(ItemInstance.plain(TestItems.ORB)));
+        int orb = bagCellOf(warrior, TestItems.ORB);
         assertTrue(warrior.canMove(orb, ARTEFACT_2), "it fits; only the level is short");
         assertFalse(warrior.levelAllows(orb, ARTEFACT_2, SLOT_2_LEVEL - 1));
         assertTrue(warrior.levelAllows(orb, ARTEFACT_2, SLOT_2_LEVEL));
@@ -261,8 +258,8 @@ class InventoryComponentTest {
     @Test
     void wearingFromTheBagPicksAnEmptyOpenSlot() {
         var warrior = kit(HeroClass.WARRIOR);
-        assertTrue(warrior.store(ItemInstance.plain(Artefacts.STORM_ORB)));
-        int orb = bagCellOf(warrior, Artefacts.STORM_ORB);
+        assertTrue(warrior.store(ItemInstance.plain(TestItems.ORB)));
+        int orb = bagCellOf(warrior, TestItems.ORB);
         assertEquals(ARTEFACT_2, warrior.wearCell(orb, SLOT_2_LEVEL));
         assertEquals(ARTEFACT_1, warrior.wearCell(orb, SLOT_2_LEVEL - 1), "below the level it swaps with the first");
     }
@@ -271,9 +268,9 @@ class InventoryComponentTest {
     void aSavedWornArtefactLoadsIntoTheFirstSlot() {
         var data = new HeroSheetData();
         data.hero = HeroClass.WARRIOR;
-        data.worn = new Protocol.ItemData[]{ItemInstance.plain(Artefacts.AMULET).toData()};
+        data.worn = new Protocol.ItemData[]{ItemInstance.plain(TestItems.AMULET).toData()};
         var inventory = data.toStart().newInventory();
-        assertSame(Artefacts.AMULET, inventory.equipped(EquipSlot.ARTEFACT_1).def());
+        assertSame(TestItems.AMULET, inventory.equipped(EquipSlot.ARTEFACT_1).def());
         assertNull(inventory.equipped(EquipSlot.ARTEFACT_2));
     }
 }

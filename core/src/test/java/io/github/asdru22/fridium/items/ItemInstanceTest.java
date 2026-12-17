@@ -1,21 +1,22 @@
 package io.github.asdru22.fridium.items;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.items.Chestplates;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class ItemInstanceTest {
     private static final EnchantmentDef FOURTH = new EnchantmentDef("test_fourth", 2,
         level -> List.of(), level -> List.of());
 
     private static ItemInstance threeEnchants() {
-        return ItemInstance.plain(Chestplates.IRON_CHESTPLATE)
+        return ItemInstance.plain(TestItems.CHESTPLATE)
             .withEnchant(new Enchant(Enchantments.PROTECTION, 1))
             .withEnchant(new Enchant(Enchantments.GROWTH, 1))
             .withEnchant(new Enchant(Enchantments.LEECH, 1));
@@ -23,14 +24,14 @@ class ItemInstanceTest {
 
     @Test
     void plainItemHasNoEnchantments() {
-        var sword = ItemInstance.plain(WarriorWeapons.DULL_SWORD);
+        var sword = ItemInstance.plain(TestItems.SWORD);
         assertTrue(sword.enchants().isEmpty());
-        assertEquals(sword, ItemInstance.plain(WarriorWeapons.DULL_SWORD));
+        assertEquals(sword, ItemInstance.plain(TestItems.SWORD));
     }
 
     @Test
     void withEnchantReturnsANewInstance() {
-        var plain = ItemInstance.plain(WarriorWeapons.DULL_SWORD);
+        var plain = ItemInstance.plain(TestItems.SWORD);
         var enchanted = plain.withEnchant(new Enchant(Enchantments.PROTECTION, 2));
         assertTrue(plain.enchants().isEmpty());
         assertEquals(2, enchanted.level(Enchantments.PROTECTION));
@@ -56,18 +57,18 @@ class ItemInstanceTest {
 
     @Test
     void levelIsCappedAtTheEnchantmentsMax() {
-        var item = ItemInstance.plain(WarriorWeapons.DULL_SWORD)
+        var item = ItemInstance.plain(TestItems.SWORD)
             .withEnchant(new Enchant(Enchantments.LEECH, Enchantments.LEECH.maxLevel() + 5));
         assertEquals(Enchantments.LEECH.maxLevel(), item.level(Enchantments.LEECH));
     }
 
     @Test
     void itemDataRoundTrips() {
-        var item = ItemInstance.plain(WarriorWeapons.DULL_SWORD)
+        var item = ItemInstance.plain(TestItems.SWORD)
             .withEnchant(new Enchant(Enchantments.PROTECTION, 2))
             .withEnchant(new Enchant(Enchantments.LEECH, 1));
         assertEquals(item, ItemInstance.of(item.toData()));
-        var plain = ItemInstance.plain(WarriorWeapons.SPEAR);
+        var plain = ItemInstance.plain(TestItems.SPEAR);
         assertEquals(plain, ItemInstance.of(plain.toData()));
         assertNull(ItemInstance.of(null));
     }
@@ -81,7 +82,7 @@ class ItemInstanceTest {
 
     @Test
     void incompatibleEnchantmentIsRefused() {
-        var item = ItemInstance.plain(Chestplates.IRON_CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 1));
+        var item = ItemInstance.plain(TestItems.CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 1));
         assertFalse(item.canEnchant(Enchantments.THORNS));
         assertSame(Enchantments.PROTECTION, item.conflict(Enchantments.THORNS));
         assertThrows(IllegalStateException.class, () -> item.withEnchant(new Enchant(Enchantments.THORNS, 1)));
@@ -91,7 +92,7 @@ class ItemInstanceTest {
 
     @Test
     void reapplyingAnEnchantmentIsNeverAConflict() {
-        var item = ItemInstance.plain(Chestplates.IRON_CHESTPLATE).withEnchant(new Enchant(Enchantments.THORNS, 1));
+        var item = ItemInstance.plain(TestItems.CHESTPLATE).withEnchant(new Enchant(Enchantments.THORNS, 1));
         assertTrue(item.canEnchant(Enchantments.THORNS));
         assertEquals(2, item.withEnchant(new Enchant(Enchantments.THORNS, 2)).level(Enchantments.THORNS));
     }

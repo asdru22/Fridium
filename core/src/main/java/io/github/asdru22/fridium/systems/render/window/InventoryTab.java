@@ -243,6 +243,9 @@ public final class InventoryTab implements WindowTab {
         }
         handleClicks(hovered);
         handleDrop(hovered);
+        canvas.center(Text.get(Txt.WINDOW_INVENTORY_HINT, controls.label(Action.DETAILS_MODIFIER),
+            controls.label(Action.SELL_MODIFIER), controls.label(Action.DROP_ITEM)),
+            area.x() + area.w() / 2, area.y(), Palette.LOCKED);
 
         if (held >= 0) {
             drawIcon(inventory.get(held).def(), canvas.mouseX(), canvas.mouseY());
@@ -356,7 +359,7 @@ public final class InventoryTab implements WindowTab {
         EffectDef hovered = null;
         for (int i = 0; i < icons.size(); i++) {
             int y = top - EFFECT_ROW;
-            if (y < area.y()) break;
+            if (y < area.y() + LINE) break;
             var effect = icons.effect(i);
             bounds.set(x, y, EFFECTS_W, EFFECT_ROW);
             if (ui.hovering(bounds)) hovered = effect;

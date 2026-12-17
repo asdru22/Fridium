@@ -82,7 +82,9 @@ public final class ArtefactHudSystem implements GameSystem {
             var slot = layout.artefact(i);
             RadialSlot.draw(kit, sprites.item(artefact.def()), (slot.x() + 1) * size, (slot.y() + 1) * size, size,
                 progress, 1);
-            drawKey(controls.label(Action.ARTEFACTS.get(i)), (slot.x() + slot.w()) * size, slot.y() * size, size);
+            if (artefact.def().activation() != null) {
+                drawKey(controls.label(Action.ARTEFACTS.get(i)), (slot.x() + slot.w()) * size, slot.y() * size, size);
+            }
             if (tooltips.hovers(slot))
                 tooltips.offer(slot, List.of(Text.item(artefact.def()),
                     Descriptions.of(artefact.def().description(), stats.get())));

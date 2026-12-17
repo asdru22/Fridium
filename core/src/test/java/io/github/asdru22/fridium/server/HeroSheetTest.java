@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
-import io.github.asdru22.fridium.content.items.Helmets;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -11,11 +11,13 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.EnumSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class HeroSheetTest {
     private final World world = new World();
     private final HeroSheet sheet = HeroSheet.of(HeroStart.basic(HeroClass.values()[0]));
@@ -67,9 +69,9 @@ class HeroSheetTest {
     void anItemIsWornOnlyFromItsLevel() {
         var inventory = sheet.inventory();
         int cell = inventory.firstFree();
-        assertTrue(inventory.store(ItemInstance.plain(Helmets.IRON_HELMET)));
+        assertTrue(inventory.store(ItemInstance.plain(TestItems.HELMET)));
         int slot = InventoryComponent.slotCell(EquipSlot.HELMET);
-        for (int level = 0; level < Helmets.IRON_HELMET.level() - 1; level++)
+        for (int level = 0; level < TestItems.HELMET.level() - 1; level++)
             sheet.gainXp(LevelCurve.xpToNext(level), null);
         assertTrue(sheet.moveItem(cell, slot, null).isEmpty());
         // Swapping the empty slot with the bag item would equip it too.
@@ -88,10 +90,10 @@ class HeroSheetTest {
     void sellingEmptiesTheCellAndPays() {
         var inventory = sheet.inventory();
         int cell = inventory.firstFree();
-        inventory.store(ItemInstance.plain(Helmets.IRON_HELMET));
+        inventory.store(ItemInstance.plain(TestItems.HELMET));
         assertEquals(EnumSet.of(HeroSheet.Part.INVENTORY, HeroSheet.Part.PROGRESS), sheet.sell(cell));
         assertNull(inventory.get(cell));
-        assertEquals(Helmets.IRON_HELMET.value(), sheet.progress().coins());
+        assertEquals(TestItems.HELMET.value(), sheet.progress().coins());
     }
 
     @Test
@@ -110,7 +112,7 @@ class HeroSheetTest {
     void droppingTakesABagItemOnly() {
         var inventory = sheet.inventory();
         int cell = inventory.firstFree();
-        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
+        var helmet = ItemInstance.plain(TestItems.HELMET);
         inventory.store(helmet);
         assertSame(helmet, sheet.drop(cell).orElseThrow());
         assertNull(inventory.get(cell));

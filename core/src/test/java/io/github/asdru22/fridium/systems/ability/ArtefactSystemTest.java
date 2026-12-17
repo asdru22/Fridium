@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.ability;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -15,7 +16,6 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -215,7 +215,7 @@ class ArtefactSystemTest {
 
     @Test
     void aPassiveArtefactIgnoresTheKey() {
-        var hero = hero(Artefacts.AMULET, 2, 2);
+        var hero = hero(TestItems.AMULET, 2, 2);
         press(hero, 3, 3);
         world.update(0.1f);
         assertFalse(hero.hasComponent(CooldownsComponent.class));

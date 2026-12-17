@@ -1,13 +1,9 @@
 package io.github.asdru22.fridium.stats;
 
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.combat.perks.HealOnHit;
 import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.items.Boots;
-import io.github.asdru22.fridium.content.items.Chestplates;
-import io.github.asdru22.fridium.content.items.Helmets;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
-import io.github.asdru22.fridium.content.sets.ArmorSets;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import org.junit.jupiter.api.Test;
@@ -30,41 +26,41 @@ class LoadoutTest {
 
     @Test
     void plainItemsGiveTheirOwnStats() {
-        var chest = ItemInstance.plain(Chestplates.IRON_CHESTPLATE);
-        var expected = Chestplates.IRON_CHESTPLATE.stats().evaluate(Stat.MAX_HEALTH, 0);
+        var chest = ItemInstance.plain(TestItems.CHESTPLATE);
+        var expected = TestItems.CHESTPLATE.stats().evaluate(Stat.MAX_HEALTH, 0);
         assertEquals(expected, value(Loadout.of(List.of(chest)), Stat.MAX_HEALTH), 1e-9);
     }
 
     @Test
     void enchantmentBonusesAddUpAndGrowWithLevel() {
-        var plain = Loadout.of(List.of(ItemInstance.plain(Chestplates.IRON_CHESTPLATE),
-            ItemInstance.plain(Helmets.IRON_HELMET)));
+        var plain = Loadout.of(List.of(ItemInstance.plain(TestItems.CHESTPLATE),
+            ItemInstance.plain(TestItems.HELMET)));
         var enchanted = Loadout.of(List.of(
-            ItemInstance.plain(Chestplates.IRON_CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 3)),
-            ItemInstance.plain(Helmets.IRON_HELMET).withEnchant(new Enchant(Enchantments.PROTECTION, 1))));
+            ItemInstance.plain(TestItems.CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 3)),
+            ItemInstance.plain(TestItems.HELMET).withEnchant(new Enchant(Enchantments.PROTECTION, 1))));
         assertEquals(value(plain, Stat.DEFENSE) + 20, value(enchanted, Stat.DEFENSE), 1e-9);
     }
 
     @Test
     void perksComeFromEnchantmentsInOrder() {
         var loadout = Loadout.of(List.of(
-            ItemInstance.plain(WarriorWeapons.DULL_SWORD).withEnchant(new Enchant(Enchantments.LEECH, 2)),
-            ItemInstance.plain(Chestplates.IRON_CHESTPLATE).withEnchant(new Enchant(Enchantments.THORNS, 1))));
+            ItemInstance.plain(TestItems.SWORD).withEnchant(new Enchant(Enchantments.LEECH, 2)),
+            ItemInstance.plain(TestItems.CHESTPLATE).withEnchant(new Enchant(Enchantments.THORNS, 1))));
         assertEquals(List.of(new HealOnHit(2), new Thorns(2)), loadout.perks());
     }
 
     @Test
     void eachCallBuildsFreshStats() {
-        var worn = List.of(ItemInstance.plain(Chestplates.IRON_CHESTPLATE));
+        var worn = List.of(ItemInstance.plain(TestItems.CHESTPLATE));
         assertNotSame(Loadout.of(worn).stats(), Loadout.of(worn).stats());
     }
 
     @Test
     void setBonusNeedsAllThreePieces() {
-        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
-        var chest = ItemInstance.plain(Chestplates.IRON_CHESTPLATE);
-        var boots = ItemInstance.plain(Boots.IRON_BOOTS);
-        var setDefense = ArmorSets.IRON.bonuses().getFirst().value();
+        var helmet = ItemInstance.plain(TestItems.HELMET);
+        var chest = ItemInstance.plain(TestItems.CHESTPLATE);
+        var boots = ItemInstance.plain(TestItems.SET_BOOTS);
+        var setDefense = TestItems.SET.bonuses().getFirst().value();
         double pieces = value(Loadout.of(List.of(helmet)), Stat.DEFENSE)
             + value(Loadout.of(List.of(chest)), Stat.DEFENSE)
             + value(Loadout.of(List.of(boots)), Stat.DEFENSE);
