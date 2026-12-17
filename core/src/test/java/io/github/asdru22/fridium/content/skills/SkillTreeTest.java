@@ -105,7 +105,7 @@ class SkillTreeTest {
     }
 
     private static SkillNode ability(String id, String combo, Need need) {
-        return SkillNode.ability(id, 1, combo, io.github.asdru22.fridium.abilities.Abilities.DASH, need);
+        return SkillNode.ability(id, 1, combo, io.github.asdru22.fridium.content.abilities.Abilities.DASH, need);
     }
 
     @Test

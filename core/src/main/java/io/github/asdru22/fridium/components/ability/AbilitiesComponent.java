@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.components.ability;
 
-import io.github.asdru22.fridium.abilities.Ability;
+import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.ecs.Component;
 
 import java.util.HashMap;

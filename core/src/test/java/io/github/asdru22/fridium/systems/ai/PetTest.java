@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.ai;
 
 import io.github.asdru22.fridium.Level;
-import io.github.asdru22.fridium.abilities.SummonAbility;
+import io.github.asdru22.fridium.content.abilities.SummonAbility;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;

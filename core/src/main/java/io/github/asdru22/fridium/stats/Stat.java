@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.stats;
 
-import io.github.asdru22.fridium.abilities.LightBeamAbility;
+import io.github.asdru22.fridium.content.abilities.LightBeamAbility;
 
 import static io.github.asdru22.fridium.stats.StatGroup.*;
 
@@ -41,7 +41,7 @@ public enum Stat {
      */
     MOVE_SPEED(BASIC, 0),
     /**
-     * Arrows added to each Arrow Rain, on top of {@link io.github.asdru22.fridium.abilities.ArrowRainAbility#ARROWS}.
+     * Arrows added to each Arrow Rain, on top of {@link io.github.asdru22.fridium.content.abilities.ArrowRainAbility#ARROWS}.
      */
     ARROW_RAIN_ARROWS(SKILL, 0),
     /**

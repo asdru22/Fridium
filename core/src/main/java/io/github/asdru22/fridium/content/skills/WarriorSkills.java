@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.skills;
 
-import io.github.asdru22.fridium.abilities.Abilities;
+import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.net.HeroClass;
 
 /**

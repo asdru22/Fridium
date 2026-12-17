@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.abilities;
+package io.github.asdru22.fridium.content.abilities;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;

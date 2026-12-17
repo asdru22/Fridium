@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.abilities;
+package io.github.asdru22.fridium.content.abilities;
 
 import org.junit.jupiter.api.Test;
 

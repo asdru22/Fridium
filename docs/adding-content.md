@@ -1,0 +1,207 @@
+# Adding content
+
+Where to look, and which functions to call, to add each kind of content. Rules behind it: `docs/claude/content.md`
+(registries, sprites, text) and `docs/claude/combat.md` (abilities, items, perks, totems, pets). Paths below are under
+`core/src/main/java/io/github/asdru22/fridium/` unless they start with `assets/` or `sprites/`.
+
+## How content works (read first)
+
+- Every piece of content is one `public static final` constant in a holder class under `content/`. Code names it by
+  that constant, never by string, so a typo fails to compile.
+- The def's factory (`XxxDef.of`, `ItemDef.weapon`, `SkillNode.ability`, ...) registers the constant in the holder's
+  `content/Registry`. Calling the record constructor directly does **not** register (only for one-off test defs).
+- `Registry` API: `register(def)`, `get(key)`, `all()`, `loadedFrom(classes...)` (holder classes whose constants live
+  elsewhere, e.g. item groups), `requiring(keys...)` (keys that must exist, e.g. every `HeroClass`).
+- String lookups (`Items.get`, `Enemies.byId`, `Abilities.get`, `Effects.get`, `Totems.get`, `Pets.get`,
+  `Enchantments.get`, `Decos.byId`) exist only to turn a network or save id back into the constant.
+- Content may use components, never systems, screens, client, server or drawing classes (`ContentTest` checks).
+- Behaviour is never a `switch` on kind: a new behaviour is a new class implementing an interface
+  (`Ability`, `ArtefactAction`, `TotemAction`, `Perk`, `ProjectileLook`) held by the def.
+- After adding anything, run `./gradlew core:test`: `ContentTest` walks every constant and fills every description.
+
+## Shared pieces
+
+| Need | Where | Functions |
+|---|---|---|
+| Sprite | `sprites/<folder>/<name>.png` | Build generates `sprites/Sprites` constant (`items/storm_orb` = `Sprites.ITEMS_STORM_ORB`). Undrawn: `Sprites.MISSING_ITEM` / `Sprites.MISSING_ENTITY`. |
+| Character strip | `sprites/characters/<look>.png` | 8 frames 16x17 (front idle 0-1, front attack 2-3, rear idle 4-5, rear attack 6-7), or 4 frames hit-only. Sliced by `entities/CharacterSprites`. |
+| Display text | `assets/i18n/strings.properties` | `item.<id>.name`, `item.<id>.description`, `effect.<id>.name/.description`, `skill.<id>.name/.description`, `enchantment.<id>.name/.description`, `set.<id>.name/.description`, `hero.<class>`. Read via `text/Text.item/effect/skill/enchantment`. UI strings get a `text/Txt` constant (generated). |
+| Description numbers | `content/DescriptionArgs` | `args(StatsComponent)` returns `{placeholder -> value}`. Helpers: `DescriptionArgs.of(key, value)`, `DescriptionArgs.of(StatNode)` (stat names lower case, e.g. `{max_health}`), `all(parts)`, `and(more)`. Rendered only by `ui/Descriptions.of`. |
+| Stat bonuses | `content/items/ItemDef.Bonus` | `Bonus.flat(stat, v)`, `Bonus.percent(stat, pct)`, `Bonus.multiplier(stat, v)`. |
+| Stat nodes (skills) | `stats/StatNode` | `StatNode.flat(stat, v, source)`, `StatNode.empty()`. |
+| Stats | `stats/Stat` | Enum; new stat = new constant (group, min, optional max). Read with `StatsComponent.value` or `combat/Combat.stat`. |
+| Melee strike (mobs, pets) | `combat/Strike` | `new Strike(reach, windup, cooldown, knockback)`. |
+
+## Items
+
+Holder: `content/items/` group classes `WarriorWeapons`, `ArcherWeapons`, `Helmets`, `Chestplates`, `Boots`,
+`Artefacts`. A new group class must be added to `Items.REGISTRY.loadedFrom(...)`.
+
+- `ItemDef.of(id, sprite, type, rarity, [level], [set], Bonus...)`: armor, passive artefacts, bows.
+- `ItemDef.weapon(id, sprite, type, rarity, [level], AttackShape, Bonus...)`: melee weapons.
+  Shapes: `new AttackShape.Arc(degrees)`, `new AttackShape.Line(width)` (sealed interface; new shape = new record).
+  Reach, push and speed come from `Stat.RANGE`, `Stat.KNOCKBACK`, `Stat.ATTACK_SPEED` bonuses.
+- `ItemDef.artefact(id, sprite, rarity, level, Activation, Bonus...)`: active artefacts.
+  `new ItemDef.Activation(ArtefactAction, cooldown, aimed[, manaCost])`.
+- Enums: `items/ItemType` (`SWORD`, `SPEAR`, `BOW`, `HELMET`, `CHESTPLATE`, `BOOTS`, `ARTEFACT`; lists its slots),
+  `items/Rarity` (`COMMON`..`MYTHIC`, sets sell value), `items/EquipSlot` (slot sprite, unlock reward).
+- Which hero may hold a weapon type: `HeroDef.weapons` / `HeroDef.canUse`.
+- Text: `item.<id>.name`; `item.<id>.description` for artefacts.
+- To make it drop: add to a `LootTables` constant (below).
+
+### New artefact behaviour
+
+Implement `combat/ArtefactAction` in `combat/artefacts/` (examples `ShootBolt`, `HealBurst`):
+
+- `void use(ArtefactAction.Use use)`: `use.world()`, `use.hits()` (`HitResolver`), `use.targets()`, `use.user()`,
+  `use.aim()`. Runs outside world iteration, may spawn.
+- `args(StatsComponent)` for its description numbers.
+
+## Armor sets
+
+Holder `content/sets/ArmorSets`. `ArmorSetDef.of(id, Bonus...)`. Pieces point at the set through the `set` argument of
+`ItemDef.of`; the set lists no items. Bonus applies only with all 3 pieces (`ArmorSetDef.PIECES`) worn. Text
+`set.<id>.name/.description`.
+
+## Enchantments
+
+Holder `content/enchantments/Enchantments`.
+
+- `EnchantmentDef.ofBonuses(id, maxLevel, level -> List.of(Bonus...))`
+- `EnchantmentDef.ofPerks(id, maxLevel, level -> List.of(new SomePerk(...)))`
+- Mutually exclusive: `exclusive(a, b, ...)` in the static block; queried by `Enchantments.compatible(a, b)`.
+- Applied in play only through `server/Match.enchant`.
+- Text `enchantment.<id>.name/.description`.
+
+### New perk
+
+Implement `combat/Perk` in `combat/perks/` (examples `Thorns`, `HealOnHit`). Hooks, all optional, called only by
+`HitResolver.land` after damage:
+
+- `onHit(HitResolver, self, target, Hit)`
+- `onHurt(HitResolver, self, attacker, Hit)` (attacker may be null)
+- `onKill(HitResolver, self, victim)`
+
+Deal follow-up hits with `hits.canHit(a, b)` then `hits.land(attacker, target, new Hit(amount, crit, Hit.Kind), Vector2 away, float knockback)`.
+
+## Effects (timed buffs)
+
+Holder `content/effects/Effects`. `EffectDef.of(id, name, sprite, Bonus...)`. Sprite under `sprites/effects/`. Apply with
+`EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/StrengthAbility`); enemies can spawn with
+effects via `EnemyDef.effects`. Text `effect.<id>.name/.description`.
+
+## Enemies
+
+Holder `content/enemies/Enemies`.
+
+```java
+EnemyDef.of(id, look, Map<Stat, Double> stats, level, Hit.Kind attackKind,
+    Chase chase,   // null = stands still (gets ImmovableComponent)
+    Strike strike, // null = never strikes
+    Hop hop,       // null = cannot climb blocks
+    LootTable loot, XpDrop xp, CoinDrop coins,
+    Map<EffectDef, Float> effects, FacingComponent.Direction facing,
+    Float refill); // non-null = unkillable, refills after that many seconds
+```
+
+- `new EnemyDef.Chase(speed, aggroRange, loseRange, stopDistance[, aggroSeconds, roamRadius])`; default aggro
+  `EnemyDef.Chase.AGGRO_SECONDS`.
+- `new EnemyDef.Hop(speed, maxStep)`.
+- `new XpDrop(min, max)` / `XpDrop.NONE`, `new CoinDrop(min, max)` / `CoinDrop.NONE`.
+- Spawned by `entities/EnemySpawner.spawn(world, def, f, g)`; body from `entities/Creature.spawn`.
+- Look: `sprites/characters/<look>.png`.
+- Place in a map with creative mode (`-Dfridium.creative`); maps live in `assets/maps/*.json`.
+
+## Loot tables
+
+Holder `content/loot/LootTables` (small tables first, bigger ones reuse them).
+
+```java
+LootTable.builder()
+    .rolls(n)
+    .item(weight, [quality,] ItemDef)
+    .table(weight, [quality,] LootTable)
+    .nothing(weight[, quality])
+    .build();
+```
+
+Used by `EnemyDef.loot` and `entities/Chest.spawn(world, table, f, g)`. Rolled with `LootTable.roll(rng, luck)`.
+
+## Abilities
+
+Interface `content/abilities/Ability` (`id()`, `name()`, `manaCost()`, `cooldown()` default 0,
+`cast(World, Entity caster, Vector2 target)`, `args(StatsComponent)`). Examples: `ArrowRainAbility`,
+`LightBeamAbility`, `DashAbility`, `StrengthAbility`, all in `content/abilities/`.
+
+- Register one instance in `content/abilities/Abilities`: `public static final Ability X = add(new XAbility(...));`
+- Reusable kinds that take a def: `new TotemAbility(id, name, mana, TotemDef)`,
+  `new SummonAbility(id, name, mana, PetDef)`.
+- Scale damage with `StatsComponent.abilityDamage`; cooldown reduction via `Combat.cooldown(entity, seconds)` is
+  applied by the caller.
+- An ability does nothing until a skill grants it (below).
+
+## Skills and skill trees
+
+Holders: `content/skills/WarriorSkills`, `ArcherSkills`, shared `CommonSkills`. Each hero class has one `TREE`.
+
+- Stat skill: `SkillNode.of(id, name, cost, source -> StatNode.flat(Stat.X, v, source), requires...)`
+- Ability skill: `SkillNode.ability(id, cost, combo, Abilities.X, requires...)`; combo is clicks like `"RRL"`.
+- Requirements: `SkillNode...` varargs = all of them, or `Need.all(...)`, `Need.any(...)`, `Need.none()`.
+- Add the node to `SkillTree.of(HeroClass.X, nodes...)` in the hero's `TREE`. Ability skills sharing a combo become
+  rivals (`SkillTree.rivals`); `SkillTree.of` rejects a node whose only path forces two rivals.
+- New skill-only stat (e.g. `LIGHT_BEAM_RANGE`): add to `stats/Stat` in group `SKILL`, read it in the ability.
+- Text `skill.<id>.name/.description` (cost and cooldown lines are appended automatically).
+- Skill points per level: `progression/LevelRewards`.
+
+## Totems
+
+Holder `content/totems/Totems`. `TotemDef.of(id, name, sprite, lifetime, period, radius, TotemAction)`.
+Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by `entities/TotemSpawner`, run by
+`systems/ability/TotemSystem`.
+
+New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `PulseDamage`, `ShootNearest`,
+`HealAllies`): `void act(TotemAction.Pulse p)` with `p.world()`, `p.hits()`, `p.targets()`, `p.totem()`, `p.owner()`,
+`p.at()`, `p.radius()`; plus `args` for its description.
+
+## Pets
+
+Holder `content/pets/Pets`. `PetDef.of(id, name, look, Map<Stat, Double> stats, speed, Strike, aggroRange, leash)`
+(`leash` > `aggroRange`). Granted through `new SummonAbility(...)` in `Abilities`, then a skill. Spawned by
+`entities/PetSpawner`. Look = `sprites/characters/<look>.png`.
+
+## Projectiles
+
+Holder `content/projectiles/Projectiles` (plain constants, no registry):
+`new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces)`; tweak copies with `.piercing(n)`,
+`.bouncing(n)`, `.splash(r)`. Spawn with `entities/ProjectileSpawner.spawn(...)`.
+
+New look: add a constant to `content/projectiles/ProjectileStyle`, implement `entities/ProjectileLook` (examples
+`ArrowLook`, `LightBeamLook`), and map it in the `Map` in `entities/ProjectileSprites` (it refuses to load if one
+style is missing).
+
+## Heroes
+
+1. Add the class to `net/HeroClass`.
+2. Add `HeroDef.of(heroClass, look, cursor, Set<ItemType> weapons, weaponSlot, Map<Stat, Double> stats, Hit.Kind,
+   (hero, inventory) -> /* add attack component */)` to `content/heroes/Heroes` (registry requires every `HeroClass`).
+3. Add a `XxxSkills` class with a `TREE` and list it in `SkillTrees.REGISTRY.loadedFrom(...)` (also required for every
+   `HeroClass`).
+4. Sprites: `characters/<look>`, `ui/cursor_<hero>`, `inventory/weapon_<hero>`. Text `hero.<class>`.
+5. Starting kit: `server/HeroStart.basic`; presets in `launch/Presets`.
+
+## Level pieces
+
+- Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`SOLID`, `HIDDEN`, `SEALED`, `AIR`).
+  Directional blocks also need an entry in `Blocks.TURNED`. Sprite under `sprites/blocks/`. Order = creative palette
+  order.
+- Decorations: `content/decos/Decos`, `DecoDef.of(id, sprite)`. Sprite under `sprites/deco/`. No collision.
+- Maps: build in creative mode; saved under `assets/maps/`. See `docs/claude/creative.md`.
+
+## Checklist
+
+1. Sprite PNG under `sprites/...` (or `Sprites.MISSING_*`).
+2. Constant via the def's factory in the holder class.
+3. Behaviour class if new (ability, artefact action, totem action, perk, projectile look).
+4. Hook it up: loot table, skill node, hero tree, map, ability.
+5. Strings in `assets/i18n/strings.properties`, placeholders matching `args`.
+6. `./gradlew core:test`.

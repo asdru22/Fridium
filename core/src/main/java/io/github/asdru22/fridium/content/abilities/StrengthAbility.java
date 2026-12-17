@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.abilities.Ability;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;

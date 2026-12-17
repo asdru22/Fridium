@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.systems.input;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Level;
-import io.github.asdru22.fridium.abilities.Ability;
+import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
