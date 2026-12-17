@@ -3,23 +3,25 @@ package io.github.asdru22.fridium.ui;
 import com.badlogic.gdx.files.FileHandle;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.items.Artefacts;
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.WarriorSkills;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.TestText;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.File;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class DescriptionsTest {
     @BeforeAll
     static void load() {
-        Text.load(new FileHandle(new File("../assets/i18n/strings")));
+        TestText.load();
     }
 
     @Test
@@ -53,7 +55,7 @@ class DescriptionsTest {
 
     @Test
     void artefactCooldownFollowsCooldownReduction() {
-        var text = Descriptions.of(Artefacts.STORM_ORB.description(),
+        var text = Descriptions.of(TestItems.ORB.description(),
             new StatsComponent().with(Stat.COOLDOWN_REDUCTION, 50));
         assertTrue(text.contains("Recharges in 1.5s."), text);
     }

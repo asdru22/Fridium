@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.stats.Loadout;
 
 import java.util.ArrayList;
+import java.util.Optional;
 
 /**
  * A player's items: a bag of {@link #ROWS} by {@link #COLUMNS} cells holding anything, then one cell per
@@ -37,12 +38,16 @@ public final class InventoryComponent implements Component {
      * are checked. Says nothing about whether they fit ({@link #canMove}).
      */
     public boolean levelAllows(int from, int to, int level) {
-        return wearable(get(from), to, level) && wearable(get(to), from, level);
+        return wearable(from, to, level) && wearable(to, from, level);
     }
 
-    private static boolean wearable(ItemInstance item, int cell, int level) {
-        var slot = slotOf(cell);
-        return item == null || slot == null || item.def().level() <= level && slot.open(level);
+    /**
+     * Whether whatever is in cell {@code from} may be worn in cell {@code cell} at {@code level}: an empty cell or a
+     * bag cell always may.
+     */
+    private boolean wearable(int from, int cell, int level) {
+        return get(from).flatMap(item -> slotOf(cell).map(slot -> item.def().level() <= level && slot.open(level)))
+            .orElse(true);
     }
 
     public static int slotCell(EquipSlot slot) {
@@ -50,10 +55,17 @@ public final class InventoryComponent implements Component {
     }
 
     /**
-     * The slot of cell {@code index}, or null for a bag cell.
+     * The slot of cell {@code index}; empty for a bag cell.
      */
-    public static EquipSlot slotOf(int index) {
-        return index >= BAG && index < CELLS ? EquipSlot.values()[index - BAG] : null;
+    public static Optional<EquipSlot> slotOf(int index) {
+        return isSlot(index) ? Optional.of(EquipSlot.values()[index - BAG]) : Optional.empty();
+    }
+
+    /**
+     * Whether cell {@code index} is an equip slot rather than a bag cell.
+     */
+    public static boolean isSlot(int index) {
+        return index >= BAG && index < CELLS;
     }
 
     public HeroClass hero() {
@@ -61,29 +73,35 @@ public final class InventoryComponent implements Component {
     }
 
     /**
-     * The item in cell {@code index}, or null if it is empty or out of range.
+     * The item in cell {@code index}; empty if the cell is empty or out of range.
      */
-    public ItemInstance get(int index) {
-        return index >= 0 && index < CELLS ? cells[index] : null;
-    }
-
-    public ItemInstance equipped(EquipSlot slot) {
-        return cells[slotCell(slot)];
+    public Optional<ItemInstance> get(int index) {
+        return Optional.ofNullable(index >= 0 && index < CELLS ? cells[index] : null);
     }
 
     /**
-     * What the equipped weapon is if it shapes attacks, or null: a hero without one cannot melee.
+     * Whether cell {@code index} holds nothing, or is out of range.
      */
-    public ItemDef weapon() {
-        var item = equipped(EquipSlot.WEAPON);
-        return item != null && item.def().shape() != null ? item.def() : null;
+    public boolean isEmpty(int index) {
+        return get(index).isEmpty();
+    }
+
+    public Optional<ItemInstance> equipped(EquipSlot slot) {
+        return get(slotCell(slot));
+    }
+
+    /**
+     * What the equipped weapon is if it shapes attacks; empty for a hero that cannot melee.
+     */
+    public Optional<ItemDef> weapon() {
+        return equipped(EquipSlot.WEAPON).map(ItemInstance::def).filter(def -> def.shape() != null);
     }
 
     /**
      * First empty bag cell, or -1 when the bag is full.
      */
     public int firstFree() {
-        for (int i = 0; i < BAG; i++) if (cells[i] == null) return i;
+        for (int i = 0; i < BAG; i++) if (isEmpty(i)) return i;
         return -1;
     }
 
@@ -98,12 +116,12 @@ public final class InventoryComponent implements Component {
     }
 
     /**
-     * Empties cell {@code index} and returns what was in it, or null if it was empty or out of range. On a worn item it
+     * Empties cell {@code index} and returns what was in it; empty if it was empty or out of range. On a worn item it
      * counts from the next {@link #loadout}.
      */
-    public ItemInstance remove(int index) {
+    public Optional<ItemInstance> remove(int index) {
         var item = get(index);
-        if (item != null) cells[index] = null;
+        item.ifPresent(i -> cells[index] = null);
         return item;
     }
 
@@ -112,10 +130,8 @@ public final class InventoryComponent implements Component {
      * that fits it, and only one the hero may use.
      */
     public boolean fits(int index, ItemInstance item) {
-        var slot = slotOf(index);
-        if (item == null || slot == null) return true;
         var type = item.def().type();
-        return type.fits(slot) && Heroes.of(hero).canUse(type);
+        return slotOf(index).map(slot -> type.fits(slot) && Heroes.of(hero).canUse(type)).orElse(true);
     }
 
     /**
@@ -123,9 +139,16 @@ public final class InventoryComponent implements Component {
      * item (by its def) is never worn in two slots at once, such as one artefact in both artefact slots.
      */
     public boolean canMove(int from, int to) {
-        if (from == to || from < 0 || to < 0 || from >= CELLS || to >= CELLS || cells[from] == null) return false;
-        return fits(to, cells[from]) && fits(from, cells[to])
-            && !wornElsewhere(cells[from], to, from) && !wornElsewhere(cells[to], from, to);
+        if (from == to || to < 0 || to >= CELLS || isEmpty(from)) return false;
+        return fitsWithoutTwin(from, to) && fitsWithoutTwin(to, from);
+    }
+
+    /**
+     * Whether whatever is in cell {@code from} may go to cell {@code into} in a swap: it {@link #fits} there and is
+     * not {@link #wornElsewhere}. An empty cell always may.
+     */
+    private boolean fitsWithoutTwin(int from, int into) {
+        return get(from).map(item -> fits(into, item) && !wornElsewhere(item, into, from)).orElse(true);
     }
 
     /**
@@ -133,10 +156,11 @@ public final class InventoryComponent implements Component {
      * {@code leaving} (the cell the swap empties) already holds it.
      */
     private boolean wornElsewhere(ItemInstance item, int into, int leaving) {
-        if (item == null || slotOf(into) == null) return false;
+        if (!isSlot(into)) return false;
         for (var slot : EquipSlot.values()) {
             int cell = slotCell(slot);
-            if (cell != into && cell != leaving && cells[cell] != null && cells[cell].def() == item.def()) return true;
+            if (cell != into && cell != leaving && get(cell).filter(worn -> worn.def() == item.def()).isPresent())
+                return true;
         }
         return false;
     }
@@ -148,12 +172,12 @@ public final class InventoryComponent implements Component {
      */
     public int wearCell(int from, int level) {
         var item = get(from);
-        if (item == null) return -1;
+        if (item.isEmpty()) return -1;
         int swap = -1;
-        for (var slot : item.def().type().slots) {
+        for (var slot : item.get().def().type().slots) {
             int cell = slotCell(slot);
             if (!canMove(from, cell) || !levelAllows(from, cell, level)) continue;
-            if (cells[cell] == null) return cell;
+            if (isEmpty(cell)) return cell;
             if (swap < 0) swap = cell;
         }
         return swap;
@@ -177,10 +201,9 @@ public final class InventoryComponent implements Component {
      * take it ({@link ItemInstance#canEnchant}). On a worn item it counts from the next {@link #loadout}.
      */
     public boolean enchant(int index, Enchant enchant) {
-        var item = get(index);
-        if (item == null || !item.canEnchant(enchant.def())) return false;
-        cells[index] = item.withEnchant(enchant);
-        return true;
+        var item = get(index).filter(i -> i.canEnchant(enchant.def()));
+        item.ifPresent(i -> cells[index] = i.withEnchant(enchant));
+        return item.isPresent();
     }
 
     /**
@@ -196,10 +219,8 @@ public final class InventoryComponent implements Component {
      */
     public Loadout loadoutWithout(int lifted) {
         var worn = new ArrayList<ItemInstance>();
-        for (var slot : EquipSlot.values()) {
-            var item = equipped(slot);
-            if (item != null && slotCell(slot) != lifted) worn.add(item);
-        }
+        for (var slot : EquipSlot.values())
+            if (slotCell(slot) != lifted) equipped(slot).ifPresent(worn::add);
         return Loadout.of(worn);
     }
 
@@ -208,7 +229,7 @@ public final class InventoryComponent implements Component {
      */
     public Protocol.ItemData[] data() {
         var data = new Protocol.ItemData[CELLS];
-        for (int i = 0; i < CELLS; i++) data[i] = cells[i] == null ? null : cells[i].toData();
+        for (int i = 0; i < CELLS; i++) data[i] = get(i).map(ItemInstance::toData).orElse(null);
         return data;
     }
 

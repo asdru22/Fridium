@@ -53,8 +53,7 @@ class InventoryComponentTest {
 
     private static int bagCellOf(InventoryComponent inventory, ItemDef wanted) {
         for (int i = 0; i < InventoryComponent.BAG; i++) {
-            var item = inventory.get(i);
-            if (item != null && item.def() == wanted) return i;
+            if (inventory.get(i).filter(item -> item.def() == wanted).isPresent()) return i;
         }
         return -1;
     }
@@ -62,9 +61,9 @@ class InventoryComponentTest {
     @Test
     void starterEquipsUsableItemsAndBagsTheRest() {
         var warrior = kit(HeroClass.WARRIOR);
-        assertSame(TestItems.SWORD, warrior.equipped(EquipSlot.WEAPON).def());
-        assertSame(TestItems.AMULET, warrior.equipped(EquipSlot.ARTEFACT_1).def());
-        assertSame(TestItems.HELMET, warrior.equipped(EquipSlot.HELMET).def());
+        assertSame(TestItems.SWORD, warrior.equipped(EquipSlot.WEAPON).orElseThrow().def());
+        assertSame(TestItems.AMULET, warrior.equipped(EquipSlot.ARTEFACT_1).orElseThrow().def());
+        assertSame(TestItems.HELMET, warrior.equipped(EquipSlot.HELMET).orElseThrow().def());
         assertTrue(bagCellOf(warrior, TestItems.SPEAR) >= 0);
         assertTrue(bagCellOf(warrior, TestItems.BOW) >= 0);
     }
@@ -75,7 +74,7 @@ class InventoryComponentTest {
         int bow = bagCellOf(warrior, TestItems.BOW);
         assertFalse(warrior.canMove(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         assertFalse(warrior.move(bow, InventoryComponent.slotCell(EquipSlot.WEAPON)));
-        assertSame(TestItems.SWORD, warrior.equipped(EquipSlot.WEAPON).def());
+        assertSame(TestItems.SWORD, warrior.equipped(EquipSlot.WEAPON).orElseThrow().def());
     }
 
     @Test
@@ -98,8 +97,8 @@ class InventoryComponentTest {
         assertTrue(warrior.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         stats.setEquipment(warrior.loadout());
         assertEquals(3, stats.value(Stat.RANGE), 1e-9);
-        assertSame(TestItems.SPEAR, warrior.weapon());
-        assertSame(TestItems.SWORD, warrior.get(spear).def());
+        assertSame(TestItems.SPEAR, warrior.weapon().orElseThrow());
+        assertSame(TestItems.SWORD, warrior.get(spear).orElseThrow().def());
     }
 
     @Test
@@ -110,7 +109,7 @@ class InventoryComponentTest {
         assertTrue(warrior.move(InventoryComponent.slotCell(EquipSlot.WEAPON), warrior.firstFree()));
         stats.setEquipment(warrior.loadout());
         assertEquals(0, stats.value(Stat.RANGE), 1e-9);
-        assertNull(warrior.weapon());
+        assertTrue(warrior.weapon().isEmpty());
     }
 
     @Test
@@ -124,7 +123,7 @@ class InventoryComponentTest {
         // Lifting a bag item changes nothing, and nothing moves in the inventory itself.
         assertEquals(worn, Hero.stats(Heroes.WARRIOR, skills, warrior, bagCellOf(warrior, TestItems.SPEAR))
             .value(Stat.MAX_HEALTH), 1e-9);
-        assertSame(TestItems.CHESTPLATE, warrior.equipped(EquipSlot.CHESTPLATE).def());
+        assertSame(TestItems.CHESTPLATE, warrior.equipped(EquipSlot.CHESTPLATE).orElseThrow().def());
     }
 
     @Test
@@ -162,7 +161,7 @@ class InventoryComponentTest {
         Hero.equipmentChanged(hero);
 
         assertEquals(before + 10, stats.value(Stat.DEFENSE), 1e-9);
-        assertEquals(2, inventory.equipped(EquipSlot.CHESTPLATE).level(Enchantments.PROTECTION));
+        assertEquals(2, inventory.equipped(EquipSlot.CHESTPLATE).orElseThrow().level(Enchantments.PROTECTION));
     }
 
     @Test
@@ -201,15 +200,15 @@ class InventoryComponentTest {
         assertFalse(inventory.enchant(inventory.firstFree(), new Enchant(Enchantments.GROWTH, 1)));
 
         assertTrue(inventory.enchant(chest, new Enchant(Enchantments.PROTECTION, 1)));
-        var before = inventory.get(chest);
+        var before = inventory.get(chest).orElseThrow();
         assertFalse(inventory.enchant(chest, new Enchant(Enchantments.THORNS, 1)));
-        assertSame(before, inventory.get(chest));
+        assertSame(before, inventory.get(chest).orElseThrow());
 
         assertTrue(inventory.enchant(chest, new Enchant(Enchantments.GROWTH, 1)));
         assertTrue(inventory.enchant(chest, new Enchant(Enchantments.LEECH, 1)));
         assertFalse(inventory.enchant(chest, new Enchant(new EnchantmentDef("test_fourth", 1,
             level -> List.of(), level -> List.of()), 1)));
-        assertEquals(3, inventory.get(chest).enchants().size());
+        assertEquals(3, inventory.get(chest).orElseThrow().enchants().size());
     }
 
     @Test
@@ -218,7 +217,7 @@ class InventoryComponentTest {
         var client = new InventoryComponent(HeroClass.ARCHER);
         client.sync(server.data());
         for (int i = 0; i < InventoryComponent.CELLS; i++) assertEquals(server.get(i), client.get(i));
-        assertSame(TestItems.BOW, client.equipped(EquipSlot.WEAPON).def());
+        assertSame(TestItems.BOW, client.equipped(EquipSlot.WEAPON).orElseThrow().def());
     }
 
     private static final int ARTEFACT_1 = InventoryComponent.slotCell(EquipSlot.ARTEFACT_1);
@@ -232,14 +231,14 @@ class InventoryComponentTest {
         int second = bagCellOf(warrior, TestItems.AMULET);
         assertFalse(warrior.canMove(second, ARTEFACT_2));
         assertFalse(warrior.move(second, ARTEFACT_2));
-        assertNull(warrior.equipped(EquipSlot.ARTEFACT_2));
+        assertTrue(warrior.equipped(EquipSlot.ARTEFACT_2).isEmpty());
 
         // Another artefact goes in, and the two slots may swap what they hold.
         assertTrue(warrior.store(ItemInstance.plain(TestItems.ORB)));
         assertTrue(warrior.move(bagCellOf(warrior, TestItems.ORB), ARTEFACT_2));
         assertTrue(warrior.move(ARTEFACT_1, ARTEFACT_2));
-        assertSame(TestItems.AMULET, warrior.equipped(EquipSlot.ARTEFACT_2).def());
-        assertSame(TestItems.ORB, warrior.equipped(EquipSlot.ARTEFACT_1).def());
+        assertSame(TestItems.AMULET, warrior.equipped(EquipSlot.ARTEFACT_2).orElseThrow().def());
+        assertSame(TestItems.ORB, warrior.equipped(EquipSlot.ARTEFACT_1).orElseThrow().def());
         // A swap that would put the same one in both is refused too.
         assertFalse(warrior.canMove(second, ARTEFACT_1));
     }
@@ -270,7 +269,7 @@ class InventoryComponentTest {
         data.hero = HeroClass.WARRIOR;
         data.worn = new Protocol.ItemData[]{ItemInstance.plain(TestItems.AMULET).toData()};
         var inventory = data.toStart().newInventory();
-        assertSame(TestItems.AMULET, inventory.equipped(EquipSlot.ARTEFACT_1).def());
-        assertNull(inventory.equipped(EquipSlot.ARTEFACT_2));
+        assertSame(TestItems.AMULET, inventory.equipped(EquipSlot.ARTEFACT_1).orElseThrow().def());
+        assertTrue(inventory.equipped(EquipSlot.ARTEFACT_2).isEmpty());
     }
 }

@@ -37,9 +37,9 @@ public final class EffectHudSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        var icons = world.first(PlayerComponent.class)
-            .flatMap(player -> player.getComponent(EffectIconsComponent.class)).orElse(null);
-        if (icons == null || icons.size() == 0) return;
+        var shown = world.firstWith(PlayerComponent.class, EffectIconsComponent.class).filter(i -> i.size() > 0);
+        if (shown.isEmpty()) return;
+        var icons = shown.get();
         int size = Iso.uiScale(viewport);
         var layout = new HudLayout(Gdx.graphics.getWidth() / size);
         kit.beginScreen();

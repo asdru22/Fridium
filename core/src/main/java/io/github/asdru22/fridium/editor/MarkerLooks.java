@@ -31,8 +31,7 @@ final class MarkerLooks {
         looks.put(MarkerKind.HERO, (map, ref, inView) -> hero);
         // The pool's first mob, so markers of different pools tell apart.
         looks.put(MarkerKind.MOB, (map, pool, inView) -> {
-            var enemy = map.firstEnemy(pool);
-            return sprites.characters().still((enemy != null ? enemy : Enemies.ORC).look());
+            return sprites.characters().still(map.firstEnemy(pool).orElse(Enemies.ORC).look());
         });
         looks.put(MarkerKind.CHEST, (map, ref, inView) -> chest);
         looks.put(MarkerKind.ITEM, (map, ref, inView) -> item);

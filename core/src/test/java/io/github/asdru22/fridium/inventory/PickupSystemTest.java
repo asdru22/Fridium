@@ -15,6 +15,8 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(TestItems.class)
@@ -34,9 +36,7 @@ class PickupSystemTest {
     }
 
     private static int count(InventoryComponent inventory) {
-        int n = 0;
-        for (int i = 0; i < InventoryComponent.BAG; i++) if (inventory.get(i) != null && inventory.get(i).def() == TestItems.BOW) n++;
-        return n;
+        return TestItems.inBag(inventory, TestItems.BOW);
     }
 
     private static InventoryComponent empty() {
@@ -76,7 +76,7 @@ class PickupSystemTest {
         world.update(1f);
         pickups.request(hero, ITEM_ID);
         world.update(0.1f);
-        assertEquals(enchanted, inventory.get(inventory.firstFree() - 1));
+        assertEquals(Optional.of(enchanted), inventory.get(inventory.firstFree() - 1));
     }
 
     @Test

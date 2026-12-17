@@ -112,6 +112,14 @@ public final class World {
     }
 
     /**
+     * Component {@code b} of {@link #first the first entity} with component {@code a}, if that entity has one; such as
+     * a part of the own hero on the client.
+     */
+    public <B extends Component> Optional<B> firstWith(Class<? extends Component> a, Class<B> b) {
+        return first(a).flatMap(e -> e.getComponent(b));
+    }
+
+    /**
      * The first entity with both components that {@code test} accepts, in spawn order.
      */
     public <A extends Component, B extends Component> Optional<Entity> find(

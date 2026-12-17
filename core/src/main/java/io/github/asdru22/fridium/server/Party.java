@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.LongSupplier;
 
 /**
@@ -110,11 +111,12 @@ final class Party {
     }
 
     /**
-     * The host's player, or null while the host is not connected.
+     * The host's player; empty while the host is not connected.
      */
-    Player host() {
-        for (IntMap.Entry<Player> entry : new IntMap.Entries<Player>(players)) if (room.hosts(entry.key)) return entry.value;
-        return null;
+    Optional<Player> host() {
+        for (IntMap.Entry<Player> entry : new IntMap.Entries<Player>(players))
+            if (room.hosts(entry.key)) return Optional.of(entry.value);
+        return Optional.empty();
     }
 
     /**
@@ -148,10 +150,10 @@ final class Party {
     }
 
     /**
-     * Takes away the connected player of {@code connection}, whose hero stays in the game; null if it had none.
+     * Takes away the connected player of {@code connection}, whose hero stays in the game; empty if it had none.
      */
-    Player leave(int connection) {
-        return players.remove(connection);
+    Optional<Player> leave(int connection) {
+        return Optional.ofNullable(players.remove(connection));
     }
 
     /**
@@ -181,9 +183,7 @@ final class Party {
      */
     String destination(String to, boolean fromLobby) {
         if (!fromLobby) return to;
-        var host = host();
-        var last = host != null && host.level != null ? host.level : level;
-        return last != null ? last : to;
+        return host().map(host -> host.level).or(() -> Optional.ofNullable(level)).orElse(to);
     }
 
     /**
@@ -192,7 +192,7 @@ final class Party {
     void reached(Player player, String map) {
         if (MapFiles.LOBBY.equals(map)) return;
         player.level = map;
-        if (player == host()) level = map;
+        if (host().filter(host -> host == player).isPresent()) level = map;
     }
 
     /**

@@ -67,18 +67,19 @@ public final class ArtefactHudSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        if (EquipSlot.ARTEFACTS.stream().allMatch(slot -> inventory.equipped(slot) == null)) return;
-        var cooldowns = world.first(PlayerComponent.class)
-            .flatMap(hero -> hero.getComponent(CooldownsComponent.class))
-            .map(c -> c.cooldowns).orElse(null);
+        if (EquipSlot.ARTEFACTS.stream().allMatch(slot -> inventory.equipped(slot).isEmpty())) return;
+        var cooldowns = world.firstWith(PlayerComponent.class, CooldownsComponent.class)
+            .map(c -> c.cooldowns);
         int size = Iso.uiScale(viewport);
         var layout = new HudLayout(Gdx.graphics.getWidth() / size);
         kit.beginScreen();
         for (int i = 0; i < EquipSlot.ARTEFACTS.size(); i++) {
-            var artefact = inventory.equipped(EquipSlot.ARTEFACTS.get(i));
-            if (artefact == null) continue;
-            float progress = artefact.def().activation() == null || cooldowns == null
-                ? 0 : cooldowns.fraction(Cooldowns.artefact(i + 1));
+            var equipped = inventory.equipped(EquipSlot.ARTEFACTS.get(i));
+            if (equipped.isEmpty()) continue;
+            var artefact = equipped.get();
+            int n = i + 1;
+            float progress = artefact.def().activation() == null
+                ? 0 : cooldowns.map(c -> c.fraction(Cooldowns.artefact(n))).orElse(0f);
             var slot = layout.artefact(i);
             RadialSlot.draw(kit, sprites.item(artefact.def()), (slot.x() + 1) * size, (slot.y() + 1) * size, size,
                 progress, 1);

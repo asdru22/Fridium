@@ -303,26 +303,31 @@ public final class EditorMap {
      * How often {@code enemy} spawns from {@code pool}, relative to its other enemies; 0 for never.
      */
     public int weight(String pool, EnemyDef enemy) {
-        var weights = pools.get(pool);
-        return weights == null ? 0 : weights.getOrDefault(enemy, 0);
+        return weights(pool).map(weights -> weights.getOrDefault(enemy, 0)).orElse(0);
     }
 
     /**
      * Sets the weight of {@code enemy} in {@code pool}; 0 or less takes it out.
      */
     public void weight(String pool, EnemyDef enemy, int weight) {
-        var weights = pools.get(pool);
-        if (weights == null) return;
-        if (weight > 0) weights.put(enemy, weight);
-        else weights.remove(enemy);
+        weights(pool).ifPresent(weights -> {
+            if (weight > 0) weights.put(enemy, weight);
+            else weights.remove(enemy);
+        });
     }
 
     /**
-     * The enemy put in {@code pool} first among those still in it, or null for an empty or unknown pool.
+     * The enemy put in {@code pool} first among those still in it; empty for an empty or unknown pool.
      */
-    public EnemyDef firstEnemy(String pool) {
-        var weights = pools.get(pool);
-        return weights == null || weights.isEmpty() ? null : weights.keySet().iterator().next();
+    public Optional<EnemyDef> firstEnemy(String pool) {
+        return weights(pool).flatMap(weights -> weights.keySet().stream().findFirst());
+    }
+
+    /**
+     * The enemies of {@code pool} with their weights, if there is such a pool.
+     */
+    private Optional<Map<EnemyDef, Integer>> weights(String pool) {
+        return Optional.ofNullable(pools.get(pool));
     }
 
     /**

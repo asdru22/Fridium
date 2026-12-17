@@ -47,9 +47,7 @@ class LootVisibilityTest {
     }
 
     private static int bows(InventoryComponent inventory) {
-        int n = 0;
-        for (int i = 0; i < InventoryComponent.BAG; i++) if (inventory.get(i) != null && inventory.get(i).def() == TestItems.BOW) n++;
-        return n;
+        return TestItems.inBag(inventory, TestItems.BOW);
     }
 
     private long drops(int connection) {

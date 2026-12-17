@@ -89,7 +89,7 @@ class MatchTest {
         var item = ItemInstance.plain(TestItems.HELMET);
         var inventory = me().sheet.inventory();
         assertTrue(inventory.store(item));
-        for (int i = 0; i < InventoryComponent.CELLS; i++) if (inventory.get(i) == item) return i;
+        for (int i = 0; i < InventoryComponent.CELLS; i++) if (inventory.get(i).filter(found -> found == item).isPresent()) return i;
         throw new AssertionError("Helmet not stored");
     }
 
@@ -126,7 +126,7 @@ class MatchTest {
         sell.cell = cell;
         assertTrue(match.handle(ME, sell));
 
-        assertNull(me().sheet.inventory().get(cell));
+        assertTrue(me().sheet.inventory().get(cell).isEmpty());
         assertEquals(TestItems.HELMET.value(), me().sheet.progress().coins());
         assertEquals(List.of(Protocol.InventoryState.class, Protocol.ProgressState.class), outbox.kindsTo(ME));
     }
@@ -139,7 +139,7 @@ class MatchTest {
         var sell = new Protocol.SellItem();
         sell.cell = cell;
         assertTrue(match.handle(STRANGER, sell));
-        assertNotNull(me().sheet.inventory().get(cell));
+        assertTrue(me().sheet.inventory().get(cell).isPresent());
         assertTrue(outbox.to(ME).isEmpty());
         assertTrue(outbox.to(STRANGER).isEmpty());
     }
@@ -156,8 +156,8 @@ class MatchTest {
         move.to = to;
         match.handle(ME, move);
 
-        assertNull(me().sheet.inventory().get(from));
-        assertNotNull(me().sheet.inventory().get(to));
+        assertTrue(me().sheet.inventory().get(from).isEmpty());
+        assertTrue(me().sheet.inventory().get(to).isPresent());
         assertEquals(List.of(Protocol.InventoryState.class), outbox.kindsTo(ME));
     }
 
@@ -172,7 +172,7 @@ class MatchTest {
         move.to = InventoryComponent.slotCell(EquipSlot.BOOTS);
         match.handle(ME, move);
 
-        assertNotNull(me().sheet.inventory().get(from));
+        assertTrue(me().sheet.inventory().get(from).isPresent());
         assertTrue(outbox.to(ME).isEmpty());
     }
 
@@ -227,7 +227,7 @@ class MatchTest {
         var inventory = me().sheet.inventory();
         boolean stored = false;
         for (int i = 0; i < InventoryComponent.BAG; i++)
-            stored |= inventory.get(i) != null && inventory.get(i).def() == TestItems.SWORD;
+            stored |= !inventory.isEmpty(i);
         assertTrue(stored);
     }
 
@@ -241,7 +241,7 @@ class MatchTest {
         drop.cell = cell;
         assertTrue(match.handle(ME, drop));
 
-        assertNull(me().sheet.inventory().get(cell));
+        assertTrue(me().sheet.inventory().get(cell).isEmpty());
         assertEquals(List.of(Protocol.InventoryState.class), outbox.kindsTo(ME));
 
         // Lands, and may be taken after half a second.
@@ -272,7 +272,7 @@ class MatchTest {
         drop.cell = cell;
         match.handle(ME, drop);
 
-        assertNotNull(me().sheet.inventory().get(cell));
+        assertTrue(me().sheet.inventory().get(cell).isPresent());
         assertTrue(outbox.to(ME).isEmpty());
     }
 
@@ -289,14 +289,14 @@ class MatchTest {
         sell.cell = cell;
         match.handle(ME, sell);
 
-        assertNotNull(me().sheet.inventory().get(cell));
+        assertTrue(me().sheet.inventory().get(cell).isPresent());
         assertTrue(outbox.to(ME).isEmpty());
     }
 
     @Test
     void xpForAPlayerWhoLeftIsDropped() {
         var match = entered();
-        assertSame(me(), match.leave(ME));
+        assertSame(me(), match.leave(ME).orElseThrow());
         outbox.clear();
         match.gainXp(ME, 100);
         match.tick(Network.TICK);
@@ -327,7 +327,7 @@ class MatchTest {
     void leavingTakesTheBodyAndSendsTheLevelOnlyToItsPlayers() {
         var match = game(false, ME, FRIEND);
         match.tick(Network.TICK);
-        var friend = match.leave(FRIEND);
+        var friend = match.leave(FRIEND).orElseThrow();
         assertNull(friend.hero);
         assertFalse(match.has(FRIEND));
         outbox.clear();

@@ -217,7 +217,7 @@ public final class InventoryTab implements WindowTab {
         this.area = area;
         time += delta;
         // The held item may be gone once the server answers, for instance after a respawn.
-        if (inventory.get(held) == null) held = -1;
+        if (inventory.isEmpty(held)) held = -1;
 
         cell = BIG_CELL;
         portraitScale = BIG_PORTRAIT;
@@ -248,12 +248,12 @@ public final class InventoryTab implements WindowTab {
             area.x() + area.w() / 2, area.y(), Palette.LOCKED);
 
         if (held >= 0) {
-            drawIcon(inventory.get(held).def(), canvas.mouseX(), canvas.mouseY());
-        } else if (hovered >= 0 && inventory.get(hovered) != null) {
+            drawIcon(inventory.get(held).orElseThrow().def(), canvas.mouseX(), canvas.mouseY());
+        } else if (hovered >= 0 && !inventory.isEmpty(hovered)) {
             drawItemTooltip(hovered);
         } else if (locked(hovered)) {
             tooltipCell = -1;
-            var slot = InventoryComponent.slotOf(hovered);
+            var slot = InventoryComponent.slotOf(hovered).orElseThrow();
             tooltip.draw(List.of(new ItemTooltip.Line(Text.get(Txt.WINDOW_SLOT_LOCKED,
                 Integer.toString(LevelRewards.levelOf(slot.unlock))), Palette.LOCKED)), Palette.OUTLINE, 0);
         } else {
@@ -282,8 +282,7 @@ public final class InventoryTab implements WindowTab {
      * Whether cell {@code index} is an equip slot the hero's level has not opened yet.
      */
     private boolean locked(int index) {
-        var slot = InventoryComponent.slotOf(index);
-        return slot != null && progress.known && !slot.open(progress.level);
+        return progress.known && InventoryComponent.slotOf(index).filter(slot -> !slot.open(progress.level)).isPresent();
     }
 
     private int portraitW() {
@@ -349,12 +348,12 @@ public final class InventoryTab implements WindowTab {
     private EffectDef drawEffects(World world, int x, int top) {
         canvas.text(Text.get(Txt.WINDOW_EFFECTS), x, top - PixelFont.HEIGHT, Palette.GOLD);
         top -= LINE + 1;
-        var icons = world.first(PlayerComponent.class)
-            .flatMap(player -> player.getComponent(EffectIconsComponent.class)).orElse(null);
-        if (icons == null || icons.size() == 0) {
+        var shown = world.firstWith(PlayerComponent.class, EffectIconsComponent.class).filter(i -> i.size() > 0);
+        if (shown.isEmpty()) {
             canvas.text(Text.get(Txt.WINDOW_NO_EFFECTS), x, top - PixelFont.HEIGHT, Palette.LOCKED);
             return null;
         }
+        var icons = shown.get();
         int size = canvas.scale();
         EffectDef hovered = null;
         for (int i = 0; i < icons.size(); i++) {
@@ -394,7 +393,7 @@ public final class InventoryTab implements WindowTab {
                 // A click outside the window puts the item back; inside it, between cells, keeps holding it.
                 if (!canvas.over(area.x(), area.y(), area.w(), area.h())) held = -1;
             } else if (held < 0) {
-                if (inventory.get(hovered) != null) held = hovered;
+                if (!inventory.isEmpty(hovered)) held = hovered;
             } else if (hovered == held) {
                 held = -1;
             } else if (canMove(held, hovered)) {
@@ -402,24 +401,23 @@ public final class InventoryTab implements WindowTab {
                 held = -1;
             }
         } else if (right && held < 0 && hovered >= 0) {
-            var item = inventory.get(hovered);
-            if (item == null) return;
+            if (inventory.isEmpty(hovered)) return;
             if (controls.down(Action.SELL_MODIFIER)) {
-                if (InventoryComponent.slotOf(hovered) != null) return;
+                if (InventoryComponent.isSlot(hovered)) return;
                 sell.cell = hovered;
                 client.send(sell);
                 return;
             }
-            int to = InventoryComponent.slotOf(hovered) == null
-                ? inventory.wearCell(hovered, progress.level)
-                : inventory.firstFree();
+            int to = InventoryComponent.isSlot(hovered)
+                ? inventory.firstFree()
+                : inventory.wearCell(hovered, progress.level);
             if (to >= 0) send(hovered, to);
         }
     }
 
     private void handleDrop(int hovered) {
         if (held >= 0 || !controls.justPressed(Action.DROP_ITEM)) return;
-        if (inventory.get(hovered) == null || InventoryComponent.slotOf(hovered) != null) return;
+        if (inventory.isEmpty(hovered) || InventoryComponent.isSlot(hovered)) return;
         drop.cell = hovered;
         client.send(drop);
     }
@@ -443,14 +441,14 @@ public final class InventoryTab implements WindowTab {
      */
     private int cellX(int index) {
         int slots = left + portraitW() + GROUP_GAP;
-        var slot = InventoryComponent.slotOf(index);
-        if (slot != null) return slots + (slot.ordinal() % SLOT_COLUMNS) * (cell + GAP);
-        return slots + slotsWidth() + GROUP_GAP + (index % InventoryComponent.COLUMNS) * (cell + GAP);
+        return InventoryComponent.slotOf(index)
+            .map(slot -> slots + (slot.ordinal() % SLOT_COLUMNS) * (cell + GAP))
+            .orElse(slots + slotsWidth() + GROUP_GAP + (index % InventoryComponent.COLUMNS) * (cell + GAP));
     }
 
     private int cellY(int index) {
-        var slot = InventoryComponent.slotOf(index);
-        int row = slot != null ? slot.ordinal() / SLOT_COLUMNS : index / InventoryComponent.COLUMNS;
+        int row = InventoryComponent.slotOf(index).map(slot -> slot.ordinal() / SLOT_COLUMNS)
+            .orElse(index / InventoryComponent.COLUMNS);
         return rowTop - row * (cell + GAP) - cell;
     }
 
@@ -463,11 +461,11 @@ public final class InventoryTab implements WindowTab {
         canvas.framed(x, y, cell, cell, CELL_BACK, hover ? TEXT : Palette.OUTLINE);
 
         // The held item follows the mouse, so its cell already looks empty.
-        var item = index == held ? null : inventory.get(index);
+        var item = inventory.get(index).filter(i -> index != held);
         var slot = InventoryComponent.slotOf(index);
-        if (item != null) drawIcon(item.def(), x + cell / 2f, y + cell / 2f);
-        else if (slot != null) sprite(sprites.emptySlot(slot, inventory.hero()), x + cell / 2f, y + cell / 2f);
-        if (locked(index) || slot != null && held >= 0 && index != held && !canMove(held, index)) {
+        if (item.isPresent()) drawIcon(item.get().def(), x + cell / 2f, y + cell / 2f);
+        else slot.ifPresent(s -> sprite(sprites.emptySlot(s, inventory.hero()), x + cell / 2f, y + cell / 2f));
+        if (locked(index) || slot.isPresent() && held >= 0 && index != held && !canMove(held, index)) {
             int size = canvas.scale();
             kit.rect(Color.BLACK, DIM, x * size, y * size, cell * size, cell * size);
         }
@@ -502,9 +500,9 @@ public final class InventoryTab implements WindowTab {
             tooltipDetailed = detailed;
             tooltipScroll = 0;
         }
-        var lines = ItemTooltip.of(inventory.get(cell), inventory, Hero.stats(hero, skills, inventory),
-            progress.level, detailed);
-        var rarity = RarityLooks.color(inventory.get(cell).def().rarity());
+        var item = inventory.get(cell).orElseThrow();
+        var lines = ItemTooltip.of(item, inventory, Hero.stats(hero, skills, inventory), progress.level, detailed);
+        var rarity = RarityLooks.color(item.def().rarity());
         tooltipOutline.set(rarity.r * TOOLTIP_OUTLINE_SHADE, rarity.g * TOOLTIP_OUTLINE_SHADE,
             rarity.b * TOOLTIP_OUTLINE_SHADE, rarity.a);
         tooltipScroll += Math.round(raw.scrolled() * TooltipBox.LINE);

@@ -129,8 +129,7 @@ public final class ItemHoverSystem implements GameSystem {
         if (mouseTaken.getAsBoolean()) return;
         hover.reset();
         float scale = Iso.scale(viewport);
-        hero = world.first(PlayerComponent.class)
-            .flatMap(p -> p.getComponent(TransformComponent.class)).map(t -> t.pos).orElse(null);
+        hero = world.firstWith(PlayerComponent.class, TransformComponent.class).map(t -> t.pos).orElse(null);
         hoverOver(world, scale, true);
         // Name-only things, such as coins, never hide one a click acts on.
         if (name == null) hoverOver(world, scale, false);

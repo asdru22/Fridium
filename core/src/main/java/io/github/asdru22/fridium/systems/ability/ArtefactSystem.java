@@ -22,6 +22,7 @@ import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Server side: uses the artefact worn in each artefact slot whose key the hero's player pressed
@@ -63,9 +64,10 @@ public final class ArtefactSystem implements GameSystem {
     }
 
     private void press(Entity hero, PlayerInputComponent in, EquipSlot slot, int n) {
-        var artefact = activeArtefact(hero, slot);
-        if (artefact == null) return;
-        var id = Cooldowns.artefact(n);
+        activeArtefact(hero, slot).ifPresent(artefact -> press(hero, in, artefact, Cooldowns.artefact(n)));
+    }
+
+    private void press(Entity hero, PlayerInputComponent in, ItemDef artefact, String id) {
         boolean ready = hero.getComponent(CooldownsComponent.class).map(c -> c.cooldowns.ready(id)).orElse(true);
         if (!ready) {
             in.report(artefact.id(), true, Outcome.ON_COOLDOWN);
@@ -80,14 +82,13 @@ public final class ArtefactSystem implements GameSystem {
     }
 
     /**
-     * The artefact {@code hero} wears in {@code slot} if it can be used, or null if it wears none or a passive one.
+     * The artefact {@code hero} wears in {@code slot} if it can be used; empty if it wears none or a passive one.
      */
-    private static ItemDef activeArtefact(Entity hero, EquipSlot slot) {
+    private static Optional<ItemDef> activeArtefact(Entity hero, EquipSlot slot) {
         return hero.getComponent(InventoryComponent.class)
-            .map(inventory -> inventory.equipped(slot))
+            .flatMap(inventory -> inventory.equipped(slot))
             .map(ItemInstance::def)
-            .filter(def -> def.activation() != null)
-            .orElse(null);
+            .filter(def -> def.activation() != null);
     }
 
     private void use(World world, Due d) {

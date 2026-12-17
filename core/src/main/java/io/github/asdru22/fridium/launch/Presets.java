@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -57,9 +58,7 @@ public final class Presets {
      * @throws IllegalArgumentException for an unknown name, listing the known ones
      */
     public static HeroPreset get(String name) {
-        var preset = ALL.get(name);
-        if (preset == null)
-            throw new IllegalArgumentException("No preset " + name + ", known: " + String.join(", ", ALL.keySet()));
-        return preset;
+        return Optional.ofNullable(ALL.get(name)).orElseThrow(() ->
+            new IllegalArgumentException("No preset " + name + ", known: " + String.join(", ", ALL.keySet())));
     }
 }

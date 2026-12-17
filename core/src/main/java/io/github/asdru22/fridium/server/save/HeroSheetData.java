@@ -45,11 +45,7 @@ public final class HeroSheetData {
         int x = toNext == 0 ? 0 : Math.clamp(xp, 0, toNext - 1);
         var tree = SkillTrees.of(hero);
         var picked = new ArrayList<SkillNode>();
-        for (var id : skills) {
-            var node = tree.get(id);
-            if (node == null) throw new IllegalArgumentException(hero + " has no skill " + id);
-            picked.add(node);
-        }
+        for (var id : skills) picked.add(tree.require(id));
         int earned = LevelRewards.skillPoints(lv);
         int spent = picked.stream().mapToInt(SkillNode::cost).sum();
         int points = Math.clamp(skillPoints, 0, Math.max(0, earned - spent));

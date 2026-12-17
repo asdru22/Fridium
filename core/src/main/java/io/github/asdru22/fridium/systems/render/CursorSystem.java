@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.ui.Pointer;
 
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -92,7 +93,7 @@ public final class CursorSystem implements GameSystem, Disposable {
             var frame = new AttackBarLook.Frame(size,
                 x + (cursor.originalWidth - AttackBarLook.WIDTH) / 2 * size, y - (AttackBarLook.HEIGHT + 1) * size,
                 // A door hold shows its bar even under the door cursor, which OnCursor would otherwise skip.
-                grabs && hold <= 0, heroFeet(world));
+                grabs && hold <= 0, heroFeet(world).orElse(null));
             kit.beginScreen();
             style.get().look().draw(kit, frame, readiness);
             batch.end();
@@ -104,21 +105,20 @@ public final class CursorSystem implements GameSystem, Disposable {
      * How far the own player's hold on a door is, or 0 while it holds none.
      */
     private static float doorHold(World world) {
-        return world.first(PlayerComponent.class).flatMap(e -> e.getComponent(DoorHoldStateComponent.class))
+        return world.firstWith(PlayerComponent.class, DoorHoldStateComponent.class)
             .map(h -> h.fraction).orElse(0f);
     }
 
     /**
-     * The middle of the own hero's feet in window pixels, or null while there is none.
+     * The middle of the own hero's feet in window pixels; empty while there is none.
      */
-    private Vector2 heroFeet(World world) {
-        var transform = world.first(PlayerComponent.class)
-            .flatMap(e -> e.getComponent(TransformComponent.class)).orElse(null);
-        if (transform == null) return null;
-        view.toScreen(transform.pos, feet);
-        feet.add(Iso.SPRITE_CENTER, Iso.FEET);
-        viewport.project(feet);
-        return feet;
+    private Optional<Vector2> heroFeet(World world) {
+        return world.firstWith(PlayerComponent.class, TransformComponent.class).map(transform -> {
+            view.toScreen(transform.pos, feet);
+            feet.add(Iso.SPRITE_CENTER, Iso.FEET);
+            viewport.project(feet);
+            return feet;
+        });
     }
 
     @Override

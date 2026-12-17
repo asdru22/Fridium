@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.combat;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -53,24 +54,28 @@ public final class Cooldowns {
      * Seconds before {@code id} is ready, 0 when it is.
      */
     public float left(String id) {
-        var e = running.get(id);
-        return e == null ? 0 : e.left;
+        return entry(id).map(e -> e.left).orElse(0f);
     }
 
     /**
      * Seconds {@code id}'s running cooldown lasts in all, 0 when it is ready.
      */
     public float total(String id) {
-        var e = running.get(id);
-        return e == null ? 0 : e.total;
+        return entry(id).map(e -> e.total).orElse(0f);
     }
 
     /**
      * How much of {@code id}'s cooldown is still to run, from 1 just after it started to 0 when ready.
      */
     public float fraction(String id) {
-        var e = running.get(id);
-        return e == null ? 0 : Math.clamp(e.left / e.total, 0, 1);
+        return entry(id).map(e -> Math.clamp(e.left / e.total, 0, 1)).orElse(0f);
+    }
+
+    /**
+     * {@code id}'s running cooldown; empty when it is ready.
+     */
+    private Optional<Entry> entry(String id) {
+        return Optional.ofNullable(running.get(id));
     }
 
     /**

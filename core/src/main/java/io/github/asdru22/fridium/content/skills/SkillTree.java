@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -104,10 +105,27 @@ public final class SkillTree {
     }
 
     /**
-     * The skill with that id, or null; for ids that came over the network, since code names skills by constant.
+     * The skill with that id, if this tree has it; for ids that came over the network, since code names skills by
+     * constant.
      */
-    public SkillNode get(String id) {
-        return nodes.get(id);
+    public Optional<SkillNode> get(String id) {
+        return Optional.ofNullable(nodes.get(id));
+    }
+
+    /**
+     * {@link #get} for an id that must be in this tree, such as one read from a save.
+     *
+     * @throws IllegalArgumentException for an id the tree does not have
+     */
+    public SkillNode require(String id) {
+        return get(id).orElseThrow(() -> new IllegalArgumentException(hero + " has no skill " + id));
+    }
+
+    /**
+     * Whether {@code node} itself is in this tree, not just a skill of the same id from another.
+     */
+    public boolean contains(SkillNode node) {
+        return nodes.get(node.id()) == node;
     }
 
     public Collection<SkillNode> nodes() {

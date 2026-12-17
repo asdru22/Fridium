@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -49,11 +50,7 @@ public final class SkillsComponent implements Component {
     public void sync(int points, String[] ids) {
         this.points = points;
         unlocked.clear();
-        for (var id : ids) {
-            var node = tree.get(id);
-            if (node == null) throw new IllegalArgumentException("Unknown skill " + id);
-            unlocked.add(node);
-        }
+        for (var id : ids) unlocked.add(tree.require(id));
     }
 
     public boolean has(SkillNode node) {
@@ -73,16 +70,14 @@ public final class SkillsComponent implements Component {
      */
     public boolean canUnlock(SkillNode node) {
         return !unlocked.contains(node) && points >= node.cost() && node.requires().met(unlocked)
-            && lockedBy(node) == null;
+            && lockedBy(node).isEmpty();
     }
 
     /**
-     * The unlocked rival that keeps {@code node} from ever being unlocked, or null.
+     * The unlocked rival that keeps {@code node} from ever being unlocked, if any.
      */
-    public SkillNode lockedBy(SkillNode node) {
-        for (var rival : tree.rivals(node))
-            if (unlocked.contains(rival)) return rival;
-        return null;
+    public Optional<SkillNode> lockedBy(SkillNode node) {
+        return tree.rivals(node).stream().filter(unlocked::contains).findFirst();
     }
 
     /**
@@ -102,8 +97,7 @@ public final class SkillsComponent implements Component {
      * does not have.
      */
     public boolean unlockById(String id, StatsComponent stats, AbilitiesComponent abilities) {
-        var node = tree.get(id);
-        return node != null && unlock(node, stats, abilities);
+        return tree.get(id).map(node -> unlock(node, stats, abilities)).orElse(false);
     }
 
     /**

@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.function.Function;
 
@@ -67,8 +68,9 @@ final class Matches {
      */
     void enter(int connection) {
         var player = party.players().get(connection);
-        var host = party.host();
-        var map = player.map != null ? player.map : host != null && host != player ? host.map : firstMap;
+        var map = Optional.ofNullable(player.map)
+            .or(() -> party.host().filter(host -> host != player).map(host -> host.map))
+            .orElse(firstMap);
         Match match;
         try {
             match = matchFor(map);
@@ -84,19 +86,18 @@ final class Matches {
      * Takes the player of {@code connection}, who left the game, out of its match.
      */
     void leave(int connection) {
-        var match = matchOf(connection);
-        if (match == null) return;
-        match.leave(connection);
-        dropEmpty();
-        awaitAway();
+        matchOf(connection).ifPresent(match -> {
+            match.leave(connection);
+            dropEmpty();
+            awaitAway();
+        });
     }
 
     /**
      * Hands a client message about play to the match of its player; false if it is not one, or the player is in none.
      */
     boolean handle(int connection, Object message) {
-        var match = matchOf(connection);
-        return match != null && match.handle(connection, message);
+        return matchOf(connection).map(match -> match.handle(connection, message)).orElse(false);
     }
 
     /**
@@ -141,11 +142,10 @@ final class Matches {
     }
 
     /**
-     * The match the player of {@code connection} is in, or null.
+     * The match the player of {@code connection} is in, if any.
      */
-    Match matchOf(int connection) {
-        for (var match : matches.values()) if (match.has(connection)) return match;
-        return null;
+    Optional<Match> matchOf(int connection) {
+        return matches.values().stream().filter(match -> match.has(connection)).findFirst();
     }
 
     /**
@@ -174,7 +174,7 @@ final class Matches {
             return false;
         }
         if (target == from) return false;
-        var player = from.leave(connection);
+        var player = from.leave(connection).orElseThrow();
         party.reached(player, to);
         target.arrive(connection, player, from.map());
         Log.info("Server", player.name + " moved to " + to);
@@ -185,12 +185,13 @@ final class Matches {
      * Sends the players of every match where nobody lives any more, dead ones watching, to a match where someone does.
      */
     private void moveWatchers() {
-        var living = matches.values().stream().filter(Match::hasLife).findFirst().orElse(null);
-        if (living == null) return;
-        for (var match : List.copyOf(matches.values())) {
-            if (match.hasLife() || match.isEmpty()) continue;
-            for (int connection : match.connections()) living.enter(connection, match.leave(connection));
-        }
+        matches.values().stream().filter(Match::hasLife).findFirst().ifPresent(living -> {
+            for (var match : List.copyOf(matches.values())) {
+                if (match.hasLife() || match.isEmpty()) continue;
+                for (int connection : match.connections())
+                    living.enter(connection, match.leave(connection).orElseThrow());
+            }
+        });
     }
 
     private void end() {
@@ -209,13 +210,13 @@ final class Matches {
      * @throws RuntimeException if the map cannot be loaded
      */
     private Match matchFor(String map) {
-        var match = matches.get(map);
-        if (match != null) return match;
+        return matches.computeIfAbsent(map, this::newMatch);
+    }
+
+    private Match newMatch(String map) {
         var level = Objects.equals(map, firstMap) ? first : maps.apply(map);
         boolean lobby = MapFiles.LOBBY.equals(map);
         // Anyone opens the doors of a level; the lobby's door moves everyone, so only the host opens it.
-        match = new Match(map, level, outbox, rng, party.record(), lobby, lobby ? party::hosts : connection -> true);
-        matches.put(map, match);
-        return match;
+        return new Match(map, level, outbox, rng, party.record(), lobby, lobby ? party::hosts : connection -> true);
     }
 }

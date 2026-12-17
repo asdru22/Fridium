@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -78,11 +79,11 @@ public record SkillNode(String id, String name, Description description, String 
     }
 
     /**
-     * The clicks to cast the ability, as in "(R-L-L)"; null for a skill that is not an ability.
+     * The clicks to cast the ability, as in "(R-L-L)"; empty for a skill that is not an ability.
      */
-    public String clicks() {
-        if (combo == null) return null;
-        return combo.chars().mapToObj(c -> String.valueOf((char) c)).collect(Collectors.joining("-"));
+    public Optional<String> clicks() {
+        return Optional.ofNullable(combo)
+            .map(c -> c.chars().mapToObj(ch -> String.valueOf((char) ch)).collect(Collectors.joining("-")));
     }
 
     /**

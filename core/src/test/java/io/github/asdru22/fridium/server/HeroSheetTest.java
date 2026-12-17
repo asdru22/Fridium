@@ -35,31 +35,31 @@ class HeroSheetTest {
 
     @Test
     void xpBelowALevelChangesOnlyProgress() {
-        assertEquals(EnumSet.of(HeroSheet.Part.PROGRESS), sheet.gainXp(1, sheet.spawn(world, 1, 1)));
+        assertEquals(EnumSet.of(HeroSheet.Part.PROGRESS), sheet.gainXp(1));
         assertEquals(0, sheet.skills().points());
     }
 
     @Test
     void eachLevelGivesOneSkillPointAndTheBodyTakesTheLevel() {
         var body = sheet.spawn(world, 1, 1);
-        var changed = sheet.gainXp(LevelCurve.xpToNext(0) + LevelCurve.xpToNext(1), body);
+        var changed = sheet.gainXp(LevelCurve.xpToNext(0) + LevelCurve.xpToNext(1));
         assertEquals(EnumSet.of(HeroSheet.Part.PROGRESS, HeroSheet.Part.SKILLS), changed);
+        sheet.refresh(body, changed);
         assertEquals(2, sheet.skills().points());
         assertEquals(2, level(body));
     }
 
     @Test
     void xpGainedWithoutABodyIsKeptForTheNextOne() {
-        sheet.gainXp(LevelCurve.xpToNext(0), null);
+        sheet.gainXp(LevelCurve.xpToNext(0));
         assertEquals(1, sheet.skills().points());
         assertEquals(1, level(sheet.spawn(world, 1, 1)));
     }
 
     @Test
-    void skillsAreUnlockedOnlyOnABody() {
-        sheet.gainXp(Integer.MAX_VALUE / 2, null);
+    void skillsAreUnlockedOnABody() {
+        sheet.gainXp(Integer.MAX_VALUE / 2);
         var first = sheet.skills().tree().nodes().iterator().next();
-        assertTrue(sheet.unlockSkill(first.id(), null).isEmpty());
         assertFalse(sheet.skills().has(first));
         assertEquals(EnumSet.of(HeroSheet.Part.SKILLS), sheet.unlockSkill(first.id(), sheet.spawn(world, 1, 1)));
         assertTrue(sheet.skills().has(first));
@@ -72,13 +72,13 @@ class HeroSheetTest {
         assertTrue(inventory.store(ItemInstance.plain(TestItems.HELMET)));
         int slot = InventoryComponent.slotCell(EquipSlot.HELMET);
         for (int level = 0; level < TestItems.HELMET.level() - 1; level++)
-            sheet.gainXp(LevelCurve.xpToNext(level), null);
-        assertTrue(sheet.moveItem(cell, slot, null).isEmpty());
+            sheet.gainXp(LevelCurve.xpToNext(level));
+        assertTrue(sheet.moveItem(cell, slot).isEmpty());
         // Swapping the empty slot with the bag item would equip it too.
-        assertTrue(sheet.moveItem(slot, cell, null).isEmpty());
-        assertNull(inventory.get(slot));
-        sheet.gainXp(LevelCurve.xpToNext(sheet.progress().level()), null);
-        assertEquals(EnumSet.of(HeroSheet.Part.INVENTORY), sheet.moveItem(cell, slot, null));
+        assertTrue(sheet.moveItem(slot, cell).isEmpty());
+        assertTrue(inventory.get(slot).isEmpty());
+        sheet.gainXp(LevelCurve.xpToNext(sheet.progress().level()));
+        assertEquals(EnumSet.of(HeroSheet.Part.INVENTORY), sheet.moveItem(cell, slot));
     }
 
     @Test
@@ -92,19 +92,19 @@ class HeroSheetTest {
         int cell = inventory.firstFree();
         inventory.store(ItemInstance.plain(TestItems.HELMET));
         assertEquals(EnumSet.of(HeroSheet.Part.INVENTORY, HeroSheet.Part.PROGRESS), sheet.sell(cell));
-        assertNull(inventory.get(cell));
+        assertTrue(inventory.get(cell).isEmpty());
         assertEquals(TestItems.HELMET.value(), sheet.progress().coins());
     }
 
     @Test
     void sellingAnEmptyCellOrAWornItemChangesNothing() {
         int weapon = InventoryComponent.slotCell(EquipSlot.WEAPON);
-        var worn = sheet.inventory().get(weapon);
+        var worn = sheet.inventory().get(weapon).orElseThrow();
         assertNotNull(worn);
         assertTrue(sheet.sell(sheet.inventory().firstFree()).isEmpty());
         assertTrue(sheet.sell(weapon).isEmpty());
         assertTrue(sheet.sell(-1).isEmpty());
-        assertSame(worn, sheet.inventory().get(weapon));
+        assertSame(worn, sheet.inventory().get(weapon).orElseThrow());
         assertEquals(0, sheet.progress().coins());
     }
 
@@ -115,11 +115,11 @@ class HeroSheetTest {
         var helmet = ItemInstance.plain(TestItems.HELMET);
         inventory.store(helmet);
         assertSame(helmet, sheet.drop(cell).orElseThrow());
-        assertNull(inventory.get(cell));
+        assertTrue(inventory.get(cell).isEmpty());
         assertTrue(sheet.drop(cell).isEmpty(), "empty cell");
         int weapon = InventoryComponent.slotCell(EquipSlot.WEAPON);
         assertTrue(sheet.drop(weapon).isEmpty(), "equip slot");
-        assertNotNull(inventory.get(weapon));
+        assertTrue(inventory.get(weapon).isPresent());
     }
 
     @Test

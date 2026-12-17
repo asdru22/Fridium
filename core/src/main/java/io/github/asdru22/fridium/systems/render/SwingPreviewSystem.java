@@ -50,8 +50,9 @@ public final class SwingPreviewSystem implements GameSystem {
         world.eachEntity(SwingPreviewComponent.class, (e, p) -> world.despawn(e));
         boolean down = controls.down(Action.ATTACK) && !mouseTaken.getAsBoolean();
         held = down ? held + delta : 0;
-        var weapon = inventory.weapon();
-        if (held <= HOLD || weapon == null) return;
+        var found = inventory.weapon();
+        if (held <= HOLD || found.isEmpty()) return;
+        var weapon = found.get();
         float alpha = ALPHA * Math.min(1, (held - HOLD) / FADE_IN);
 
         world.eachEntity(PlayerComponent.class, TransformComponent.class, (e, p, t) -> {

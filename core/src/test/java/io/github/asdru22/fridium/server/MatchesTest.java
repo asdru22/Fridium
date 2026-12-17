@@ -94,7 +94,7 @@ class MatchesTest {
 
         assertEquals(Level.PARSED_DOOR, player(ANN).map);
         assertEquals(START, player(BOB).map);
-        assertNotSame(matches.matchOf(ANN), matches.matchOf(BOB));
+        assertNotEquals(matches.matchOf(ANN), matches.matchOf(BOB));
         tickSnapshots(matches);
         assertTrue(seenBy(ANN).stream().noneMatch(e -> e.kind == NetKind.DOOR), "Ann sees her new room");
         assertEquals(1, heroesSeenBy(ANN));
@@ -121,7 +121,7 @@ class MatchesTest {
         kill(player(BOB));
         for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
         assertFalse(matches.over(), "Ann lives on another level");
-        assertSame(matches.matchOf(ANN), matches.matchOf(BOB), "Bob watches Ann");
+        assertEquals(matches.matchOf(ANN), matches.matchOf(BOB), "Bob watches Ann");
         assertEquals(List.of(Level.PARSED_DOOR), matches.maps());
         assertFalse(outbox.to(BOB, Protocol.LevelData.class).isEmpty(), "Bob gets the level he watches");
         assertTrue(outbox.to(BOB, Protocol.Welcome.class).isEmpty(), "but no hero in it");
@@ -146,7 +146,7 @@ class MatchesTest {
 
         holdDoor(matches, ANN);
         assertEquals(List.of(Level.PARSED_DOOR), matches.maps());
-        assertSame(matches.matchOf(ANN), matches.matchOf(BOB));
+        assertEquals(matches.matchOf(ANN), matches.matchOf(BOB));
         assertEquals(Level.PARSED_DOOR, party.destination("elsewhere", true), "the lobby leads back where Ann got");
     }
 
@@ -160,6 +160,6 @@ class MatchesTest {
 
         party.bind(ANN);
         matches.enter(ANN);
-        assertEquals(Level.PARSED_DOOR, matches.matchOf(ANN).map());
+        assertEquals(Level.PARSED_DOOR, matches.matchOf(ANN).orElseThrow().map());
     }
 }

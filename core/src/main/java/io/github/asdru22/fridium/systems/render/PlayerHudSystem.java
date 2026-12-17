@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.client.BarTextStyle;
+import io.github.asdru22.fridium.components.Gauge;
 import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -95,16 +96,17 @@ public final class PlayerHudSystem implements GameSystem {
     @Override
     public void update(World world, float delta) {
         // The first player; after it despawns the bars stay, empty.
-        var player = world.first(PlayerComponent.class).orElse(null);
-        var h = player == null ? null : player.getComponent(HealthComponent.class).orElse(null);
-        var m = player == null ? null : player.getComponent(ManaComponent.class).orElse(null);
-        var combo = player == null ? null : player.getComponent(ComboComponent.class).orElse(null);
+        var player = world.first(PlayerComponent.class);
+        var combo = player.flatMap(p -> p.getComponent(ComboComponent.class)).orElse(null);
 
-        boolean hurt = h != null && health.shown >= 0 && h.fraction() < health.shown;
-        health.tick(delta, h == null ? 0 : h.fraction(), h == null ? 0 : h.current(), h == null ? health.max : h.max(), hurt);
+        player.flatMap(p -> p.getComponent(HealthComponent.class)).ifPresentOrElse(
+            h -> health.follow(delta, h, health.shown >= 0 && h.fraction() < health.shown),
+            () -> health.drain(delta));
         boolean denied = combo != null && denials >= 0 && combo.denials != denials;
         if (combo != null) denials = combo.denials;
-        mana.tick(delta, m == null ? 0 : m.fraction(), m == null ? 0 : m.current(), m == null ? mana.max : m.max(), denied);
+        player.flatMap(p -> p.getComponent(ManaComponent.class)).ifPresentOrElse(
+            m -> mana.follow(delta, m, denied),
+            () -> mana.drain(delta));
 
         sinceGain += delta;
         if (counter.landed != landedSeen) {
@@ -197,7 +199,21 @@ public final class PlayerHudSystem implements GameSystem {
             this.highlight = highlight;
         }
 
-        void tick(float delta, float fraction, double current, double max, boolean shakeNow) {
+        /**
+         * Shows {@code gauge}, shaking the bar if {@code shakeNow}.
+         */
+        void follow(float delta, Gauge gauge, boolean shakeNow) {
+            tick(delta, gauge.fraction(), gauge.current(), gauge.max(), shakeNow);
+        }
+
+        /**
+         * Shows the bar empty, as with no player, keeping the last maximum.
+         */
+        void drain(float delta) {
+            tick(delta, 0, 0, max, false);
+        }
+
+        private void tick(float delta, float fraction, double current, double max, boolean shakeNow) {
             this.current = current;
             this.max = max;
             shake = Math.max(0, shake - delta);

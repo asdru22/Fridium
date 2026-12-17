@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.AttackShape;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemType;
@@ -56,6 +57,15 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
 
     private static final List<ItemDef> ALL = List.of(SWORD, SPEAR, BOW, HELMET, CHESTPLATE, SET_BOOTS, BOOTS, AMULET,
         ORB);
+
+    /**
+     * How many bag cells of {@code inventory} hold {@code def}.
+     */
+    public static int inBag(InventoryComponent inventory, ItemDef def) {
+        int n = 0;
+        for (int i = 0; i < InventoryComponent.BAG; i++) if (inventory.get(i).filter(item -> item.def() == def).isPresent()) n++;
+        return n;
+    }
 
     @Override
     public void beforeAll(ExtensionContext context) {

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,8 +35,8 @@ class HeroStartTest {
         assertEquals(90, sheet.progress().coins());
         assertArrayEquals(new String[]{node.id()}, sheet.skills().unlockedIds());
         assertEquals(3, sheet.skills().points());
-        assertEquals(helmet, sheet.inventory().equipped(EquipSlot.HELMET));
-        assertEquals(spear, sheet.inventory().get(0));
+        assertEquals(Optional.of(helmet), sheet.inventory().equipped(EquipSlot.HELMET));
+        assertEquals(Optional.of(spear), sheet.inventory().get(0));
     }
 
     @Test
@@ -53,7 +54,7 @@ class HeroStartTest {
     void anotherClassSkillIsRefused() {
         var own = SkillTrees.of(HeroClass.WARRIOR);
         var foreign = SkillTrees.of(HeroClass.ARCHER).nodes().stream()
-            .filter(n -> own.get(n.id()) != n).findFirst().orElseThrow();
+            .filter(n -> !own.contains(n)).findFirst().orElseThrow();
         assertThrows(IllegalArgumentException.class,
             () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(), SkillPick.of(foreign))));
     }
@@ -63,9 +64,9 @@ class HeroStartTest {
         for (var heroClass : HeroClass.values()) {
             var sheet = HeroSheet.of(HeroStart.basic(heroClass));
             var inventory = sheet.inventory();
-            assertNotNull(inventory.equipped(EquipSlot.WEAPON), heroClass + " has a weapon");
+            assertTrue(inventory.equipped(EquipSlot.WEAPON).isPresent(), heroClass + " has a weapon");
             for (int i = 0; i < InventoryComponent.CELLS; i++)
-                if (i != InventoryComponent.slotCell(EquipSlot.WEAPON)) assertNull(inventory.get(i), "cell " + i);
+                if (i != InventoryComponent.slotCell(EquipSlot.WEAPON)) assertTrue(inventory.get(i).isEmpty(), "cell " + i);
             assertEquals(0, sheet.skills().points());
             assertEquals(0, sheet.progress().level());
         }
@@ -76,14 +77,14 @@ class HeroStartTest {
         for (var heroClass : HeroClass.values()) {
             var sheet = HeroSheet.of(Presets.MAXED.startFor(heroClass));
             var inventory = sheet.inventory();
-            assertNotNull(inventory.equipped(EquipSlot.WEAPON), heroClass + " has a weapon");
-            assertTrue(Heroes.of(heroClass).canUse(inventory.equipped(EquipSlot.WEAPON).def().type()));
+            assertTrue(inventory.equipped(EquipSlot.WEAPON).isPresent(), heroClass + " has a weapon");
+            assertTrue(Heroes.of(heroClass).canUse(inventory.equipped(EquipSlot.WEAPON).orElseThrow().def().type()));
             // The rest of the kit waits in the bag, the same for every class.
             for (int i = 0; i < Presets.MAXED.bag().size(); i++)
-                assertEquals(Presets.MAXED.bag().get(i), inventory.get(i), "cell " + i);
+                assertEquals(Optional.of(Presets.MAXED.bag().get(i)), inventory.get(i), "cell " + i);
             // Every skill, except where a rival (same combo) was taken instead.
             for (var node : SkillTrees.of(heroClass).nodes())
-                assertTrue(sheet.skills().has(node) ^ sheet.skills().lockedBy(node) != null, node.id());
+                assertTrue(sheet.skills().has(node) ^ sheet.skills().lockedBy(node).isPresent(), node.id());
             assertEquals(Presets.MAXED.skillPoints(), sheet.skills().points());
             assertEquals(Presets.MAXED.level(), sheet.progress().level());
         }
@@ -94,10 +95,10 @@ class HeroStartTest {
         Presets.all().forEach((name, preset) -> {
             for (var heroClass : HeroClass.values()) {
                 var inventory = HeroSheet.of(preset.startFor(heroClass)).inventory();
-                assertNotNull(inventory.equipped(EquipSlot.WEAPON), name + " " + heroClass);
+                assertTrue(inventory.equipped(EquipSlot.WEAPON).isPresent(), name + " " + heroClass);
                 for (var slot : EquipSlot.values()) {
-                    var item = inventory.equipped(slot);
-                    if (item != null) assertTrue(item.def().level() <= preset.level(), name + " " + item.def().id());
+                    inventory.equipped(slot).ifPresent(item ->
+                        assertTrue(item.def().level() <= preset.level(), name + " " + item.def().id()));
                 }
             }
         });

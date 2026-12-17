@@ -253,8 +253,7 @@ public final class GameServer implements Disposable {
 
     private void leave(int connection) {
         if (!room.leave(connection)) return;
-        var player = party.leave(connection);
-        if (player != null && matches != null) matches.leave(connection);
+        if (party.leave(connection).isPresent() && matches != null) matches.leave(connection);
         sendRoom();
         if (matches != null) {
             awaitAway();

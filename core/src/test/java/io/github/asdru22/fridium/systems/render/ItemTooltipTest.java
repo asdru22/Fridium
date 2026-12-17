@@ -5,10 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.items.Artefacts;
-import io.github.asdru22.fridium.content.items.Boots;
-import io.github.asdru22.fridium.content.items.Chestplates;
-import io.github.asdru22.fridium.content.items.Helmets;
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -18,7 +15,9 @@ import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.badlogic.gdx.files.FileHandle;
+import io.github.asdru22.fridium.text.TestText;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.Descriptions;
@@ -28,6 +27,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(TestItems.class)
 class ItemTooltipTest {
     /**
      * A hero with no stats: descriptions name each def's own numbers.
@@ -36,7 +36,7 @@ class ItemTooltipTest {
 
     @BeforeAll
     static void load() {
-        Text.load(new FileHandle(new File("../assets/i18n/strings")));
+        TestText.load();
     }
 
     private static String describe(StatNode.Type type, double value) {
@@ -78,8 +78,8 @@ class ItemTooltipTest {
 
     @Test
     void levelIsDetailOnlyAndRedOnlyAboveTheHeros() {
-        var item = ItemInstance.plain(Helmets.IRON_HELMET);
-        int needed = Helmets.IRON_HELMET.level();
+        var item = ItemInstance.plain(TestItems.HELMET);
+        int needed = TestItems.HELMET.level();
         var below = ItemTooltip.of(item, wearing(), STATS, needed - 1, true);
         var at = ItemTooltip.of(item, wearing(), STATS, needed, true);
         assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, needed, false)).contains("Requires level " + needed));
@@ -89,7 +89,7 @@ class ItemTooltipTest {
 
     @Test
     void detailedAddsEnchantmentDescriptions() {
-        var item = ItemInstance.plain(Chestplates.IRON_CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 2));
+        var item = ItemInstance.plain(TestItems.CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 2));
         var inventory = wearing();
         var brief = texts(ItemTooltip.of(item, inventory, STATS, 0, false));
         var detailed = texts(ItemTooltip.of(item, inventory, STATS, 0, true));
@@ -101,38 +101,38 @@ class ItemTooltipTest {
 
     @Test
     void artefactDescriptionIsDetailOnly() {
-        var item = ItemInstance.plain(Artefacts.STORM_ORB);
-        var description = Descriptions.of(Artefacts.STORM_ORB.description(), STATS);
+        var item = ItemInstance.plain(TestItems.ORB);
+        var description = Descriptions.of(TestItems.ORB.description(), STATS);
         assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, 0, false)).contains(description));
         assertTrue(texts(ItemTooltip.of(item, wearing(), STATS, 0, true)).contains(description));
     }
 
     @Test
     void setShowsPiecesWornAndGraysOutUntilComplete() {
-        var helmet = ItemInstance.plain(Helmets.IRON_HELMET);
-        var inventory = wearing(helmet, ItemInstance.plain(Chestplates.IRON_CHESTPLATE));
+        var helmet = ItemInstance.plain(TestItems.HELMET);
+        var inventory = wearing(helmet, ItemInstance.plain(TestItems.CHESTPLATE));
         var lines = ItemTooltip.of(helmet, inventory, STATS, 0, true);
-        var set = lines.stream().filter(l -> l.text().startsWith("Iron set")).findFirst().orElseThrow();
-        assertEquals("Iron set (2/3)", set.text());
+        var set = lines.stream().filter(l -> l.text().startsWith("Test set")).findFirst().orElseThrow();
+        assertEquals("Test set (2/3)", set.text());
         assertEquals(Palette.LOCKED, set.color());
-        var boots = lines.stream().filter(l -> l.text().trim().equals("Iron Boots")).findFirst().orElseThrow();
+        var boots = lines.stream().filter(l -> l.text().trim().equals("Test Set Boots")).findFirst().orElseThrow();
         assertEquals(Palette.LOCKED, boots.color());
-        var chest = lines.stream().filter(l -> l.text().trim().equals("Iron Chestplate")).findFirst().orElseThrow();
+        var chest = lines.stream().filter(l -> l.text().trim().equals("Test Chestplate")).findFirst().orElseThrow();
         assertEquals(Palette.DETAIL, chest.color());
 
-        var full = wearing(helmet, ItemInstance.plain(Chestplates.IRON_CHESTPLATE), ItemInstance.plain(Boots.IRON_BOOTS));
+        var full = wearing(helmet, ItemInstance.plain(TestItems.CHESTPLATE), ItemInstance.plain(TestItems.SET_BOOTS));
         assertNotNull(full.equipped(EquipSlot.BOOTS));
         var complete = ItemTooltip.of(helmet, full, STATS, 0, false).stream()
-            .filter(l -> l.text().startsWith("Iron set")).findFirst().orElseThrow();
-        assertEquals("Iron set (3/3)", complete.text());
+            .filter(l -> l.text().startsWith("Test set")).findFirst().orElseThrow();
+        assertEquals("Test set (3/3)", complete.text());
         assertEquals(Palette.GOLD, complete.color());
     }
 
     @Test
     void priceAndHowToSellAreDetailOnly() {
-        var item = ItemInstance.plain(Helmets.IRON_HELMET);
-        var price = ItemTooltip.sellText(Helmets.IRON_HELMET);
-        assertEquals("Sells for " + Helmets.IRON_HELMET.value() + " coins", price);
+        var item = ItemInstance.plain(TestItems.HELMET);
+        var price = ItemTooltip.sellText(TestItems.HELMET);
+        assertEquals("Sells for " + TestItems.HELMET.value() + " coins", price);
         assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, 0, false)).contains(price));
         assertTrue(texts(ItemTooltip.of(item, wearing(), STATS, 0, true)).contains(price));
         assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, 0, false)).contains(Text.get(Txt.TOOLTIP_SELL_HINT)));

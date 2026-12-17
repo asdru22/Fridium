@@ -60,6 +60,7 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.IntPredicate;
@@ -276,7 +277,7 @@ final class Match {
      * it comes back.
      */
     boolean hasLife() {
-        for (var player : players.values()) if (lobby ? !player.dead() : body(player) != null) return true;
+        for (var player : players.values()) if (lobby ? !player.dead() : body(player).isPresent()) return true;
         return false;
     }
 
@@ -306,11 +307,19 @@ final class Match {
 
     /**
      * Takes the player of {@code connection} out of this match, as it leaves the game or the level: its hero's body
-     * goes, with the pets and totems it brought. Returns the player, or null if it was not here.
+     * goes, with the pets and totems it brought. Returns the player, if it was here.
      */
-    Player leave(int connection) {
-        var player = players.remove(connection);
-        if (player == null || player.hero == null) return player;
+    Optional<Player> leave(int connection) {
+        var player = Optional.ofNullable(players.remove(connection));
+        player.ifPresent(this::removeHero);
+        return player;
+    }
+
+    /**
+     * Takes the player's hero out of the world, with the pets and totems it brought.
+     */
+    private void removeHero(Player player) {
+        if (player.hero == null) return;
         var hero = player.hero;
         world.eachEntity(FollowOwnerComponent.class, (e, pet) -> {
             if (pet.owner() == hero) world.despawn(e);
@@ -320,7 +329,6 @@ final class Match {
         });
         world.despawn(hero);
         player.hero = null;
-        return player;
     }
 
     /**
@@ -358,14 +366,14 @@ final class Match {
      * nothing for a player who left.
      */
     void gainXp(int connection, int amount) {
-        var player = players.get(connection);
-        if (player == null) return;
-        int before = player.sheet.progress().level();
-        send(connection, player, player.sheet.gainXp(amount, body(player)));
-        int now = player.sheet.progress().level();
-        if (now == before) return;
-        record.level(connection, now);
-        Log.info("Server", player.name + " reached level " + now);
+        player(connection).ifPresent(player -> {
+            int before = player.sheet.progress().level();
+            update(connection, player, player.sheet.gainXp(amount));
+            int now = player.sheet.progress().level();
+            if (now == before) return;
+            record.level(connection, now);
+            Log.info("Server", player.name + " reached level " + now);
+        });
     }
 
     /**
@@ -393,6 +401,14 @@ final class Match {
     }
 
     /**
+     * Brings the player's body, if it has one, in line with the {@code changed} parts of its sheet, then sends them.
+     */
+    private void update(int connection, Player player, Set<HeroSheet.Part> changed) {
+        body(player).ifPresent(body -> player.sheet.refresh(body, changed));
+        send(connection, player, changed);
+    }
+
+    /**
      * Tells the client whose hero took the item with network id {@code itemId}, so it can show the item flying to the
      * hero, and sends its new inventory. Other clients just see the item gone from the next snapshot.
      */
@@ -400,8 +416,7 @@ final class Match {
         var message = new Protocol.PickedUp();
         message.id = itemId;
         outbox.toOne(connection, message);
-        var player = players.get(connection);
-        if (player != null) send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
+        player(connection).ifPresent(player -> send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY)));
     }
 
     /**
@@ -410,14 +425,14 @@ final class Match {
      * who left.
      */
     private void coinsTaken(int connection, int pileId, int amount) {
-        var player = players.get(connection);
-        if (player == null) return;
-        var gained = new Protocol.CoinsGained();
-        gained.id = pileId;
-        gained.amount = amount;
-        outbox.toOne(connection, gained);
-        record.coins(connection, amount);
-        send(connection, player, player.sheet.addCoins(amount));
+        player(connection).ifPresent(player -> {
+            var gained = new Protocol.CoinsGained();
+            gained.id = pileId;
+            gained.amount = amount;
+            outbox.toOne(connection, gained);
+            record.coins(connection, amount);
+            send(connection, player, player.sheet.addCoins(amount));
+        });
     }
 
     /**
@@ -425,13 +440,13 @@ final class Match {
      * does nothing.
      */
     private void sell(int connection, int cell) {
-        var player = livingPlayer(connection);
-        if (player == null) return;
-        var item = player.sheet.inventory().get(cell);
-        var changed = player.sheet.sell(cell);
-        if (!changed.isEmpty())
-            Log.info("Server", player.name + " sold " + item.def().id() + " for " + item.def().value());
-        send(connection, player, changed);
+        livingPlayer(connection).ifPresent(player -> {
+            var item = player.sheet.inventory().get(cell);
+            var changed = player.sheet.sell(cell);
+            if (!changed.isEmpty()) item.ifPresent(sold ->
+                Log.info("Server", player.name + " sold " + sold.def().id() + " for " + sold.def().value()));
+            send(connection, player, changed);
+        });
     }
 
     /**
@@ -439,15 +454,15 @@ final class Match {
      * as a public item; does nothing for an empty cell, an equip slot or a dying hero.
      */
     private void drop(int connection, int cell) {
-        var player = livingPlayer(connection);
-        if (player == null || player.hero.hasComponent(DyingComponent.class)) return;
-        player.sheet.drop(cell).ifPresent(item -> {
-            var from = player.hero.getComponent(TransformComponent.class).orElseThrow().pos;
-            var aim = player.hero.getComponent(AimComponent.class).orElseThrow().dir;
-            Item.toss(world, item, from, aim.x * DROP_DISTANCE, aim.y * DROP_DISTANCE);
-            send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
-            Log.info("Server", player.name + " dropped " + item.def().id());
-        });
+        livingPlayer(connection)
+            .filter(player -> !player.hero.hasComponent(DyingComponent.class))
+            .ifPresent(player -> player.sheet.drop(cell).ifPresent(item -> {
+                var from = player.hero.getComponent(TransformComponent.class).orElseThrow().pos;
+                var aim = player.hero.getComponent(AimComponent.class).orElseThrow().dir;
+                Item.toss(world, item, from, aim.x * DROP_DISTANCE, aim.y * DROP_DISTANCE);
+                send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
+                Log.info("Server", player.name + " dropped " + item.def().id());
+            }));
     }
 
     /**
@@ -456,10 +471,10 @@ final class Match {
      */
     private void died(int connection) {
         record.death(connection);
-        var player = players.get(connection);
-        if (lobby || player == null || player.hero == null) return;
-        player.hero.getComponent(TransformComponent.class)
-            .ifPresent(t -> player.grave = new Grave(map, t.pos.x, t.pos.y, t.pos.z));
+        if (lobby) return;
+        player(connection).ifPresent(player -> hero(player)
+            .flatMap(hero -> hero.getComponent(TransformComponent.class))
+            .ifPresent(t -> player.grave = new Grave(map, t.pos.x, t.pos.y, t.pos.z)));
     }
 
     /**
@@ -475,28 +490,26 @@ final class Match {
     }
 
     private void input(int connection, Protocol.Input input) {
-        var player = livingPlayer(connection);
-        if (player != null) player.hero.getComponent(PlayerInputComponent.class).ifPresent(in -> in.add(input));
+        livingPlayer(connection).flatMap(player -> player.hero.getComponent(PlayerInputComponent.class))
+            .ifPresent(in -> in.add(input));
     }
 
     /**
      * Spends the player's points on a skill of its hero, if its requirements and cost allow; otherwise does nothing.
      */
     private void unlockSkill(int connection, String id) {
-        var player = livingPlayer(connection);
-        if (player == null) return;
-        var changed = player.sheet.unlockSkill(id, player.hero);
-        if (!changed.isEmpty()) Log.info("Server", player.name + " unlocked " + id);
-        send(connection, player, changed);
+        livingPlayer(connection).ifPresent(player -> {
+            var changed = player.sheet.unlockSkill(id, player.hero);
+            if (!changed.isEmpty()) Log.info("Server", player.name + " unlocked " + id);
+            send(connection, player, changed);
+        });
     }
 
     /**
      * Swaps two inventory cells of the player's living hero, if the items fit where they go; otherwise does nothing.
      */
     private void moveItem(int connection, int from, int to) {
-        var player = livingPlayer(connection);
-        if (player == null) return;
-        send(connection, player, player.sheet.moveItem(from, to, player.hero));
+        livingPlayer(connection).ifPresent(player -> update(connection, player, player.sheet.moveItem(from, to)));
     }
 
     /**
@@ -505,11 +518,12 @@ final class Match {
      * offers it. Returns false and changes nothing if the cell is empty or its item cannot take {@code enchant}.
      */
     boolean enchant(int connection, int cell, Enchant enchant) {
-        var player = players.get(connection);
-        if (player == null) return false;
-        var changed = player.sheet.enchant(cell, enchant, body(player));
+        var found = player(connection);
+        if (found.isEmpty()) return false;
+        var player = found.get();
+        var changed = player.sheet.enchant(cell, enchant);
         if (changed.isEmpty()) return false;
-        send(connection, player, changed);
+        update(connection, player, changed);
         Log.info("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().id() + " "
             + enchant.level());
         return true;
@@ -520,26 +534,39 @@ final class Match {
      * only on its own kind of thing, and checks reach. Doors open by holding instead ({@link Protocol.Input#door}).
      */
     private void interact(int connection, int id) {
-        var player = livingPlayer(connection);
-        if (player == null) return;
-        pickups.request(player.hero, id);
-        chests.request(player.hero, id);
+        livingPlayer(connection).ifPresent(player -> {
+            pickups.request(player.hero, id);
+            chests.request(player.hero, id);
+        });
     }
 
     /**
-     * The player of {@code connection} if its hero is in the world, or null: after a death, until a respawn, there is
-     * no hero to change.
+     * The player of {@code connection}, if it is in this match.
      */
-    private Player livingPlayer(int connection) {
-        var player = players.get(connection);
-        return player != null && body(player) != null ? player : null;
+    private Optional<Player> player(int connection) {
+        return Optional.ofNullable(players.get(connection));
     }
 
     /**
-     * The player's hero if it is in the world, or null after a death, until a respawn.
+     * The player of {@code connection} if its hero is in the world: after a death, until a respawn, there is no hero
+     * to change.
      */
-    private Entity body(Player player) {
-        return player.hero != null && world.contains(player.hero) ? player.hero : null;
+    private Optional<Player> livingPlayer(int connection) {
+        return player(connection).filter(player -> body(player).isPresent());
+    }
+
+    /**
+     * The player's hero, alive or dying, if it has one in this match.
+     */
+    private static Optional<Entity> hero(Player player) {
+        return Optional.ofNullable(player.hero);
+    }
+
+    /**
+     * The player's hero if it is in the world; empty after a death, until a respawn.
+     */
+    private Optional<Entity> body(Player player) {
+        return hero(player).filter(world::contains);
     }
 
     /**

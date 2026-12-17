@@ -74,7 +74,7 @@ class PartyTest {
     void aSavedGameComesBackWithEveryHeroAsItWas() {
         var party = started(new Room(2));
         var ann = connected(party, ANN).sheet;
-        ann.gainXp(500, null);
+        ann.gainXp(500);
         ann.addCoins(42);
         ann.inventory().store(ItemInstance.plain(TestItems.HELMET).withEnchant(new Enchant(Enchantments.GROWTH, 2)));
         party.reached(connected(party, ANN), "cave");

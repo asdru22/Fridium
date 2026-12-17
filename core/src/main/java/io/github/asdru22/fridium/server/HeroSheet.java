@@ -80,8 +80,8 @@ final class HeroSheet {
         var worn = new ArrayList<Protocol.ItemData>();
         var bag = new ArrayList<Protocol.ItemData>();
         for (int i = 0; i < InventoryComponent.CELLS; i++) {
-            var item = inventory.get(i);
-            if (item != null) (i < InventoryComponent.BAG ? bag : worn).add(item.toData());
+            var into = i < InventoryComponent.BAG ? bag : worn;
+            inventory.get(i).ifPresent(item -> into.add(item.toData()));
         }
         data.worn = worn.toArray(Protocol.ItemData[]::new);
         data.bag = bag.toArray(Protocol.ItemData[]::new);
@@ -118,14 +118,24 @@ final class HeroSheet {
     }
 
     /**
-     * Adds {@code amount} XP. Each level gained gives {@link LevelRewards#skillPoints} skill points, and the
-     * body takes the new level at once.
+     * Brings a living body in line with the {@code changed} parts of this sheet, as a change method returned them:
+     * the body takes the hero's level after XP, and its stats and perks follow what it wears after an item change. A
+     * sheet with no body (a dead hero) skips this: the next {@link #spawn} starts from the sheet.
      */
-    Set<Part> gainXp(int amount, Entity body) {
+    void refresh(Entity body, Set<Part> changed) {
+        if (changed.contains(Part.PROGRESS))
+            body.getComponent(LevelComponent.class).ifPresent(l -> l.level = progress.level());
+        if (changed.contains(Part.INVENTORY)) Hero.equipmentChanged(body);
+    }
+
+    /**
+     * Adds {@code amount} XP. Each level gained gives {@link LevelRewards#skillPoints} skill points; {@link #refresh}
+     * hands the new level to the body.
+     */
+    Set<Part> gainXp(int amount) {
         int levels = progress.gainXp(amount);
         if (levels == 0) return EnumSet.of(Part.PROGRESS);
         skills.grantPoints(LevelRewards.skillPoints(levels));
-        if (body != null) body.getComponent(LevelComponent.class).ifPresent(l -> l.level = progress.level());
         return EnumSet.of(Part.PROGRESS, Part.SKILLS);
     }
 
@@ -144,10 +154,10 @@ final class HeroSheet {
      */
     Set<Part> sell(int cell) {
         if (cell < 0 || cell >= InventoryComponent.BAG) return EnumSet.noneOf(Part.class);
-        var item = inventory.remove(cell);
-        if (item == null) return EnumSet.noneOf(Part.class);
-        progress.addCoins(item.def().value());
-        return EnumSet.of(Part.INVENTORY, Part.PROGRESS);
+        return inventory.remove(cell).map(item -> {
+            progress.addCoins(item.def().value());
+            return (Set<Part>) EnumSet.of(Part.INVENTORY, Part.PROGRESS);
+        }).orElse(EnumSet.noneOf(Part.class));
     }
 
     /**
@@ -156,39 +166,37 @@ final class HeroSheet {
      */
     Optional<ItemInstance> drop(int cell) {
         if (cell < 0 || cell >= InventoryComponent.BAG) return Optional.empty();
-        return Optional.ofNullable(inventory.remove(cell));
+        return inventory.remove(cell);
     }
 
     /**
      * Spends skill points on the skill with id {@code id}, if its requirements and cost allow. A skill acts on a body
-     * as it is unlocked, so nothing is unlocked without one.
+     * as it is unlocked, so {@code body} is the hero's living body.
      */
     Set<Part> unlockSkill(String id, Entity body) {
-        if (body == null || id == null) return EnumSet.noneOf(Part.class);
-        var stats = body.getComponent(StatsComponent.class).orElse(null);
-        var abilities = body.getComponent(AbilitiesComponent.class).orElse(null);
-        boolean unlocked = stats != null && abilities != null && skills.unlockById(id, stats, abilities);
+        var stats = body.getComponent(StatsComponent.class);
+        var abilities = body.getComponent(AbilitiesComponent.class);
+        boolean unlocked = id != null && stats.isPresent() && abilities.isPresent()
+            && skills.unlockById(id, stats.get(), abilities.get());
         return unlocked ? EnumSet.of(Part.SKILLS) : EnumSet.noneOf(Part.class);
     }
 
     /**
      * Swaps two inventory cells, if the items fit where they go and the hero's level is high enough for what would be
-     * worn; the body's stats follow what it now wears.
+     * worn; {@link #refresh} makes the body's stats follow what it now wears.
      */
-    Set<Part> moveItem(int from, int to, Entity body) {
+    Set<Part> moveItem(int from, int to) {
         if (!inventory.levelAllows(from, to, progress.level()) || !inventory.move(from, to)) return EnumSet.noneOf(Part.class);
-        if (body != null) Hero.equipmentChanged(body);
         return EnumSet.of(Part.INVENTORY);
     }
 
     /**
      * Applies {@code enchant} to the item in inventory cell {@code cell}, as {@link InventoryComponent#enchant} does;
-     * on a worn item the body's stats and perks change at once. Nothing changes if the cell is empty or its item
-     * cannot take {@code enchant}.
+     * on a worn item {@link #refresh} changes the body's stats and perks. Nothing changes if the cell is empty or its
+     * item cannot take {@code enchant}.
      */
-    Set<Part> enchant(int cell, Enchant enchant, Entity body) {
+    Set<Part> enchant(int cell, Enchant enchant) {
         if (!inventory.enchant(cell, enchant)) return EnumSet.noneOf(Part.class);
-        if (body != null) Hero.equipmentChanged(body);
         return EnumSet.of(Part.INVENTORY);
     }
 }

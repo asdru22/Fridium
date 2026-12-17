@@ -126,6 +126,6 @@ public final class Hero {
             hero.getComponent(ManaComponent.class).ifPresent(m -> m.setMax(stats.value(Stat.MAX_MANA)));
         });
         hero.getComponent(InventoryComponent.class).ifPresent(inventory ->
-            hero.getComponent(MeleeAttackComponent.class).ifPresent(melee -> melee.weapon = inventory.weapon()));
+            hero.getComponent(MeleeAttackComponent.class).ifPresent(melee -> melee.weapon = inventory.weapon().orElse(null)));
     }
 }

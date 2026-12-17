@@ -7,6 +7,8 @@ import io.github.asdru22.fridium.content.skills.WarriorSkills;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkillsComponentTest {
@@ -27,10 +29,10 @@ class SkillsComponentTest {
         var skills = warrior();
         assertTrue(skills.canUnlock(WarriorSkills.SENTRY_TOTEM));
         assertTrue(skills.unlock(WarriorSkills.SPIKE_TOTEM, stats, abilities));
-        assertEquals(WarriorSkills.SPIKE_TOTEM, skills.lockedBy(WarriorSkills.SENTRY_TOTEM));
+        assertEquals(Optional.of(WarriorSkills.SPIKE_TOTEM), skills.lockedBy(WarriorSkills.SENTRY_TOTEM));
         assertFalse(skills.canUnlock(WarriorSkills.SENTRY_TOTEM));
         assertFalse(skills.unlock(WarriorSkills.SENTRY_TOTEM, stats, abilities));
-        assertNull(skills.lockedBy(WarriorSkills.DASH));
+        assertTrue(skills.lockedBy(WarriorSkills.DASH).isEmpty());
     }
 
     @Test

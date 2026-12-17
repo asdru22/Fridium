@@ -36,6 +36,7 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.net.sync.StateFields;
 
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.random.RandomGenerator;
@@ -252,9 +253,25 @@ public final class NetSyncSystem implements GameSystem {
         });
     }
 
+    /**
+     * The replica of the entity with network id {@code id}, if it is drawn.
+     */
+    private Optional<Entity> replica(int id) {
+        return Optional.ofNullable(replicas.get(id));
+    }
+
+    /**
+     * The own hero's replica; empty while it is dead.
+     */
+    private Optional<Entity> ownHero() {
+        return replica(heroId);
+    }
+
     private void showHit(World world, Protocol.HitEvent h) {
-        var target = replicas.get(h.targetId);
-        if (target == null) return;
+        replica(h.targetId).ifPresent(target -> showHit(world, target, h));
+    }
+
+    private static void showHit(World world, Entity target, Protocol.HitEvent h) {
         target.getOrAdd(HitFlashComponent.class, HitFlashComponent::new).trigger(Combat.FLASH);
         target.getComponent(OverheadBarComponent.class).ifPresent(OverheadBarComponent::reveal);
         // Only looks drawn with a hit animation flinch; the others just flash.
@@ -266,8 +283,7 @@ public final class NetSyncSystem implements GameSystem {
     }
 
     private void showHeal(World world, Protocol.HealEvent h) {
-        var target = replicas.get(h.targetId);
-        if (target != null) DamagePopups.showHeal(world, target, h.amount);
+        replica(h.targetId).ifPresent(target -> DamagePopups.showHeal(world, target, h.amount));
     }
 
     /**
@@ -288,9 +304,9 @@ public final class NetSyncSystem implements GameSystem {
         var x = pending.message;
         IntConsumer landed = pending.counted ? xp::landed : amount -> {
         };
-        var hero = replicas.get(heroId);
-        if (hero == null) landed.accept(x.amount);
-        else XpDust.spawn(world, new Vector3(x.f, x.g, x.h), x.amount, hero, rng, landed);
+        ownHero().ifPresentOrElse(
+            hero -> XpDust.spawn(world, new Vector3(x.f, x.g, x.h), x.amount, hero, rng, landed),
+            () -> landed.accept(x.amount));
     }
 
     private void showImpact(World world, Protocol.Impact i) {
@@ -302,14 +318,18 @@ public final class NetSyncSystem implements GameSystem {
      * hovered or clicked, and flies to the hero ({@link io.github.asdru22.fridium.systems.render.FlightSystem}).
      */
     private void pickedUp(World world, int id) {
-        var item = replicas.remove(id);
-        if (item == null) return;
+        var taken = replicas.remove(id);
+        if (taken == null) return;
         pickedUp.add(id);
-        var hero = replicas.get(heroId);
-        if (hero == null) {
-            world.despawn(item);
+        var hero = ownHero();
+        if (hero.isEmpty()) {
+            world.despawn(taken);
             return;
         }
+        flyToHero(taken, hero.get());
+    }
+
+    private static void flyToHero(Entity item, Entity hero) {
         item.removeComponent(ReplicaComponent.class);
         item.removeComponent(ItemLabelComponent.class);
         item.removeComponent(LightBeamComponent.class);
@@ -337,9 +357,7 @@ public final class NetSyncSystem implements GameSystem {
     }
 
     private void castResult(Protocol.CastResult r) {
-        var hero = replicas.get(heroId);
-        if (hero == null) return;
-        hero.getComponent(ComboComponent.class).ifPresent(c -> {
+        ownCombo().ifPresent(c -> {
             if (r.outcome.failed) c.denials++;
             c.show(CastResultText.of(r), r.outcome.failed);
         });
@@ -349,12 +367,18 @@ public final class NetSyncSystem implements GameSystem {
      * Shows why the server refused what the player tried, where a refused cast shows.
      */
     private void denied(Protocol.Denied d) {
-        var hero = replicas.get(heroId);
-        if (hero == null || d.reason == null) return;
-        hero.getComponent(ComboComponent.class).ifPresent(c -> {
+        if (d.reason == null) return;
+        ownCombo().ifPresent(c -> {
             c.denials++;
             c.show(Text.get(d.reason), true);
         });
+    }
+
+    /**
+     * Where the own hero shows cast results and refusals; empty while it is dead.
+     */
+    private Optional<ComboComponent> ownCombo() {
+        return ownHero().flatMap(hero -> hero.getComponent(ComboComponent.class));
     }
 
     /**

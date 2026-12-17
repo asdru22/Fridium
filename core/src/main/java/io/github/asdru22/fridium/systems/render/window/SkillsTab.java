@@ -182,11 +182,8 @@ public final class SkillsTab implements WindowTab {
         if (modal) drawPopup();
         else if (hovered[0] != null) {
             if (clicked) selected = hovered[0];
-            var rival = skills.lockedBy(hovered[0]);
-            if (rival != null) {
-                var line = Text.get(Txt.SKILLS_LOCKED_BY, Text.skill(rival));
-                tooltip.draw(List.of(new ItemTooltip.Line(line, Palette.DENIED)), Palette.LOCKED, 0);
-            }
+            skills.lockedBy(hovered[0]).ifPresent(rival ->
+                tooltip.draw(List.of(new ItemTooltip.Line(lockedBy(rival), Palette.DENIED)), Palette.LOCKED, 0));
         }
     }
 
@@ -271,7 +268,7 @@ public final class SkillsTab implements WindowTab {
         boolean hover = pickable && ui.hovering(bounds);
         Color fill;
         String mark;
-        boolean rivalTaken = skills.lockedBy(node) != null;
+        boolean rivalTaken = skills.lockedBy(node).isPresent();
         if (skills.has(node)) {
             fill = Palette.GOLD;
             mark = Text.get(Txt.SKILLS_OK);
@@ -284,6 +281,13 @@ public final class SkillsTab implements WindowTab {
         if (rivalTaken) canvas.fill(DIM, x, y, NODE, NODE);
         canvas.center(Text.skill(node), x + NODE / 2, y - NAME_GAP - PixelFont.HEIGHT, rivalTaken ? Palette.LOCKED : TEXT);
         return hover;
+    }
+
+    /**
+     * The line telling that {@code rival}, unlocked, keeps a skill locked for good.
+     */
+    private static String lockedBy(SkillNode rival) {
+        return Text.get(Txt.SKILLS_LOCKED_BY, Text.skill(rival));
     }
 
     private void drawPopup() {
@@ -308,9 +312,9 @@ public final class SkillsTab implements WindowTab {
         int top = y + h - PAD;
         canvas.text(Text.skill(node), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
         // An ability's clicks, on the opposite side of the title.
-        var clicks = node.clicks();
-        if (clicks != null)
-            canvas.text(clicks, x + POPUP_WIDTH - PAD - kit.font().width(clicks), top - PixelFont.HEIGHT, Palette.GOLD);
+        int titleY = top - PixelFont.HEIGHT;
+        node.clicks().ifPresent(clicks ->
+            canvas.text(clicks, x + POPUP_WIDTH - PAD - kit.font().width(clicks), titleY, Palette.GOLD));
         top -= PixelFont.HEIGHT + 5;
         for (var line : lines) {
             canvas.text(line, x + PAD, top - PixelFont.HEIGHT, TEXT);
@@ -322,8 +326,8 @@ public final class SkillsTab implements WindowTab {
             top - PixelFont.HEIGHT, TEXT);
         top -= LINE;
         if (unlocked) canvas.text(Text.get(Txt.SKILLS_UNLOCKED), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
-        else if (rival != null)
-            canvas.text(Text.get(Txt.SKILLS_LOCKED_BY, Text.skill(rival)), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
+        else if (rival.isPresent())
+            canvas.text(lockedBy(rival.get()), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
         else if (!missing.isEmpty())
             canvas.text(Text.get(need.anyOne() ? Txt.SKILLS_NEEDS_ANY : Txt.SKILLS_NEEDS, missing), x + PAD,
                 top - PixelFont.HEIGHT, Palette.DENIED);

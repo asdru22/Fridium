@@ -74,7 +74,7 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
         var tree = SkillTrees.of(hero);
         var picked = new HashSet<>(skills.from(tree));
         for (var node : picked)
-            if (tree.get(node.id()) != node)
+            if (!tree.contains(node))
                 throw new IllegalArgumentException(hero + "'s tree has no skill " + node.id());
         var result = new SkillsComponent(tree, picked.stream().mapToInt(SkillNode::cost).sum() + skillPoints);
         // Bought the usual way. The tree lists each skill's requirements before it, so tree order buys nothing before
@@ -100,7 +100,7 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
             int free = inventory.firstFree();
             // Through the bag, the inventory's one way in; into the first of its slots still empty.
             int slot = item.def().type().slots.stream().mapToInt(InventoryComponent::slotCell)
-                .filter(cell -> inventory.get(cell) == null).findFirst().orElse(-1);
+                .filter(inventory::isEmpty).findFirst().orElse(-1);
             if (slot < 0 || !inventory.store(item) || !inventory.move(free, slot))
                 throw new IllegalArgumentException(hero + " cannot wear " + item.def().id());
         }

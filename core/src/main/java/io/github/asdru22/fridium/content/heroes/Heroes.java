@@ -37,7 +37,7 @@ public final class Heroes {
             Stat.MAX_MANA, 80.0,
             Stat.MANA_REGEN, 5.0),
         Hit.Kind.MELEE,
-        (hero, inventory) -> hero.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(inventory.weapon())));
+        (hero, inventory) -> hero.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(inventory.weapon().orElse(null))));
     /**
      * Shoots arrows toward the mouse on left click; frailer than the warrior, and cannot shoot without a bow equipped.
      * The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
