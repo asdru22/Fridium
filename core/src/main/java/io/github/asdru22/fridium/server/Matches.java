@@ -13,7 +13,8 @@ import java.util.SplittableRandom;
  * The level the party plays once the game started: one {@link Match} at a time, as the party always travels together.
  * Crossing a door replaces it with a match in the room of the run the door leads to, built from the party's
  * {@link LevelState} for that room, so it goes on from what was done there for good. A door opens only with every
- * living hero near it, and takes every player along, the dead watchers too. The doors of the level the game starts on
+ * living hero near it, and takes every player along, the dead watchers too; through a main exit, into the spine room
+ * of the next depth, the dead come back ({@link Match#arriveRevived}). The doors of the level the game starts on
  * (the lobby) lead to the room the party last reached ({@link Party#entry}). A player who joins a started game enters
  * the party's match.
  * <p>
@@ -147,8 +148,12 @@ final class Matches {
             return false;
         }
         party.reached(to);
-        for (int connection : from.connections()) target.arrive(connection, from.leave(connection).orElseThrow(),
-            from.room());
+        boolean deeper = from.room() != null && to.spine() && to.depth() > from.room().depth();
+        for (int connection : from.connections()) {
+            var player = from.leave(connection).orElseThrow();
+            if (deeper) target.arriveRevived(connection, player, from.room());
+            else target.arrive(connection, player, from.room());
+        }
         match = target;
         Log.info("Server", "The party moved to " + to);
         return true;

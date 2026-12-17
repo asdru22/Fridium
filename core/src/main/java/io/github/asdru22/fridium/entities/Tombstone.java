@@ -27,6 +27,10 @@ public final class Tombstone {
      * Share of its max health a hero brought back at its grave has.
      */
     public static final double HEALTH = 0.1;
+    /**
+     * Share of its max health a dead hero has when the party arrives in a new spine room through a main exit.
+     */
+    public static final double RESPAWN_HEALTH = 0.3;
 
     private Tombstone() {
     }

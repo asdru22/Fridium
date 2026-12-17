@@ -277,6 +277,24 @@ final class Match {
     }
 
     /**
+     * As {@link #arrive}, but a dead player gets its hero back on the door, with {@link Tombstone#RESPAWN_HEALTH} of
+     * its max health: the party came into a new spine room through a main exit. Its grave is gone with its old room.
+     */
+    void arriveRevived(int connection, Player player, RoomId from) {
+        boolean dead = player.dead();
+        if (dead) {
+            player.grave = null;
+            // A hero back from death starts afresh: no cooldowns or effects from before.
+            player.vitals = null;
+        }
+        arrive(connection, player, from);
+        if (!dead) return;
+        player.hero.getComponent(HealthComponent.class).ifPresent(h -> h.set(h.max() * Tombstone.RESPAWN_HEALTH));
+        lifeChanged = true;
+        Log.info("Server", player.name + " respawned");
+    }
+
+    /**
      * Sends the client of {@code connection} the level, then gives {@code player} a hero at the next of {@code at},
      * unless its hero is dead: then it only gets its sheet, and watches the others. The level comes first, so the
      * client has its world before the first snapshot.

@@ -45,7 +45,9 @@ class MatchesTest {
         party.bind(ANN);
         party.bind(BOB);
         var matches = new Matches(outbox, party, Level.parse("##########", "#PD......#", "##########"), firstMap,
-            (id, route, seed) -> Level.parse("#####", "#.P.#", "#####"), new SplittableRandom(1));
+            (id, route, seed) -> id.depth() == 1 && id.spine()
+                ? Level.parse("##########", "#PD......#", "##########") : Level.parse("#####", "#.P.#", "#####"),
+            new SplittableRandom(1));
         matches.start();
         matches.tick(Network.TICK);
         return matches;
@@ -134,6 +136,21 @@ class MatchesTest {
         outbox.clear();
         matches.tick(Network.TICK);
         assertTrue(outbox.to(ANN).isEmpty() && outbox.to(BOB).isEmpty(), "nothing more once over");
+    }
+
+    @Test
+    void theDeadComeBackWithAThirdOfTheirHealthThroughAMainExitOnly() {
+        var matches = started(START);
+        holdDoor(matches, ANN);
+        kill(player(BOB));
+        for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
+        assertTrue(player(BOB).dead());
+        holdDoor(matches, ANN);
+        assertEquals(RoomId.spine(2), matches.match().room());
+        assertFalse(player(BOB).dead());
+        var health = player(BOB).hero.getComponent(HealthComponent.class).orElseThrow();
+        assertEquals(health.max() * 0.3, health.current(), 1e-6);
+        assertNull(player(BOB).grave);
     }
 
     @Test
