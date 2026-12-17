@@ -1,10 +1,12 @@
 package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
+import io.github.asdru22.fridium.combat.artefacts.PlantTotem;
 import io.github.asdru22.fridium.combat.artefacts.ShootBolt;
 import io.github.asdru22.fridium.combat.artefacts.Taunt;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
@@ -33,6 +35,12 @@ public final class Artefacts {
     public static final ItemDef MENDING_CHARM = ItemDef.artefact("mending_charm", Sprites.ITEMS_AMULET,
         Rarity.RARE, 1, new ItemDef.Activation(new HealBurst(30, 3), 12, false),
         Bonus.flat(Stat.MAX_HEALTH, 10));
+    /**
+     * Self-cast: plants a shield totem whose dome gives allies inside it defense.
+     */
+    public static final ItemDef SHIELD_AMULET = ItemDef.artefact("shield_amulet", Sprites.ITEMS_AMULET, Rarity.RARE,
+        1, new ItemDef.Activation(new PlantTotem(Totems.SHIELD), 25, false),
+        Bonus.flat(Stat.MAX_HEALTH, 15));
 
     private Artefacts() {
     }

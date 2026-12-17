@@ -6,6 +6,7 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.ability.LifetimeComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
@@ -18,8 +19,9 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.Palette;
 
 /**
- * {@link NetKind#TOTEM}: a totem's sprite standing on the floor, a bar of the time it has left on hover, and a ring on
- * the floor as wide as it reaches, as its {@link io.github.asdru22.fridium.content.totems.TotemDef#area} looks.
+ * {@link NetKind#TOTEM}: a totem's sprite standing on the floor, a bar of the time it has left on hover, and how far it
+ * reaches, as its {@link io.github.asdru22.fridium.content.totems.TotemDef#area} shows it: a ring on the floor, a dome,
+ * whichever the first state has a radius for.
  */
 final class TotemVisuals implements ReplicaVisuals {
     private final PropSprites props;
@@ -33,9 +35,10 @@ final class TotemVisuals implements ReplicaVisuals {
         var def = Totems.get(s.look);
         e.addComponent(LifetimeComponent.class, new LifetimeComponent(s.lifetime))
             .addComponent(OverheadBarComponent.class, new OverheadBarComponent(Palette.LIFETIME))
-            .addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(8, Iso.FEET))
             .addComponent(VisualComponent.class, VisualComponent.of(
                 new Animation<>(1f, Array.with(new AtlasSprite(props.still(def.sprite())))), VisualComponent.ACTOR));
+        if (s.radius > 0) e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent());
+        if (s.domeRadius > 0) e.addComponent(DomeIndicatorComponent.class, new DomeIndicatorComponent());
     }
 }

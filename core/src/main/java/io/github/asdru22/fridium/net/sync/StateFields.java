@@ -20,7 +20,8 @@ public final class StateFields {
         new CoinAmountField(),
         new MovementField(),
         new TauntField(),
-        new AreaField());
+        new AreaField(),
+        new DomeField());
 
     private StateFields() {
     }

@@ -193,12 +193,19 @@ public final class Protocol {
          */
         public int attackSeq;
         /**
-         * For a circle on the floor ({@link io.github.asdru22.fridium.content.AreaLook}): its radius in tiles, colour as
-         * RGBA8888, whether it is filled and whether it pulses; 0 radius otherwise.
+         * For a circle on the floor ({@link io.github.asdru22.fridium.content.AreaLook}): its radius in tiles, outline
+         * and fill colours as RGBA8888 and whether it pulses; 0 radius otherwise.
          */
         public float radius;
-        public int areaColor;
-        public boolean areaFill, areaPulse;
+        public int areaOutline, areaFill;
+        public boolean areaPulse;
+        /**
+         * For a dome over the floor ({@link io.github.asdru22.fridium.content.DomeLook}): its radius in tiles, its
+         * colours as RGBA8888 and whether it pulses; 0 radius otherwise.
+         */
+        public float domeRadius;
+        public int domeBottom, domeMiddle, domeTop, domeEdge;
+        public boolean domePulse;
         /**
          * For something that lasts a while, such as a totem: seconds it has left and its whole lifetime; 0 otherwise.
          */

@@ -83,7 +83,7 @@ final class ShadowQueue {
      */
     void indicator(AreaIndicatorComponent a, TransformComponent t) {
         float f = t.pos.x, g = t.pos.y, h = surface(f, g, t.pos.z + Collision.STEP_UP);
-        boolean split = split(f, g, a.radius, h, (tf, tg, top) ->
+        boolean split = split(f, g, a.area.radius, h, (tf, tg, top) ->
             queue(new IndicatorDraw(f, g, top, a, pieceDepth(tf, tg, top, INDICATOR_BIAS), tf, tg)));
         if (!split) queue(new IndicatorDraw(f, g, h, a, raisedDepth(f, g, h, INDICATOR_BIAS), NO_TILE, NO_TILE));
     }

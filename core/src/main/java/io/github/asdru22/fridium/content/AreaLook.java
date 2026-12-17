@@ -1,26 +1,34 @@
 package io.github.asdru22.fridium.content;
 
+import io.github.asdru22.fridium.components.ability.AreaComponent;
+import io.github.asdru22.fridium.ecs.Entity;
+
 /**
  * How a circle on the floor looks: an area effect's reach, such as a totem's ring, a rain of arrows or a taunt.
  * Server side data, sent to clients with the circle's radius
- * ({@link io.github.asdru22.fridium.net.Protocol.EntityState#areaColor}, {@code areaFill}, {@code areaPulse}).
+ * ({@link io.github.asdru22.fridium.net.Protocol.EntityState#areaOutline}, {@code areaFill}, {@code areaPulse}).
+ * Colours are RGBA8888 ({@code 0xRRGGBBAA}), as libGDX's {@code Color.rgba8888}: content may not use drawing classes.
  *
- * @param rgba colour as RGBA8888 ({@code 0xRRGGBBAA}), as libGDX's {@code Color.rgba8888}: content may not use
- *             drawing classes
- * @param fill  true for a solid outline around a faint fill, false for the outline alone
- * @param pulse true to throb in opacity, to draw the eye; false to stay steady
+ * @param outline colour of the 1-pixel edge of the circle
+ * @param fill    colour of the inside; alpha 0 for the outline alone
+ * @param pulse   true to throb in opacity, to draw the eye; false to stay steady
  */
-public record AreaLook(int rgba, boolean fill, boolean pulse) {
+public record AreaLook(int outline, int fill, boolean pulse) implements AreaShape {
     /**
      * Red, filled: where foes get hurt or provoked.
      */
-    public static final AreaLook DANGER = new AreaLook(0xF22626FF, true, true);
+    public static final AreaLook DANGER = new AreaLook(0xF22626FF, 0xF2262638, true);
     /**
      * Red outline: how far something reaches for its targets, without hurting the whole area.
      */
-    public static final AreaLook REACH = new AreaLook(0xF22626FF, false, true);
+    public static final AreaLook REACH = new AreaLook(0xF22626FF, 0xF2262600, true);
     /**
      * Green, filled: where allies get healed.
      */
-    public static final AreaLook HEALING = new AreaLook(0x59E673FF, true, true);
+    public static final AreaLook HEALING = new AreaLook(0x59E673FF, 0x59E67338, true);
+
+    @Override
+    public void mark(Entity e, float radius) {
+        e.addComponent(AreaComponent.class, new AreaComponent(radius, this));
+    }
 }

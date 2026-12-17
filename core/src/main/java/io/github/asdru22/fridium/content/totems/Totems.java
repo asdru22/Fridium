@@ -2,9 +2,12 @@ package io.github.asdru22.fridium.content.totems;
 
 import io.github.asdru22.fridium.combat.totems.HealAllies;
 import io.github.asdru22.fridium.combat.totems.PulseDamage;
+import io.github.asdru22.fridium.combat.totems.ShieldAllies;
 import io.github.asdru22.fridium.combat.totems.ShootNearest;
 import io.github.asdru22.fridium.content.AreaLook;
+import io.github.asdru22.fridium.content.DomeLook;
 import io.github.asdru22.fridium.content.Registry;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.sprites.Sprites;
 
@@ -34,6 +37,12 @@ public final class Totems {
      */
     public static final TotemDef HEALING = TotemDef.of("healing", "Healing Totem", Sprites.MISSING_ENTITY, 8, 1, 2.5f,
         AreaLook.HEALING, new HealAllies(4));
+    /**
+     * For 10 seconds, shields each ally within 5 tiles under a dome: {@link Effects#SHIELDED}, +5 defense, while it
+     * stays inside and half a second after it leaves.
+     */
+    public static final TotemDef SHIELD = TotemDef.of("shield", "Shield Totem", Sprites.MISSING_ENTITY, 10, 0.25f, 5,
+        DomeLook.SHIELD, new ShieldAllies(Effects.SHIELDED, 0.5f));
 
     private Totems() {
     }

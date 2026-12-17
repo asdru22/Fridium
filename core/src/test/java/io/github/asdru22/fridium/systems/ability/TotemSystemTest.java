@@ -8,17 +8,23 @@ import io.github.asdru22.fridium.combat.TotemAction;
 import io.github.asdru22.fridium.combat.totems.HealAllies;
 import io.github.asdru22.fridium.combat.totems.PulseDamage;
 import io.github.asdru22.fridium.combat.totems.ShootNearest;
+import io.github.asdru22.fridium.components.ability.AreaComponent;
+import io.github.asdru22.fridium.components.ability.DomeComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.TotemSpawner;
 import io.github.asdru22.fridium.sprites.Sprites;
+import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 
 import java.util.SplittableRandom;
@@ -99,6 +105,38 @@ class TotemSystemTest {
         assertEquals(55, health(owner));
         assertEquals(55, health(ally));
         assertEquals(50, health(foe));
+    }
+
+    @Test
+    void shieldGivesDefenseToAlliesInsideUntilShortlyAfterTheyLeave() {
+        var owner = shieldable(actor(Team.HEROES, 1, 1));
+        var foe = shieldable(actor(Team.MONSTERS, 2, 1));
+        var totem = plant(Totems.SHIELD, owner);
+        assertTrue(totem.hasComponent(DomeComponent.class), "shows a dome");
+        assertFalse(totem.hasComponent(AreaComponent.class), "and no circle");
+
+        run(Totems.SHIELD.period());
+        assertEquals(5, defense(owner));
+        assertEquals(0, defense(foe), "foes are not shielded");
+
+        owner.getComponent(TransformComponent.class).orElseThrow().pos.x = 1 + Totems.SHIELD.radius() + 1;
+        run(1);
+        tickEffects(owner, 1);
+        assertEquals(0, defense(owner), "lost soon after leaving the dome");
+    }
+
+    private static Entity shieldable(Entity e) {
+        return e.addComponent(StatsComponent.class, new StatsComponent())
+            .addComponent(EffectsComponent.class, new EffectsComponent());
+    }
+
+    private static double defense(Entity e) {
+        return e.getComponent(StatsComponent.class).orElseThrow().value(Stat.DEFENSE);
+    }
+
+    private static void tickEffects(Entity e, float seconds) {
+        e.getComponent(EffectsComponent.class).orElseThrow()
+            .tick(e.getComponent(StatsComponent.class).orElseThrow(), seconds);
     }
 
     @Test

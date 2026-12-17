@@ -2,33 +2,22 @@ package io.github.asdru22.fridium.components.render;
 
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.render.AreaReach;
 
 /**
  * A circle on the floor around the entity's {@link io.github.asdru22.fridium.components.physics.TransformComponent},
- * marking where an area effect reaches. Its radius, colour, fill and pulse come from the server's
+ * marking where an area effect reaches. Its radius, outline and fill colours and pulse come from the server's
  * {@link io.github.asdru22.fridium.components.ability.AreaComponent} through
  * {@code net.sync.AreaField}. Drawn by
  * {@link io.github.asdru22.fridium.systems.render.RenderSystem} above the floor tiles and under every actor.
  */
 public final class AreaIndicatorComponent implements Component {
     /**
-     * Radius in tiles.
+     * Its radius, pulse and age.
      */
-    public float radius;
+    public final AreaReach area = new AreaReach();
     /**
-     * Tint of the circle; set in place, never shared.
+     * Colour of the circle's 1-pixel edge and of its inside, alpha 0 for none; set in place, never shared.
      */
-    public final Color color = new Color(Color.WHITE);
-    /**
-     * True for a solid outline around a faint fill, false for the outline alone.
-     */
-    public boolean fill;
-    /**
-     * Whether its opacity throbs; steady when false.
-     */
-    public boolean pulse;
-    /**
-     * Seconds since it appeared, for fading in and pulsing.
-     */
-    public float age;
+    public final Color outline = new Color(Color.WHITE), fill = new Color(Color.CLEAR);
 }

@@ -25,6 +25,13 @@ public final class Effects {
      */
     public static final EffectDef TAUNTED = EffectDef.of("taunted", "Taunted", Sprites.EFFECTS_TAUNTED);
 
+    /**
+     * Standing in a shield totem's dome ({@link io.github.asdru22.fridium.content.totems.Totems#SHIELD}): renewed while
+     * inside, gone shortly after leaving.
+     */
+    public static final EffectDef SHIELDED = EffectDef.of("shielded", "Shielded", Sprites.EFFECTS_BRACE,
+        Bonus.flat(Stat.DEFENSE, 5));
+
     private Effects() {
     }
 

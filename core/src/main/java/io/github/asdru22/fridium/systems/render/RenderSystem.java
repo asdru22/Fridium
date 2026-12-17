@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.HoverBobComponent;
@@ -26,6 +27,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.FloatShadows;
+import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,7 +41,8 @@ import java.util.List;
  * and fade out. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
  * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages; {@link ShadowQueue}
- * places both. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
+ * places both. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
+ * around what stands inside them. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
  * queued thing is a {@link WorldDrawable} that draws itself with the frame's {@link WorldPainter}.
  */
 public final class RenderSystem implements GameSystem, Disposable {
@@ -63,6 +66,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final GroundTextures textures = new GroundTextures();
     private final WorldPainter painter;
     private final ShadowQueue flat;
+    private final DomeRaster domes = new DomeRaster();
     private final ActorDepth actorDepth;
     /**
      * Shadows floating blocks cast on the blocks under them; the level never changes, so found once.
@@ -105,8 +109,12 @@ public final class RenderSystem implements GameSystem, Disposable {
         flat.clear();
         queueLevel();
         world.each(SwingPreviewComponent.class, flat::preview);
-        world.each(AreaIndicatorComponent.class, a -> a.age += delta);
+        world.each(AreaIndicatorComponent.class, a -> a.area.age += delta);
         world.each(AreaIndicatorComponent.class, TransformComponent.class, flat::indicator);
+        world.each(DomeIndicatorComponent.class, d -> d.area.age += delta);
+        domes.begin();
+        world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> domes.queue(d, t.pos.x, t.pos.y,
+            flat.surface(t.pos.x, t.pos.y, t.pos.z + Collision.STEP_UP), view, queue));
         world.eachEntity(TransformComponent.class, VisualComponent.class, this::queueEntity);
         queue.sort(ORDER);
         draw();
@@ -183,6 +191,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     @Override
     public void dispose() {
         shader.dispose();
+        domes.dispose();
         textures.dispose();
         floatMasks.dispose();
     }

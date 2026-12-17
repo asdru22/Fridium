@@ -6,9 +6,7 @@ import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.TotemSpawner;
-import io.github.asdru22.fridium.components.physics.TransformComponent;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -22,21 +20,15 @@ import java.util.Map;
  */
 public record TotemAbility(String id, String name, double manaCost, TotemDef def) implements Ability {
     /**
-     * Its totem's numbers, then {@code seconds} it stands, {@code radius} it reaches and {@code period} between
-     * actions.
+     * Its totem's numbers ({@link TotemDef#args}).
      */
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        var args = new HashMap<>(def.action().args(stats));
-        args.put("seconds", (double) def.lifetime());
-        args.put("radius", (double) def.radius());
-        args.put("period", (double) def.period());
-        return args;
+        return def.args(stats);
     }
 
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
-        caster.getComponent(TransformComponent.class).ifPresent(t ->
-            TotemSpawner.spawn(world, def, caster, t.pos.x, t.pos.y, t.pos.z));
+        TotemSpawner.plant(world, def, caster);
     }
 }
