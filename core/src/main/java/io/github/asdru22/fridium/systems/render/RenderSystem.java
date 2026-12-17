@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
+import io.github.asdru22.fridium.components.render.HoverBobComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
@@ -117,7 +118,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private void queueLevel() {
         for (var b : scenery)
             queue.add(new SpriteDraw(b.transform, b.looks.get(view.quarters() % b.looks.size()), 0, false, 0, b.layer,
-                view.depth(b.transform.pos), 0, 1, false, 1, 1));
+                view.depth(b.transform.pos), 0, 1, false, 1, 1, 0));
         for (var s : floatShadows.all()) {
             queue.add(new FloatShadowDraw(s.f(), s.g(), s.surface(), floatMasks.mask(floatShadows, s, view),
                 floatMasks.alpha(s), flat.pieceDepth(s.f(), s.g(), s.surface(), ShadowQueue.SHADOW_BIAS)));
@@ -151,7 +152,9 @@ public final class RenderSystem implements GameSystem, Disposable {
         e.getComponent(LightBeamComponent.class)
             .ifPresent(b -> queue.add(new BeamDraw(t, b.rarity(), depth - BeamDraw.BIAS)));
         queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), clip.mirrors(direction), clipTime,
-            v.layer(), depth, flash, alpha, v.outlined(), v.scaleX, v.scaleY));
+            v.layer(), depth, flash, alpha, v.outlined(), v.scaleX, v.scaleY,
+            // Position as phase, so a pile of coins does not bob in lockstep.
+            e.getComponent(HoverBobComponent.class).map(b -> b.lift(time, t.pos.x + t.pos.y)).orElse(0f)));
     }
 
     /**

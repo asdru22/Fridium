@@ -1,7 +1,9 @@
 package io.github.asdru22.fridium.systems.inventory;
 
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.IntArray;
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.LootTable;
@@ -9,6 +11,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.SplittableRandom;
 
@@ -38,9 +41,13 @@ final class LootDrops {
      */
     static void dropForEveryone(World world, SplittableRandom rng, LootTable table, CoinDrop coins, Vector3 at) {
         var connections = new IntArray();
-        world.each(ClientConnectionComponent.class, c -> connections.add(c.connectionId()));
+        var luck = new FloatArray();
+        world.eachEntity(ClientConnectionComponent.class, (hero, c) -> {
+            connections.add(c.connectionId());
+            luck.add(Combat.stat(hero, Stat.LUCK));
+        });
         for (int i = 0; i < connections.size; i++) {
-            dropFor(world, rng, table, at, connections.get(i));
+            dropFor(world, rng, table, luck.get(i), at, connections.get(i));
             coinsFor(world, rng, coins, at, connections.get(i));
         }
     }
@@ -57,8 +64,11 @@ final class LootDrops {
             connectionId);
     }
 
-    static void dropFor(World world, SplittableRandom rng, LootTable table, Vector3 at, int connectionId) {
-        for (var item : table.roll(rng)) {
+    /**
+     * Drops the player's roll of {@code table}, which their {@code luck} ({@link Stat#LUCK}) moves.
+     */
+    static void dropFor(World world, SplittableRandom rng, LootTable table, double luck, Vector3 at, int connectionId) {
+        for (var item : table.roll(rng, luck)) {
             float f = at.x + (float) (rng.nextDouble() * 2 - 1) * SCATTER;
             float g = at.y + (float) (rng.nextDouble() * 2 - 1) * SCATTER;
             Item.spawnFor(world, ItemInstance.plain(item), f, g, at.z, connectionId);
@@ -68,8 +78,8 @@ final class LootDrops {
     /**
      * As {@link #dropFor}, but the items pop up out of {@code at} and land around it, each in its own direction.
      */
-    static void popFor(World world, SplittableRandom rng, LootTable table, Vector3 at, int connectionId) {
-        for (var item : table.roll(rng)) {
+    static void popFor(World world, SplittableRandom rng, LootTable table, double luck, Vector3 at, int connectionId) {
+        for (var item : table.roll(rng, luck)) {
             double angle = rng.nextDouble() * Math.PI * 2;
             float distance = POP_MIN + (float) rng.nextDouble() * (POP_MAX - POP_MIN);
             Item.popOutFor(world, ItemInstance.plain(item), at, (float) Math.cos(angle) * distance, (float) Math.sin(angle) * distance,

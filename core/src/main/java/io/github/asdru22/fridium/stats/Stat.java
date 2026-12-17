@@ -65,7 +65,13 @@ public enum Stat {
      * Upward speed a jump starts with, in tiles per second: how high a hero jumps, under
      * {@link io.github.asdru22.fridium.entities.Hero#GRAVITY}.
      */
-    JUMP_STRENGTH(OTHER, 0);
+    JUMP_STRENGTH(OTHER, 0),
+    /**
+     * Moves loot toward the better: each point adds an entry's quality to its weight in a
+     * {@link io.github.asdru22.fridium.content.loot.LootTable}. 0, what nothing grants, changes no drop; below 0 makes
+     * good loot rarer, so it has no minimum.
+     */
+    LUCK(OTHER, Double.NEGATIVE_INFINITY);
 
     private final StatGroup group;
     final double min, max;

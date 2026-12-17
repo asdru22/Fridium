@@ -19,6 +19,33 @@ class LootTableTest {
     }
 
     @Test
+    void weightsAreRelativeNotPercentages() {
+        var small = LootTable.builder().item(1, TestItems.SPEAR).item(1, TestItems.BOOTS).item(2, TestItems.BOW).build();
+        var big = LootTable.builder().item(50, TestItems.SPEAR).item(50, TestItems.BOOTS).item(100, TestItems.BOW).build();
+        int n = 20000, smallBows = 0, bigBows = 0;
+        var rng = new SplittableRandom(5);
+        for (int i = 0; i < n; i++) {
+            if (small.roll(rng).getFirst() == TestItems.BOW) smallBows++;
+            if (big.roll(rng).getFirst() == TestItems.BOW) bigBows++;
+        }
+        assertEquals(0.5, smallBows / (double) n, 0.02);
+        assertEquals(0.5, bigBows / (double) n, 0.02);
+    }
+
+    @Test
+    void luckRaisesWeightOfEntriesWithQuality() {
+        var table = LootTable.builder().item(1, TestItems.SPEAR).item(1, 1, TestItems.BOW).build();
+        int n = 20000, plain = 0, lucky = 0;
+        var rng = new SplittableRandom(7);
+        for (int i = 0; i < n; i++) {
+            if (table.roll(rng).getFirst() == TestItems.BOW) plain++;
+            if (table.roll(rng, 2).getFirst() == TestItems.BOW) lucky++;
+        }
+        assertEquals(0.5, plain / (double) n, 0.02);
+        assertEquals(0.75, lucky / (double) n, 0.02);
+    }
+
+    @Test
     void nestedTableIsRolledThroughItsOwnWeights() {
         var inner = LootTable.builder().item(1, TestItems.BOOTS).build();
         var table = LootTable.builder().item(1, TestItems.SPEAR).table(2, inner).nothing(1).build();

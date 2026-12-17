@@ -12,8 +12,12 @@ import java.util.function.Consumer;
  * What a mob or chest may give a player: weighted {@link Entry entries}, each an item, nothing, or another table. A
  * {@link #roll} picks {@link #rolls} entries, each with chance weight / total weight, and a table entry is rolled in
  * turn, so tables compose: a "gear" table of weight 2 beside a sword of weight 1 gives gear twice as often as the
- * sword, and which gear is up to the nested table. Tables are immutable and an entry can only name a table that already
- * exists, so they never loop. Data only, built once in {@link LootTables}.
+ * sword, and which gear is up to the nested table. Weights are relative, as in Minecraft: they need not add up to 100,
+ * and 50, 50, 100 is the same table as 1, 1, 2.
+ * <p>
+ * An entry may have a quality: each point of luck raises its weight by that much (see {@link Weighted}), so a luck stat
+ * can pull better loot up and "nothing" down. Luck is passed on into nested tables. Tables are immutable and an entry
+ * can only name a table that already exists, so they never loop. Data only, built once in {@link LootTables}.
  */
 public final class LootTable {
     private final int rolls;
@@ -23,7 +27,7 @@ public final class LootTable {
         if (rolls < 1) throw new IllegalArgumentException("A loot table rolls at least once");
         if (entries.isEmpty()) throw new IllegalArgumentException("A loot table needs an entry");
         this.rolls = rolls;
-        this.entries = new Weighted<>(entries, Entry::weight);
+        this.entries = new Weighted<>(entries, Entry::weight, Entry::quality);
     }
 
     public static Builder builder() {
@@ -39,19 +43,26 @@ public final class LootTable {
     }
 
     /**
-     * The items one drop of this table gives; empty when every roll hit nothing.
+     * The items one drop of this table gives with no luck; empty when every roll hit nothing.
      */
     public List<ItemDef> roll(SplittableRandom rng) {
+        return roll(rng, 0);
+    }
+
+    /**
+     * The items one drop of this table gives for a player with {@code luck}; empty when every roll hit nothing.
+     */
+    public List<ItemDef> roll(SplittableRandom rng, double luck) {
         var items = new ArrayList<ItemDef>();
-        rollInto(rng, items::add);
+        rollInto(rng, luck, items::add);
         return items;
     }
 
     /**
      * Rolls {@link #rolls} times, giving every item found to {@code out}.
      */
-    void rollInto(SplittableRandom rng, Consumer<ItemDef> out) {
-        for (int i = 0; i < rolls; i++) entries.pick(rng).give(rng, out);
+    void rollInto(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
+        for (int i = 0; i < rolls; i++) entries.pick(rng, luck).give(rng, luck, out);
     }
 
     /**
@@ -63,15 +74,21 @@ public final class LootTable {
          */
         int weight();
 
-        void give(SplittableRandom rng, Consumer<ItemDef> out);
+        /**
+         * Added to {@link #weight} for each point of luck; 0 means luck does not matter, negative means luck makes it
+         * rarer.
+         */
+        double quality();
+
+        void give(SplittableRandom rng, double luck, Consumer<ItemDef> out);
     }
 
     /**
      * Gives {@code item}.
      */
-    public record ItemEntry(int weight, ItemDef item) implements Entry {
+    public record ItemEntry(int weight, double quality, ItemDef item) implements Entry {
         @Override
-        public void give(SplittableRandom rng, Consumer<ItemDef> out) {
+        public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
             out.accept(item);
         }
     }
@@ -79,19 +96,19 @@ public final class LootTable {
     /**
      * Rolls {@code table}, so one entry can stand for many items.
      */
-    public record TableEntry(int weight, LootTable table) implements Entry {
+    public record TableEntry(int weight, double quality, LootTable table) implements Entry {
         @Override
-        public void give(SplittableRandom rng, Consumer<ItemDef> out) {
-            table.rollInto(rng, out);
+        public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
+            table.rollInto(rng, luck, out);
         }
     }
 
     /**
      * Gives nothing: makes a drop rarer without another table.
      */
-    public record NothingEntry(int weight) implements Entry {
+    public record NothingEntry(int weight, double quality) implements Entry {
         @Override
-        public void give(SplittableRandom rng, Consumer<ItemDef> out) {
+        public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
         }
     }
 
@@ -111,17 +128,29 @@ public final class LootTable {
         }
 
         public Builder item(int weight, ItemDef item) {
-            entries.add(new ItemEntry(weight, item));
+            return item(weight, 0, item);
+        }
+
+        public Builder item(int weight, double quality, ItemDef item) {
+            entries.add(new ItemEntry(weight, quality, item));
             return this;
         }
 
         public Builder table(int weight, LootTable table) {
-            entries.add(new TableEntry(weight, table));
+            return table(weight, 0, table);
+        }
+
+        public Builder table(int weight, double quality, LootTable table) {
+            entries.add(new TableEntry(weight, quality, table));
             return this;
         }
 
         public Builder nothing(int weight) {
-            entries.add(new NothingEntry(weight));
+            return nothing(weight, 0);
+        }
+
+        public Builder nothing(int weight, double quality) {
+            entries.add(new NothingEntry(weight, quality));
             return this;
         }
 

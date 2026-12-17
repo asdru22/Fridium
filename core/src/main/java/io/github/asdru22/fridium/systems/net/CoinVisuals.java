@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.inventory.CoinAmountComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
+import io.github.asdru22.fridium.components.render.HoverBobComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -18,13 +19,17 @@ import io.github.asdru22.fridium.net.Protocol;
 import java.util.Map;
 
 /**
- * {@link NetKind#COIN}: a pile of coins on the floor, drawn as one coin spinning in place.
+ * {@link NetKind#COIN}: a pile of coins on the floor, drawn as one coin bobbing up and down in place.
  */
 final class CoinVisuals implements ReplicaVisuals {
     /**
      * Seconds each frame of the spin shows.
      */
     private static final float FRAME_TIME = 0.1f;
+    /**
+     * Game pixels the coin rises and sinks around its place, and seconds per full bob.
+     */
+    private static final float BOB_PIXELS = 1.5f, BOB_PERIOD = 1.6f;
 
     private final Animation<AtlasSprite> spin;
 
@@ -41,6 +46,7 @@ final class CoinVisuals implements ReplicaVisuals {
         e.addComponent(CoinAmountComponent.class, new CoinAmountComponent())
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(5, Iso.FEET))
+            .addComponent(HoverBobComponent.class, new HoverBobComponent(BOB_PIXELS, BOB_PERIOD))
             .addComponent(VisualComponent.class, new VisualComponent(
                 Map.of(Action.IDLE, new VisualComponent.Clip(spin, spin, 0)), VisualComponent.ACTOR, false));
     }

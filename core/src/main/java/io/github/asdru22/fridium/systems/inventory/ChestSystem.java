@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.inventory;
 
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
@@ -10,6 +11,7 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Chest;
 import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
@@ -59,7 +61,7 @@ public final class ChestSystem implements GameSystem {
         if (at.isEmpty() || contents.openedBy.contains(id)) return;
         if (!Reach.within(from.get().pos, at.get().pos, Chest.REACH)) return;
         contents.openedBy.add(id);
-        LootDrops.popFor(world, rng, contents.table, at.get().pos, id);
+        LootDrops.popFor(world, rng, contents.table, Combat.stat(hero, Stat.LUCK), at.get().pos, id);
     }
 
     private record Request(Entity hero, int chestId) {
