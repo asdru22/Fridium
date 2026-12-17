@@ -252,9 +252,11 @@ final class Party {
     }
 
     /**
-     * The party reached {@code room}.
+     * The party reached {@code room}. Reaching a deeper depth (the main exit, the only way there) forgets every room of
+     * the depths left behind, so neither the party nor the save holds more than the depth being played.
      */
     void reached(RoomId room) {
+        rooms.keySet().removeIf(r -> r.depth() < room.depth());
         current = room;
         levelState(room);
     }

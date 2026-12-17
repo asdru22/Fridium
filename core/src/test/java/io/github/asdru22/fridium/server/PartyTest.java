@@ -160,11 +160,27 @@ class PartyTest {
         var restored = Party.restore(new Room(2), store, store.load("game"), () -> now);
         assertEquals(2, restored.depth());
         assertEquals(branch, restored.entry());
-        assertEquals(3, restored.toSave().rooms.length);
+        assertEquals(2, restored.toSave().rooms.length, "depth 1 was forgotten when depth 2 was reached");
         assertTrue(restored.levelState(RoomId.spine(2)).used(new Marker(MarkerKind.CHEST, 2, 1)));
         assertEquals(party.levelState(branch).rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong(),
             restored.levelState(branch).rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong());
         assertEquals(party.route(2).branches(), restored.route(2).branches(), "the same seed, the same route");
+    }
+
+    @Test
+    void reachingADeeperDepthForgetsEveryRoomOfTheDepthsBehind() {
+        var party = started(new Room(2));
+        var chest = new Marker(MarkerKind.CHEST, 2, 1);
+        party.reached(RoomId.spine(1));
+        party.reached(new RoomId(1, 1, 1));
+        party.levelState(new RoomId(1, 1, 1)).use(chest);
+        party.reached(RoomId.spine(1));
+        assertEquals(2, party.toSave().rooms.length, "branches of the same depth are kept");
+        assertTrue(party.levelState(new RoomId(1, 1, 1)).used(chest));
+
+        party.reached(RoomId.spine(2));
+        assertEquals(1, party.toSave().rooms.length, "only the new depth is kept");
+        assertEquals(RoomId.spine(2).toSave().depth, party.toSave().rooms[0].room.depth);
     }
 
     @Test

@@ -83,7 +83,7 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
    `Piece`s; odds in `ContentOdds`); `GeneratedRooms` builds every room from its seed; `HandMadeRooms` makes a map
    naming a depth (`Level.depth`, set in the editor) that depth's spine room; the editor offers exit names for doors.
    `route/Reward` and `PlainRooms` are gone.
-6. **Forget the depth behind** (Sonnet). Crossing the main exit drops the old depth's `LevelState`s and saves.
+6. **Forget the depth behind** (Sonnet). Done (`Party.reached`). Crossing the main exit drops the old depth's `LevelState`s and saves.
 7. **Grave revive** (Opus). Can be built before the routes, on today's levels. A grave entity at `Player.grave`
    (server, `NetKind.GRAVE`, sprite), spawned when a match holds a dead player's grave. `systems/level/ReviveSystem`
    (tested): a living hero holding the button on a grave in reach for `Grave.REVIVE` (5 s), restarted when the
