@@ -1,0 +1,160 @@
+package io.github.asdru22.fridium.server.route;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class RouteTest {
+    private static final long SEED = 7;
+
+    @Test
+    void theSameSeedAndDepthGiveTheSameRoute() {
+        for (int depth = 1; depth <= 20; depth++)
+            assertEquals(Route.of(SEED, depth).branches(), Route.of(SEED, depth).branches());
+    }
+
+    @Test
+    void routesDifferAcrossDepthsAndSeeds() {
+        var seen = new HashSet<List<Branch>>();
+        for (long seed = 0; seed < 20; seed++)
+            seen.add(Route.of(seed, 1).branches());
+        assertTrue(seen.size() > 1, "seeds decide the route");
+        var shapes = new HashSet<List<Integer>>();
+        for (int depth = 1; depth <= 20; depth++)
+            shapes.add(Route.of(SEED, depth).branches().stream().map(Branch::length).toList());
+        assertTrue(shapes.size() > 1, "each depth has its own");
+    }
+
+    @Test
+    void branchCountsAndLengthsStayWithinBounds() {
+        for (long seed = 0; seed < 50; seed++)
+            for (int depth = 1; depth <= 10; depth++) {
+                var route = Route.of(seed, depth);
+                assertEquals(depth, route.depth());
+                int count = route.branches().size();
+                assertTrue(count >= Route.MIN_BRANCHES && count <= Route.MAX_BRANCHES, "branches " + count);
+                for (int n = 1; n <= count; n++) {
+                    var branch = route.branch(n);
+                    assertEquals(n, branch.number());
+                    assertEquals(depth, branch.depth());
+                    assertTrue(branch.length() >= Route.MIN_LENGTH && branch.length() <= Route.MAX_LENGTH);
+                }
+            }
+    }
+
+    @Test
+    void theSpineRoomLeadsOnThenIntoEachBranch() {
+        var route = Route.of(SEED, 3);
+        var exits = route.exits(RoomId.spine(3));
+        assertEquals(new Exit(Exit.Way.MAIN, RoomId.spine(4)), exits.getFirst());
+        assertEquals(route.branches().size() + 1, exits.size());
+        for (var branch : route.branches())
+            assertEquals(new Exit(Exit.Way.BRANCH, branch.room(1)), exits.get(branch.number()));
+    }
+
+    /**
+     * A branch of {@code length} rooms at some depth with seed {@link #SEED}.
+     */
+    private static Branch branchOf(int length) {
+        for (int depth = 1; depth < 100; depth++)
+            for (var branch : Route.of(SEED, depth).branches()) if (branch.length() == length) return branch;
+        throw new AssertionError("no branch of " + length);
+    }
+
+    @Test
+    void aBranchRoomLeadsBackThenOnAndItsLastRoomHasAShortcut() {
+        var branch = branchOf(3);
+        var route = Route.of(SEED, branch.depth());
+        var spine = route.spine();
+        assertEquals(List.of(new Exit(Exit.Way.BACK, spine), new Exit(Exit.Way.ON, branch.room(2))),
+            route.exits(branch.room(1)));
+        assertEquals(List.of(new Exit(Exit.Way.BACK, branch.room(1)), new Exit(Exit.Way.ON, branch.room(3))),
+            route.exits(branch.room(2)));
+        assertEquals(List.of(new Exit(Exit.Way.BACK, branch.room(2)), new Exit(Exit.Way.SHORTCUT, spine)),
+            route.exits(branch.last()));
+    }
+
+    @Test
+    void aBranchOfOneRoomHasOnlyItsWayBack() {
+        var branch = branchOf(1);
+        var route = Route.of(SEED, branch.depth());
+        assertEquals(List.of(new Exit(Exit.Way.BACK, route.spine())), route.exits(branch.last()));
+    }
+
+    @Test
+    void everyRoomIsReachedFromTheSpineAndLeadsBackToIt() {
+        for (long seed = 0; seed < 20; seed++) {
+            var route = Route.of(seed, 2);
+            var reached = new HashSet<RoomId>();
+            var next = new ArrayDeque<>(List.of(route.spine()));
+            while (!next.isEmpty()) {
+                var room = next.poll();
+                if (!route.has(room) || !reached.add(room)) continue;
+                for (var exit : route.exits(room)) {
+                    if (exit.way() == Exit.Way.MAIN) assertEquals(RoomId.spine(3), exit.to());
+                    else assertTrue(route.has(exit.to()), exit + " stays in the depth");
+                    next.add(exit.to());
+                }
+            }
+            assertEquals(Set.copyOf(route.rooms()), reached);
+            for (var room : route.rooms())
+                if (!room.spine()) assertEquals(Exit.Way.BACK, route.exits(room).getFirst().way(), room + " leads back");
+        }
+    }
+
+    @Test
+    void aRoomOfAnotherDepthOrBranchIsNotOnTheRoute() {
+        var route = Route.of(SEED, 2);
+        int branches = route.branches().size();
+        assertFalse(route.has(RoomId.spine(3)));
+        assertFalse(route.has(new RoomId(2, branches + 1, 1)));
+        assertFalse(route.has(new RoomId(2, 1, route.branch(1).length() + 1)));
+        assertThrows(IllegalArgumentException.class, () -> route.exits(RoomId.spine(1)));
+        assertThrows(IllegalArgumentException.class, () -> route.branch(branches + 1));
+    }
+
+    @Test
+    void exitsNameThemselvesForDoorMarkers() {
+        assertEquals("main", new Exit(Exit.Way.MAIN, RoomId.spine(2)).name());
+        assertEquals("branch 2", new Exit(Exit.Way.BRANCH, new RoomId(1, 2, 1)).name());
+        assertEquals("shortcut", new Exit(Exit.Way.SHORTCUT, RoomId.spine(1)).name());
+    }
+
+    @Test
+    void everyRoomRollsWhatItHoldsTheSameWayEachTime() {
+        var spine = new HashSet<Contents>();
+        var branch = new HashSet<Contents>();
+        for (long seed = 0; seed < 50; seed++)
+            for (int depth = 1; depth <= 5; depth++) {
+                var route = Route.of(seed, depth);
+                for (var room : route.rooms()) {
+                    var contents = route.contents(room);
+                    assertEquals(contents, Route.of(seed, depth).contents(room), room + " of seed " + seed);
+                    (room.spine() ? spine : branch).add(contents);
+                }
+            }
+        var all = Set.of(Contents.NONE, Contents.of(Content.FIGHT), Contents.of(Content.LOOT),
+            Contents.of(Content.FIGHT, Content.LOOT));
+        assertEquals(all, spine, "spine rooms hold each");
+        assertEquals(all, branch, "branch rooms hold each");
+    }
+
+    @Test
+    void contentsOfARoomOffTheRouteAreRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Route.of(SEED, 2).contents(RoomId.spine(3)));
+    }
+
+    @Test
+    void theEditorOffersEveryExitName() {
+        var names = Exit.names();
+        assertEquals("main", names.getFirst());
+        for (long seed = 0; seed < 20; seed++)
+            for (var room : Route.of(seed, 1).rooms())
+                for (var exit : Route.of(seed, 1).exits(room)) assertTrue(names.contains(exit.name()), exit.name());
+    }
+}

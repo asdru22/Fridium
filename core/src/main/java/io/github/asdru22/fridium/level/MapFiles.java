@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.level;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.Log;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,6 +56,24 @@ public final class MapFiles {
         var file = file(name);
         if (!file.exists()) throw new IllegalArgumentException("No map " + name);
         return LevelFormat.read(file.readString("UTF-8"));
+    }
+
+    /**
+     * Every saved map that names a depth of the run ({@link Level#depth}), to be that depth's spine room. A map that
+     * cannot be read is left out, and logged, so one bad map never stops a game.
+     */
+    public static List<Level> withDepth() {
+        var maps = new ArrayList<Level>();
+        for (var name : names()) {
+            if (name.equals(TESTROOM)) continue;
+            try {
+                var level = load(name);
+                if (level.depth() > 0) maps.add(level);
+            } catch (RuntimeException e) {
+                Log.error("Maps", "Map " + name + " left out of the run", e);
+            }
+        }
+        return maps;
     }
 
     /**

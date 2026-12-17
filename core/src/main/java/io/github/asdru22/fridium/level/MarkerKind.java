@@ -22,10 +22,11 @@ public enum MarkerKind {
      */
     ITEM("item", Ref.NONE, false),
     /**
-     * Where a door stands, which leads the party to the map the marker names, leaning on the wall behind it as the
-     * marker's {@link Marker#turn} says.
+     * Where a door stands, leaning on the wall behind it as the marker's {@link Marker#turn} says. The server decides
+     * where it leads: on the level a game starts on, into the run; in a room, to the exit the marker names
+     * ({@code io.github.asdru22.fridium.server.route.Exit#name}), else to the next exit in marker order.
      */
-    DOOR("door", Ref.MAP, true);
+    DOOR("door", Ref.EXIT, true);
 
     /**
      * Name in saved maps.
@@ -70,9 +71,10 @@ public enum MarkerKind {
          */
         POOL("pool"),
         /**
-         * Another map, by id, as {@link MapFiles} names it.
+         * Which exit of its room a door is, by name ({@code io.github.asdru22.fridium.server.route.Exit#name}, such as
+         * {@code main} or {@code branch 2}); a name no exit has, as older maps' map ids, means the next exit.
          */
-        MAP("to");
+        EXIT("to");
 
         /**
          * Key a saved map writes the ref under, next to the marker's kind; null for {@link #NONE}.

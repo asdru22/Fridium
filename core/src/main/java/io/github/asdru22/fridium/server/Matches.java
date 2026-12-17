@@ -4,17 +4,18 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Outbox;
+import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.server.route.RoomLevels;
 
-import java.util.Objects;
 import java.util.SplittableRandom;
-import java.util.function.Function;
 
 /**
  * The level the party plays once the game started: one {@link Match} at a time, as the party always travels together.
- * Crossing a door replaces it with a match on the map the door leads to, built from the party's {@link LevelState} for
- * that map, so it goes on from what was done there for good. A door opens only with every living hero near it, and
- * takes every player along, the dead watchers too; the lobby's door leads to the party's last level
- * ({@link Party#destination}). A player who joins a started game enters the party's match.
+ * Crossing a door replaces it with a match in the room of the run the door leads to, built from the party's
+ * {@link LevelState} for that room, so it goes on from what was done there for good. A door opens only with every
+ * living hero near it, and takes every player along, the dead watchers too. The doors of the level the game starts on
+ * (the lobby) lead to the room the party last reached ({@link Party#entry}). A player who joins a started game enters
+ * the party's match.
  * <p>
  * A dead player watches its living teammates. The game is over once a match with players in it has no living hero:
  * every player gets the {@link io.github.asdru22.fridium.net.Protocol.GameSummary}, and nothing more is ticked. Tick
@@ -24,9 +25,9 @@ final class Matches {
     private final Outbox outbox;
     private final Party party;
     /**
-     * Loads a map by id, for doors.
+     * Builds the level of each room of the run, for doors.
      */
-    private final Function<String, Level> maps;
+    private final RoomLevels rooms;
     /**
      * The map every player enters first, and its id, null for one only in memory, such as a map being edited.
      */
@@ -40,13 +41,12 @@ final class Matches {
     private Match match;
     private boolean over;
 
-    Matches(Outbox outbox, Party party, Level first, String firstMap, Function<String, Level> maps,
-            SplittableRandom rng) {
+    Matches(Outbox outbox, Party party, Level first, String firstMap, RoomLevels rooms, SplittableRandom rng) {
         this.outbox = outbox;
         this.party = party;
         this.first = first;
         this.firstMap = firstMap;
-        this.maps = maps;
+        this.rooms = rooms;
         this.rng = rng;
     }
 
@@ -54,7 +54,8 @@ final class Matches {
      * Brings every connected player into the first level.
      */
     void start() {
-        match = newMatch(firstMap);
+        match = new Match(Place.start(firstMap, first, party.entry()), party.levelState(firstMap), outbox, rng,
+            party.record(), MapFiles.LOBBY.equals(firstMap));
         for (var entry : party.players()) match.enter(entry.key, entry.value);
         awaitAway();
     }
@@ -129,15 +130,15 @@ final class Matches {
     }
 
     /**
-     * Moves every player, the dead watchers too, through the door one of them opened: from the lobby to the party's
-     * last level, elsewhere where the door leads, arriving on a door there ({@link Level#arrivals}). A map that cannot
-     * be loaded, or a door to the map the party is on, leaves everyone where they are. Returns whether the party moved.
+     * Moves every player, the dead watchers too, through the door one of them opened, into the room it leads to,
+     * arriving on the doors leading back ({@link Place#arrivals}). A room that cannot be built, or a door to the room
+     * the party is in, leaves everyone where they are. Returns whether the party moved.
      */
     private boolean cross(Match.Crossing crossing) {
         var from = match;
         if (!from.has(crossing.connection())) return false;
-        var to = party.destination(crossing.to(), from.lobby());
-        if (Objects.equals(to, from.map())) return false;
+        var to = crossing.to();
+        if (to.equals(from.room())) return false;
         Match target;
         try {
             target = newMatch(to);
@@ -147,7 +148,7 @@ final class Matches {
         }
         party.reached(to);
         for (int connection : from.connections()) target.arrive(connection, from.leave(connection).orElseThrow(),
-            from.map());
+            from.room());
         match = target;
         Log.info("Server", "The party moved to " + to);
         return true;
@@ -160,13 +161,13 @@ final class Matches {
     }
 
     /**
-     * A match on the map with id {@code map}, as the party left it.
+     * A match in {@code room}, as the party left it.
      *
-     * @throws RuntimeException if the map cannot be loaded
+     * @throws RuntimeException if its level cannot be built
      */
-    private Match newMatch(String map) {
-        var level = Objects.equals(map, firstMap) ? first : maps.apply(map);
-        boolean lobby = MapFiles.LOBBY.equals(map);
-        return new Match(map, level, party.levelState(map), outbox, rng, party.record(), lobby);
+    private Match newMatch(RoomId room) {
+        var route = party.route(room.depth());
+        var place = Place.room(room, rooms.build(room, route, party.seed(room)), route);
+        return new Match(place, party.levelState(room), outbox, rng, party.record(), false);
     }
 }

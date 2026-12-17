@@ -36,6 +36,18 @@ class EditorMapTest {
     }
 
     @Test
+    void theDepthSurvivesEditingAndUndo() {
+        var level = Level.builder(1, 1).depth(2).column(0, 0, List.of(Blocks.GRASS)).build();
+        var map = EditorMap.of(level);
+        assertEquals(2, map.depth());
+        var before = map.snapshot();
+        map.depth(5);
+        assertEquals(5, map.toLevel().depth());
+        map.restore(before);
+        assertEquals(2, map.toLevel().depth());
+    }
+
+    @Test
     void halfBlocksTopTheirStack() {
         var map = EditorMap.blank();
         int f = 16, g = 16;

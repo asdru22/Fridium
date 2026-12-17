@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.server.route.RoomId;
 
 /**
  * Server side: a door standing on the floor, which a hero next to it holds open to go to another level
@@ -33,10 +34,10 @@ public final class Door {
     }
 
     /**
-     * A door at (f, g) leading to the map with id {@code to}, looking {@code facing} (in the unturned view, as
+     * A door at (f, g) leading to room {@code to}, looking {@code facing} (in the unturned view, as
      * {@link #facing} gives it for its marker's turn).
      */
-    public static Entity spawn(World world, String to, float f, float g, Direction facing) {
+    public static Entity spawn(World world, RoomId to, float f, float g, Direction facing) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(FacingComponent.class, new FacingComponent(facing))

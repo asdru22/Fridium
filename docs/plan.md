@@ -31,9 +31,17 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
   and `LevelState` applies what was done there on top.
 - **Spine room.** One per depth. Its main exit is one-way, to the spine room of depth + 1. It also has one door per
   side branch of that depth.
-- **Side branch.** 1 to 3 rooms in a row. Every room has a door back toward the spine. The last room holds the
-  branch's reward (a chest, an elite mob, later a shop) and a shortcut door straight back to the spine room. The door
-  into a branch shows what it holds, so skipping it is an informed choice.
+- **Side branch.** 1 to 3 rooms in a row. Every room has a door back toward the spine, and the last room a shortcut
+  door straight back to the spine room. Branch rooms are not reward rooms: they are rooms like the spine's, built the
+  same way, only off the main way.
+- **Room contents.** Every room, spine or branch, rolls what it holds from its seed: a **fight** (mobs from the
+  depth's pools), **loot** (a chest, later a shop), **both**, or **none** (an empty room, a breather). The odds may
+  differ between spine and branch rooms and by depth (content data, step 10). A door into a branch shows what its
+  first room holds, so walking in is an informed choice.
+- **Door looks.** The main exit, and the lobby's door into the run, are gates (`sprites/props/gate.png`,
+  `gate_right.png`). Every other door (into a branch, back, on, shortcut) is a wooden door
+  (`sprites/props/wooden_door.png`, `wooden_door_right.png`). The look follows the exit's way, never a check on it in
+  the client: each `Exit.Way` names its look.
 - **Forgetting.** Going through the main exit forgets every room of the depth left behind: their `LevelState`s are
   dropped from `Party` and from the save. The save holds the seed, the current depth and the rooms of that depth only,
   however deep the run goes.
@@ -66,10 +74,15 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
    by `RoomId`. `GameSave` version 5: the current depth (`depth`) and every room reached (`rooms`, touched or not, as
    a room's seed now depends on its id). Until step 4, `Party.room(map)` makes each hand-made map the spine room it
    was first reached as, else the next depth down; step 4 replaces it.
-4. **Route generation** (Opus). `server/route/Route`: from the seed and a depth, how many branches, how long each,
-   what each one's last room holds. Pure and tested. Doors carry a `RoomId` instead of a map id.
-5. **Room generation** (Sonnet). Build a `Level` for a `RoomId` from its seed: size, walls, mob markers from the
-   depth's pools, doors placed for the route. A hand-made map for that depth, if any, wins.
+4. **Route generation** (Opus). Done. `server/route/Route` (with `RoomId`, moved there): from the seed and a depth,
+   the branches (count, length, `Reward`) and each room's `Exit`s. Doors carry a `RoomId`; a match's `Place` says where
+   each door marker leads (`route/DoorPlan`: a marker naming an `Exit.name`, else exits in marker order). The lobby's
+   door leads to `Party.entry`. Rooms are built through `route/RoomLevels`, today the stand-in `PlainRooms`, which
+   step 5 replaces. `GameSave` version 6: the party's room instead of a map, graves by room, no map per room.
+5. **Room generation** (Sonnet). Done. `Route.contents` rolls each room's `Contents` (`Content.FIGHT`, `Content.LOOT`:
+   `Piece`s; odds in `ContentOdds`); `GeneratedRooms` builds every room from its seed; `HandMadeRooms` makes a map
+   naming a depth (`Level.depth`, set in the editor) that depth's spine room; the editor offers exit names for doors.
+   `route/Reward` and `PlainRooms` are gone.
 6. **Forget the depth behind** (Sonnet). Crossing the main exit drops the old depth's `LevelState`s and saves.
 7. **Grave revive** (Opus). Can be built before the routes, on today's levels. A grave entity at `Player.grave`
    (server, `NetKind.GRAVE`, sprite), spawned when a match holds a dead player's grave. `systems/level/ReviveSystem`
@@ -79,13 +92,21 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
    `doorHold`; cursor and bar as for doors.
 8. **Spine respawn** (Sonnet). After step 4: crossing a main exit brings back every dead player of the party at 30%
    of max health, in the new spine room (`Matches.cross`, through the same revive path as step 7).
-9. **Branch doors show their reward** (Sonnet). The door's hover label and look say what the branch ends in.
-10. **Tuning** (Haiku). Branch counts and lengths per depth, reward odds, as content data.
+9. **Door looks and labels** (Sonnet). Doors get more than one appearance:
+   - `entities/DoorLook` (a name, and a sprite for each wall side), registered by name like `ProjectileStyle`;
+     `gate` (gate.png, gate_right.png) and `wooden` (wooden_door.png, wooden_door_right.png) to start.
+     `PropSprites.door(right)` becomes `door(look, right)`, and refuses to load without both sides of every look.
+   - `Exit.Way` names its look (`MAIN`: `gate`; the others: `wooden`). The server puts it on the door
+     (`DoorComponent.look`, the lobby door's from its exit) and sends it once with the door (`EntityState`, a
+     `StateField`); `DoorVisuals` builds the door from it.
+   - The editor's `MarkerLooks` draws a door marker with the look of the exit it names (`main`: gate), else wooden.
+   - A branch door's hover label says what the branch's first room holds (`Txt` lines per content).
+10. **Tuning** (Haiku). Branch counts and lengths per depth, content odds for spine and branch rooms, as content data.
 
 ## Open questions
 
-- Should a branch's reward scale with its length, so a long branch is worth the walk? Not releveant for now.
-  
+- Should a branch's contents scale with its length, so a long branch is worth the walk? Not relevant for now.
+
 - Can the party still go back to the spine from a branch's middle room once its reward is taken, or does the
   shortcut close the branch? YES
 - Is there a depth where the run ends, or is it endless until everyone dies? Endless until everyone dies

@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.level;
 /**
  * A mark on tile (f, g) of a level: where something appears when the level starts.
  *
- * @param ref what the marker names, as its kind's {@link MarkerKind#ref} says: a pool name for a mob, a map id for a
+ * @param ref what the marker names, as its kind's {@link MarkerKind#ref} says: a pool name for a mob, an exit name for a
  *            door; null for kinds that name nothing
  * @param turn quarter turns, 0 to 3, from the way the thing first looks, for kinds that {@link MarkerKind#turns};
  *             always 0 for the others

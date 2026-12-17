@@ -12,7 +12,7 @@ public final class GameSave {
     /**
      * Format of this class; a save with an older one is refused.
      */
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
 
     public int version = VERSION;
     /**
@@ -24,20 +24,15 @@ public final class GameSave {
      */
     public long created, played;
     /**
-     * Id of the last map the party reached outside the lobby, null while it never left the lobby: the lobby's door
-     * leads back there.
+     * The room the party last reached, null while it never left the lobby: the lobby's door leads back there.
      */
-    public String level;
-    /**
-     * Depth of the room the party last reached, 0 while it never left the lobby.
-     */
-    public int depth;
+    public SavedRoomId room;
     /**
      * Decides every roll that must come out the same when the party comes back.
      */
     public long seed;
     /**
-     * Every room the party reached.
+     * Every room the party reached, touched or not.
      */
     public SavedRoom[] rooms = new SavedRoom[0];
     /**
@@ -78,14 +73,10 @@ public final class GameSave {
     }
 
     /**
-     * What the party did for good in one room; its map says everything else.
+     * What the party did for good in one room; how the room is built says everything else.
      */
     public static final class SavedRoom {
         public SavedRoomId room;
-        /**
-         * Id of the hand-made map the room was built from.
-         */
-        public String map;
         /**
          * Tiles of the markers whose mob was killed or whose item was taken.
          */
@@ -94,7 +85,7 @@ public final class GameSave {
     }
 
     /**
-     * A {@link io.github.asdru22.fridium.server.RoomId}.
+     * A {@link io.github.asdru22.fridium.server.route.RoomId}.
      */
     public static final class SavedRoomId {
         public int depth, branch, index;
@@ -113,10 +104,10 @@ public final class GameSave {
     }
 
     /**
-     * Where a dead hero fell: a map id and a point in tile space.
+     * Where a dead hero fell: a room and a point in tile space.
      */
     public static final class SavedGrave {
-        public String map;
+        public SavedRoomId room;
         public float f, g, h;
     }
 }

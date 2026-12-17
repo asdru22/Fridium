@@ -7,7 +7,6 @@ import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.level.LevelFormat;
-import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.SpawnPool;
@@ -29,7 +28,8 @@ import java.util.Map;
  * them where the gap is tall enough: see {@link #floor} and {@link #ceiling}. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
  * collides or blocks. Tile (f, g) covers world positions within half a tile of (f, g). Everything outside the grid counts as
  * solid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
- * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
+ * starts, mobs from the level's {@link SpawnPool spawn pools}. A hand-made map may name the {@link #depth} of the run
+ * whose spine room it is, instead of a generated one. The host sends it to every client as
  * {@link LevelFormat JSON}, which is also how maps are saved.
  */
 public final class Level {
@@ -42,9 +42,9 @@ public final class Level {
      */
     public static final int WALL_BLOCKS = 1;
     /**
-     * Map {@link #parse} makes its {@code D} doors lead to.
+     * What {@link #parse} makes its {@code D} door markers name: no exit, so in a room each takes the next one.
      */
-    public static final String PARSED_DOOR = MapFiles.TESTROOM;
+    public static final String PARSED_DOOR = "next";
 
     /**
      * Name of the pool {@link #parse} gives its {@code O} markers.
@@ -53,6 +53,10 @@ public final class Level {
 
     private final int width;
     private final int height;
+    /**
+     * Depth of the run whose spine room this map is, from 1; 0 for none, such as the lobby or a generated room.
+     */
+    private final int depth;
     /**
      * Each tile's blocks, bottom first, by {@link #index}.
      */
@@ -88,6 +92,7 @@ public final class Level {
     private Level(Builder b) {
         width = b.width;
         height = b.height;
+        depth = b.depth;
         columns = new ArrayList<>(b.columns.size());
         tops = new float[width * height];
         solid = new boolean[width * height];
@@ -177,7 +182,7 @@ public final class Level {
      * raised by that many blocks, a letter floor raised by half a block more than the digit at its place in the
      * alphabet ({@code a} = 0.5, {@code b} = 1.5, {@code c} = 2.5, ...), {@code P} floor where a hero appears,
      * {@code O} floor where an orc appears (from the pool {@link #PARSED_POOL}), {@code I} floor where an item lies,
-     * {@code C} floor with a chest and {@code D} floor with a door to {@link #PARSED_DOOR}. Raised tiles are dirt under
+     * {@code C} floor with a chest and {@code D} floor with a door naming {@link #PARSED_DOOR}. Raised tiles are dirt under
      * grass, or under a half block of grass.
      */
     public static Level parse(String... rows) {
@@ -237,6 +242,13 @@ public final class Level {
 
     public int height() {
         return height;
+    }
+
+    /**
+     * Depth of the run whose spine room this map is, from 1; 0 for none.
+     */
+    public int depth() {
+        return depth;
     }
 
     /**
@@ -352,15 +364,11 @@ public final class Level {
     }
 
     /**
-     * Where heroes coming through a door from the map with id {@code from} (null for a map only in memory) appear, in
-     * join order: on the tiles of the doors leading back there; when none does, on any door, so a door always decides;
-     * only a level with no door falls back to its {@link #spawns}. Never empty.
+     * Where heroes coming through a door appear when no door leads back where they came from, in join order: on any
+     * door, so a door always decides; only a level with no door falls back to its {@link #spawns}. Never empty. The
+     * server picks the doors leading back itself, as only it knows where each door leads.
      */
-    public Array<Vector2> arrivals(String from) {
-        var back = new Array<Vector2>();
-        for (var door : markers(MarkerKind.DOOR))
-            if (from != null && door.names(MarkerKind.Ref.MAP, from)) back.add(new Vector2(door.f(), door.g()));
-        if (!back.isEmpty()) return back;
+    public Array<Vector2> arrivals() {
         return doors.isEmpty() ? spawns() : doors;
     }
 
@@ -437,6 +445,7 @@ public final class Level {
         private final DecoDef[] decos;
         private final List<Marker> markers = new ArrayList<>();
         private final Map<String, SpawnPool> pools = new LinkedHashMap<>();
+        private int depth;
 
         private Builder(int width, int height) {
             if (width < 1 || height < 1) throw new IllegalArgumentException("Level must be at least 1x1");
@@ -471,6 +480,15 @@ public final class Level {
             if (f < 0 || g < 0 || f >= width || g >= height)
                 throw new IllegalArgumentException("Deco outside the level at " + f + ", " + g);
             decos[g * width + f] = deco;
+            return this;
+        }
+
+        /**
+         * Makes the level the spine room of {@code depth}, from 1; 0 (the default) for none.
+         */
+        public Builder depth(int depth) {
+            if (depth < 0) throw new IllegalArgumentException("depth " + depth + " below 0");
+            this.depth = depth;
             return this;
         }
 

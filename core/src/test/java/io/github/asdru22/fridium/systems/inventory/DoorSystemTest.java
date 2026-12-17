@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.server.route.RoomId;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -16,9 +17,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DoorSystemTest {
+    private static final RoomId CAVE = RoomId.spine(2);
     private static final int DOOR = 7;
     private static final float STEP = 0.1f;
-    private final List<String> crossed = new ArrayList<>();
+    private final List<RoomId> crossed = new ArrayList<>();
     private final List<Entity> refused = new ArrayList<>();
     private final World world = new World();
     private final Entity hero = world.spawn()
@@ -28,14 +30,14 @@ class DoorSystemTest {
     DoorSystemTest() {
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(2, 1, 0))
-            .addComponent(DoorComponent.class, new DoorComponent("cave"))
+            .addComponent(DoorComponent.class, new DoorComponent(CAVE))
             .addComponent(NetIdComponent.class, new NetIdComponent(DOOR));
     }
 
     private void open() {
         world.addSystem(new DoorSystem(new DoorSystem.Listener() {
             @Override
-            public void cross(Entity hero, String to) {
+            public void cross(Entity hero, RoomId to) {
                 crossed.add(to);
             }
 
@@ -57,7 +59,7 @@ class DoorSystemTest {
         hold(DOOR, 9);
         assertTrue(crossed.isEmpty(), "0.9 s is not enough");
         hold(DOOR, 1);
-        assertEquals(List.of("cave"), crossed);
+        assertEquals(List.of(CAVE), crossed);
     }
 
     @Test
@@ -94,7 +96,7 @@ class DoorSystemTest {
         assertEquals(List.of(hero), refused);
         friend.getComponent(TransformComponent.class).orElseThrow().pos.set(3, 1, 0);
         hold(DOOR, 10);
-        assertEquals(List.of("cave"), crossed, "the hold counts from when everyone is there");
+        assertEquals(List.of(CAVE), crossed, "the hold counts from when everyone is there");
         friend.getComponent(TransformComponent.class).orElseThrow().pos.set(9, 1, 0);
         hold(DOOR, 1);
         assertEquals(2, refused.size(), "refused again once the party splits");
@@ -108,6 +110,6 @@ class DoorSystemTest {
             .addComponent(TransformComponent.class, new TransformComponent(9, 1, 0))
             .addComponent(DyingComponent.class, new DyingComponent());
         hold(DOOR, 10);
-        assertEquals(List.of("cave"), crossed);
+        assertEquals(List.of(CAVE), crossed);
     }
 }

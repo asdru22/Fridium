@@ -18,6 +18,13 @@ public final class Seeds {
     }
 
     /**
+     * The seed of part {@code part} of the part of {@code seed} called {@code name}, such as the route of one depth.
+     */
+    public static long of(long seed, String name, int part) {
+        return mix(of(seed, name), part);
+    }
+
+    /**
      * The seed of tile ({@code f}, {@code g}) under {@code seed}.
      */
     public static long of(long seed, int f, int g) {

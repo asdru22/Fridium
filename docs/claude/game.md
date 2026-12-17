@@ -22,8 +22,10 @@ game's seed, and what it did to each room lasts for the whole game. When every h
 next game starts a new one from the beginning. Judge new work against this, even where today's rules are simpler.
 
 - Built: cleared rooms stay cleared, hero vitals carry over, each game has a saved seed, the game ends when all die.
-- Not built: generated rooms. Today levels are hand-made maps joined by doors. A generated room must come only from the
-  seed and which room it is, so it is the same after loading the save, and the save need not hold its layout.
+- Built: the route of each depth (a spine room, whose main exit leads one-way down, and side branches off it), from
+  the seed, and every room generated from its own seed: size, pillars, doors, and what it holds (a fight, loot, both,
+  or nothing). A generated room comes only from the seed and which room it is, so it is the same after loading the
+  save, and the save need not hold its layout. A hand-made map naming a depth is that depth's spine room instead.
 
 ## A run
 
@@ -33,9 +35,13 @@ next game starts a new one from the beginning. Judge new work against this, even
   statistics. Time stands still
   for heroes there: cooldowns and effects do not run, mana does not refill and nothing heals, so
   going back there gains nothing.
-- A **door** leads to another level; holding the button on it for a second opens it, but only while every living hero
+- A **door** leads to another room; holding the button on it for a second opens it, but only while every living hero
   of the party is near it. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
-  door leads to the last level the party reached. Routes with side branches are planned (`docs/plan.md`). What the party does to a level lasts for the whole game, saves included: killed mobs
+  door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
+  exit leads to the next depth's, and 1 to 3 **side branches** off it of 1 to 3 rooms each: every branch room has a
+  door back and, the last of a branch longer than one room, a shortcut to the spine room (`docs/plan.md`). Every room,
+  spine or branch, holds a **fight** (mobs from the depth's pools, more the deeper), **loot** (a chest), **both**, or
+  **nothing**, a breather; spine rooms mostly fight, branch rooms hold loot more often. What the party does to a level lasts for the whole game, saves included: killed mobs
   stay dead, taken items stay taken, and an opened chest stays gone for who opened it. Once the party leaves a level,
   mobs still alive go back to their places unhurt, and loot left on the floor, pets and totems are gone.
 - A hero keeps its health, mana, cooldowns and timed effects through doors and through leaving and resuming the game:

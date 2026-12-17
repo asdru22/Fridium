@@ -17,15 +17,19 @@ import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.MapFiles;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -36,6 +40,10 @@ class MatchTest {
     private static final int ME = 1;
     private static final int STRANGER = 2;
     private static final int FRIEND = 3;
+    /**
+     * The room every match of these tests is, and where its doors lead.
+     */
+    private static final RoomId ROOM = RoomId.spine(1), NEXT = RoomId.spine(2);
     /**
      * Ticks a dying hero takes at most before it is despawned; far more than the death animation.
      */
@@ -65,15 +73,25 @@ class MatchTest {
             players.put(connections[i], new Player("pc" + connections[i], "p" + connections[i], sheet));
             record.join(connections[i], "pc" + connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
         }
-        var match = new Match("test", Level.parse("#####", "#.P.#", "#####"), new LevelState(7), outbox, new SplittableRandom(1),
-            record, lobby);
+        var match = new Match(place(Level.parse("#####", "#.P.#", "#####")), new LevelState(7), outbox,
+            new SplittableRandom(1), record, lobby);
         for (int connection : connections) match.enter(connection, players.get(connection));
         return match;
     }
 
+    /**
+     * {@code level} as room {@link #ROOM}, its doors leading to {@link #NEXT}.
+     */
+    private static Place place(Level level) {
+        var doors = new LinkedHashMap<Marker, RoomId>();
+        for (var door : level.markers(MarkerKind.DOOR)) doors.put(door, NEXT);
+        return new Place(null, ROOM, level, doors);
+    }
+
     private Match entered(boolean lobby, String... rows) {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match("test", Level.parse(rows), new LevelState(7), outbox, new SplittableRandom(1), record, lobby);
+        var match = new Match(place(Level.parse(rows)), new LevelState(7), outbox, new SplittableRandom(1), record,
+            lobby);
         match.enter(ME, me());
         return match;
     }
@@ -369,7 +387,7 @@ class MatchTest {
         match.tick(Network.TICK);
         assertTrue(match.takeCrossings().isEmpty());
         hold(match, ME, door().id, 1.5f);
-        assertEquals(List.of(new Match.Crossing(ME, Level.PARSED_DOOR)), match.takeCrossings());
+        assertEquals(List.of(new Match.Crossing(ME, NEXT)), match.takeCrossings());
         assertTrue(match.takeCrossings().isEmpty(), "taken once");
     }
 
@@ -425,7 +443,7 @@ class MatchTest {
         match.tick(Network.TICK);
         var grave = me().grave;
         assertNotNull(grave);
-        assertEquals("test", grave.map());
+        assertEquals(ROOM, grave.room());
         assertEquals(at.x, grave.f(), 0.5f);
         assertEquals(at.y, grave.g(), 0.5f);
     }
@@ -433,9 +451,9 @@ class MatchTest {
     @Test
     void aDeadHeroGetsNoBodyInTheLobbyAndItsPlayerWatches() {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0])),
-            new Grave("cave", 1, 1, 1)));
-        var match = new Match(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), new LevelState(7), outbox,
-            new SplittableRandom(1), record, true);
+            new Grave(ROOM, 1, 1, 1)));
+        var match = new Match(Place.start(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), ROOM),
+            new LevelState(7), outbox, new SplittableRandom(1), record, true);
         match.enter(ME, me());
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "never spawned, never respawned");

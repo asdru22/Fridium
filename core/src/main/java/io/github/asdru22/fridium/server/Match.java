@@ -34,6 +34,7 @@ import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
@@ -91,9 +92,9 @@ final class Match {
     private final SplittableRandom rng;
     private final Level level;
     /**
-     * Id of the map {@link #level} was loaded from, for graves.
+     * Which room of the run {@link #level} is, for graves, and where its doors lead.
      */
-    private final String map;
+    private final Place place;
     /**
      * Records what happens for good to what the map placed, and rolls what must roll the same again.
      */
@@ -136,14 +137,13 @@ final class Match {
     private boolean death;
 
     /**
-     * A match on {@code level}, loaded from the map with id {@code map}, as {@code state} left it, sending through
-     * {@code outbox} to its players only, reporting to {@code record} unless it is the {@code lobby}. A door opens only
-     * with every living hero near it ({@link DoorSystem}).
+     * A match at {@code place}, as {@code state} left it, sending through {@code outbox} to its players only,
+     * reporting to {@code record} unless it is the {@code lobby}. A door opens only with every living hero near it
+     * ({@link DoorSystem}).
      */
-    Match(String map, Level level, LevelState state, Outbox outbox, SplittableRandom rng, GameRecord record,
-          boolean lobby) {
-        this.map = map;
-        this.level = level;
+    Match(Place place, LevelState state, Outbox outbox, SplittableRandom rng, GameRecord record, boolean lobby) {
+        this.place = place;
+        this.level = place.level();
         this.rng = rng;
         recorder = new LevelRecorder(state, rng);
         this.outbox = new MatchOutbox(outbox, players);
@@ -156,7 +156,7 @@ final class Match {
             player(connection).ifPresent(player -> recorder.opened(chest, player.uid)));
         doors = new DoorSystem(new DoorSystem.Listener() {
             @Override
-            public void cross(Entity hero, String to) {
+            public void cross(Entity hero, RoomId to) {
                 hero.getComponent(ClientConnectionComponent.class)
                     .ifPresent(c -> crossings.add(new Crossing(c.connectionId(), to)));
             }
@@ -222,8 +222,7 @@ final class Match {
             placed(at, Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
         for (var at : level.markers(MarkerKind.CHEST))
             placed(at, Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
-        for (var at : level.markers(MarkerKind.DOOR))
-            grounded(Door.spawn(world, at.ref(), at.f(), at.g(), Door.facing(at.turn())));
+        place.doors().forEach((at, to) -> grounded(Door.spawn(world, to, at.f(), at.g(), Door.facing(at.turn()))));
     }
 
     /**
@@ -254,12 +253,12 @@ final class Match {
     }
 
     /**
-     * Brings {@code player}, playing on {@code connection}, into this match through a door from the map with id
-     * {@code from} (null for a map only in memory): its hero appears on a door, as {@link Level#arrivals} says. See
+     * Brings {@code player}, playing on {@code connection}, into this match through a door from room {@code from}
+     * (null for the level the game starts on): its hero appears on a door, as {@link Place#arrivals} says. See
      * {@link #enter(int, Player, Array)}.
      */
-    void arrive(int connection, Player player, String from) {
-        enter(connection, player, level.arrivals(from));
+    void arrive(int connection, Player player, RoomId from) {
+        enter(connection, player, place.arrivals(from));
     }
 
     /**
@@ -310,10 +309,10 @@ final class Match {
     }
 
     /**
-     * Id of the map this match plays.
+     * The room of the run this match plays, null for the level the game starts on.
      */
-    String map() {
-        return map;
+    RoomId room() {
+        return place.room();
     }
 
     /**
@@ -324,7 +323,7 @@ final class Match {
     }
 
     /**
-     * The players who opened a door since the last call, each with the id of the map it leads to, in order; forgets
+     * The players who opened a door since the last call, each with the room it leads to, in order; forgets
      * them.
      */
     List<Crossing> takeCrossings() {
@@ -504,7 +503,7 @@ final class Match {
         death = true;
         player(connection).ifPresent(player -> hero(player)
             .flatMap(hero -> hero.getComponent(TransformComponent.class))
-            .ifPresent(t -> player.grave = new Grave(map, t.pos.x, t.pos.y, t.pos.z)));
+            .ifPresent(t -> player.grave = new Grave(place.room(), t.pos.x, t.pos.y, t.pos.z)));
     }
 
     /**
@@ -617,8 +616,8 @@ final class Match {
     }
 
     /**
-     * The player of {@code connection} opened a door to the map with id {@code to}.
+     * The player of {@code connection} opened a door to room {@code to}.
      */
-    record Crossing(int connection, String to) {
+    record Crossing(int connection, RoomId to) {
     }
 }

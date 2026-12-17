@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server.save;
 
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.server.route.RoomId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -18,14 +19,14 @@ class FileSaveStoreTest {
         var save = new GameSave();
         save.id = id;
         save.played = played;
-        save.level = "cave";
+        save.room = RoomId.spine(2).toSave();
         var hero = new GameSave.SavedHero();
         hero.name = "Ann";
         hero.sheet = new HeroSheetData();
         hero.sheet.hero = HeroClass.ARCHER;
         hero.sheet.level = 3;
         hero.grave = new GameSave.SavedGrave();
-        hero.grave.map = "cave";
+        hero.grave.room = RoomId.spine(2).toSave();
         hero.grave.f = 2.5f;
         save.heroes = new GameSave.SavedHero[]{hero};
         return save;
@@ -36,7 +37,8 @@ class FileSaveStoreTest {
         var store = new FileSaveStore(folder);
         store.save(save("a", 10));
         var back = store.load("a");
-        assertEquals("cave", back.level);
+        assertEquals(RoomId.spine(2), RoomId.of(back.room));
+        assertEquals(RoomId.spine(2), RoomId.of(back.heroes[0].grave.room));
         assertEquals(GameSave.VERSION, back.version);
         assertEquals("Ann", back.heroes[0].name);
         assertEquals(3, back.heroes[0].sheet.level);

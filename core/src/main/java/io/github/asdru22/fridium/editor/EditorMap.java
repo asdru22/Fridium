@@ -13,8 +13,8 @@ import java.util.*;
 
 /**
  * The map the creative mode edits: a canvas of tiles larger than the level, so it can grow in any direction, each a
- * stack of blocks; at most one {@link DecoDef decoration} and one {@link Marker} per tile; and the spawn pools mob markers name, each an enemy weight
- * table. {@link #toLevel} cuts the canvas down to what was built. A block taken from under others leaves
+ * stack of blocks; at most one {@link DecoDef decoration} and one {@link Marker} per tile; the spawn pools mob markers name, each an enemy weight
+ * table; and the depth of the run whose spine room the map is, if any ({@link Level#depth}). {@link #toLevel} cuts the canvas down to what was built. A block taken from under others leaves
  * {@link Blocks#AIR}, so those float; a stack is never topped by air, as {@link Level} needs.
  */
 public final class EditorMap {
@@ -45,6 +45,10 @@ public final class EditorMap {
      * Each pool's weight per enemy, by name, in the order they were made; a weight is at least 1.
      */
     private final Map<String, Map<EnemyDef, Integer>> pools = new LinkedHashMap<>();
+    /**
+     * {@link Level#depth}: 0 for none.
+     */
+    private int depth;
 
     private EditorMap(int width, int height) {
         this.width = width;
@@ -84,6 +88,7 @@ public final class EditorMap {
             map.pools.put(pool.name(), weights);
         }
         for (var m : level.markers()) map.mark(m.moved(df, dg));
+        map.depth = level.depth();
         return map;
     }
 
@@ -203,7 +208,7 @@ public final class EditorMap {
         for (var c : columns) cols.add(new ArrayList<>(c));
         var poolCopy = new LinkedHashMap<String, Map<EnemyDef, Integer>>();
         pools.forEach((name, weights) -> poolCopy.put(name, new LinkedHashMap<>(weights)));
-        return new Snapshot(cols, new LinkedHashMap<>(markers), new LinkedHashMap<>(decos), poolCopy);
+        return new Snapshot(cols, new LinkedHashMap<>(markers), new LinkedHashMap<>(decos), poolCopy, depth);
     }
 
     /**
@@ -220,6 +225,7 @@ public final class EditorMap {
         decos.putAll(s.decos);
         pools.clear();
         s.pools.forEach((name, weights) -> pools.put(name, new LinkedHashMap<>(weights)));
+        depth = s.depth;
     }
 
     /**
@@ -230,13 +236,15 @@ public final class EditorMap {
         private final Map<Integer, Marker> markers;
         private final Map<Integer, DecoDef> decos;
         private final Map<String, Map<EnemyDef, Integer>> pools;
+        private final int depth;
 
         private Snapshot(List<List<BlockDef>> columns, Map<Integer, Marker> markers, Map<Integer, DecoDef> decos,
-                         Map<String, Map<EnemyDef, Integer>> pools) {
+                         Map<String, Map<EnemyDef, Integer>> pools, int depth) {
             this.columns = columns;
             this.markers = markers;
             this.decos = decos;
             this.pools = pools;
+            this.depth = depth;
         }
     }
 
@@ -295,6 +303,21 @@ public final class EditorMap {
     /**
      * Pool names, in the order they were made.
      */
+    /**
+     * Depth of the run whose spine room the map is, from 1; 0 for none.
+     */
+    public int depth() {
+        return depth;
+    }
+
+    /**
+     * Makes the map the spine room of {@code depth}, or of none for 0.
+     */
+    public void depth(int depth) {
+        if (depth < 0) throw new IllegalArgumentException("depth " + depth + " below 0");
+        this.depth = depth;
+    }
+
     public List<String> pools() {
         return List.copyOf(pools.keySet());
     }
@@ -367,7 +390,7 @@ public final class EditorMap {
             }
         }
         if (f1 < 0) throw new IllegalArgumentException("Map is empty");
-        var b = Level.builder(f1 - f0 + 1, g1 - g0 + 1);
+        var b = Level.builder(f1 - f0 + 1, g1 - g0 + 1).depth(depth);
         for (int f = f0; f <= f1; f++) {
             for (int g = g0; g <= g1; g++) {
                 b.column(f - f0, g - g0, column(f, g));

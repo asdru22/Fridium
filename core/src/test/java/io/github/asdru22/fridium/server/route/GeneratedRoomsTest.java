@@ -1,0 +1,144 @@
+package io.github.asdru22.fridium.server.route;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class GeneratedRoomsTest {
+    private static final GeneratedRooms ROOMS = new GeneratedRooms();
+
+    private static Level build(long seed, RoomId room) {
+        return ROOMS.build(room, Route.of(seed, room.depth()), room.seed(seed));
+    }
+
+    @Test
+    void theSameRoomIsBuiltTheSameWay() {
+        for (long seed = 0; seed < 5; seed++)
+            for (var room : Route.of(seed, 2).rooms())
+                assertEquals(LevelFormat.writeCompact(build(seed, room)), LevelFormat.writeCompact(build(seed, room)));
+    }
+
+    @Test
+    void roomsDiffer() {
+        var seen = new HashSet<String>();
+        for (long seed = 0; seed < 10; seed++) seen.add(LevelFormat.writeCompact(build(seed, RoomId.spine(1))));
+        assertTrue(seen.size() > 5, "seeds decide the room");
+    }
+
+    @Test
+    void everyRoomHasOneDoorPerExitNamedForIt() {
+        for (long seed = 0; seed < 30; seed++)
+            for (int depth = 1; depth <= 4; depth++) {
+                var route = Route.of(seed, depth);
+                for (var room : route.rooms()) {
+                    var level = build(seed, room);
+                    var names = level.markers(MarkerKind.DOOR).stream().map(Marker::ref).toList();
+                    assertEquals(route.exits(room).stream().map(Exit::name).toList(), names, room.toString());
+                    assertEquals(1, level.markers(MarkerKind.HERO).size());
+                    assertEquals(0, level.depth(), "a generated room names no depth");
+                }
+            }
+    }
+
+    @Test
+    void aRoomHoldsTheMarkersOfItsContents() {
+        for (long seed = 0; seed < 30; seed++) {
+            var route = Route.of(seed, 3);
+            for (var room : route.rooms()) {
+                var contents = route.contents(room);
+                var level = build(seed, room);
+                assertEquals(contents.has(Content.FIGHT), !level.markers(MarkerKind.MOB).isEmpty(), room + " " + contents);
+                assertEquals(contents.has(Content.LOOT) ? 1 : 0, level.markers(MarkerKind.CHEST).size(),
+                    room + " " + contents);
+                int mobs = level.markers(MarkerKind.MOB).size();
+                if (mobs > 0) assertTrue(mobs >= Fight.MIN_MOBS && mobs <= Fight.MOST_MOBS, "mobs " + mobs);
+            }
+        }
+    }
+
+    @Test
+    void deeperFightsHaveMoreMobs() {
+        var room = RoomId.spine(1);
+        var deep = new RoomId(1 + Fight.DEPTHS_PER_MOB * 3, 0, 0);
+        int shallow = Content.FIGHT.pieces(room, new SplittableRandom(1)).size();
+        int deeper = Content.FIGHT.pieces(deep, new SplittableRandom(1)).size();
+        assertEquals(shallow + 3, deeper);
+        var deepest = new RoomId(1000, 0, 0);
+        assertEquals(Fight.MOST_MOBS, Content.FIGHT.pieces(deepest, new SplittableRandom(1)).size());
+    }
+
+    @Test
+    void everyMarkerStandsOnFloorEveryOtherReaches() {
+        for (long seed = 0; seed < 30; seed++)
+            for (var room : Route.of(seed, 2).rooms()) {
+                var level = build(seed, room);
+                var hero = level.markers(MarkerKind.HERO).getFirst();
+                var reached = reach(level, hero.f(), hero.g());
+                var spots = new HashSet<Long>();
+                for (var marker : level.markers()) {
+                    assertFalse(level.solid(marker.f(), marker.g()), marker + " in " + room);
+                    assertTrue(reached.contains(key(marker.f(), marker.g())), marker + " cut off in " + room);
+                    assertTrue(spots.add(key(marker.f(), marker.g())), "two markers on one tile in " + room);
+                }
+            }
+    }
+
+    @Test
+    void mobsStandAwayFromWhereHeroesAppear() {
+        for (long seed = 0; seed < 30; seed++)
+            for (var room : Route.of(seed, 1).rooms()) {
+                var level = build(seed, room);
+                var hero = level.markers(MarkerKind.HERO).getFirst();
+                for (var mob : level.markers(MarkerKind.MOB))
+                    assertTrue(Math.max(Math.abs(mob.f() - hero.f()), Math.abs(mob.g() - hero.g()))
+                        >= GeneratedRooms.AWAY_DISTANCE, mob + " in " + room);
+            }
+    }
+
+    @Test
+    void doorsLeanOnTheBackWallsApart() {
+        for (long seed = 0; seed < 200; seed++) {
+            var rng = new SplittableRandom(seed);
+            int min = GeneratedRooms.BRANCH_MIN + 2;
+            var spots = GeneratedRooms.doorSpots(1 + Route.MAX_BRANCHES, min, min, rng);
+            assertEquals(1 + Route.MAX_BRANCHES, spots.size());
+            for (var a : spots) {
+                if (a.turn() == 0) assertEquals(min - 2, a.g(), "against the wall at +g");
+                else assertEquals(min - 2, a.f(), "against the wall at +f");
+                for (var b : spots)
+                    if (a != b && a.turn() == b.turn())
+                        assertTrue(Math.abs(a.f() - b.f()) + Math.abs(a.g() - b.g()) >= GeneratedRooms.DOOR_SPACING);
+            }
+        }
+    }
+
+    private static long key(int f, int g) {
+        return (long) f << 32 | g;
+    }
+
+    /**
+     * Tiles walked to from (f, g) over tiles that are not solid.
+     */
+    private static HashSet<Long> reach(Level level, int f, int g) {
+        var seen = new HashSet<Long>();
+        var next = new ArrayDeque<int[]>(List.of(new int[]{f, g}));
+        while (!next.isEmpty()) {
+            var at = next.poll();
+            if (!level.inside(at[0], at[1]) || level.solid(at[0], at[1]) || !seen.add(key(at[0], at[1]))) continue;
+            next.add(new int[]{at[0] + 1, at[1]});
+            next.add(new int[]{at[0] - 1, at[1]});
+            next.add(new int[]{at[0], at[1] + 1});
+            next.add(new int[]{at[0], at[1] - 1});
+        }
+        return seen;
+    }
+}

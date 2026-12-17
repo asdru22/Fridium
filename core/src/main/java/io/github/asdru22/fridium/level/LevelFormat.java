@@ -38,7 +38,8 @@ import java.util.regex.Pattern;
  *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ] }
  * </pre>
  * A marker that names something writes it under its kind's {@link MarkerKind.Ref#key}: a mob its pool, a door the
- * map it leads to, {@code { "kind": "door", "f": 0, "g": 0, "to": "cave" }}.
+ * exit it is, {@code { "kind": "door", "f": 0, "g": 0, "to": "main" }}. A map that is the spine room of a depth of
+ * the run says so as {@code "depth": 3}; 0, or nothing in older maps, is none.
  */
 public final class LevelFormat {
     /**
@@ -77,6 +78,7 @@ public final class LevelFormat {
         var file = new LevelFile();
         file.width = level.width();
         file.height = level.height();
+        file.depth = level.depth();
         var tiles = new Palette();
         var decos = new Palette();
         var cells = new int[level.height()][level.width()];
@@ -151,6 +153,8 @@ public final class LevelFormat {
         if (file.decos != null)
             for (var id : file.decos) decos.add(id == null || id.isBlank() ? null : Decos.byId(id.trim()));
         var b = Level.builder(file.width, file.height);
+        if (file.depth < 0) throw new IllegalArgumentException("Level depth " + file.depth + " below 0");
+        b.depth(file.depth);
         for (int r = 0; r < file.height; r++) {
             int g = file.height - 1 - r;
             var row = row(file.rows, r, file.width, "Level row");
@@ -239,6 +243,10 @@ public final class LevelFormat {
 
     public static final class LevelFile {
         public int width, height;
+        /**
+         * Depth of the run whose spine room the map is, from 1; 0 for none.
+         */
+        public int depth;
         /**
          * Palette of tiles: block ids bottom first, separated by spaces; "" is a hole.
          */

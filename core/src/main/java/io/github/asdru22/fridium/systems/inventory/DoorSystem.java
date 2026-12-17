@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.server.route.RoomId;
 
 import java.util.List;
 
@@ -87,9 +88,9 @@ public final class DoorSystem implements GameSystem {
      */
     public interface Listener {
         /**
-         * {@code hero} opened a door leading to the map with id {@code to}, with the whole party at it.
+         * {@code hero} opened a door leading to room {@code to}, with the whole party at it.
          */
-        void cross(Entity hero, String to);
+        void cross(Entity hero, RoomId to);
 
         /**
          * {@code hero} holds a door while some living hero is not near it.

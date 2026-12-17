@@ -3,6 +3,8 @@ package io.github.asdru22.fridium.server;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.random.Seeds;
+import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.server.route.Route;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
 
@@ -11,7 +13,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.LongSupplier;
 
@@ -43,11 +44,6 @@ final class Party {
      */
     private final Map<RoomId, LevelState> rooms = new HashMap<>();
     /**
-     * The hand-made map each room was built from (null for a map only in memory), in the order first reached. Until
-     * doors name rooms, a map is a spine room, the next depth down when first reached ({@link #room}).
-     */
-    private final Map<RoomId, String> maps = new LinkedHashMap<>();
-    /**
      * Decides every roll that must come out the same when the party comes back to a level.
      */
     private final long seed;
@@ -59,14 +55,10 @@ final class Party {
     private final String id;
     private final long created;
     /**
-     * The last map the party reached outside the lobby, or null while it never left the lobby: the lobby's door leads
-     * back there. One for the whole party, as it travels together.
+     * The room the party last reached, or null while it never left the lobby: the lobby's door leads back there. One
+     * for the whole party, as it travels together.
      */
-    private String level;
-    /**
-     * Depth of the room the party last reached, 0 while it never left the lobby.
-     */
-    private int depth;
+    private RoomId current;
     private boolean restored;
 
     private Party(Room room, HeroPreset preset, GameRecord record, SaveStore store, String id, long created,
@@ -110,13 +102,12 @@ final class Party {
         for (var r : save.rooms) {
             var id = RoomId.of(r.room);
             party.rooms.put(id, LevelState.restore(id.seed(seed), r));
-            party.maps.put(id, r.map);
         }
-        party.level = save.level;
-        party.depth = save.depth;
+        party.current = save.room == null ? null : RoomId.of(save.room);
         party.restored = true;
         for (var h : save.heroes) {
-            var grave = h.grave == null ? null : new Grave(h.grave.map, h.grave.f, h.grave.g, h.grave.h);
+            var grave = h.grave == null ? null
+                : new Grave(h.grave.room == null ? null : RoomId.of(h.grave.room), h.grave.f, h.grave.g, h.grave.h);
             var player = new Player(h.uid, h.name, HeroSheet.of(h.sheet.toStart()), grave);
             if (h.vitals != null && !player.dead()) player.vitals = h.vitals.checked();
             party.heroes.put(h.uid, player);
@@ -136,16 +127,17 @@ final class Party {
      * Whether the run began: someone left the lobby for a level, or the game was saved before.
      */
     boolean begun() {
-        return restored || level != null;
+        return restored || current != null;
     }
 
     /**
-     * What was done so far on the map with id {@code map}: in its {@link #room}. The lobby keeps nothing: each call
-     * gives an untouched one, empty once the run {@link #begun}.
+     * What there is on the level the game starts on, loaded from the map with id {@code map} (null for one only in
+     * memory), which is no room of the run: nothing leads back to it, so it keeps nothing, and each call gives an
+     * untouched one. The lobby's is empty once the run {@link #begun}.
      */
     LevelState levelState(String map) {
-        if (MapFiles.LOBBY.equals(map)) return begun() ? LevelState.spent(seed) : new LevelState(Seeds.of(seed, map));
-        return levelState(room(map));
+        if (MapFiles.LOBBY.equals(map) && begun()) return LevelState.spent(seed);
+        return new LevelState(Seeds.of(seed, map));
     }
 
     /**
@@ -156,26 +148,32 @@ final class Party {
     }
 
     /**
-     * The room the map with id {@code map} (not the lobby) is: the one it was first reached as, else the spine room
-     * below the deepest one so far. Stands in for the rooms doors will name, while doors still name maps.
+     * The route of {@code depth}, from the game's seed.
      */
-    RoomId room(String map) {
-        int deepest = 0;
-        for (var entry : maps.entrySet()) {
-            if (Objects.equals(entry.getValue(), map)) return entry.getKey();
-            deepest = Math.max(deepest, entry.getKey().depth());
-        }
-        var room = RoomId.spine(deepest + 1);
-        maps.put(room, map);
-        levelState(room);
-        return room;
+    Route route(int depth) {
+        return Route.of(seed, depth);
+    }
+
+    /**
+     * The seed {@code room} is built from.
+     */
+    long seed(RoomId room) {
+        return room.seed(seed);
     }
 
     /**
      * Depth of the room the party last reached, 0 while it never left the lobby.
      */
     int depth() {
-        return depth;
+        return current == null ? 0 : current.depth();
+    }
+
+    /**
+     * Where the doors of the level the game starts on lead: the room the party last reached, else the first spine
+     * room.
+     */
+    RoomId entry() {
+        return current == null ? RoomId.spine(1) : current;
     }
 
     GameRecord record() {
@@ -254,19 +252,11 @@ final class Party {
     }
 
     /**
-     * Where a door leading to {@code to} takes the party: from the lobby, back to the last level it reached, if any.
+     * The party reached {@code room}.
      */
-    String destination(String to, boolean fromLobby) {
-        return fromLobby && level != null ? level : to;
-    }
-
-    /**
-     * The party reached the map {@code map}; the lobby is not a level to come back to.
-     */
-    void reached(String map) {
-        if (MapFiles.LOBBY.equals(map)) return;
-        level = map;
-        depth = room(map).depth();
+    void reached(RoomId room) {
+        current = room;
+        levelState(room);
     }
 
     /**
@@ -292,11 +282,10 @@ final class Party {
         save.id = id;
         save.created = created;
         save.played = clock.getAsLong();
-        save.level = level;
-        save.depth = depth;
+        save.room = current == null ? null : current.toSave();
         save.seed = seed;
         // Untouched rooms too: a room keeps its seed, so a living mob stays the same mob.
-        save.rooms = rooms.entrySet().stream().map(e -> e.getValue().toSave(e.getKey(), maps.get(e.getKey())))
+        save.rooms = rooms.entrySet().stream().map(e -> e.getValue().toSave(e.getKey()))
             .toArray(GameSave.SavedRoom[]::new);
         save.seconds = record.seconds();
         save.heroes = heroes.values().stream().map(this::saved).toArray(GameSave.SavedHero[]::new);
@@ -312,7 +301,7 @@ final class Party {
         h.vitals = player.vitalsNow();
         if (player.grave != null) {
             h.grave = new GameSave.SavedGrave();
-            h.grave.map = player.grave.map();
+            h.grave.room = player.grave.room() == null ? null : player.grave.room().toSave();
             h.grave.f = player.grave.f();
             h.grave.g = player.grave.g();
             h.grave.h = player.grave.h();

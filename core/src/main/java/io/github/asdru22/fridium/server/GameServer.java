@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.server.route.RoomLevels;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
 
@@ -53,9 +54,9 @@ public final class GameServer implements Disposable {
     private final Room room;
     private final Party party;
     /**
-     * Loads a map by id, for doors.
+     * Builds the level of each room of the run, for doors.
      */
-    private final Function<String, Level> maps;
+    private final RoomLevels rooms;
     private final Level first;
     /**
      * Id of the map {@link #first} came from, null for one only in memory, such as a map being edited.
@@ -78,11 +79,10 @@ public final class GameServer implements Disposable {
     private Thread thread;
     private volatile boolean running;
 
-    private GameServer(Level first, String firstMap, int capacity, Function<String, Level> maps,
-                       Function<Room, Party> party) {
+    private GameServer(Level first, String firstMap, int capacity, RoomLevels rooms, Function<Room, Party> party) {
         this.first = first;
         this.firstMap = firstMap;
-        this.maps = maps;
+        this.rooms = rooms;
         this.room = new Room(capacity);
         this.party = party.apply(room);
     }
@@ -90,12 +90,12 @@ public final class GameServer implements Disposable {
     /**
      * A new game for at most {@code capacity} players, who all enter {@code first}, loaded from the map with id
      * {@code firstMap} (null for one only in memory), when it starts, each hero beginning as {@code preset} says, or
-     * {@link HeroStart#basic} when it is null. Doors load their maps through {@code maps}. Saved in {@code saves},
+     * {@link HeroStart#basic} when it is null. Rooms of the run are built by {@code rooms}. Saved in {@code saves},
      * or never when it is null.
      */
     public static GameServer fresh(Level first, String firstMap, int capacity, HeroPreset preset,
-                                   Function<String, Level> maps, SaveStore saves) {
-        return new GameServer(first, firstMap, capacity, maps,
+                                   RoomLevels rooms, SaveStore saves) {
+        return new GameServer(first, firstMap, capacity, rooms,
             room -> Party.fresh(room, preset, saves, newSaveId(), new SplittableRandom().nextLong(),
                 System::currentTimeMillis));
     }
@@ -107,9 +107,8 @@ public final class GameServer implements Disposable {
      * @throws IllegalArgumentException if the save is from an older version, or names a skill, item, enchantment or
      *                                  effect that does not exist
      */
-    public static GameServer restore(Level lobby, int capacity, Function<String, Level> maps, SaveStore saves,
-                                     GameSave save) {
-        return new GameServer(lobby, MapFiles.LOBBY, capacity, maps,
+    public static GameServer restore(Level lobby, int capacity, RoomLevels rooms, SaveStore saves, GameSave save) {
+        return new GameServer(lobby, MapFiles.LOBBY, capacity, rooms,
             room -> Party.restore(room, saves, save, System::currentTimeMillis));
     }
 
@@ -223,7 +222,7 @@ public final class GameServer implements Disposable {
         if (!party.canStart() || !room.start(connection)) return;
         sendRoom();
         for (int id : room.connections()) party.bind(id);
-        matches = new Matches(outbox, party, first, firstMap, maps, rng);
+        matches = new Matches(outbox, party, first, firstMap, rooms, rng);
         matches.start();
         save();
         Log.info("Server", "Game started with " + party.players().size + " players");

@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.server;
+package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.random.Seeds;
 import io.github.asdru22.fridium.server.save.GameSave;

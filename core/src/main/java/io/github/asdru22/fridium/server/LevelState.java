@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.random.Seeds;
+import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.GameSave;
 
 import java.util.LinkedHashMap;
@@ -100,12 +101,11 @@ final class LevelState {
     }
 
     /**
-     * Room {@code room}, built from the map with id {@code map}, as a save keeps it.
+     * Room {@code room} as a save keeps it.
      */
-    GameSave.SavedRoom toSave(RoomId room, String map) {
+    GameSave.SavedRoom toSave(RoomId room) {
         var saved = new GameSave.SavedRoom();
         saved.room = room.toSave();
-        saved.map = map;
         saved.used = used.stream().map(tile -> {
             var at = new GameSave.SavedTile();
             at.f = tile.f;

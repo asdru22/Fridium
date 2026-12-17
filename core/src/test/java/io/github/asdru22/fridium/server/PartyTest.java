@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
@@ -81,7 +82,7 @@ class PartyTest {
         ann.gainXp(500);
         ann.addCoins(42);
         ann.inventory().store(ItemInstance.plain(TestItems.HELMET).withEnchant(new Enchant(Enchantments.GROWTH, 2)));
-        party.reached("cave");
+        party.reached(RoomId.spine(2));
         party.save();
 
         var room = new Room(2);
@@ -101,8 +102,7 @@ class PartyTest {
         assertArrayEquals(before.skills, after.skills);
         assertEquals(ids(before.worn), ids(after.worn));
         assertEquals(ids(before.bag), ids(after.bag));
-        assertEquals("cave", restored.destination(MapFiles.TESTROOM, true), "the lobby's door leads back");
-        assertEquals(MapFiles.TESTROOM, restored.destination(MapFiles.TESTROOM, false), "other doors lead on");
+        assertEquals(RoomId.spine(2), restored.entry(), "the lobby's door leads back");
         assertEquals(List.of("Bob"), restored.awaited());
     }
 
@@ -129,7 +129,7 @@ class PartyTest {
     @Test
     void aDeadHeroStaysDeadAndIsNotAwaited() {
         var party = started(new Room(2));
-        connected(party, BOB).grave = new Grave("cave", 1, 2, 3);
+        connected(party, BOB).grave = new Grave(new RoomId(1, 2, 1), 1, 2, 3);
         party.save();
 
         var room = new Room(2);
@@ -138,41 +138,33 @@ class PartyTest {
         room.join(BOB, "bob-pc", "Bob");
         assertFalse(restored.canStart(), "only a dead hero is seated");
         var bob = restored.bind(BOB);
-        assertEquals(new Grave("cave", 1, 2, 3), bob.grave);
+        assertEquals(new Grave(new RoomId(1, 2, 1), 1, 2, 3), bob.grave);
         room.join(ANN, "ann-pc", "Ann");
         assertTrue(restored.canStart());
     }
 
     @Test
-    void eachNewMapIsTheSpineRoomOfTheNextDepthAndKeepsItAfterTheSave() {
+    void thePartysRoomAndEveryRoomReachedAreKeptAfterTheSave() {
         var party = started(new Room(2));
         assertEquals(0, party.depth(), "still in the lobby");
-        party.reached("cave");
-        party.reached("pit");
-        assertEquals(RoomId.spine(1), party.room("cave"));
-        assertEquals(RoomId.spine(2), party.room("pit"));
+        assertEquals(RoomId.spine(1), party.entry(), "the run starts at the first spine room");
+        var branch = new RoomId(2, 1, 1);
+        party.reached(RoomId.spine(1));
+        party.reached(RoomId.spine(2));
+        party.reached(branch);
         assertEquals(2, party.depth());
-        party.reached("cave");
-        assertEquals(1, party.depth(), "going back up keeps the room");
-        party.reached(MapFiles.LOBBY);
-        assertEquals(1, party.depth(), "the lobby is no room");
-        party.levelState("pit").use(new Marker(MarkerKind.CHEST, 2, 1));
+        assertEquals(branch, party.entry());
+        party.levelState(RoomId.spine(2)).use(new Marker(MarkerKind.CHEST, 2, 1));
         party.save();
 
         var restored = Party.restore(new Room(2), store, store.load("game"), () -> now);
-        assertEquals(1, restored.depth());
-        assertEquals(RoomId.spine(2), restored.room("pit"));
-        assertEquals(RoomId.spine(3), restored.room("hole"));
+        assertEquals(2, restored.depth());
+        assertEquals(branch, restored.entry());
+        assertEquals(3, restored.toSave().rooms.length);
         assertTrue(restored.levelState(RoomId.spine(2)).used(new Marker(MarkerKind.CHEST, 2, 1)));
-        assertEquals(party.levelState("cave").rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong(),
-            restored.levelState("cave").rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong());
-    }
-
-    @Test
-    void theLobbyIsNoLevelToComeBackTo() {
-        var party = started(new Room(2));
-        party.reached(MapFiles.LOBBY);
-        assertEquals("door", party.destination("door", true));
+        assertEquals(party.levelState(branch).rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong(),
+            restored.levelState(branch).rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong());
+        assertEquals(party.route(2).branches(), restored.route(2).branches(), "the same seed, the same route");
     }
 
     @Test

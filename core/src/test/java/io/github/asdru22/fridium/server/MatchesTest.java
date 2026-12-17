@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MatchesTest {
     private static final int ANN = 1, BOB = 2;
     private static final String START = "start";
+    private static final RoomId FIRST = RoomId.spine(1);
     /**
      * Ticks a dying hero takes at most before it is despawned; far more than the death animation.
      */
@@ -31,8 +33,8 @@ class MatchesTest {
 
     /**
      * A started game of Ann, the host, and Bob, both on a first level with id {@code firstMap} whose door, right of the
-     * hero spawn, leads to {@link Level#PARSED_DOOR}, an empty room with no door. The first level runs on to the right,
-     * far enough to be out of {@link io.github.asdru22.fridium.entities.Door#GATHER}.
+     * hero spawn, leads into the run, to {@link #FIRST}; every room is an empty one with no door. The first level runs
+     * on to the right, far enough to be out of {@link io.github.asdru22.fridium.entities.Door#GATHER}.
      */
     private Matches started(String firstMap) {
         room.join(ANN, "ann-pc", "Ann");
@@ -43,7 +45,7 @@ class MatchesTest {
         party.bind(ANN);
         party.bind(BOB);
         var matches = new Matches(outbox, party, Level.parse("##########", "#PD......#", "##########"), firstMap,
-            id -> Level.parse("#####", "#.P.#", "#####"), new SplittableRandom(1));
+            (id, route, seed) -> Level.parse("#####", "#.P.#", "#####"), new SplittableRandom(1));
         matches.start();
         matches.tick(Network.TICK);
         return matches;
@@ -98,16 +100,16 @@ class MatchesTest {
         var matches = started(START);
         standAt(BOB, 8);
         holdDoor(matches, ANN);
-        assertEquals(START, matches.match().map(), "Bob is too far");
+        assertNull(matches.match().room(), "Bob is too far");
         var denied = outbox.to(ANN, Protocol.Denied.class);
         assertEquals(1, denied.size());
         assertEquals(Txt.DOOR_GATHER, denied.getFirst().reason);
 
         standAt(BOB, 3);
         holdDoor(matches, ANN);
-        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertEquals(FIRST, matches.match().room());
         assertTrue(matches.match().has(ANN) && matches.match().has(BOB));
-        assertEquals(Level.PARSED_DOOR, party.destination("elsewhere", true), "the party's last level");
+        assertEquals(FIRST, party.entry(), "the party's last room");
         tickSnapshots(matches);
         assertEquals(2, heroesSeenBy(ANN));
     }
@@ -120,7 +122,7 @@ class MatchesTest {
         for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
         assertFalse(matches.over(), "Ann lives");
         holdDoor(matches, ANN);
-        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertEquals(FIRST, matches.match().room());
         assertTrue(matches.match().has(BOB), "Bob watches Ann on the new level");
         assertFalse(outbox.to(BOB, Protocol.LevelData.class).isEmpty(), "Bob gets the level he watches");
         assertTrue(outbox.to(BOB, Protocol.Welcome.class).isEmpty(), "but no hero in it");
@@ -138,9 +140,8 @@ class MatchesTest {
     void anyoneOpensTheLobbyDoorWithThePartyThereAndItLeadsWhereThePartyGot() {
         var matches = started(MapFiles.LOBBY);
         holdDoor(matches, BOB);
-        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertEquals(FIRST, matches.match().room());
         assertTrue(matches.match().has(ANN) && matches.match().has(BOB));
-        assertEquals(Level.PARSED_DOOR, party.destination("elsewhere", true), "the lobby leads back where the party got");
     }
 
     @Test
@@ -151,7 +152,7 @@ class MatchesTest {
         matches.leave(BOB);
         party.bind(BOB);
         matches.enter(BOB);
-        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertEquals(FIRST, matches.match().room());
         assertTrue(matches.match().has(BOB));
     }
 
@@ -167,7 +168,7 @@ class MatchesTest {
         assertFalse(matches.over(), "nobody died");
         party.bind(BOB);
         matches.enter(BOB);
-        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertEquals(FIRST, matches.match().room());
         assertTrue(matches.match().has(BOB));
     }
 }

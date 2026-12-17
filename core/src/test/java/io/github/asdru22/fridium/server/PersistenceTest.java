@@ -24,6 +24,7 @@ import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.VitalsData;
@@ -42,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class PersistenceTest {
     private static final int ANN = 1, BOB = 2, ANN_AGAIN = 3;
-    private static final String CAVE = "cave";
+    private static final RoomId CAVE = RoomId.spine(1);
     private static final Marker MOB = new Marker(MarkerKind.MOB, 2, 1, Level.PARSED_POOL);
     private final RecordingOutbox outbox = new RecordingOutbox(ANN, BOB, ANN_AGAIN);
     private final MemorySaveStore store = new MemorySaveStore();
@@ -72,8 +73,8 @@ class PersistenceTest {
     }
 
     private Match match(Party party, String... rows) {
-        return new Match(CAVE, Level.parse(rows), party.levelState(CAVE), outbox, new SplittableRandom(1),
-            party.record(), false);
+        return new Match(Place.room(CAVE, Level.parse(rows), party.route(CAVE.depth())), party.levelState(CAVE), outbox,
+            new SplittableRandom(1), party.record(), false);
     }
 
     private Match entered(Party party, int connection, String... rows) {
@@ -270,7 +271,7 @@ class PersistenceTest {
         assertEquals(roll, reloaded(party).levelState(CAVE).rng(MOB, "mob").nextLong(), "an untouched level too");
         party.levelState(CAVE).use(MOB);
         assertEquals(roll, reloaded(party).levelState(CAVE).rng(MOB, "mob").nextLong());
-        assertNotEquals(roll, party.levelState("other").rng(MOB, "mob").nextLong());
+        assertNotEquals(roll, party.levelState(RoomId.spine(2)).rng(MOB, "mob").nextLong());
         assertNotEquals(roll, party.levelState(CAVE).rng(new Marker(MarkerKind.CHEST, 1, 2), "mob").nextLong());
         assertNotEquals(roll, party.levelState(CAVE).rng(MOB, "loot").nextLong(), "each roll of a marker is its own");
     }
@@ -284,7 +285,6 @@ class PersistenceTest {
         party.levelState(CAVE);
         var saved = party.toSave().rooms;
         assertEquals(1, saved.length, "untouched, it keeps its seed");
-        assertEquals(CAVE, saved[0].map);
-        assertEquals(RoomId.spine(1), RoomId.of(saved[0].room));
+        assertEquals(CAVE, RoomId.of(saved[0].room));
     }
 }

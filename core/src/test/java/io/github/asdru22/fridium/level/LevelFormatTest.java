@@ -34,6 +34,18 @@ class LevelFormatTest {
     }
 
     @Test
+    void aMapKeepsTheDepthItIsTheSpineRoomOf() {
+        var level = Level.builder(1, 1).depth(4).column(0, 0, List.of(Blocks.GRASS)).build();
+        for (var text : List.of(LevelFormat.write(level), LevelFormat.writeCompact(level)))
+            assertEquals(4, LevelFormat.read(text).depth());
+        assertEquals(0, LevelFormat.read(LevelFormat.write(Level.testRoom())).depth());
+        assertEquals(0, LevelFormat.read("""
+            {"width": 1, "height": 1, "tiles": ["", "grass"], "rows": [[1]]}""").depth(), "older maps name none");
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
+            {"width": 1, "height": 1, "depth": -1, "tiles": ["", "grass"], "rows": [[1]]}"""));
+    }
+
+    @Test
     void turnedMarkersKeepTheirTurnAndOthersNeverTurn() {
         var level = Level.builder(3, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
             .column(2, 0, List.of(Blocks.GRASS))

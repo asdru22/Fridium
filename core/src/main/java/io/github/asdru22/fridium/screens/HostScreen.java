@@ -124,7 +124,7 @@ public final class HostScreen extends ScreenAdapter {
         var heroes = Arrays.stream(save.heroes)
             .map(hero -> Text.get(Txt.HOST_HERO, hero.name, Text.hero(hero.sheet.hero), hero.sheet.level))
             .collect(Collectors.joining(", "));
-        var where = save.level == null ? Text.get(Txt.HOST_IN_LOBBY) : save.level;
+        var where = save.room == null ? Text.get(Txt.HOST_IN_LOBBY) : Text.get(Txt.HOST_DEPTH, save.room.depth);
         return Text.get(Txt.HOST_SAVE, heroes, where, DATE.format(new Date(save.played)));
     }
 }

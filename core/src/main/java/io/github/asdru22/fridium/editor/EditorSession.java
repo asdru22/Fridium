@@ -4,8 +4,8 @@ import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.level.MapFiles;
-
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.server.route.Exit;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * What the creative mode is doing besides the map itself: the palette and its chosen tool, what markers put down name
- * (the chosen spawn pool and door destination), the map's name and whether it changed since it was saved, and the
+ * (the chosen spawn pool and the exit doors are), the map's name and whether it changed since it was saved, and the
  * last message for the player. The HUD and the screen both act through it.
  */
 final class EditorSession {
@@ -60,6 +60,7 @@ final class EditorSession {
         this.tools = List.copyOf(tools);
         this.name = name;
         firstPool();
+        chosen.put(MarkerKind.Ref.EXIT, Exit.names().getFirst());
     }
 
     void update(float delta) {
@@ -107,10 +108,10 @@ final class EditorSession {
     }
 
     /**
-     * The map door markers lead to, null until one is chosen.
+     * The exit door markers are ({@link Exit#name}).
      */
     String door() {
-        return chosen.get(MarkerKind.Ref.MAP);
+        return chosen.get(MarkerKind.Ref.EXIT);
     }
 
     /**
@@ -132,14 +133,23 @@ final class EditorSession {
     }
 
     /**
-     * Moves the map doors lead to by {@code step} through the saved maps, wrapping around.
+     * Moves the exit doors are by {@code step} through every exit name, wrapping around.
      */
     void cycleDoor(int step) {
-        var maps = MapFiles.names();
-        if (maps.isEmpty()) return;
-        var door = door();
-        int at = door == null ? (step > 0 ? -1 : 0) : Math.max(0, maps.indexOf(door));
-        chosen.put(MarkerKind.Ref.MAP, maps.get(Math.floorMod(at + step, maps.size())));
+        var names = Exit.names();
+        int at = Math.max(0, names.indexOf(door()));
+        chosen.put(MarkerKind.Ref.EXIT, names.get(Math.floorMod(at + step, names.size())));
+    }
+
+    /**
+     * Moves the depth whose spine room the map is by {@code step}, never below 0, none.
+     */
+    void cycleDepth(int step) {
+        int depth = Math.max(0, map.depth() + step);
+        if (depth == map.depth()) return;
+        checkpoint();
+        map.depth(depth);
+        changed();
     }
 
     /**

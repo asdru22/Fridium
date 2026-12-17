@@ -1,0 +1,242 @@
+package io.github.asdru22.fridium.server.route;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.decos.Decos;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.SplittableRandom;
+
+/**
+ * Builds a room of the run from its seed alone, spine and branch rooms alike: a walled grass room of a rolled size,
+ * where heroes appear in the middle, a door per exit on the two back walls (+g and +f), named for its exit, a few
+ * pillars, and the markers of what the room holds ({@link Route#contents}). Pillars never touch each other or a wall,
+ * so every floor tile stays reachable. Pure.
+ */
+public final class GeneratedRooms implements RoomLevels {
+    /**
+     * Floor tiles across a spine room inside its walls, each way, at least and at most.
+     */
+    static final int SPINE_MIN = 9, SPINE_MAX = 13;
+    /**
+     * Floor tiles across a branch room inside its walls, each way, at least and at most: branch rooms are smaller.
+     */
+    static final int BRANCH_MIN = 7, BRANCH_MAX = 11;
+    /**
+     * Tiles from one door to the next along a wall, at least.
+     */
+    static final int DOOR_SPACING = 3;
+    /**
+     * Tiles, counted as king moves, a piece that stands {@link Piece#away} stays from where heroes appear while the
+     * room has room for it.
+     */
+    static final int AWAY_DISTANCE = 3;
+    /**
+     * Floor tiles per pillar, about.
+     */
+    private static final int TILES_PER_PILLAR = 30;
+    /**
+     * Chance a free floor tile gets a tuft of grass.
+     */
+    private static final double GRASS_CHANCE = 0.08;
+    /**
+     * Quarter turns of a door leaning on the back wall at +g (unturned) and on the one at +f.
+     */
+    private static final int BACK_TURN = 0, SIDE_TURN = 3;
+
+    @Override
+    public Level build(RoomId room, Route route, long seed) {
+        var rng = new SplittableRandom(seed);
+        var exits = route.exits(room);
+        int min = room.spine() ? SPINE_MIN : BRANCH_MIN, max = room.spine() ? SPINE_MAX : BRANCH_MAX;
+        int width = rng.nextInt(min, max + 1) + 2, height = rng.nextInt(min, max + 1) + 2;
+        var plan = new Plan(width, height);
+        var b = Level.builder(width, height);
+
+        var spots = doorSpots(exits.size(), width, height, rng);
+        shuffle(spots, rng);
+        for (int i = 0; i < exits.size(); i++) {
+            var spot = spots.get(i);
+            b.mark(new Marker(MarkerKind.DOOR, spot.f, spot.g, exits.get(i).name(), spot.turn));
+            plan.keep(spot.f, spot.g);
+            // The tile in front of the door, where heroes gather.
+            if (spot.turn == BACK_TURN) plan.keep(spot.f, spot.g - 1);
+            else plan.keep(spot.f - 1, spot.g);
+        }
+
+        int heroF = width / 2, heroG = height / 2;
+        b.mark(new Marker(MarkerKind.HERO, heroF, heroG));
+        for (int df = -1; df <= 1; df++) for (int dg = -1; dg <= 1; dg++) plan.keep(heroF + df, heroG + dg);
+
+        int floor = (width - 2) * (height - 2);
+        int pillars = rng.nextInt(floor / TILES_PER_PILLAR + 1);
+        for (int i = 0; i < pillars; i++) plan.pillar(rng);
+
+        var contents = route.contents(room);
+        var pools = new ArrayList<String>();
+        for (var content : contents.held())
+            for (var piece : content.pieces(room, rng)) {
+                if (piece.pool() != null && !pools.contains(piece.pool().name())) {
+                    pools.add(piece.pool().name());
+                    b.pool(piece.pool());
+                }
+                int[] at = plan.place(piece.away(), heroF, heroG, rng);
+                b.mark(new Marker(piece.kind(), at[0], at[1], piece.ref()));
+            }
+
+        for (int f = 0; f < width; f++)
+            for (int g = 0; g < height; g++) {
+                if (plan.wall(f, g)) {
+                    b.column(f, g, wall());
+                    continue;
+                }
+                b.column(f, g, List.of(Blocks.GRASS));
+                if (plan.free(f, g) && rng.nextDouble() < GRASS_CHANCE) b.deco(f, g, Decos.GRASS);
+            }
+        return b.build();
+    }
+
+    /**
+     * Where {@code count} doors stand in a room of {@code width} by {@code height} tiles, walls included: on the floor
+     * tiles along the back wall at +g, then along the one at +f, {@link #DOOR_SPACING} apart, away from the corner
+     * where the two walls meet.
+     *
+     * @throws IllegalArgumentException if they do not fit
+     */
+    static List<Spot> doorSpots(int count, int width, int height, SplittableRandom rng) {
+        // Back wall: f from 2 to width - 4; side wall: g from 2 to height - 3. Neither reaches the corner tile's
+        // neighbours of the other, so no two doors share the tile in front of them.
+        int backLength = width - 5, sideLength = height - 4;
+        int backRoom = capacity(backLength), sideRoom = capacity(sideLength);
+        if (count > backRoom + sideRoom)
+            throw new IllegalArgumentException(count + " doors do not fit in " + width + "x" + height);
+        int back = rng.nextInt(Math.max(0, count - sideRoom), Math.min(count, backRoom) + 1);
+        var spots = new ArrayList<Spot>(count);
+        for (int p : along(back, backLength, rng)) spots.add(new Spot(2 + p, height - 2, BACK_TURN));
+        for (int p : along(count - back, sideLength, rng)) spots.add(new Spot(width - 2, 2 + p, SIDE_TURN));
+        return spots;
+    }
+
+    /**
+     * Most doors {@link #DOOR_SPACING} apart on a row of {@code length} tiles.
+     */
+    private static int capacity(int length) {
+        return length <= 0 ? 0 : (length - 1) / DOOR_SPACING + 1;
+    }
+
+    /**
+     * {@code count} places on a row of {@code length} tiles, from 0, at least {@link #DOOR_SPACING} apart, in order,
+     * every such choice as likely: picks distinct places on the row shortened by the gaps, then spreads them out.
+     */
+    private static int[] along(int count, int length, SplittableRandom rng) {
+        if (count == 0) return new int[0];
+        int room = length - (DOOR_SPACING - 1) * (count - 1);
+        var places = new int[room];
+        for (int i = 0; i < room; i++) places[i] = i;
+        for (int i = 0; i < count; i++) {
+            int j = rng.nextInt(i, room);
+            int t = places[i];
+            places[i] = places[j];
+            places[j] = t;
+        }
+        var picked = Arrays.copyOf(places, count);
+        Arrays.sort(picked);
+        for (int i = 0; i < count; i++) picked[i] += (DOOR_SPACING - 1) * i;
+        return picked;
+    }
+
+    private static <T> void shuffle(List<T> list, SplittableRandom rng) {
+        for (int i = list.size() - 1; i > 0; i--) {
+            int j = rng.nextInt(i + 1);
+            list.set(j, list.set(i, list.get(j)));
+        }
+    }
+
+    private static List<BlockDef> wall() {
+        var stack = new ArrayList<BlockDef>();
+        for (int h = 0; h <= Level.WALL_BLOCKS; h++) stack.add(Blocks.WALL);
+        return stack;
+    }
+
+    /**
+     * Where a door stands, and its quarter turns.
+     */
+    record Spot(int f, int g, int turn) {
+    }
+
+    /**
+     * Which tiles of the room are walls, which are kept clear (doors, the tiles in front of them, where heroes
+     * appear) and which hold a marker already.
+     */
+    private static final class Plan {
+        private final int width, height;
+        private final boolean[][] walls, kept, taken;
+
+        Plan(int width, int height) {
+            this.width = width;
+            this.height = height;
+            walls = new boolean[width][height];
+            kept = new boolean[width][height];
+            taken = new boolean[width][height];
+            for (int f = 0; f < width; f++)
+                for (int g = 0; g < height; g++) walls[f][g] = f == 0 || g == 0 || f == width - 1 || g == height - 1;
+        }
+
+        boolean wall(int f, int g) {
+            return walls[f][g];
+        }
+
+        boolean free(int f, int g) {
+            return !walls[f][g] && !kept[f][g] && !taken[f][g];
+        }
+
+        void keep(int f, int g) {
+            kept[f][g] = true;
+        }
+
+        /**
+         * Raises a pillar on a free tile none of whose eight neighbours is a wall or pillar, if there is one.
+         */
+        void pillar(SplittableRandom rng) {
+            var spots = new ArrayList<int[]>();
+            for (int f = 2; f < width - 2; f++)
+                for (int g = 2; g < height - 2; g++) if (free(f, g) && alone(f, g)) spots.add(new int[]{f, g});
+            if (spots.isEmpty()) return;
+            var at = spots.get(rng.nextInt(spots.size()));
+            walls[at[0]][at[1]] = true;
+        }
+
+        private boolean alone(int f, int g) {
+            for (int df = -1; df <= 1; df++) for (int dg = -1; dg <= 1; dg++) if (walls[f + df][g + dg]) return false;
+            return true;
+        }
+
+        /**
+         * A free tile for a marker, now taken; if {@code away}, at least {@link #AWAY_DISTANCE} from where heroes
+         * appear, ({@code heroF}, {@code heroG}), while there is such a tile.
+         *
+         * @throws IllegalStateException if no tile is free
+         */
+        int[] place(boolean away, int heroF, int heroG, SplittableRandom rng) {
+            var far = new ArrayList<int[]>();
+            var any = new ArrayList<int[]>();
+            for (int f = 1; f < width - 1; f++)
+                for (int g = 1; g < height - 1; g++) {
+                    if (!free(f, g)) continue;
+                    any.add(new int[]{f, g});
+                    if (away && Math.max(Math.abs(f - heroF), Math.abs(g - heroG)) >= AWAY_DISTANCE)
+                        far.add(new int[]{f, g});
+                }
+            var from = far.isEmpty() ? any : far;
+            if (from.isEmpty()) throw new IllegalStateException("No free tile left in the room");
+            var at = from.get(rng.nextInt(from.size()));
+            taken[at[0]][at[1]] = true;
+            return at;
+        }
+    }
+}

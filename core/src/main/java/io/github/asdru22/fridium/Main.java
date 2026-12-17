@@ -33,6 +33,9 @@ import io.github.asdru22.fridium.screens.SummaryScreen;
 import io.github.asdru22.fridium.server.GameServer;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.Room;
+import io.github.asdru22.fridium.server.route.GeneratedRooms;
+import io.github.asdru22.fridium.server.route.HandMadeRooms;
+import io.github.asdru22.fridium.server.route.RoomLevels;
 import io.github.asdru22.fridium.server.save.FileSaveStore;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
@@ -151,15 +154,22 @@ public class Main extends Game {
         GameServer server;
         try {
             server = save == null
-                ? GameServer.fresh(lobby, MapFiles.LOBBY, Room.capacity(), mode.preset(), MapFiles::load,
+                ? GameServer.fresh(lobby, MapFiles.LOBBY, Room.capacity(), mode.preset(), rooms(),
                 mode.preset() == null ? saves() : null)
-                : GameServer.restore(lobby, Room.capacity(), MapFiles::load, saves(), save);
+                : GameServer.restore(lobby, Room.capacity(), rooms(), saves(), save);
         } catch (IllegalArgumentException e) {
             Gdx.app.error("Main", "Save " + save.id + " cannot be played", e);
             showMenu(Text.get(Txt.HOST_BAD_SAVE, e.getMessage()));
             return;
         }
         open(() -> Session.host(server), name, null, "Could not host: port " + Network.PORT + " in use?");
+    }
+
+    /**
+     * How the rooms of the run are built: hand-made maps naming a depth for its spine room, generated otherwise.
+     */
+    private static RoomLevels rooms() {
+        return new HandMadeRooms(MapFiles.withDepth(), new GeneratedRooms());
     }
 
     /**
@@ -198,7 +208,7 @@ public class Main extends Game {
      * {@code map} is the id {@code level} was loaded from, null for a map being edited. Never saved.
      */
     private void playtest(Level level, String map, HeroClass hero, HeroPreset preset) {
-        open(() -> Session.host(GameServer.fresh(level, map, 1, preset, MapFiles::load, null)), TESTER, hero,
+        open(() -> Session.host(GameServer.fresh(level, map, 1, preset, rooms(), null)), TESTER, hero,
             "Could not host: port " + Network.PORT + " in use?");
     }
 

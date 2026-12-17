@@ -169,16 +169,24 @@ final class EditorHud {
     }
 
     /**
-     * Draws the panel at the top right, the map doors lead to above the spawn pools, and returns its bottom edge.
+     * Draws the panel at the top right, the depth the map is the spine room of and the exit doors are above the spawn
+     * pools, and returns its bottom edge.
      */
     private int pools(EditorSession session, int size, int w, int h) {
         var enemies = List.copyOf(Enemies.all());
         int width = 96 * size, line = LINE * size;
-        int height = (6 + enemies.size()) * line + 4 * size;
+        int height = (8 + enemies.size()) * line + 4 * size;
         int left = w - width - 3 * size, top = h - 3 * size;
         panels.add(new Rectangle(left, top - height, width, height));
         kit.rect(Palette.PANEL, 1, left, top - height, width, height);
         int x = left + 3 * size, y = top - 3 * size - PixelFont.HEIGHT * size;
+        text(Text.get(Txt.EDITOR_DEPTH), Palette.GOLD, x, y, size);
+        y -= line;
+        int depth = session.map.depth();
+        button("<", x, y, size, () -> session.cycleDepth(-1));
+        text(depth == 0 ? Text.get(Txt.EDITOR_NONE) : Integer.toString(depth), Color.WHITE, x + 10 * size, y, size);
+        button(">", left + width - 10 * size, y, size, () -> session.cycleDepth(1));
+        y -= line;
         text(Text.get(Txt.EDITOR_DOOR_TO), Palette.GOLD, x, y, size);
         y -= line;
         var door = session.door();

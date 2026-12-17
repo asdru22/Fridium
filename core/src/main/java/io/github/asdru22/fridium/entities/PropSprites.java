@@ -26,8 +26,8 @@ public final class PropSprites {
         chest = atlas.region(Sprites.PROPS_CHEST);
         coin = atlas.strip(Sprites.PROPS_COIN, COIN_FRAME_W);
         // Sprites.PROPS_DOOR_RIGHT once someone draws sprites/props/door_right.png.
-        doorRight = atlas.region(Sprites.PROPS_DOOR_RIGHT);
-        doorLeft = atlas.region(Sprites.PROPS_DOOR);
+        doorRight = atlas.region(Sprites.PROPS_WOODEN_DOOR_RIGHT);
+        doorLeft = atlas.region(Sprites.PROPS_WOODEN_DOOR);
     }
 
     public AtlasRegion chest() {
