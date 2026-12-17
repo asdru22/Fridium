@@ -24,7 +24,7 @@ public final class GameSave {
      */
     public long created, played;
     /**
-     * Id of the last map the host reached outside the lobby, null while it never left the lobby: the lobby's door
+     * Id of the last map the party reached outside the lobby, null while it never left the lobby: the lobby's door
      * leads back there.
      */
     public String level;
@@ -71,10 +71,6 @@ public final class GameSave {
          * The player's statistics so far.
          */
         public Protocol.PlayerSummary totals;
-        /**
-         * Id of the last map this hero reached outside the lobby, or null.
-         */
-        public String level;
     }
 
     /**

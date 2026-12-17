@@ -246,7 +246,7 @@ class PersistenceTest {
     void theLobbyHasNoDummyOnceTheRunBegan() {
         var party = fresh(ANN);
         assertFalse(party.levelState(MapFiles.LOBBY).used(MOB));
-        party.reached(party.players().get(ANN), CAVE);
+        party.reached(CAVE);
         assertTrue(party.levelState(MapFiles.LOBBY).used(MOB));
         assertTrue(reloaded(party).levelState(MapFiles.LOBBY).used(MOB), "nor in a reloaded game");
         assertEquals(0, party.toSave().levels.length);

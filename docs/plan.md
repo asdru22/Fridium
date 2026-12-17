@@ -57,9 +57,10 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
    `Door.GATHER` of it, and tells a hero holding it while someone is missing (`Txt.DOOR_GATHER`). The host no longer
    opens the lobby door alone. `Matches.cross` moves everyone in the match; a player who rejoins enters the host's
    match.
-2. **One match** (Opus). With the party always together, `Matches` keeps a single `Match`: drop the map of matches,
-   `moveWatchers`, and the per-player `Player.map` and `Player.level` (the party's place is enough). Update
-   `MatchesTest`, `PersistenceTest`, `multiplayer.md`.
+2. **One match** (Opus). Done. `Matches` keeps the party's single `Match` (`Matches.match`), replaced at each
+   crossing and kept while nobody is connected. `moveWatchers`, `Player.map` and `Player.level` are gone: the
+   party's last level is `Party.level` alone (`Party.reached(map)`), and the save no longer keeps one per hero (old
+   saves still load, the field is ignored).
 3. **Room ids and seeds** (Opus). `server/RoomId(depth, branch, index)` with its JSON form for the save, and
    `Seeds.of(seed, depth, branch, index)`. `Party` keeps `LevelState`s by `RoomId` instead of by map id. `GameSave`
    version bump: the current depth and the rooms' states.

@@ -35,14 +35,14 @@ next game starts a new one from the beginning. Judge new work against this, even
   going back there gains nothing.
 - A **door** leads to another level; holding the button on it for a second opens it, but only while every living hero
   of the party is near it. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
-  door leads to the last level the host reached. Routes with side branches are planned (`docs/plan.md`). What the party does to a level lasts for the whole game, saves included: killed mobs
-  stay dead, taken items stay taken, and an opened chest stays gone for who opened it. Once nobody is left on a level,
+  door leads to the last level the party reached. Routes with side branches are planned (`docs/plan.md`). What the party does to a level lasts for the whole game, saves included: killed mobs
+  stay dead, taken items stay taken, and an opened chest stays gone for who opened it. Once the party leaves a level,
   mobs still alive go back to their places unhurt, and loot left on the floor, pets and totems are gone.
 - A hero keeps its health, mana, cooldowns and timed effects through doors and through leaving and resuming the game:
   neither heals, and no time passes while away.
 - Outside the lobby **death is permanent** for that hero in this game: it leaves a grave where it fell and its player
-  watches a living teammate, on another level if nobody lives on theirs. Reviving at the grave is planned, not built.
-- The game is **over** when no hero is alive on any level (players who left count as dead). Everyone sees a summary: awards, totals
+  watches a living teammate. Reviving at the grave is planned, not built.
+- The game is **over** when no hero of the connected players is alive (players who left count as dead). Everyone sees a summary: awards, totals
   (kills, coins, XP, abilities used, mana spent) per player, and the game's length. Game over deletes the save.
 - **Saves**: a hosted game is saved (heroes' level, XP, coins, skills, items, health, mana, cooldowns,
   effects, graves, totals, last level reached; what was done on each level; the seed) and

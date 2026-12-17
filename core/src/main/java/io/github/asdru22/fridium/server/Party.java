@@ -53,8 +53,8 @@ final class Party {
     private final String id;
     private final long created;
     /**
-     * The last map the host reached outside the lobby, or null: kept apart from the host's {@link Player#level}, as
-     * the host may be away, or another player may host a saved game.
+     * The last map the party reached outside the lobby, or null while it never left the lobby: the lobby's door leads
+     * back there. One for the whole party, as it travels together.
      */
     private String level;
     private boolean restored;
@@ -103,7 +103,6 @@ final class Party {
         for (var h : save.heroes) {
             var grave = h.grave == null ? null : new Grave(h.grave.map, h.grave.f, h.grave.g, h.grave.h);
             var player = new Player(h.uid, h.name, HeroSheet.of(h.sheet.toStart()), grave);
-            player.level = h.level;
             if (h.vitals != null && !player.dead()) player.vitals = h.vitals.checked();
             party.heroes.put(h.uid, player);
             room.reserve(h.uid, h.name, player.sheet.kind());
@@ -122,7 +121,7 @@ final class Party {
      * Whether the run began: someone left the lobby for a level, or the game was saved before.
      */
     boolean begun() {
-        return restored || heroes.values().stream().anyMatch(p -> p.level != null);
+        return restored || level != null;
     }
 
     /**
@@ -143,15 +142,6 @@ final class Party {
      */
     boolean hosts(int connection) {
         return room.hosts(connection);
-    }
-
-    /**
-     * The host's player; empty while the host is not connected.
-     */
-    Optional<Player> host() {
-        for (IntMap.Entry<Player> entry : new IntMap.Entries<Player>(players))
-            if (room.hosts(entry.key)) return Optional.of(entry.value);
-        return Optional.empty();
     }
 
     /**
@@ -219,21 +209,17 @@ final class Party {
     }
 
     /**
-     * Where a door leading to {@code to} takes its player: from the lobby, back to the last level the host reached, if
-     * any.
+     * Where a door leading to {@code to} takes the party: from the lobby, back to the last level it reached, if any.
      */
     String destination(String to, boolean fromLobby) {
-        if (!fromLobby) return to;
-        return host().map(host -> host.level).or(() -> Optional.ofNullable(level)).orElse(to);
+        return fromLobby && level != null ? level : to;
     }
 
     /**
-     * {@code player} reached the map {@code map}; the lobby is not a level to come back to.
+     * The party reached the map {@code map}; the lobby is not a level to come back to.
      */
-    void reached(Player player, String map) {
-        if (MapFiles.LOBBY.equals(map)) return;
-        player.level = map;
-        if (host().filter(host -> host == player).isPresent()) level = map;
+    void reached(String map) {
+        if (!MapFiles.LOBBY.equals(map)) level = map;
     }
 
     /**
@@ -274,7 +260,6 @@ final class Party {
         h.name = player.name;
         h.sheet = player.sheet.toData();
         h.totals = record.totals(player.uid);
-        h.level = player.level;
         h.vitals = player.vitalsNow();
         if (player.grave != null) {
             h.grave = new GameSave.SavedGrave();

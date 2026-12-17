@@ -71,13 +71,13 @@ import java.util.SplittableRandom;
 /**
  * One level being played: its {@link World}, with every server system, and the players in it with their heroes. Mobs,
  * items and chests appear at the level's markers when it is made; each player's hero once it {@link #enter enters}.
- * Players come and go one at a time, through doors ({@link #takeCrossings}), keeping their {@link HeroSheet}s;
- * {@link Matches} moves them and keeps one match per map in play. Messages "to everyone" reach only this match's
- * players ({@link MatchOutbox}).
+ * Players join and leave one at a time; a door ({@link #takeCrossings}) takes them all to the next match, keeping
+ * their {@link HeroSheet}s, as {@link Matches} keeps the party in one match. Messages "to everyone" reach only this
+ * match's players ({@link MatchOutbox}).
  * <p>
  * In the lobby a dead hero comes back, time stands still for heroes ({@link TimeStoppedComponent}), and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
  * stays dead, its player keeping its sheet with no body and watching the others; whether the game is over is for
- * {@link Matches} to say, as it looks at every match. Tick thread only.
+ * {@link Matches} to say. Tick thread only.
  */
 final class Match {
     /**
@@ -269,7 +269,6 @@ final class Match {
      */
     private void enter(int connection, Player player, Array<Vector2> at) {
         players.put(connection, player);
-        player.map = map;
         // A player who comes back has a new connection, but the chests it opened stay gone for it.
         recorder.reopen(world, connection, player.uid);
         var data = new Protocol.LevelData();

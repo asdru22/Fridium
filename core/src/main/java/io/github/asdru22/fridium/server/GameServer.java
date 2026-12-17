@@ -30,8 +30,8 @@ import java.util.function.Function;
  * The authoritative game, hosted inside the host player's process: a KryoNet server on localhost that clients join, the
  * host's own client included, stepped {@link Network#TICK_RATE} times a second on a thread of its own. Clients first sit
  * in the {@link Room} and pick their heroes; once the host starts, the room locks and everyone enters a {@link Match}
- * on the first level. From there each player goes through doors on its own, so several levels may be in play at once,
- * one match each ({@link Matches}). The heroes and the game's statistics, kept across matches, and the game's save are
+ * on the first level. From there the party goes through doors together, so one level is in play at a time
+ * ({@link Matches}). The heroes and the game's statistics, kept across matches, and the game's save are
  * the {@link Party}'s. Everything is only touched on the tick
  * thread: KryoNet's thread hands each message over through {@link #inbox}.
  */

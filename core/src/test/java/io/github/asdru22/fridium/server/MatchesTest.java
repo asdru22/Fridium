@@ -98,16 +98,16 @@ class MatchesTest {
         var matches = started(START);
         standAt(BOB, 8);
         holdDoor(matches, ANN);
-        assertEquals(List.of(START), matches.maps(), "Bob is too far");
+        assertEquals(START, matches.match().map(), "Bob is too far");
         var denied = outbox.to(ANN, Protocol.Denied.class);
         assertEquals(1, denied.size());
         assertEquals(Txt.DOOR_GATHER, denied.getFirst().reason);
 
         standAt(BOB, 3);
         holdDoor(matches, ANN);
-        assertEquals(List.of(Level.PARSED_DOOR), matches.maps(), "the level left behind is dropped");
-        assertEquals(matches.matchOf(ANN), matches.matchOf(BOB));
-        assertEquals(Level.PARSED_DOOR, player(BOB).level);
+        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertTrue(matches.match().has(ANN) && matches.match().has(BOB));
+        assertEquals(Level.PARSED_DOOR, party.destination("elsewhere", true), "the party's last level");
         tickSnapshots(matches);
         assertEquals(2, heroesSeenBy(ANN));
     }
@@ -120,8 +120,8 @@ class MatchesTest {
         for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
         assertFalse(matches.over(), "Ann lives");
         holdDoor(matches, ANN);
-        assertEquals(List.of(Level.PARSED_DOOR), matches.maps());
-        assertEquals(matches.matchOf(ANN), matches.matchOf(BOB), "Bob watches Ann on the new level");
+        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertTrue(matches.match().has(BOB), "Bob watches Ann on the new level");
         assertFalse(outbox.to(BOB, Protocol.LevelData.class).isEmpty(), "Bob gets the level he watches");
         assertTrue(outbox.to(BOB, Protocol.Welcome.class).isEmpty(), "but no hero in it");
 
@@ -135,12 +135,12 @@ class MatchesTest {
     }
 
     @Test
-    void anyoneOpensTheLobbyDoorWithThePartyThereAndItLeadsWhereTheHostGot() {
+    void anyoneOpensTheLobbyDoorWithThePartyThereAndItLeadsWhereThePartyGot() {
         var matches = started(MapFiles.LOBBY);
         holdDoor(matches, BOB);
-        assertEquals(List.of(Level.PARSED_DOOR), matches.maps());
-        assertEquals(matches.matchOf(ANN), matches.matchOf(BOB));
-        assertEquals(Level.PARSED_DOOR, party.destination("elsewhere", true), "the lobby leads back where Ann got");
+        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertTrue(matches.match().has(ANN) && matches.match().has(BOB));
+        assertEquals(Level.PARSED_DOOR, party.destination("elsewhere", true), "the lobby leads back where the party got");
     }
 
     @Test
@@ -151,7 +151,23 @@ class MatchesTest {
         matches.leave(BOB);
         party.bind(BOB);
         matches.enter(BOB);
-        assertEquals(Level.PARSED_DOOR, matches.matchOf(BOB).orElseThrow().map());
-        assertEquals(List.of(Level.PARSED_DOOR), matches.maps());
+        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertTrue(matches.match().has(BOB));
+    }
+
+    @Test
+    void theGameGoesOnWithNobodyConnectedAndTheirLevelWaits() {
+        var matches = started(START);
+        holdDoor(matches, ANN);
+        for (int connection : new int[]{ANN, BOB}) {
+            party.leave(connection);
+            matches.leave(connection);
+        }
+        for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
+        assertFalse(matches.over(), "nobody died");
+        party.bind(BOB);
+        matches.enter(BOB);
+        assertEquals(Level.PARSED_DOOR, matches.match().map());
+        assertTrue(matches.match().has(BOB));
     }
 }

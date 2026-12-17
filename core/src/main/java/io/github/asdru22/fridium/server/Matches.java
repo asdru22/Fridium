@@ -5,25 +5,20 @@ import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Outbox;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.function.Function;
 
 /**
- * Every level in play once the game started: one {@link Match} per map with players in it, made when the first player
- * enters and dropped once the last one leaves. What was done there for good stays in the party's {@link LevelState}, so
- * the next match on that map goes on from it. Each player is in exactly one match. The party travels together: a door
- * opens only with every living hero near it, and takes every player of its match along; the lobby's door leads to the
- * host's last level ({@link Party#destination}). A player who joins a started game enters the host's match.
+ * The level the party plays once the game started: one {@link Match} at a time, as the party always travels together.
+ * Crossing a door replaces it with a match on the map the door leads to, built from the party's {@link LevelState} for
+ * that map, so it goes on from what was done there for good. A door opens only with every living hero near it, and
+ * takes every player along, the dead watchers too; the lobby's door leads to the party's last level
+ * ({@link Party#destination}). A player who joins a started game enters the party's match.
  * <p>
- * A dead player watches a living teammate in its match; once nobody lives there it moves to a match where someone
- * does. The game is over once no match has a living hero: every player gets the {@link
- * io.github.asdru22.fridium.net.Protocol.GameSummary}, and nothing more is ticked. Tick thread only.
+ * A dead player watches its living teammates. The game is over once a match with players in it has no living hero:
+ * every player gets the {@link io.github.asdru22.fridium.net.Protocol.GameSummary}, and nothing more is ticked. Tick
+ * thread only.
  */
 final class Matches {
     private final Outbox outbox;
@@ -39,9 +34,10 @@ final class Matches {
     private final String firstMap;
     private final SplittableRandom rng;
     /**
-     * Matches by map id; the key of {@link #first} may be null.
+     * The party's match, null before {@link #start}. Kept while nobody is connected, so a player coming back finds
+     * the party where it was.
      */
-    private final Map<String, Match> matches = new HashMap<>();
+    private Match match;
     private boolean over;
 
     Matches(Outbox outbox, Party party, Level first, String firstMap, Function<String, Level> maps,
@@ -58,69 +54,55 @@ final class Matches {
      * Brings every connected player into the first level.
      */
     void start() {
-        var match = matchFor(firstMap);
+        match = newMatch(firstMap);
         for (var entry : party.players()) match.enter(entry.key, entry.value);
         awaitAway();
     }
 
     /**
-     * Brings the player of {@code connection}, who joined a started game, to the party: into the host's match, or the
-     * first level if the host is in none or its map cannot be loaded.
+     * Brings the player of {@code connection}, who joined a started game, into the party's match.
      */
     void enter(int connection) {
-        var player = party.players().get(connection);
-        var map = party.host().filter(host -> host != player && host.map != null).map(host -> host.map)
-            .orElse(firstMap);
-        Match match;
-        try {
-            match = matchFor(map);
-        } catch (RuntimeException e) {
-            Log.error("Server", "Map " + map + " cannot be loaded", e);
-            match = matchFor(firstMap);
-        }
-        match.enter(connection, player);
+        match.enter(connection, party.players().get(connection));
         awaitAway();
     }
 
     /**
-     * Takes the player of {@code connection}, who left the game, out of its match.
+     * Takes the player of {@code connection}, who left the game, out of the match.
      */
     void leave(int connection) {
-        matchOf(connection).ifPresent(match -> {
-            match.leave(connection);
-            dropEmpty();
-            awaitAway();
-        });
+        if (match.leave(connection).isPresent()) awaitAway();
     }
 
     /**
-     * Hands a client message about play to the match of its player; false if it is not one, or the player is in none.
+     * Hands a client message about play to the match; false if it is not one, or its player is not in the match.
      */
     boolean handle(int connection, Object message) {
-        return matchOf(connection).map(match -> match.handle(connection, message)).orElse(false);
+        return match.has(connection) && match.handle(connection, message);
     }
 
     /**
-     * One tick of every match, then what it asked for: moves through doors, dead players sent where someone lives, and
-     * the end of the game. Returns whether anyone changed level, died or opened a chest, so the game is saved now:
-     * closing the game must never undo a death or let a chest be opened twice. Nothing once over.
+     * One tick of the match, then what it asked for: the party moved through a door, and the end of the game. Returns
+     * whether anyone changed level, died or opened a chest, so the game is saved now: closing the game must never undo
+     * a death or let a chest be opened twice. Nothing once over.
      */
     boolean tick(float delta) {
         if (over) return false;
-        var playing = List.copyOf(matches.values());
-        for (var match : playing) match.tick(delta);
-        // The lobby's record is thrown away, so the game's length runs only while someone is out of the lobby.
-        if (playing.stream().anyMatch(m -> !m.lobby())) party.record().tick(delta);
-        boolean due = false, moved = false;
-        for (var match : playing) due |= match.takeSaveDue();
-        for (var match : playing)
-            for (var crossing : match.takeCrossings()) moved |= cross(match, crossing);
-        boolean watchersMoved = moveWatchers();
-        dropEmpty();
-        // Whom the lobby's doors wait for changes only as players move, join or leave, or the host leaves one behind.
-        if (moved || watchersMoved) awaitAway();
+        var playing = match;
+        playing.tick(delta);
+        // The lobby's record is thrown away, so the game's length runs only while the party is out of the lobby.
+        if (!playing.lobby()) party.record().tick(delta);
+        boolean due = playing.takeSaveDue(), moved = false;
+        // The first door opened moves everyone; any other opened in the same tick belonged to the match left behind.
+        for (var crossing : playing.takeCrossings()) if (cross(crossing)) {
+            moved = true;
+            break;
+        }
+        // Whom the lobby's doors wait for changes only as the party moves, players join or leave, or the host leaves
+        // one behind.
+        if (moved) awaitAway();
         due |= moved;
-        if (!matches.isEmpty() && matches.values().stream().noneMatch(Match::hasLife)) end();
+        if (!match.isEmpty() && !match.hasLife()) end();
         return due;
     }
 
@@ -136,72 +118,39 @@ final class Matches {
      * never wait.
      */
     void awaitAway() {
-        var lobby = matches.get(MapFiles.LOBBY);
-        if (lobby != null) lobby.await(party.awaited());
+        if (match != null && match.lobby()) match.await(party.awaited());
     }
 
     /**
-     * Ids of the maps in play, for tests and logs.
+     * The party's match, null before {@link #start}; for tests and logs.
      */
-    List<String> maps() {
-        return new ArrayList<>(matches.keySet());
+    Match match() {
+        return match;
     }
 
     /**
-     * The match the player of {@code connection} is in, if any.
+     * Moves every player, the dead watchers too, through the door one of them opened: from the lobby to the party's
+     * last level, elsewhere where the door leads, arriving on a door there ({@link Level#arrivals}). A map that cannot
+     * be loaded, or a door to the map the party is on, leaves everyone where they are. Returns whether the party moved.
      */
-    Optional<Match> matchOf(int connection) {
-        return matches.values().stream().filter(match -> match.has(connection)).findFirst();
-    }
-
-    /**
-     * Moves every player of {@code from}, the dead watchers too, through the door one of them opened: from the lobby to
-     * the host's last level, elsewhere where the door leads.
-     */
-    private boolean cross(Match from, Match.Crossing crossing) {
+    private boolean cross(Match.Crossing crossing) {
+        var from = match;
         if (!from.has(crossing.connection())) return false;
         var to = party.destination(crossing.to(), from.lobby());
-        boolean moved = false;
-        for (int connection : from.connections()) moved |= move(connection, from, to);
-        return moved;
-    }
-
-    /**
-     * Moves the player of {@code connection} from {@code from} to the map with id {@code to}, arriving on a door
-     * there ({@link Level#arrivals}). A map that cannot be loaded leaves the player where it is.
-     */
-    private boolean move(int connection, Match from, String to) {
+        if (Objects.equals(to, from.map())) return false;
         Match target;
         try {
-            target = matchFor(to);
+            target = newMatch(to);
         } catch (RuntimeException e) {
             Log.error("Server", "Door to " + to + " leads nowhere", e);
             return false;
         }
-        if (target == from) return false;
-        var player = from.leave(connection).orElseThrow();
-        party.reached(player, to);
-        target.arrive(connection, player, from.map());
-        Log.info("Server", player.name + " moved to " + to);
+        party.reached(to);
+        for (int connection : from.connections()) target.arrive(connection, from.leave(connection).orElseThrow(),
+            from.map());
+        match = target;
+        Log.info("Server", "The party moved to " + to);
         return true;
-    }
-
-    /**
-     * Sends the players of every match where nobody lives any more, dead ones watching, to a match where someone does.
-     * Returns whether anyone moved.
-     */
-    private boolean moveWatchers() {
-        var living = matches.values().stream().filter(Match::hasLife).findFirst();
-        if (living.isEmpty()) return false;
-        boolean moved = false;
-        for (var match : List.copyOf(matches.values())) {
-            if (match.hasLife() || match.isEmpty()) continue;
-            for (int connection : match.connections()) {
-                living.get().enter(connection, match.leave(connection).orElseThrow());
-                moved = true;
-            }
-        }
-        return moved;
     }
 
     private void end() {
@@ -210,19 +159,11 @@ final class Matches {
         Log.info("Server", "Game over");
     }
 
-    private void dropEmpty() {
-        matches.values().removeIf(Match::isEmpty);
-    }
-
     /**
-     * The match on the map with id {@code map}, made if nobody is there yet.
+     * A match on the map with id {@code map}, as the party left it.
      *
      * @throws RuntimeException if the map cannot be loaded
      */
-    private Match matchFor(String map) {
-        return matches.computeIfAbsent(map, this::newMatch);
-    }
-
     private Match newMatch(String map) {
         var level = Objects.equals(map, firstMap) ? first : maps.apply(map);
         boolean lobby = MapFiles.LOBBY.equals(map);
