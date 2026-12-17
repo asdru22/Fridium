@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
 import io.github.asdru22.fridium.combat.artefacts.Taunt;
+import io.github.asdru22.fridium.components.ability.AreaFlashComponent;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
@@ -263,6 +264,8 @@ class ArtefactSystemTest {
         assertSame(first, aggro(near).target);
         assertTrue(aggro(near).taunted);
         assertNull(aggro(far).target, "out of range");
+        var flash = world.first(AreaFlashComponent.class).orElseThrow().getComponent(AreaFlashComponent.class).orElseThrow();
+        assertEquals(3, flash.radius, 1e-6, "the area reached flashes on the floor");
         assertTrue(effects(near).active().stream().anyMatch(a -> a.def == Effects.TAUNTED));
 
         aggro(near).provoke(second);

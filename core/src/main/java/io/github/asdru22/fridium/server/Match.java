@@ -32,6 +32,7 @@ import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
 import io.github.asdru22.fridium.systems.ability.CooldownSystem;
@@ -178,6 +179,7 @@ final class Match {
             .addSystem(new ShootInputSystem(level))
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new TotemSystem(hits))
+            .addSystem(new AreaFlashSystem())
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem(this::died))
             .addSystem(new MobLootSystem(rng))

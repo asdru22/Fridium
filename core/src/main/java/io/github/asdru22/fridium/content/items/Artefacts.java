@@ -18,7 +18,7 @@ public final class Artefacts {
      * Self-cast: taunts foes nearby into chasing its wearer alone.
      */
     public static final ItemDef AMULET = ItemDef.artefact("amulet", Sprites.ITEMS_AMULET, Rarity.LEGENDARY, 2,
-        new ItemDef.Activation(new Taunt(5, 6), 15, false),
+        new ItemDef.Activation(new Taunt(10, 6), 15, false),
         Bonus.flat(Stat.MAX_HEALTH, 30),
         Bonus.percent(Stat.DAMAGE, 40));
     /**
