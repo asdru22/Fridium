@@ -8,6 +8,8 @@ import java.util.Optional;
 
 /**
  * One way out of a room: which way it goes and the room it leads to. Each becomes a door of the room.
+ *
+ * @param to the room it leads to; null only for the entrance of a depth 1 spine room, which leads back to the lobby
  */
 public record Exit(Way way, RoomId to) {
     /**
@@ -48,23 +50,28 @@ public record Exit(Way way, RoomId to) {
         /**
          * From the spine room to the next depth's: one-way, as the depth left behind is forgotten.
          */
-        MAIN("main", DoorLook.GATE),
+        MAIN("main", DoorLook.GATE, true),
+        /**
+         * Of a spine room, where the party arrives: it leads back to the depth before (null, the lobby, at depth 1)
+         * but never opens, as that depth is forgotten.
+         */
+        ENTRANCE("entrance", DoorLook.GATE, false),
         /**
          * From the spine room into the first room of a side branch.
          */
-        BRANCH("branch", DoorLook.WOODEN),
+        BRANCH("branch", DoorLook.WOODEN, true),
         /**
          * From a branch room one room back toward the spine.
          */
-        BACK("back", DoorLook.WOODEN),
+        BACK("back", DoorLook.WOODEN, true),
         /**
          * From a branch room one room on, deeper into the branch.
          */
-        ON("on", DoorLook.WOODEN),
+        ON("on", DoorLook.WOODEN, true),
         /**
          * From the last room of a branch longer than one room straight back to the spine room.
          */
-        SHORTCUT("shortcut", DoorLook.WOODEN);
+        SHORTCUT("shortcut", DoorLook.WOODEN, true);
 
         /**
          * Name in a door marker.
@@ -74,10 +81,15 @@ public record Exit(Way way, RoomId to) {
          * How the door of this way looks: the way decides, never a check on the way where doors are drawn.
          */
         public final DoorLook look;
+        /**
+         * Whether holding the door takes the party through; false for a door that only marks where it arrives.
+         */
+        public final boolean opens;
 
-        Way(String id, DoorLook look) {
+        Way(String id, DoorLook look, boolean opens) {
             this.id = id;
             this.look = look;
+            this.opens = opens;
         }
     }
 }

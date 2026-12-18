@@ -1,8 +1,8 @@
-# Plan: routes with side branches (December 2026)
+# Plan: rooms from any source, and cleanup of the route work (December 2026)
 
-An endless run built from depths: each depth has a main room on the **spine**, whose main exit only goes on, and a few
-short **side branches** the party may walk into and back out of. The party always travels together. The previous plan
-is in `docs/archive/plan-2026-13.md`.
+A review of the commits from "various changes" (`08410a8`) to "room tuning" (`28e4601`), with `docs/todo.md`. The goal
+behind it: a run should mix hand-made rooms with rooms generated from the seed, in any slot, and most of today's rooms
+are stand-ins. The previous plan is in `docs/archive/plan-2026-14.md`.
 
 Each step names the model best suited to it:
 
@@ -13,100 +13,173 @@ Each step names the model best suited to it:
 After each step: `gradlew.bat core:test` passes, then a quick in-game check (`-Dfridium.room=testroom`, and a
 two-client run for anything networked). Each step updates the `docs/claude/*.md` file it makes stale.
 
-## Why this shape
+## Findings
 
-- **Fully linear** is the cheapest, but a run with no choice of route gets dull.
-- **Open branching with backtracking** costs the most: in co-op, walking back through cleared rooms is dead time for
-  everyone, and every room ever visited must be remembered.
-- **A one-way spine with short side branches** gives a real choice (spend time for a reward, or push on), keeps
-  backtracking short, and bounds what the game remembers to one depth at a time.
+### Bugs
+
+- **Arriving in a spine room puts heroes on its doors, the main exit among them.** `Place.arrivals(from)` looks for a
+  door leading back to `from`; a spine room has none back to the depth before (`MAIN` is one-way) nor to the lobby, so
+  it falls back to `Level.arrivals()`, which is every door in marker order. Heroes appear on the main gate and the
+  branch doors. This is what todo "the main branch where u came from should show gate" asks for: a spine room needs an
+  entrance.
+- **A hand-made spine room can strand the party.** `HandMadeRooms` takes any map naming the depth. `DoorPlan` drops
+  exits a map has no door for, silently; a map with fewer doors than the depth's exits (up to 1 + `MAX_BRANCHES`)
+  loses branches, and one with no `main` door (or too few doors) ends the run there. Nothing checks it, at load or in
+  the editor.
+- **Saved room state can land on the wrong tiles.** `LevelState` keys kills and opened chests by marker tile, and the
+  save does not say how a room was built. Adding a map for a depth changes which map `HandMadeRooms` picks
+  (`nextInt(maps.size())`); editing a picked map, or retuning `GeneratedRooms`, changes the layout. Either way a
+  restored room applies its kills and chests to other markers, and a chest may be opened a second time.
+- **Mobs come back unhurt when the party leaves a room and returns** (todo). Each crossing builds a fresh `Match`;
+  `LevelState` keeps only kills, so living mobs respawn at full health on their markers.
+- **An away player who died stays dead past the depth.** The spine respawn (`Matches.cross`, `arriveRevived`) only
+  reaches players in the match. An away dead player's grave is in a depth that `Party.reached` has forgotten: on
+  rejoining it has no grave to be revived at, and waits for the next main exit.
+
+### Duplication
+
+- `DoorSystem` and `ReviveSystem` are one mechanism twice: "hold the button on a thing in reach for N seconds, restart
+  on letting go, leaving reach or switching target". `DoorHoldComponent` and `ReviveComponent` have the same fields and
+  methods; `HoldField` sends the larger of the two. Each new hold-to-use thing (lever, shrine, shop) would copy it a
+  third time.
+- `Match.reviveHeld` and `Match.arriveRevived` both clear the grave and vitals, spawn the hero, set a health share, mark
+  `lifeChanged` and log.
+- The lobby is found by comparing map ids in two places: `Matches.start` (`MapFiles.LOBBY.equals(firstMap)`) and
+  `Party.levelState(String)`.
+
+### Smells and debt
+
+- **`ItemLabelComponent` does two jobs**: it makes a thing hoverable (what `ItemHoverSystem` picks, and so what clicks
+  and holds act on) and it carries the text drawn. So todo "remove door, chest, grave text popup" cannot be done by
+  dropping the label: doors and graves would no longer be hoverable. The name also no longer fits: doors, chests,
+  graves and coins carry it, and `ItemHoverSystem` hovers all of them.
+- **Removing the door label also removes information** the game relies on: the lobby door's list of awaited players
+  (`Txt.DOOR_WAITING`) and the branch door's contents (`Txt.DOOR_BRANCH`, the "informed choice" of the last plan). Each
+  needs another way to show it.
+- **`Match` holds too many jobs** (~700 lines): the system chain, spawning from markers, the roster, graves and revives,
+  sheet messages and handlers.
+- **Content is fixed in code where a room builder should choose it**: an `ITEM` marker is always a dull sword and a
+  `CHEST` marker always `LootTables.CHEST` (`Match` ctor); `DepthMobs` gives orcs at every depth (its Javadoc says step
+  10 moved it to content data, but it did not); `Fight` counts are constants; `RoomOdds` has one field per combination
+  (none, fight, loot, both), so a third content (a shop) means editing the record, `ContentOdds` and every tuning.
+- **Room placement lives in `Level`**: `Level.depth` makes a geometry class carry where a map goes in a run. Any more
+  placement rules (branch rooms, depth ranges, weights, what it holds) would pile in there too.
+- **Contents are only true for generated rooms.** `HandMadeRooms` ignores `Route.contents`, while `Place.holds` reads it
+  for the branch door's label. Fine while only spine rooms are hand-made; wrong as soon as a branch room can be.
+- `RoomLevels.build(room, route, seed)`: `seed` follows from `room` and the game's seed, so a caller can pass a wrong
+  one.
+- `Place.map` is never read, and `Place` has a constructor only for it.
+- `Exit.names` builds a fake `RoomId(1, n, 1)` to get a branch door's name.
+- The door hold lives in the `inventory` packages (`DoorSystem`, `DoorHoldComponent`, `HoldStateComponent`); doors are
+  no inventory.
+- `Belongings` lists every kind of owned thing (pets, totems, projectiles, arrow rains): a new one means editing it.
+- The client looks content up in the server's registry (`DoorField` calls `Content.named(id).label()`).
+- `door_tunnel.png` and `door_tunnel_right.png` are packed but no `DoorLook` uses them (todo "use tunnel").
 
 ## Decisions
 
-- **The party travels together.** A door opens only when every living hero of the match is near it
-  (`Door.GATHER`), and it moves every player of the match, the dead watchers too. No player is ever on a level apart
-  from the others. Done first, as step 1.
-- **Rooms.** A room is named by its depth, its branch (0 = spine) and its place in the branch (0 = the spine room
-  itself). Its seed is `Seeds.of(seed, depth, branch, index)`: the same room is rebuilt the same way on every visit,
-  and `LevelState` applies what was done there on top.
-- **Spine room.** One per depth. Its main exit is one-way, to the spine room of depth + 1. It also has one door per
-  side branch of that depth.
-- **Side branch.** 1 to 3 rooms in a row. Every room has a door back toward the spine, and the last room a shortcut
-  door straight back to the spine room. Branch rooms are not reward rooms: they are rooms like the spine's, built the
-  same way, only off the main way.
-- **Room contents.** Every room, spine or branch, rolls what it holds from its seed: a **fight** (mobs from the
-  depth's pools), **loot** (a chest, later a shop), **both**, or **none** (an empty room, a breather). The odds may
-  differ between spine and branch rooms and by depth (content data, step 10). A door into a branch shows what its
-  first room holds, so walking in is an informed choice.
-- **Door looks.** The main exit, and the lobby's door into the run, are gates (`sprites/props/gate.png`,
-  `gate_right.png`). Every other door (into a branch, back, on, shortcut) is a wooden door
-  (`sprites/props/wooden_door.png`, `wooden_door_right.png`). The look follows the exit's way, never a check on it in
-  the client: each `Exit.Way` names its look.
-- **Forgetting.** Going through the main exit forgets every room of the depth left behind: their `LevelState`s are
-  dropped from `Party` and from the save. The save holds the seed, the current depth and the rooms of that depth only,
-  however deep the run goes.
-- **Rejoining.** A player who comes back joins the party's current room. The lobby's doors still wait for away
-  players while the party gathers there; the host may leave one behind.
-- **Death and revives.** A dead hero leaves a grave where it fell, and its player watches the others, travelling
-  with the party. Two ways back, so dying costs the side branches and extra rooms of a depth, not the run:
-  - **Grave revive:** a living teammate holds the button on the grave for 5 seconds without taking damage; any
-    damage to the reviver starts the 5 seconds over. The dead hero comes back at its grave with 10% of its max health.
-    A grave lasts as long as its room: once the party leaves the depth, it is gone.
-  - **Spine respawn:** every dead hero comes back with 30% of its max health when the party arrives in a new spine
-    room through a main exit. Walking back into the current spine room from a side branch does not count, or a
-    death in a branch would cost nothing.
-  - The game is still over once every hero is dead at the same time.
-- **Hand-made maps stay.** The lobby, and any map a designer wants at a given depth, are still `maps/*.json`. A depth
-  without one is generated.
+- **One seam builds every room: `server/route/RoomCatalog`.** `Matches` asks it for the `Place` of a `RoomId` and knows
+  nothing else of how rooms are made. Behind it, an ordered list of `RoomSource`s (hand-made, then generated), each
+  answering a `RoomRequest` (room, its exits, its contents, its seed) with a level or nothing. The catalog checks every
+  answer (every exit has a door, contents as asked) and falls through to the next source when one does not fit, so a
+  bad map costs a hand-made room, never the run.
+- **The route stays the one authority on a room's exits and contents.** A hand-made map is picked only where it fits
+  them, never the other way round; so what the route says a room holds is true for every room.
+- **A built room is pinned.** The catalog says which source built a room (`map:<id>#<hash>` or `generated:<version>`).
+  `Party` keeps it beside the room's `LevelState`, and the save keeps it. Rebuilding a room asks that source first;
+  if it is gone or changed, the room's state is dropped (and logged) rather than applied to other tiles.
+- **Where a hand-made map may go is room data, not level data.** A map file's `room` block (slot: spine, branch or
+  any; depth range; weight; what it holds) is read beside the `Level`, which stays geometry and markers.
+- **Spine rooms have an entrance.** A new `Exit.Way.ENTRANCE`: a door that never opens, where the party arrives from
+  the depth before or the lobby.
+- **Doors show only their texture.** No hover text on doors, chests or graves (coins keep theirs). The look says the
+  way, and both sides of a passage match:
+  - `gate` (`gate.png`): the entrance, the way the party came from.
+  - `wooden` (`wooden_door.png`): the main exit, on to the next spine room, and the lobby's door into the run.
+  - `tunnel` (`door_tunnel.png`): every door of a side branch, both the spine room's door into it (`BRANCH`) and the
+    branch rooms' doors (`BACK`, `ON`, `SHORTCUT`).
+  
+  So a branch door no longer tells what its first room holds, and the lobby door no longer lists who it waits for in a
+  label (the host's leave-behind window still does).
+- **Chests stay per player**, as today: one roll per player, seen only by that player, opened once each.
+- **A room stays as the party left it.** Every room of the current depth keeps its `Match` while the party is
+  elsewhere: mobs where they stood with the health they had, loot on the floor, everything. Only the party's room is
+  ticked; the others wait, untouched. Crossing the main exit drops them with the depth. The save keeps each room of
+  the depth whole too (living mobs with their places and health, loot on the floor and whose it is, opened chests), so
+  a reload finds every room as it was: quitting never resets a fight or brings back anything.
+- **Hold-to-use is one server mechanism** with a rule per kind of thing held.
 
 ## Steps
 
-1. **Doors for the whole party** (Opus). Done. `DoorSystem` opens a door only once every living hero is within
-   `Door.GATHER` of it, and tells a hero holding it while someone is missing (`Txt.DOOR_GATHER`). The host no longer
-   opens the lobby door alone. `Matches.cross` moves everyone in the match; a player who rejoins enters the host's
-   match.
-2. **One match** (Opus). Done. `Matches` keeps the party's single `Match` (`Matches.match`), replaced at each
-   crossing and kept while nobody is connected. `moveWatchers`, `Player.map` and `Player.level` are gone: the
-   party's last level is `Party.level` alone (`Party.reached(map)`), and the save no longer keeps one per hero (old
-   saves still load, the field is ignored).
-3. **Room ids and seeds** (Opus). Done. `server/RoomId(depth, branch, index)` with its saved form
-   (`GameSave.SavedRoomId`), and `Seeds.of(seed, depth, branch, index)` (`RoomId.seed`). `Party` keeps `LevelState`s
-   by `RoomId`. `GameSave` version 5: the current depth (`depth`) and every room reached (`rooms`, touched or not, as
-   a room's seed now depends on its id). Until step 4, `Party.room(map)` makes each hand-made map the spine room it
-   was first reached as, else the next depth down; step 4 replaces it.
-4. **Route generation** (Opus). Done. `server/route/Route` (with `RoomId`, moved there): from the seed and a depth,
-   the branches (count, length, `Reward`) and each room's `Exit`s. Doors carry a `RoomId`; a match's `Place` says where
-   each door marker leads (`route/DoorPlan`: a marker naming an `Exit.name`, else exits in marker order). The lobby's
-   door leads to `Party.entry`. Rooms are built through `route/RoomLevels`, today the stand-in `PlainRooms`, which
-   step 5 replaces. `GameSave` version 6: the party's room instead of a map, graves by room, no map per room.
-5. **Room generation** (Sonnet). Done. `Route.contents` rolls each room's `Contents` (`Content.FIGHT`, `Content.LOOT`:
-   `Piece`s; odds in `ContentOdds`); `GeneratedRooms` builds every room from its seed; `HandMadeRooms` makes a map
-   naming a depth (`Level.depth`, set in the editor) that depth's spine room; the editor offers exit names for doors.
-   `route/Reward` and `PlainRooms` are gone.
-6. **Forget the depth behind** (Sonnet). Done (`Party.reached`). Crossing the main exit drops the old depth's `LevelState`s and saves.
-7. **Grave revive** (Opus). Done. `entities/Tombstone` (`NetKind.GRAVE`, `props/grave`) stands at `Player.grave`
-   while the party is in its room (`Match.placeGraves`). `systems/level/ReviveSystem` (tested): holding the button on
-   it (`Input.held`, which doors use too) for `Tombstone.REVIVE` (5 s), restarted by damage, letting go or leaving
-   reach. `Match.reviveHeld` clears `Player.grave`, despawns the grave and spawns the hero there at 10% of max
-   health. Progress is `EntityState.hold` (doors and graves); cursor and bar as for doors.
-8. **Spine respawn** (Sonnet). Done. Crossing a main exit brings back every dead player of the party at 30% of max
-   health, in the new spine room (`Matches.cross` calls `Match.arriveRevived`; `Tombstone.RESPAWN_HEALTH`).
-9. **Door looks and labels** (Sonnet). Done. Doors get more than one appearance:
-   - `entities/DoorLook` (a name, and a sprite for each wall side), registered by name like `ProjectileStyle`;
-     `gate` (gate.png, gate_right.png) and `wooden` (wooden_door.png, wooden_door_right.png) to start.
-     `PropSprites.door(right)` becomes `door(look, right)`, and refuses to load without both sides of every look.
-   - `Exit.Way` names its look (`MAIN`: `gate`; the others: `wooden`). The server puts it on the door
-     (`DoorComponent.look`, the lobby door's from its exit) and sends it once with the door (`EntityState`, a
-     `StateField`); `DoorVisuals` builds the door from it.
-   - The editor's `MarkerLooks` draws a door marker with the look of the exit it names (`main`: gate), else wooden.
-   - A branch door's hover label says what the branch's first room holds (`Txt` lines per content).
-10. **Tuning** (Haiku). Done. `content/route/RouteTunings` holds a `RouteTuning` per depth range (`EARLY` from 1, `MIDDLE` from 3, `DEEP` from 6): branch counts and lengths, and `RoomOdds` for spine and branch rooms. `Route.of` and `ContentOdds.roll` read the depth's tuning; `Route.MAX_BRANCHES` stays the cap.
+1. **Entrance** (Sonnet). Every spine room's exits start with `ENTRANCE`, a door that does not open (`Exit.Way` says
+   whether a way opens; `DoorSystem` never opens one that does not). `Place.arrivals`: the doors leading back to
+   `from`, else the entrance, else `Level.arrivals`. `GeneratedRooms` places it like any exit; `Exit.names` offers
+   `entrance` to the editor. Tests: arriving from a main exit and from the lobby lands on the entrance, never on the
+   main exit.
+2. **Door looks** (Haiku). `DoorLook.TUNNEL` (`door_tunnel.png`, `door_tunnel_right.png`). Each way names its look as
+   decided: `ENTRANCE` gate; `MAIN` wooden (so the lobby's door too); `BRANCH`, `BACK`, `ON`, `SHORTCUT` tunnel.
+   `MarkerLooks` in the editor follows the same ways.
+3. **Hover targets apart from labels** (Sonnet). Split `ItemLabelComponent` into a hover target (reach, and the hold
+   cursor now on `HoldToUseComponent`) that `ItemHoverSystem` picks from, and an optional label (text, rarity) that
+   only items and coins carry. Rename `ItemHoverSystem` to what it now does (it hovers props). Doors, chests and graves
+   get no label (todo). With it go the branch door's contents: `Place.holds`, `DoorComponent.holds`,
+   `EntityState.holds`, `DoorStateComponent.holds` and `label`, `Content.label`, and the `Txt` keys only they used
+   (`DOOR_NAME`, `DOOR_WAITING`, `DOOR_BRANCH`, `DOOR_HOLDS_*`, `GRAVE_NAME`; check each for other users). `DoorField`
+   keeps sending `waiting`, which the host's leave-behind window reads.
+4. **One hold mechanism** (Opus). `HoldSystem` with one `HoldComponent` per hero (target, seconds) and a
+   `HoldableComponent` on doors and graves (seconds, reach, a `HoldRule`): `DoorRule` (whole party near, refusal once
+   per hold), `GraveRule` (damage restarts). Done holds go to one listener. `HoldField` reads the one component.
+   `DoorSystemTest` and `ReviveSystemTest` become tests of `HoldSystem` through the same seam. Move it all out of the
+   `inventory` packages.
+5. **Rooms stay as left** (Opus). `Matches` keeps a `Match` per `RoomId` of the current depth; `match()` stays the
+   party's room, the only one ticked. `cross` moves the party into the kept match of the room, building one only for a
+   room not yet entered this session, and drops every kept match when the depth changes (as `Party.reached` drops
+   their `LevelState`s). What changes in `Match`: entering a kept match must not respawn anything from markers;
+   `leave` already takes each hero's belongings, so nothing of the party stays behind fighting. Items seen only by a
+   player who leaves the game and rejoins (new connection) stay hidden from it: the same as today on its own level,
+   worth a test. `MatchesTest`: hurt a mob, walk out and back, the same mob is where it was with the health it had; a
+   main exit drops the kept matches. `docs/claude/multiplayer.md` ("one match", `Matches`) changes with it.
+6. **Rooms saved whole** (Opus). `LevelState` becomes the room's whole state, not only what is gone for good: each
+   living mob from a marker (by marker tile, as kills are) with its place and health share; each item and coin pile on
+   the floor with its place, its item (in the form `HeroSheetData` already saves items) or amount, and its owner's
+   player id, or none for a public one; opened chests as now. Not kept: projectiles, effects, aggro (mobs wake up
+   calm); pets and totems leave with their heroes already.
+   - Taking it: a kept match writes its world into its `LevelState` when the party leaves it, and every kept match does
+     before each save (`Party.toSave` asks `Matches`), on the tick thread as saves are now.
+   - Using it: a match built from a `LevelState` that holds such a capture spawns what it says instead of what the
+     markers say (killed mobs stay gone, living ones come back where they were).
+   - Private loot names its owner by player id, not connection, as a connection cannot be saved:
+     `VisibilityComponent.only(connection)` gives way to an owner id that the match turns into the owner's current
+     connection. This also shows a rejoining player its own loot again (the gap step 5 notes).
+   - Save: `SavedRoom` gets the mobs and floor loot; `GameSave` version 7. `GameSave`'s "not kept: hurt mobs and
+     loot lying in a level" and the same lines in `docs/claude/multiplayer.md` go.
+   - Tests (`PersistenceTest`, `MatchesTest`): hurt a mob and leave loot on the floor, save, restore: the same mob
+     where it was with that health, the loot there and seen only by its owner's id; a killed mob and an opened chest
+     stay gone after a reload.
+7. **Room catalog** (Opus). `RoomRequest`, `RoomSource`, `RoomCatalog` as decided; `HandMadeRooms` and
+   `GeneratedRooms` become sources; `RoomLevels` goes. The fit check uses `DoorPlan` (every exit gets a door; a map
+   naming exits must name `main` in a spine room). Pins on `Party` and in the save (`SavedRoom.source`, in the same
+   `GameSave` version as step 6 if they ship together, else version 8: an older save is refused). `MatchesTest`: a
+   hand-made room with too few doors falls through to a generated one; a save whose pinned map changed drops that
+   room's state. A room's whole state (step 6) is tiles and places on its level, so the pin matters more than before.
+8. **Room placement data** (Sonnet). `MapFiles` reads each map's `room` block into a `RoomTemplate` (level +
+   placement); `Level.depth` goes (an old `"depth": N` reads as a spine slot at depth N). `HandMadeRooms` filters by
+   slot, depth range and contents, then picks by weight from the room's seed. The editor panel edits the block in place
+   of the depth field.
+9. **Content from data** (Sonnet). A `CHEST` marker names its loot table and an `ITEM` marker its item, as `MOB` names
+   its pool (defaults: `LootTables.CHEST`, the dull sword, so old maps keep working); `Loot` picks the table by depth.
+   `RouteTuning` holds the depth's mob pools (`DepthMobs` goes), fight sizes, and the odds as a weighted list of
+   `Contents` instead of `RoomOdds`' four fields.
+10. **Split `Match`** (Sonnet). Spawning from markers goes to its own class over `LevelRecorder`; graves and revives to
+   another, with one `revive(player, at, healthShare)` for both grave and spine respawns. `Place` carries the level's
+   rules (respawn on death, time stopped, statistics thrown away, spent once the run began) in place of the
+   `MapFiles.LOBBY` checks in `Matches` and `Party`. Drop `Place.map`. Spine respawn reaches away players too: when
+   `Party.reached` forgets a depth, every grave in it goes, and its hero comes back at `Tombstone.RESPAWN_HEALTH` when
+   its player next enters.
+11. **Small cleanups** (Haiku). `Exit.Way` names a branch door without a fake `RoomId`; `RoomRequest` replaces the
+    separate `seed` argument (step 7 may do it); `DepthMobs` comment goes with step 9.
 
 ## Open questions
 
-- Should a branch's contents scale with its length, so a long branch is worth the walk? Not relevant for now.
-
-- Can the party still go back to the spine from a branch's middle room once its reward is taken, or does the
-  shortcut close the branch? YES
-- Is there a depth where the run ends, or is it endless until everyone dies? Endless until everyone dies
-- Does a grave revive need anything besides time, such as a cost in coins, or a limit per depth? No
+- Should hand-made pieces ever be stamped into generated rooms (a set piece in a generated layout)? Not needed now;
+  `GeneratedRooms`' plan of tiles is where it would go.

@@ -62,13 +62,18 @@ record Place(String map, RoomId room, Level level, Map<Marker, Exit> doors, Rout
 
     /**
      * Where heroes coming from {@code from} (null for the level the game starts on) appear: on the doors leading back
-     * there, else as {@link Level#arrivals} says.
+     * there, else on the entrance (a spine room's, where the party comes from the depth before or the lobby), else as
+     * {@link Level#arrivals} says.
      */
     Array<Vector2> arrivals(RoomId from) {
         var back = new Array<Vector2>();
+        var entrance = new Array<Vector2>();
         doors.forEach((door, exit) -> {
-            if (from != null && Objects.equals(exit.to(), from)) back.add(new Vector2(door.f(), door.g()));
+            var at = new Vector2(door.f(), door.g());
+            if (exit.way() == Exit.Way.ENTRANCE) entrance.add(at);
+            else if (from != null && Objects.equals(exit.to(), from)) back.add(at);
         });
-        return back.isEmpty() ? level.arrivals() : back;
+        if (!back.isEmpty()) return back;
+        return entrance.isEmpty() ? level.arrivals() : entrance;
     }
 }

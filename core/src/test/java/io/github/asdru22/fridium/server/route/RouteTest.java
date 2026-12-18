@@ -59,13 +59,21 @@ class RouteTest {
     }
 
     @Test
-    void theSpineRoomLeadsOnThenIntoEachBranch() {
+    void theSpineRoomHasAnEntranceThenLeadsOnThenIntoEachBranch() {
         var route = Route.of(SEED, 3);
         var exits = route.exits(RoomId.spine(3));
-        assertEquals(new Exit(Exit.Way.MAIN, RoomId.spine(4)), exits.getFirst());
-        assertEquals(route.branches().size() + 1, exits.size());
+        assertEquals(new Exit(Exit.Way.ENTRANCE, RoomId.spine(2)), exits.getFirst());
+        assertEquals(new Exit(Exit.Way.MAIN, RoomId.spine(4)), exits.get(1));
+        assertEquals(route.branches().size() + 2, exits.size());
         for (var branch : route.branches())
-            assertEquals(new Exit(Exit.Way.BRANCH, branch.room(1)), exits.get(branch.number()));
+            assertEquals(new Exit(Exit.Way.BRANCH, branch.room(1)), exits.get(branch.number() + 1));
+    }
+
+    @Test
+    void theFirstSpineRoomsEntranceLeadsBackToTheLobby() {
+        assertEquals(new Exit(Exit.Way.ENTRANCE, null), Route.of(SEED, 1).exits(RoomId.spine(1)).getFirst());
+        assertFalse(Exit.Way.ENTRANCE.opens);
+        for (var way : Exit.Way.values()) if (way != Exit.Way.ENTRANCE) assertTrue(way.opens, way.id);
     }
 
     /**
@@ -108,8 +116,9 @@ class RouteTest {
                 if (!route.has(room) || !reached.add(room)) continue;
                 for (var exit : route.exits(room)) {
                     if (exit.way() == Exit.Way.MAIN) assertEquals(RoomId.spine(3), exit.to());
+                    else if (exit.way() == Exit.Way.ENTRANCE) assertEquals(RoomId.spine(1), exit.to());
                     else assertTrue(route.has(exit.to()), exit + " stays in the depth");
-                    next.add(exit.to());
+                    if (exit.way().opens) next.add(exit.to());
                 }
             }
             assertEquals(Set.copyOf(route.rooms()), reached);

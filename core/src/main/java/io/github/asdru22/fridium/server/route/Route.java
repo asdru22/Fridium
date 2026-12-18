@@ -103,7 +103,8 @@ public final class Route {
     }
 
     /**
-     * The ways out of {@code room}, each a door: from the spine room the main exit then one per branch; from a branch
+     * The ways out of {@code room}, each a door: from the spine room the entrance (it does not open: the party arrives
+     * there, from the depth before, or the lobby at depth 1), the main exit, then one per branch; from a branch
      * room the way back, then on, or from the last room of a longer branch the shortcut. In a branch of one room the
      * way back is the shortcut.
      *
@@ -113,6 +114,7 @@ public final class Route {
         if (!has(room)) throw new IllegalArgumentException("no room " + room + " at depth " + depth);
         var exits = new ArrayList<Exit>();
         if (room.spine()) {
+            exits.add(new Exit(Exit.Way.ENTRANCE, depth == 1 ? null : RoomId.spine(depth - 1)));
             exits.add(new Exit(Exit.Way.MAIN, RoomId.spine(depth + 1)));
             for (var branch : branches) exits.add(new Exit(Exit.Way.BRANCH, branch.room(1)));
             return exits;

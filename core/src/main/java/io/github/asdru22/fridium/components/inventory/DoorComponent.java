@@ -29,18 +29,23 @@ public final class DoorComponent implements Component {
      * Names of the players the door waits for, in the order the game lists them; empty when it is open.
      */
     public List<String> waiting = List.of();
+    /**
+     * Whether holding it ever takes the party through: false for an entrance, which only marks where heroes arrive.
+     */
+    public final boolean opens;
 
-    public DoorComponent(RoomId to, DoorLook look, Contents holds) {
+    public DoorComponent(RoomId to, DoorLook look, Contents holds, boolean opens) {
         this.to = to;
         this.look = look;
         this.holds = holds;
+        this.opens = opens;
     }
 
     public DoorComponent(RoomId to, DoorLook look) {
-        this(to, look, null);
+        this(to, look, null, true);
     }
 
     public boolean open() {
-        return waiting.isEmpty();
+        return opens && waiting.isEmpty();
     }
 }

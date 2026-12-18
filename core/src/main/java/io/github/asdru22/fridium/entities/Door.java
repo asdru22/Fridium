@@ -37,14 +37,14 @@ public final class Door {
     /**
      * A door at (f, g) leading to room {@code to}, looking {@code facing} (in the unturned view, as
      * {@link #facing} gives it for its marker's turn), drawn as {@code look}. {@code holds} is what a branch's first
-     * room holds, null for any other door.
+     * room holds, null for any other door. A door that is {@code opens} false never opens.
      */
-    public static Entity spawn(World world, RoomId to, DoorLook look, Contents holds, float f, float g,
+    public static Entity spawn(World world, RoomId to, DoorLook look, Contents holds, boolean opens, float f, float g,
                                Direction facing) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(FacingComponent.class, new FacingComponent(facing))
-            .addComponent(DoorComponent.class, new DoorComponent(to, look, holds))
+            .addComponent(DoorComponent.class, new DoorComponent(to, look, holds, opens))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.DOOR, look.name()));
     }
 

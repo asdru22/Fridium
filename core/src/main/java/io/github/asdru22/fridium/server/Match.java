@@ -238,7 +238,7 @@ final class Match {
         for (var at : level.markers(MarkerKind.CHEST))
             placed(at, Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
         place.doors().forEach((at, exit) -> grounded(Door.spawn(world, exit.to(), exit.way().look, place.holds(exit),
-            at.f(), at.g(), Door.facing(at.turn()))));
+            exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));
     }
 
     /**

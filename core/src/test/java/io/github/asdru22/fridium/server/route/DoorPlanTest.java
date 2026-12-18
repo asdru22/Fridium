@@ -47,4 +47,15 @@ class DoorPlanTest {
         assertEquals(Map.of(a, MAIN), DoorPlan.of(EXITS, List.of(a)));
         assertEquals(Map.of(a, MAIN), DoorPlan.of(List.of(MAIN), List.of(a, door(1, "y"))));
     }
+
+    @Test
+    void anEntranceTakesOnlyAMarkerNamingItSoAnOlderMapKeepsItsMainDoor() {
+        var entrance = new Exit(Exit.Way.ENTRANCE, null);
+        var a = door(0, "x");
+        var b = door(1, "x");
+        assertEquals(Map.of(a, MAIN), DoorPlan.of(List.of(entrance, MAIN), List.of(a)));
+        assertEquals(Map.of(a, MAIN, b, FIRST), DoorPlan.of(List.of(entrance, MAIN, FIRST), List.of(a, b)));
+        var named = door(2, "entrance");
+        assertEquals(Map.of(a, MAIN, named, entrance), DoorPlan.of(List.of(entrance, MAIN), List.of(a, named)));
+    }
 }
