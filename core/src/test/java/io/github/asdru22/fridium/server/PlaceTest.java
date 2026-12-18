@@ -75,19 +75,16 @@ class PlaceTest {
     }
 
     @Test
-    void theMainExitAndEntranceAreGatesAndOtherDoorsAreWooden() {
+    void theEntranceIsAGateTheMainExitIsWoodenAndBranchDoorsAreTunnels() {
         for (var room : ROUTE.rooms())
-            for (var exit : room(room).doors().values())
-                assertEquals(exit.way() == Exit.Way.MAIN || exit.way() == Exit.Way.ENTRANCE ? DoorLook.GATE
-                    : DoorLook.WOODEN, exit.way().look, room + " " + exit.name());
-    }
-
-    @Test
-    void onlyAFirstBranchDoorSaysWhatItsRoomHolds() {
-        var spine = room(ROUTE.spine());
-        for (var exit : spine.doors().values())
-            if (exit.way() == Exit.Way.BRANCH) assertEquals(ROUTE.contents(exit.to()), spine.holds(exit));
-            else assertNull(spine.holds(exit), exit.name());
+            for (var exit : room(room).doors().values()) {
+                var expected = switch (exit.way()) {
+                    case ENTRANCE -> DoorLook.GATE;
+                    case MAIN -> DoorLook.WOODEN;
+                    case BRANCH, BACK, ON, SHORTCUT -> DoorLook.TUNNEL;
+                };
+                assertEquals(expected, exit.way().look, room + " " + exit.name());
+            }
     }
 
     @Test

@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.components.inventory.DoorStateComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.HoldToUseComponent;
-import io.github.asdru22.fridium.components.render.ItemLabelComponent;
+import io.github.asdru22.fridium.components.render.HoverTargetComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -18,12 +18,10 @@ import io.github.asdru22.fridium.entities.PropSprites;
 import io.github.asdru22.fridium.entities.UiSprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 
 /**
- * {@link NetKind#DOOR}: a door standing on the floor, named on hover, with who it waits for
- * ({@link io.github.asdru22.fridium.net.sync.StateFields} keeps that up to date).
+ * {@link NetKind#DOOR}: a door standing on the floor, hovered for the hold cursor, with who it waits for
+ * ({@link io.github.asdru22.fridium.net.sync.StateFields} keeps that up to date). It has no name: its look says the way.
  */
 final class DoorVisuals implements ReplicaVisuals {
     /**
@@ -43,7 +41,7 @@ final class DoorVisuals implements ReplicaVisuals {
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         var look = DoorLook.named(s.look);
-        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.get(Txt.DOOR_NAME), Door.REACH))
+        e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(Door.REACH))
             .addComponent(DoorStateComponent.class, new DoorStateComponent())
             .addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.doorCursor()))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent(BACK))

@@ -251,11 +251,6 @@ public final class Protocol {
          */
         public String[] waiting;
         /**
-         * For a door into a branch: ids of what the branch's first room holds
-         * ({@link io.github.asdru22.fridium.server.route.Content#id}), empty for an empty room; null for any other door.
-         */
-        public String[] holds;
-        /**
          * For a pile of coins: how many it is worth; 0 for anything else.
          */
         public int amount;

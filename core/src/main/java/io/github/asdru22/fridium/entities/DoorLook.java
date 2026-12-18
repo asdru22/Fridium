@@ -18,19 +18,24 @@ import java.util.List;
  */
 public record DoorLook(String name, SpriteRef right, SpriteRef left) {
     /**
-     * The gate of a way on: the main exit, and the lobby's door into the run.
+     * The entrance of a spine room: the way the party came from.
      */
     public static final DoorLook GATE = new DoorLook("gate", Sprites.PROPS_GATE_RIGHT, Sprites.PROPS_GATE);
     /**
-     * Every other door.
+     * The main exit, on to the next spine room, and the lobby's door into the run.
      */
     public static final DoorLook WOODEN = new DoorLook("wooden", Sprites.PROPS_WOODEN_DOOR_RIGHT,
         Sprites.PROPS_WOODEN_DOOR);
+    /**
+     * Every door of a side branch, on both sides of its passage.
+     */
+    public static final DoorLook TUNNEL = new DoorLook("tunnel", Sprites.PROPS_DOOR_TUNNEL_RIGHT,
+        Sprites.PROPS_DOOR_TUNNEL);
 
     /**
      * Every look, to be found by {@link #named}.
      */
-    public static final List<DoorLook> ALL = List.of(GATE, WOODEN);
+    public static final List<DoorLook> ALL = List.of(GATE, WOODEN, TUNNEL);
 
     /**
      * The look called {@code name}.

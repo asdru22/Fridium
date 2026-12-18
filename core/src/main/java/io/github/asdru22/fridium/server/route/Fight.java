@@ -1,7 +1,5 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.text.Txt;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
@@ -26,11 +24,6 @@ final class Fight implements Content {
     @Override
     public String id() {
         return "fight";
-    }
-
-    @Override
-    public Txt label() {
-        return Txt.DOOR_HOLDS_FIGHT;
     }
 
     @Override

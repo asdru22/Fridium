@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
+import io.github.asdru22.fridium.components.render.HoverTargetComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
@@ -32,7 +33,8 @@ final class ItemVisuals implements ReplicaVisuals {
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         var def = Items.get(s.look);
         var sprite = new AtlasSprite(items.item(def));
-        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.item(def), def.rarity(), Item.REACH))
+        e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(Item.REACH))
+            .addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.item(def), def.rarity()))
             .addComponent(LightBeamComponent.class, new LightBeamComponent(def.rarity()))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(6, Iso.FEET, (InventorySprites.SIZE - 2 * Iso.SPRITE_CENTER) / 2))

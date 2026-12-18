@@ -50,7 +50,7 @@ public record Exit(Way way, RoomId to) {
         /**
          * From the spine room to the next depth's: one-way, as the depth left behind is forgotten.
          */
-        MAIN("main", DoorLook.GATE, true),
+        MAIN("main", DoorLook.WOODEN, true),
         /**
          * Of a spine room, where the party arrives: it leads back to the depth before (null, the lobby, at depth 1)
          * but never opens, as that depth is forgotten.
@@ -59,19 +59,19 @@ public record Exit(Way way, RoomId to) {
         /**
          * From the spine room into the first room of a side branch.
          */
-        BRANCH("branch", DoorLook.WOODEN, true),
+        BRANCH("branch", DoorLook.TUNNEL, true),
         /**
          * From a branch room one room back toward the spine.
          */
-        BACK("back", DoorLook.WOODEN, true),
+        BACK("back", DoorLook.TUNNEL, true),
         /**
          * From a branch room one room on, deeper into the branch.
          */
-        ON("on", DoorLook.WOODEN, true),
+        ON("on", DoorLook.TUNNEL, true),
         /**
          * From the last room of a branch longer than one room straight back to the spine room.
          */
-        SHORTCUT("shortcut", DoorLook.WOODEN, true);
+        SHORTCUT("shortcut", DoorLook.TUNNEL, true);
 
         /**
          * Name in a door marker.

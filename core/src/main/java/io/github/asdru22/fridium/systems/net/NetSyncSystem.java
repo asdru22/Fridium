@@ -332,6 +332,7 @@ public final class NetSyncSystem implements GameSystem {
     private static void flyToHero(Entity item, Entity hero) {
         item.removeComponent(ReplicaComponent.class);
         item.removeComponent(ItemLabelComponent.class);
+        item.removeComponent(HoverTargetComponent.class);
         item.removeComponent(LightBeamComponent.class);
         item.addComponent(FlightComponent.class,
             new FlightComponent(FlightTarget.entity(hero), new Vector3(0, 0, PICKUP_HOP)));

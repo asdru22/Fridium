@@ -2,19 +2,17 @@ package io.github.asdru22.fridium.components.render;
 
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.items.Rarity;
-import io.github.asdru22.fridium.physics.Reach;
 
 /**
- * Client side, on the replica of an item lying in the world or a prop such as a chest: the name
- * {@link io.github.asdru22.fridium.systems.render.ItemHoverSystem} shows while the cursor is over it, and what a click
- * or the interact key acts on, if it has a reach.
+ * Client side, beside a {@link HoverTargetComponent} on an item or a coin pile: the name
+ * {@link io.github.asdru22.fridium.systems.render.PropHoverSystem} shows above it while the cursor is over it. Doors,
+ * chests and graves have none: their look says what they are.
  *
  * @param name   shown above it
- * @param rarity colours the name; null for white, such as a chest
- * @param reach  how close the hero must be for a click to work; null for a thing no click acts on, such as coins
+ * @param rarity colours the name; null for white, such as coins
  */
-public record ItemLabelComponent(String name, Rarity rarity, Reach.Range reach) implements Component {
-    public ItemLabelComponent(String name, Reach.Range reach) {
-        this(name, null, reach);
+public record ItemLabelComponent(String name, Rarity rarity) implements Component {
+    public ItemLabelComponent(String name) {
+        this(name, null);
     }
 }

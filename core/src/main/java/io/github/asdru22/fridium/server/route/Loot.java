@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.text.Txt;
 
 import java.util.List;
 import java.util.SplittableRandom;
@@ -13,11 +12,6 @@ final class Loot implements Content {
     @Override
     public String id() {
         return "loot";
-    }
-
-    @Override
-    public Txt label() {
-        return Txt.DOOR_HOLDS_LOOT;
     }
 
     @Override

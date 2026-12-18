@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.HoldToUseComponent;
+import io.github.asdru22.fridium.components.render.HoverTargetComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -25,14 +26,15 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 /**
- * Client side: while the cursor is over an item lying in the world, shows its name above it. The frontmost item under
- * the cursor wins, but one that a click acts on wins over a name-only one (no reach, such as coins), which is never
- * reported as hovered. {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.WorldClickSystem} which item
- * a click takes, and {@link #hovering} tells {@link io.github.asdru22.fridium.systems.input.ClientInputSystem} to leave
- * that click alone instead of attacking; both answer for the last frame, as does {@link #inReach}. Add it after {@link RenderSystem}, so the name
- * is drawn on top.
+ * Client side: finds the thing in the world the cursor is over (a {@link HoverTargetComponent}: item, coins, door, chest,
+ * grave) and, if it has an {@link ItemLabelComponent}, shows its name above it. The frontmost one under the cursor wins,
+ * but one that a click acts on wins over a name-only one (no reach, such as coins), which is never reported as hovered.
+ * {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.WorldClickSystem} which thing a click takes,
+ * and {@link #hovering} tells {@link io.github.asdru22.fridium.systems.input.ClientInputSystem} to leave that click
+ * alone instead of attacking; both answer for the last frame, as does {@link #inReach}. Add it after
+ * {@link RenderSystem}, so the name is drawn on top.
  */
-public final class ItemHoverSystem implements GameSystem {
+public final class PropHoverSystem implements GameSystem {
     /**
      * How the player sees the world, turned or not.
      */
@@ -58,8 +60,9 @@ public final class ItemHoverSystem implements GameSystem {
      */
     private final BooleanSupplier mouseTaken;
     /**
-     * The hovered item, or null: its network id, name, and where its name goes.
+     * The hovered thing, if any: its network id, its name (null for one with no label), and where the name goes.
      */
+    private boolean hovered;
     private String name;
     private Color nameColor = Color.WHITE;
     private int id;
@@ -82,7 +85,7 @@ public final class ItemHoverSystem implements GameSystem {
      */
     private Vector3 hero;
 
-    public ItemHoverSystem(PixelKit kit, Viewport viewport, Pointer pointer, BooleanSupplier mouseTaken,
+    public PropHoverSystem(PixelKit kit, Viewport viewport, Pointer pointer, BooleanSupplier mouseTaken,
                            IsoView view) {
         this.view = view;
         this.kit = kit;
@@ -95,7 +98,7 @@ public final class ItemHoverSystem implements GameSystem {
      * Whether the cursor was over an item last frame, so a click there takes it and does not attack.
      */
     public boolean hovering() {
-        return name != null && clickable;
+        return hovered && clickable;
     }
 
     /**
@@ -129,6 +132,7 @@ public final class ItemHoverSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
+        hovered = false;
         name = null;
         if (mouseTaken.getAsBoolean()) return;
         hover.reset();
@@ -136,7 +140,7 @@ public final class ItemHoverSystem implements GameSystem {
         hero = world.firstWith(PlayerComponent.class, TransformComponent.class).map(t -> t.pos).orElse(null);
         hoverOver(world, scale, true);
         // Name-only things, such as coins, never hide one a click acts on.
-        if (name == null) hoverOver(world, scale, false);
+        if (!hovered) hoverOver(world, scale, false);
         if (name == null) return;
 
         viewport.apply();
@@ -154,8 +158,8 @@ public final class ItemHoverSystem implements GameSystem {
      * Picks the frontmost thing under the cursor among those a click acts on, or among the name-only ones.
      */
     private void hoverOver(World world, float scale, boolean clickableOnes) {
-        world.eachEntity(ItemLabelComponent.class, TransformComponent.class, (e, label, t) -> {
-            if ((label.reach() != null) != clickableOnes) return;
+        world.eachEntity(HoverTargetComponent.class, TransformComponent.class, (e, target, t) -> {
+            if ((target.reach() != null) != clickableOnes) return;
             var replica = e.getComponent(ReplicaComponent.class);
             if (replica.isEmpty()) return;
             // Not hovered where it is not drawn, as a door seen from behind its wall.
@@ -164,12 +168,15 @@ public final class ItemHoverSystem implements GameSystem {
             if (visual.isPresent() && facing.isPresent() && !visual.get().shows(view.facing(facing.get().direction))) return;
             if (!hover.offer(t.pos)) return;
             var screen = hover.screen();
-            name = label.name();
-            nameColor = RarityLooks.color(label.rarity());
+            var label = e.getComponent(ItemLabelComponent.class).orElse(null);
+            hovered = true;
+            name = label == null ? null : label.name();
             id = replica.get().id;
             clickable = clickableOnes;
             heldCursor = e.getComponent(HoldToUseComponent.class).map(HoldToUseComponent::cursor).orElse(null);
-            inReach = clickableOnes && hero != null && Reach.within(hero, t.pos, label.reach());
+            inReach = clickableOnes && hero != null && Reach.within(hero, t.pos, target.reach());
+            if (label == null) return;
+            nameColor = RarityLooks.color(label.rarity());
             boxW = kit.font().width(label.name()) * TEXT_SIZE + 2 * PADDING;
             boxH = PixelFont.HEIGHT * TEXT_SIZE + 2 * PADDING;
             boxX = Iso.snap(screen.x + Iso.SPRITE_CENTER - boxW / 2, scale);

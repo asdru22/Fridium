@@ -5,7 +5,6 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.server.route.Contents;
 import io.github.asdru22.fridium.server.route.DoorPlan;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.route.RoomId;
@@ -22,8 +21,7 @@ import java.util.Objects;
  * @param map   id of the hand-made map the level was loaded from, null for a room of the run or a map only in memory
  * @param room  the room of the run it is, null for the level the game starts on (the lobby, a playtested map)
  * @param doors the door markers that get a door, each with the exit it is, in marker order
- * @param route the route of the room's depth, null on the level the game starts on: what a branch door's first room
- *              holds comes from it
+ * @param route the route of the room's depth, null on the level the game starts on
  */
 record Place(String map, RoomId room, Level level, Map<Marker, Exit> doors, Route route) {
     Place {
@@ -51,13 +49,6 @@ record Place(String map, RoomId room, Level level, Map<Marker, Exit> doors, Rout
         var doors = new LinkedHashMap<Marker, Exit>();
         DoorPlan.of(route.exits(room), level.markers(MarkerKind.DOOR)).forEach(doors::put);
         return new Place(null, room, level, doors, route);
-    }
-
-    /**
-     * What the room {@code exit} leads to holds, for a door into a branch, whose label says; null for any other door.
-     */
-    Contents holds(Exit exit) {
-        return route != null && exit.way() == Exit.Way.BRANCH ? route.contents(exit.to()) : null;
     }
 
     /**

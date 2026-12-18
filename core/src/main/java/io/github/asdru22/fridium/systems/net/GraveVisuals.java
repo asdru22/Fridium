@@ -6,7 +6,7 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.HoldToUseComponent;
-import io.github.asdru22.fridium.components.render.ItemLabelComponent;
+import io.github.asdru22.fridium.components.render.HoverTargetComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -16,12 +16,9 @@ import io.github.asdru22.fridium.entities.UiSprites;
 import io.github.asdru22.fridium.entities.Tombstone;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 
 /**
- * {@link NetKind#GRAVE}: a dead hero's grave standing on the floor, named after its player on hover, which the button
- * works on by holding.
+ * {@link NetKind#GRAVE}: a dead hero's grave standing on the floor, which the button works on by holding.
  */
 final class GraveVisuals implements ReplicaVisuals {
     private final PropSprites props;
@@ -34,7 +31,7 @@ final class GraveVisuals implements ReplicaVisuals {
 
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
-        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.get(Txt.GRAVE_NAME, s.look), Tombstone.REACH))
+        e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(Tombstone.REACH))
             .addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.reviveCursor()))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(10, Iso.FEET))

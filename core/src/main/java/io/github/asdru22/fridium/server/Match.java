@@ -237,7 +237,7 @@ final class Match {
             placed(at, Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
         for (var at : level.markers(MarkerKind.CHEST))
             placed(at, Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
-        place.doors().forEach((at, exit) -> grounded(Door.spawn(world, exit.to(), exit.way().look, place.holds(exit),
+        place.doors().forEach((at, exit) -> grounded(Door.spawn(world, exit.to(), exit.way().look,
             exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));
     }
 

@@ -67,7 +67,7 @@ class DoorSystemTest {
     void anEntranceNeverOpens() {
         var entrance = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(2, 1, 0))
-            .addComponent(DoorComponent.class, new DoorComponent(CAVE, DoorLook.GATE, null, false))
+            .addComponent(DoorComponent.class, new DoorComponent(CAVE, DoorLook.GATE, false))
             .addComponent(NetIdComponent.class, new NetIdComponent(DOOR + 1));
         open();
         hold(DOOR + 1, 30);

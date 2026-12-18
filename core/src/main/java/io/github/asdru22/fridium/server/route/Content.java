@@ -1,7 +1,5 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.text.Txt;
-
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -36,14 +34,9 @@ public interface Content {
     }
 
     /**
-     * Name in logs, and sent with a branch door, which the client names it from.
+     * Name in logs.
      */
     String id();
-
-    /**
-     * What a branch door's label calls this content.
-     */
-    Txt label();
 
     /**
      * What this content puts in {@code room}, rolled from {@code rng}, which follows from the room's seed.
