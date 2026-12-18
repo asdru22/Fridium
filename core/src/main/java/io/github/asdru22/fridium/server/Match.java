@@ -10,7 +10,6 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
-import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.level.TombstoneComponent;
@@ -18,24 +17,14 @@ import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
-import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.text.Txt;
-import io.github.asdru22.fridium.content.items.Items;
-import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.entities.Chest;
-import io.github.asdru22.fridium.entities.Coin;
-import io.github.asdru22.fridium.entities.Door;
-import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.entities.Tombstone;
 import io.github.asdru22.fridium.items.Enchant;
-import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.LevelFormat;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.PlayerIds;
@@ -70,11 +59,7 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -89,9 +74,10 @@ import java.util.SplittableRandom;
  * again spawns nothing from its markers. Messages "to everyone" reach only this match's players
  * ({@link MatchOutbox}).
  * <p>
- * In the lobby a dead hero comes back, time stands still for heroes ({@link TimeStoppedComponent}), and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
- * stays dead, its player keeping its sheet with no body and watching the others, until a teammate holds the button on
- * its grave ({@link HoldSystem}); whether the game is over is for {@link Matches} to say. Tick thread only.
+ * What differs from level to level is its {@link LevelRules}: in the lobby a dead hero comes back, time stands still for
+ * heroes ({@link TimeStoppedComponent}), and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
+ * stays dead, its player keeping its sheet with no body and watching the others, until it is revived ({@link Graves});
+ * whether the game is over is for {@link Matches} to say. Tick thread only.
  */
 final class Match {
     /**
@@ -142,41 +128,27 @@ final class Match {
      */
     private final List<Crossing> crossings = new ArrayList<>();
     /**
-     * The grave standing for each dead player in the match whose hero died in this room ({@link #placeGraves}).
+     * The dead of this level and their graves.
      */
-    private final Map<Player, Entity> tombstones = new IdentityHashMap<>();
+    private final Graves graves;
     /**
-     * Graves held long enough this tick ({@link HoldSystem}), whose heroes come back once the systems are done
-     * ({@link #reviveHeld}).
-     */
-    private final List<Entity> revives = new ArrayList<>();
-    /**
-     * Whether this is the lobby, where heroes respawn and nothing is recorded.
-     */
-    private final boolean lobby;
-    /**
-     * Where the game's statistics go; a throwaway one in the lobby.
+     * Where the game's statistics go; a throwaway one on a level that counts for none.
      */
     private final GameRecord record;
     private int joined;
-    /**
-     * Whether a hero died for good or came back at its grave since {@link #takeSaveDue} last asked.
-     */
-    private boolean lifeChanged;
 
     /**
      * A match at {@code place}, as {@code state} left it, sending through {@code outbox} to its players only,
-     * reporting to {@code record} unless it is the {@code lobby}. A door opens only with every living hero near it
+     * reporting to {@code record} unless the level's {@link LevelRules} say it counts for nothing. A door opens only with every living hero near it
      * ({@link io.github.asdru22.fridium.systems.hold.DoorRule}).
      */
-    Match(Place place, LevelState state, Outbox outbox, SplittableRandom rng, GameRecord record, boolean lobby) {
+    Match(Place place, LevelState state, Outbox outbox, SplittableRandom rng, GameRecord record) {
         this.place = place;
         this.level = place.level();
         this.rng = rng;
         recorder = new LevelRecorder(state, rng);
         this.outbox = new MatchOutbox(outbox, players);
-        this.lobby = lobby;
-        this.record = lobby ? new GameRecord() : record;
+        this.record = place.rules().recorded() ? record : new GameRecord();
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(this.outbox);
         pickups = new PickupSystem(this::pickedUp);
@@ -188,7 +160,7 @@ final class Match {
                 held.getComponent(DoorComponent.class).ifPresent(door -> hero
                     .getComponent(ClientConnectionComponent.class)
                     .ifPresent(c -> crossings.add(new Crossing(c.connectionId(), door.to))));
-                if (held.hasComponent(TombstoneComponent.class)) revives.add(held);
+                if (held.hasComponent(TombstoneComponent.class)) graves.held(held);
             }
 
             @Override
@@ -244,55 +216,9 @@ final class Match {
             .addSystem(chests)
             .addSystem(holds)
             .addSystem(snapshots);
+        graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
-        // Every spawner puts things at floor height: each is lifted onto its tile, which may be raised.
-        var kept = recorder.contents();
-        if (kept.isPresent()) spawnKept(kept.get());
-        else {
-            for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at)) spawnMob(at);
-            for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at))
-                placed(at, Item.spawn(world, ItemInstance.plain(Items.get(at.ref())), at.f(), at.g()));
-        }
-        for (var at : level.markers(MarkerKind.CHEST))
-            placed(at, Chest.spawn(world, LootTables.get(at.ref()), at.f(), at.g()));
-        place.doors().forEach((at, exit) -> grounded(Door.spawn(world, exit.to(), exit.way().look,
-            exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));
-    }
-
-    /**
-     * The mob {@code at} rolls, on its marker.
-     */
-    private Entity spawnMob(Marker at) {
-        var mob = EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g());
-        placed(at, mob);
-        return mob;
-    }
-
-    /**
-     * Spawns what lived and lay in the room when it was kept, in place of what its markers say: each living mob where
-     * it stood with the health it had, each item and coin pile where it lay, the player's it was. A mob or item whose
-     * marker the map no longer has is lost.
-     */
-    private void spawnKept(RoomContents kept) {
-        for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at)) kept.mob(at).ifPresent(mob -> {
-            var e = spawnMob(at);
-            e.getComponent(TransformComponent.class).ifPresent(t -> t.pos.set(mob.at()));
-            e.getComponent(HealthComponent.class).ifPresent(h -> h.set(h.max() * mob.health()));
-        });
-        var items = new HashMap<LevelState.Tile, Marker>();
-        for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at)) items.put(LevelState.Tile.of(at), at);
-        for (var loot : kept.loot()) {
-            var at = loot.at();
-            Marker marker = null;
-            if (loot.marker() != null) {
-                marker = items.get(loot.marker());
-                if (marker == null) continue;
-            }
-            var e = loot.item() == null ? Coin.spawn(world, loot.coins(), at.x, at.y, at.z)
-                : Item.spawn(world, loot.item(), at.x, at.y, at.z);
-            if (loot.owner() != null) Item.owned(e, loot.owner(), ids);
-            if (marker != null) recorder.mark(marker, e);
-        }
+        new MarkerSpawner(world, level, recorder, ids).spawn(place.doors());
     }
 
     /**
@@ -301,24 +227,6 @@ final class Match {
      */
     void capture() {
         recorder.keep(world);
-    }
-
-    /**
-     * {@link #grounded Grounds} {@code e} and has the recorder mark it with {@code marker}, which it came from.
-     */
-    private void placed(Marker marker, Entity e) {
-        recorder.mark(marker, grounded(e));
-    }
-
-    /**
-     * Puts {@code e} on the top of the tile it stands on, rather than at {@link Level#FLOOR_H} where spawners put it.
-     */
-    private Entity grounded(Entity e) {
-        e.getComponent(TransformComponent.class).ifPresent(t -> {
-            t.pos.z = level.top(Math.round(t.pos.x), Math.round(t.pos.y));
-            e.getComponent(RoamComponent.class).ifPresent(roam -> roam.home.z = t.pos.z);
-        });
-        return e;
     }
 
     /**
@@ -340,26 +248,9 @@ final class Match {
     }
 
     /**
-     * As {@link #arrive}, but a dead player gets its hero back on the door, with {@link Tombstone#RESPAWN_HEALTH} of
-     * its max health: the party came into a new spine room through a main exit. Its grave is gone with its old room.
-     */
-    void arriveRevived(int connection, Player player, RoomId from) {
-        boolean dead = player.dead();
-        if (dead) {
-            player.grave = null;
-            // A hero back from death starts afresh: no cooldowns or effects from before.
-            player.vitals = null;
-        }
-        arrive(connection, player, from);
-        if (!dead) return;
-        player.hero.getComponent(HealthComponent.class).ifPresent(h -> h.set(h.max() * Tombstone.RESPAWN_HEALTH));
-        lifeChanged = true;
-        Log.info("Server", player.name + " respawned");
-    }
-
-    /**
      * Sends the client of {@code connection} the level, then gives {@code player} a hero at the next of {@code at},
-     * unless its hero is dead: then it only gets its sheet, and watches the others. The level comes first, so the
+     * unless its hero is dead: then it only gets its sheet, and watches the others. A player whose grave went with its
+     * depth ({@link Player#respawning}) comes back there instead ({@link Graves#revive}). The level comes first, so the
      * client has its world before the first snapshot.
      */
     private void enter(int connection, Player player, Array<Vector2> at) {
@@ -369,7 +260,8 @@ final class Match {
         var data = new Protocol.LevelData();
         data.json = LevelFormat.writeCompact(level);
         outbox.toOne(connection, data);
-        if (player.dead()) send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
+        if (player.respawning) graves.revive(connection, player, at, Tombstone.RESPAWN_HEALTH);
+        else if (player.dead()) send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
         else spawnHero(connection, player, at);
     }
 
@@ -391,8 +283,8 @@ final class Match {
         return players.size == 0;
     }
 
-    boolean lobby() {
-        return lobby;
+    LevelRules rules() {
+        return place.rules();
     }
 
     /**
@@ -400,7 +292,8 @@ final class Match {
      * it comes back.
      */
     boolean hasLife() {
-        for (var player : players.values()) if (lobby ? !player.dead() : body(player).isPresent()) return true;
+        for (var player : players.values())
+            if (place.rules().respawns() ? !player.dead() : body(player).isPresent()) return true;
         return false;
     }
 
@@ -475,66 +368,16 @@ final class Match {
     }
 
     /**
-     * One server step: outside the lobby, each dead player's grave stands in its room first, so this tick's snapshot
-     * shows it; then every system; then, in the lobby, a new hero for each player whose hero died, and anywhere else
-     * the heroes revived at their graves come back.
+     * One server step: where the dead stay dead, each dead player's grave stands in its room first, so this tick's
+     * snapshot shows it; then every system; then, where heroes respawn, a new hero for each player whose hero died, and
+     * anywhere else the heroes revived at their graves come back.
      */
     void tick(float delta) {
-        if (!lobby) placeGraves();
+        boolean respawns = place.rules().respawns();
+        if (!respawns) graves.place();
         world.update(delta);
-        if (lobby) respawnDead();
-        else reviveHeld();
-    }
-
-    /**
-     * Brings back the hero of each grave held long enough this tick ({@link HoldSystem}), at its grave, with
-     * {@link Tombstone#HEALTH} of its max health: its player has no grave any more, and the grave goes.
-     */
-    private void reviveHeld() {
-        for (var tombstone : revives) {
-            for (var entry : players) {
-                var player = entry.value;
-                if (tombstones.get(player) != tombstone) continue;
-                var grave = player.grave;
-                player.grave = null;
-                tombstones.remove(player);
-                world.despawn(tombstone);
-                // A hero back from death starts afresh: no cooldowns or effects from before.
-                player.vitals = null;
-                spawnHero(entry.key, player, Array.with(new Vector2(grave.f(), grave.g())));
-                player.hero.getComponent(HealthComponent.class).ifPresent(h -> h.set(h.max() * Tombstone.HEALTH));
-                lifeChanged = true;
-                Log.info("Server", player.name + " was revived");
-                break;
-            }
-        }
-        revives.clear();
-    }
-
-    /**
-     * Keeps a grave standing for each player in the match whose hero died in this room and whose body is gone, and
-     * none for anyone else: a player who left, or one brought back.
-     */
-    private void placeGraves() {
-        var it = tombstones.entrySet().iterator();
-        while (it.hasNext()) {
-            var entry = it.next();
-            if (players.containsValue(entry.getKey(), true) && diedHere(entry.getKey())) continue;
-            world.despawn(entry.getValue());
-            it.remove();
-        }
-        for (var player : players.values()) {
-            if (!diedHere(player) || tombstones.containsKey(player) || body(player).isPresent()) continue;
-            var grave = player.grave;
-            tombstones.put(player, grounded(Tombstone.spawn(world, player.name, grave.f(), grave.g())));
-        }
-    }
-
-    /**
-     * Whether the player's hero is dead and fell in this room.
-     */
-    private boolean diedHere(Player player) {
-        return player.dead() && Objects.equals(player.grave.room(), place.room());
+        if (respawns) respawnDead();
+        else graves.reviveHeld();
     }
 
     /**
@@ -543,12 +386,12 @@ final class Match {
      */
     private void spawnHero(int connection, Player player, Array<Vector2> spawns) {
         var at = spawns.get(joined++ % spawns.size);
-        var hero = grounded(player.sheet.spawn(world, at.x, at.y));
+        var hero = Grounding.ground(level, player.sheet.spawn(world, at.x, at.y));
         hero.addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
         if (player.vitals != null) player.vitals.applyTo(hero);
         // The body knows better from now on (Player.vitalsNow).
         player.vitals = null;
-        if (lobby) hero.addComponent(TimeStoppedComponent.class, new TimeStoppedComponent());
+        if (place.rules().timeStopped()) hero.addComponent(TimeStoppedComponent.class, new TimeStoppedComponent());
         player.hero = hero;
         var welcome = new Protocol.Welcome();
         welcome.heroId = snapshots.assignId(hero);
@@ -662,16 +505,12 @@ final class Match {
     }
 
     /**
-     * Records the death of the hero of {@code connection}, as it starts dying; outside the lobby its player gets a
-     * {@link Grave} where it fell.
+     * Records the death of the hero of {@code connection}, as it starts dying; on a level where the dead stay dead its
+     * player gets a {@link Grave} where it fell.
      */
     private void died(int connection) {
         record.death(connection);
-        if (lobby) return;
-        lifeChanged = true;
-        player(connection).ifPresent(player -> hero(player)
-            .flatMap(hero -> hero.getComponent(TransformComponent.class))
-            .ifPresent(t -> player.grave = new Grave(place.room(), t.pos.x, t.pos.y, t.pos.z)));
+        if (!place.rules().respawns()) player(connection).ifPresent(graves::fell);
     }
 
     /**
@@ -679,9 +518,7 @@ final class Match {
      * call: closing the game must not undo a death or a revive, nor let a chest be opened twice. Forgets it.
      */
     boolean takeSaveDue() {
-        boolean taken = lifeChanged | recorder.takeChanged();
-        lifeChanged = false;
-        return taken;
+        return graves.takeChanged() | recorder.takeChanged();
     }
 
     /**
@@ -692,8 +529,8 @@ final class Match {
     }
 
     /**
-     * Respawns each hero that died and was despawned by {@link DeathSystem}, unless it died outside the lobby. Lobby
-     * only.
+     * Respawns each hero that died and was despawned by {@link DeathSystem}, unless it has a grave. Only on a level
+     * where heroes respawn.
      */
     private void respawnDead() {
         for (var entry : players) {

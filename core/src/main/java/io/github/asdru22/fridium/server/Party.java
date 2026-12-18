@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.utils.IntMap;
-import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.random.Seeds;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.server.route.RoomId;
@@ -111,7 +110,8 @@ final class Party {
             var grave = h.grave == null ? null
                 : new Grave(h.grave.room == null ? null : RoomId.of(h.grave.room), h.grave.f, h.grave.g, h.grave.h);
             var player = new Player(h.uid, h.name, HeroSheet.of(h.sheet.toStart()), grave);
-            if (h.vitals != null && !player.dead()) player.vitals = h.vitals.checked();
+            player.respawning = h.respawning && !player.dead();
+            if (h.vitals != null && !player.dead() && !player.respawning) player.vitals = h.vitals.checked();
             party.heroes.put(h.uid, player);
             room.reserve(h.uid, h.name, player.sheet.kind());
         }
@@ -135,10 +135,10 @@ final class Party {
     /**
      * What there is on the level the game starts on, loaded from the map with id {@code map} (null for one only in
      * memory), which is no room of the run: nothing leads back to it, so it keeps nothing, and each call gives an
-     * untouched one. The lobby's is empty once the run {@link #begun}.
+     * untouched one. One {@code rules} spend once the run {@link #begun}, the lobby's, is empty from then on.
      */
-    LevelState levelState(String map) {
-        if (MapFiles.LOBBY.equals(map) && begun()) return LevelState.spent(seed);
+    LevelState levelState(String map, LevelRules rules) {
+        if (rules.spentOnceBegun() && begun()) return LevelState.spent(seed);
         return new LevelState(Seeds.of(seed, map));
     }
 
@@ -277,12 +277,29 @@ final class Party {
 
     /**
      * The party reached {@code room}. Reaching a deeper depth (the main exit, the only way there) forgets every room of
-     * the depths left behind, so neither the party nor the save holds more than the depth being played.
+     * the depths left behind, so neither the party nor the save holds more than the depth being played. Every grave in
+     * them goes too: its hero, its player connected or away, comes back when the player next enters a level
+     * ({@link Player#respawning}).
      */
     void reached(RoomId room) {
+        for (var player : heroes.values()) if (player.dead() && graveDepth(player.grave, room) < room.depth()) {
+            player.grave = null;
+            // A hero back from death starts afresh: no cooldowns or effects from before.
+            player.vitals = null;
+            player.respawning = true;
+        }
         rooms.keySet().removeIf(r -> r.depth() < room.depth());
         current = room;
         levelState(room);
+    }
+
+    /**
+     * The depth of {@code grave}; one on a level that is no room, such as a playtested map, counts as of the depth the
+     * party is leaving on its way to {@code next}.
+     */
+    private int graveDepth(Grave grave, RoomId next) {
+        if (grave.room() != null) return grave.room().depth();
+        return current == null ? next.depth() : current.depth();
     }
 
     /**
@@ -325,6 +342,7 @@ final class Party {
         h.sheet = player.sheet.toData();
         h.totals = record.totals(player.uid);
         h.vitals = player.vitalsNow();
+        h.respawning = player.respawning;
         if (player.grave != null) {
             h.grave = new GameSave.SavedGrave();
             h.grave.room = player.grave.room() == null ? null : player.grave.room().toSave();

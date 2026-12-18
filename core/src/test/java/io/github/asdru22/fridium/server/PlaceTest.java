@@ -63,7 +63,7 @@ class PlaceTest {
     @Test
     void withNoEntranceADoorStillDecides() {
         var level = Level.parse("D.D");
-        var place = Place.start("lobby", level, RoomId.spine(1));
+        var place = Place.start(level, RoomId.spine(1), LevelRules.LOBBY);
         assertEquals(level.arrivals(), place.arrivals(null));
         assertEquals(level.arrivals(), place.arrivals(RoomId.spine(2)));
     }
@@ -91,7 +91,7 @@ class PlaceTest {
     @Test
     void everyDoorOfTheFirstLevelLeadsIntoTheRun() {
         var level = Level.parse("D.D");
-        var place = Place.start("lobby", level, RoomId.spine(3));
+        var place = Place.start(level, RoomId.spine(3), LevelRules.LOBBY);
         assertNull(place.room());
         assertEquals(level.markers(MarkerKind.DOOR), List.copyOf(place.doors().keySet()));
         assertTrue(place.doors().values().stream().allMatch(e -> e.to().equals(RoomId.spine(3))));

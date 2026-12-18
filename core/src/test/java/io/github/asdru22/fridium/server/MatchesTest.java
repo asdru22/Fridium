@@ -161,7 +161,7 @@ class MatchesTest {
      * is not ticked yet.
      */
     private void holdDoorAt(Matches matches, int connection, int f) {
-        for (int c : new int[]{ANN, BOB}) if (player(c).hero != null) standAt(c, f == 1 ? 2 : f - 1);
+        for (int c : new int[]{ANN, BOB}) if (player(c) != null && player(c).hero != null) standAt(c, f == 1 ? 2 : f - 1);
         tickSnapshots(matches);
         var input = new Protocol.Input();
         input.held = seenBy(connection).stream().filter(e -> e.kind == NetKind.DOOR && Math.round(e.f) == f)
@@ -254,6 +254,24 @@ class MatchesTest {
         var health = player(BOB).hero.getComponent(HealthComponent.class).orElseThrow();
         assertEquals(health.max() * 0.3, health.current(), 1e-6);
         assertNull(player(BOB).grave);
+    }
+
+    @Test
+    void anAwayDeadHeroComesBackOnceItsDepthIsForgotten() {
+        var matches = started(START);
+        holdDoor(matches, ANN);
+        kill(player(BOB));
+        for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
+        party.leave(BOB);
+        matches.leave(BOB);
+        holdDoorAt(matches, ANN, 2);
+        assertEquals(RoomId.spine(2), matches.match().room());
+
+        party.bind(BOB);
+        matches.enter(BOB);
+        assertFalse(player(BOB).dead());
+        var health = player(BOB).hero.getComponent(HealthComponent.class).orElseThrow();
+        assertEquals(health.max() * 0.3, health.current(), 1e-6);
     }
 
     @Test

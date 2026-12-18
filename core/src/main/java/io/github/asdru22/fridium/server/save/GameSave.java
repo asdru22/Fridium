@@ -67,6 +67,10 @@ public final class GameSave {
          */
         public VitalsData vitals;
         /**
+         * Whether the hero's grave went with a depth left behind and it comes back when its player next enters.
+         */
+        public boolean respawning;
+        /**
          * The player's statistics so far.
          */
         public Protocol.PlayerSummary totals;

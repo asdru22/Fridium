@@ -90,7 +90,7 @@ class PersistenceTest {
 
     private Match match(Party party, String... rows) {
         return new Match(Place.room(CAVE, Level.parse(rows), party.route(CAVE.depth())), party.levelState(CAVE), outbox,
-            new SplittableRandom(1), party.record(), false);
+            new SplittableRandom(1), party.record());
     }
 
     private Match entered(Party party, int connection, String... rows) {
@@ -327,10 +327,10 @@ class PersistenceTest {
     @Test
     void theLobbyHasNoDummyOnceTheRunBegan() {
         var party = fresh(ANN);
-        assertFalse(party.levelState(MapFiles.LOBBY).used(MOB));
+        assertFalse(party.levelState(MapFiles.LOBBY, LevelRules.LOBBY).used(MOB));
         party.reached(CAVE);
-        assertTrue(party.levelState(MapFiles.LOBBY).used(MOB));
-        assertTrue(reloaded(party).levelState(MapFiles.LOBBY).used(MOB), "nor in a reloaded game");
+        assertTrue(party.levelState(MapFiles.LOBBY, LevelRules.LOBBY).used(MOB));
+        assertTrue(reloaded(party).levelState(MapFiles.LOBBY, LevelRules.LOBBY).used(MOB), "nor in a reloaded game");
         assertEquals(1, party.toSave().rooms.length, "the cave alone");
     }
 
@@ -360,9 +360,9 @@ class PersistenceTest {
     @Test
     void everyRoomReachedIsSavedButNeverTheLobby() {
         var party = fresh(ANN);
-        party.levelState(MapFiles.LOBBY).use(MOB);
+        party.levelState(MapFiles.LOBBY, LevelRules.LOBBY).use(MOB);
         assertEquals(0, party.toSave().rooms.length);
-        assertFalse(party.levelState(MapFiles.LOBBY).used(MOB));
+        assertFalse(party.levelState(MapFiles.LOBBY, LevelRules.LOBBY).used(MOB));
         party.levelState(CAVE);
         var saved = party.toSave().rooms;
         assertEquals(1, saved.length, "untouched, it keeps its seed");

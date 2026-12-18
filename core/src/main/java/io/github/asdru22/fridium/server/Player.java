@@ -26,6 +26,11 @@ final class Player {
      */
     Grave grave;
     /**
+     * Whether its grave went with the depth the party left ({@link Party#reached}) and its hero is still to come back,
+     * when the player next enters a level.
+     */
+    boolean respawning;
+    /**
      * How its last body was when it left its level, for the next one to start from; null to start full, and while
      * there is a body, which {@link #vitalsNow} reads instead.
      */

@@ -168,6 +168,23 @@ class PartyTest {
     }
 
     @Test
+    void theGraveOfADepthLeftBehindGoesAndItsHeroStillComesBackAfterAReload() {
+        var party = started(new Room(2));
+        party.reached(RoomId.spine(1));
+        connected(party, BOB).grave = new Grave(RoomId.spine(1), 1, 2, 3);
+        party.reached(new RoomId(1, 1, 1));
+        assertTrue(connected(party, BOB).dead(), "the same depth: the grave stays");
+
+        party.reached(RoomId.spine(2));
+        assertFalse(connected(party, BOB).dead());
+        party.save();
+        var saved = Arrays.stream(store.load("game").heroes).filter(h -> h.name.equals("Bob")).findFirst()
+            .orElseThrow();
+        assertNull(saved.grave);
+        assertTrue(saved.respawning);
+    }
+
+    @Test
     void reachingADeeperDepthForgetsEveryRoomOfTheDepthsBehind() {
         var party = started(new Room(2));
         var chest = new Marker(MarkerKind.CHEST, 2, 1);

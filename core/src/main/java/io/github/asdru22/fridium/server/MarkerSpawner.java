@@ -1,0 +1,103 @@
+package io.github.asdru22.fridium.server;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Chest;
+import io.github.asdru22.fridium.entities.Coin;
+import io.github.asdru22.fridium.entities.Door;
+import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.net.PlayerIds;
+import io.github.asdru22.fridium.server.route.Exit;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Fills a new {@link Match}'s world from its level's markers, as the {@link LevelRecorder} says the room is: mobs,
+ * items, chests and doors, or, in a room kept before, what lived and lay there ({@link RoomContents}).
+ */
+final class MarkerSpawner {
+    private final World world;
+    private final Level level;
+    private final LevelRecorder recorder;
+    private final PlayerIds ids;
+
+    /**
+     * Spawns into {@code world} what {@code level} places, private loot belonging to players as {@code ids} says.
+     */
+    MarkerSpawner(World world, Level level, LevelRecorder recorder, PlayerIds ids) {
+        this.world = world;
+        this.level = level;
+        this.recorder = recorder;
+        this.ids = ids;
+    }
+
+    /**
+     * Spawns everything, with a door on each marker of {@code doors} as its exit says.
+     */
+    void spawn(Map<Marker, Exit> doors) {
+        var kept = recorder.contents();
+        if (kept.isPresent()) spawnKept(kept.get());
+        else {
+            for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at)) spawnMob(at);
+            for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at))
+                placed(at, Item.spawn(world, ItemInstance.plain(Items.get(at.ref())), at.f(), at.g()));
+        }
+        for (var at : level.markers(MarkerKind.CHEST))
+            placed(at, Chest.spawn(world, LootTables.get(at.ref()), at.f(), at.g()));
+        doors.forEach((at, exit) -> Grounding.ground(level, Door.spawn(world, exit.to(), exit.way().look,
+            exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));
+    }
+
+    /**
+     * The mob {@code at} rolls, on its marker.
+     */
+    private Entity spawnMob(Marker at) {
+        var mob = EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g());
+        placed(at, mob);
+        return mob;
+    }
+
+    /**
+     * Spawns what lived and lay in the room when it was kept, in place of what its markers say: each living mob where
+     * it stood with the health it had, each item and coin pile where it lay, the player's it was. A mob or item whose
+     * marker the map no longer has is lost.
+     */
+    private void spawnKept(RoomContents kept) {
+        for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at)) kept.mob(at).ifPresent(mob -> {
+            var e = spawnMob(at);
+            e.getComponent(TransformComponent.class).ifPresent(t -> t.pos.set(mob.at()));
+            e.getComponent(HealthComponent.class).ifPresent(h -> h.set(h.max() * mob.health()));
+        });
+        var items = new HashMap<LevelState.Tile, Marker>();
+        for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at)) items.put(LevelState.Tile.of(at), at);
+        for (var loot : kept.loot()) {
+            var at = loot.at();
+            Marker marker = null;
+            if (loot.marker() != null) {
+                marker = items.get(loot.marker());
+                if (marker == null) continue;
+            }
+            var e = loot.item() == null ? Coin.spawn(world, loot.coins(), at.x, at.y, at.z)
+                : Item.spawn(world, loot.item(), at.x, at.y, at.z);
+            if (loot.owner() != null) Item.owned(e, loot.owner(), ids);
+            if (marker != null) recorder.mark(marker, e);
+        }
+    }
+
+    /**
+     * Grounds {@code e} and has the recorder mark it with {@code marker}, which it came from.
+     */
+    private void placed(Marker marker, Entity e) {
+        recorder.mark(marker, Grounding.ground(level, e));
+    }
+}

@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
-import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
@@ -19,8 +18,8 @@ import java.util.SplittableRandom;
  * party's {@link LevelState} for it, so it goes on from what was done there for good and, after a reload, from what
  * lived and lay there when the game was saved ({@link #capture}). Crossing the main exit drops
  * the kept matches with the depth, as the party forgets its rooms ({@link Party#reached}). A door opens only with every
- * living hero near it, and takes every player along, the dead watchers too; through a main exit, into the spine room
- * of the next depth, the dead come back ({@link Match#arriveRevived}). The doors of the level the game starts on
+ * living hero near it, and takes every player along, the dead watchers too; reaching the next depth, through a main
+ * exit, brings the dead back ({@link Party#reached}). The doors of the level the game starts on
  * (the lobby) lead to the room the party last reached ({@link Party#entry}). A player who joins a started game enters
  * the party's match.
  * <p>
@@ -66,8 +65,8 @@ final class Matches {
      * Brings every connected player into the first level.
      */
     void start() {
-        match = new Match(Place.start(firstMap, first, party.entry()), party.levelState(firstMap), outbox, rng,
-            party.record(), MapFiles.LOBBY.equals(firstMap));
+        var place = Place.start(first, party.entry(), LevelRules.of(firstMap));
+        match = new Match(place, party.levelState(firstMap, place.rules()), outbox, rng, party.record());
         for (var entry : party.players()) match.enter(entry.key, entry.value);
         awaitAway();
     }
@@ -103,8 +102,8 @@ final class Matches {
         if (over) return false;
         var playing = match;
         playing.tick(delta);
-        // The lobby's record is thrown away, so the game's length runs only while the party is out of the lobby.
-        if (!playing.lobby()) party.record().tick(delta);
+        // The game's length runs only while the party plays a level that counts, so not in the lobby.
+        if (playing.rules().recorded()) party.record().tick(delta);
         boolean due = playing.takeSaveDue(), moved = false;
         // The first door opened moves everyone; any other opened in the same tick belonged to the match left behind.
         for (var crossing : playing.takeCrossings()) if (cross(crossing)) {
@@ -131,7 +130,7 @@ final class Matches {
      * never wait.
      */
     void awaitAway() {
-        if (match != null && match.lobby()) match.await(party.awaited());
+        if (match != null && match.rules().awaitsAway()) match.await(party.awaited());
     }
 
     /**
@@ -180,12 +179,8 @@ final class Matches {
         party.reached(to);
         // The depths left behind are forgotten, their rooms with them.
         kept.keySet().removeIf(r -> r.depth() < to.depth());
-        boolean deeper = from.room() != null && to.spine() && to.depth() > from.room().depth();
-        for (int connection : from.connections()) {
-            var player = from.leave(connection).orElseThrow();
-            if (deeper) target.arriveRevived(connection, player, from.room());
-            else target.arrive(connection, player, from.room());
-        }
+        for (int connection : from.connections())
+            target.arrive(connection, from.leave(connection).orElseThrow(), from.room());
         // Nothing of the party stays behind: the room left is as the party left it.
         if (from.room() != null) from.capture();
         match = target;
@@ -209,6 +204,6 @@ final class Matches {
         var built = rooms.build(party.request(room), party.pin(room));
         party.built(room, built.pin());
         var place = Place.room(room, built.level(), party.route(room.depth()));
-        return new Match(place, party.levelState(room), outbox, rng, party.record(), false);
+        return new Match(place, party.levelState(room), outbox, rng, party.record());
     }
 }

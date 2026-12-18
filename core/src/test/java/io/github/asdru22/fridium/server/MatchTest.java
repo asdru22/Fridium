@@ -74,8 +74,8 @@ class MatchTest {
             players.put(connections[i], new Player("pc" + connections[i], "p" + connections[i], sheet));
             record.join(connections[i], "pc" + connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
         }
-        var match = new Match(place(Level.parse("#####", "#.P.#", "#####")), new LevelState(7), outbox,
-            new SplittableRandom(1), record, lobby);
+        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), lobby), new LevelState(7), outbox,
+            new SplittableRandom(1), record);
         for (int connection : connections) match.enter(connection, players.get(connection));
         return match;
     }
@@ -83,16 +83,16 @@ class MatchTest {
     /**
      * {@code level} as room {@link #ROOM}, its doors leading to {@link #NEXT}.
      */
-    private static Place place(Level level) {
+    private static Place place(Level level, boolean lobby) {
         var doors = new LinkedHashMap<Marker, Exit>();
         for (var door : level.markers(MarkerKind.DOOR)) doors.put(door, new Exit(Exit.Way.MAIN, NEXT));
-        return new Place(null, ROOM, level, doors);
+        return new Place(ROOM, level, doors, null, lobby ? LevelRules.LOBBY : LevelRules.RUN);
     }
 
     private Match entered(boolean lobby, String... rows) {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match(place(Level.parse(rows)), new LevelState(7), outbox, new SplittableRandom(1), record,
-            lobby);
+        var match = new Match(place(Level.parse(rows), lobby), new LevelState(7), outbox, new SplittableRandom(1),
+            record);
         match.enter(ME, me());
         return match;
     }
@@ -453,8 +453,8 @@ class MatchTest {
     void aDeadHeroGetsNoBodyInTheLobbyAndItsPlayerWatches() {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0])),
             new Grave(ROOM, 1, 1, 1)));
-        var match = new Match(Place.start(MapFiles.LOBBY, Level.parse("#####", "#.P.#", "#####"), ROOM),
-            new LevelState(7), outbox, new SplittableRandom(1), record, true);
+        var match = new Match(Place.start(Level.parse("#####", "#.P.#", "#####"), ROOM, LevelRules.LOBBY),
+            new LevelState(7), outbox, new SplittableRandom(1), record);
         match.enter(ME, me());
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "never spawned, never respawned");
