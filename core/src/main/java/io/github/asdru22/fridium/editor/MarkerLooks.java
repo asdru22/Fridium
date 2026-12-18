@@ -7,8 +7,10 @@ import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.Door;
+import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.server.route.Exit;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -35,8 +37,10 @@ final class MarkerLooks {
         });
         looks.put(MarkerKind.CHEST, (map, ref, inView) -> chest);
         looks.put(MarkerKind.ITEM, (map, ref, inView) -> item);
-        // A drawing for each side, as the game shows it; seen from behind, the side it would have from the front.
-        looks.put(MarkerKind.DOOR, (map, ref, inView) -> sprites.props().door(inView == null || inView.right));
+        // A drawing for each side, as the game shows it; seen from behind, the side it would have from the front. The
+        // look of the exit the marker names, else a wooden door.
+        looks.put(MarkerKind.DOOR, (map, ref, inView) -> sprites.props()
+            .door(Exit.wayNamed(ref).map(way -> way.look).orElse(DoorLook.WOODEN), inView == null || inView.right));
         facings.put(MarkerKind.DOOR, Door::facing);
         for (var kind : MarkerKind.values()) {
             if (!looks.containsKey(kind)) throw new IllegalStateException("No editor look for marker " + kind.id);

@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.inventory;
 
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.DoorComponent;
+import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.components.inventory.DoorHoldComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
@@ -30,7 +31,7 @@ class DoorSystemTest {
     DoorSystemTest() {
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(2, 1, 0))
-            .addComponent(DoorComponent.class, new DoorComponent(CAVE))
+            .addComponent(DoorComponent.class, new DoorComponent(CAVE, DoorLook.WOODEN))
             .addComponent(NetIdComponent.class, new NetIdComponent(DOOR));
     }
 

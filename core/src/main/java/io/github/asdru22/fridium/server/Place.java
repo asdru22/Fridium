@@ -5,7 +5,9 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.server.route.Contents;
 import io.github.asdru22.fridium.server.route.DoorPlan;
+import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.route.Route;
 
@@ -19,11 +21,17 @@ import java.util.Objects;
  *
  * @param map   id of the hand-made map the level was loaded from, null for a room of the run or a map only in memory
  * @param room  the room of the run it is, null for the level the game starts on (the lobby, a playtested map)
- * @param doors the door markers that get a door, each with the room it leads to, in marker order
+ * @param doors the door markers that get a door, each with the exit it is, in marker order
+ * @param route the route of the room's depth, null on the level the game starts on: what a branch door's first room
+ *              holds comes from it
  */
-record Place(String map, RoomId room, Level level, Map<Marker, RoomId> doors) {
+record Place(String map, RoomId room, Level level, Map<Marker, Exit> doors, Route route) {
     Place {
         doors = Collections.unmodifiableMap(new LinkedHashMap<>(doors));
+    }
+
+    Place(String map, RoomId room, Level level, Map<Marker, Exit> doors) {
+        this(map, room, level, doors, null);
     }
 
     /**
@@ -31,8 +39,8 @@ record Place(String map, RoomId room, Level level, Map<Marker, RoomId> doors) {
      * leads into the run, to {@code entry}.
      */
     static Place start(String map, Level level, RoomId entry) {
-        var doors = new LinkedHashMap<Marker, RoomId>();
-        for (var door : level.markers(MarkerKind.DOOR)) doors.put(door, entry);
+        var doors = new LinkedHashMap<Marker, Exit>();
+        for (var door : level.markers(MarkerKind.DOOR)) doors.put(door, new Exit(Exit.Way.MAIN, entry));
         return new Place(map, null, level, doors);
     }
 
@@ -40,9 +48,16 @@ record Place(String map, RoomId room, Level level, Map<Marker, RoomId> doors) {
      * {@code room} of {@code route}, built as {@code level}: its doors are the room's exits ({@link DoorPlan}).
      */
     static Place room(RoomId room, Level level, Route route) {
-        var doors = new LinkedHashMap<Marker, RoomId>();
-        DoorPlan.of(route.exits(room), level.markers(MarkerKind.DOOR)).forEach((door, exit) -> doors.put(door, exit.to()));
-        return new Place(null, room, level, doors);
+        var doors = new LinkedHashMap<Marker, Exit>();
+        DoorPlan.of(route.exits(room), level.markers(MarkerKind.DOOR)).forEach(doors::put);
+        return new Place(null, room, level, doors, route);
+    }
+
+    /**
+     * What the room {@code exit} leads to holds, for a door into a branch, whose label says; null for any other door.
+     */
+    Contents holds(Exit exit) {
+        return route != null && exit.way() == Exit.Way.BRANCH ? route.contents(exit.to()) : null;
     }
 
     /**
@@ -51,8 +66,8 @@ record Place(String map, RoomId room, Level level, Map<Marker, RoomId> doors) {
      */
     Array<Vector2> arrivals(RoomId from) {
         var back = new Array<Vector2>();
-        doors.forEach((door, to) -> {
-            if (from != null && Objects.equals(to, from)) back.add(new Vector2(door.f(), door.g()));
+        doors.forEach((door, exit) -> {
+            if (from != null && Objects.equals(exit.to(), from)) back.add(new Vector2(door.f(), door.g()));
         });
         return back.isEmpty() ? level.arrivals() : back;
     }

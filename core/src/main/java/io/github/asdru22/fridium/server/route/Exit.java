@@ -1,7 +1,10 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.entities.DoorLook;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * One way out of a room: which way it goes and the room it leads to. Each becomes a door of the room.
@@ -29,37 +32,52 @@ public record Exit(Way way, RoomId to) {
     }
 
     /**
+     * The way a door marker's {@code name} ({@link #name}) stands for, if it names one.
+     */
+    public static Optional<Way> wayNamed(String name) {
+        if (name == null) return Optional.empty();
+        var id = name.contains(" ") ? name.substring(0, name.indexOf(' ')) : name;
+        for (var way : Way.values()) if (way.id.equals(id)) return Optional.of(way);
+        return Optional.empty();
+    }
+
+    /**
      * Which way an exit goes.
      */
     public enum Way {
         /**
          * From the spine room to the next depth's: one-way, as the depth left behind is forgotten.
          */
-        MAIN("main"),
+        MAIN("main", DoorLook.GATE),
         /**
          * From the spine room into the first room of a side branch.
          */
-        BRANCH("branch"),
+        BRANCH("branch", DoorLook.WOODEN),
         /**
          * From a branch room one room back toward the spine.
          */
-        BACK("back"),
+        BACK("back", DoorLook.WOODEN),
         /**
          * From a branch room one room on, deeper into the branch.
          */
-        ON("on"),
+        ON("on", DoorLook.WOODEN),
         /**
          * From the last room of a branch longer than one room straight back to the spine room.
          */
-        SHORTCUT("shortcut");
+        SHORTCUT("shortcut", DoorLook.WOODEN);
 
         /**
          * Name in a door marker.
          */
         public final String id;
+        /**
+         * How the door of this way looks: the way decides, never a check on the way where doors are drawn.
+         */
+        public final DoorLook look;
 
-        Way(String id) {
+        Way(String id, DoorLook look) {
             this.id = id;
+            this.look = look;
         }
     }
 }

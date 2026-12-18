@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.server.route.Contents;
 import io.github.asdru22.fridium.server.route.RoomId;
 
 /**
@@ -35,14 +36,16 @@ public final class Door {
 
     /**
      * A door at (f, g) leading to room {@code to}, looking {@code facing} (in the unturned view, as
-     * {@link #facing} gives it for its marker's turn).
+     * {@link #facing} gives it for its marker's turn), drawn as {@code look}. {@code holds} is what a branch's first
+     * room holds, null for any other door.
      */
-    public static Entity spawn(World world, RoomId to, float f, float g, Direction facing) {
+    public static Entity spawn(World world, RoomId to, DoorLook look, Contents holds, float f, float g,
+                               Direction facing) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(FacingComponent.class, new FacingComponent(facing))
-            .addComponent(DoorComponent.class, new DoorComponent(to))
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.DOOR, null));
+            .addComponent(DoorComponent.class, new DoorComponent(to, look, holds))
+            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.DOOR, look.name()));
     }
 
     /**

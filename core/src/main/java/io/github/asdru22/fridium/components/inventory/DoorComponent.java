@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.components.inventory;
 
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.entities.DoorLook;
+import io.github.asdru22.fridium.server.route.Contents;
 import io.github.asdru22.fridium.server.route.RoomId;
 
 import java.util.List;
@@ -15,12 +17,27 @@ public final class DoorComponent implements Component {
      */
     public final RoomId to;
     /**
+     * How it looks, as its exit's way says; sent as the replica's look ({@code EntityState.look}).
+     */
+    public final DoorLook look;
+    /**
+     * What the first room of the branch it leads into holds, so its label tells; null for a door that is no way into
+     * a branch.
+     */
+    public final Contents holds;
+    /**
      * Names of the players the door waits for, in the order the game lists them; empty when it is open.
      */
     public List<String> waiting = List.of();
 
-    public DoorComponent(RoomId to) {
+    public DoorComponent(RoomId to, DoorLook look, Contents holds) {
         this.to = to;
+        this.look = look;
+        this.holds = holds;
+    }
+
+    public DoorComponent(RoomId to, DoorLook look) {
+        this(to, look, null);
     }
 
     public boolean open() {

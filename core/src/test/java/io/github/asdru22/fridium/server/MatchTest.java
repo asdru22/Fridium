@@ -24,6 +24,7 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
@@ -83,8 +84,8 @@ class MatchTest {
      * {@code level} as room {@link #ROOM}, its doors leading to {@link #NEXT}.
      */
     private static Place place(Level level) {
-        var doors = new LinkedHashMap<Marker, RoomId>();
-        for (var door : level.markers(MarkerKind.DOOR)) doors.put(door, NEXT);
+        var doors = new LinkedHashMap<Marker, Exit>();
+        for (var door : level.markers(MarkerKind.DOOR)) doors.put(door, new Exit(Exit.Way.MAIN, NEXT));
         return new Place(null, ROOM, level, doors);
     }
 

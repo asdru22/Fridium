@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Door;
+import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.entities.PropSprites;
 import io.github.asdru22.fridium.entities.UiSprites;
 import io.github.asdru22.fridium.net.NetKind;
@@ -41,6 +42,7 @@ final class DoorVisuals implements ReplicaVisuals {
 
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
+        var look = DoorLook.named(s.look);
         e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.get(Txt.DOOR_NAME), Door.REACH))
             .addComponent(DoorStateComponent.class, new DoorStateComponent())
             .addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.doorCursor()))
@@ -48,7 +50,8 @@ final class DoorVisuals implements ReplicaVisuals {
             // Leans on its wall: a sprite for each side, and not drawn from behind, where its wall hides it.
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
             .addComponent(VisualComponent.class,
-                VisualComponent.againstWall(still(props.door(true)), still(props.door(false)), VisualComponent.ACTOR));
+                VisualComponent.againstWall(still(props.door(look, true)), still(props.door(look, false)),
+                    VisualComponent.ACTOR));
     }
 
     private static Animation<AtlasSprite> still(TextureAtlas.AtlasRegion region) {

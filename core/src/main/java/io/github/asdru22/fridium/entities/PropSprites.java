@@ -5,6 +5,9 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Client side: things that stand in the world without being characters, items or blocks, such as chests and doors, from the
  * {@link SpriteAtlas}.
@@ -17,7 +20,7 @@ public final class PropSprites {
 
     private final SpriteAtlas atlas;
     private final AtlasRegion chest, grave;
-    private final AtlasRegion doorRight, doorLeft;
+    private final Map<DoorLook, AtlasRegion[]> doors = new HashMap<>();
     private final Array<AtlasRegion> coin;
 
     public PropSprites(SpriteAtlas atlas) {
@@ -26,9 +29,7 @@ public final class PropSprites {
         chest = atlas.region(Sprites.PROPS_CHEST);
         grave = atlas.region(Sprites.PROPS_GRAVE);
         coin = atlas.strip(Sprites.PROPS_COIN, COIN_FRAME_W);
-        // Sprites.PROPS_DOOR_RIGHT once someone draws sprites/props/door_right.png.
-        doorRight = atlas.region(Sprites.PROPS_WOODEN_DOOR_RIGHT);
-        doorLeft = atlas.region(Sprites.PROPS_WOODEN_DOOR);
+        for (var look : DoorLook.ALL) doors.put(look, new AtlasRegion[]{drawn(look.right()), drawn(look.left())});
     }
 
     public AtlasRegion chest() {
@@ -42,13 +43,17 @@ public final class PropSprites {
         return grave;
     }
 
+    private AtlasRegion drawn(SpriteRef ref) {
+        return atlas.find(ref).orElseThrow(() -> new IllegalStateException("No sprite " + ref.name() + " for a door look"));
+    }
+
     /**
-     * A door against its wall, looking {@code right} (down-right, leaning on its tile's upper left edge: door_right.png)
-     * or down-left (leaning on its upper right edge: door.png). Each is its own drawing, never mirrored, so the handle
+     * A door of {@code look} against its wall, looking {@code right} (down-right, leaning on its tile's upper left
+     * edge) or down-left (leaning on its upper right edge). Each is its own drawing, never mirrored, so the handle
      * stays on its side.
      */
-    public AtlasRegion door(boolean right) {
-        return right ? doorRight : doorLeft;
+    public AtlasRegion door(DoorLook look, boolean right) {
+        return doors.get(look)[right ? 0 : 1];
     }
 
     /**

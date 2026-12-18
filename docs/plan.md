@@ -91,7 +91,7 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
    health. Progress is `EntityState.hold` (doors and graves); cursor and bar as for doors.
 8. **Spine respawn** (Sonnet). Done. Crossing a main exit brings back every dead player of the party at 30% of max
    health, in the new spine room (`Matches.cross` calls `Match.arriveRevived`; `Tombstone.RESPAWN_HEALTH`).
-9. **Door looks and labels** (Sonnet). Doors get more than one appearance:
+9. **Door looks and labels** (Sonnet). Done. Doors get more than one appearance:
    - `entities/DoorLook` (a name, and a sprite for each wall side), registered by name like `ProjectileStyle`;
      `gate` (gate.png, gate_right.png) and `wooden` (wooden_door.png, wooden_door_right.png) to start.
      `PropSprites.door(right)` becomes `door(look, right)`, and refuses to load without both sides of every look.
