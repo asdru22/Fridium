@@ -8,16 +8,17 @@ import io.github.asdru22.fridium.server.save.GameSave;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 
 /**
- * What the party did for good on one map: mobs killed, items taken, chests opened, and by whom. It outlives each
- * {@link Match} on the map and goes into the save, so a cleared level stays cleared. Only what differs from the map is
- * kept, by marker tile: the map says the rest, a tile has one marker at most, and a tile still names the same thing
- * after other markers were added to the map. While the party plays the room's depth its {@link Match} is kept
- * ({@link Matches}), so the rest stays too; only a match built anew from this, after a reload, brings living mobs back
- * unhurt on their marker and loses loot left on the floor.
+ * One room's whole state: what the party did for good on its map (mobs killed, items taken, chests opened, and by
+ * whom), and, once the room was {@link #keep kept}, what lived and lay in it ({@link RoomContents}). It outlives each
+ * {@link Match} on the map and goes into the save, so a cleared level stays cleared and a reload finds every room as
+ * the party left it. What the map placed is kept by marker tile: the map says the rest, a tile has one marker at most,
+ * and a tile still names the same thing after other markers were added to the map. While the party plays the room's
+ * depth its {@link Match} is kept ({@link Matches}) and is the room; this catches up with it before each save.
  */
 final class LevelState {
     private final long seed;
@@ -34,6 +35,11 @@ final class LevelState {
      * has a new connection, and may have a new name.
      */
     private final Map<Tile, Set<String>> opened = new LinkedHashMap<>();
+    /**
+     * What lived and lay in the room when it was last kept, or null for one never kept: its markers then say what is
+     * in it.
+     */
+    private RoomContents contents;
 
     /**
      * An untouched level, whose rolls follow from {@code seed}.
@@ -57,12 +63,15 @@ final class LevelState {
 
     /**
      * The room {@code saved} kept, with the {@code seed} it had.
+     *
+     * @throws IllegalArgumentException if it names an item that does not exist
      */
     static LevelState restore(long seed, GameSave.SavedRoom saved) {
         var state = new LevelState(seed);
         for (var at : saved.used) state.used.add(new Tile(at.f, at.g));
         for (var chest : saved.chests)
             for (var uid : chest.openedBy) state.open(new Tile(chest.f, chest.g), uid);
+        if (saved.contents != null) state.contents = RoomContents.restore(saved.contents);
         return state;
     }
 
@@ -102,17 +111,27 @@ final class LevelState {
     }
 
     /**
+     * What lives and lies in the room now is {@code contents}: a match built from this spawns that in place of the
+     * mobs and items of its markers.
+     */
+    void keep(RoomContents contents) {
+        this.contents = contents;
+    }
+
+    /**
+     * What lived and lay in the room when it was last {@link #keep kept}; empty for a room never kept.
+     */
+    Optional<RoomContents> contents() {
+        return spent ? Optional.empty() : Optional.ofNullable(contents);
+    }
+
+    /**
      * Room {@code room} as a save keeps it.
      */
     GameSave.SavedRoom toSave(RoomId room) {
         var saved = new GameSave.SavedRoom();
         saved.room = room.toSave();
-        saved.used = used.stream().map(tile -> {
-            var at = new GameSave.SavedTile();
-            at.f = tile.f;
-            at.g = tile.g;
-            return at;
-        }).toArray(GameSave.SavedTile[]::new);
+        saved.used = used.stream().map(Tile::toSave).toArray(GameSave.SavedTile[]::new);
         saved.chests = opened.entrySet().stream().map(entry -> {
             var chest = new GameSave.SavedChest();
             chest.f = entry.getKey().f;
@@ -120,12 +139,23 @@ final class LevelState {
             chest.openedBy = entry.getValue().toArray(String[]::new);
             return chest;
         }).toArray(GameSave.SavedChest[]::new);
+        saved.contents = contents == null ? null : contents.toSave();
         return saved;
     }
 
-    private record Tile(int f, int g) {
+    /**
+     * The tile of a marker, which names it on its map.
+     */
+    record Tile(int f, int g) {
         static Tile of(Marker marker) {
             return new Tile(marker.f(), marker.g());
+        }
+
+        GameSave.SavedTile toSave() {
+            var at = new GameSave.SavedTile();
+            at.f = f;
+            at.g = g;
+            return at;
         }
     }
 }

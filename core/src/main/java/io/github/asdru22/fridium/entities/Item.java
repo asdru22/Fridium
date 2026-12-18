@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
+import io.github.asdru22.fridium.components.net.OwnerComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
@@ -14,6 +15,7 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.net.PlayerIds;
 
 /**
  * Server side: an item lying in the world, for {@link io.github.asdru22.fridium.systems.inventory.PickupSystem}.
@@ -51,18 +53,30 @@ public final class Item {
     }
 
     /**
-     * Loot for one player: only the client with {@code connectionId} is sent it, and only its hero may take it.
+     * Loot for one player: only the client of the player with id {@code playerId} ({@code ids} says which it is now) is
+     * sent it, and only its hero may take it.
      */
-    public static Entity spawnFor(World world, ItemInstance item, float f, float g, float h, int connectionId) {
-        return spawn(world, item, f, g, h).addComponent(VisibilityComponent.class, VisibilityComponent.only(connectionId));
+    public static Entity spawnFor(World world, ItemInstance item, float f, float g, float h, String playerId,
+                                  PlayerIds ids) {
+        return owned(spawn(world, item, f, g, h), playerId, ids);
     }
 
     /**
      * Loot for one player, as {@link #spawnFor}, thrown up out of {@code from} in an arc that lands {@code df},
      * {@code dg} tiles away, if the floor there is level with {@code from}.
      */
-    public static Entity popOutFor(World world, ItemInstance item, Vector3 from, float df, float dg, int connectionId) {
-        return thrown(spawnFor(world, item, from.x, from.y, from.z, connectionId), df, dg);
+    public static Entity popOutFor(World world, ItemInstance item, Vector3 from, float df, float dg, String playerId,
+                                   PlayerIds ids) {
+        return thrown(spawnFor(world, item, from.x, from.y, from.z, playerId, ids), df, dg);
+    }
+
+    /**
+     * Makes {@code drop} the player's with id {@code playerId} alone: its {@link OwnerComponent}, and a
+     * {@link VisibilityComponent} that follows the player to whatever connection {@code ids} says it plays on.
+     */
+    public static Entity owned(Entity drop, String playerId, PlayerIds ids) {
+        return drop.addComponent(OwnerComponent.class, new OwnerComponent(playerId))
+            .addComponent(VisibilityComponent.class, VisibilityComponent.ownedBy(playerId, ids));
     }
 
     /**
@@ -79,7 +93,10 @@ public final class Item {
         return drop;
     }
 
-    private static Entity spawn(World world, ItemInstance item, float f, float g, float h) {
+    /**
+     * A public item at {@code f}, {@code g}, {@code h} in tile space, falling if there is no floor under it.
+     */
+    public static Entity spawn(World world, ItemInstance item, float f, float g, float h) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())

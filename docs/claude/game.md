@@ -45,7 +45,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   stay dead, taken items stay taken, and an opened chest stays gone for who opened it. A room of the depth being played
   stays as the party left it until the party comes back: mobs where they stood with the health they had, loot on the
   floor; pets and totems leave with their heroes, and no time passes there. Through the main exit the depth is
-  forgotten. Quitting the game still brings living mobs back to their places unhurt and loses loot on the floor.
+  forgotten. Quitting and resuming the game changes none of it: every room of the depth comes back as it was, only
+  calm (mobs forget whom they chased).
 - A hero keeps its health, mana, cooldowns and timed effects through doors and through leaving and resuming the game:
   neither heals, and no time passes while away.
 - Outside the lobby **death is permanent** for that hero in this game: it leaves a grave where it fell and its player

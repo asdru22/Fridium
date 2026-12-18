@@ -3,16 +3,16 @@ package io.github.asdru22.fridium.server.save;
 import io.github.asdru22.fridium.net.Protocol;
 
 /**
- * One game as its host keeps it between sessions: every hero of the party, where the party got to, what it did
- * for good in each room, and the game's statistics so far. Ids only, plain fields for the JSON reader. Heroes and
- * rooms are one file on purpose: after a crash both go back to the same moment. Not kept: where heroes stood, pets,
- * totems, hurt mobs and loot lying in a level.
+ * One game as its host keeps it between sessions: every hero of the party, where the party got to, each room of the
+ * depth as the party left it (what it did there for good, living mobs, loot on the floor), and the game's statistics
+ * so far. Ids only, plain fields for the JSON reader. Heroes and rooms are one file on purpose: after a crash both go
+ * back to the same moment. Not kept: where heroes stood, pets, totems, projectiles, effects and aggro of mobs.
  */
 public final class GameSave {
     /**
      * Format of this class; a save with an older one is refused.
      */
-    public static final int VERSION = 6;
+    public static final int VERSION = 7;
 
     public int version = VERSION;
     /**
@@ -73,7 +73,8 @@ public final class GameSave {
     }
 
     /**
-     * What the party did for good in one room; how the room is built says everything else.
+     * One room: what the party did there for good, and what lived and lay in it; how the room is built says everything
+     * else.
      */
     public static final class SavedRoom {
         public SavedRoomId room;
@@ -82,6 +83,49 @@ public final class GameSave {
          */
         public SavedTile[] used = new SavedTile[0];
         public SavedChest[] chests = new SavedChest[0];
+        /**
+         * What lived and lay in the room when it was saved, or null for a room the party never entered: its markers
+         * say what is there.
+         */
+        public SavedContents contents;
+    }
+
+    /**
+     * The living mobs and floor loot of a room.
+     */
+    public static final class SavedContents {
+        public SavedMob[] mobs = new SavedMob[0];
+        public SavedLoot[] loot = new SavedLoot[0];
+    }
+
+    /**
+     * A living mob of the map: the tile of the marker it came from, which says which mob it is, where it stood in tile
+     * space, and its share of its max health.
+     */
+    public static final class SavedMob {
+        public SavedTile marker;
+        public float f, g, h;
+        public double health;
+    }
+
+    /**
+     * An item or coin pile on the floor, where it lay in tile space.
+     */
+    public static final class SavedLoot {
+        /**
+         * The tile of the item marker it came from, or null for one that came from no marker.
+         */
+        public SavedTile marker;
+        public float f, g, h;
+        /**
+         * The item, or null for coins.
+         */
+        public Protocol.ItemData item;
+        public int coins;
+        /**
+         * The id of the only player who sees and takes it, or null for anyone.
+         */
+        public String owner;
     }
 
     /**

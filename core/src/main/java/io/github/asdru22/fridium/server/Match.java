@@ -26,6 +26,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.entities.Chest;
+import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Item;
@@ -37,6 +38,7 @@ import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
+import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
@@ -68,6 +70,7 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +81,8 @@ import java.util.SplittableRandom;
 
 /**
  * One level being played: its {@link World}, with every server system, and the players in it with their heroes. Mobs,
- * items and chests appear at the level's markers when it is made; each player's hero once it {@link #enter enters}.
+ * items and chests appear at the level's markers when it is made, or, in a room {@link #capture kept} before, what
+ * lived and lay there then ({@link RoomContents}); each player's hero once it {@link #enter enters}.
  * Players join and leave one at a time; a door ({@link #takeCrossings}) takes them all to the next match, keeping
  * their {@link HeroSheet}s, as {@link Matches} keeps the party in one match. A match the party left stays as it is,
  * not ticked, until the party comes back ({@link Matches}): nothing of the party stays behind in it, and entering it
@@ -112,6 +116,13 @@ final class Match {
      * Every player in the match by connection id, dead or alive; {@link #enter} and {@link #leave} change it.
      */
     private final IntMap<Player> players = new IntMap<>();
+    /**
+     * Whose loot is whose: the id of the player on each connection, so loot stays its player's on a new connection.
+     */
+    private final PlayerIds ids = connection -> {
+        var player = players.get(connection);
+        return player == null ? null : player.uid;
+    };
     /**
      * What each client message about play does, by connection id.
      */
@@ -169,7 +180,7 @@ final class Match {
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(this.outbox);
         pickups = new PickupSystem(this::pickedUp);
-        chests = new ChestSystem(this::chestRolls, (connection, chest) ->
+        chests = new ChestSystem(this::chestRolls, ids, (connection, chest) ->
             player(connection).ifPresent(player -> recorder.opened(chest, player.uid)));
         var holds = new HoldSystem(new HoldSystem.Listener() {
             @Override
@@ -218,7 +229,7 @@ final class Match {
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem(this::died))
             .addSystem(new MobClearSystem(recorder::killed))
-            .addSystem(new MobLootSystem(rng))
+            .addSystem(new MobLootSystem(rng, ids))
             .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
                 @Override
                 public void gainXp(int connection, int amount, Vector3 at) {
@@ -235,14 +246,61 @@ final class Match {
             .addSystem(snapshots);
 
         // Every spawner puts things at floor height: each is lifted onto its tile, which may be raised.
-        for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at))
-            placed(at, EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g()));
-        for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at))
-            placed(at, Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
+        var kept = recorder.contents();
+        if (kept.isPresent()) spawnKept(kept.get());
+        else {
+            for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at)) spawnMob(at);
+            for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at))
+                placed(at, Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
+        }
         for (var at : level.markers(MarkerKind.CHEST))
             placed(at, Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
         place.doors().forEach((at, exit) -> grounded(Door.spawn(world, exit.to(), exit.way().look,
             exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));
+    }
+
+    /**
+     * The mob {@code at} rolls, on its marker.
+     */
+    private Entity spawnMob(Marker at) {
+        var mob = EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g());
+        placed(at, mob);
+        return mob;
+    }
+
+    /**
+     * Spawns what lived and lay in the room when it was kept, in place of what its markers say: each living mob where
+     * it stood with the health it had, each item and coin pile where it lay, the player's it was. A mob or item whose
+     * marker the map no longer has is lost.
+     */
+    private void spawnKept(RoomContents kept) {
+        for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at)) kept.mob(at).ifPresent(mob -> {
+            var e = spawnMob(at);
+            e.getComponent(TransformComponent.class).ifPresent(t -> t.pos.set(mob.at()));
+            e.getComponent(HealthComponent.class).ifPresent(h -> h.set(h.max() * mob.health()));
+        });
+        var items = new HashMap<LevelState.Tile, Marker>();
+        for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at)) items.put(LevelState.Tile.of(at), at);
+        for (var loot : kept.loot()) {
+            var at = loot.at();
+            Marker marker = null;
+            if (loot.marker() != null) {
+                marker = items.get(loot.marker());
+                if (marker == null) continue;
+            }
+            var e = loot.item() == null ? Coin.spawn(world, loot.coins(), at.x, at.y, at.z)
+                : Item.spawn(world, loot.item(), at.x, at.y, at.z);
+            if (loot.owner() != null) Item.owned(e, loot.owner(), ids);
+            if (marker != null) recorder.mark(marker, e);
+        }
+    }
+
+    /**
+     * Keeps what lives and lies in this match now in its room's {@link LevelState}, so a match built from it after a
+     * reload finds the room as it is ({@link RoomContents}). Between ticks only.
+     */
+    void capture() {
+        recorder.keep(world);
     }
 
     /**
@@ -351,6 +409,13 @@ final class Match {
      */
     World world() {
         return world;
+    }
+
+    /**
+     * Who plays on each connection of this match, for loot owned by a player; for tests.
+     */
+    PlayerIds ids() {
+        return ids;
     }
 
     /**

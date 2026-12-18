@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.components.net;
 
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.net.PlayerIds;
 
 import java.util.function.IntPredicate;
 
@@ -11,9 +12,10 @@ import java.util.function.IntPredicate;
  */
 public record VisibilityComponent(IntPredicate visibleTo) implements Component {
     /**
-     * Visible to one client only, such as loot rolled for them.
+     * Visible to the player with id {@code playerId} only, on whatever connection {@code ids} says it plays now, such
+     * as loot rolled for it ({@link OwnerComponent}).
      */
-    public static VisibilityComponent only(int connectionId) {
-        return new VisibilityComponent(id -> id == connectionId);
+    public static VisibilityComponent ownedBy(String playerId, PlayerIds ids) {
+        return new VisibilityComponent(connection -> playerId.equals(ids.of(connection)));
     }
 }

@@ -268,6 +268,7 @@ public final class GameServer implements Disposable {
         sinceSave = 0;
         if (matches == null || over) return;
         try {
+            matches.capture();
             party.save();
         } catch (RuntimeException e) {
             Log.error("Server", "Saving failed", e);

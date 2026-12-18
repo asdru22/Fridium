@@ -12,7 +12,8 @@ import java.util.SplittableRandom;
 /**
  * Server side, one per {@link Match}: ties what the match spawns from its map's markers to the map's
  * {@link LevelState}. Says what is gone for good, marks what is spawned with its marker
- * ({@link SpawnMarkerComponent}), records kills, pickups and opened chests, and gives the rolls that must come out the
+ * ({@link SpawnMarkerComponent}), records kills, pickups and opened chests, keeps what lives and lies in the room
+ * ({@link RoomContents}), and gives the rolls that must come out the
  * same on every visit: which mob a marker spawns, and each player's loot from a chest. Tick thread only.
  */
 final class LevelRecorder {
@@ -36,6 +37,21 @@ final class LevelRecorder {
      */
     boolean gone(Marker marker) {
         return state.used(marker);
+    }
+
+    /**
+     * What lived and lay in the room when it was last kept: spawned in place of what the markers say. Empty for a room
+     * never kept.
+     */
+    Optional<RoomContents> contents() {
+        return state.contents();
+    }
+
+    /**
+     * Keeps what lives and lies in {@code world} now in the room's state, for the save and for a match built from it.
+     */
+    void keep(World world) {
+        state.keep(RoomContents.of(world));
     }
 
     /**

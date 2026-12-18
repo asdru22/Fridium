@@ -254,11 +254,12 @@ class MatchesTest {
     }
 
     @Test
-    void lootForOnePlayerStaysItsOwnInAKeptRoomButNotAcrossARejoin() {
+    void lootForOnePlayerStaysItsOwnInAKeptRoomAndAcrossARejoin() {
         var matches = withBranch();
         holdDoor(matches, ANN);
         var spine = matches.match();
-        Item.spawnFor(spine.world(), ItemInstance.plain(WarriorWeapons.DULL_SWORD), 10, 1, Level.FLOOR_H, BOB);
+        Item.spawnFor(spine.world(), ItemInstance.plain(WarriorWeapons.DULL_SWORD), 10, 1, Level.FLOOR_H,
+            player(BOB).uid, spine.ids());
         holdDoorAt(matches, ANN, 3);
         holdDoorAt(matches, ANN, 2);
         assertSame(spine, matches.match());
@@ -266,7 +267,7 @@ class MatchesTest {
         assertEquals(1, seenBy(BOB).stream().filter(e -> e.kind == NetKind.ITEM).count(), "Bob's loot waited for him");
         assertEquals(0, seenBy(ANN).stream().filter(e -> e.kind == NetKind.ITEM).count());
 
-        // Bob comes back on a new connection: the loot was his old connection's, as on a level never left.
+        // Bob comes back on a new connection: the loot is his by his id, not his old connection.
         int again = 3;
         party.leave(BOB);
         matches.leave(BOB);
@@ -275,7 +276,25 @@ class MatchesTest {
         party.bind(again);
         matches.enter(again);
         tickSnapshots(matches);
-        assertEquals(0, seenBy(again).stream().filter(e -> e.kind == NetKind.ITEM).count());
+        assertEquals(1, seenBy(again).stream().filter(e -> e.kind == NetKind.ITEM).count());
+        assertEquals(0, seenBy(ANN).stream().filter(e -> e.kind == NetKind.ITEM).count());
+    }
+
+    @Test
+    void everyRoomOfTheDepthIsSavedWhole() {
+        var matches = withBranch();
+        holdDoor(matches, ANN);
+        var health = mob(matches).getComponent(HealthComponent.class).orElseThrow();
+        health.hurt(health.max() / 2);
+        double share = health.current() / health.max();
+        holdDoorAt(matches, ANN, 3);
+        matches.capture();
+        var saved = Arrays.stream(party.toSave().rooms).filter(r -> RoomId.of(r.room).equals(FIRST)).findFirst()
+            .orElseThrow();
+        assertNotNull(saved.contents, "the room the party left, not only its own");
+        assertEquals(1, saved.contents.mobs.length);
+        assertEquals(share, saved.contents.mobs[0].health, 1e-9);
+        assertTrue(Arrays.stream(party.toSave().rooms).allMatch(r -> r.contents != null), "every room entered");
     }
 
     @Test

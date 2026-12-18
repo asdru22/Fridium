@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Chest;
+import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -26,6 +27,10 @@ import java.util.Queue;
 public final class ChestSystem implements GameSystem {
     private final LootRolls rolls;
     /**
+     * Whose the loot is, by the connection of the hero who opened the chest.
+     */
+    private final PlayerIds ids;
+    /**
      * Told of every chest a player opened.
      */
     private final Listener opened;
@@ -35,10 +40,12 @@ public final class ChestSystem implements GameSystem {
     private final Queue<Request> requests = new ArrayDeque<>();
 
     /**
-     * Rolls each player's loot from {@code rolls} and tells {@code opened} of every chest a player opened.
+     * Rolls each player's loot from {@code rolls}, for the player {@code ids} names, and tells {@code opened} of every
+     * chest a player opened.
      */
-    public ChestSystem(LootRolls rolls, Listener opened) {
+    public ChestSystem(LootRolls rolls, PlayerIds ids, Listener opened) {
         this.rolls = rolls;
+        this.ids = ids;
         this.opened = opened;
     }
 
@@ -67,9 +74,12 @@ public final class ChestSystem implements GameSystem {
         int id = connection.get().connectionId();
         if (at.isEmpty() || contents.openedBy.contains(id)) return;
         if (!Reach.within(from.get().pos, at.get().pos, Chest.REACH)) return;
+        var owner = ids.of(id);
+        if (owner == null) return;
         contents.openedBy.add(id);
         opened.opened(id, found.get());
-        LootDrops.popFor(world, rolls.of(found.get(), id), contents.table, Combat.stat(hero, Stat.LUCK), at.get().pos, id);
+        LootDrops.popFor(world, rolls.of(found.get(), id), contents.table, Combat.stat(hero, Stat.LUCK), at.get().pos,
+            owner, ids);
     }
 
     private record Request(Entity hero, int chestId) {

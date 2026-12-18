@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.inventory;
 
+import io.github.asdru22.fridium.net.PlayerIds;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -44,7 +45,8 @@ class CoinPickupSystemTest {
      * Coins for {@code connection} lying at (f, g), already landed: no velocity or gravity system runs here.
      */
     private Entity pile(int connection, float f, float g, int amount) {
-        return Coin.popOutFor(world, amount, new Vector3(f, g, Level.FLOOR_H), 0, 0, connection)
+        return Coin.popOutFor(world, amount, new Vector3(f, g, Level.FLOOR_H), 0, 0, Integer.toString(connection),
+                PlayerIds.byConnection())
             .addComponent(NetIdComponent.class, new NetIdComponent(PILE_ID));
     }
 

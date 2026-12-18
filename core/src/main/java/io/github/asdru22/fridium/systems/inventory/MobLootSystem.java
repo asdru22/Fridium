@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.net.PlayerIds;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,10 +21,15 @@ import java.util.SplittableRandom;
  */
 public final class MobLootSystem implements GameSystem {
     private final SplittableRandom rng;
+    /**
+     * Whose each drop is, by the connection of the hero it is rolled for.
+     */
+    private final PlayerIds ids;
     private final List<Drop> drops = new ArrayList<>();
 
-    public MobLootSystem(SplittableRandom rng) {
+    public MobLootSystem(SplittableRandom rng, PlayerIds ids) {
         this.rng = rng;
+        this.ids = ids;
     }
 
     @Override
@@ -34,7 +40,7 @@ public final class MobLootSystem implements GameSystem {
             drops.add(new Drop(loot.table, loot.coins, new Vector3(at.pos)));
         });
         // Spawning while iterating the world is not allowed.
-        for (var drop : drops) LootDrops.dropForEveryone(world, rng, drop.table, drop.coins, drop.at);
+        for (var drop : drops) LootDrops.dropForEveryone(world, rng, drop.table, drop.coins, drop.at, ids);
         drops.clear();
     }
 

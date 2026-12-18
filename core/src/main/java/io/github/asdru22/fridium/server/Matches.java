@@ -16,7 +16,8 @@ import java.util.SplittableRandom;
  * Crossing a door moves the party into the match of the room of the run the door leads to. Every room of the depth
  * being played keeps its match while the party is elsewhere, untouched and not ticked, so the party finds it as it left
  * it: mobs where they stood with the health they had, loot on the floor. A room not entered yet is built from the
- * party's {@link LevelState} for it, so it goes on from what was done there for good. Crossing the main exit drops
+ * party's {@link LevelState} for it, so it goes on from what was done there for good and, after a reload, from what
+ * lived and lay there when the game was saved ({@link #capture}). Crossing the main exit drops
  * the kept matches with the depth, as the party forgets its rooms ({@link Party#reached}). A door opens only with every
  * living hero near it, and takes every player along, the dead watchers too; through a main exit, into the spine room
  * of the next depth, the dead come back ({@link Match#arriveRevived}). The doors of the level the game starts on
@@ -141,6 +142,14 @@ final class Matches {
     }
 
     /**
+     * Keeps what lives and lies in every room of the depth, the party's own included, in the party's
+     * {@link LevelState} for it, so the save holds each room whole. Before each save, between ticks.
+     */
+    void capture() {
+        for (var room : kept.values()) room.capture();
+    }
+
+    /**
      * Whether the match of {@code room} is kept for the party to come back to; for tests.
      */
     boolean keeps(RoomId room) {
@@ -177,6 +186,8 @@ final class Matches {
             if (deeper) target.arriveRevived(connection, player, from.room());
             else target.arrive(connection, player, from.room());
         }
+        // Nothing of the party stays behind: the room left is as the party left it.
+        if (from.room() != null) from.capture();
         match = target;
         Log.info("Server", "The party moved to " + to);
         return true;

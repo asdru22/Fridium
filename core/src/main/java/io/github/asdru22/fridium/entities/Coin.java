@@ -3,7 +3,6 @@ package io.github.asdru22.fridium.entities;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
-import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -11,9 +10,10 @@ import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.net.PlayerIds;
 
 /**
- * Server side: a pile of coins lying in the world for one player, taken by walking over it
+ * Server side: a pile of coins lying in the world, usually for one player, taken by walking over it
  * ({@link io.github.asdru22.fridium.systems.inventory.CoinPickupSystem}).
  */
 public final class Coin {
@@ -34,21 +34,29 @@ public final class Coin {
     }
 
     /**
-     * {@code amount} coins for one player: only the client with {@code connectionId} is sent them, and only its hero
-     * takes them. They pop up out of {@code from} and land {@code df}, {@code dg} tiles away, if the floor there is
-     * level with {@code from}.
+     * {@code amount} coins for one player: only the client of the player with id {@code playerId} ({@code ids} says
+     * which it is now) is sent them, and only its hero takes them. They pop up out of {@code from} and land {@code df},
+     * {@code dg} tiles away, if the floor there is level with {@code from}.
      */
-    public static Entity popOutFor(World world, int amount, Vector3 from, float df, float dg, int connectionId) {
+    public static Entity popOutFor(World world, int amount, Vector3 from, float df, float dg, String playerId,
+                                   PlayerIds ids) {
         float airTime = 2 * POP_SPEED / GRAVITY;
-        var velocity = new VelocityComponent();
-        velocity.v.set(df / airTime, dg / airTime, POP_SPEED);
+        var pile = Item.owned(spawn(world, amount, from.x, from.y, from.z), playerId, ids);
+        pile.getComponent(VelocityComponent.class).orElseThrow().v.set(df / airTime, dg / airTime, POP_SPEED);
+        return pile;
+    }
+
+    /**
+     * {@code amount} coins lying at {@code f}, {@code g}, {@code h} in tile space for anyone, falling if there is no
+     * floor under them.
+     */
+    public static Entity spawn(World world, int amount, float f, float g, float h) {
         return world.spawn()
-            .addComponent(TransformComponent.class, new TransformComponent(from.x, from.y, from.z))
-            .addComponent(VelocityComponent.class, velocity)
+            .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
+            .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
             .addComponent(StopsOnLandingComponent.class, new StopsOnLandingComponent())
             .addComponent(CoinComponent.class, new CoinComponent(amount, PICKUP_DELAY))
-            .addComponent(VisibilityComponent.class, VisibilityComponent.only(connectionId))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.COIN, null));
     }
 }

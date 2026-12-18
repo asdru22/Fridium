@@ -1,6 +1,15 @@
 package io.github.asdru22.fridium.server;
 
 import java.util.List;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.progression.XpDropComponent;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.entities.Coin;
+import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.items.ItemInstance;
+import java.util.ArrayList;
+import java.util.Comparator;
 import io.github.asdru22.fridium.combat.Healing;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.Level;
@@ -67,9 +76,16 @@ class PersistenceTest {
      * The saved game, read back with Ann in it.
      */
     private Party reloaded(Party party) {
+        return reloaded(party, ANN);
+    }
+
+    /**
+     * The saved game, read back with the players of {@code connections} in it.
+     */
+    private Party reloaded(Party party, int... connections) {
         party.save();
         var room = new Room(2);
-        return seated(Party.restore(room, store, store.load("game"), () -> 1000), room, ANN);
+        return seated(Party.restore(room, store, store.load("game"), () -> 1000), room, connections);
     }
 
     private Match match(Party party, String... rows) {
@@ -165,6 +181,71 @@ class PersistenceTest {
         assertNull(seen(match, ANN_AGAIN, NetKind.CHEST), "no second roll for rejoining");
         assertNotNull(seen(match, BOB, NetKind.CHEST));
         assertNull(seen(entered(reloaded(party), ANN, "#####", "#PC.#", "#####"), ANN, NetKind.CHEST));
+    }
+
+    /**
+     * The mobs of {@code match}, by where they stand from left to right.
+     */
+    private static List<Entity> mobs(Match match) {
+        var mobs = new ArrayList<Entity>();
+        match.world().eachEntity(XpDropComponent.class, (e, xp) -> mobs.add(e));
+        mobs.sort(Comparator.comparingDouble(e -> e.getComponent(TransformComponent.class).orElseThrow().pos.x));
+        return mobs;
+    }
+
+    private long seenCount(Match match, int connection, NetKind kind) {
+        outbox.clear();
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
+        return Arrays.stream(outbox.to(connection, Protocol.Snapshot.class).getLast().entities)
+            .filter(e -> e.kind == kind).count();
+    }
+
+    @Test
+    void aRoomIsSavedWholeAndReloadedAsItWasLeft() {
+        String[] rows = {"############", "#PC......OO#", "############"};
+        var party = fresh(ANN, BOB);
+        var match = match(party, rows);
+        match.enter(ANN, party.players().get(ANN));
+        match.enter(BOB, party.players().get(BOB));
+        interact(match, ANN, seen(match, ANN, NetKind.CHEST).id);
+        var mobs = mobs(match);
+        assertEquals(2, mobs.size());
+        mobs.get(0).getComponent(HealthComponent.class).orElseThrow().hurt(Double.MAX_VALUE);
+        match.tick(Network.TICK);
+        // Whatever Ann's chest and the dead mob gave lies on the floor too: count only what is added below.
+        long annItems = seenCount(match, ANN, NetKind.ITEM), annCoins = seenCount(match, ANN, NetKind.COIN);
+        long bobItems = seenCount(match, BOB, NetKind.ITEM), bobCoins = seenCount(match, BOB, NetKind.COIN);
+        var hurt = mobs.get(1);
+        var health = hurt.getComponent(HealthComponent.class).orElseThrow();
+        health.set(health.max() * 0.4);
+        var at = hurt.getComponent(TransformComponent.class).orElseThrow().pos;
+        at.set(8.5f, 1.25f, at.z);
+        var where = at.cpy();
+        var bob = party.players().get(BOB).uid;
+        Item.spawnFor(match.world(), ItemInstance.plain(WarriorWeapons.DULL_SWORD), 4, 1, Level.FLOOR_H, bob,
+            match.ids());
+        Item.spawn(match.world(), ItemInstance.plain(WarriorWeapons.DULL_SWORD), 5, 1, Level.FLOOR_H);
+        Coin.spawn(match.world(), 7, 6, 1, Level.FLOOR_H);
+        match.leave(ANN);
+        match.leave(BOB);
+        match.capture();
+
+        // Bob and Ann come back on each other's connections: what is theirs follows their ids.
+        var back = reloaded(party, BOB, ANN);
+        var again = match(back, rows);
+        var left = mobs(again);
+        assertEquals(1, left.size(), "the killed mob stays gone");
+        assertEquals(where, left.getFirst().getComponent(TransformComponent.class).orElseThrow().pos, "where it stood");
+        var restored = left.getFirst().getComponent(HealthComponent.class).orElseThrow();
+        assertEquals(0.4, restored.current() / restored.max(), 1e-9, "as hurt as it was");
+        again.enter(ANN, back.players().get(ANN));
+        again.enter(BOB, back.players().get(BOB));
+        assertNull(seen(again, ANN, NetKind.CHEST), "the chest stays opened for Ann");
+        assertNotNull(seen(again, BOB, NetKind.CHEST));
+        assertEquals(annItems + 1, seenCount(again, ANN, NetKind.ITEM), "her loot and the public item");
+        assertEquals(annCoins + 1, seenCount(again, ANN, NetKind.COIN));
+        assertEquals(bobItems + 2, seenCount(again, BOB, NetKind.ITEM), "his own item and the public one");
+        assertEquals(bobCoins + 1, seenCount(again, BOB, NetKind.COIN));
     }
 
     private static <T extends Component> T of(Party party, Class<T> type) {

@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.inventory;
 
+import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
@@ -31,9 +32,10 @@ class LootVisibilityTest {
     private static final LootTable BOW = LootTable.builder().item(1, TestItems.BOW).build();
     private static final int ITEM_ID = 7;
     private final PickupSystem pickups = new PickupSystem((connection, item) -> { });
-    private final ChestSystem chests = new ChestSystem(LootRolls.shared(new SplittableRandom(1)), (connection, chest) -> { });
+    private final ChestSystem chests = new ChestSystem(LootRolls.shared(new SplittableRandom(1)), PlayerIds.byConnection(),
+        (connection, chest) -> { });
     private final World world = new World()
-        .addSystem(new MobLootSystem(new SplittableRandom(1)))
+        .addSystem(new MobLootSystem(new SplittableRandom(1), PlayerIds.byConnection()))
         .addSystem(chests)
         .addSystem(pickups);
     private Entity lastHero;
@@ -65,7 +67,7 @@ class LootVisibilityTest {
         var heroA = lastHero;
         var b = hero(2, 0.1f, 0);
         var heroB = lastHero;
-        Item.spawnFor(world, ItemInstance.plain(TestItems.BOW), 0, 0, 1, 2).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
+        Item.spawnFor(world, ItemInstance.plain(TestItems.BOW), 0, 0, 1, "2", PlayerIds.byConnection()).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
         pickups.request(heroA, ITEM_ID);
         world.update(0.1f);

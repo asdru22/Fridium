@@ -55,7 +55,7 @@ class SnapshotSystemTest {
     void anEntityForOnePlayerReachesOnlyThatPlayer() {
         var shared = networked();
         var mine = networked();
-        mine.addComponent(VisibilityComponent.class, VisibilityComponent.only(ONE));
+        mine.addComponent(VisibilityComponent.class, new VisibilityComponent(id -> id == ONE));
         world.update(0);
 
         assertTrue(outbox.to(RecordingOutbox.ALL).isEmpty());
