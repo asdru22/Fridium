@@ -65,7 +65,7 @@ final class Matches {
      * Brings every connected player into the first level.
      */
     void start() {
-        var place = Place.start(first, party.entry(), LevelRules.of(firstMap));
+        var place = Place.start(first, party.entry(), LevelRules.of(firstMap, party.begun()));
         match = new Match(place, party.levelState(firstMap, place.rules()), outbox, rng, party.record());
         for (var entry : party.players()) match.enter(entry.key, entry.value);
         awaitAway();

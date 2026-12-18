@@ -18,7 +18,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
 
-import java.util.Optional;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -39,7 +39,7 @@ class ClientInputSystemTest {
         // Never connected, so what the system sends goes nowhere.
         var client = new GameClient();
         world.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
-            () -> false, new IsoView(0, 0), new AttackMirror(), Optional::empty, skills, () -> -1));
+            () -> false, new IsoView(0, 0), new AttackMirror(), StatsComponent::new, skills, () -> -1));
 
         raw.pressButton(Buttons.RIGHT);
         world.update(1 / 60f);

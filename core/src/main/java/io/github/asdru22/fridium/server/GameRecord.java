@@ -13,8 +13,8 @@ import java.util.Optional;
 /**
  * Server side: the statistics of one game, kept per player by connection id. It outlives each {@link Match}, like
  * {@link Player}, and keeps players who left, so the summary still counts what they did. The few places that decide
- * each fact report it here ({@link io.github.asdru22.fridium.combat.HitResolver}, the healing, kills, deaths, XP and
- * coins); who leads what is decided only in {@link #summary}. Facts about a connection that never {@link #join}ed are
+ * each fact report it here ({@link io.github.asdru22.fridium.combat.HitResolver}, the healing, mana spent, kills,
+ * deaths, XP and coins); who leads what is decided only in {@link #summary}. Facts about a connection that never {@link #join}ed are
  * ignored. Tick thread only.
  */
 final class GameRecord implements CombatRecord {
@@ -105,6 +105,12 @@ final class GameRecord implements CombatRecord {
         if (seat != null) seat.deaths++;
     }
 
+    @Override
+    public void manaSpent(int connection, double amount) {
+        var seat = seats.get(connection);
+        if (seat != null) seat.manaSpent += amount;
+    }
+
     /**
      * The hero of {@code connection} cast an ability, paying {@code mana}.
      */
@@ -112,7 +118,7 @@ final class GameRecord implements CombatRecord {
         var seat = seats.get(connection);
         if (seat == null) return;
         seat.abilities++;
-        seat.manaSpent += mana;
+        manaSpent(connection, mana);
     }
 
     void coins(int connection, int amount) {

@@ -29,9 +29,16 @@ public final class FrontmostHover {
      * {@link #reset}.
      */
     public boolean offer(Vector3 pos) {
+        return offer(pos, view.depth(pos));
+    }
+
+    /**
+     * As {@link #offer(Vector3)}, ranked by {@code depth} instead of the position's own: the depth it is drawn at, as
+     * {@link io.github.asdru22.fridium.components.render.DrawDepthComponent} holds, so what looks in front wins.
+     */
+    public boolean offer(Vector3 pos, float depth) {
         view.toScreen(pos, screen);
         if (!Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y)) return false;
-        float depth = view.depth(pos);
         if (depth <= bestDepth) return false;
         bestDepth = depth;
         return true;

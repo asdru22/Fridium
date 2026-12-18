@@ -54,7 +54,7 @@ class ArtefactSystemTest {
 
     private static ItemDef artefact(ArtefactAction action, float cooldown, boolean aimed, double manaCost) {
         return new ItemDef("test", Sprites.MISSING_ITEM, ItemType.ARTEFACT, Rarity.RARE, 0, null, List.of(),
-            null, 0, new ItemDef.Activation(action, cooldown, aimed, manaCost));
+            null, null, 0, new ItemDef.Activation(action, cooldown, aimed, manaCost));
     }
 
     /**
@@ -301,7 +301,7 @@ class ArtefactSystemTest {
     @Test
     void onlyAnArtefactMayBeUsed() {
         assertThrows(IllegalArgumentException.class, () -> new ItemDef("test", Sprites.MISSING_ITEM,
-            ItemType.HELMET, Rarity.RARE, 0, null, List.of(), null, 0, new ItemDef.Activation(use -> { }, 1, false)));
+            ItemType.HELMET, Rarity.RARE, 0, null, List.of(), null, null, 0, new ItemDef.Activation(use -> { }, 1, false)));
     }
 
     private static double health(Entity e) {

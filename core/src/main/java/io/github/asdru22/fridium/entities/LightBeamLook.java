@@ -19,6 +19,10 @@ public final class LightBeamLook implements ProjectileLook {
     private static final float HALF = 5.5f, CORE = 0.6f, GLOW = 1.5f;
     public static final Color CORE_COLOR = new Color(0.92f, 1f, 1f, 1f);
     public static final Color GLOW_COLOR = new Color(0.3f, 0.85f, 1f, 1f);
+    /**
+     * The colours of its {@link Sparks}.
+     */
+    public static final Color[] SPARKS = {CORE_COLOR, GLOW_COLOR, new Color(0.55f, 0.95f, 1f, 1f)};
 
     private final Color color = new Color();
 
@@ -50,11 +54,11 @@ public final class LightBeamLook implements ProjectileLook {
 
     @Override
     public void launched(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
-        Sparks.muzzle(world, pos, dir, rng);
+        Sparks.muzzle(world, pos, dir, SPARKS, rng);
     }
 
     @Override
     public void impact(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
-        Sparks.impact(world, pos, dir, rng);
+        Sparks.impact(world, pos, dir, SPARKS, rng);
     }
 }

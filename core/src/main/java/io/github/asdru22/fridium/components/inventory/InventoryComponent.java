@@ -91,10 +91,17 @@ public final class InventoryComponent implements Component {
     }
 
     /**
-     * What the equipped weapon is if it shapes attacks; empty for a hero that cannot melee.
+     * What the equipped weapon is if it shapes attacks ({@link ItemDef#shape}); empty for a hero that cannot melee.
      */
-    public Optional<ItemDef> weapon() {
+    public Optional<ItemDef> meleeWeapon() {
         return equipped(EquipSlot.WEAPON).map(ItemInstance::def).filter(def -> def.shape() != null);
+    }
+
+    /**
+     * What the equipped weapon is if it shoots ({@link ItemDef#projectile}); empty for a hero that cannot shoot.
+     */
+    public Optional<ItemDef> rangedWeapon() {
+        return equipped(EquipSlot.WEAPON).map(ItemInstance::def).filter(def -> def.projectile() != null);
     }
 
     /**

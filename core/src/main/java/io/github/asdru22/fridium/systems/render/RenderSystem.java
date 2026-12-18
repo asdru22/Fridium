@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
+import io.github.asdru22.fridium.components.render.DrawDepthComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.HoverBobComponent;
@@ -157,6 +158,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             // A tile back on each view axis is 2 less depth.
             ? view.depth(ground.set(t.pos.x, t.pos.y, flat.surface(t.pos.x, t.pos.y, t.pos.z))) - 2 * onGround.get().back()
             : actorDepth.of(t.pos);
+        e.getOrAdd(DrawDepthComponent.class, DrawDepthComponent::new).depth = depth;
         e.getComponent(LightBeamComponent.class)
             .ifPresent(b -> queue.add(new BeamDraw(t, b.rarity(), depth - BeamDraw.BIAS)));
         queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), clip.mirrors(direction), clipTime,

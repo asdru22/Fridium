@@ -6,9 +6,11 @@ import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.combat.AttackMirror;
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
@@ -16,7 +18,6 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 
-import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -73,7 +74,10 @@ public final class ClientInputSystem implements GameSystem {
     /**
      * Seconds between the own hero's attacks as it is equipped now, empty if it cannot attack.
      */
-    private final Supplier<Optional<Float>> cooldown;
+    /**
+     * The own hero's stats, built from its synced skills and items: how long its attack cools down and the mana it takes.
+     */
+    private final Supplier<StatsComponent> stats;
     /**
      * Network id of the door or grave the button would hold now, under a cursor the game has, or -1.
      */
@@ -87,14 +91,14 @@ public final class ClientInputSystem implements GameSystem {
 
     public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier halted,
                              BooleanSupplier mouseTaken, BooleanSupplier windowOpen, IsoView view,
-                             AttackMirror attack, Supplier<Optional<Float>> cooldown,
+                             AttackMirror attack, Supplier<StatsComponent> stats,
                              SkillsComponent skills, IntSupplier held) {
         this.skills = skills;
         this.held = held;
         this.windowOpen = windowOpen;
         this.halted = halted;
         this.attack = attack;
-        this.cooldown = cooldown;
+        this.stats = stats;
         this.view = view;
         this.controls = controls;
         this.client = client;
@@ -142,7 +146,9 @@ public final class ClientInputSystem implements GameSystem {
                 .map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
             if (leftClick && !taken) {
                 input.attacks = 1;
-                cooldown.get().ifPresent(attack::click);
+                var own = stats.get();
+                // An attack the hero lacks the mana for is refused by the server, so it starts no cooldown here either.
+                if (Combat.canPayAttack(e, own)) Combat.cooldown(own).ifPresent(attack::click);
             }
             e.getComponent(PredictionComponent.class).ifPresent(prediction -> {
                 var pending = prediction.pending;

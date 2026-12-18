@@ -26,7 +26,6 @@ import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.client.SettingsStore;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.combat.AttackMirror;
-import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
@@ -212,7 +211,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
             .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked,
                 () -> window.isOpen() || options.isOpen() || doors.isOpen(), view, attack,
-                () -> Combat.cooldown(Hero.stats(heroDef, skills, items)), skills,
+                () -> Hero.stats(heroDef, skills, items), skills,
                 () -> mouseTaken.getAsBoolean() ? -1 : itemHover.hoveredHeld()))
             .addSystem(new PredictionSystem(level))
             // After both have placed this frame's heights.

@@ -4,6 +4,9 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.content.Registry;
+import io.github.asdru22.fridium.content.items.ArcherWeapons;
+import io.github.asdru22.fridium.content.items.MageWeapons;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
@@ -28,7 +31,7 @@ public final class Heroes {
      * Swings a sword on left click; cannot attack without a weapon equipped.
      */
     public static final HeroDef WARRIOR = HeroDef.of(HeroClass.WARRIOR, Sprites.CHARACTERS_WARRIOR, Sprites.UI_CURSOR_WARRIOR,
-        Set.of(ItemType.SWORD, ItemType.SPEAR), Sprites.INVENTORY_WEAPON_WARRIOR,
+        Set.of(ItemType.SWORD, ItemType.SPEAR), Sprites.INVENTORY_WEAPON_WARRIOR, WarriorWeapons.DULL_SWORD,
         Map.of(Stat.MAX_HEALTH, 100.0,
             Stat.DAMAGE, 0.0,
             Stat.CRIT_CHANCE, 0.2,
@@ -37,13 +40,13 @@ public final class Heroes {
             Stat.MAX_MANA, 80.0,
             Stat.MANA_REGEN, 5.0),
         Hit.Kind.MELEE,
-        (hero, inventory) -> hero.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(inventory.weapon().orElse(null))));
+        (hero, inventory) -> hero.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(inventory.meleeWeapon().orElse(null))));
     /**
      * Shoots arrows toward the mouse on left click; frailer than the warrior, and cannot shoot without a bow equipped.
-     * The bow's stats set how far arrows fly, how hard they push and how fast they are shot.
+     * The bow's stats set how far and fast arrows fly, how hard they push and how often they are shot.
      */
     public static final HeroDef ARCHER = HeroDef.of(HeroClass.ARCHER, Sprites.CHARACTERS_ARCHER, Sprites.UI_CURSOR_ARCHER,
-        Set.of(ItemType.BOW), Sprites.INVENTORY_WEAPON_ARCHER,
+        Set.of(ItemType.BOW), Sprites.INVENTORY_WEAPON_ARCHER, ArcherWeapons.BOW,
         Map.of(
             Stat.MAX_HEALTH, 70.0,
             Stat.DAMAGE, 0.0,
@@ -53,8 +56,26 @@ public final class Heroes {
             Stat.MAX_MANA, 100.0,
             Stat.MANA_REGEN, 5.0),
         Hit.Kind.RANGED,
-        // Arrows fly at 16 tiles per second.
-        (hero, inventory) -> hero.addComponent(RangedAttackComponent.class, new RangedAttackComponent(16)));
+        (hero, inventory) -> hero.addComponent(RangedAttackComponent.class,
+            new RangedAttackComponent(inventory.rangedWeapon().orElse(null))));
+    /**
+     * Casts its staff's spell, a fireball for the basic staff, toward the mouse on left click; the frailest hero, with
+     * the most mana. Cannot attack without a staff equipped. The staff's stats set how far and fast its spells fly and
+     * how much mana each takes ({@link Stat#ATTACK_MANA_COST}): out of mana, it cannot attack.
+     */
+    public static final HeroDef MAGE = HeroDef.of(HeroClass.MAGE, Sprites.CHARACTERS_MAGE, Sprites.UI_CURSOR_MAGE,
+        Set.of(ItemType.STAFF), Sprites.INVENTORY_WEAPON_MAGE, MageWeapons.STAFF,
+        Map.of(
+            Stat.MAX_HEALTH, 60.0,
+            Stat.DAMAGE, 0.0,
+            Stat.CRIT_CHANCE, 0.2,
+            Stat.CRIT_MULTIPLIER, 1.25,
+            Stat.MOVE_SPEED, 4.1,
+            Stat.MAX_MANA, 120.0,
+            Stat.MANA_REGEN, 7.0),
+        Hit.Kind.MAGIC,
+        (hero, inventory) -> hero.addComponent(RangedAttackComponent.class,
+            new RangedAttackComponent(inventory.rangedWeapon().orElse(null))));
 
     private Heroes() {
     }

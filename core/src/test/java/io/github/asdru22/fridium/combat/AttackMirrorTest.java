@@ -17,7 +17,7 @@ class AttackMirrorTest {
         var attacker = new World().spawn().addComponent(StatsComponent.class, stats);
         var server = new AttackClock();
         server.pressed = true;
-        assertTrue(Combat.startAttack(attacker, server, new Vector2(1, 0)));
+        assertTrue(Combat.startAttack(attacker, server, new Vector2(1, 0), CombatRecord.NONE));
 
         var mirror = new AttackMirror();
         Combat.cooldown(stats).ifPresent(mirror::click);

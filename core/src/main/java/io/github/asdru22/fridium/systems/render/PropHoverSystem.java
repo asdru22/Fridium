@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.render.DrawDepthComponent;
 import io.github.asdru22.fridium.components.render.HoldToUseComponent;
 import io.github.asdru22.fridium.components.render.HoverTargetComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
@@ -166,7 +167,9 @@ public final class PropHoverSystem implements GameSystem {
             var visual = e.getComponent(VisualComponent.class);
             var facing = e.getComponent(FacingComponent.class);
             if (visual.isPresent() && facing.isPresent() && !visual.get().shows(view.facing(facing.get().direction))) return;
-            if (!hover.offer(t.pos)) return;
+            // Ranked by the depth it was drawn at, so an item drawn in front of a door wins over the door.
+            var drawn = e.getComponent(DrawDepthComponent.class);
+            if (!(drawn.isPresent() ? hover.offer(t.pos, drawn.get().depth) : hover.offer(t.pos))) return;
             var screen = hover.screen();
             var label = e.getComponent(ItemLabelComponent.class).orElse(null);
             hovered = true;

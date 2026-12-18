@@ -20,6 +20,11 @@ public enum Stat {
      */
     KNOCKBACK(BASIC, 0),
     /**
+     * How fast the weapon's projectiles fly ({@link io.github.asdru22.fridium.content.items.ItemDef#projectile}), in
+     * tiles per second.
+     */
+    PROJECTILE_SPEED(OTHER, 0),
+    /**
      * Attacks per second. The wait after each attack is its inverse; at 0 the entity cannot attack.
      */
     ATTACK_SPEED(BASIC, 0),
@@ -31,6 +36,11 @@ public enum Stat {
      * Mana regained per second.
      */
     MANA_REGEN(BASIC, 0),
+    /**
+     * Mana each basic attack takes, as a staff's do. With less mana than this left, the entity cannot attack; 0, what
+     * most weapons give, attacks for free.
+     */
+    ATTACK_MANA_COST(BASIC, 0),
     /**
      * Scales the flat damage of abilities. Flat modifiers and a base value add to the ability's own damage, then
      * percent and multiplier modifiers scale it. Ability hits never crit.

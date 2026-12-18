@@ -23,7 +23,7 @@ class DeathSystemTest {
             .addComponent(TransformComponent.class, new TransformComponent(1, 1, 0))
             .addComponent(WasdMovementComponent.class, new WasdMovementComponent(4))
             .addComponent(JumpComponent.class, new JumpComponent(9))
-            .addComponent(RangedAttackComponent.class, new RangedAttackComponent(10))
+            .addComponent(RangedAttackComponent.class, new RangedAttackComponent(null))
             .addComponent(MouseAimComponent.class, new MouseAimComponent());
 
         world.update(0.1f);

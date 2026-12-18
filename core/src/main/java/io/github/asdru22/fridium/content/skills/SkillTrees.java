@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.net.HeroClass;
 
 /**
- * The skill tree of each {@link HeroClass}, from {@link ArcherSkills} and {@link WarriorSkills}. Every hero starts
+ * The skill tree of each {@link HeroClass}, from {@link ArcherSkills}, {@link WarriorSkills} and {@link MageSkills}. Every hero starts
  * with no abilities: they are unlocked in these trees, below {@link CommonSkills#DAMAGE}. Both the server and the
  * clients read these, so a client can draw the tree without being sent it.
  */
@@ -19,7 +19,7 @@ public final class SkillTrees {
      * sees them all. Every {@link HeroClass} needs one.
      */
     static final Registry<HeroClass, SkillTree> REGISTRY = new Registry<>("skill tree", SkillTree::hero)
-        .loadedFrom(ArcherSkills.class, WarriorSkills.class)
+        .loadedFrom(ArcherSkills.class, WarriorSkills.class, MageSkills.class)
         .requiring(HeroClass.values());
 
     private SkillTrees() {

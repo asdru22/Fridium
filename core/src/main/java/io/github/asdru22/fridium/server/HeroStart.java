@@ -4,10 +4,9 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
-import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
-import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.progression.Progress;
@@ -43,17 +42,10 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
     }
 
     /**
-     * The first weapon {@code hero} may use, in {@link Items#all} order, plain.
+     * {@code hero}'s {@link io.github.asdru22.fridium.content.heroes.HeroDef#starterWeapon}, plain.
      */
     static ItemInstance basicWeapon(HeroClass hero) {
-        var inventory = new InventoryComponent(hero);
-        int slot = InventoryComponent.slotCell(EquipSlot.WEAPON);
-        return Items.all().stream()
-            .filter(def -> def.type().fits(EquipSlot.WEAPON))
-            .map(ItemInstance::plain)
-            .filter(item -> inventory.fits(slot, item))
-            .findFirst()
-            .orElseThrow(() -> new IllegalStateException("No weapon for " + hero));
+        return ItemInstance.plain(Heroes.of(hero).starterWeapon());
     }
 
     /**

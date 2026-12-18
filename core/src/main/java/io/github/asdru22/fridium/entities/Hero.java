@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.AttackerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
+import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -113,7 +114,7 @@ public final class Hero {
     /**
      * Brings the hero in line with its inventory after a worn item changed (moved in or out of a slot, or enchanted):
      * stats and perks from its new {@link InventoryComponent#loadout}, health and mana maxima from the new stats, and
-     * the melee weapon from the weapon slot.
+     * the melee or ranged weapon from the weapon slot.
      */
     public static void equipmentChanged(Entity hero) {
         hero.getComponent(InventoryComponent.class).ifPresent(inventory -> {
@@ -125,7 +126,11 @@ public final class Hero {
             hero.getComponent(HealthComponent.class).ifPresent(h -> h.setMax(stats.value(Stat.MAX_HEALTH)));
             hero.getComponent(ManaComponent.class).ifPresent(m -> m.setMax(stats.value(Stat.MAX_MANA)));
         });
-        hero.getComponent(InventoryComponent.class).ifPresent(inventory ->
-            hero.getComponent(MeleeAttackComponent.class).ifPresent(melee -> melee.weapon = inventory.weapon().orElse(null)));
+        hero.getComponent(InventoryComponent.class).ifPresent(inventory -> {
+            hero.getComponent(MeleeAttackComponent.class)
+                .ifPresent(melee -> melee.weapon = inventory.meleeWeapon().orElse(null));
+            hero.getComponent(RangedAttackComponent.class)
+                .ifPresent(ranged -> ranged.weapon = inventory.rangedWeapon().orElse(null));
+        });
     }
 }

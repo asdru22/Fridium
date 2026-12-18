@@ -59,6 +59,13 @@ public final class HitResolver {
     }
 
     /**
+     * The {@link CombatRecord} its hits count for, so an attack that costs mana counts it there too.
+     */
+    public CombatRecord record() {
+        return record;
+    }
+
+    /**
      * Whether {@code attacker} may hit {@code target} now: the target is someone else, has health and is alive, is not
      * {@link Combat#invulnerable} and is not on the attacker's {@link Team}. An entity without a team is hostile to all.
      */

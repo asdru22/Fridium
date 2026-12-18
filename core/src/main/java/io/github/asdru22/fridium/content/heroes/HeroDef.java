@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.heroes;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemType;
@@ -26,13 +27,20 @@ import java.util.function.BiConsumer;
  * @param cursor     the {@code ui/} sprite its player aims with, centred on the mouse
  * @param weapons    the kinds of weapon it may equip; armor and amulets suit every hero
  * @param weaponSlot the silhouette its inventory shows in the empty weapon slot
+ * @param starterWeapon the weapon a new hero wears in a basic start, plain; one of {@code weapons}
  * @param stats      starting stats before items and skills; {@link #of} adds what every hero has alike
  * @param attackKind kind of hit its basic attack lands
  * @param attack     adds the component that makes its left click attack, given the hero and its inventory, whose weapon
  *                   it may read
  */
 public record HeroDef(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set<ItemType> weapons, SpriteRef weaponSlot,
-                      Map<Stat, Double> stats, Hit.Kind attackKind, BiConsumer<Entity, InventoryComponent> attack) {
+                      ItemDef starterWeapon, Map<Stat, Double> stats, Hit.Kind attackKind,
+                      BiConsumer<Entity, InventoryComponent> attack) {
+    public HeroDef {
+        if (!weapons.contains(starterWeapon.type()))
+            throw new IllegalArgumentException(heroClass + " cannot use its starter weapon " + starterWeapon.id());
+    }
+
     /**
      * Every hero's {@link Stat#COIN_PICKUP_RANGE} before items: about twice the footprint on the floor.
      */
@@ -50,13 +58,14 @@ public record HeroDef(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set
      * A hero that registers itself in {@link Heroes}, so only call it for a constant there.
      */
     static HeroDef of(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set<ItemType> weapons, SpriteRef weaponSlot,
-                      Map<Stat, Double> stats, Hit.Kind attackKind, BiConsumer<Entity, InventoryComponent> attack) {
+                      ItemDef starterWeapon, Map<Stat, Double> stats, Hit.Kind attackKind,
+                      BiConsumer<Entity, InventoryComponent> attack) {
         var all = new EnumMap<Stat, Double>(Stat.class);
         all.put(Stat.COIN_PICKUP_RANGE, COIN_PICKUP_RANGE);
         all.put(Stat.MOVE_SPEED, (double) MOVE_SPEED);
         all.put(Stat.JUMP_STRENGTH, (double) JUMP_STRENGTH);
         all.putAll(stats);
-        return Heroes.REGISTRY.register(new HeroDef(heroClass, look, cursor, Set.copyOf(weapons), weaponSlot, all,
+        return Heroes.REGISTRY.register(new HeroDef(heroClass, look, cursor, Set.copyOf(weapons), weaponSlot, starterWeapon, all,
             attackKind, attack));
     }
 

@@ -17,14 +17,22 @@ record LevelRules(boolean respawns, boolean timeStopped, boolean recorded, boole
      */
     static final LevelRules RUN = new LevelRules(false, false, true, false, false);
     /**
-     * The waiting room before the run.
+     * The waiting room of a new game, before the run begins: time flows for heroes, so mana refills and cooldowns run
+     * while the party tries its heroes out.
+     */
+    static final LevelRules NEW_LOBBY = new LevelRules(true, false, false, true, true);
+    /**
+     * The waiting room of a game whose run began, as players rejoin it: time stands still, so every hero walks back
+     * into the run as it left.
      */
     static final LevelRules LOBBY = new LevelRules(true, true, false, true, true);
 
     /**
-     * The rules of the level the game starts on, loaded from the map with id {@code map} (null for one only in memory).
+     * The rules of the level the game starts on, loaded from the map with id {@code map} (null for one only in memory),
+     * for a game whose run {@code begun} or not.
      */
-    static LevelRules of(String map) {
-        return MapFiles.LOBBY.equals(map) ? LOBBY : RUN;
+    static LevelRules of(String map, boolean begun) {
+        if (!MapFiles.LOBBY.equals(map)) return RUN;
+        return begun ? LOBBY : NEW_LOBBY;
     }
 }

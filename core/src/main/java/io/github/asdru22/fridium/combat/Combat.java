@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.*;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
@@ -87,14 +88,31 @@ public final class Combat {
     }
 
     /**
-     * Starts a player's attack toward {@code dir} if the player clicked this tick on {@code clock}, the cooldown is over
-     * and the attacker is alive: clears the click, restarts the cooldown from {@link #cooldown} and {@link #playAttack plays}
-     * the attack. Returns whether it started; the caller then makes the swing or the shot.
+     * Whether {@code attacker}, whose stats are {@code stats}, has the mana its next attack takes
+     * ({@link Stat#ATTACK_MANA_COST}). Always true for an attack that costs none. The client asks it for its own hero,
+     * whose stats it builds itself, so its attack bar does not start a cooldown the server refuses.
      */
-    public static boolean startAttack(Entity attacker, AttackClock clock, Vector2 dir) {
+    public static boolean canPayAttack(Entity attacker, StatsComponent stats) {
+        double cost = stats.value(Stat.ATTACK_MANA_COST);
+        return cost <= 0 || attacker.getComponent(ManaComponent.class).map(m -> m.current() >= cost).orElse(false);
+    }
+
+    /**
+     * Starts a player's attack toward {@code dir} if the player clicked this tick on {@code clock}, the cooldown is over,
+     * the attacker is alive and has the mana it takes ({@link Stat#ATTACK_MANA_COST}): spends that mana, telling
+     * {@code record}, clears the click, restarts the cooldown from {@link #cooldown} and {@link #playAttack plays} the
+     * attack. Returns whether it started; the caller then makes the swing or the shot. While the attacker's time stands
+     * still ({@link TimeStop}, in the lobby) attacks cost nothing: its mana could not refill there.
+     */
+    public static boolean startAttack(Entity attacker, AttackClock clock, Vector2 dir, CombatRecord record) {
         if (!clock.ready() || !alive(attacker)) return false;
         var cooldown = cooldown(attacker);
         if (cooldown.isEmpty()) return false;
+        double cost = TimeStop.stopped(attacker) ? 0 : stat(attacker, Stat.ATTACK_MANA_COST);
+        if (cost > 0) {
+            if (!attacker.getComponent(ManaComponent.class).map(m -> m.spend(cost)).orElse(false)) return false;
+            Credit.ownerOf(attacker).ifPresent(owner -> record.manaSpent(owner, cost));
+        }
         clock.pressed = false;
         clock.timer = cooldown.get();
         playAttack(attacker, dir);

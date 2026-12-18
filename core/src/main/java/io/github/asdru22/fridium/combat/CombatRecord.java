@@ -29,4 +29,10 @@ public interface CombatRecord {
      */
     default void healed(int connection, double amount) {
     }
+
+    /**
+     * The hero of {@code connection} spent {@code amount} mana, on an attack or an ability.
+     */
+    default void manaSpent(int connection, double amount) {
+    }
 }

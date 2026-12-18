@@ -46,7 +46,7 @@ public final class AttackInputSystem implements GameSystem {
             var weapon = melee.weapon;
             if (aim.isEmpty() || weapon == null) return;
             var dir = aim.get().dir;
-            if (!Combat.startAttack(attacker, melee.clock, dir)) return;
+            if (!Combat.startAttack(attacker, melee.clock, dir, hits.record())) return;
 
             float range = Combat.stat(attacker, Stat.RANGE);
             float knockback = Combat.stat(attacker, Stat.KNOCKBACK);

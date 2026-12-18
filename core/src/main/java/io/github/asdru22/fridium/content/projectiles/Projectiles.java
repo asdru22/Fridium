@@ -20,6 +20,12 @@ public final class Projectiles {
      */
     public static final ProjectileDef BOLT = new ProjectileDef(ProjectileStyle.LIGHT_BEAM, 0.6f, 0, 0, 0, false, 0);
 
+    /**
+     * A basic fireball, as a staff casts: no gravity, so it flies straight, stops at the first target and vanishes
+     * where it lands.
+     */
+    public static final ProjectileDef FIREBALL = new ProjectileDef(ProjectileStyle.FIREBALL, 1, 0, 0, 0, false, 0);
+
     private Projectiles() {
     }
 }

@@ -74,8 +74,9 @@ import java.util.SplittableRandom;
  * again spawns nothing from its markers. Messages "to everyone" reach only this match's players
  * ({@link MatchOutbox}).
  * <p>
- * What differs from level to level is its {@link LevelRules}: in the lobby a dead hero comes back, time stands still for
- * heroes ({@link TimeStoppedComponent}), and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
+ * What differs from level to level is its {@link LevelRules}: in the lobby a dead hero comes back and nothing counts
+ * for the game's {@link GameRecord}; once the run began, time also stands still there for heroes
+ * ({@link TimeStoppedComponent}). Anywhere else a dead hero
  * stays dead, its player keeping its sheet with no body and watching the others, until it is revived ({@link Graves});
  * whether the game is over is for {@link Matches} to say. Tick thread only.
  */
@@ -194,7 +195,7 @@ final class Match {
             .addSystem(new ManaSystem())
             .addSystem(new EffectSystem())
             .addSystem(new AttackInputSystem(rng, hits))
-            .addSystem(new ShootInputSystem(level))
+            .addSystem(new ShootInputSystem(level, hits))
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new TotemSystem(hits))
             .addSystem(new AreaFlashSystem())

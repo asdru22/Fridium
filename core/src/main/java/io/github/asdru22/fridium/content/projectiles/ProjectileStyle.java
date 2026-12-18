@@ -13,5 +13,9 @@ public enum ProjectileStyle {
     /**
      * A blaster bolt: a white-hot core inside a cyan glow.
      */
-    LIGHT_BEAM
+    LIGHT_BEAM,
+    /**
+     * A ball of fire: a yellow-white core in an orange blaze, trailing red flame.
+     */
+    FIREBALL
 }

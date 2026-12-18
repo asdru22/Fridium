@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.DescriptionArgs;
+import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
@@ -34,13 +35,19 @@ import java.util.Map;
  * @param shape   for a melee weapon, the shape of its attacks; null for anything else, a bow included. How far they
  *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
  *                other items and effects can change them too.
+ * @param projectile for a ranged weapon, what each attack shoots, such as an arrow or a fireball; null for anything
+ *                else. Like a melee weapon's, how far it flies, how fast and how hard it pushes come from its stats
+ *                ({@link Stat#RANGE}, {@link Stat#PROJECTILE_SPEED}, {@link Stat#KNOCKBACK}).
  * @param value   coins it sells for; the factories take its {@link Rarity#value}
  * @param activation for an active artefact, what using it does; null for anything else, passive artefacts included
  */
 public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, int value, Activation activation)
+                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, ProjectileDef projectile, int value,
+                      Activation activation)
     implements Equippable {
     public ItemDef {
+        if (shape != null && projectile != null)
+            throw new IllegalArgumentException(id + ": a weapon either swings or shoots");
         if (rarity == null) throw new IllegalArgumentException(id + ": no rarity");
         if (activation != null && type != ItemType.ARTEFACT)
             throw new IllegalArgumentException(id + ": only an artefact may be used");
@@ -50,7 +57,7 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
     }
 
     /**
-     * An item of level 0 with {@code bonuses} that does not shape melee attacks. Registers itself in {@link Items}, so only call it
+     * An item of level 0 with {@code bonuses} that neither swings nor shoots. Registers itself in {@link Items}, so only call it
      * for the constant of an item, in a group class listed there.
      */
     public static ItemDef of(String id, SpriteRef sprite, ItemType type, Rarity rarity,
@@ -71,7 +78,8 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
      */
     public static ItemDef of(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                              ArmorSetDef set, Bonus... bonuses) {
-        return register(new ItemDef(id, sprite, type, rarity, level, set, List.of(bonuses), null, rarity.value, null));
+        return register(new ItemDef(id, sprite, type, rarity, level, set, List.of(bonuses), null, null, rarity.value,
+            null));
     }
 
     /**
@@ -87,7 +95,25 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
      */
     public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                                  AttackShape shape, Bonus... bonuses) {
-        return register(new ItemDef(id, sprite, type, rarity, level, null, List.of(bonuses), shape, rarity.value, null));
+        return register(new ItemDef(id, sprite, type, rarity, level, null, List.of(bonuses), shape, null, rarity.value,
+            null));
+    }
+
+    /**
+     * A ranged weapon of level 0 whose attacks shoot {@code projectile}; registers itself like {@link #of}.
+     */
+    public static ItemDef ranged(String id, SpriteRef sprite, ItemType type, Rarity rarity,
+                                 ProjectileDef projectile, Bonus... bonuses) {
+        return ranged(id, sprite, type, rarity, 0, projectile, bonuses);
+    }
+
+    /**
+     * A ranged weapon that takes {@code level} to wear; otherwise like {@link #ranged}.
+     */
+    public static ItemDef ranged(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+                                 ProjectileDef projectile, Bonus... bonuses) {
+        return register(new ItemDef(id, sprite, type, rarity, level, null, List.of(bonuses), null, projectile,
+            rarity.value, null));
     }
 
     /**
@@ -95,7 +121,7 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
      */
     public static ItemDef artefact(String id, SpriteRef sprite, Rarity rarity, int level,
                                    Activation activation, Bonus... bonuses) {
-        return register(new ItemDef(id, sprite, ItemType.ARTEFACT, rarity, level, null, List.of(bonuses), null,
+        return register(new ItemDef(id, sprite, ItemType.ARTEFACT, rarity, level, null, List.of(bonuses), null, null,
             rarity.value, activation));
     }
 

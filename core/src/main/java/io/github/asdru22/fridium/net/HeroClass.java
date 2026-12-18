@@ -6,5 +6,6 @@ package io.github.asdru22.fridium.net;
  */
 public enum HeroClass {
     WARRIOR,
-    ARCHER
+    ARCHER,
+    MAGE
 }

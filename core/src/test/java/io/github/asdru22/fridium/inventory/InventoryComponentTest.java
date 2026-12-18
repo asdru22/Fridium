@@ -97,7 +97,7 @@ class InventoryComponentTest {
         assertTrue(warrior.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         stats.setEquipment(warrior.loadout());
         assertEquals(3, stats.value(Stat.RANGE), 1e-9);
-        assertSame(TestItems.SPEAR, warrior.weapon().orElseThrow());
+        assertSame(TestItems.SPEAR, warrior.meleeWeapon().orElseThrow());
         assertSame(TestItems.SWORD, warrior.get(spear).orElseThrow().def());
     }
 
@@ -109,7 +109,15 @@ class InventoryComponentTest {
         assertTrue(warrior.move(InventoryComponent.slotCell(EquipSlot.WEAPON), warrior.firstFree()));
         stats.setEquipment(warrior.loadout());
         assertEquals(0, stats.value(Stat.RANGE), 1e-9);
-        assertTrue(warrior.weapon().isEmpty());
+        assertTrue(warrior.meleeWeapon().isEmpty());
+    }
+
+    @Test
+    void aBowIsARangedWeaponNotAMeleeOne() {
+        var archer = kit(HeroClass.ARCHER);
+        assertSame(TestItems.BOW, archer.rangedWeapon().orElseThrow());
+        assertTrue(archer.meleeWeapon().isEmpty());
+        assertTrue(kit(HeroClass.WARRIOR).rangedWeapon().isEmpty(), "a sword does not shoot");
     }
 
     @Test
