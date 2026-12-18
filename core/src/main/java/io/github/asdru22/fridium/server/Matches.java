@@ -190,7 +190,9 @@ final class Matches {
 
     private void end() {
         over = true;
-        outbox.toAll(party.record().summary());
+        var summary = party.record().summary();
+        summary.depth = party.depth();
+        outbox.toAll(summary);
         Log.info("Server", "Game over");
     }
 

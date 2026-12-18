@@ -489,6 +489,10 @@ public final class Protocol {
          * How long the game lasted since the players left the lobby, in seconds.
          */
         public float seconds;
+        /**
+         * Deepest depth the party reached, 0 if it never left the lobby.
+         */
+        public int depth;
     }
 
     /**

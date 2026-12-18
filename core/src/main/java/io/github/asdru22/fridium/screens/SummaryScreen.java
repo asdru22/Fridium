@@ -33,7 +33,7 @@ import java.util.function.ToIntFunction;
 /**
  * The end of a game, as the server's {@link Protocol.GameSummary} tells it: an award card per {@link AwardKind}
  * (the leader's portrait, name and score), then the game's totals, each split by player in a bar of their colours
- * under one shared legend, then how long the game lasted. Draws only what it was sent. ENTER, ESC or the button leaves
+ * under one shared legend, then the depth reached and how long the game lasted. Draws only what it was sent. ENTER, ESC or the button leaves
  * through the game's {@link GameEnd}. Holds the game's {@link Session} until then, so a host's server stays up while
  * its guests read theirs.
  */
@@ -114,6 +114,11 @@ public final class SummaryScreen extends ScreenAdapter {
         y = awards(titles, y, w, line) - line;
         y = totals(y, w, line);
         y = legend(y, w) - line * 2;
+        // Depth 0 is a game that never left the level it started on, such as a playtested map.
+        if (summary.depth > 0) {
+            centered(Text.get(Txt.SUMMARY_DEPTH, summary.depth), y, size, Palette.GOLD, w);
+            y -= line;
+        }
         centered(Text.get(Txt.SUMMARY_DURATION, clock(summary.seconds)), y, size, DIM, w);
 
         float buttonW = kit.font().width(Text.get(Txt.SUMMARY_BACK)) * size + 4 * size;
@@ -151,12 +156,12 @@ public final class SummaryScreen extends ScreenAdapter {
 
     /**
      * Window pixels the whole summary takes at the current size with award titles {@code titleLines} lines tall: the
-     * title, the cards, the totals, the legend, the game's length and the button, with their gaps.
+     * title, the cards, the totals, the legend, the depth, the game's length and the button, with their gaps.
      */
     private float height(int titleLines) {
         int line = (PixelFont.HEIGHT + 4) * size;
         int totals = TOTALS * (line + (BAR_HEIGHT + 2) * size);
-        return 4 * line + cardHeight(titleLines, line) + line + totals + 2 * line + line + 2 * line;
+        return 4 * line + cardHeight(titleLines, line) + line + totals + 2 * line + 2 * line + 2 * line;
     }
 
     private float cardHeight(int titleLines, int line) {

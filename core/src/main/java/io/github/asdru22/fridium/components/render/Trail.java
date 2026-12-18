@@ -2,7 +2,8 @@ package io.github.asdru22.fridium.components.render;
 
 /**
  * The light "trail" of a bar: after a loss it holds the old fraction for {@link #DELAY} seconds, then drains toward the
- * current one, so each hit reads clearly. Gains show at once.
+ * current one, so each hit reads clearly. Gains show at once. Starts empty, so the first fraction shows as it is: a bar
+ * built anew, as on entering a room, replays no loss.
  */
 public final class Trail {
     /**
@@ -14,7 +15,7 @@ public final class Trail {
      * Fraction of the bar drained per second.
      */
     private final float speed;
-    private float value = 1;
+    private float value;
     private float delay;
 
     public Trail(float speed) {
