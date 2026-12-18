@@ -17,7 +17,11 @@ public record Exit(Way way, RoomId to) {
      * door its branch number, as {@code "branch 2"}.
      */
     public String name() {
-        return way == Way.BRANCH ? way.id + " " + to.branch() : way.id;
+        return way == Way.BRANCH ? name(way, to.branch()) : way.id;
+    }
+
+    private static String name(Way way, int branch) {
+        return way.id + " " + branch;
     }
 
     /**
@@ -28,7 +32,7 @@ public record Exit(Way way, RoomId to) {
         var names = new ArrayList<String>();
         for (var way : Way.values()) {
             if (way != Way.BRANCH) names.add(way.id);
-            else for (int n = 1; n <= Route.MAX_BRANCHES; n++) names.add(new Exit(way, new RoomId(1, n, 1)).name());
+            else for (int n = 1; n <= Route.MAX_BRANCHES; n++) names.add(name(way, n));
         }
         return names;
     }
