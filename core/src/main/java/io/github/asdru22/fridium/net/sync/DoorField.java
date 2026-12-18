@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.net.sync;
 
-import io.github.asdru22.fridium.components.inventory.DoorComponent;
-import io.github.asdru22.fridium.components.inventory.DoorStateComponent;
+import io.github.asdru22.fridium.components.level.DoorComponent;
+import io.github.asdru22.fridium.components.level.DoorStateComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.net.Protocol;
 

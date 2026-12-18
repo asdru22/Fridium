@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.components.inventory.DoorStateComponent;
+import io.github.asdru22.fridium.components.level.DoorStateComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.HoldToUseComponent;

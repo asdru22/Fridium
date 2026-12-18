@@ -5,7 +5,7 @@ import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
-import io.github.asdru22.fridium.components.inventory.DoorStateComponent;
+import io.github.asdru22.fridium.components.level.DoorStateComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;

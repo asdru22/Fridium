@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.components.inventory;
+package io.github.asdru22.fridium.components.level;
 
 import io.github.asdru22.fridium.ecs.Component;
 

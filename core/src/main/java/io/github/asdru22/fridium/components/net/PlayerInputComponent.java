@@ -41,8 +41,7 @@ public final class PlayerInputComponent implements Component {
     public int artefacts;
     /**
      * Network id of the thing the player holds the button on, as its latest message says, or -1;
-     * {@link io.github.asdru22.fridium.systems.inventory.DoorSystem} counts how long for a door,
-     * {@link io.github.asdru22.fridium.systems.level.ReviveSystem} for a grave.
+     * {@link io.github.asdru22.fridium.systems.hold.HoldSystem} counts how long.
      */
     public int held = -1;
 

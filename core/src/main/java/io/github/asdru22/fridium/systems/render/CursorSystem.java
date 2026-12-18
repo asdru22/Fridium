@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.client.AttackBarStyle;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
-import io.github.asdru22.fridium.components.inventory.HoldStateComponent;
+import io.github.asdru22.fridium.components.hold.HoldStateComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.render.AttackBarLook;
 import io.github.asdru22.fridium.combat.AttackMirror;

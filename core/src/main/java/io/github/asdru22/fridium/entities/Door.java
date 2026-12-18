@@ -1,7 +1,8 @@
 package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.Level;
-import io.github.asdru22.fridium.components.inventory.DoorComponent;
+import io.github.asdru22.fridium.components.hold.HoldableComponent;
+import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
@@ -11,10 +12,11 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.systems.hold.DoorRule;
 
 /**
  * Server side: a door standing on the floor, which a hero next to it holds open to go to another level
- * ({@link io.github.asdru22.fridium.systems.inventory.DoorSystem}).
+ * ({@link io.github.asdru22.fridium.systems.hold.HoldSystem}, {@link DoorRule}).
  */
 public final class Door {
     /**
@@ -44,6 +46,7 @@ public final class Door {
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(FacingComponent.class, new FacingComponent(facing))
             .addComponent(DoorComponent.class, new DoorComponent(to, look, opens))
+            .addComponent(HoldableComponent.class, new HoldableComponent(HOLD, REACH, DoorRule.RULE))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.DOOR, look.name()));
     }
 

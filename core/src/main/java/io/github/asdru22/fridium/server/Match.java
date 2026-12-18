@@ -12,6 +12,8 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.level.DoorComponent;
+import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
@@ -38,7 +40,7 @@ import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
-import io.github.asdru22.fridium.systems.level.ReviveSystem;
+import io.github.asdru22.fridium.systems.hold.HoldSystem;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
@@ -54,7 +56,6 @@ import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
-import io.github.asdru22.fridium.systems.inventory.DoorSystem;
 import io.github.asdru22.fridium.systems.inventory.CoinPickupSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.progression.XpRewardSystem;
@@ -84,7 +85,7 @@ import java.util.SplittableRandom;
  * <p>
  * In the lobby a dead hero comes back, time stands still for heroes ({@link TimeStoppedComponent}), and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
  * stays dead, its player keeping its sheet with no body and watching the others, until a teammate holds the button on
- * its grave ({@link ReviveSystem}); whether the game is over is for {@link Matches} to say. Tick thread only.
+ * its grave ({@link HoldSystem}); whether the game is over is for {@link Matches} to say. Tick thread only.
  */
 final class Match {
     /**
@@ -123,7 +124,6 @@ final class Match {
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
     private final ChestSystem chests;
-    private final DoorSystem doors;
     /**
      * Players who opened a door this tick, until {@link Matches} moves them.
      */
@@ -133,7 +133,8 @@ final class Match {
      */
     private final Map<Player, Entity> tombstones = new IdentityHashMap<>();
     /**
-     * Graves held long enough this tick, whose heroes come back once the systems are done ({@link #reviveHeld}).
+     * Graves held long enough this tick ({@link HoldSystem}), whose heroes come back once the systems are done
+     * ({@link #reviveHeld}).
      */
     private final List<Entity> revives = new ArrayList<>();
     /**
@@ -153,7 +154,7 @@ final class Match {
     /**
      * A match at {@code place}, as {@code state} left it, sending through {@code outbox} to its players only,
      * reporting to {@code record} unless it is the {@code lobby}. A door opens only with every living hero near it
-     * ({@link DoorSystem}).
+     * ({@link io.github.asdru22.fridium.systems.hold.DoorRule}).
      */
     Match(Place place, LevelState state, Outbox outbox, SplittableRandom rng, GameRecord record, boolean lobby) {
         this.place = place;
@@ -168,18 +169,20 @@ final class Match {
         pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(this::chestRolls, (connection, chest) ->
             player(connection).ifPresent(player -> recorder.opened(chest, player.uid)));
-        doors = new DoorSystem(new DoorSystem.Listener() {
+        var holds = new HoldSystem(new HoldSystem.Listener() {
             @Override
-            public void cross(Entity hero, RoomId to) {
-                hero.getComponent(ClientConnectionComponent.class)
-                    .ifPresent(c -> crossings.add(new Crossing(c.connectionId(), to)));
+            public void done(Entity hero, Entity held) {
+                held.getComponent(DoorComponent.class).ifPresent(door -> hero
+                    .getComponent(ClientConnectionComponent.class)
+                    .ifPresent(c -> crossings.add(new Crossing(c.connectionId(), door.to))));
+                if (held.hasComponent(TombstoneComponent.class)) revives.add(held);
             }
 
             @Override
-            public void refused(Entity hero) {
+            public void refused(Entity hero, Txt reason) {
                 hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> {
                     var denied = new Protocol.Denied();
-                    denied.reason = Txt.DOOR_GATHER;
+                    denied.reason = reason;
                     Match.this.outbox.toOne(c.connectionId(), denied);
                 });
             }
@@ -226,8 +229,7 @@ final class Match {
                 }
             }))
             .addSystem(chests)
-            .addSystem(doors)
-            .addSystem(new ReviveSystem(revives::add))
+            .addSystem(holds)
             .addSystem(snapshots);
 
         // Every spawner puts things at floor height: each is lifted onto its tile, which may be raised.
@@ -353,7 +355,8 @@ final class Match {
      * Makes every door wait for the players named {@code names}, or open when it is empty.
      */
     void await(List<String> names) {
-        DoorSystem.await(world, names);
+        var copy = List.copyOf(names);
+        world.each(DoorComponent.class, door -> door.waiting = copy);
     }
 
     /**
@@ -408,7 +411,7 @@ final class Match {
     }
 
     /**
-     * Brings back the hero of each grave held long enough this tick ({@link ReviveSystem}), at its grave, with
+     * Brings back the hero of each grave held long enough this tick ({@link HoldSystem}), at its grave, with
      * {@link Tombstone#HEALTH} of its max health: its player has no grave any more, and the grave goes.
      */
     private void reviveHeld() {
