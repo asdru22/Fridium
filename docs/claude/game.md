@@ -42,8 +42,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   door back and, the last of a branch longer than one room, a shortcut to the spine room (`docs/plan.md`). Every room,
   spine or branch, holds a **fight** (mobs from the depth's pools, more the deeper), **loot** (a chest), **both**, or
   **nothing**, a breather; spine rooms mostly fight, branch rooms hold loot more often. What the party does to a level lasts for the whole game, saves included: killed mobs
-  stay dead, taken items stay taken, and an opened chest stays gone for who opened it. Once the party leaves a level,
-  mobs still alive go back to their places unhurt, and loot left on the floor, pets and totems are gone.
+  stay dead, taken items stay taken, and an opened chest stays gone for who opened it. A room of the depth being played
+  stays as the party left it until the party comes back: mobs where they stood with the health they had, loot on the
+  floor; pets and totems leave with their heroes, and no time passes there. Through the main exit the depth is
+  forgotten. Quitting the game still brings living mobs back to their places unhurt and loses loot on the floor.
 - A hero keeps its health, mana, cooldowns and timed effects through doors and through leaving and resuming the game:
   neither heals, and no time passes while away.
 - Outside the lobby **death is permanent** for that hero in this game: it leaves a grave where it fell and its player

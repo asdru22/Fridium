@@ -15,8 +15,9 @@ import java.util.SplittableRandom;
  * What the party did for good on one map: mobs killed, items taken, chests opened, and by whom. It outlives each
  * {@link Match} on the map and goes into the save, so a cleared level stays cleared. Only what differs from the map is
  * kept, by marker tile: the map says the rest, a tile has one marker at most, and a tile still names the same thing
- * after other markers were added to the map. Mobs that live come back unhurt on their marker; loot left on the floor is
- * lost.
+ * after other markers were added to the map. While the party plays the room's depth its {@link Match} is kept
+ * ({@link Matches}), so the rest stays too; only a match built anew from this, after a reload, brings living mobs back
+ * unhurt on their marker and loses loot left on the floor.
  */
 final class LevelState {
     private final long seed;

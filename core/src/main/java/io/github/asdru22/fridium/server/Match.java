@@ -80,8 +80,10 @@ import java.util.SplittableRandom;
  * One level being played: its {@link World}, with every server system, and the players in it with their heroes. Mobs,
  * items and chests appear at the level's markers when it is made; each player's hero once it {@link #enter enters}.
  * Players join and leave one at a time; a door ({@link #takeCrossings}) takes them all to the next match, keeping
- * their {@link HeroSheet}s, as {@link Matches} keeps the party in one match. Messages "to everyone" reach only this
- * match's players ({@link MatchOutbox}).
+ * their {@link HeroSheet}s, as {@link Matches} keeps the party in one match. A match the party left stays as it is,
+ * not ticked, until the party comes back ({@link Matches}): nothing of the party stays behind in it, and entering it
+ * again spawns nothing from its markers. Messages "to everyone" reach only this match's players
+ * ({@link MatchOutbox}).
  * <p>
  * In the lobby a dead hero comes back, time stands still for heroes ({@link TimeStoppedComponent}), and nothing counts for the game's {@link GameRecord}. Anywhere else a dead hero
  * stays dead, its player keeping its sheet with no body and watching the others, until a teammate holds the button on
@@ -345,6 +347,13 @@ final class Match {
     }
 
     /**
+     * The match's world; for tests.
+     */
+    World world() {
+        return world;
+    }
+
+    /**
      * The room of the run this match plays, null for the level the game starts on.
      */
     RoomId room() {
@@ -372,10 +381,12 @@ final class Match {
     /**
      * Takes the player of {@code connection} out of this match, as it leaves the game or the level: its hero's body
      * goes, with everything it brought ({@link Belongings}), and its next one starts with its health and mana. Returns the player, if it was here.
+     * Between ticks only: the body is gone at once, as a match the party left is not ticked again until it comes back.
      */
     Optional<Player> leave(int connection) {
         var player = Optional.ofNullable(players.remove(connection));
         player.ifPresent(this::removeHero);
+        world.removeDespawned();
         return player;
     }
 

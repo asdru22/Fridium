@@ -30,6 +30,16 @@ public final class World {
     }
 
     /**
+     * Removes every entity despawned since the last system ran, for despawns made outside {@link #update}: otherwise
+     * they wait for the next update, which a world left idle may not get for a while.
+     */
+    public void removeDespawned() {
+        if (despawned.isEmpty()) return;
+        entities.removeIf(despawned::contains);
+        despawned.clear();
+    }
+
+    /**
      * Whether the entity is in the world: spawned, and not yet removed after a {@link #despawn}.
      */
     public boolean contains(Entity e) {

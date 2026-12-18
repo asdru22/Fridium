@@ -7,12 +7,17 @@ import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.route.RoomLevels;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.SplittableRandom;
 
 /**
  * The level the party plays once the game started: one {@link Match} at a time, as the party always travels together.
- * Crossing a door replaces it with a match in the room of the run the door leads to, built from the party's
- * {@link LevelState} for that room, so it goes on from what was done there for good. A door opens only with every
+ * Crossing a door moves the party into the match of the room of the run the door leads to. Every room of the depth
+ * being played keeps its match while the party is elsewhere, untouched and not ticked, so the party finds it as it left
+ * it: mobs where they stood with the health they had, loot on the floor. A room not entered yet is built from the
+ * party's {@link LevelState} for it, so it goes on from what was done there for good. Crossing the main exit drops
+ * the kept matches with the depth, as the party forgets its rooms ({@link Party#reached}). A door opens only with every
  * living hero near it, and takes every player along, the dead watchers too; through a main exit, into the spine room
  * of the next depth, the dead come back ({@link Match#arriveRevived}). The doors of the level the game starts on
  * (the lobby) lead to the room the party last reached ({@link Party#entry}). A player who joins a started game enters
@@ -40,6 +45,11 @@ final class Matches {
      * the party where it was.
      */
     private Match match;
+    /**
+     * The match of every room of the depth being played that the party entered, its own included; none for the level
+     * the game starts on, which no door leads back to.
+     */
+    private final Map<RoomId, Match> kept = new HashMap<>();
     private boolean over;
 
     Matches(Outbox outbox, Party party, Level first, String firstMap, RoomLevels rooms, SplittableRandom rng) {
@@ -131,23 +141,36 @@ final class Matches {
     }
 
     /**
+     * Whether the match of {@code room} is kept for the party to come back to; for tests.
+     */
+    boolean keeps(RoomId room) {
+        return kept.containsKey(room);
+    }
+
+    /**
      * Moves every player, the dead watchers too, through the door one of them opened, into the room it leads to,
-     * arriving on the doors leading back ({@link Place#arrivals}). A room that cannot be built, or a door to the room
-     * the party is in, leaves everyone where they are. Returns whether the party moved.
+     * arriving on the doors leading back ({@link Place#arrivals}): the room's kept match, else a new one. A room that
+     * cannot be built, or a door to the room the party is in, leaves everyone where they are. Returns whether the party
+     * moved.
      */
     private boolean cross(Match.Crossing crossing) {
         var from = match;
         if (!from.has(crossing.connection())) return false;
         var to = crossing.to();
         if (to.equals(from.room())) return false;
-        Match target;
-        try {
-            target = newMatch(to);
-        } catch (RuntimeException e) {
-            Log.error("Server", "Door to " + to + " leads nowhere", e);
-            return false;
+        var target = kept.get(to);
+        if (target == null) {
+            try {
+                target = newMatch(to);
+            } catch (RuntimeException e) {
+                Log.error("Server", "Door to " + to + " leads nowhere", e);
+                return false;
+            }
+            kept.put(to, target);
         }
         party.reached(to);
+        // The depths left behind are forgotten, their rooms with them.
+        kept.keySet().removeIf(r -> r.depth() < to.depth());
         boolean deeper = from.room() != null && to.spine() && to.depth() > from.room().depth();
         for (int connection : from.connections()) {
             var player = from.leave(connection).orElseThrow();
@@ -166,7 +189,7 @@ final class Matches {
     }
 
     /**
-     * A match in {@code room}, as the party left it.
+     * A new match in {@code room}, as the party's {@link LevelState} for it says.
      *
      * @throws RuntimeException if its level cannot be built
      */

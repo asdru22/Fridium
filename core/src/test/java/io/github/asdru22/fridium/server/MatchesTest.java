@@ -1,7 +1,12 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -10,6 +15,7 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.server.route.RoomLevels;
 import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +43,14 @@ class MatchesTest {
      * on to the right, far enough to be out of {@link io.github.asdru22.fridium.entities.Door#GATHER}.
      */
     private Matches started(String firstMap) {
+        return started(firstMap, (id, route, seed) -> id.depth() == 1 && id.spine()
+            ? Level.parse("##########", "#PD......#", "##########") : Level.parse("#####", "#.P.#", "#####"));
+    }
+
+    /**
+     * As {@link #started(String)}, but each room built by {@code rooms}.
+     */
+    private Matches started(String firstMap, RoomLevels rooms) {
         room.join(ANN, "ann-pc", "Ann");
         room.join(BOB, "bob-pc", "Bob");
         room.pick(ANN, HeroClass.WARRIOR);
@@ -45,9 +59,7 @@ class MatchesTest {
         party.bind(ANN);
         party.bind(BOB);
         var matches = new Matches(outbox, party, Level.parse("##########", "#PD......#", "##########"), firstMap,
-            (id, route, seed) -> id.depth() == 1 && id.spine()
-                ? Level.parse("##########", "#PD......#", "##########") : Level.parse("#####", "#.P.#", "#####"),
-            new SplittableRandom(1));
+            rooms, new SplittableRandom(1));
         matches.start();
         matches.tick(Network.TICK);
         return matches;
@@ -82,6 +94,40 @@ class MatchesTest {
         input.held = doorSeenBy(connection);
         matches.handle(connection, input);
         for (int i = 0; i < Network.TICK_RATE * 3 / 2; i++) matches.tick(Network.TICK);
+    }
+
+    /**
+     * {@code connection}'s player, and every other living hero of the party, stand next to the door at column
+     * {@code f}, then it holds the button on that door for up to 1.5 s, until the party moved: the room it arrives in
+     * is not ticked yet.
+     */
+    private void holdDoorAt(Matches matches, int connection, int f) {
+        for (int c : new int[]{ANN, BOB}) if (player(c).hero != null) standAt(c, f == 1 ? 2 : f - 1);
+        tickSnapshots(matches);
+        var input = new Protocol.Input();
+        input.held = seenBy(connection).stream().filter(e -> e.kind == NetKind.DOOR && Math.round(e.f) == f)
+            .findFirst().orElseThrow().id;
+        matches.handle(connection, input);
+        var from = matches.match();
+        for (int i = 0; i < Network.TICK_RATE * 3 / 2 && matches.match() == from; i++) matches.tick(Network.TICK);
+    }
+
+    /**
+     * Rooms where the party can walk out and back: each spine room has its main exit at column 1, left of the hero
+     * spawn, the door into branch 1 at column 3, right of it, and an orc far off at column 14; each branch room has one
+     * door, the way back, at column 2.
+     */
+    private Matches withBranch() {
+        return started(START, (id, route, seed) -> id.spine()
+            ? Level.parse("################", "#DPD..........O#", "################")
+            : Level.parse("######", "#PD..#", "######"));
+    }
+
+    /**
+     * The one mob of the party's match.
+     */
+    private static Entity mob(Matches matches) {
+        return matches.match().world().first(XpDropComponent.class).orElseThrow();
     }
 
     private void tickSnapshots(Matches matches) {
@@ -171,6 +217,65 @@ class MatchesTest {
         matches.enter(BOB);
         assertEquals(FIRST, matches.match().room());
         assertTrue(matches.match().has(BOB));
+    }
+
+    @Test
+    void aRoomStaysAsThePartyLeftItUntilAMainExit() {
+        var matches = withBranch();
+        holdDoor(matches, ANN);
+        assertEquals(FIRST, matches.match().room());
+        var spine = matches.match();
+        var orc = mob(matches);
+        var health = orc.getComponent(HealthComponent.class).orElseThrow();
+        health.hurt(health.max() / 2);
+        holdDoorAt(matches, ANN, 3);
+        var branch = new RoomId(1, 1, 1);
+        assertEquals(branch, matches.match().room());
+        assertTrue(spine.isEmpty(), "nobody stays behind");
+        assertFalse(spine.world().contains(player(ANN).hero), "nor any hero's body");
+        var left = orc.getComponent(TransformComponent.class).orElseThrow().pos.cpy();
+        double hurt = health.current();
+
+        holdDoorAt(matches, ANN, 2);
+        assertSame(spine, matches.match(), "the room the party left");
+        assertSame(orc, mob(matches), "the same orc");
+        assertEquals(left, orc.getComponent(TransformComponent.class).orElseThrow().pos, "where it stood");
+        assertEquals(hurt, health.current(), 1e-9, "as hurt as it was");
+        assertTrue(health.current() < health.max());
+        var mobs = new int[1];
+        spine.world().each(XpDropComponent.class, xp -> mobs[0]++);
+        assertEquals(1, mobs[0], "nothing spawned again");
+        assertTrue(matches.keeps(branch));
+
+        holdDoorAt(matches, ANN, 1);
+        assertEquals(RoomId.spine(2), matches.match().room());
+        assertFalse(matches.keeps(FIRST) || matches.keeps(branch), "the depth left behind is forgotten");
+        assertTrue(matches.keeps(RoomId.spine(2)));
+    }
+
+    @Test
+    void lootForOnePlayerStaysItsOwnInAKeptRoomButNotAcrossARejoin() {
+        var matches = withBranch();
+        holdDoor(matches, ANN);
+        var spine = matches.match();
+        Item.spawnFor(spine.world(), ItemInstance.plain(WarriorWeapons.DULL_SWORD), 10, 1, Level.FLOOR_H, BOB);
+        holdDoorAt(matches, ANN, 3);
+        holdDoorAt(matches, ANN, 2);
+        assertSame(spine, matches.match());
+        tickSnapshots(matches);
+        assertEquals(1, seenBy(BOB).stream().filter(e -> e.kind == NetKind.ITEM).count(), "Bob's loot waited for him");
+        assertEquals(0, seenBy(ANN).stream().filter(e -> e.kind == NetKind.ITEM).count());
+
+        // Bob comes back on a new connection: the loot was his old connection's, as on a level never left.
+        int again = 3;
+        party.leave(BOB);
+        matches.leave(BOB);
+        room.leave(BOB);
+        room.join(again, "bob-pc", "Bob");
+        party.bind(again);
+        matches.enter(again);
+        tickSnapshots(matches);
+        assertEquals(0, seenBy(again).stream().filter(e -> e.kind == NetKind.ITEM).count());
     }
 
     @Test

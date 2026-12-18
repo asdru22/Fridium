@@ -1,4 +1,5 @@
 - display level on game end screen
-- balance mobs based on number of Session players, not alive players (either by stats, or by numbers)
 - fix health bar loosing health animation replaying when entering a room
-- make @core/src/main/java/io/github/asdru22/fridium/systems/render/PropHoverSystem.java use optionals and not explicit null checks
+
+For later
+- balance mobs based on number of Session players, not alive players (either by stats, or by numbers)
