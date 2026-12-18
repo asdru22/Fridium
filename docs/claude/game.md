@@ -38,7 +38,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - A **door** leads to another room; holding the button on it for a second opens it, but only while every living hero
   of the party is near it. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
   door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
-  exit leads to the next depth's, and 1 to 3 **side branches** off it of 1 to 3 rooms each: every branch room has a
+  exit leads to the next depth's, and 1 to 3 **side branches** off it of 1 to 3 rooms each (per depth, from `content/route/RouteTunings`): every branch room has a
   door back and, the last of a branch longer than one room, a shortcut to the spine room (`docs/plan.md`). Every room,
   spine or branch, holds a **fight** (mobs from the depth's pools, more the deeper), **loot** (a chest), **both**, or
   **nothing**, a breather; spine rooms mostly fight, branch rooms hold loot more often. What the party does to a level lasts for the whole game, saves included: killed mobs

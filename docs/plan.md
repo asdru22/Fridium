@@ -100,7 +100,7 @@ two-client run for anything networked). Each step updates the `docs/claude/*.md`
      `StateField`); `DoorVisuals` builds the door from it.
    - The editor's `MarkerLooks` draws a door marker with the look of the exit it names (`main`: gate), else wooden.
    - A branch door's hover label says what the branch's first room holds (`Txt` lines per content).
-10. **Tuning** (Haiku). Branch counts and lengths per depth, content odds for spine and branch rooms, as content data.
+10. **Tuning** (Haiku). Done. `content/route/RouteTunings` holds a `RouteTuning` per depth range (`EARLY` from 1, `MIDDLE` from 3, `DEEP` from 6): branch counts and lengths, and `RoomOdds` for spine and branch rooms. `Route.of` and `ContentOdds.roll` read the depth's tuning; `Route.MAX_BRANCHES` stays the cap.
 
 ## Open questions
 

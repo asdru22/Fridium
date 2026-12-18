@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.RouteTunings;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -31,20 +32,30 @@ class RouteTest {
     }
 
     @Test
-    void branchCountsAndLengthsStayWithinBounds() {
+    void branchCountsAndLengthsStayWithinTheDepthsTuning() {
         for (long seed = 0; seed < 50; seed++)
             for (int depth = 1; depth <= 10; depth++) {
                 var route = Route.of(seed, depth);
+                var tuning = RouteTunings.of(depth);
                 assertEquals(depth, route.depth());
                 int count = route.branches().size();
-                assertTrue(count >= Route.MIN_BRANCHES && count <= Route.MAX_BRANCHES, "branches " + count);
+                assertTrue(count >= tuning.minBranches() && count <= tuning.maxBranches(), "branches " + count);
                 for (int n = 1; n <= count; n++) {
                     var branch = route.branch(n);
                     assertEquals(n, branch.number());
                     assertEquals(depth, branch.depth());
-                    assertTrue(branch.length() >= Route.MIN_LENGTH && branch.length() <= Route.MAX_LENGTH);
+                    assertTrue(branch.length() >= tuning.minLength() && branch.length() <= tuning.maxLength());
                 }
             }
+    }
+
+    @Test
+    void everyTuningFitsTheDoorNamesAndTheTableStartsAtDepthOne() {
+        assertEquals(1, RouteTunings.ALL.getFirst().fromDepth());
+        for (int i = 1; i < RouteTunings.ALL.size(); i++)
+            assertTrue(RouteTunings.ALL.get(i - 1).fromDepth() < RouteTunings.ALL.get(i).fromDepth(), "in depth order");
+        for (var tuning : RouteTunings.ALL) assertTrue(tuning.maxBranches() <= Route.MAX_BRANCHES, tuning.toString());
+        assertThrows(IllegalArgumentException.class, () -> RouteTunings.of(0));
     }
 
     @Test

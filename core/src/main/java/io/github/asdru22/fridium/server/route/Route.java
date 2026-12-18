@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.RouteTuning;
+import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.random.Seeds;
 
 import java.util.ArrayList;
@@ -14,13 +16,10 @@ import java.util.SplittableRandom;
  */
 public final class Route {
     /**
-     * Side branches of a depth, at least and at most. Plan step 10 moves these to content data, by depth.
+     * The most side branches any depth's {@link RouteTuning} may give. Door markers are named for exits up front
+     * ({@link Exit#names}), so this is fixed for the game, whatever the tuning says.
      */
-    public static final int MIN_BRANCHES = 1, MAX_BRANCHES = 3;
-    /**
-     * Rooms of a side branch, at least and at most.
-     */
-    public static final int MIN_LENGTH = 1, MAX_LENGTH = 3;
+    public static final int MAX_BRANCHES = 3;
     /**
      * Name of the seed part {@link #of} rolls from, beside each room's own ({@link RoomId#seed}).
      */
@@ -32,11 +31,13 @@ public final class Route {
 
     private final long seed;
     private final int depth;
+    private final RouteTuning tuning;
     private final List<Branch> branches;
 
-    private Route(long seed, int depth, List<Branch> branches) {
+    private Route(long seed, int depth, RouteTuning tuning, List<Branch> branches) {
         this.seed = seed;
         this.depth = depth;
+        this.tuning = tuning;
         this.branches = List.copyOf(branches);
     }
 
@@ -45,12 +46,15 @@ public final class Route {
      */
     public static Route of(long seed, int depth) {
         RoomId.spine(depth);
+        var tuning = RouteTunings.of(depth);
+        if (tuning.maxBranches() > MAX_BRANCHES)
+            throw new IllegalStateException("tuning of depth " + depth + " over " + MAX_BRANCHES + " branches");
         var rng = new SplittableRandom(Seeds.of(seed, SEED, depth));
-        int count = rng.nextInt(MIN_BRANCHES, MAX_BRANCHES + 1);
+        int count = rng.nextInt(tuning.minBranches(), tuning.maxBranches() + 1);
         var branches = new ArrayList<Branch>(count);
         for (int number = 1; number <= count; number++)
-            branches.add(new Branch(depth, number, rng.nextInt(MIN_LENGTH, MAX_LENGTH + 1)));
-        return new Route(seed, depth, branches);
+            branches.add(new Branch(depth, number, rng.nextInt(tuning.minLength(), tuning.maxLength() + 1)));
+        return new Route(seed, depth, tuning, branches);
     }
 
     public int depth() {
@@ -128,6 +132,6 @@ public final class Route {
      */
     public Contents contents(RoomId room) {
         if (!has(room)) throw new IllegalArgumentException("no room " + room + " at depth " + depth);
-        return ContentOdds.roll(room, new SplittableRandom(Seeds.of(room.seed(seed), CONTENTS)));
+        return ContentOdds.roll(room, tuning, new SplittableRandom(Seeds.of(room.seed(seed), CONTENTS)));
     }
 }

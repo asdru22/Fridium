@@ -1,40 +1,39 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.RoomOdds;
+import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.random.Weighted;
 
 import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * How likely a room is to hold each {@link Contents}: spine rooms mostly fight, as the main way is where the run's
- * mobs are; branch rooms more often hold loot, worth the walk off the spine. The same at every depth for now; plan
- * step 10 moves the odds to content data, by depth.
+ * How likely a room is to hold each {@link Contents}, from the depth's {@link RouteTuning} (spine and branch odds
+ * differ there: branch rooms more often hold loot, worth the walk off the spine).
  */
 public final class ContentOdds {
-    private static final Weighted<Odds> SPINE = new Weighted<>(List.of(
-        new Odds(Contents.NONE, 1),
-        new Odds(Contents.of(Content.FIGHT), 6),
-        new Odds(Contents.of(Content.LOOT), 1),
-        new Odds(Contents.of(Content.FIGHT, Content.LOOT), 2)), Odds::weight);
-    private static final Weighted<Odds> BRANCH = new Weighted<>(List.of(
-        new Odds(Contents.NONE, 1),
-        new Odds(Contents.of(Content.FIGHT), 3),
-        new Odds(Contents.of(Content.LOOT), 2),
-        new Odds(Contents.of(Content.FIGHT, Content.LOOT), 3)), Odds::weight);
-
     private ContentOdds() {
     }
 
     /**
-     * What {@code room} holds, rolled from {@code rng}.
+     * What {@code room} holds, rolled from {@code rng} with the odds of {@code tuning} for its kind of room.
      */
-    public static Contents roll(RoomId room, SplittableRandom rng) {
-        return (room.spine() ? SPINE : BRANCH).pick(rng).contents();
+    public static Contents roll(RoomId room, RouteTuning tuning, SplittableRandom rng) {
+        return weighted(room.spine() ? tuning.spine() : tuning.branch()).pick(rng).contents();
+    }
+
+    private static Weighted<Chance> weighted(RoomOdds odds) {
+        return new Weighted<>(List.of(
+            new Chance(Contents.NONE, odds.none()),
+            new Chance(Contents.of(Content.FIGHT), odds.fight()),
+            new Chance(Contents.of(Content.LOOT), odds.loot()),
+            new Chance(Contents.of(Content.FIGHT, Content.LOOT), odds.both())),
+            Chance::weight);
     }
 
     /**
      * {@code contents} with relative chance {@code weight}, at least 1.
      */
-    private record Odds(Contents contents, int weight) {
+    private record Chance(Contents contents, int weight) {
     }
 }
