@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,15 +35,22 @@ class LevelFormatTest {
     }
 
     @Test
-    void aMapKeepsTheDepthItIsTheSpineRoomOf() {
-        var level = Level.builder(1, 1).depth(4).column(0, 0, List.of(Blocks.GRASS)).build();
-        for (var text : List.of(LevelFormat.write(level), LevelFormat.writeCompact(level)))
-            assertEquals(4, LevelFormat.read(text).depth());
-        assertEquals(0, LevelFormat.read(LevelFormat.write(Level.testRoom())).depth());
-        assertEquals(0, LevelFormat.read("""
-            {"width": 1, "height": 1, "tiles": ["", "grass"], "rows": [[1]]}""").depth(), "older maps name none");
-        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
-            {"width": 1, "height": 1, "depth": -1, "tiles": ["", "grass"], "rows": [[1]]}"""));
+    void aMapKeepsWhereItMayGoInARun() {
+        var level = Level.builder(1, 1).column(0, 0, List.of(Blocks.GRASS)).build();
+        var placed = new RoomPlacement(RoomPlacement.Slot.ANY, 2, RoomPlacement.NO_LIMIT, 3);
+        assertEquals(Optional.of(placed), LevelFormat.placement(LevelFormat.write(level, placed)));
+        assertEquals(Optional.empty(), LevelFormat.placement(LevelFormat.write(level)));
+        assertEquals(1, LevelFormat.read(LevelFormat.write(level, placed)).width());
+    }
+
+    @Test
+    void anOlderDepthReadsAsASpineSlotAtThatDepth() {
+        assertEquals(Optional.of(new RoomPlacement(RoomPlacement.Slot.SPINE, 4, 4, 1)),
+            LevelFormat.placement("{\"depth\": 4}"));
+        assertEquals(Optional.empty(), LevelFormat.placement("{\"depth\": 0}"));
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.placement("{\"depth\": -1}"));
+        assertThrows(IllegalArgumentException.class,
+            () -> LevelFormat.placement("{\"room\": {\"slot\": \"attic\"}}"));
     }
 
     @Test

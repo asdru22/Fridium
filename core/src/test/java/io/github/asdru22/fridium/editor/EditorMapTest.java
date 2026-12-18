@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.RoomPlacement;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,15 +37,14 @@ class EditorMapTest {
     }
 
     @Test
-    void theDepthSurvivesEditingAndUndo() {
-        var level = Level.builder(1, 1).depth(2).column(0, 0, List.of(Blocks.GRASS)).build();
-        var map = EditorMap.of(level);
-        assertEquals(2, map.depth());
+    void theRoomPlacementSurvivesUndo() {
+        var map = EditorMap.blank();
+        var placed = new RoomPlacement(RoomPlacement.Slot.SPINE, 2, 2, 1);
+        map.placement(placed);
         var before = map.snapshot();
-        map.depth(5);
-        assertEquals(5, map.toLevel().depth());
+        map.placement(null);
         map.restore(before);
-        assertEquals(2, map.toLevel().depth());
+        assertEquals(placed, map.placement());
     }
 
     @Test

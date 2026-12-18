@@ -44,7 +44,6 @@ class GeneratedRoomsTest {
                     var names = level.markers(MarkerKind.DOOR).stream().map(Marker::ref).toList();
                     assertEquals(route.exits(room).stream().map(Exit::name).toList(), names, room.toString());
                     assertEquals(1, level.markers(MarkerKind.HERO).size());
-                    assertEquals(0, level.depth(), "a generated room names no depth");
                 }
             }
     }

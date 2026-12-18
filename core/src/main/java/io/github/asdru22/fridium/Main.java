@@ -171,7 +171,7 @@ public class Main extends Game {
      * otherwise.
      */
     private static RoomCatalog rooms() {
-        return new RoomCatalog(List.of(new HandMadeRooms(MapFiles.withDepth()), new GeneratedRooms()));
+        return new RoomCatalog(List.of(new HandMadeRooms(MapFiles.rooms()), new GeneratedRooms()));
     }
 
     /**
@@ -233,6 +233,7 @@ public class Main extends Game {
         EditorMap editing;
         try {
             editing = map == null ? EditorMap.blank() : EditorMap.of(MapFiles.load(map));
+            if (map != null) editing.placement(MapFiles.placement(map).orElse(null));
         } catch (RuntimeException e) {
             Gdx.app.error("Main", "Loading map " + map + " failed", e);
             showMenu("Bad map " + map + ": " + e.getMessage());

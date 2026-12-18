@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Saved maps: one {@link LevelFormat JSON} file each in the {@value #FOLDER} folder beside the game, which is
@@ -55,34 +56,46 @@ public final class MapFiles {
      */
     public static Level load(String name) {
         if (name.equals(TESTROOM)) return Level.testRoom();
+        return LevelFormat.read(text(name));
+    }
+
+    private static String text(String name) {
         var file = file(name);
         if (!file.exists()) throw new IllegalArgumentException("No map " + name);
-        return LevelFormat.read(file.readString("UTF-8"));
+        return file.readString("UTF-8");
     }
 
     /**
-     * Every saved map that names a depth of the run ({@link Level#depth}), to be that depth's spine room, by id in
-     * order of {@link #names}. A map that cannot be read is left out, and logged, so one bad map never stops a game.
+     * Where the saved map {@code name} may go in a run, if it says; the built-in test room goes nowhere.
+     *
+     * @throws IllegalArgumentException if the file is missing or its room block is not valid
      */
-    public static Map<String, Level> withDepth() {
-        var maps = new LinkedHashMap<String, Level>();
+    public static Optional<RoomPlacement> placement(String name) {
+        return name.equals(TESTROOM) ? Optional.empty() : LevelFormat.placement(text(name));
+    }
+
+    /**
+     * Every saved map that may be a room of the run ({@link RoomPlacement}), by id in order of {@link #names}. A map
+     * that cannot be read is left out, and logged, so one bad map never stops a game.
+     */
+    public static Map<String, RoomTemplate> rooms() {
+        var rooms = new LinkedHashMap<String, RoomTemplate>();
         for (var name : names()) {
-            if (name.equals(TESTROOM)) continue;
             try {
-                var level = load(name);
-                if (level.depth() > 0) maps.put(name, level);
+                placement(name).ifPresent(placement -> rooms.put(name, new RoomTemplate(load(name), placement)));
             } catch (RuntimeException e) {
                 Log.error("Maps", "Map " + name + " left out of the run", e);
             }
         }
-        return maps;
+        return rooms;
     }
 
     /**
-     * Writes {@code level} as {@code name}, replacing a map of that name.
+     * Writes {@code level} as {@code name}, replacing a map of that name; {@code placement} is its room block, null
+     * for none.
      */
-    public static void save(String name, Level level) {
-        file(name).writeString(LevelFormat.write(level), false, "UTF-8");
+    public static void save(String name, Level level, RoomPlacement placement) {
+        file(name).writeString(LevelFormat.write(level, placement), false, "UTF-8");
     }
 
     /**

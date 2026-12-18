@@ -25,7 +25,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - Built: the route of each depth (a spine room, whose main exit leads one-way down, and side branches off it), from
   the seed, and every room generated from its own seed: size, pillars, doors, and what it holds (a fight, loot, both,
   or nothing). A generated room comes only from the seed and which room it is, so it is the same after loading the
-  save, and the save need not hold its layout. A hand-made map naming a depth is that depth's spine room instead.
+  save, and the save need not hold its layout. A hand-made map may be a spine or branch room instead, where its `room` block allows.
 
 ## A run
 

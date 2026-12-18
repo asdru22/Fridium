@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.level;
 
 import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
 import com.badlogic.gdx.utils.SerializationException;
@@ -16,6 +17,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,8 +40,10 @@ import java.util.regex.Pattern;
  *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ] }
  * </pre>
  * A marker that names something writes it under its kind's {@link MarkerKind.Ref#key}: a mob its pool, a door the
- * exit it is, {@code { "kind": "door", "f": 0, "g": 0, "to": "main" }}. A map that is the spine room of a depth of
- * the run says so as {@code "depth": 3}; 0, or nothing in older maps, is none.
+ * exit it is, {@code { "kind": "door", "f": 0, "g": 0, "to": "main" }}. A map that may be a room of the run says
+ * where ({@link RoomPlacement}) as {@code "room": { "slot": "spine", "from": 1, "to": 3, "weight": 1 }}; nothing, or
+ * null, is nowhere. It is no part of the {@link Level}: {@link #placement} reads it. Older maps wrote
+ * {@code "depth": 3} instead, which reads as a spine slot at that depth alone.
  */
 public final class LevelFormat {
     /**
@@ -59,10 +63,19 @@ public final class LevelFormat {
      * {@code level} laid out for people to read, one row of tiles per line, as maps are saved.
      */
     public static String write(Level level) {
+        return write(level, null);
+    }
+
+    /**
+     * {@link #write(Level)} with the map's {@code room} block; null for none.
+     */
+    public static String write(Level level, RoomPlacement placement) {
         var settings = new JsonValue.PrettyPrintSettings();
         settings.outputType = JsonWriter.OutputType.json;
         settings.singleLineColumns = SINGLE_LINE;
-        var text = json().prettyPrint(file(level), settings);
+        var file = file(level);
+        file.room = placement == null ? null : RoomFile.of(placement);
+        var text = json().prettyPrint(file, settings);
         return GRID.matcher(text).replaceAll(grid -> Matcher.quoteReplacement(
             grid.group(1) + "[\n\t" + grid.group(2).replaceAll(",\\s*", ",\n\t") + "\n]"));
     }
@@ -78,7 +91,6 @@ public final class LevelFormat {
         var file = new LevelFile();
         file.width = level.width();
         file.height = level.height();
-        file.depth = level.depth();
         var tiles = new Palette();
         var decos = new Palette();
         var cells = new int[level.height()][level.width()];
@@ -153,8 +165,6 @@ public final class LevelFormat {
         if (file.decos != null)
             for (var id : file.decos) decos.add(id == null || id.isBlank() ? null : Decos.byId(id.trim()));
         var b = Level.builder(file.width, file.height);
-        if (file.depth < 0) throw new IllegalArgumentException("Level depth " + file.depth + " below 0");
-        b.depth(file.depth);
         for (int r = 0; r < file.height; r++) {
             int g = file.height - 1 - r;
             var row = row(file.rows, r, file.width, "Level row");
@@ -180,6 +190,28 @@ public final class LevelFormat {
             }
         }
         return b.build();
+    }
+
+    /**
+     * Where the map {@code text} may go in a run, if it says.
+     *
+     * @throws IllegalArgumentException if {@code text} is not JSON or its room block names no valid place
+     */
+    public static Optional<RoomPlacement> placement(String text) {
+        try {
+            var root = new JsonReader().parse(text);
+            if (root == null) throw new IllegalArgumentException("Not a level: empty");
+            var room = root.get("room");
+            if (room != null && !room.isNull())
+                return Optional.of(new RoomPlacement(RoomPlacement.Slot.byId(room.getString("slot", null)),
+                    room.getInt("from", 1), room.getInt("to", RoomPlacement.NO_LIMIT), room.getInt("weight", 1)));
+            int depth = root.getInt("depth", 0);
+            if (depth < 0) throw new IllegalArgumentException("Level depth " + depth + " below 0");
+            return depth == 0 ? Optional.empty()
+                : Optional.of(new RoomPlacement(RoomPlacement.Slot.SPINE, depth, depth, 1));
+        } catch (SerializationException e) {
+            throw new IllegalArgumentException("Not a level: " + e.getMessage(), e);
+        }
     }
 
     private static int[] row(Row[] rows, int r, int width, String what) {
@@ -244,9 +276,9 @@ public final class LevelFormat {
     public static final class LevelFile {
         public int width, height;
         /**
-         * Depth of the run whose spine room the map is, from 1; 0 for none.
+         * Where the map may go in a run; null for nowhere. Read by {@link LevelFormat#placement}.
          */
-        public int depth;
+        public RoomFile room;
         /**
          * Palette of tiles: block ids bottom first, separated by spaces; "" is a hole.
          */
@@ -265,6 +297,23 @@ public final class LevelFormat {
         public Row[] decoRows;
         public PoolFile[] pools;
         public MarkerFile[] markers;
+    }
+
+    /**
+     * A {@link RoomPlacement} as written.
+     */
+    public static final class RoomFile {
+        public String slot;
+        public int from, to, weight;
+
+        private static RoomFile of(RoomPlacement placement) {
+            var file = new RoomFile();
+            file.slot = placement.slot().id;
+            file.from = placement.from();
+            file.to = placement.to();
+            file.weight = placement.weight();
+            return file;
+        }
     }
 
     /**

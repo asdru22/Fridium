@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.level.RoomPlacement;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -13,6 +14,7 @@ import io.github.asdru22.fridium.systems.render.PixelKit;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 /**
  * The creative mode's overlay, in window pixels: help and what is under the cursor at the top left, the palette of
@@ -169,24 +171,35 @@ final class EditorHud {
     }
 
     /**
-     * Draws the panel at the top right, the depth the map is the spine room of and the exit doors are above the spawn
+     * Draws the panel at the top right, where the map may go in a run and the exit doors are above the spawn
      * pools, and returns its bottom edge.
      */
     private int pools(EditorSession session, int size, int w, int h) {
         var enemies = List.copyOf(Enemies.all());
         int width = 96 * size, line = LINE * size;
-        int height = (8 + enemies.size()) * line + 4 * size;
+        var placement = session.map.placement();
+        int height = (8 + (placement == null ? 0 : 3) + enemies.size()) * line + 4 * size;
         int left = w - width - 3 * size, top = h - 3 * size;
         panels.add(new Rectangle(left, top - height, width, height));
         kit.rect(Palette.PANEL, 1, left, top - height, width, height);
         int x = left + 3 * size, y = top - 3 * size - PixelFont.HEIGHT * size;
-        text(Text.get(Txt.EDITOR_DEPTH), Palette.GOLD, x, y, size);
+        text(Text.get(Txt.EDITOR_ROOM), Palette.GOLD, x, y, size);
         y -= line;
-        int depth = session.map.depth();
-        button("<", x, y, size, () -> session.cycleDepth(-1));
-        text(depth == 0 ? Text.get(Txt.EDITOR_NONE) : Integer.toString(depth), Color.WHITE, x + 10 * size, y, size);
-        button(">", left + width - 10 * size, y, size, () -> session.cycleDepth(1));
+        int arrow = left + width - 10 * size;
+        choice(null, placement == null ? Text.get(Txt.EDITOR_NONE) : placement.slot().id, x, arrow, y, size,
+            session::cycleSlot);
         y -= line;
+        if (placement != null) {
+            choice(Txt.EDITOR_ROOM_FROM, Integer.toString(placement.from()), x, arrow, y, size, session::cycleFrom);
+            y -= line;
+            var to = placement.to() == RoomPlacement.NO_LIMIT ? Text.get(Txt.EDITOR_NONE)
+                : Integer.toString(placement.to());
+            choice(Txt.EDITOR_ROOM_TO, to, x, arrow, y, size, session::cycleTo);
+            y -= line;
+            choice(Txt.EDITOR_ROOM_WEIGHT, Integer.toString(placement.weight()), x, arrow, y, size,
+                session::cycleWeight);
+            y -= line;
+        }
         text(Text.get(Txt.EDITOR_DOOR_TO), Palette.GOLD, x, y, size);
         y -= line;
         var door = session.door();
@@ -219,6 +232,20 @@ final class EditorHud {
             y -= line;
         }
         return top - height;
+    }
+
+    /**
+     * A row with {@code value} between buttons stepping it back and on, after {@code label} if not null.
+     */
+    private void choice(Txt label, String value, int x, int arrow, int y, int size, IntConsumer step) {
+        int at = x;
+        if (label != null) {
+            text(Text.get(label), DIM, x, y, size);
+            at += 34 * size;
+        }
+        button("<", at, y, size, () -> step.accept(-1));
+        text(value, Color.WHITE, at + 10 * size, y, size);
+        button(">", arrow, y, size, () -> step.accept(1));
     }
 
     private void prompt(String name, int size, int w, int h) {

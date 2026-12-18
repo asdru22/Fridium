@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.RoomPlacement;
 import io.github.asdru22.fridium.server.route.Exit;
 
 import java.util.ArrayDeque;
@@ -13,6 +14,7 @@ import java.util.Deque;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * What the creative mode is doing besides the map itself: the palette and its chosen tool, what markers put down name
@@ -142,13 +144,54 @@ final class EditorSession {
     }
 
     /**
-     * Moves the depth whose spine room the map is by {@code step}, never below 0, none.
+     * Moves the map's slot by {@code step} through none and every {@link RoomPlacement.Slot}, wrapping around. A map
+     * given a slot starts at every depth with weight 1.
      */
-    void cycleDepth(int step) {
-        int depth = Math.max(0, map.depth() + step);
-        if (depth == map.depth()) return;
+    void cycleSlot(int step) {
+        var slots = RoomPlacement.Slot.values();
+        var now = map.placement();
+        int at = now == null ? 0 : now.slot().ordinal() + 1;
+        int next = Math.floorMod(at + step, slots.length + 1);
+        if (next == 0) place(null);
+        else if (now == null) place(new RoomPlacement(slots[next - 1], 1, RoomPlacement.NO_LIMIT, 1));
+        else place(new RoomPlacement(slots[next - 1], now.from(), now.to(), now.weight()));
+    }
+
+    /**
+     * Moves the shallowest depth the map may be used at by {@code step}, from 1; a deepest one is pushed along.
+     */
+    void cycleFrom(int step) {
+        var now = map.placement();
+        if (now == null) return;
+        int from = Math.max(1, now.from() + step);
+        int to = now.to() == RoomPlacement.NO_LIMIT ? now.to() : Math.max(from, now.to());
+        place(new RoomPlacement(now.slot(), from, to, now.weight()));
+    }
+
+    /**
+     * Moves the deepest depth the map may be used at by {@code step}; below its shallowest there is no limit, and one
+     * step up from no limit is the shallowest.
+     */
+    void cycleTo(int step) {
+        var now = map.placement();
+        if (now == null) return;
+        int to = now.to() == RoomPlacement.NO_LIMIT ? now.from() - 1 + step : now.to() + step;
+        place(new RoomPlacement(now.slot(), now.from(), to < now.from() ? RoomPlacement.NO_LIMIT : to, now.weight()));
+    }
+
+    /**
+     * Changes the map's weight by {@code step}, never below 1.
+     */
+    void cycleWeight(int step) {
+        var now = map.placement();
+        if (now == null) return;
+        place(new RoomPlacement(now.slot(), now.from(), now.to(), Math.max(1, now.weight() + step)));
+    }
+
+    private void place(RoomPlacement placement) {
+        if (Objects.equals(placement, map.placement())) return;
         checkpoint();
-        map.depth(depth);
+        map.placement(placement);
         changed();
     }
 
@@ -251,7 +294,7 @@ final class EditorSession {
             return;
         }
         try {
-            MapFiles.save(clean, map.toLevel());
+            MapFiles.save(clean, map.toLevel(), map.placement());
         } catch (IllegalArgumentException e) {
             say(Text.get(Txt.EDITOR_NOT_SAVED, e.getMessage()));
             return;

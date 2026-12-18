@@ -4,6 +4,8 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.RoomPlacement;
+import io.github.asdru22.fridium.level.RoomTemplate;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,9 +23,13 @@ class RoomCatalogTest {
         return request -> Optional.of(new BuiltRoom(level, pin));
     }
 
+    private static RoomTemplate template(Level level) {
+        return new RoomTemplate(level, new RoomPlacement(RoomPlacement.Slot.SPINE, 1, 1, 1));
+    }
+
     @Test
     void theFirstFittingAnswerWins() {
-        var map = HandMadeRoomsTest.fitting(ROUTE, 1, 4);
+        var map = HandMadeRoomsTest.fitting(ROUTE, 4);
         var catalog = new RoomCatalog(List.of(request -> Optional.empty(), always(map, "a"), new GeneratedRooms()));
         assertSame(map, catalog.build(SPINE, null).level());
     }
@@ -42,13 +48,13 @@ class RoomCatalogTest {
 
     @Test
     void aRoomIsRebuiltAsPinnedWhileItCanBe() {
-        var map = HandMadeRoomsTest.fitting(ROUTE, 1, 4);
-        var pin = new HandMadeRooms(Map.of("a", map)).answer(SPINE).orElseThrow().pin();
+        var map = HandMadeRoomsTest.fitting(ROUTE, 4);
+        var pin = new HandMadeRooms(Map.of("a", template(map))).answer(SPINE).orElseThrow().pin();
         // Generated rooms come first now, yet the room stays the map it was.
-        var catalog = new RoomCatalog(List.of(new GeneratedRooms(), new HandMadeRooms(Map.of("a", map))));
+        var catalog = new RoomCatalog(List.of(new GeneratedRooms(), new HandMadeRooms(Map.of("a", template(map)))));
         assertSame(map, catalog.build(SPINE, pin).level());
 
-        var changed = new RoomCatalog(List.of(new HandMadeRooms(Map.of("a", HandMadeRoomsTest.fitting(ROUTE, 1, 6))),
+        var changed = new RoomCatalog(List.of(new HandMadeRooms(Map.of("a", template(HandMadeRoomsTest.fitting(ROUTE, 6)))),
             new GeneratedRooms()));
         var rebuilt = changed.build(SPINE, pin);
         assertNotEquals(pin, rebuilt.pin(), "the map changed: built afresh, under another pin");

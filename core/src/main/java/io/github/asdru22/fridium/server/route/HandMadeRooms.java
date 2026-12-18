@@ -1,47 +1,45 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.level.RoomPlacement;
+import io.github.asdru22.fridium.level.RoomTemplate;
+import io.github.asdru22.fridium.random.Weighted;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
- * Rooms where a designer's map wins: the spine room of a depth some hand-made map names ({@link Level#depth}) is one
- * of those maps that fits it ({@link RoomFit}), picked by the room's seed; it answers no other room. A map is pinned by
- * its id and a hash of its content ({@code map:<id>#<hash>}), so a room built from it is rebuilt from it as long as it
- * is there unchanged, whatever maps were added since.
+ * Rooms where a designer's map wins: a room some hand-made map may be ({@link RoomPlacement#allows}) and fits
+ * ({@link RoomFit}, which checks what it holds) is one of those maps, picked by weight from the room's seed; it answers
+ * no other room. A map is pinned by its id and a hash of its level ({@code map:<id>#<hash>}), so a room built from it
+ * is rebuilt from it as long as its level is there unchanged, whatever maps were added or placements changed since.
  */
 public final class HandMadeRooms implements RoomSource {
     private static final String PIN = "map:";
-    private final Map<String, Level> maps;
+    private final Map<String, RoomTemplate> maps;
     private final Map<String, String> pins = new HashMap<>();
-    private final Map<Integer, List<String>> byDepth = new HashMap<>();
 
     /**
-     * Rooms from those of {@code maps}, by id in the order given, that name a depth.
+     * Rooms from {@code maps}, by id in the order given.
      */
-    public HandMadeRooms(Map<String, Level> maps) {
+    public HandMadeRooms(Map<String, RoomTemplate> maps) {
         this.maps = new LinkedHashMap<>(maps);
-        this.maps.forEach((id, map) -> {
-            pins.put(id, PIN + id + "#" + Integer.toHexString(LevelFormat.writeCompact(map).hashCode()));
-            if (map.depth() > 0) byDepth.computeIfAbsent(map.depth(), d -> new ArrayList<>()).add(id);
-        });
+        this.maps.forEach((id, map) ->
+            pins.put(id, PIN + id + "#" + Integer.toHexString(LevelFormat.writeCompact(map.level()).hashCode())));
     }
 
     @Override
     public Optional<BuiltRoom> answer(RoomRequest request) {
         var room = request.room();
-        if (!room.spine()) return Optional.empty();
-        var fitting = byDepth.getOrDefault(room.depth(), List.of()).stream()
-            .filter(id -> RoomFit.misfit(request, maps.get(id)).isEmpty()).toList();
+        var fitting = maps.keySet().stream()
+            .filter(id -> maps.get(id).placement().allows(room.depth(), room.spine()))
+            .filter(id -> RoomFit.misfit(request, maps.get(id).level()).isEmpty()).toList();
         if (fitting.isEmpty()) return Optional.empty();
-        return Optional.of(built(fitting.get(new SplittableRandom(request.seed()).nextInt(fitting.size()))));
+        var weighted = new Weighted<String>(fitting, id -> maps.get(id).placement().weight());
+        return Optional.of(built(weighted.pick(new SplittableRandom(request.seed()))));
     }
 
     @Override
@@ -52,6 +50,6 @@ public final class HandMadeRooms implements RoomSource {
     }
 
     private BuiltRoom built(String id) {
-        return new BuiltRoom(maps.get(id), pins.get(id));
+        return new BuiltRoom(maps.get(id).level(), pins.get(id));
     }
 }
