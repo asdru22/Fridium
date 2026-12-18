@@ -19,21 +19,7 @@ public final class ContentOdds {
      * What {@code room} holds, rolled from {@code rng} with the odds of {@code tuning} for its kind of room.
      */
     public static Contents roll(RoomId room, RouteTuning tuning, SplittableRandom rng) {
-        return weighted(room.spine() ? tuning.spine() : tuning.branch()).pick(rng).contents();
-    }
-
-    private static Weighted<Chance> weighted(RoomOdds odds) {
-        return new Weighted<>(List.of(
-            new Chance(Contents.NONE, odds.none()),
-            new Chance(Contents.of(Content.FIGHT), odds.fight()),
-            new Chance(Contents.of(Content.LOOT), odds.loot()),
-            new Chance(Contents.of(Content.FIGHT, Content.LOOT), odds.both())),
-            Chance::weight);
-    }
-
-    /**
-     * {@code contents} with relative chance {@code weight}, at least 1.
-     */
-    private record Chance(Contents contents, int weight) {
+        var odds = new Weighted<>(room.spine() ? tuning.spine() : tuning.branch(), RoomOdds::weight);
+        return new Contents(odds.pick(rng).holds().stream().map(Content::of).toList());
     }
 }

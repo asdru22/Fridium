@@ -3,6 +3,9 @@ package io.github.asdru22.fridium.editor;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.RoomPlacement;
@@ -49,6 +52,10 @@ final class EditorSession {
      * What markers put down name, by {@link MarkerKind.Ref}; a ref without an entry has nothing chosen.
      */
     private final Map<MarkerKind.Ref, String> chosen = new EnumMap<>(MarkerKind.Ref.class);
+    /**
+     * Every name a ref may be, for the refs whose names do not depend on the map.
+     */
+    private final Map<MarkerKind.Ref, List<String>> choices = new EnumMap<>(MarkerKind.Ref.class);
     private String name;
     private boolean dirty;
     private String message;
@@ -63,6 +70,10 @@ final class EditorSession {
         this.name = name;
         firstPool();
         chosen.put(MarkerKind.Ref.EXIT, Exit.names().getFirst());
+        for (var kind : MarkerKind.values()) if (kind.fallback != null) chosen.put(kind.ref, kind.fallback);
+        choices.put(MarkerKind.Ref.EXIT, Exit.names());
+        choices.put(MarkerKind.Ref.TABLE, LootTables.ids());
+        choices.put(MarkerKind.Ref.ITEM, Items.all().stream().map(ItemDef::id).toList());
     }
 
     void update(float delta) {
@@ -110,10 +121,11 @@ final class EditorSession {
     }
 
     /**
-     * The exit door markers are ({@link Exit#name}).
+     * What markers of {@code ref} put down name: an exit ({@link Exit#name}), a loot table or an item; null if nothing
+     * is chosen.
      */
-    String door() {
-        return chosen.get(MarkerKind.Ref.EXIT);
+    String chosen(MarkerKind.Ref ref) {
+        return chosen.get(ref);
     }
 
     /**
@@ -135,12 +147,12 @@ final class EditorSession {
     }
 
     /**
-     * Moves the exit doors are by {@code step} through every exit name, wrapping around.
+     * Moves the choice for {@code ref}, one of those with fixed names, by {@code step}, wrapping around.
      */
-    void cycleDoor(int step) {
-        var names = Exit.names();
-        int at = Math.max(0, names.indexOf(door()));
-        chosen.put(MarkerKind.Ref.EXIT, names.get(Math.floorMod(at + step, names.size())));
+    void cycle(MarkerKind.Ref ref, int step) {
+        var names = choices.get(ref);
+        int at = Math.max(0, names.indexOf(chosen.get(ref)));
+        chosen.put(ref, names.get(Math.floorMod(at + step, names.size())));
     }
 
     /**

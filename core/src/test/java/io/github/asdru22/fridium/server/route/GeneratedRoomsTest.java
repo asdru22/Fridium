@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.FightSize;
+import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.Marker;
@@ -14,6 +16,8 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GeneratedRoomsTest {
+    private static final FightSize FIGHTS = RouteTunings.of(1).fight();
+
     private static final GeneratedRooms ROOMS = new GeneratedRooms();
 
     private static Level build(long seed, RoomId room) {
@@ -59,7 +63,7 @@ class GeneratedRoomsTest {
                 assertEquals(contents.has(Content.LOOT) ? 1 : 0, level.markers(MarkerKind.CHEST).size(),
                     room + " " + contents);
                 int mobs = level.markers(MarkerKind.MOB).size();
-                if (mobs > 0) assertTrue(mobs >= Fight.MIN_MOBS && mobs <= Fight.MOST_MOBS, "mobs " + mobs);
+                if (mobs > 0) assertTrue(mobs >= FIGHTS.min() && mobs <= FIGHTS.most(), "mobs " + mobs);
             }
         }
     }
@@ -67,12 +71,12 @@ class GeneratedRoomsTest {
     @Test
     void deeperFightsHaveMoreMobs() {
         var room = RoomId.spine(1);
-        var deep = new RoomId(1 + Fight.DEPTHS_PER_MOB * 3, 0, 0);
+        var deep = new RoomId(1 + FIGHTS.depthsPerMob() * 3, 0, 0);
         int shallow = Content.FIGHT.pieces(room, new SplittableRandom(1)).size();
         int deeper = Content.FIGHT.pieces(deep, new SplittableRandom(1)).size();
         assertEquals(shallow + 3, deeper);
         var deepest = new RoomId(1000, 0, 0);
-        assertEquals(Fight.MOST_MOBS, Content.FIGHT.pieces(deepest, new SplittableRandom(1)).size());
+        assertEquals(FIGHTS.most(), Content.FIGHT.pieces(deepest, new SplittableRandom(1)).size());
     }
 
     @Test

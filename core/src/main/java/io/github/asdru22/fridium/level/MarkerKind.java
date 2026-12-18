@@ -1,5 +1,11 @@
 package io.github.asdru22.fridium.level;
 
+import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.loot.LootTables;
+
+import java.util.function.Consumer;
+
 /**
  * What a {@link Marker} on a level's tile stands for. The creative mode places them; the server reads them when the
  * level starts.
@@ -14,13 +20,13 @@ public enum MarkerKind {
      */
     MOB("mob", Ref.POOL, false),
     /**
-     * Where a chest stands.
+     * Where a chest stands, giving each player a roll of the loot table the marker names.
      */
-    CHEST("chest", Ref.NONE, false),
+    CHEST("chest", Ref.TABLE, false, LootTables.CHEST_ID),
     /**
-     * Where an item lies; which item is up to the server.
+     * Where the item the marker names lies.
      */
-    ITEM("item", Ref.NONE, false),
+    ITEM("item", Ref.ITEM, false, WarriorWeapons.DULL_SWORD.id()),
     /**
      * Where a door stands, leaning on the wall behind it as the marker's {@link Marker#turn} says. The server decides
      * where it leads: on the level a game starts on, into the run; in a room, to the exit the marker names
@@ -40,11 +46,21 @@ public enum MarkerKind {
      * Whether a marker of this kind keeps a {@link Marker#turn}; other kinds' markers always have turn 0.
      */
     public final boolean turns;
+    /**
+     * What a marker of this kind names when it says nothing, as maps made before its kind named anything do; null for
+     * a kind that must say.
+     */
+    public final String fallback;
 
     MarkerKind(String id, Ref ref, boolean turns) {
+        this(id, ref, turns, null);
+    }
+
+    MarkerKind(String id, Ref ref, boolean turns, String fallback) {
         this.id = id;
         this.ref = ref;
         this.turns = turns;
+        this.fallback = fallback;
     }
 
     /**
@@ -74,15 +90,39 @@ public enum MarkerKind {
          * Which exit of its room a door is, by name ({@code io.github.asdru22.fridium.server.route.Exit#name}, such as
          * {@code main} or {@code branch 2}); a name no exit has, as older maps' map ids, means the next exit.
          */
-        EXIT("to");
+        EXIT("to"),
+        /**
+         * One of {@link LootTables}, by id.
+         */
+        TABLE("table", LootTables::get),
+        /**
+         * One of {@link Items}, by id.
+         */
+        ITEM("item", Items::get);
 
         /**
          * Key a saved map writes the ref under, next to the marker's kind; null for {@link #NONE}.
          */
         public final String key;
 
+        private final Consumer<String> check;
+
         Ref(String key) {
+            this(key, ref -> {
+            });
+        }
+
+        Ref(String key, Consumer<String> check) {
             this.key = key;
+            this.check = check;
+        }
+
+        /**
+         * @throws IllegalArgumentException if {@code ref} names nothing of this kind that the game has; refs that a
+         *                                  level or room resolves are not checked here
+         */
+        void check(String ref) {
+            check.accept(ref);
         }
     }
 }

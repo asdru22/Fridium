@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.DoorLook;
@@ -29,14 +29,13 @@ final class MarkerLooks {
     MarkerLooks(ClientSprites sprites) {
         var hero = sprites.characters().still(Heroes.of(HeroClass.WARRIOR).look());
         var chest = sprites.props().chest();
-        var item = sprites.inventory().item(WarriorWeapons.DULL_SWORD);
         looks.put(MarkerKind.HERO, (map, ref, inView) -> hero);
         // The pool's first mob, so markers of different pools tell apart.
         looks.put(MarkerKind.MOB, (map, pool, inView) -> {
             return sprites.characters().still(map.firstEnemy(pool).orElse(Enemies.ORC).look());
         });
         looks.put(MarkerKind.CHEST, (map, ref, inView) -> chest);
-        looks.put(MarkerKind.ITEM, (map, ref, inView) -> item);
+        looks.put(MarkerKind.ITEM, (map, item, inView) -> sprites.inventory().item(Items.get(item)));
         // A drawing for each side, as the game shows it; seen from behind, the side it would have from the front. The
         // look of the exit the marker names, else a wooden door.
         looks.put(MarkerKind.DOOR, (map, ref, inView) -> sprites.props()

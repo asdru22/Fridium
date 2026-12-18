@@ -1,14 +1,17 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.ContentKind;
+
 import io.github.asdru22.fridium.Level;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.SplittableRandom;
 
 /**
  * One kind of thing a room may hold, such as a fight or loot: it says which markers it puts in the room's map, and the
- * room's builder finds them a place. A new kind of content is a new implementation and a constant here, plus its odds
- * in {@link ContentOdds}; no builder changes.
+ * room's builder finds them a place. A new kind of content is a {@link ContentKind}, a new implementation and a constant
+ * here, plus its odds in the tunings; no builder changes.
  */
 public interface Content {
     /**
@@ -36,9 +39,26 @@ public interface Content {
     }
 
     /**
+     * The content tuning means by {@code kind}.
+     *
+     * @throws IllegalArgumentException if there is none
+     */
+    static Content of(ContentKind kind) {
+        return ALL.stream().filter(content -> content.kind() == kind).findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No content " + kind));
+    }
+
+    /**
+     * What tuning calls it.
+     */
+    ContentKind kind();
+
+    /**
      * Name in logs.
      */
-    String id();
+    default String id() {
+        return kind().name().toLowerCase(Locale.ROOT);
+    }
 
     /**
      * What this content puts in {@code room}, rolled from {@code rng}, which follows from the room's seed.

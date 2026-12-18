@@ -20,7 +20,7 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.text.Txt;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -251,10 +251,10 @@ final class Match {
         else {
             for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at)) spawnMob(at);
             for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at))
-                placed(at, Item.spawn(world, ItemInstance.plain(WarriorWeapons.DULL_SWORD), at.f(), at.g()));
+                placed(at, Item.spawn(world, ItemInstance.plain(Items.get(at.ref())), at.f(), at.g()));
         }
         for (var at : level.markers(MarkerKind.CHEST))
-            placed(at, Chest.spawn(world, LootTables.CHEST, at.f(), at.g()));
+            placed(at, Chest.spawn(world, LootTables.get(at.ref()), at.f(), at.g()));
         place.doors().forEach((at, exit) -> grounded(Door.spawn(world, exit.to(), exit.way().look,
             exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));
     }

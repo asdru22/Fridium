@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.RoomPlacement;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -33,6 +34,11 @@ final class EditorHud {
      * Size of one palette slot in font pixels.
      */
     private static final int SLOT = 20;
+    /**
+     * The refs chosen from a fixed list of names, each with its heading in the panel.
+     */
+    private static final List<Named> NAMED = List.of(new Named(MarkerKind.Ref.EXIT, Txt.EDITOR_DOOR_TO),
+        new Named(MarkerKind.Ref.TABLE, Txt.EDITOR_CHEST_LOOT), new Named(MarkerKind.Ref.ITEM, Txt.EDITOR_ITEM));
 
     private final PixelKit kit;
     private final SpriteBatch batch;
@@ -171,14 +177,14 @@ final class EditorHud {
     }
 
     /**
-     * Draws the panel at the top right, where the map may go in a run and the exit doors are above the spawn
-     * pools, and returns its bottom edge.
+     * Draws the panel at the top right, where the map may go in a run and what doors, chests and items name above the
+     * spawn pools, and returns its bottom edge.
      */
     private int pools(EditorSession session, int size, int w, int h) {
         var enemies = List.copyOf(Enemies.all());
         int width = 96 * size, line = LINE * size;
         var placement = session.map.placement();
-        int height = (8 + (placement == null ? 0 : 3) + enemies.size()) * line + 4 * size;
+        int height = (12 + (placement == null ? 0 : 3) + enemies.size()) * line + 4 * size;
         int left = w - width - 3 * size, top = h - 3 * size;
         panels.add(new Rectangle(left, top - height, width, height));
         kit.rect(Palette.PANEL, 1, left, top - height, width, height);
@@ -200,13 +206,14 @@ final class EditorHud {
                 session::cycleWeight);
             y -= line;
         }
-        text(Text.get(Txt.EDITOR_DOOR_TO), Palette.GOLD, x, y, size);
-        y -= line;
-        var door = session.door();
-        button("<", x, y, size, () -> session.cycleDoor(-1));
-        text(door == null ? Text.get(Txt.EDITOR_NONE) : door, Color.WHITE, x + 10 * size, y, size);
-        button(">", left + width - 10 * size, y, size, () -> session.cycleDoor(1));
-        y -= line;
+        for (var named : NAMED) {
+            text(Text.get(named.label), Palette.GOLD, x, y, size);
+            y -= line;
+            var value = session.chosen(named.ref);
+            choice(null, value == null ? Text.get(Txt.EDITOR_NONE) : value, x, arrow, y, size,
+                step -> session.cycle(named.ref, step));
+            y -= line;
+        }
         text(Text.get(Txt.EDITOR_POOLS), Palette.GOLD, x, y, size);
         y -= line;
         var pool = session.pool();
@@ -285,6 +292,9 @@ final class EditorHud {
 
     private static String format(float height) {
         return height == (int) height ? String.valueOf((int) height) : String.valueOf(height);
+    }
+
+    private record Named(MarkerKind.Ref ref, Txt label) {
     }
 
     private record Button(Rectangle area, Runnable action) {

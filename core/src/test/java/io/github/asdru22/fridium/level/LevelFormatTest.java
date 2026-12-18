@@ -5,6 +5,8 @@ import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.loot.LootTables;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -82,6 +84,28 @@ class LevelFormatTest {
             {"width": 1, "height": 1, "tiles": ["", "grass"], "rows": [[1]],
              "markers": [{"kind": "hero", "f": 0, "g": 0, "pool": null, "to": "cave"}]}""");
         assertEquals(List.of(new Marker(MarkerKind.HERO, 0, 0)), read.markers());
+    }
+
+    @Test
+    void chestsAndItemsNameWhatTheyHoldAndWriteNothingForTheUsual() {
+        var usual = Level.builder(2, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
+            .mark(new Marker(MarkerKind.CHEST, 0, 0))
+            .mark(new Marker(MarkerKind.ITEM, 1, 0))
+            .build();
+        var text = LevelFormat.writeCompact(usual);
+        assertFalse(text.contains("table") || text.contains("\"item\":"), text);
+        var read = LevelFormat.read(text);
+        assertEquals(LootTables.CHEST_ID, read.markers(MarkerKind.CHEST).getFirst().ref());
+        assertEquals(WarriorWeapons.DULL_SWORD.id(), read.markers(MarkerKind.ITEM).getFirst().ref());
+
+        var named = Level.builder(2, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
+            .mark(new Marker(MarkerKind.CHEST, 0, 0, "armor"))
+            .mark(new Marker(MarkerKind.ITEM, 1, 0, WarriorWeapons.SPEAR.id()))
+            .build();
+        assertEquals(named.markers(), LevelFormat.read(LevelFormat.write(named)).markers());
+
+        assertThrows(IllegalArgumentException.class, () -> new Marker(MarkerKind.CHEST, 0, 0, "no-such-table"));
+        assertThrows(IllegalArgumentException.class, () -> new Marker(MarkerKind.ITEM, 0, 0, "no-such-item"));
     }
 
     @Test

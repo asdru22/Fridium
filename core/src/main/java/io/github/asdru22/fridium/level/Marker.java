@@ -4,16 +4,19 @@ package io.github.asdru22.fridium.level;
  * A mark on tile (f, g) of a level: where something appears when the level starts.
  *
  * @param ref what the marker names, as its kind's {@link MarkerKind#ref} says: a pool name for a mob, an exit name for a
- *            door; null for kinds that name nothing
+ *            door, a loot table for a chest, an item for an item; null for kinds that name nothing. Null for a
+ *            kind with a {@link MarkerKind#fallback} means that
  * @param turn quarter turns, 0 to 3, from the way the thing first looks, for kinds that {@link MarkerKind#turns};
  *             always 0 for the others
  */
 public record Marker(MarkerKind kind, int f, int g, String ref, int turn) {
     public Marker {
+        if (ref == null) ref = kind.fallback;
         boolean names = kind.ref != MarkerKind.Ref.NONE;
         if (names != (ref != null && !ref.isBlank()))
             throw new IllegalArgumentException(names ? "A " + kind.id + " marker needs a " + kind.ref.key
                 : "A " + kind.id + " marker names nothing");
+        if (names) kind.ref.check(ref);
         turn = kind.turns ? Math.floorMod(turn, 4) : 0;
     }
 
@@ -25,7 +28,7 @@ public record Marker(MarkerKind kind, int f, int g, String ref, int turn) {
     }
 
     /**
-     * A marker naming nothing, as a hero, chest or item marker.
+     * A marker naming nothing, as a hero marker, or one naming its kind's fallback.
      */
     public Marker(MarkerKind kind, int f, int g) {
         this(kind, f, g, null);

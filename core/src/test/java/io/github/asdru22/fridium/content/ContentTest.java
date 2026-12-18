@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.content;
 
+import io.github.asdru22.fridium.content.loot.LootTable;
+import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
@@ -123,6 +125,7 @@ class ContentTest {
         assertConstantsFound(EffectDef.class, Effects::get, EffectDef::id, Effects.class);
         assertConstantsFound(EnemyDef.class, Enemies::byId, EnemyDef::id, Enemies.class);
         assertConstantsFound(EnchantmentDef.class, Enchantments::get, EnchantmentDef::id, Enchantments.class);
+        assertConstantsFound(LootTable.class, LootTables::get, LootTables::id, LootTables.class);
         assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass, Heroes.class);
         assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id, Totems.class);
         assertConstantsFound(PetDef.class, Pets::get, PetDef::id, Pets.class);

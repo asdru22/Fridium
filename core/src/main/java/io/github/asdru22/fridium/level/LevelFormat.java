@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -134,7 +135,8 @@ public final class LevelFormat {
             m.kind = marker.kind().id;
             m.f = marker.f();
             m.g = marker.g();
-            m.ref = marker.ref();
+            // Left out when it is the fallback, so a map that names nothing is written, and pinned, as before.
+            m.ref = Objects.equals(marker.ref(), marker.kind().fallback) ? null : marker.ref();
             m.turn = marker.turn();
             return m;
         }).toArray(MarkerFile[]::new);

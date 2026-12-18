@@ -1,5 +1,8 @@
 package io.github.asdru22.fridium.content.loot;
 
+import java.util.List;
+import java.util.Map;
+
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.content.items.Boots;
@@ -11,6 +14,11 @@ import io.github.asdru22.fridium.content.items.WarriorWeapons;
  * Every loot table in the game, one constant each. Small tables come first so bigger ones can hold them.
  */
 public final class LootTables {
+    /**
+     * The id of {@link #CHEST}, the table of a chest marker that names none.
+     */
+    public static final String CHEST_ID = "chest";
+
     public static final LootTable WEAPONS = LootTable.builder()
         .item(2, WarriorWeapons.DULL_SWORD)
         .item(1, WarriorWeapons.SPEAR)
@@ -44,6 +52,40 @@ public final class LootTables {
         .item(1, Artefacts.MENDING_CHARM)
         .item(1, Artefacts.SHIELD_AMULET)
         .build();
+
+    /**
+     * Every table by the id maps name it with.
+     */
+    private static final Map<String, LootTable> BY_ID =
+        Map.of("weapons", WEAPONS, "armor", ARMOR, "orc", ORC, CHEST_ID, CHEST);
+
+    /**
+     * The table maps call {@code id}.
+     *
+     * @throws IllegalArgumentException for an unknown id
+     */
+    public static LootTable get(String id) {
+        var table = BY_ID.get(id);
+        if (table == null) throw new IllegalArgumentException("Unknown loot table " + id);
+        return table;
+    }
+
+    /**
+     * What maps call {@code table}.
+     *
+     * @throws IllegalArgumentException for a table that is none of the constants here
+     */
+    public static String id(LootTable table) {
+        return BY_ID.entrySet().stream().filter(e -> e.getValue() == table).map(Map.Entry::getKey).findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Loot table without an id"));
+    }
+
+    /**
+     * Every id, in alphabetical order.
+     */
+    public static List<String> ids() {
+        return BY_ID.keySet().stream().sorted().toList();
+    }
 
     private LootTables() {
     }

@@ -1,5 +1,8 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.ContentKind;
+import io.github.asdru22.fridium.content.route.RouteTunings;
+
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.MarkerKind;
 
@@ -7,17 +10,17 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Loot: one chest. Later, a shop.
+ * Loot: one chest, of the depth's table. Later, a shop.
  */
 final class Loot implements Content {
     @Override
-    public String id() {
-        return "loot";
+    public ContentKind kind() {
+        return ContentKind.LOOT;
     }
 
     @Override
     public List<Piece> pieces(RoomId room, SplittableRandom rng) {
-        return List.of(new Piece(MarkerKind.CHEST));
+        return List.of(Piece.chest(RouteTunings.of(room.depth()).chest()));
     }
 
     @Override
