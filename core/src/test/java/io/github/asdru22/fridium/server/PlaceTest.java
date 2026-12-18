@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.route.GeneratedRooms;
 import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.Route;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,7 @@ class PlaceTest {
     private static final Route ROUTE = Route.of(7, 2);
 
     private static Place room(RoomId room) {
-        return Place.room(room, new GeneratedRooms().build(room, ROUTE, room.seed(7)), ROUTE);
+        return Place.room(room, new GeneratedRooms().level(RoomRequest.of(room, ROUTE, 7)), ROUTE);
     }
 
     @Test

@@ -10,15 +10,25 @@ import io.github.asdru22.fridium.level.MarkerKind;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
  * Builds a room of the run from its seed alone, spine and branch rooms alike: a walled grass room of a rolled size,
  * where heroes appear in the middle, a door per exit on the two back walls (+g and +f), named for its exit, a few
  * pillars, and the markers of what the room holds ({@link Route#contents}). Pillars never touch each other or a wall,
- * so every floor tile stays reachable. Pure.
+ * so every floor tile stays reachable. Answers every request. Pure.
  */
-public final class GeneratedRooms implements RoomLevels {
+public final class GeneratedRooms implements RoomSource {
+    /**
+     * Which layout this builds. Raise it with any change that builds another level from the same request, so a saved
+     * room's state, kept by marker tile, is dropped rather than applied to other tiles.
+     */
+    static final int VERSION = 1;
+    /**
+     * The pin of every room built here.
+     */
+    public static final String PIN = "generated:" + VERSION;
     /**
      * Floor tiles across a spine room inside its walls, each way, at least and at most.
      */
@@ -50,9 +60,19 @@ public final class GeneratedRooms implements RoomLevels {
     private static final int BACK_TURN = 0, SIDE_TURN = 3;
 
     @Override
-    public Level build(RoomId room, Route route, long seed) {
-        var rng = new SplittableRandom(seed);
-        var exits = route.exits(room);
+    public Optional<BuiltRoom> answer(RoomRequest request) {
+        return Optional.of(new BuiltRoom(level(request), PIN));
+    }
+
+    /**
+     * The level of {@code request}'s room.
+     *
+     * @throws IllegalArgumentException if its doors do not fit
+     */
+    public Level level(RoomRequest request) {
+        var room = request.room();
+        var rng = new SplittableRandom(request.seed());
+        var exits = request.exits();
         int min = room.spine() ? SPINE_MIN : BRANCH_MIN, max = room.spine() ? SPINE_MAX : BRANCH_MAX;
         int width = rng.nextInt(min, max + 1) + 2, height = rng.nextInt(min, max + 1) + 2;
         var plan = new Plan(width, height);
@@ -77,7 +97,7 @@ public final class GeneratedRooms implements RoomLevels {
         int pillars = rng.nextInt(floor / TILES_PER_PILLAR + 1);
         for (int i = 0; i < pillars; i++) plan.pillar(rng);
 
-        var contents = route.contents(room);
+        var contents = request.contents();
         var pools = new ArrayList<String>();
         for (var content : contents.held())
             for (var piece : content.pieces(room, rng)) {

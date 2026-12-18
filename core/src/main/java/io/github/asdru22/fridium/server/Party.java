@@ -3,7 +3,9 @@ package io.github.asdru22.fridium.server;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.random.Seeds;
+import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.Route;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
@@ -155,10 +157,32 @@ final class Party {
     }
 
     /**
-     * The seed {@code room} is built from.
+     * What a room source is asked for to build {@code room}.
      */
-    long seed(RoomId room) {
-        return room.seed(seed);
+    RoomRequest request(RoomId room) {
+        return RoomRequest.of(room, route(room.depth()), seed);
+    }
+
+    /**
+     * What built {@code room} when the party was last in it ({@link io.github.asdru22.fridium.server.route.BuiltRoom#pin}),
+     * or null for a room not built yet.
+     */
+    String pin(RoomId room) {
+        var state = rooms.get(room);
+        return state == null ? null : state.pin();
+    }
+
+    /**
+     * {@code room} was built as {@code pin} says. If it was built otherwise before (its map changed or went, or the
+     * generator changed), what was kept of it is dropped, as its tiles name other things now.
+     */
+    void built(RoomId room, String pin) {
+        var was = pin(room);
+        if (was != null && !was.equals(pin)) {
+            rooms.remove(room);
+            Log.info("Server", "Room " + room + " was " + was + " and is now " + pin + ": what was kept of it is dropped");
+        }
+        levelState(room).pin(pin);
     }
 
     /**

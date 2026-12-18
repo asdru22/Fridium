@@ -15,13 +15,21 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.server.route.RoomId;
-import io.github.asdru22.fridium.server.route.RoomLevels;
+import io.github.asdru22.fridium.server.route.BuiltRoom;
+import io.github.asdru22.fridium.server.route.Content;
+import io.github.asdru22.fridium.server.route.GeneratedRooms;
+import io.github.asdru22.fridium.server.route.RoomCatalog;
+import io.github.asdru22.fridium.server.route.RoomRequest;
+import io.github.asdru22.fridium.server.route.RoomSource;
+import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,24 +41,30 @@ class MatchesTest {
      * Ticks a dying hero takes at most before it is despawned; far more than the death animation.
      */
     private static final int DEATH_TICKS = 10 * Network.TICK_RATE;
+    /**
+     * Floor tiles between a room's own layout and what {@link #fitting} adds to it: out of reach of a door's gathering
+     * and of the mobs' sight.
+     */
+    private static final int FAR = 16;
     private final RecordingOutbox outbox = new RecordingOutbox(ANN, BOB);
     private final Room room = new Room(2);
     private final Party party = Party.fresh(room, null, null, "game", 7, () -> 0);
 
     /**
      * A started game of Ann, the host, and Bob, both on a first level with id {@code firstMap} whose door, right of the
-     * hero spawn, leads into the run, to {@link #FIRST}; every room is an empty one with no door. The first level runs
-     * on to the right, far enough to be out of {@link io.github.asdru22.fridium.entities.Door#GATHER}.
+     * hero spawn, leads into the run, to {@link #FIRST}, whose main exit is right of the hero spawn too; every other
+     * room is a small one, its doors {@link #fitting} added.
+     * The first level runs on to the right, far enough to be out of
+     * {@link io.github.asdru22.fridium.entities.Door#GATHER}.
      */
     private Matches started(String firstMap) {
-        return started(firstMap, (id, route, seed) -> id.depth() == 1 && id.spine()
-            ? Level.parse("##########", "#PD......#", "##########") : Level.parse("#####", "#.P.#", "#####"));
+        return started(firstMap, fitted(id -> id.depth() == 1 && id.spine() ? "#PD......#" : "#.P.#"));
     }
 
     /**
      * As {@link #started(String)}, but each room built by {@code rooms}.
      */
-    private Matches started(String firstMap, RoomLevels rooms) {
+    private Matches started(String firstMap, RoomCatalog rooms) {
         room.join(ANN, "ann-pc", "Ann");
         room.join(BOB, "bob-pc", "Bob");
         room.pick(ANN, HeroClass.WARRIOR);
@@ -58,11 +72,56 @@ class MatchesTest {
         assertTrue(room.start(ANN));
         party.bind(ANN);
         party.bind(BOB);
+        return began(party, firstMap, rooms);
+    }
+
+    /**
+     * The game of {@code party}, whose players are seated, started on a first level as {@link #started(String)}'s.
+     */
+    private Matches began(Party party, String firstMap, RoomCatalog rooms) {
         var matches = new Matches(outbox, party, Level.parse("##########", "#PD......#", "##########"), firstMap,
             rooms, new SplittableRandom(1));
         matches.start();
         matches.tick(Network.TICK);
         return matches;
+    }
+
+    /**
+     * Rooms from {@code sources}, asked in order.
+     */
+    private static RoomCatalog catalog(RoomSource... sources) {
+        return new RoomCatalog(List.of(sources));
+    }
+
+    /**
+     * Rooms each laid out on one row of floor between walls as {@code rows} gives it for the room, made to fit the
+     * room ({@link #fitting}), pinned {@code test}.
+     */
+    private static RoomCatalog fitted(Function<RoomId, String> rows) {
+        return catalog(fittedSource(rows, "test"));
+    }
+
+    private static RoomSource fittedSource(Function<RoomId, String> rows, String pin) {
+        return request -> Optional.of(new BuiltRoom(fitting(request, rows.apply(request.room())), pin));
+    }
+
+    /**
+     * The room laid out as {@code row}, between walls, made to fit {@code request}: its doors go to the exits that open
+     * in order (main, then each branch; back, then on), and the doors, orc and chest the room still lacks are added
+     * {@link #FAR} tiles to the right; an orc the room should not hold is taken out.
+     */
+    private static Level fitting(RoomRequest request, String row) {
+        boolean fight = request.contents().has(Content.FIGHT), loot = request.contents().has(Content.LOOT);
+        if (!fight) row = row.replace('O', '.');
+        var extra = new StringBuilder();
+        long doors = request.exits().stream().filter(e -> e.way().opens).count() - row.chars().filter(c -> c == 'D').count();
+        for (long i = 0; i < doors; i++) extra.append("D.");
+        if (fight && row.indexOf('O') < 0) extra.append('O');
+        if (loot) extra.append('C');
+        if (!extra.isEmpty()) extra.insert(0, ".".repeat(FAR));
+        var middle = row.substring(0, row.length() - 1) + extra + "#";
+        var wall = "#".repeat(middle.length());
+        return Level.parse(wall, middle, wall);
     }
 
     private Player player(int connection) {
@@ -114,13 +173,11 @@ class MatchesTest {
 
     /**
      * Rooms where the party can walk out and back: each spine room has its main exit at column 1, left of the hero
-     * spawn, the door into branch 1 at column 3, right of it, and an orc far off at column 14; each branch room has one
-     * door, the way back, at column 2.
+     * spawn, the door into branch 1 at column 3, right of it, and an orc far off at column 14; each branch room has
+     * the way back at column 2.
      */
     private Matches withBranch() {
-        return started(START, (id, route, seed) -> id.spine()
-            ? Level.parse("################", "#DPD..........O#", "################")
-            : Level.parse("######", "#PD..#", "######"));
+        return started(START, fitted(id -> id.spine() ? "#DPD..........O#" : "#PD..#"));
     }
 
     /**
@@ -191,7 +248,7 @@ class MatchesTest {
         kill(player(BOB));
         for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
         assertTrue(player(BOB).dead());
-        holdDoor(matches, ANN);
+        holdDoorAt(matches, ANN, 2);
         assertEquals(RoomId.spine(2), matches.match().room());
         assertFalse(player(BOB).dead());
         var health = player(BOB).hero.getComponent(HealthComponent.class).orElseThrow();
@@ -311,5 +368,48 @@ class MatchesTest {
         matches.enter(BOB);
         assertEquals(FIRST, matches.match().room());
         assertTrue(matches.match().has(BOB));
+    }
+
+    @Test
+    void aHandMadeRoomWithTooFewDoorsFallsThroughToAGeneratedOne() {
+        var tooFew = Level.parse("#####", "#PD.#", "#####");
+        var matches = started(START, catalog(request -> Optional.of(new BuiltRoom(tooFew, "map:few#1")),
+            new GeneratedRooms()));
+        holdDoor(matches, ANN);
+        assertEquals(FIRST, matches.match().room(), "the run goes on");
+        assertEquals(GeneratedRooms.PIN, party.pin(FIRST));
+    }
+
+    @Test
+    void aSavedRoomKeepsWhatWasDoneThereOnlyWhileItsLevelIsBuiltTheSame() {
+        var matches = started(START, catalog(fittedSource(id -> "#.P.#", "map:first#1")));
+        holdDoor(matches, ANN);
+        matches.capture();
+        var save = party.toSave();
+        assertEquals("map:first#1", Arrays.stream(save.rooms).filter(r -> RoomId.of(r.room).equals(FIRST))
+            .findFirst().orElseThrow().source);
+
+        var same = reloaded(save, catalog(fittedSource(id -> "#.P.#", "map:first#1")));
+        assertTrue(same.levelState(FIRST).contents().isPresent(), "the same level: the room as it was");
+
+        var changed = reloaded(save, catalog(fittedSource(id -> "#..P..#", "map:first#2")));
+        assertTrue(changed.levelState(FIRST).contents().isEmpty(), "another level: what was kept of it is dropped");
+        assertEquals("map:first#2", changed.pin(FIRST));
+    }
+
+    /**
+     * {@code save} reloaded with Ann alone, whose party walks through the first level's door, back into the room it
+     * last reached, built by {@code rooms}.
+     */
+    private Party reloaded(GameSave save, RoomCatalog rooms) {
+        var seats = new Room(2);
+        var restored = Party.restore(seats, null, save, () -> 0);
+        seats.join(ANN, "ann-pc", "Ann");
+        assertTrue(seats.start(ANN));
+        restored.bind(ANN);
+        var matches = began(restored, START, rooms);
+        holdDoor(matches, ANN);
+        assertEquals(FIRST, matches.match().room());
+        return restored;
     }
 }

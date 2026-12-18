@@ -13,7 +13,7 @@ import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.server.route.RoomLevels;
+import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
 
@@ -56,7 +56,7 @@ public final class GameServer implements Disposable {
     /**
      * Builds the level of each room of the run, for doors.
      */
-    private final RoomLevels rooms;
+    private final RoomCatalog rooms;
     private final Level first;
     /**
      * Id of the map {@link #first} came from, null for one only in memory, such as a map being edited.
@@ -79,7 +79,7 @@ public final class GameServer implements Disposable {
     private Thread thread;
     private volatile boolean running;
 
-    private GameServer(Level first, String firstMap, int capacity, RoomLevels rooms, Function<Room, Party> party) {
+    private GameServer(Level first, String firstMap, int capacity, RoomCatalog rooms, Function<Room, Party> party) {
         this.first = first;
         this.firstMap = firstMap;
         this.rooms = rooms;
@@ -94,7 +94,7 @@ public final class GameServer implements Disposable {
      * or never when it is null.
      */
     public static GameServer fresh(Level first, String firstMap, int capacity, HeroPreset preset,
-                                   RoomLevels rooms, SaveStore saves) {
+                                   RoomCatalog rooms, SaveStore saves) {
         return new GameServer(first, firstMap, capacity, rooms,
             room -> Party.fresh(room, preset, saves, newSaveId(), new SplittableRandom().nextLong(),
                 System::currentTimeMillis));
@@ -107,7 +107,7 @@ public final class GameServer implements Disposable {
      * @throws IllegalArgumentException if the save is from an older version, or names a skill, item, enchantment or
      *                                  effect that does not exist
      */
-    public static GameServer restore(Level lobby, int capacity, RoomLevels rooms, SaveStore saves, GameSave save) {
+    public static GameServer restore(Level lobby, int capacity, RoomCatalog rooms, SaveStore saves, GameSave save) {
         return new GameServer(lobby, MapFiles.LOBBY, capacity, rooms,
             room -> Party.restore(room, saves, save, System::currentTimeMillis));
     }

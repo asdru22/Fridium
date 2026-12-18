@@ -1,0 +1,82 @@
+package io.github.asdru22.fridium.server.route;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class RoomCatalogTest {
+    private static final long SEED = 7;
+    private static final Route ROUTE = Route.of(SEED, 1);
+    private static final RoomRequest SPINE = RoomRequest.of(ROUTE.spine(), ROUTE, SEED);
+
+    private static RoomSource always(Level level, String pin) {
+        return request -> Optional.of(new BuiltRoom(level, pin));
+    }
+
+    @Test
+    void theFirstFittingAnswerWins() {
+        var map = HandMadeRoomsTest.fitting(ROUTE, 1, 4);
+        var catalog = new RoomCatalog(List.of(request -> Optional.empty(), always(map, "a"), new GeneratedRooms()));
+        assertSame(map, catalog.build(SPINE, null).level());
+    }
+
+    @Test
+    void anAnswerThatDoesNotFitOrFailsFallsThrough() {
+        var tooFewDoors = Level.parse("#####", "#PD.#", "#####");
+        RoomSource failing = request -> {
+            throw new IllegalStateException("broken");
+        };
+        var catalog = new RoomCatalog(List.of(always(tooFewDoors, "bad"), failing, new GeneratedRooms()));
+        var built = catalog.build(SPINE, null);
+        assertEquals(GeneratedRooms.PIN, built.pin());
+        assertTrue(RoomFit.misfit(SPINE, built.level()).isEmpty());
+    }
+
+    @Test
+    void aRoomIsRebuiltAsPinnedWhileItCanBe() {
+        var map = HandMadeRoomsTest.fitting(ROUTE, 1, 4);
+        var pin = new HandMadeRooms(Map.of("a", map)).answer(SPINE).orElseThrow().pin();
+        // Generated rooms come first now, yet the room stays the map it was.
+        var catalog = new RoomCatalog(List.of(new GeneratedRooms(), new HandMadeRooms(Map.of("a", map))));
+        assertSame(map, catalog.build(SPINE, pin).level());
+
+        var changed = new RoomCatalog(List.of(new HandMadeRooms(Map.of("a", HandMadeRoomsTest.fitting(ROUTE, 1, 6))),
+            new GeneratedRooms()));
+        var rebuilt = changed.build(SPINE, pin);
+        assertNotEquals(pin, rebuilt.pin(), "the map changed: built afresh, under another pin");
+    }
+
+    @Test
+    void contentsMustBeWhatTheRouteSays() {
+        for (var room : ROUTE.rooms()) {
+            var request = RoomRequest.of(room, ROUTE, SEED);
+            var level = new GeneratedRooms().level(request);
+            assertTrue(RoomFit.misfit(request, level).isEmpty(), room.toString());
+            var other = request.contents().empty() ? Contents.of(Content.LOOT) : Contents.NONE;
+            var asked = new RoomRequest(room, request.exits(), other, request.seed());
+            assertTrue(RoomFit.misfit(asked, level).isPresent(), room + " asked for " + other);
+        }
+    }
+
+    @Test
+    void aSpineMapNamingExitsMustNameMain() {
+        var exits = ROUTE.exits(ROUTE.spine());
+        var b = Level.builder(exits.size() + 2, 1);
+        for (int f = 0; f < exits.size() + 2; f++) b.column(f, 0, List.of(Blocks.GRASS));
+        // Every exit gets a door, but only the branch doors are named: the main exit lands on an unnamed one.
+        for (int i = 0; i < exits.size(); i++) {
+            var way = exits.get(i).way();
+            b.mark(new Marker(MarkerKind.DOOR, i, 0, way == Exit.Way.BRANCH ? exits.get(i).name() : Level.PARSED_DOOR));
+        }
+        var request = new RoomRequest(ROUTE.spine(), exits, Contents.NONE, SEED);
+        assertEquals(Optional.of("its doors name exits, but none main"), RoomFit.misfit(request, b.build()));
+    }
+}

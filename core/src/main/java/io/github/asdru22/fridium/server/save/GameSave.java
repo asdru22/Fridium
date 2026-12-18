@@ -12,7 +12,7 @@ public final class GameSave {
     /**
      * Format of this class; a save with an older one is refused.
      */
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
 
     public int version = VERSION;
     /**
@@ -78,6 +78,12 @@ public final class GameSave {
      */
     public static final class SavedRoom {
         public SavedRoomId room;
+        /**
+         * What built the room's level ({@link io.github.asdru22.fridium.server.route.BuiltRoom#pin}), or null for one
+         * not built yet. A room is rebuilt from it; if it is gone or changed, the rest of this is dropped, as its
+         * tiles would name other things.
+         */
+        public String source;
         /**
          * Tiles of the markers whose mob was killed or whose item was taken.
          */

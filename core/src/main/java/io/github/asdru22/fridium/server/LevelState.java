@@ -40,6 +40,11 @@ final class LevelState {
      * in it.
      */
     private RoomContents contents;
+    /**
+     * What built the room's level ({@link io.github.asdru22.fridium.server.route.BuiltRoom#pin}), or null for one not
+     * built yet. Marker tiles name the same things only on the same level.
+     */
+    private String pin;
 
     /**
      * An untouched level, whose rolls follow from {@code seed}.
@@ -72,6 +77,7 @@ final class LevelState {
         for (var chest : saved.chests)
             for (var uid : chest.openedBy) state.open(new Tile(chest.f, chest.g), uid);
         if (saved.contents != null) state.contents = RoomContents.restore(saved.contents);
+        state.pin = saved.source;
         return state;
     }
 
@@ -126,6 +132,20 @@ final class LevelState {
     }
 
     /**
+     * What built the room's level, or null for one not built yet.
+     */
+    String pin() {
+        return pin;
+    }
+
+    /**
+     * The room's level was built as {@code pin} says.
+     */
+    void pin(String pin) {
+        this.pin = pin;
+    }
+
+    /**
      * Room {@code room} as a save keeps it.
      */
     GameSave.SavedRoom toSave(RoomId room) {
@@ -140,6 +160,7 @@ final class LevelState {
             return chest;
         }).toArray(GameSave.SavedChest[]::new);
         saved.contents = contents == null ? null : contents.toSave();
+        saved.source = pin;
         return saved;
     }
 

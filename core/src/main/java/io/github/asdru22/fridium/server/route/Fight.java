@@ -1,5 +1,8 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.level.MarkerKind;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
@@ -35,5 +38,10 @@ final class Fight implements Content {
         for (int i = 0; i < count; i++)
             pieces.add(Piece.mob(pools.get(rng.nextInt(pools.size()))));
         return pieces;
+    }
+
+    @Override
+    public boolean in(Level level) {
+        return !level.markers(MarkerKind.MOB).isEmpty();
     }
 }

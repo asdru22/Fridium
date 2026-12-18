@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.server.route.RoomId;
-import io.github.asdru22.fridium.server.route.RoomLevels;
+import io.github.asdru22.fridium.server.route.RoomCatalog;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,7 +34,7 @@ final class Matches {
     /**
      * Builds the level of each room of the run, for doors.
      */
-    private final RoomLevels rooms;
+    private final RoomCatalog rooms;
     /**
      * The map every player enters first, and its id, null for one only in memory, such as a map being edited.
      */
@@ -53,7 +53,7 @@ final class Matches {
     private final Map<RoomId, Match> kept = new HashMap<>();
     private boolean over;
 
-    Matches(Outbox outbox, Party party, Level first, String firstMap, RoomLevels rooms, SplittableRandom rng) {
+    Matches(Outbox outbox, Party party, Level first, String firstMap, RoomCatalog rooms, SplittableRandom rng) {
         this.outbox = outbox;
         this.party = party;
         this.first = first;
@@ -200,13 +200,15 @@ final class Matches {
     }
 
     /**
-     * A new match in {@code room}, as the party's {@link LevelState} for it says.
+     * A new match in {@code room}, as the party's {@link LevelState} for it says: built as it was before
+     * ({@link Party#pin}) if it still can be, else afresh, dropping that state, kept by tiles of a level gone.
      *
      * @throws RuntimeException if its level cannot be built
      */
     private Match newMatch(RoomId room) {
-        var route = party.route(room.depth());
-        var place = Place.room(room, rooms.build(room, route, party.seed(room)), route);
+        var built = rooms.build(party.request(room), party.pin(room));
+        party.built(room, built.pin());
+        var place = Place.room(room, built.level(), party.route(room.depth()));
         return new Match(place, party.levelState(room), outbox, rng, party.record(), false);
     }
 }

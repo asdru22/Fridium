@@ -35,7 +35,7 @@ import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.Room;
 import io.github.asdru22.fridium.server.route.GeneratedRooms;
 import io.github.asdru22.fridium.server.route.HandMadeRooms;
-import io.github.asdru22.fridium.server.route.RoomLevels;
+import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.FileSaveStore;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
@@ -45,6 +45,7 @@ import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.OptionsPanel;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * Loads what every screen draws with and switches between screens: the menu of the {@link LaunchMode} the JVM
@@ -166,10 +167,11 @@ public class Main extends Game {
     }
 
     /**
-     * How the rooms of the run are built: hand-made maps naming a depth for its spine room, generated otherwise.
+     * How the rooms of the run are built: hand-made maps naming a depth for its spine room where one fits, generated
+     * otherwise.
      */
-    private static RoomLevels rooms() {
-        return new HandMadeRooms(MapFiles.withDepth(), new GeneratedRooms());
+    private static RoomCatalog rooms() {
+        return new RoomCatalog(List.of(new HandMadeRooms(MapFiles.withDepth()), new GeneratedRooms()));
     }
 
     /**

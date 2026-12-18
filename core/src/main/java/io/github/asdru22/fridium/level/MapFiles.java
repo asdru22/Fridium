@@ -8,8 +8,10 @@ import io.github.asdru22.fridium.Log;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Saved maps: one {@link LevelFormat JSON} file each in the {@value #FOLDER} folder beside the game, which is
@@ -59,16 +61,16 @@ public final class MapFiles {
     }
 
     /**
-     * Every saved map that names a depth of the run ({@link Level#depth}), to be that depth's spine room. A map that
-     * cannot be read is left out, and logged, so one bad map never stops a game.
+     * Every saved map that names a depth of the run ({@link Level#depth}), to be that depth's spine room, by id in
+     * order of {@link #names}. A map that cannot be read is left out, and logged, so one bad map never stops a game.
      */
-    public static List<Level> withDepth() {
-        var maps = new ArrayList<Level>();
+    public static Map<String, Level> withDepth() {
+        var maps = new LinkedHashMap<String, Level>();
         for (var name : names()) {
             if (name.equals(TESTROOM)) continue;
             try {
                 var level = load(name);
-                if (level.depth() > 0) maps.add(level);
+                if (level.depth() > 0) maps.put(name, level);
             } catch (RuntimeException e) {
                 Log.error("Maps", "Map " + name + " left out of the run", e);
             }

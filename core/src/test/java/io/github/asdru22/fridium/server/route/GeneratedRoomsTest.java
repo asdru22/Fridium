@@ -17,7 +17,7 @@ class GeneratedRoomsTest {
     private static final GeneratedRooms ROOMS = new GeneratedRooms();
 
     private static Level build(long seed, RoomId room) {
-        return ROOMS.build(room, Route.of(seed, room.depth()), room.seed(seed));
+        return ROOMS.level(RoomRequest.of(room, Route.of(seed, room.depth()), seed));
     }
 
     @Test

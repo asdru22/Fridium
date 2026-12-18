@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.Level;
+
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -42,4 +44,9 @@ public interface Content {
      * What this content puts in {@code room}, rolled from {@code rng}, which follows from the room's seed.
      */
     List<Piece> pieces(RoomId room, SplittableRandom rng);
+
+    /**
+     * Whether {@code level} holds this content, built or hand-made: it has the markers this content would put there.
+     */
+    boolean in(Level level);
 }
