@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.combat.Combo;
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
@@ -60,6 +61,28 @@ class ItemTooltipTest {
     void multiplierHasAStar() {
         assertEquals("*1.5 Damage", describe(StatNode.Type.MULTIPLIER, 1.5));
         assertEquals("*2 Damage", describe(StatNode.Type.MULTIPLIER, 2));
+    }
+
+    private static String describe(StatNode.Type type, double value, Combo combo) {
+        return ItemTooltip.describe(new StatNode.Modifier(Stat.DAMAGE, type, value, new Source.Item("test")), combo);
+    }
+
+    @Test
+    void comboOfAlikeStrikesShowsDamageTimesStrikes() {
+        assertEquals("+11x2 Damage", describe(StatNode.Type.FLAT, 11, Combo.of(0.1f, 100, 100)));
+        assertEquals("+5x3 Damage", describe(StatNode.Type.FLAT, 10, Combo.of(0.1f, 50, 50, 50)));
+    }
+
+    @Test
+    void comboOfDifferentStrikesShowsWeakestToStrongest() {
+        assertEquals("+5.5 - +11 Damage", describe(StatNode.Type.FLAT, 11, Combo.of(0.1f, 100, 50, 75)));
+    }
+
+    @Test
+    void singleStrikeAndNonFlatReadAsUsual() {
+        assertEquals("+11 Damage", describe(StatNode.Type.FLAT, 11, Combo.SINGLE));
+        assertEquals("+11 Damage", describe(StatNode.Type.FLAT, 11, null));
+        assertEquals("+40% Damage", describe(StatNode.Type.PERCENT, 0.4, Combo.of(0.1f, 100, 100)));
     }
 
     private static InventoryComponent wearing(ItemInstance... items) {

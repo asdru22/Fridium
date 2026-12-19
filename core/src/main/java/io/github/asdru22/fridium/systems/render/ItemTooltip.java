@@ -13,10 +13,13 @@ import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.ItemType;
+import io.github.asdru22.fridium.combat.Combo;
+import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 import io.github.asdru22.fridium.ui.Descriptions;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -68,7 +71,7 @@ public final class ItemTooltip {
         lines.add(new Line(Text.itemType(type), Palette.LOCKED));
         if (detailed && type == ItemType.ARTEFACT) lines.add(new Line(Descriptions.of(itemDef.description(), stats), Palette.DETAIL));
         var modifiers = new ArrayList<Line>();
-        for (var m : itemDef.stats().modifiers()) modifiers.add(new Line(describe(m), Palette.READY));
+        for (var m : itemDef.stats().modifiers()) modifiers.add(new Line(describe(m, itemDef.combo()), Palette.READY));
         addSection(lines, modifiers);
         var enchants = new ArrayList<Line>();
         for (var e : item.enchants()) {
@@ -142,6 +145,21 @@ public final class ItemTooltip {
      */
     public static String describe(StatNode.Modifier m) {
         return AMOUNTS.get(m.type()).apply(m.value()) + " " + Text.stat(m.stat());
+    }
+
+    /**
+     * Like {@link #describe(StatNode.Modifier)}, but a weapon's flat damage is shown per strike of its {@code combo}
+     * (null for anything but a melee weapon): {@code +11x2 Damage} when every strike deals the same, else from the
+     * weakest strike to the strongest, {@code +5.5 to +11 Damage}. Percents and multipliers apply to each strike alike,
+     * so they read as usual.
+     */
+    public static String describe(StatNode.Modifier m, Combo combo) {
+        if (combo == null || combo.strikes() < 2 || m.stat() != Stat.DAMAGE || m.type() != StatNode.Type.FLAT)
+            return describe(m);
+        var stat = Text.stat(m.stat());
+        double min = Collections.min(combo.percents()) / 100, max = Collections.max(combo.percents()) / 100;
+        if (min == max) return Text.get(Txt.TOOLTIP_STRIKES_ALIKE, signed(m.value() * min), combo.strikes(), stat);
+        return Text.get(Txt.TOOLTIP_STRIKES_RANGE, signed(m.value() * min), signed(m.value() * max), stat);
     }
 
     /**
