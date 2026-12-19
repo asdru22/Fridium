@@ -137,7 +137,8 @@ public final class RoomScreen extends ScreenAdapter {
         if (info.open()) {
             ui.modal();
             info.draw(w, h, size);
-            if (ui.clickedOutside(info.bounds()) && !opened) info.close();
+            boolean crossed = ui.button(info.closeBounds(), Txt.ROOM_CLOSE, true);
+            if (crossed || ui.clickedOutside(info.bounds()) && !opened) info.close();
         }
         ui.end();
         kit.batch().end();

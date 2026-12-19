@@ -24,6 +24,10 @@ final class HeroInfoPopup {
     private static final int RADIUS = 40;
     private static final int PAD = 8;
     /**
+     * Side of the square close button, and its distance from the window's corner, in font pixels.
+     */
+    private static final int CLOSE_SIZE = 9, CLOSE_MARGIN = 3;
+    /**
      * Font pixels between an axis' end and its label.
      */
     private static final int LABEL_GAP = 4;
@@ -33,6 +37,7 @@ final class HeroInfoPopup {
     private final PixelKit kit;
     private final HeroRadar radar = HeroRadar.of(Arrays.stream(HeroClass.values()).map(Heroes::of).toList());
     private final Rectangle panel = new Rectangle();
+    private final Rectangle closeButton = new Rectangle();
     /**
      * The hero shown, or null while closed.
      */
@@ -62,6 +67,13 @@ final class HeroInfoPopup {
     }
 
     /**
+     * Where the close button goes in the window as last drawn, in window pixels; the caller draws it.
+     */
+    Rectangle closeBounds() {
+        return closeButton;
+    }
+
+    /**
      * Draws the open window in a {@code width} by {@code height} window, with text of {@code size} window pixels per
      * font pixel or the largest smaller one that fits. The batch must be begun in window pixels.
      */
@@ -75,6 +87,8 @@ final class HeroInfoPopup {
         int s = size;
         while (s > 1 && (w * s > width || h * s > height)) s--;
         panel.set((width - w * s) / 2, (height - h * s) / 2, w * s, h * s);
+        float side = CLOSE_SIZE * size, margin = CLOSE_MARGIN * s;
+        closeButton.set(panel.x + panel.width - margin - side, panel.y + panel.height - margin - side, side, side);
 
         kit.rect(Color.BLACK, 0.6f, 0, 0, width, height);
         kit.rect(Palette.OUTLINE, 1, panel.x - s, panel.y - s, panel.width + 2 * s, panel.height + 2 * s);
