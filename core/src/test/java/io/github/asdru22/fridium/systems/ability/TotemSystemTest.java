@@ -47,7 +47,6 @@ class TotemSystemTest {
 
     private static TotemDef totem(float lifetime, float period, float radius, TotemAction action) {
         return TotemDef.builder("test")
-            .name("Test Totem")
             .sprite(Sprites.MISSING_ENTITY)
             .lifetime(lifetime)
             .period(period)

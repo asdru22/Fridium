@@ -12,13 +12,13 @@ import java.util.List;
  * A timed change to an entity's stats, such as a potion's: data only, one instance per id in {@link Effects}. How long it
  * lasts is decided where it is applied, see {@link io.github.asdru22.fridium.components.combat.EffectsComponent#apply}.
  *
- * @param id      unique key in {@link Effects}, the only thing sent over the network
- * @param name    shown to the player
+ * @param id      unique key in {@link Effects}, the only thing sent over the network; its name is the bundle's
+ *                {@code effect.<id>.name}
  * @param sprite  the 11x11 icon drawn under the entity; {@code Sprites.MISSING} for an effect nobody drew yet. A name
  *                only: the server holds no textures.
  * @param bonuses what it adds to the stats of whoever has it
  */
-public record EffectDef(String id, String name, SpriteRef sprite, List<Bonus> bonuses) implements Equippable {
+public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses) implements Equippable {
     public EffectDef {
         bonuses = List.copyOf(bonuses);
     }
@@ -26,8 +26,8 @@ public record EffectDef(String id, String name, SpriteRef sprite, List<Bonus> bo
     /**
      * An effect with {@code bonuses}. Registers itself in {@link Effects}, so only call it for a constant there.
      */
-    static EffectDef of(String id, String name, SpriteRef sprite, Bonus... bonuses) {
-        return Effects.REGISTRY.register(new EffectDef(id, name, sprite, List.of(bonuses)));
+    static EffectDef of(String id, SpriteRef sprite, Bonus... bonuses) {
+        return Effects.REGISTRY.register(new EffectDef(id, sprite, List.of(bonuses)));
     }
 
     /**

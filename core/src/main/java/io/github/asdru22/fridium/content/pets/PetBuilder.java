@@ -15,7 +15,6 @@ import java.util.Objects;
  */
 final class PetBuilder {
     private final String id;
-    private String name;
     private SpriteRef look;
     private final Map<Stat, Double> stats = new EnumMap<>(Stat.class);
     private float speed;
@@ -25,11 +24,6 @@ final class PetBuilder {
 
     PetBuilder(String id) {
         this.id = id;
-    }
-
-    PetBuilder name(String name) {
-        this.name = name;
-        return this;
     }
 
     PetBuilder look(SpriteRef look) {
@@ -77,12 +71,11 @@ final class PetBuilder {
     /**
      * The pet, registered in {@link Pets}: only call it for a constant there.
      *
-     * @throws NullPointerException if the name, look or strike is missing
+     * @throws NullPointerException if the look or strike is missing
      */
     PetDef register() {
-        Objects.requireNonNull(name, id + ": no name");
         Objects.requireNonNull(look, id + ": no look");
         Objects.requireNonNull(strike, id + ": no strike");
-        return Pets.REGISTRY.register(new PetDef(id, name, look, new BaseStats(stats), speed, strike, aggroRange, leash));
+        return Pets.REGISTRY.register(new PetDef(id, look, new BaseStats(stats), speed, strike, aggroRange, leash));
     }
 }

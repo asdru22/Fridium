@@ -8,16 +8,15 @@ import java.util.List;
 /**
  * Every item in the game, by {@link ItemDef#id}, for what arrives over the network. The items themselves are constants in
  * their group class in this package, such as {@link PaladinWeapons} or {@link Helmets}. Add a new item to its group;
- * it registers itself in {@link ItemBuilder#register}. A new group class needs nothing more: every class of this
- * package is loaded on the first lookup.
+ * it registers itself in {@link ItemBuilder#register}. A new group class needs nothing more: the first lookup
+ * loads every content class ({@link io.github.asdru22.fridium.content.ContentClasses}).
  */
 public final class Items {
     /**
      * Items register as their group class is initialized, which may be before this one, during it or on the first
-     * lookup; the first lookup loads every class of this package, so it sees them all.
+     * lookup; the first lookup loads every content class, so it sees them all.
      */
-    static final Registry<String, ItemDef> REGISTRY = new Registry<>("item", ItemDef::id)
-        .loadingPackageOf(Items.class);
+    static final Registry<String, ItemDef> REGISTRY = new Registry<>("item", ItemDef::id);
 
     private Items() {
     }

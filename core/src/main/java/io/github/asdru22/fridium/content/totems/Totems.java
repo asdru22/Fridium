@@ -26,7 +26,6 @@ public final class Totems {
      * Every second for 8 seconds, hurts each foe within 2 tiles for 6 and pushes it back a little.
      */
     public static final TotemDef SPIKES = TotemDef.builder("spikes")
-        .name("Spike Totem")
         .sprite(Sprites.MISSING_ENTITY)
         .lifetime(8)
         .period(1)
@@ -38,7 +37,6 @@ public final class Totems {
      * For 10 seconds, shoots a bolt at the nearest foe within 6 tiles every 0.7 seconds, 5 damage each.
      */
     public static final TotemDef SENTRY = TotemDef.builder("sentry")
-        .name("Sentry Totem")
         .sprite(Sprites.MISSING_ENTITY)
         .lifetime(10)
         .period(0.7f)
@@ -50,7 +48,6 @@ public final class Totems {
      * Every second for 8 seconds, heals each ally within 2.5 tiles by 4.
      */
     public static final TotemDef HEALING = TotemDef.builder("healing")
-        .name("Healing Totem")
         .sprite(Sprites.MISSING_ENTITY)
         .lifetime(8)
         .period(1)
@@ -63,7 +60,6 @@ public final class Totems {
      * stays inside and half a second after it leaves.
      */
     public static final TotemDef SHIELD = TotemDef.builder("shield")
-        .name("Shield Totem")
         .sprite(Sprites.MISSING_ENTITY)
         .lifetime(10)
         .period(0.25f)

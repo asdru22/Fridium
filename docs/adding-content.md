@@ -12,9 +12,11 @@ Where to look, and which functions to call, to add each kind of content. Rules b
   which registers the constant in the holder's `content/Registry`. Small defs keep a factory (`BlockDef.of`,
   `SkillNode.ability`, ...) that registers the same way. The record constructor and a builder's `.build()` do **not**
   register (only for one-off test defs).
-- `Registry` API: `register(def)`, `get(key)`, `all()`, `loadingPackageOf(anchor)` (constants live in several classes of
-  the anchor's package, e.g. item groups; every class there is loaded on first lookup, so a new class needs no list
-  entry), `requiring(keys...)` (keys that must exist, e.g. every `HeroClass`).
+- `Registry` API: `register(def)`, `get(key)`, `all()`, `requiring(keys...)` (keys that must exist, e.g. every
+  `HeroClass`). The first lookup of any registry initializes every class under `content/`, so constants may live in any
+  holder class (e.g. item groups) and a new one needs no list entry.
+- Names are not passed to defs: each lives in `assets/i18n/strings.properties` as `<kind>.<id>.name` (`item`, `effect`,
+  `skill`, `ability`, `pet`, `totem`, `enchantment`, `set`).
 - String lookups (`Items.get`, `Enemies.byId`, `Abilities.get`, `Effects.get`, `Totems.get`, `Pets.get`,
   `Enchantments.get`, `Decos.byId`) exist only to turn a network or save id back into the constant.
 - Content may use components, never systems, screens, client, server or drawing classes (`ContentTest` checks).
@@ -99,7 +101,7 @@ Deal follow-up hits with `hits.canHit(a, b)` then `hits.land(attacker, target, n
 
 ## Effects (timed buffs)
 
-Holder `content/effects/Effects`. `EffectDef.of(id, name, sprite, Bonus...)`. Sprite under `sprites/effects/`. Apply with
+Holder `content/effects/Effects`. `EffectDef.of(id, sprite, Bonus...)`. Sprite under `sprites/effects/`. Apply with
 `EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/StrengthAbility`); enemies can spawn with
 effects via `EnemyDef.effects`. Text `effect.<id>.name/.description`.
 
@@ -153,8 +155,8 @@ Interface `content/abilities/Ability` (`id()`, `name()`, `manaCost()`, `cooldown
 `LightBeamAbility`, `DashAbility`, `StrengthAbility`, all in `content/abilities/`.
 
 - Register one instance in `content/abilities/Abilities`: `public static final Ability X = add(new XAbility(...));`
-- Reusable kinds that take a def: `new TotemAbility(id, name, mana, TotemDef)`,
-  `new SummonAbility(id, name, mana, PetDef)`.
+- Reusable kinds that take a def: `new TotemAbility(id, mana, TotemDef)`, `new SummonAbility(id, mana, PetDef)`.
+- Name: `ability.<id>.name` in the bundle.
 - Scale damage with `StatsComponent.abilityDamage`; cooldown reduction via `Combat.cooldown(entity, seconds)` is
   applied by the caller.
 - An ability does nothing until a skill grants it (below).
@@ -163,7 +165,7 @@ Interface `content/abilities/Ability` (`id()`, `name()`, `manaCost()`, `cooldown
 
 Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSkills`, shared `CommonSkills`. Each hero class has one `TREE`.
 
-- Stat skill: `SkillNode.of(id, name, cost, source -> StatNode.flat(Stat.X, v, source), requires...)`
+- Stat skill: `SkillNode.of(id, cost, source -> StatNode.flat(Stat.X, v, source), requires...)`
 - Ability skill: `SkillNode.ability(id, cost, combo, Abilities.X, requires...)`; combo is clicks like `"RRL"`.
 - Requirements: `SkillNode...` varargs = all of them, or `Need.all(...)`, `Need.any(...)`, `Need.none()`.
 - Add the node to `SkillTree.of(HeroClass.X, nodes...)` in the hero's `TREE`. Ability skills sharing a combo become
@@ -174,8 +176,8 @@ Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSki
 
 ## Totems
 
-Holder `content/totems/Totems`. `TotemDef.builder(id).name(..).sprite(..).lifetime(s).period(s).radius(tiles)
-.area(AreaLook.X).action(TotemAction).register()`.
+Holder `content/totems/Totems`. `TotemDef.builder(id).sprite(..).lifetime(s).period(s).radius(tiles)
+.area(AreaLook.X).action(TotemAction).register()`. Text `totem.<id>.name`.
 Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by `entities/TotemSpawner`, run by
 `systems/ability/TotemSystem`.
 
@@ -185,8 +187,8 @@ New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `Pul
 
 ## Pets
 
-Holder `content/pets/Pets`. `PetDef.builder(id).name(..).look(..).stat(Stat.X, v)....speed(v).strike(Strike)
-.aggroRange(tiles).leash(tiles).register()` (`leash` > `aggroRange`). Granted through `new SummonAbility(...)` in `Abilities`, then a skill. Spawned by
+Holder `content/pets/Pets`. `PetDef.builder(id).look(..).stat(Stat.X, v)....speed(v).strike(Strike)
+.aggroRange(tiles).leash(tiles).register()` (`leash` > `aggroRange`). Text `pet.<id>.name`. Granted through `new SummonAbility(...)` in `Abilities`, then a skill. Spawned by
 `entities/PetSpawner`. Look = `sprites/characters/<look>.png`.
 
 ## Projectiles

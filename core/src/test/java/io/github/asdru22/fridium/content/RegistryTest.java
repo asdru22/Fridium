@@ -10,16 +10,6 @@ class RegistryTest {
     private record Def(String id) {
     }
 
-    /**
-     * Registers {@link #A} into {@link #REGISTRY} while it initializes, as a content group class does.
-     */
-    static final class Holder {
-        static final Def A = REGISTRY.register(new Def("held"));
-    }
-
-    private static final Registry<String, Def> REGISTRY = new Registry<>("def", Def::id)
-        .loadingPackageOf(Holder.class);
-
     @Test
     void findsByKeyInRegistrationOrder() {
         var registry = new Registry<>("def", Def::id);
@@ -39,19 +29,25 @@ class RegistryTest {
         assertEquals("Unknown def b", unknown.getMessage());
     }
 
+    /**
+     * Every content class, sub-packages included, from the game's classes only: the tests' are not content.
+     */
     @Test
-    void firstLookupLoadsHolderClasses() {
-        assertSame(Holder.A, REGISTRY.get("held"));
+    void findsEveryContentClass() {
+        var classes = ContentClasses.all();
+        assertTrue(classes.contains(Registry.class));
+        assertTrue(classes.contains(io.github.asdru22.fridium.content.items.PaladinWeapons.class));
+        assertTrue(classes.contains(io.github.asdru22.fridium.content.items.ItemDef.Bonus.class));
+        assertFalse(classes.contains(RegistryTest.class));
+        assertFalse(classes.stream().anyMatch(c -> c.getName().matches(".*\\$\\d.*")), "no anonymous classes");
     }
 
+    /**
+     * Item constants live in group classes, not in {@code Items}; the first lookup still finds them all.
+     */
     @Test
-    void findsTheNamedClassesOfAPackageFromWhereTheAnchorWasLoaded() {
-        var classes = ContentClasses.inPackageOf(Holder.class);
-        assertTrue(classes.contains(Holder.class));
-        assertTrue(classes.contains(RegistryTest.class));
-        assertFalse(classes.contains(Registry.class), "the game's classes come from another folder");
-        assertTrue(ContentClasses.inPackageOf(Registry.class).contains(Registry.class));
-        assertFalse(ContentClasses.inPackageOf(Registry.class).contains(RegistryTest.class));
+    void firstLookupLoadsConstantsKeptInOtherClasses() {
+        assertTrue(io.github.asdru22.fridium.content.items.Items.all().size() > 1);
     }
 
     @Test

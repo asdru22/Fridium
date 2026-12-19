@@ -13,9 +13,9 @@ import java.util.function.Function;
  * needs no second line anywhere. Record constructors do not register, so tests can build one-off definitions.
  * <p>
  * A registry lives in its content class (such as {@code Decos.REGISTRY}), declared before the constants: they
- * register while that class is being initialized. Constants kept in other classes of the same package (item groups,
- * skill classes) are found with {@link #loadingPackageOf}; they are initialized on the first lookup, so whichever class
- * the game touches first, a lookup sees them all, and a new class in the package needs no line anywhere either.
+ * register while that class is being initialized. Constants may also live in other classes (item groups, skill
+ * classes): the first lookup of any registry initializes every content class ({@link ContentClasses#loadAll}), so
+ * whichever class the game touches first, a lookup sees them all, and a new class needs no line anywhere either.
  *
  * @param <K> what a definition is found by: an id from the network or a saved map, or a hero class
  * @param <T> the definition
@@ -26,10 +26,10 @@ public final class Registry<K, T> {
     private final Map<K, T> byKey = new HashMap<>();
     private final List<T> ordered = new ArrayList<>();
     private final List<T> view = Collections.unmodifiableList(ordered);
-    private Class<?> anchor;
     private List<K> required = List.of();
     /**
-     * Set once every holder is initialized; the server and client threads both look definitions up.
+     * Set once every content class is initialized and the required keys checked; the server and client threads both
+     * look definitions up.
      */
     private volatile boolean loaded;
 
@@ -40,16 +40,6 @@ public final class Registry<K, T> {
     public Registry(String kind, Function<T, K> key) {
         this.kind = kind;
         this.key = key;
-    }
-
-    /**
-     * Makes the first lookup initialize every class in the package of {@code anchor} first
-     * ({@link ContentClasses#initializePackageOf}), so the constants they hold have registered. {@code anchor} is
-     * usually the content class holding this registry.
-     */
-    public Registry<K, T> loadingPackageOf(Class<?> anchor) {
-        this.anchor = anchor;
-        return this;
     }
 
     /**
@@ -97,7 +87,7 @@ public final class Registry<K, T> {
 
     /**
      * Every definition, in the order they registered; read-only. That order follows class initialization when
-     * constants live in several classes of a {@link #loadingPackageOf} package.
+     * constants live in several classes.
      */
     public List<T> all() {
         load();
@@ -112,7 +102,7 @@ public final class Registry<K, T> {
     }
 
     private void initialize() {
-        if (anchor != null) ContentClasses.initializePackageOf(anchor);
+        ContentClasses.loadAll();
         for (var k : required)
             if (!byKey.containsKey(k)) throw new IllegalStateException("No " + kind + " for " + k);
         loaded = true;

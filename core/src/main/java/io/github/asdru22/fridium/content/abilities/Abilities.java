@@ -4,8 +4,11 @@ import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.content.totems.Totems;
 
+import java.util.Collection;
+
 /**
- * Every ability in the game, one instance each: abilities hold no state of their own. Skill nodes grant them from
+ * Every ability in the game, one instance each: abilities hold no state of their own. Each one's name is the bundle's
+ * {@code ability.<id>.name}. Skill nodes grant them from
  * here, so naming one that does not exist does not compile. The server sends an ability's id; {@link #get} turns it
  * back into the constant.
  */
@@ -18,12 +21,12 @@ public final class Abilities {
     public static final Ability ARROW_RAIN = add(new ArrowRainAbility());
     public static final Ability LIGHT_BEAM = add(new LightBeamAbility());
     public static final Ability DASH = add(new DashAbility());
-    public static final Ability SPIKE_TOTEM = add(new TotemAbility("spike_totem", "Spike Totem", 30, Totems.SPIKES));
-    public static final Ability SENTRY_TOTEM = add(new TotemAbility("sentry_totem", "Sentry Totem", 30, Totems.SENTRY));
-    public static final Ability HEALING_TOTEM = add(new TotemAbility("healing_totem", "Healing Totem", 35,
+    public static final Ability SPIKE_TOTEM = add(new TotemAbility("spike_totem", 30, Totems.SPIKES));
+    public static final Ability SENTRY_TOTEM = add(new TotemAbility("sentry_totem", 30, Totems.SENTRY));
+    public static final Ability HEALING_TOTEM = add(new TotemAbility("healing_totem", 35,
         Totems.HEALING));
-    //public static final Ability SUMMON_WOLF = add(new SummonAbility("summon_wolf", "Summon Wolf", 40, Pets.WOLF));
-    public static final Ability STRENGTH = add(new StrengthAbility("strength", "Strength", 40));
+    //public static final Ability SUMMON_WOLF = add(new SummonAbility("summon_wolf", 40, Pets.WOLF));
+    public static final Ability STRENGTH = add(new StrengthAbility("strength", 40));
 
     private Abilities() {
     }
@@ -39,5 +42,9 @@ public final class Abilities {
      */
     public static Ability get(String id) {
         return REGISTRY.get(id);
+    }
+
+    public static Collection<Ability> all() {
+        return REGISTRY.all();
     }
 }

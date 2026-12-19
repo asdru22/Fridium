@@ -140,7 +140,7 @@ class PetTest {
         world.addSystem((w, delta) -> {
         });
         var owner = hero(3, 1);
-        var summon = new SummonAbility("summon", "Summon", 0, Pets.WOLF);
+        var summon = new SummonAbility("summon", 0, Pets.WOLF);
         summon.cast(world, owner, new Vector2());
         world.update(0);
         summon.cast(world, owner, new Vector2());

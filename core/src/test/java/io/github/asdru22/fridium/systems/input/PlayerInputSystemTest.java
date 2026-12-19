@@ -41,11 +41,6 @@ class PlayerInputSystemTest {
             }
 
             @Override
-            public String name() {
-                return "Test";
-            }
-
-            @Override
             public double manaCost() {
                 return mana;
             }

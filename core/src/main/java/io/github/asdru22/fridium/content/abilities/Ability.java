@@ -24,8 +24,6 @@ public interface Ability extends DescriptionArgs {
      */
     String id();
 
-    String name();
-
     double manaCost();
 
     /**

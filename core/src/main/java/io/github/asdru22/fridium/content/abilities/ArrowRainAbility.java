@@ -47,11 +47,6 @@ public final class ArrowRainAbility implements Ability {
     }
 
     @Override
-    public String name() {
-        return "Arrow Rain";
-    }
-
-    @Override
     public double manaCost() {
         return COST;
     }

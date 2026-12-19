@@ -21,7 +21,6 @@ public final class Pets {
      * 5 tiles and is brought back past 10.
      */
     public static final PetDef WOLF = PetDef.builder("wolf")
-        .name("Wolf")
         .look(Sprites.MISSING_ENTITY)
         .stat(Stat.MAX_HEALTH, 40)
         .stat(Stat.DAMAGE, 6)

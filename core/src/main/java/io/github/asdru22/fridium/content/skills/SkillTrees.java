@@ -16,11 +16,10 @@ public final class SkillTrees {
     public static final int START_POINTS = 0;
 
     /**
-     * Each tree registers itself as {@link SkillTree#of} builds it; the first lookup loads every class of this package,
-     * so it sees them all. Every {@link HeroClass} needs one.
+     * Each tree registers itself as {@link SkillTree#of} builds it; the first lookup loads every content class, so it
+     * sees them all. Every {@link HeroClass} needs one.
      */
     static final Registry<HeroClass, SkillTree> REGISTRY = new Registry<>("skill tree", SkillTree::hero)
-        .loadingPackageOf(SkillTrees.class)
         .requiring(HeroClass.values());
 
     private SkillTrees() {

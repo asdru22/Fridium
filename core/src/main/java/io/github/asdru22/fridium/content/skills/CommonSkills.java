@@ -10,7 +10,7 @@ public final class CommonSkills {
     /**
      * The root of every tree: abilities are unlocked below it.
      */
-    public static final SkillNode DAMAGE = SkillNode.of("damage-1", "Damage +1", 1, s -> StatNode.flat(Stat.DAMAGE, 1, s));
+    public static final SkillNode DAMAGE = SkillNode.of("damage-1", 1, s -> StatNode.flat(Stat.DAMAGE, 1, s));
 
     private CommonSkills() {
     }

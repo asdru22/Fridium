@@ -13,11 +13,10 @@ import io.github.asdru22.fridium.entities.PetSpawner;
  * summoning again sends the old one away.
  *
  * @param id       unique, sent over the network
- * @param name     shown when cast
  * @param manaCost mana it takes
  * @param def      the pet it summons
  */
-public record SummonAbility(String id, String name, double manaCost, PetDef def) implements Ability {
+public record SummonAbility(String id, double manaCost, PetDef def) implements Ability {
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
         var at = caster.getComponent(TransformComponent.class);

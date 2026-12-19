@@ -11,7 +11,6 @@ import java.util.Objects;
  */
 public final class TotemBuilder {
     private final String id;
-    private String name;
     private SpriteRef sprite;
     private float lifetime;
     private float period;
@@ -21,11 +20,6 @@ public final class TotemBuilder {
 
     TotemBuilder(String id) {
         this.id = id;
-    }
-
-    public TotemBuilder name(String name) {
-        this.name = name;
-        return this;
     }
 
     public TotemBuilder sprite(SpriteRef sprite) {
@@ -70,15 +64,14 @@ public final class TotemBuilder {
     /**
      * The totem, without registering it: for one-off totems in tests.
      *
-     * @throws NullPointerException     if the name, sprite, area or action is missing
+     * @throws NullPointerException     if the sprite, area or action is missing
      * @throws IllegalArgumentException for a lifetime, period or radius that is not positive
      */
     public TotemDef build() {
-        Objects.requireNonNull(name, id + ": no name");
         Objects.requireNonNull(sprite, id + ": no sprite");
         Objects.requireNonNull(area, id + ": no area");
         Objects.requireNonNull(action, id + ": no action");
-        return new TotemDef(id, name, sprite, lifetime, period, radius, area, action);
+        return new TotemDef(id, sprite, lifetime, period, radius, area, action);
     }
 
     /**

@@ -15,10 +15,9 @@ import java.util.Map;
  * Gives the caster {@link Effects#STRENGTH} for {@link #SECONDS}. Casting again while it lasts starts it over.
  *
  * @param id       unique, sent over the network
- * @param name     shown when cast
  * @param manaCost mana it takes
  */
-public record StrengthAbility(String id, String name, double manaCost) implements Ability {
+public record StrengthAbility(String id, double manaCost) implements Ability {
     /**
      * How long the effect lasts, in seconds.
      */

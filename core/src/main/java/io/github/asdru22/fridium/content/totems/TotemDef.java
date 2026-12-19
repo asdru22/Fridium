@@ -14,8 +14,8 @@ import java.util.Map;
  * seconds and crumbles after {@code lifetime} seconds. Data only, built into an entity by
  * {@link io.github.asdru22.fridium.entities.TotemSpawner}.
  *
- * @param id       name the server sends so clients find this def again, unique among totems
- * @param name     what players call it
+ * @param id       name the server sends so clients find this def again, unique among totems; its name is the
+ *                 bundle's {@code totem.<id>.name}
  * @param sprite   what clients draw it with
  * @param lifetime seconds it stands
  * @param period   seconds between two of its actions; the first comes one period after it is planted
@@ -23,7 +23,7 @@ import java.util.Map;
  * @param area     how its reach is shown: a circle on the floor or a dome over it
  * @param action   what it does each period
  */
-public record TotemDef(String id, String name, SpriteRef sprite, float lifetime, float period, float radius,
+public record TotemDef(String id, SpriteRef sprite, float lifetime, float period, float radius,
                        AreaShape area, TotemAction action) implements DescriptionArgs {
     public TotemDef {
         if (lifetime <= 0 || period <= 0 || radius <= 0)

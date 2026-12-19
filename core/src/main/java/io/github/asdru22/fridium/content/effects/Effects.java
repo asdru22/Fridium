@@ -17,19 +17,19 @@ public final class Effects {
      */
     static final Registry<String, EffectDef> REGISTRY = new Registry<>("effect", EffectDef::id);
 
-    public static final EffectDef STRENGTH = EffectDef.of("strength", "Strength", Sprites.EFFECTS_STRENGTH,
+    public static final EffectDef STRENGTH = EffectDef.of("strength", Sprites.EFFECTS_STRENGTH,
         Bonus.percent(Stat.DAMAGE, 25));
     /**
      * Shows that a mob was taunted and chases its taunter alone; changes no stat. Given and ended with the taunt
      * ({@link io.github.asdru22.fridium.combat.artefacts.Taunt}, {@link io.github.asdru22.fridium.systems.ai.AggroSystem}).
      */
-    public static final EffectDef TAUNTED = EffectDef.of("taunted", "Taunted", Sprites.EFFECTS_TAUNTED);
+    public static final EffectDef TAUNTED = EffectDef.of("taunted", Sprites.EFFECTS_TAUNTED);
 
     /**
      * Standing in a shield totem's dome ({@link io.github.asdru22.fridium.content.totems.Totems#SHIELD}): renewed while
      * inside, gone shortly after leaving.
      */
-    public static final EffectDef SHIELDED = EffectDef.of("shielded", "Shielded", Sprites.EFFECTS_BRACE,
+    public static final EffectDef SHIELDED = EffectDef.of("shielded", Sprites.EFFECTS_BRACE,
         Bonus.flat(Stat.DEFENSE, 5));
 
     private Effects() {

@@ -2,7 +2,10 @@ package io.github.asdru22.fridium.text;
 
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.I18NBundle;
+import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.content.pets.PetDef;
+import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.items.ItemDef;
@@ -63,6 +66,18 @@ public final class Text {
 
     public static String skill(SkillNode skill) {
         return name("skill", skill.id());
+    }
+
+    public static String ability(Ability ability) {
+        return name("ability", ability.id());
+    }
+
+    public static String pet(PetDef pet) {
+        return name("pet", pet.id());
+    }
+
+    public static String totem(TotemDef totem) {
+        return name("totem", totem.id());
     }
 
     public static String enchantment(EnchantmentDef enchantment) {

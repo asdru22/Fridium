@@ -10,10 +10,10 @@ import io.github.asdru22.fridium.stats.StatNode;
  */
 public final class RougeSkills {
     public static final SkillNode ARROW_RAIN = SkillNode.ability("arrow-rain", 2, "RRR", Abilities.ARROW_RAIN, CommonSkills.DAMAGE);
-    public static final SkillNode ARROW_RAIN_ARROWS = SkillNode.of("arrow-rain-arrows", "Rain Arrows", 1, s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 5, s), ARROW_RAIN);
+    public static final SkillNode ARROW_RAIN_ARROWS = SkillNode.of("arrow-rain-arrows", 1, s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 5, s), ARROW_RAIN);
     public static final SkillNode LIGHT_BEAM = SkillNode.ability("light-beam", 2, "RLL", Abilities.LIGHT_BEAM, CommonSkills.DAMAGE);
-    public static final SkillNode LIGHT_BEAM_RANGE = SkillNode.of("light-beam-range", "Light Beam Range", 1, s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), LIGHT_BEAM);
-    public static final SkillNode LIGHT_BEAM_BOUNCE = SkillNode.of("light-beam-bounce", "Light Beam Bounce", 2, s -> StatNode.flat(Stat.LIGHT_BEAM_BOUNCES, 10, s), LIGHT_BEAM);
+    public static final SkillNode LIGHT_BEAM_RANGE = SkillNode.of("light-beam-range", 1, s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), LIGHT_BEAM);
+    public static final SkillNode LIGHT_BEAM_BOUNCE = SkillNode.of("light-beam-bounce", 2, s -> StatNode.flat(Stat.LIGHT_BEAM_BOUNCES, 10, s), LIGHT_BEAM);
     /**
      * Sentry and healing totem share a combo, so the archer picks one ({@link SkillTree#rivals}); either leads to
      * {@link #TOTEM_MASTERY}.
@@ -22,7 +22,7 @@ public final class RougeSkills {
         CommonSkills.DAMAGE);
     public static final SkillNode HEALING_TOTEM = SkillNode.ability("healing-totem", 2, "RLR", Abilities.HEALING_TOTEM,
         CommonSkills.DAMAGE);
-    public static final SkillNode TOTEM_MASTERY = SkillNode.of("totem-mastery", "Totem Mastery", 1, s -> StatNode.flat(Stat.MAX_MANA, 20, s),
+    public static final SkillNode TOTEM_MASTERY = SkillNode.of("totem-mastery", 1, s -> StatNode.flat(Stat.MAX_MANA, 20, s),
         Need.any(SENTRY_TOTEM, HEALING_TOTEM));
 
     public static final SkillTree TREE = SkillTree.of(HeroClass.ROUGE, CommonSkills.DAMAGE, ARROW_RAIN, ARROW_RAIN_ARROWS, LIGHT_BEAM,

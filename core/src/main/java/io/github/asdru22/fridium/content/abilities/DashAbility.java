@@ -38,11 +38,6 @@ public final class DashAbility implements Ability {
     }
 
     @Override
-    public String name() {
-        return "Dash";
-    }
-
-    @Override
     public double manaCost() {
         return COST;
     }

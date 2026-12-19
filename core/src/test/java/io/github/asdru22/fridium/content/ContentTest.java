@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.DecoDef;
@@ -114,35 +115,33 @@ class ContentTest {
 
     /**
      * A constant built with a record constructor instead of its registering builder or factory would exist but never be
-     * found by id from the network or a saved map.
+     * found by id from the network or a saved map. Constants are looked for in every content class.
      */
     @Test
     void everyContentConstantIsRegistered() throws IllegalAccessException {
-        assertConstantsFound(BlockDef.class, Blocks::byId, BlockDef::id, Blocks.class);
-        assertConstantsFound(DecoDef.class, Decos::byId, DecoDef::id, Decos.class);
-        assertConstantsFound(EffectDef.class, Effects::get, EffectDef::id, Effects.class);
-        assertConstantsFound(EnemyDef.class, Enemies::byId, EnemyDef::id, Enemies.class);
-        assertConstantsFound(EnchantmentDef.class, Enchantments::get, EnchantmentDef::id, Enchantments.class);
-        assertConstantsFound(LootTable.class, LootTables::get, LootTables::id, LootTables.class);
-        assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass, Heroes.class);
-        assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id, Totems.class);
-        assertConstantsFound(PetDef.class, Pets::get, PetDef::id, Pets.class);
-        assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero,
-            ContentClasses.inPackageOf(SkillTrees.class).toArray(Class<?>[]::new));
-        int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id,
-            ContentClasses.inPackageOf(Items.class).toArray(Class<?>[]::new));
-        assertEquals(Items.all().size(), items, "an item is registered but not a constant of a group, or the reverse");
+        assertConstantsFound(BlockDef.class, Blocks::byId, BlockDef::id);
+        assertConstantsFound(DecoDef.class, Decos::byId, DecoDef::id);
+        assertConstantsFound(EffectDef.class, Effects::get, EffectDef::id);
+        assertConstantsFound(EnemyDef.class, Enemies::byId, EnemyDef::id);
+        assertConstantsFound(EnchantmentDef.class, Enchantments::get, EnchantmentDef::id);
+        assertConstantsFound(LootTable.class, LootTables::get, LootTables::id);
+        assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass);
+        assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id);
+        assertConstantsFound(PetDef.class, Pets::get, PetDef::id);
+        assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero);
+        int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id);
+        assertEquals(Items.all().size(), items, "an item is registered but not a constant, or the reverse");
     }
 
     /**
-     * Checks every static field of {@code type} in {@code holders} is what {@code lookup} finds by its key.
+     * Checks every static field of {@code type} in every content class is what {@code lookup} finds by its key.
      *
      * @return how many there were
      */
-    private static <K, T> int assertConstantsFound(Class<T> type, Function<K, T> lookup, Function<T, K> key,
-                                                    Class<?>... holders) throws IllegalAccessException {
+    private static <K, T> int assertConstantsFound(Class<T> type, Function<K, T> lookup, Function<T, K> key)
+        throws IllegalAccessException {
         int found = 0;
-        for (var holder : holders) {
+        for (var holder : ContentClasses.all()) {
             for (var field : holder.getDeclaredFields()) {
                 if (field.getType() != type || !Modifier.isStatic(field.getModifiers())) continue;
                 field.setAccessible(true);
@@ -168,6 +167,9 @@ class ContentTest {
         }
         for (var enchantment : Enchantments.all())
             assertFalse(Text.enchantment(enchantment).isBlank(), enchantment.id());
+        for (var ability : Abilities.all()) assertFalse(Text.ability(ability).isBlank(), ability.id());
+        for (var pet : Pets.all()) assertFalse(Text.pet(pet).isBlank(), pet.id());
+        for (var totem : Totems.all()) assertFalse(Text.totem(totem).isBlank(), totem.id());
         for (var heroClass : HeroClass.values())
             for (var skill : SkillTrees.of(heroClass).nodes()) assertFalse(Text.skill(skill).isBlank(), skill.id());
         for (var stat : Stat.values()) assertFalse(Text.stat(stat).isBlank(), stat.name());

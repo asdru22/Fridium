@@ -37,7 +37,7 @@ final class CastResultText {
      * @throws IllegalArgumentException for an unknown ability or item id
      */
     static String of(CastResult r) {
-        var name = r.artefact ? Text.item(Items.get(r.ability)) : Abilities.get(r.ability).name();
+        var name = r.artefact ? Text.item(Items.get(r.ability)) : Text.ability(Abilities.get(r.ability));
         return TEXT.get(r.outcome).apply(name);
     }
 }

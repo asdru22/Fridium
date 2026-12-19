@@ -9,8 +9,7 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
  * its owner otherwise. It has health, so foes go after it too. Data only, built into an entity by
  * {@link io.github.asdru22.fridium.entities.PetSpawner}.
  *
- * @param id         unique among pets
- * @param name       what players call it
+ * @param id         unique among pets; its name is the bundle's {@code pet.<id>.name}
  * @param look       the strip of {@code characters/} clients draw it with
  * @param stats      stats it spawns with
  * @param speed      tiles per second it walks; above a hero's, so it keeps up
@@ -18,7 +17,7 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
  * @param aggroRange tiles within which it goes after a foe
  * @param leash      tiles from its owner past which it is brought back to the owner's side
  */
-public record PetDef(String id, String name, SpriteRef look, BaseStats stats, float speed, Strike strike,
+public record PetDef(String id, SpriteRef look, BaseStats stats, float speed, Strike strike,
                      float aggroRange, float leash) {
     public PetDef {
         if (leash <= aggroRange) throw new IllegalArgumentException("Pet " + id + " needs a leash longer than its aggro range");

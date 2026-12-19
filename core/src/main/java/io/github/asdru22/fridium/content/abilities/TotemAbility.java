@@ -14,11 +14,10 @@ import java.util.Map;
  * its owner stands.
  *
  * @param id       unique, sent over the network
- * @param name     shown when cast
  * @param manaCost mana it takes
  * @param def      the totem it plants
  */
-public record TotemAbility(String id, String name, double manaCost, TotemDef def) implements Ability {
+public record TotemAbility(String id, double manaCost, TotemDef def) implements Ability {
     /**
      * Its totem's numbers ({@link TotemDef#args}).
      */

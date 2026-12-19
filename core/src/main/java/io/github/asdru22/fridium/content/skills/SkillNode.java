@@ -19,10 +19,10 @@ import java.util.stream.Collectors;
  * (skills already built, so a skill that does not exist cannot be named), and when unlocked adds the stat modifiers of
  * {@code effect} and runs {@code grant} on the hero's abilities. Its children are not stored: {@link SkillTree#children}
  * derives them from {@code requires}.
- * {@code name} and {@code description} are what the skill tree screen shows; the description's text is the bundle's
+ * Its name and {@code description} are what the skill tree screen shows: the bundle's {@code skill.<id>.name} and
  * {@code skill.<id>.description}.
  */
-public record SkillNode(String id, String name, Description description, String combo, Need requires, int cost,
+public record SkillNode(String id, Description description, String combo, Need requires, int cost,
                         Function<Source, StatNode> effect, Consumer<AbilitiesComponent> grant) {
     /**
      * Bundle text after an ability's description: its mana cost, {@code {mana}}.
@@ -37,24 +37,23 @@ public record SkillNode(String id, String name, Description description, String 
     /**
      * A skill that only changes stats, needing all of {@code requires}.
      */
-    public static SkillNode of(String id, String name, int cost, Function<Source, StatNode> effect,
-                               SkillNode... requires) {
-        return of(id, name, cost, effect, Need.all(requires));
+    public static SkillNode of(String id, int cost, Function<Source, StatNode> effect, SkillNode... requires) {
+        return of(id, cost, effect, Need.all(requires));
     }
 
     /**
      * A skill that only changes stats. Its description names each stat it changes by the stat's name in lower case,
      * as {@code {max_mana}} ({@link DescriptionArgs#of(StatNode)}), so the text follows the numbers.
      */
-    public static SkillNode of(String id, String name, int cost, Function<Source, StatNode> effect, Need requires) {
+    public static SkillNode of(String id, int cost, Function<Source, StatNode> effect, Need requires) {
         var description = Description.of(key(id), DescriptionArgs.of(effect.apply(new Source.Skill(id))));
-        return new SkillNode(id, name, description, null, requires, cost, effect, a -> {
+        return new SkillNode(id, description, null, requires, cost, effect, a -> {
         });
     }
 
     /**
-     * A skill that lets the hero cast {@code ability} with {@code combo}, such as {@code "RRR"}. It takes the ability's
-     * name, and its description names the ability's numbers ({@link Ability#args}), then its mana cost and cooldown,
+     * A skill that lets the hero cast {@code ability} with {@code combo}, such as {@code "RRR"}. Its description
+     * names the ability's numbers ({@link Ability#args}), then its mana cost and cooldown,
      * so they cannot drift from the ability. Needs all of {@code requires}.
      */
     public static SkillNode ability(String id, int cost, String combo, Ability ability, SkillNode... requires) {
@@ -70,7 +69,7 @@ public record SkillNode(String id, String name, Description description, String 
         if (ability.cooldown() > 0)
             description = description.then(COOLDOWN_KEY,
                 stats -> Map.of("cooldown", (double) Combat.cooldown(stats, ability.cooldown())));
-        return new SkillNode(id, ability.name(), description, combo, requires, cost,
+        return new SkillNode(id, description, combo, requires, cost,
             s -> StatNode.empty(), a -> a.bind(combo, ability));
     }
 
