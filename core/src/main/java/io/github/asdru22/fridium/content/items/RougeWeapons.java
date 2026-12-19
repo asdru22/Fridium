@@ -16,7 +16,7 @@ public final class RougeWeapons {
      * An 80-degree sweep that strikes twice per click.
      */
     public static final ItemDef DAGGERS = ItemDef.builder("daggers")
-        .sprite(Sprites.MISSING_ITEM)
+        .sprite(Sprites.ITEMS_DAGGERS)
         .type(ItemType.DAGGERS)
         .rarity(Rarity.COMMON)
         .melee(new AttackShape.Arc(80), Combo.of(0.1f, 100, 100))
