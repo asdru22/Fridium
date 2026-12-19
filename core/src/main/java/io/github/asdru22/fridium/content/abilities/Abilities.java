@@ -26,7 +26,11 @@ public final class Abilities {
     public static final Ability HEALING_TOTEM = add(new TotemAbility("healing_totem", 35,
         Totems.HEALING));
     //public static final Ability SUMMON_WOLF = add(new SummonAbility("summon_wolf", 40, Pets.WOLF));
-    public static final Ability STRENGTH = add(new EffectAbility("strength", 40, Effects.STRENGTH, 10,10));
+    public static final Ability STRENGTH = add(EffectAbility.builder("strength", Effects.STRENGTH)
+        .manaCost(40)
+        .duration(10)
+        .cooldown(10)
+        .build());
 
     private Abilities() {
     }

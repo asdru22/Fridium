@@ -156,7 +156,8 @@ Interface `content/abilities/Ability` (`id()`, `name()`, `manaCost()`, `cooldown
 
 - Register one instance in `content/abilities/Abilities`: `public static final Ability X = add(new XAbility(...));`
 - Reusable kinds that take a def: `new TotemAbility(id, mana, TotemDef)`, `new SummonAbility(id, mana, PetDef)`,
-  `new EffectAbility(id, mana, EffectDef, seconds)` (self buff).
+  `EffectAbility.builder(id, EffectDef).manaCost(m).duration(s).cooldown(c).build()` (self buff; `.allies(radius)`
+  gives it to every ally within `radius` tiles instead, caster included; description gets `{seconds}`, `{radius}`).
 - Name: `ability.<id>.name` in the bundle.
 - Scale damage with `StatsComponent.abilityDamage`; cooldown reduction via `Combat.cooldown(entity, seconds)` is
   applied by the caller.
