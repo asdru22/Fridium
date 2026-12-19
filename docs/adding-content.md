@@ -102,7 +102,7 @@ Deal follow-up hits with `hits.canHit(a, b)` then `hits.land(attacker, target, n
 ## Effects (timed buffs)
 
 Holder `content/effects/Effects`. `EffectDef.builder(id, sprite).bonus(...).register()`. Sprite under `sprites/effects/`. Apply with
-`EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/StrengthAbility`); enemies can spawn with
+`EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/EffectAbility`); enemies can spawn with
 effects via `EnemyDef.effects`. Text `effect.<id>.name/.description`.
 
 ## Enemies
@@ -152,10 +152,11 @@ Used by `EnemyDef.loot` and `entities/Chest.spawn(world, table, f, g)`. Rolled w
 
 Interface `content/abilities/Ability` (`id()`, `name()`, `manaCost()`, `cooldown()` default 0,
 `cast(World, Entity caster, Vector2 target)`, `args(StatsComponent)`). Examples: `ArrowRainAbility`,
-`LightBeamAbility`, `DashAbility`, `StrengthAbility`, all in `content/abilities/`.
+`LightBeamAbility`, `DashAbility`, `EffectAbility`, all in `content/abilities/`.
 
 - Register one instance in `content/abilities/Abilities`: `public static final Ability X = add(new XAbility(...));`
-- Reusable kinds that take a def: `new TotemAbility(id, mana, TotemDef)`, `new SummonAbility(id, mana, PetDef)`.
+- Reusable kinds that take a def: `new TotemAbility(id, mana, TotemDef)`, `new SummonAbility(id, mana, PetDef)`,
+  `new EffectAbility(id, mana, EffectDef, seconds)` (self buff).
 - Name: `ability.<id>.name` in the bundle.
 - Scale damage with `StatsComponent.abilityDamage`; cooldown reduction via `Combat.cooldown(entity, seconds)` is
   applied by the caller.

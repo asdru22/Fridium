@@ -39,7 +39,7 @@ Paths below are relative to `core/src/main/java/io/github/asdru22/fridium/conten
 
 ## Ability
 
-1. Reuse a record if it fits (`TotemAbility`, `SummonAbility`, `StrengthAbility`). Otherwise add a class implementing `abilities/Ability` (`id`, `manaCost`, `cast`; optional `cooldown`, `args`).
+1. Reuse a record if it fits (`TotemAbility`, `SummonAbility`, `EffectAbility`). Otherwise add a class implementing `abilities/Ability` (`id`, `manaCost`, `cast`; optional `cooldown`, `args`).
 2. Constant in `abilities/Abilities.java`: `add(new ...)`.
 3. Skill node in `skills/<Hero>Skills.java`: `SkillNode.ability(nodeId, cost, combo, Abilities.X, requires...)`, and list it in that class's `TREE`. Check the combo is free in that tree.
 4. Text: `ability.<id>.name`, `skill.<nodeId>.name`, `skill.<nodeId>.description`. Node ids use hyphens, ability ids underscores.

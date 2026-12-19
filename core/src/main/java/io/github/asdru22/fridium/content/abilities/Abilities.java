@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import io.github.asdru22.fridium.content.Registry;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.totems.Totems;
 
 import java.util.Collection;
@@ -25,7 +26,7 @@ public final class Abilities {
     public static final Ability HEALING_TOTEM = add(new TotemAbility("healing_totem", 35,
         Totems.HEALING));
     //public static final Ability SUMMON_WOLF = add(new SummonAbility("summon_wolf", 40, Pets.WOLF));
-    public static final Ability STRENGTH = add(new StrengthAbility("strength", 40));
+    public static final Ability STRENGTH = add(new EffectAbility("strength", 40, Effects.STRENGTH, 10,10));
 
     private Abilities() {
     }
