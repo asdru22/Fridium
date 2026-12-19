@@ -9,15 +9,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeroSheetDataTest {
-    private static HeroSheetData warrior() {
+    private static HeroSheetData paladin() {
         var data = new HeroSheetData();
-        data.hero = HeroClass.WARRIOR;
+        data.hero = HeroClass.PALADIN;
         return data;
     }
 
     @Test
     void outOfRangeValuesAreBroughtIntoTheRules() {
-        var data = warrior();
+        var data = paladin();
         data.level = LevelCurve.MAX_LEVEL + 5;
         data.xp = 999_999;
         data.coins = -3;
@@ -32,7 +32,7 @@ class HeroSheetDataTest {
 
     @Test
     void xpIsKeptShortOfTheNextLevel() {
-        var data = warrior();
+        var data = paladin();
         data.level = 2;
         data.xp = 999_999;
         assertEquals(LevelCurve.xpToNext(2) - 1, data.toStart().xp());
@@ -40,14 +40,14 @@ class HeroSheetDataTest {
 
     @Test
     void anUnknownSkillIsRefused() {
-        var data = warrior();
+        var data = paladin();
         data.skills = new String[]{"no_such_skill"};
         assertThrows(IllegalArgumentException.class, data::toStart);
     }
 
     @Test
     void anUnknownItemIsRefused() {
-        var data = warrior();
+        var data = paladin();
         var item = new Protocol.ItemData();
         item.id = "no_such_item";
         item.enchants = new String[0];

@@ -27,7 +27,7 @@ final class MarkerLooks {
     private final Map<MarkerKind, Facing> facings = new EnumMap<>(MarkerKind.class);
 
     MarkerLooks(ClientSprites sprites) {
-        var hero = sprites.characters().still(Heroes.of(HeroClass.WARRIOR).look());
+        var hero = sprites.characters().still(Heroes.of(HeroClass.PALADIN).look());
         var chest = sprites.props().chest();
         looks.put(MarkerKind.HERO, (map, ref, inView) -> hero);
         // The pool's first mob, so markers of different pools tell apart.

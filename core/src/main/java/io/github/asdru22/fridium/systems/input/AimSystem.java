@@ -12,21 +12,18 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.ui.FrontmostHover;
+import io.github.asdru22.fridium.ui.GroundPick;
 import io.github.asdru22.fridium.ui.Pointer;
 
 /**
  * Points {@link AimComponent} from the entity toward the mouse cursor. When the cursor is over a living entity's sprite,
- * the aim locks onto that entity's feet, so clicking a mob anywhere on its body hits it. Otherwise it aims at the ground
- * point drawn under the cursor, on top of the hill where the hill hides the floor behind it. The direction runs along the floor from the entity's feet to that target, which is the
+ * the aim locks onto that entity's feet, so clicking a mob anywhere on its body hits it. Otherwise it aims at the
+ * {@link GroundPick spot} the block surface under the cursor stands for. The direction runs along the floor from the entity's feet to that target, which is the
  * line arrows and swings actually travel.
  */
 public final class AimSystem implements GameSystem {
-    /**
-     * How the player sees the world, turned or not.
-     */
-    private final IsoView view;
     private final Pointer pointer;
-    private final Level level;
+    private final GroundPick ground;
     private final FrontmostHover hover;
     /**
      * The frontmost hovered entity found so far by {@link #hovered}.
@@ -34,9 +31,8 @@ public final class AimSystem implements GameSystem {
     private TransformComponent best;
 
     public AimSystem(Pointer pointer, Level level, IsoView view) {
-        this.view = view;
         this.pointer = pointer;
-        this.level = level;
+        ground = new GroundPick(level, view);
         hover = new FrontmostHover(pointer, view);
     }
 
@@ -49,25 +45,10 @@ public final class AimSystem implements GameSystem {
             if (locked != null) {
                 aim.target.set(locked.pos.x, locked.pos.y);
             } else {
-                ground(pointer.world.x - Iso.SPRITE_CENTER, pointer.world.y - Iso.FEET, aim.target);
+                ground.at(pointer.world.x - Iso.SPRITE_CENTER, pointer.world.y - Iso.FEET, aim.target);
             }
             aim.pointAt(t.get().pos);
         });
-    }
-
-    /**
-     * The ground point drawn at screen point (x, y): tries each height from the highest top down, and takes the first
-     * whose point lands on a tile with its top at that height. A higher top there usually hides the lower ground, as on
-     * a hill, so the first is the one seen. Falls back to the floor.
-     */
-    private void ground(float x, float y, Vector2 out) {
-        // Tops are multiples of half a block, so stepping down by halves tries every one.
-        for (float blocks = level.maxBlocks(); blocks > 0; blocks -= 0.5f) {
-            float h = Level.FLOOR_H + blocks;
-            view.screenToWorld(x, y, h, out);
-            if (!level.solidAt(out.x, out.y) && level.topAt(out.x, out.y) == h) return;
-        }
-        view.screenToWorld(x, y, Level.FLOOR_H, out);
     }
 
     /**

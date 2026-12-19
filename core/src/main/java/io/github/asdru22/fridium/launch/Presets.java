@@ -23,13 +23,13 @@ public final class Presets {
      * worn and a kit of items in the bag, the same for every class.
      */
     public static final HeroPreset MAXED = add("maxed", new HeroPreset(5, 0, 0, SkillPick.ALL,
-        100, List.of(), Stream.of(ArcherWeapons.COOL_BOW, WarriorWeapons.DULL_SWORD, WarriorWeapons.SPEAR, Artefacts.AMULET,
+        100, List.of(), Stream.of(ArcherWeapons.COOL_BOW, PaladinWeapons.DULL_SWORD, PaladinWeapons.SPEAR, Artefacts.AMULET,
             Artefacts.STORM_ORB, Artefacts.MENDING_CHARM, Artefacts.SHIELD_AMULET).map(ItemInstance::plain).toList() ));
     /**
      * Partway through a game: iron armor and a weapon, coins, and a skill point per level left to spend.
      */
     public static final HeroPreset MID_GAME = add("mid_game", new HeroPreset(10, 0, 250, SkillPick.NONE, 10,
-        Stream.of(WarriorWeapons.SPEAR, ArcherWeapons.BOW, Helmets.IRON_HELMET, Chestplates.IRON_CHESTPLATE,
+        Stream.of(PaladinWeapons.SPEAR, ArcherWeapons.BOW, Helmets.IRON_HELMET, Chestplates.IRON_CHESTPLATE,
             Boots.IRON_BOOTS).map(ItemInstance::plain).toList(), List.of()));
     /**
      * A basic start with coins to spend.

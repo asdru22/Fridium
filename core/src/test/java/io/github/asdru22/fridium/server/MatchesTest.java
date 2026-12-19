@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -67,7 +67,7 @@ class MatchesTest {
     private Matches started(String firstMap, RoomCatalog rooms) {
         room.join(ANN, "ann-pc", "Ann");
         room.join(BOB, "bob-pc", "Bob");
-        room.pick(ANN, HeroClass.WARRIOR);
+        room.pick(ANN, HeroClass.PALADIN);
         room.pick(BOB, HeroClass.ARCHER);
         assertTrue(room.start(ANN));
         party.bind(ANN);
@@ -333,7 +333,7 @@ class MatchesTest {
         var matches = withBranch();
         holdDoor(matches, ANN);
         var spine = matches.match();
-        Item.spawnFor(spine.world(), ItemInstance.plain(WarriorWeapons.DULL_SWORD), 10, 1, Level.FLOOR_H,
+        Item.spawnFor(spine.world(), ItemInstance.plain(PaladinWeapons.DULL_SWORD), 10, 1, Level.FLOOR_H,
             player(BOB).uid, spine.ids());
         holdDoorAt(matches, ANN, 3);
         holdDoorAt(matches, ANN, 2);

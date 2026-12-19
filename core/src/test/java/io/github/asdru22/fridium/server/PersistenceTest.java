@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.server;
 import java.util.List;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Item;
@@ -60,7 +60,7 @@ class PersistenceTest {
     private static Party seated(Party party, Room room, int... connections) {
         for (int c : connections) {
             assertTrue(room.join(c, c == BOB ? "bob-pc" : "ann-pc", c == BOB ? "Bob" : "Ann").isEmpty());
-            if (room.hero(c) == null) room.pick(c, c == BOB ? HeroClass.ARCHER : HeroClass.WARRIOR);
+            if (room.hero(c) == null) room.pick(c, c == BOB ? HeroClass.ARCHER : HeroClass.PALADIN);
         }
         assertTrue(room.start(connections[0]));
         for (int c : connections) party.bind(c);
@@ -222,9 +222,9 @@ class PersistenceTest {
         at.set(8.5f, 1.25f, at.z);
         var where = at.cpy();
         var bob = party.players().get(BOB).uid;
-        Item.spawnFor(match.world(), ItemInstance.plain(WarriorWeapons.DULL_SWORD), 4, 1, Level.FLOOR_H, bob,
+        Item.spawnFor(match.world(), ItemInstance.plain(PaladinWeapons.DULL_SWORD), 4, 1, Level.FLOOR_H, bob,
             match.ids());
-        Item.spawn(match.world(), ItemInstance.plain(WarriorWeapons.DULL_SWORD), 5, 1, Level.FLOOR_H);
+        Item.spawn(match.world(), ItemInstance.plain(PaladinWeapons.DULL_SWORD), 5, 1, Level.FLOOR_H);
         Coin.spawn(match.world(), 7, 6, 1, Level.FLOOR_H);
         match.leave(ANN);
         match.leave(BOB);

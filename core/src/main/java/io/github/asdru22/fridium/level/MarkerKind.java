@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.level;
 
 import io.github.asdru22.fridium.content.items.Items;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
 
 import java.util.function.Consumer;
@@ -26,7 +26,7 @@ public enum MarkerKind {
     /**
      * Where the item the marker names lies.
      */
-    ITEM("item", Ref.ITEM, false, WarriorWeapons.DULL_SWORD.id()),
+    ITEM("item", Ref.ITEM, false, PaladinWeapons.DULL_SWORD.id()),
     /**
      * Where a door stands, leaning on the wall behind it as the marker's {@link Marker#turn} says. The server decides
      * where it leads: on the level a game starts on, into the run; in a room, to the exit the marker names

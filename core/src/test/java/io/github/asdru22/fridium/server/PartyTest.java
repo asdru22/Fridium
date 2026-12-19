@@ -28,13 +28,13 @@ class PartyTest {
     private long now = 1000;
 
     /**
-     * A started new game of Ann (warrior) and Bob (archer), saved in {@link #store}.
+     * A started new game of Ann (paladin) and Bob (archer), saved in {@link #store}.
      */
     private Party started(Room room) {
         var party = Party.fresh(room, null, store, "game", 7, () -> now);
         assertTrue(room.join(ANN, "ann-pc", "Ann").isEmpty());
         assertTrue(room.join(BOB, "bob-pc", "Bob").isEmpty());
-        room.pick(ANN, HeroClass.WARRIOR);
+        room.pick(ANN, HeroClass.PALADIN);
         room.pick(BOB, HeroClass.ARCHER);
         assertTrue(room.start(ANN));
         party.bind(ANN);
@@ -89,7 +89,7 @@ class PartyTest {
         var restored = Party.restore(room, store, store.load("game"), () -> now);
         assertEquals(List.of("Ann", "Bob"), restored.awaited());
         assertTrue(room.join(ANN, "ann-pc", "ANN").isEmpty());
-        assertEquals(HeroClass.WARRIOR, room.hero(ANN), "Ann's hero is kept for her");
+        assertEquals(HeroClass.PALADIN, room.hero(ANN), "Ann's hero is kept for her");
         assertFalse(room.pick(ANN, null), "and cannot be dropped");
         var back = restored.bind(ANN).sheet;
 
@@ -216,7 +216,7 @@ class PartyTest {
         var room = new Room(1);
         var party = Party.fresh(room, null, null, "game", 7, () -> now);
         room.join(ANN, "ann-pc", "Ann");
-        room.pick(ANN, HeroClass.WARRIOR);
+        room.pick(ANN, HeroClass.PALADIN);
         room.start(ANN);
         party.bind(ANN);
         party.save();

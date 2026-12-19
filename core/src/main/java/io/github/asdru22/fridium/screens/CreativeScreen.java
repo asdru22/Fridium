@@ -22,7 +22,7 @@ import io.github.asdru22.fridium.systems.render.PixelKit;
 /**
  * Creative mode: builds a map block by block and marks where heroes, mobs, chests and items appear, then saves it as
  * JSON for hosting. The {@link Editor} does the work; this screen feeds it the window's input. ESC goes back to the
- * menu, asking twice when there are unsaved changes. P plays the map as it is as a warrior, without saving it; P or
+ * menu, asking twice when there are unsaved changes. P plays the map as it is as a paladin, without saving it; P or
  * ESC in that game comes back here.
  */
 public final class CreativeScreen extends ScreenAdapter {
@@ -116,7 +116,7 @@ public final class CreativeScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(Keys.I)) editor.toggleGrid();
         if (Gdx.input.isKeyJustPressed(Keys.P)) {
             var level = editor.playable();
-            if (level != null) main.playFromCreative(this, level, HeroClass.WARRIOR);
+            if (level != null) main.playFromCreative(this, level, HeroClass.PALADIN);
             return;
         }
         if (Gdx.input.isKeyJustPressed(Keys.TAB)) {

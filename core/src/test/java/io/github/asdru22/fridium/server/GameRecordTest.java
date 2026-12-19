@@ -12,9 +12,9 @@ class GameRecordTest {
     private final GameRecord record = new GameRecord();
 
     GameRecordTest() {
-        record.join(A, "a-pc", "a", HeroClass.WARRIOR, 1);
+        record.join(A, "a-pc", "a", HeroClass.PALADIN, 1);
         record.join(B, "b-pc", "b", HeroClass.ARCHER, 2);
-        record.join(C, "c-pc", "c", HeroClass.WARRIOR, 3);
+        record.join(C, "c-pc", "c", HeroClass.PALADIN, 3);
     }
 
     private static Protocol.Award award(Protocol.GameSummary summary, AwardKind kind) {

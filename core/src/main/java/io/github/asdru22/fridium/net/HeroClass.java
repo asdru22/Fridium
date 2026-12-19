@@ -5,7 +5,7 @@ package io.github.asdru22.fridium.net;
  * hero, the weapons it uses included, is its {@link io.github.asdru22.fridium.content.heroes.HeroDef}.
  */
 public enum HeroClass {
-    WARRIOR,
+    PALADIN,
     ARCHER,
     MAGE
 }

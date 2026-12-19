@@ -242,12 +242,12 @@ class HitResolverTest {
     @Test
     void swordArcSkipsAnAllyAndHitsAFoe() {
         world.addSystem(new AttackInputSystem(rng, hits));
-        var warrior = Hero.spawn(world, Heroes.WARRIOR, 3.5f, 3.5f,
-            new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), 0), Presets.MAXED.startFor(HeroClass.WARRIOR).newInventory());
+        var paladin = Hero.spawn(world, Heroes.PALADIN, 3.5f, 3.5f,
+            new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), 0), Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
         // Both stand in the arc, straight along the default aim.
         var ally = actor(Team.HEROES, 3.5f, 2.9f);
         var monster = actor(Team.MONSTERS, 3.6f, 2.8f);
-        warrior.getComponent(MeleeAttackComponent.class).orElseThrow().clock.pressed = true;
+        paladin.getComponent(MeleeAttackComponent.class).orElseThrow().clock.pressed = true;
 
         world.update(0.01f);
         assertEquals(100, health(ally), 1e-9);

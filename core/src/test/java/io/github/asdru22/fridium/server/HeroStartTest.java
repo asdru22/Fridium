@@ -24,12 +24,12 @@ class HeroStartTest {
 
     @Test
     void theSheetKeepsEveryPartOfTheStart() {
-        var node = SkillTrees.of(HeroClass.WARRIOR).nodes().iterator().next();
+        var node = SkillTrees.of(HeroClass.PALADIN).nodes().iterator().next();
         var helmet = ItemInstance.plain(TestItems.HELMET);
         var spear = ItemInstance.plain(TestItems.SPEAR);
-        var sheet = HeroSheet.of(new HeroStart(HeroClass.WARRIOR, 4, 7, 90, SkillPick.of(node), 3, List.of(helmet),
+        var sheet = HeroSheet.of(new HeroStart(HeroClass.PALADIN, 4, 7, 90, SkillPick.of(node), 3, List.of(helmet),
             List.of(spear)));
-        assertEquals(HeroClass.WARRIOR, sheet.kind());
+        assertEquals(HeroClass.PALADIN, sheet.kind());
         assertEquals(4, sheet.progress().level());
         assertEquals(7, sheet.progress().xp());
         assertEquals(90, sheet.progress().coins());
@@ -43,20 +43,20 @@ class HeroStartTest {
     void anItemThatCannotBeWornIsRefused() {
         var bow = ItemInstance.plain(TestItems.BOW);
         assertThrows(IllegalArgumentException.class,
-            () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(bow), SkillPick.NONE)));
+            () -> HeroSheet.of(start(HeroClass.PALADIN, List.of(bow), SkillPick.NONE)));
         // The second helmet has no slot left.
         var helmet = ItemInstance.plain(TestItems.HELMET);
         assertThrows(IllegalArgumentException.class,
-            () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(helmet, helmet), SkillPick.NONE)));
+            () -> HeroSheet.of(start(HeroClass.PALADIN, List.of(helmet, helmet), SkillPick.NONE)));
     }
 
     @Test
     void anotherClassSkillIsRefused() {
-        var own = SkillTrees.of(HeroClass.WARRIOR);
+        var own = SkillTrees.of(HeroClass.PALADIN);
         var foreign = SkillTrees.of(HeroClass.ARCHER).nodes().stream()
             .filter(n -> !own.contains(n)).findFirst().orElseThrow();
         assertThrows(IllegalArgumentException.class,
-            () -> HeroSheet.of(start(HeroClass.WARRIOR, List.of(), SkillPick.of(foreign))));
+            () -> HeroSheet.of(start(HeroClass.PALADIN, List.of(), SkillPick.of(foreign))));
     }
 
     @Test

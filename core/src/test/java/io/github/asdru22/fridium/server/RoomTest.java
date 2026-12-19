@@ -20,18 +20,18 @@ class RoomTest {
     @Test
     void noTwoPlayersPlayTheSameHero() {
         var room = twoSeats();
-        assertTrue(room.pick(HOST, HeroClass.WARRIOR));
-        assertFalse(room.pick(GUEST, HeroClass.WARRIOR));
+        assertTrue(room.pick(HOST, HeroClass.PALADIN));
+        assertFalse(room.pick(GUEST, HeroClass.PALADIN));
         assertNull(room.hero(GUEST));
     }
 
     @Test
     void aDroppedHeroIsFreeAgain() {
         var room = twoSeats();
-        room.pick(HOST, HeroClass.WARRIOR);
+        room.pick(HOST, HeroClass.PALADIN);
         assertTrue(room.pick(HOST, null));
         assertNull(room.hero(HOST));
-        assertTrue(room.pick(GUEST, HeroClass.WARRIOR));
+        assertTrue(room.pick(GUEST, HeroClass.PALADIN));
     }
 
     @Test
@@ -45,7 +45,7 @@ class RoomTest {
     @Test
     void onlyTheHostStartsAndOnlyOnceEveryoneHasAHero() {
         var room = twoSeats();
-        room.pick(HOST, HeroClass.WARRIOR);
+        room.pick(HOST, HeroClass.PALADIN);
         assertFalse(room.ready());
         assertFalse(room.start(HOST), "the guest has no hero yet");
         room.pick(GUEST, HeroClass.ARCHER);
@@ -60,7 +60,7 @@ class RoomTest {
     void aStartedRoomTurnsNewcomersAwayAndKeepsHeroes() {
         var room = new Room(4);
         room.join(HOST, "ann-pc", "ann");
-        room.pick(HOST, HeroClass.WARRIOR);
+        room.pick(HOST, HeroClass.PALADIN);
         assertTrue(room.start(HOST));
         assertEquals("Game already started", room.join(LATE, "cal-pc", "cal").orElseThrow());
         assertFalse(room.pick(HOST, HeroClass.ARCHER));
@@ -118,7 +118,7 @@ class RoomTest {
         assertTrue(room.away().isEmpty());
         assertEquals(HeroClass.ARCHER, room.hero(HOST));
         assertFalse(room.pick(HOST, null));
-        assertFalse(room.pick(HOST, HeroClass.WARRIOR));
+        assertFalse(room.pick(HOST, HeroClass.PALADIN));
     }
 
     @Test
@@ -127,7 +127,7 @@ class RoomTest {
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
         room.join(GUEST, "bob-pc", "bob");
         assertFalse(room.pick(GUEST, HeroClass.ARCHER));
-        assertTrue(room.pick(GUEST, HeroClass.WARRIOR));
+        assertTrue(room.pick(GUEST, HeroClass.PALADIN));
         assertEquals(List.of("Ann"), room.away());
         var state = room.state(GUEST);
         assertArrayEquals(new String[]{"Ann"}, state.away);
@@ -139,7 +139,7 @@ class RoomTest {
         var room = new Room(3);
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
         room.join(GUEST, "bob-pc", "bob");
-        room.pick(GUEST, HeroClass.WARRIOR);
+        room.pick(GUEST, HeroClass.PALADIN);
         assertTrue(room.start(GUEST), "the host may start before everyone came back");
         assertFalse(room.join(LATE, "carl-pc", "carl").isEmpty());
         assertTrue(room.join(LATE, "ann-pc", "ann").isEmpty());
@@ -170,13 +170,13 @@ class RoomTest {
     void copiesOnOneComputerGetIdsInJoinOrder() {
         var room = new Room(3);
         room.reserve("pc", "Ann", HeroClass.ARCHER);
-        room.reserve("pc#2", "Bob", HeroClass.WARRIOR);
+        room.reserve("pc#2", "Bob", HeroClass.PALADIN);
         assertTrue(room.join(GUEST, "pc", "Bob").isEmpty());
         assertEquals("pc", room.uid(GUEST));
         assertEquals(HeroClass.ARCHER, room.hero(GUEST), "the id decides, not the name");
         assertTrue(room.join(HOST, "pc", "Ann").isEmpty());
         assertEquals("pc#2", room.uid(HOST));
-        assertEquals(HeroClass.WARRIOR, room.hero(HOST));
+        assertEquals(HeroClass.PALADIN, room.hero(HOST));
         room.leave(GUEST);
         assertTrue(room.join(LATE, "pc", "Cal").isEmpty());
         assertEquals("pc", room.uid(LATE), "a freed id is taken again");

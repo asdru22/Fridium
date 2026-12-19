@@ -110,19 +110,19 @@ class SkillTreeTest {
 
     @Test
     void childrenAreDerivedFromNeeds() {
-        var tree = SkillTrees.of(HeroClass.WARRIOR);
-        assertEquals(java.util.List.of(WarriorSkills.HEALING_TOTEM), tree.children(WarriorSkills.SPIKE_TOTEM));
-        assertEquals(java.util.List.of(WarriorSkills.HEALING_TOTEM), tree.children(WarriorSkills.SENTRY_TOTEM));
-        assertTrue(tree.children(CommonSkills.DAMAGE).contains(WarriorSkills.DASH));
-        assertTrue(tree.children(WarriorSkills.HEALING_TOTEM).isEmpty());
+        var tree = SkillTrees.of(HeroClass.PALADIN);
+        assertEquals(java.util.List.of(PaladinSkills.HEALING_TOTEM), tree.children(PaladinSkills.SPIKE_TOTEM));
+        assertEquals(java.util.List.of(PaladinSkills.HEALING_TOTEM), tree.children(PaladinSkills.SENTRY_TOTEM));
+        assertTrue(tree.children(CommonSkills.DAMAGE).contains(PaladinSkills.DASH));
+        assertTrue(tree.children(PaladinSkills.HEALING_TOTEM).isEmpty());
     }
 
     @Test
     void abilitiesWithOneComboAreRivals() {
-        var tree = SkillTrees.of(HeroClass.WARRIOR);
-        assertEquals(java.util.List.of(WarriorSkills.SENTRY_TOTEM), tree.rivals(WarriorSkills.SPIKE_TOTEM));
-        assertEquals(java.util.List.of(WarriorSkills.SPIKE_TOTEM), tree.rivals(WarriorSkills.SENTRY_TOTEM));
-        assertTrue(tree.rivals(WarriorSkills.DASH).isEmpty());
+        var tree = SkillTrees.of(HeroClass.PALADIN);
+        assertEquals(java.util.List.of(PaladinSkills.SENTRY_TOTEM), tree.rivals(PaladinSkills.SPIKE_TOTEM));
+        assertEquals(java.util.List.of(PaladinSkills.SPIKE_TOTEM), tree.rivals(PaladinSkills.SENTRY_TOTEM));
+        assertTrue(tree.rivals(PaladinSkills.DASH).isEmpty());
         assertTrue(tree.rivals(CommonSkills.DAMAGE).isEmpty(), "not an ability");
     }
 

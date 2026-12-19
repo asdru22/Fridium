@@ -63,7 +63,7 @@ class ItemTooltipTest {
     }
 
     private static InventoryComponent wearing(ItemInstance... items) {
-        var inventory = new InventoryComponent(HeroClass.WARRIOR);
+        var inventory = new InventoryComponent(HeroClass.PALADIN);
         for (var item : items) {
             int cell = inventory.firstFree();
             assertTrue(inventory.store(item));

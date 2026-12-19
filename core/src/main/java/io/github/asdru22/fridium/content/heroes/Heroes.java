@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.MageWeapons;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
@@ -30,8 +30,8 @@ public final class Heroes {
     /**
      * Swings a sword on left click; cannot attack without a weapon equipped.
      */
-    public static final HeroDef WARRIOR = HeroDef.of(HeroClass.WARRIOR, Sprites.CHARACTERS_WARRIOR, Sprites.UI_CURSOR_WARRIOR,
-        Set.of(ItemType.SWORD, ItemType.SPEAR), Sprites.INVENTORY_WEAPON_WARRIOR, WarriorWeapons.DULL_SWORD,
+    public static final HeroDef PALADIN = HeroDef.of(HeroClass.PALADIN, Sprites.CHARACTERS_PALADIN, Sprites.UI_CURSOR_PALADIN,
+        Set.of(ItemType.SWORD, ItemType.SPEAR), Sprites.INVENTORY_WEAPON_PALADIN, PaladinWeapons.DULL_SWORD,
         Map.of(Stat.MAX_HEALTH, 100.0,
             Stat.DAMAGE, 0.0,
             Stat.CRIT_CHANCE, 0.2,
@@ -42,7 +42,7 @@ public final class Heroes {
         Hit.Kind.MELEE,
         (hero, inventory) -> hero.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(inventory.meleeWeapon().orElse(null))));
     /**
-     * Shoots arrows toward the mouse on left click; frailer than the warrior, and cannot shoot without a bow equipped.
+     * Shoots arrows toward the mouse on left click; frailer than the paladin, and cannot shoot without a bow equipped.
      * The bow's stats set how far and fast arrows fly, how hard they push and how often they are shot.
      */
     public static final HeroDef ARCHER = HeroDef.of(HeroClass.ARCHER, Sprites.CHARACTERS_ARCHER, Sprites.UI_CURSOR_ARCHER,

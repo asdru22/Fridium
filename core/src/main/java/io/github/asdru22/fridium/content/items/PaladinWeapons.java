@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.stats.Stat;
 /**
  * Weapons that swing or thrust: each has an {@link ItemDef#shape} that decides what its attacks hit.
  */
-public final class WarriorWeapons {
+public final class PaladinWeapons {
     /**
      * A 120-degree sweep.
      */
@@ -30,6 +30,6 @@ public final class WarriorWeapons {
         Bonus.flat(Stat.KNOCKBACK, 0.4),
         Bonus.flat(Stat.ATTACK_SPEED, 2.6));
 
-    private WarriorWeapons() {
+    private PaladinWeapons() {
     }
 }

@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
-import io.github.asdru22.fridium.content.skills.WarriorSkills;
+import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.text.TestText;
 import org.junit.jupiter.api.BeforeAll;
@@ -40,8 +40,8 @@ class DescriptionsTest {
 
     @Test
     void abilityDamageFollowsTheHerosStatsAndCostFollows() {
-        var plain = Descriptions.of(WarriorSkills.DASH.description(), new StatsComponent());
-        var strong = Descriptions.of(WarriorSkills.DASH.description(), new StatsComponent().with(Stat.ABILITY_DAMAGE, 5));
+        var plain = Descriptions.of(PaladinSkills.DASH.description(), new StatsComponent());
+        var strong = Descriptions.of(PaladinSkills.DASH.description(), new StatsComponent().with(Stat.ABILITY_DAMAGE, 5));
         assertTrue(plain.contains("dealing 10 damage"), plain);
         assertTrue(strong.contains("dealing 15 damage"), strong);
         assertTrue(strong.endsWith(" Costs 30 mana."), strong);

@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import org.junit.jupiter.api.Test;
 
@@ -96,11 +96,11 @@ class LevelFormatTest {
         assertFalse(text.contains("table") || text.contains("\"item\":"), text);
         var read = LevelFormat.read(text);
         assertEquals(LootTables.CHEST_ID, read.markers(MarkerKind.CHEST).getFirst().ref());
-        assertEquals(WarriorWeapons.DULL_SWORD.id(), read.markers(MarkerKind.ITEM).getFirst().ref());
+        assertEquals(PaladinWeapons.DULL_SWORD.id(), read.markers(MarkerKind.ITEM).getFirst().ref());
 
         var named = Level.builder(2, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
             .mark(new Marker(MarkerKind.CHEST, 0, 0, "armor"))
-            .mark(new Marker(MarkerKind.ITEM, 1, 0, WarriorWeapons.SPEAR.id()))
+            .mark(new Marker(MarkerKind.ITEM, 1, 0, PaladinWeapons.SPEAR.id()))
             .build();
         assertEquals(named.markers(), LevelFormat.read(LevelFormat.write(named)).markers());
 

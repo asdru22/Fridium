@@ -49,9 +49,9 @@ class MovementTest {
 				.addSystem(new PlayerInputSystem(LEVEL))
 				.addSystem(new PhysicsSystem(LEVEL));
 		var spawn = LEVEL.heroSpawns().first();
-		var hero = Hero.spawn(world, Heroes.WARRIOR, spawn.x, spawn.y,
-				new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), SkillTrees.START_POINTS),
-				Presets.MAXED.startFor(HeroClass.WARRIOR).newInventory());
+		var hero = Hero.spawn(world, Heroes.PALADIN, spawn.x, spawn.y,
+				new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
+				Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
 		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
 		var params = Movement.Params.of(hero);
 

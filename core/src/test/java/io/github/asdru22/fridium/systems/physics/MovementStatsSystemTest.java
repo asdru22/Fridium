@@ -21,11 +21,11 @@ class MovementStatsSystemTest {
     @Test
     void aHeroMovesWithItsSpeedStats() {
         var world = new World().addSystem(new MovementStatsSystem());
-        var hero = Hero.spawn(world, Heroes.WARRIOR, 1, 1,
-            new SkillsComponent(SkillTrees.of(HeroClass.WARRIOR), SkillTrees.START_POINTS),
-            HeroStart.basic(HeroClass.WARRIOR).newInventory());
+        var hero = Hero.spawn(world, Heroes.PALADIN, 1, 1,
+            new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
+            HeroStart.basic(HeroClass.PALADIN).newInventory());
         var params = Movement.Params.of(hero);
-        assertEquals(Heroes.WARRIOR.stats().get(Stat.MOVE_SPEED).floatValue(), params.speed(), 1e-6f,
+        assertEquals(Heroes.PALADIN.stats().get(Stat.MOVE_SPEED).floatValue(), params.speed(), 1e-6f,
             "spawns with the base stats");
         assertEquals(HeroDef.JUMP_STRENGTH, params.jumpSpeed(), 1e-6f);
 

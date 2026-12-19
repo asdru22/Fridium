@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.content.items.Boots;
 import io.github.asdru22.fridium.content.items.Chestplates;
 import io.github.asdru22.fridium.content.items.Helmets;
-import io.github.asdru22.fridium.content.items.WarriorWeapons;
+import io.github.asdru22.fridium.content.items.PaladinWeapons;
 
 /**
  * Every loot table in the game, one constant each. Small tables come first so bigger ones can hold them.
@@ -20,8 +20,8 @@ public final class LootTables {
     public static final String CHEST_ID = "chest";
 
     public static final LootTable WEAPONS = LootTable.builder()
-        .item(2, WarriorWeapons.DULL_SWORD)
-        .item(1, WarriorWeapons.SPEAR)
+        .item(2, PaladinWeapons.DULL_SWORD)
+        .item(1, PaladinWeapons.SPEAR)
         .item(2, ArcherWeapons.BOW)
         .build();
 
