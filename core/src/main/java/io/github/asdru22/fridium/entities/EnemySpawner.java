@@ -30,7 +30,7 @@ public final class EnemySpawner {
     }
 
     public static Entity spawn(World world, EnemyDef def, float f, float g) {
-        var stats = def.newStats();
+        var stats = def.stats().newStats();
         var chase = def.chase();
         var hop = def.hop();
         var effects = new EffectsComponent();

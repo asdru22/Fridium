@@ -28,34 +28,99 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
      */
     public static final ArmorSetDef SET = new ArmorSetDef("test_set", List.of(Bonus.flat(Stat.DEFENSE, 5)), List.of());
 
-    public static final ItemDef SWORD = new ItemDef("test_sword", Sprites.MISSING_ITEM, ItemType.SWORD, Rarity.COMMON,
-        0, null, List.of(Bonus.flat(Stat.DAMAGE, 10), Bonus.flat(Stat.RANGE, 1.5)), new AttackShape.Arc(110),
-        null, 5, null);
-    public static final ItemDef SPEAR = new ItemDef("test_spear", Sprites.MISSING_ITEM, ItemType.SPEAR, Rarity.RARE,
-        3, null, List.of(Bonus.flat(Stat.DAMAGE, 20), Bonus.flat(Stat.RANGE, 3)), new AttackShape.Line(0.6f),
-        null, 15, null);
-    public static final ItemDef BOW = new ItemDef("test_bow", Sprites.MISSING_ITEM, ItemType.BOW, Rarity.COMMON,
-        0, null, List.of(Bonus.flat(Stat.DAMAGE, 8), Bonus.flat(Stat.RANGE, 7),
-        Bonus.flat(Stat.PROJECTILE_SPEED, 16)), null, Projectiles.ARROW, 5, null);
-    public static final ItemDef HELMET = new ItemDef("test_helmet", Sprites.MISSING_ITEM, ItemType.HELMET, Rarity.RARE,
-        2, SET, List.of(Bonus.flat(Stat.DEFENSE, 2), Bonus.flat(Stat.MAX_HEALTH, 10)), null, null, 12, null);
-    public static final ItemDef CHESTPLATE = new ItemDef("test_chestplate", Sprites.MISSING_ITEM, ItemType.CHESTPLATE,
-        Rarity.EPIC, 1, SET, List.of(Bonus.flat(Stat.DEFENSE, 4), Bonus.flat(Stat.MAX_HEALTH, 25)), null, null, 40, null);
-    public static final ItemDef SET_BOOTS = new ItemDef("test_set_boots", Sprites.MISSING_ITEM, ItemType.BOOTS,
-        Rarity.RARE, 1, SET, List.of(Bonus.flat(Stat.DEFENSE, 2)), null, null, 15, null);
-    public static final ItemDef BOOTS = new ItemDef("test_boots", Sprites.MISSING_ITEM, ItemType.BOOTS, Rarity.COMMON,
-        0, null, List.of(Bonus.flat(Stat.DEFENSE, 1)), null, null, 5, null);
+    public static final ItemDef SWORD = ItemDef.builder("test_sword")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.SWORD)
+        .rarity(Rarity.COMMON)
+        .melee(new AttackShape.Arc(110))
+        .bonuses(
+            Bonus.flat(Stat.DAMAGE, 10),
+            Bonus.flat(Stat.RANGE, 1.5))
+        .value(5)
+        .build();
+    public static final ItemDef SPEAR = ItemDef.builder("test_spear")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.SPEAR)
+        .rarity(Rarity.RARE)
+        .level(3)
+        .melee(new AttackShape.Line(0.6f))
+        .bonuses(
+            Bonus.flat(Stat.DAMAGE, 20),
+            Bonus.flat(Stat.RANGE, 3))
+        .value(15)
+        .build();
+    public static final ItemDef BOW = ItemDef.builder("test_bow")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.BOW)
+        .rarity(Rarity.COMMON)
+        .ranged(Projectiles.ARROW)
+        .bonuses(
+            Bonus.flat(Stat.DAMAGE, 8),
+            Bonus.flat(Stat.RANGE, 7),
+            Bonus.flat(Stat.PROJECTILE_SPEED, 16))
+        .value(5)
+        .build();
+    public static final ItemDef HELMET = ItemDef.builder("test_helmet")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.HELMET)
+        .rarity(Rarity.RARE)
+        .level(2)
+        .set(SET)
+        .bonuses(
+            Bonus.flat(Stat.DEFENSE, 2),
+            Bonus.flat(Stat.MAX_HEALTH, 10))
+        .value(12)
+        .build();
+    public static final ItemDef CHESTPLATE = ItemDef.builder("test_chestplate")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.CHESTPLATE)
+        .rarity(Rarity.EPIC)
+        .level(1)
+        .set(SET)
+        .bonuses(
+            Bonus.flat(Stat.DEFENSE, 4),
+            Bonus.flat(Stat.MAX_HEALTH, 25))
+        .value(40)
+        .build();
+    public static final ItemDef SET_BOOTS = ItemDef.builder("test_set_boots")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.BOOTS)
+        .rarity(Rarity.RARE)
+        .level(1)
+        .set(SET)
+        .bonuses(Bonus.flat(Stat.DEFENSE, 2))
+        .value(15)
+        .build();
+    public static final ItemDef BOOTS = ItemDef.builder("test_boots")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.BOOTS)
+        .rarity(Rarity.COMMON)
+        .bonuses(Bonus.flat(Stat.DEFENSE, 1))
+        .value(5)
+        .build();
     /**
      * A passive artefact.
      */
-    public static final ItemDef AMULET = new ItemDef("test_amulet", Sprites.MISSING_ITEM, ItemType.ARTEFACT,
-        Rarity.LEGENDARY, 2, null, List.of(Bonus.flat(Stat.MAX_HEALTH, 30)), null, null, 100, null);
+    public static final ItemDef AMULET = ItemDef.builder("test_amulet")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.ARTEFACT)
+        .rarity(Rarity.LEGENDARY)
+        .level(2)
+        .bonuses(Bonus.flat(Stat.MAX_HEALTH, 30))
+        .value(100)
+        .build();
     /**
      * An active, self-cast artefact.
      */
-    public static final ItemDef ORB = new ItemDef("test_orb", Sprites.MISSING_ITEM, ItemType.ARTEFACT, Rarity.RARE,
-        1, null, List.of(Bonus.flat(Stat.MAX_MANA, 10)), null, null, 15,
-        new ItemDef.Activation(new HealBurst(30, 3), 3, false));
+    public static final ItemDef ORB = ItemDef.builder("test_orb")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.ARTEFACT)
+        .rarity(Rarity.RARE)
+        .level(1)
+        .activation(new ItemDef.Activation(new HealBurst(30, 3), 3, false))
+        .bonuses(Bonus.flat(Stat.MAX_MANA, 10))
+        .value(15)
+        .build();
 
     private static final List<ItemDef> ALL = List.of(SWORD, SPEAR, BOW, HELMET, CHESTPLATE, SET_BOOTS, BOOTS, AMULET,
         ORB);

@@ -233,7 +233,7 @@ class HitResolverTest {
     @Test
     void splashSkipsAlliesAndStillHitsFoes() {
         world.addSystem(new ProjectileSystem(rng, LEVEL, hits));
-        var bomb = new ProjectileDef(ProjectileStyle.ARROW, 1, 0, 0, 2, false, 0);
+        var bomb = ProjectileDef.of(ProjectileStyle.ARROW).splash(2);
         var shooter = actor(Team.HEROES, 1.5f, 1.5f);
         var struck = actor(Team.MONSTERS, 4.5f, 1.5f);
         var nearbyFoe = actor(Team.MONSTERS, 5.5f, 1.5f);
@@ -312,8 +312,13 @@ class HitResolverTest {
     @Test
     void aComboStrikesItsTargetsAgainForEachShareThroughTheirFrames() {
         world.addSystem(new AttackInputSystem(rng, hits)).addSystem(new FollowUpSystem(rng, hits));
-        var weapon = new ItemDef("test_daggers", Sprites.MISSING_ITEM, ItemType.DAGGERS, Rarity.COMMON, 0, null,
-            List.of(), new AttackShape.Arc(90), Combo.of(0.1f, 100, 50, 25), null, 0, null);
+        var weapon = ItemDef.builder("test_daggers")
+            .sprite(Sprites.MISSING_ITEM)
+            .type(ItemType.DAGGERS)
+            .rarity(Rarity.COMMON)
+            .melee(new AttackShape.Arc(90), Combo.of(0.1f, 100, 50, 25))
+            .value(0)
+            .build();
         var attacker = actor(Team.HEROES, 3.5f, 3.5f)
             .addComponent(StatsComponent.class, new StatsComponent().with(Stat.DAMAGE, 10).with(Stat.ATTACK_SPEED, 1)
                 .with(Stat.RANGE, 2))

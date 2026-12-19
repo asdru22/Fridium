@@ -30,7 +30,7 @@ public final class SkillTree {
     /**
      * The tree of {@code hero}, holding {@code skills}. Each skill's requirements must be listed before it, which also
      * rules out cycles. Registers itself in {@link SkillTrees}, so only call it for a hero's {@code TREE} constant, in
-     * a class listed there.
+     * a class of this package.
      */
     static SkillTree of(HeroClass hero, SkillNode... skills) {
         return SkillTrees.REGISTRY.register(build(hero, skills));

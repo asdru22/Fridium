@@ -11,11 +11,20 @@ import io.github.asdru22.fridium.stats.Stat;
  * Items worn on the feet.
  */
 public final class Boots {
-    public static final ItemDef LEATHER_BOOTS = ItemDef.of("boots", Sprites.MISSING_ITEM, ItemType.BOOTS, Rarity.COMMON,
-        Bonus.flat(Stat.DEFENSE, 1));
-    public static final ItemDef IRON_BOOTS = ItemDef.of("iron_boots", Sprites.MISSING_ITEM, ItemType.BOOTS,
-        Rarity.RARE, 1, ArmorSets.IRON,
-        Bonus.flat(Stat.DEFENSE, 2));
+    public static final ItemDef LEATHER_BOOTS = ItemDef.builder("boots")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.BOOTS)
+        .rarity(Rarity.COMMON)
+        .bonuses(Bonus.flat(Stat.DEFENSE, 1))
+        .register();
+    public static final ItemDef IRON_BOOTS = ItemDef.builder("iron_boots")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.BOOTS)
+        .rarity(Rarity.RARE)
+        .level(1)
+        .set(ArmorSets.IRON)
+        .bonuses(Bonus.flat(Stat.DEFENSE, 2))
+        .register();
 
     private Boots() {
     }

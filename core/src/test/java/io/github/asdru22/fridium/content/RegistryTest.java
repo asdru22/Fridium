@@ -18,7 +18,7 @@ class RegistryTest {
     }
 
     private static final Registry<String, Def> REGISTRY = new Registry<>("def", Def::id)
-        .loadedFrom(Holder.class);
+        .loadingPackageOf(Holder.class);
 
     @Test
     void findsByKeyInRegistrationOrder() {
@@ -42,6 +42,16 @@ class RegistryTest {
     @Test
     void firstLookupLoadsHolderClasses() {
         assertSame(Holder.A, REGISTRY.get("held"));
+    }
+
+    @Test
+    void findsTheNamedClassesOfAPackageFromWhereTheAnchorWasLoaded() {
+        var classes = ContentClasses.inPackageOf(Holder.class);
+        assertTrue(classes.contains(Holder.class));
+        assertTrue(classes.contains(RegistryTest.class));
+        assertFalse(classes.contains(Registry.class), "the game's classes come from another folder");
+        assertTrue(ContentClasses.inPackageOf(Registry.class).contains(Registry.class));
+        assertFalse(ContentClasses.inPackageOf(Registry.class).contains(RegistryTest.class));
     }
 
     @Test

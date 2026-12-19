@@ -105,7 +105,7 @@ public final class Hero {
      */
     private static StatsComponent stats(HeroDef def, SkillsComponent skills, Loadout loadout,
                                         AbilitiesComponent abilities) {
-        var stats = def.newStats();
+        var stats = def.stats().newStats();
         stats.setEquipment(loadout);
         skills.apply(stats, abilities);
         return stats;

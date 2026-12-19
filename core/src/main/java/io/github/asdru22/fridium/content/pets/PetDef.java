@@ -1,11 +1,8 @@
 package io.github.asdru22.fridium.content.pets;
 
 import io.github.asdru22.fridium.combat.Strike;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.sprites.SpriteRef;
-import io.github.asdru22.fridium.stats.Stat;
-
-import java.util.Map;
 
 /**
  * A kind of pet: a creature a hero summons that fights for the hero's team, goes after foes that come near and follows
@@ -21,26 +18,17 @@ import java.util.Map;
  * @param aggroRange tiles within which it goes after a foe
  * @param leash      tiles from its owner past which it is brought back to the owner's side
  */
-public record PetDef(String id, String name, SpriteRef look, Map<Stat, Double> stats, float speed, Strike strike,
+public record PetDef(String id, String name, SpriteRef look, BaseStats stats, float speed, Strike strike,
                      float aggroRange, float leash) {
     public PetDef {
         if (leash <= aggroRange) throw new IllegalArgumentException("Pet " + id + " needs a leash longer than its aggro range");
     }
 
     /**
-     * A pet that registers itself in {@link Pets}, so only call it for a constant there.
+     * Starts a pet with {@code id}; it registers itself in {@link Pets} when its builder's {@link PetBuilder#register}
+     * is called.
      */
-    static PetDef of(String id, String name, SpriteRef look, Map<Stat, Double> stats, float speed, Strike strike,
-                     float aggroRange, float leash) {
-        return Pets.REGISTRY.register(new PetDef(id, name, look, stats, speed, strike, aggroRange, leash));
-    }
-
-    /**
-     * A fresh {@link StatsComponent} with {@link #stats}: stats belong to one pet, so each spawn gets its own.
-     */
-    public StatsComponent newStats() {
-        var result = new StatsComponent();
-        stats.forEach(result::with);
-        return result;
+    static PetBuilder builder(String id) {
+        return new PetBuilder(id);
     }
 }

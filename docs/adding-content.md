@@ -8,10 +8,13 @@ Where to look, and which functions to call, to add each kind of content. Rules b
 
 - Every piece of content is one `public static final` constant in a holder class under `content/`. Code names it by
   that constant, never by string, so a typo fails to compile.
-- The def's factory (`XxxDef.of`, `ItemDef.weapon`, `SkillNode.ability`, ...) registers the constant in the holder's
-  `content/Registry`. Calling the record constructor directly does **not** register (only for one-off test defs).
-- `Registry` API: `register(def)`, `get(key)`, `all()`, `loadedFrom(classes...)` (holder classes whose constants live
-  elsewhere, e.g. item groups), `requiring(keys...)` (keys that must exist, e.g. every `HeroClass`).
+- Defs with many parts are built with a builder: `XxxDef.builder(id)`, one named call per part, then `.register()`,
+  which registers the constant in the holder's `content/Registry`. Small defs keep a factory (`BlockDef.of`,
+  `SkillNode.ability`, ...) that registers the same way. The record constructor and a builder's `.build()` do **not**
+  register (only for one-off test defs).
+- `Registry` API: `register(def)`, `get(key)`, `all()`, `loadingPackageOf(anchor)` (constants live in several classes of
+  the anchor's package, e.g. item groups; every class there is loaded on first lookup, so a new class needs no list
+  entry), `requiring(keys...)` (keys that must exist, e.g. every `HeroClass`).
 - String lookups (`Items.get`, `Enemies.byId`, `Abilities.get`, `Effects.get`, `Totems.get`, `Pets.get`,
   `Enchantments.get`, `Decos.byId`) exist only to turn a network or save id back into the constant.
 - Content may use components, never systems, screens, client, server or drawing classes (`ContentTest` checks).
@@ -34,15 +37,26 @@ Where to look, and which functions to call, to add each kind of content. Rules b
 
 ## Items
 
-Holder: `content/items/` group classes `WarriorWeapons`, `ArcherWeapons`, `Helmets`, `Chestplates`, `Boots`,
-`Artefacts`. A new group class must be added to `Items.REGISTRY.loadedFrom(...)`.
+Holder: `content/items/` group classes (`PaladinWeapons`, `ArcherWeapons`, `MageWeapons`, `RougeWeapons`, `Helmets`,
+`Chestplates`, `Boots`, `Artefacts`). A new group class in that package is found on its own.
 
-- `ItemDef.of(id, sprite, type, rarity, [level], [set], Bonus...)`: armor, passive artefacts, bows.
-- `ItemDef.weapon(id, sprite, type, rarity, [level], AttackShape, [Combo], Bonus...)`: melee weapons; `Combo.of(interval, percent...)` for several strikes per attack (default one).
+```java
+ItemDef.builder(id)
+    .sprite(Sprites.X).type(ItemType.X).rarity(Rarity.X) // required
+    .level(n)                       // default 0
+    .set(ArmorSets.X)               // armor piece
+    .melee(AttackShape[, Combo])    // melee weapon
+    .ranged(ProjectileDef)          // ranged weapon
+    .activation(Activation)         // active artefact (type ARTEFACT)
+    .bonuses(Bonus...)
+    .value(coins)                   // default Rarity.value
+    .register();
+```
+
+- Melee: `Combo.of(interval, percent...)` for several strikes per attack (default one).
   Shapes: `new AttackShape.Arc(degrees)`, `new AttackShape.Line(width)` (sealed interface; new shape = new record).
   Reach, push and speed come from `Stat.RANGE`, `Stat.KNOCKBACK`, `Stat.ATTACK_SPEED` bonuses.
-- `ItemDef.artefact(id, sprite, rarity, level, Activation, Bonus...)`: active artefacts.
-  `new ItemDef.Activation(ArtefactAction, cooldown, aimed[, manaCost])`.
+- Active artefact: `new ItemDef.Activation(ArtefactAction, cooldown, aimed[, manaCost])`.
 - Enums: `items/ItemType` (`SWORD`, `SPEAR`, `BOW`, `HELMET`, `CHESTPLATE`, `BOOTS`, `ARTEFACT`; lists its slots),
   `items/Rarity` (`COMMON`..`MYTHIC`, sets sell value), `items/EquipSlot` (slot sprite, unlock reward).
 - Which hero may hold a weapon type: `HeroDef.weapons` / `HeroDef.canUse`.
@@ -59,8 +73,7 @@ Implement `combat/ArtefactAction` in `combat/artefacts/` (examples `ShootBolt`, 
 
 ## Armor sets
 
-Holder `content/sets/ArmorSets`. `ArmorSetDef.of(id, Bonus...)`. Pieces point at the set through the `set` argument of
-`ItemDef.of`; the set lists no items. Bonus applies only with all 3 pieces (`ArmorSetDef.PIECES`) worn. Text
+Holder `content/sets/ArmorSets`. `ArmorSetDef.of(id, Bonus...)`. Pieces point at the set through `ItemBuilder.set`; the set lists no items. Bonus applies only with all 3 pieces (`ArmorSetDef.PIECES`) worn. Text
 `set.<id>.name/.description`.
 
 ## Enchantments
@@ -95,17 +108,23 @@ effects via `EnemyDef.effects`. Text `effect.<id>.name/.description`.
 Holder `content/enemies/Enemies`.
 
 ```java
-EnemyDef.of(id, look, Map<Stat, Double> stats, level, Hit.Kind attackKind,
-    Chase chase,   // null = stands still (gets ImmovableComponent)
-    Strike strike, // null = never strikes
-    Hop hop,       // null = cannot climb blocks
-    LootTable loot, XpDrop xp, CoinDrop coins,
-    Map<EffectDef, Float> effects, FacingComponent.Direction facing,
-    Float refill); // non-null = unkillable, refills after that many seconds
+EnemyDef.builder(id)
+    .look(Sprites.CHARACTERS_X)     // required
+    .stat(Stat.MAX_HEALTH, 50)      // one call per stat; unnamed = 0
+    .level(n)                       // default 1
+    .attackKind(Hit.Kind.MELEE)     // default MELEE
+    .chase(chase)                   // unset = stands still (gets ImmovableComponent)
+    .strike(strike)                 // unset = never strikes
+    .hop(hop)                       // unset = cannot climb blocks
+    .loot(table).xp(xpDrop).coins(coinDrop) // default nothing
+    .effect(EffectDef, seconds)     // per timed effect it spawns with
+    .facing(direction)              // default DOWN_LEFT
+    .refill(seconds)                // unkillable, refills after that many seconds
+    .register();
 ```
 
-- `new EnemyDef.Chase(speed, aggroRange, loseRange, stopDistance[, aggroSeconds, roamRadius])`; default aggro
-  `EnemyDef.Chase.AGGRO_SECONDS`.
+- `new EnemyDef.Chase(speed, aggroRange, loseRange, stopDistance)`, then `.aggroFor(seconds)` (default
+  `EnemyDef.Chase.AGGRO_SECONDS`) and `.roaming(radius)` (default 0).
 - `new EnemyDef.Hop(speed, maxStep)`.
 - `new XpDrop(min, max)` / `XpDrop.NONE`, `new CoinDrop(min, max)` / `CoinDrop.NONE`.
 - Spawned by `entities/EnemySpawner.spawn(world, def, f, g)`; body from `entities/Creature.spawn`.
@@ -142,7 +161,7 @@ Interface `content/abilities/Ability` (`id()`, `name()`, `manaCost()`, `cooldown
 
 ## Skills and skill trees
 
-Holders: `content/skills/WarriorSkills`, `ArcherSkills`, shared `CommonSkills`. Each hero class has one `TREE`.
+Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSkills`, shared `CommonSkills`. Each hero class has one `TREE`.
 
 - Stat skill: `SkillNode.of(id, name, cost, source -> StatNode.flat(Stat.X, v, source), requires...)`
 - Ability skill: `SkillNode.ability(id, cost, combo, Abilities.X, requires...)`; combo is clicks like `"RRL"`.
@@ -155,7 +174,8 @@ Holders: `content/skills/WarriorSkills`, `ArcherSkills`, shared `CommonSkills`. 
 
 ## Totems
 
-Holder `content/totems/Totems`. `TotemDef.of(id, name, sprite, lifetime, period, radius, TotemAction)`.
+Holder `content/totems/Totems`. `TotemDef.builder(id).name(..).sprite(..).lifetime(s).period(s).radius(tiles)
+.area(AreaLook.X).action(TotemAction).register()`.
 Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by `entities/TotemSpawner`, run by
 `systems/ability/TotemSystem`.
 
@@ -165,15 +185,15 @@ New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `Pul
 
 ## Pets
 
-Holder `content/pets/Pets`. `PetDef.of(id, name, look, Map<Stat, Double> stats, speed, Strike, aggroRange, leash)`
-(`leash` > `aggroRange`). Granted through `new SummonAbility(...)` in `Abilities`, then a skill. Spawned by
+Holder `content/pets/Pets`. `PetDef.builder(id).name(..).look(..).stat(Stat.X, v)....speed(v).strike(Strike)
+.aggroRange(tiles).leash(tiles).register()` (`leash` > `aggroRange`). Granted through `new SummonAbility(...)` in `Abilities`, then a skill. Spawned by
 `entities/PetSpawner`. Look = `sprites/characters/<look>.png`.
 
 ## Projectiles
 
 Holder `content/projectiles/Projectiles` (plain constants, no registry):
-`new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces)`; tweak copies with `.piercing(n)`,
-`.bouncing(n)`, `.splash(r)`. Spawn with `entities/ProjectileSpawner.spawn(...)`.
+`ProjectileDef.of(style)` (normal size, flies straight, no pierce/splash/bounce, vanishes on landing), then copies
+with `.scaled(s)`, `.falling(gravity)`, `.sticking()`, `.piercing(n)`, `.bouncing(n)`, `.splash(r)`. Spawn with `entities/ProjectileSpawner.spawn(...)`.
 
 New look: add a constant to `content/projectiles/ProjectileStyle`, implement `entities/ProjectileLook` (examples
 `ArrowLook`, `LightBeamLook`), and map it in the `Map` in `entities/ProjectileSprites` (it refuses to load if one
@@ -182,9 +202,10 @@ style is missing).
 ## Heroes
 
 1. Add the class to `net/HeroClass`.
-2. Add `HeroDef.of(heroClass, look, cursor, Set<ItemType> weapons, weaponSlot, Map<Stat, Double> stats, Hit.Kind,
-   (hero, inventory) -> /* add attack component */)` to `content/heroes/Heroes` (registry requires every `HeroClass`).
-3. Add a `XxxSkills` class with a `TREE` and list it in `SkillTrees.REGISTRY.loadedFrom(...)` (also required for every
+2. Add `HeroDef.builder(heroClass).look(..).cursor(..).weapons(ItemType...).weaponSlot(..).starterWeapon(..)
+   .stat(Stat.X, v)....attackKind(Hit.Kind.X).attack((hero, inventory) -> /* add attack component */).register()` to
+   `content/heroes/Heroes` (registry requires every `HeroClass`; coin reach, move speed and jump come preset).
+3. Add a `XxxSkills` class with a `TREE` in `content/skills/` (found on its own; a tree is required for every
    `HeroClass`).
 4. Sprites: `characters/<look>`, `ui/cursor_<hero>`, `inventory/weapon_<hero>`. Text `hero.<class>`.
 5. Starting kit: `server/HeroStart.basic`; presets in `launch/Presets`.
@@ -200,7 +221,7 @@ style is missing).
 ## Checklist
 
 1. Sprite PNG under `sprites/...` (or `Sprites.MISSING_*`).
-2. Constant via the def's factory in the holder class.
+2. Constant via the def's builder (`.register()`) or factory in the holder class.
 3. Behaviour class if new (ability, artefact action, totem action, perk, projectile look).
 4. Hook it up: loot table, skill node, hero tree, map, ability.
 5. Strings in `assets/i18n/strings.properties`, placeholders matching `args`.

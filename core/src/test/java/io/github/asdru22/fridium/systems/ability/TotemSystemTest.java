@@ -46,7 +46,15 @@ class TotemSystemTest {
     }
 
     private static TotemDef totem(float lifetime, float period, float radius, TotemAction action) {
-        return new TotemDef("test", "Test Totem", Sprites.MISSING_ENTITY, lifetime, period, radius, AreaLook.DANGER, action);
+        return TotemDef.builder("test")
+            .name("Test Totem")
+            .sprite(Sprites.MISSING_ENTITY)
+            .lifetime(lifetime)
+            .period(period)
+            .radius(radius)
+            .area(AreaLook.DANGER)
+            .action(action)
+            .build();
     }
 
     private Entity plant(TotemDef def, Entity owner) {

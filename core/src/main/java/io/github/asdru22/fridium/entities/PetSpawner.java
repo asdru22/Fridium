@@ -39,7 +39,7 @@ public final class PetSpawner {
      * Spawns {@code def} at {@code f}, {@code g}, {@code h} for {@code owner}. Call outside {@link World} iteration.
      */
     public static Entity spawn(World world, PetDef def, Entity owner, float f, float g, float h) {
-        var stats = def.newStats();
+        var stats = def.stats().newStats();
         var pet = Creature.spawn(world, def.look(), stats, new EffectsComponent(), FacingComponent.Direction.DOWN_RIGHT,
                 f, g, h)
             .addComponent(HopComponent.class, new HopComponent(HOP_SPEED, MAX_STEP))

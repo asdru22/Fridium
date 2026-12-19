@@ -20,13 +20,8 @@ import io.github.asdru22.fridium.content.pets.PetDef;
 import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.sets.ArmorSets;
-import io.github.asdru22.fridium.content.skills.ArcherSkills;
-import io.github.asdru22.fridium.content.skills.MageSkills;
-import io.github.asdru22.fridium.content.skills.RougeSkills;
-import io.github.asdru22.fridium.content.items.RougeWeapons;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
-import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.EquipSlot;
@@ -118,8 +113,8 @@ class ContentTest {
     }
 
     /**
-     * A constant built with a record constructor instead of its registering factory, or an item in a group class that
-     * {@link Items} does not list, would exist but never be found by id from the network or a saved map.
+     * A constant built with a record constructor instead of its registering builder or factory would exist but never be
+     * found by id from the network or a saved map.
      */
     @Test
     void everyContentConstantIsRegistered() throws IllegalAccessException {
@@ -132,11 +127,11 @@ class ContentTest {
         assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass, Heroes.class);
         assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id, Totems.class);
         assertConstantsFound(PetDef.class, Pets::get, PetDef::id, Pets.class);
-        assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero, ArcherSkills.class, MageSkills.class,
-            PaladinSkills.class, RougeSkills.class);
-        int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id, PaladinWeapons.class,
-            ArcherWeapons.class, MageWeapons.class, RougeWeapons.class, Helmets.class, Chestplates.class, Boots.class, Artefacts.class);
-        assertEquals(Items.all().size(), items, "an item is listed in Items but not in a group, or the reverse");
+        assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero,
+            ContentClasses.inPackageOf(SkillTrees.class).toArray(Class<?>[]::new));
+        int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id,
+            ContentClasses.inPackageOf(Items.class).toArray(Class<?>[]::new));
+        assertEquals(Items.all().size(), items, "an item is registered but not a constant of a group, or the reverse");
     }
 
     /**

@@ -2,14 +2,13 @@ package io.github.asdru22.fridium.content.enemies;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Strike;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.progression.XpDrop;
 import io.github.asdru22.fridium.sprites.SpriteRef;
-import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Map;
 
@@ -34,7 +33,7 @@ import java.util.Map;
  */
 public record EnemyDef(String id,
                        SpriteRef look,
-                       Map<Stat, Double> stats,
+                       BaseStats stats,
                        int level,
                        Hit.Kind attackKind,
                        Chase chase,
@@ -48,24 +47,11 @@ public record EnemyDef(String id,
                        Float refill
 ) {
     /**
-     * An enemy that registers itself in {@link Enemies}, so only call it for a constant there.
+     * Starts an enemy with {@code id}; it registers itself in {@link Enemies} when its builder's
+     * {@link EnemyBuilder#register} is called.
      */
-    static EnemyDef of(String id,
-                       SpriteRef look,
-                       Map<Stat, Double> stats,
-                       int level,
-                       Hit.Kind attackKind,
-                       Chase chase,
-                       Strike strike,
-                       Hop hop,
-                       LootTable loot,
-                       XpDrop xp,
-                       CoinDrop coins,
-                       Map<EffectDef, Float> effects,
-                       FacingComponent.Direction facing,
-                       Float refill
-    ) {
-        return Enemies.REGISTRY.register(new EnemyDef(id, look, stats, level, attackKind, chase, strike, hop, loot, xp, coins, effects, facing, refill));
+    static EnemyBuilder builder(String id) {
+        return new EnemyBuilder(id);
     }
 
     /**
@@ -89,6 +75,20 @@ public record EnemyDef(String id,
         public Chase(float speed, float aggroRange, float loseRange, float stopDistance) {
             this(speed, aggroRange, loseRange, stopDistance, AGGRO_SECONDS, 0);
         }
+
+        /**
+         * This chase, with a hit keeping it angry {@code seconds}.
+         */
+        public Chase aggroFor(float seconds) {
+            return new Chase(speed, aggroRange, loseRange, stopDistance, seconds, roamRadius);
+        }
+
+        /**
+         * This chase, wandering within {@code radius} tiles of its spawn point while it has nobody to chase.
+         */
+        public Chase roaming(float radius) {
+            return new Chase(speed, aggroRange, loseRange, stopDistance, aggroSeconds, radius);
+        }
     }
 
     /**
@@ -96,14 +96,5 @@ public record EnemyDef(String id,
      * @param maxStep highest step it gets up, in blocks
      */
     public record Hop(float speed, float maxStep) {
-    }
-
-    /**
-     * A fresh {@link StatsComponent} with {@link #stats}: stats belong to one enemy, so each spawn gets its own.
-     */
-    public StatsComponent newStats() {
-        var result = new StatsComponent();
-        stats.forEach(result::with);
-        return result;
     }
 }

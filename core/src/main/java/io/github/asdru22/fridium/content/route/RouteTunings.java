@@ -20,26 +20,41 @@ public final class RouteTunings {
 
     private static final FightSize FIGHTS = new FightSize(2, 3, 2, 8);
 
-    public static final RouteTuning EARLY = new RouteTuning(1, 1, 2, 1, 2,
-        List.of(RoomOdds.of(1), RoomOdds.of(6, FIGHT),
-            RoomOdds.of(1, LOOT), RoomOdds.of(2, FIGHT, LOOT)),
-        List.of(RoomOdds.of(1), RoomOdds.of(3, FIGHT),
-            RoomOdds.of(2, LOOT), RoomOdds.of(3, FIGHT, LOOT)),
-        ORCS, FIGHTS, LootTables.CHEST);
+    public static final RouteTuning EARLY = RouteTuning.from(1)
+        .branches(1, 2)
+        .lengths(1, 2)
+        .spine(RoomOdds.of(1), RoomOdds.of(6, FIGHT),
+            RoomOdds.of(1, LOOT), RoomOdds.of(2, FIGHT, LOOT))
+        .branch(RoomOdds.of(1), RoomOdds.of(3, FIGHT),
+            RoomOdds.of(2, LOOT), RoomOdds.of(3, FIGHT, LOOT))
+        .mobs(ORCS)
+        .fight(FIGHTS)
+        .chest(LootTables.CHEST)
+        .build();
 
-    public static final RouteTuning MIDDLE = new RouteTuning(3, 1, 3, 1, 3,
-        List.of(RoomOdds.of(2), RoomOdds.of(5, FIGHT),
-            RoomOdds.of(1, LOOT), RoomOdds.of(2, FIGHT, LOOT)),
-        List.of(RoomOdds.of(1), RoomOdds.of(3, FIGHT),
-            RoomOdds.of(2, LOOT), RoomOdds.of(3, FIGHT, LOOT)),
-        ORCS, FIGHTS, LootTables.CHEST);
+    public static final RouteTuning MIDDLE = RouteTuning.from(3)
+        .branches(1, 3)
+        .lengths(1, 3)
+        .spine(RoomOdds.of(2), RoomOdds.of(5, FIGHT),
+            RoomOdds.of(1, LOOT), RoomOdds.of(2, FIGHT, LOOT))
+        .branch(RoomOdds.of(1), RoomOdds.of(3, FIGHT),
+            RoomOdds.of(2, LOOT), RoomOdds.of(3, FIGHT, LOOT))
+        .mobs(ORCS)
+        .fight(FIGHTS)
+        .chest(LootTables.CHEST)
+        .build();
 
-    public static final RouteTuning DEEP = new RouteTuning(6, 2, 3, 2, 3,
-        List.of(RoomOdds.of(1), RoomOdds.of(4, FIGHT),
-            RoomOdds.of(1, LOOT), RoomOdds.of(3, FIGHT, LOOT)),
-        List.of(RoomOdds.of(1), RoomOdds.of(2, FIGHT),
-            RoomOdds.of(2, LOOT), RoomOdds.of(4, FIGHT, LOOT)),
-        ORCS, FIGHTS, LootTables.CHEST);
+    public static final RouteTuning DEEP = RouteTuning.from(6)
+        .branches(2, 3)
+        .lengths(2, 3)
+        .spine(RoomOdds.of(1), RoomOdds.of(4, FIGHT),
+            RoomOdds.of(1, LOOT), RoomOdds.of(3, FIGHT, LOOT))
+        .branch(RoomOdds.of(1), RoomOdds.of(2, FIGHT),
+            RoomOdds.of(2, LOOT), RoomOdds.of(4, FIGHT, LOOT))
+        .mobs(ORCS)
+        .fight(FIGHTS)
+        .chest(LootTables.CHEST)
+        .build();
 
     /**
      * Every tuning, in order.

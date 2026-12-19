@@ -11,9 +11,16 @@ import io.github.asdru22.fridium.stats.Stat;
  * Items worn on the head.
  */
 public final class Helmets {
-    public static final ItemDef IRON_HELMET = ItemDef.of("helmet", Sprites.MISSING_ITEM, ItemType.HELMET, Rarity.RARE, 1, ArmorSets.IRON,
-        Bonus.flat(Stat.DEFENSE, 2),
-        Bonus.flat(Stat.MAX_HEALTH, 10));
+    public static final ItemDef IRON_HELMET = ItemDef.builder("helmet")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.HELMET)
+        .rarity(Rarity.RARE)
+        .level(1)
+        .set(ArmorSets.IRON)
+        .bonuses(
+            Bonus.flat(Stat.DEFENSE, 2),
+            Bonus.flat(Stat.MAX_HEALTH, 10))
+        .register();
 
     private Helmets() {
     }

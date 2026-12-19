@@ -53,8 +53,13 @@ class ArtefactSystemTest {
     }
 
     private static ItemDef artefact(ArtefactAction action, float cooldown, boolean aimed, double manaCost) {
-        return new ItemDef("test", Sprites.MISSING_ITEM, ItemType.ARTEFACT, Rarity.RARE, 0, null, List.of(),
-            null, null, 0, new ItemDef.Activation(action, cooldown, aimed, manaCost));
+        return ItemDef.builder("test")
+            .sprite(Sprites.MISSING_ITEM)
+            .type(ItemType.ARTEFACT)
+            .rarity(Rarity.RARE)
+            .activation(new ItemDef.Activation(action, cooldown, aimed, manaCost))
+            .value(0)
+            .build();
     }
 
     /**
@@ -300,8 +305,12 @@ class ArtefactSystemTest {
 
     @Test
     void onlyAnArtefactMayBeUsed() {
-        assertThrows(IllegalArgumentException.class, () -> new ItemDef("test", Sprites.MISSING_ITEM,
-            ItemType.HELMET, Rarity.RARE, 0, null, List.of(), null, null, 0, new ItemDef.Activation(use -> { }, 1, false)));
+        var helmet = ItemDef.builder("test")
+            .sprite(Sprites.MISSING_ITEM)
+            .type(ItemType.HELMET)
+            .rarity(Rarity.RARE)
+            .activation(new ItemDef.Activation(use -> { }, 1, false));
+        assertThrows(IllegalArgumentException.class, helmet::build);
     }
 
     private static double health(Entity e) {

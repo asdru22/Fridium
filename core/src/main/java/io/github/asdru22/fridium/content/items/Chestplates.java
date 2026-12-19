@@ -11,10 +11,16 @@ import io.github.asdru22.fridium.stats.Stat;
  * Items worn on the chest.
  */
 public final class Chestplates {
-    public static final ItemDef IRON_CHESTPLATE = ItemDef.of("chestplate", Sprites.MISSING_ITEM,
-        ItemType.CHESTPLATE, Rarity.EPIC, 1, ArmorSets.IRON,
-        Bonus.flat(Stat.DEFENSE, 4),
-        Bonus.flat(Stat.MAX_HEALTH, 25));
+    public static final ItemDef IRON_CHESTPLATE = ItemDef.builder("chestplate")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.CHESTPLATE)
+        .rarity(Rarity.EPIC)
+        .level(1)
+        .set(ArmorSets.IRON)
+        .bonuses(
+            Bonus.flat(Stat.DEFENSE, 4),
+            Bonus.flat(Stat.MAX_HEALTH, 25))
+        .register();
 
     private Chestplates() {
     }

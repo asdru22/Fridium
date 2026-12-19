@@ -12,14 +12,13 @@ import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Collection;
-import java.util.Map;
 
 /**
  * Every enemy in the game. Add a new one here to make it known to both server and clients.
  */
 public final class Enemies {
     /**
-     * Declared before the constants: each registers itself here as {@link EnemyDef#of} builds it.
+     * Declared before the constants: each registers itself here as {@link EnemyBuilder#register} builds it.
      */
     static final Registry<String, EnemyDef> REGISTRY = new Registry<>("enemy", EnemyDef::id);
 
@@ -30,20 +29,33 @@ public final class Enemies {
      * about 1.35 blocks up under a hero's gravity. Gives each player 5 to 10 XP and
      * drops each 1 to 4 coins.
      */
-    public static final EnemyDef ORC = EnemyDef.of("orc", Sprites.CHARACTERS_ORC,
-        Map.of(Stat.MAX_HEALTH, 50.0, Stat.DAMAGE, 8.0, Stat.DEFENSE, 5.0), 1, Hit.Kind.MELEE,
-        new EnemyDef.Chase(2.5f, 7, 9, 0.8f, EnemyDef.Chase.AGGRO_SECONDS, 3),
-        new Strike(1.4f, 0.3f, 1.2f, 0.3f),
-        new EnemyDef.Hop(9, 1), LootTables.ORC, new XpDrop(5, 10), new CoinDrop(1, 4),
-        Map.of(Effects.STRENGTH, 600f), FacingComponent.Direction.DOWN_LEFT, null);
+    public static final EnemyDef ORC = EnemyDef.builder("orc")
+        .look(Sprites.CHARACTERS_ORC)
+        .stat(Stat.MAX_HEALTH, 50)
+        .stat(Stat.DAMAGE, 8)
+        .stat(Stat.DEFENSE, 5)
+        .level(1)
+        .attackKind(Hit.Kind.MELEE)
+        .chase(new EnemyDef.Chase(2.5f, 7, 9, 0.8f).roaming(3))
+        .strike(new Strike(1.4f, 0.3f, 1.2f, 0.3f))
+        .hop(new EnemyDef.Hop(9, 1))
+        .loot(LootTables.ORC)
+        .xp(new XpDrop(5, 10))
+        .coins(new CoinDrop(1, 4))
+        .effect(Effects.STRENGTH, 600)
+        .facing(FacingComponent.Direction.DOWN_LEFT)
+        .register();
 
     /**
      * Target practice for the lobby: stands still, never strikes, cannot die and gives nothing. Its health refills after
      * 3 s without a hit.
      */
-    public static final EnemyDef DUMMY = EnemyDef.of("dummy", Sprites.CHARACTERS_TRAINING_DUMMY,
-        Map.of(Stat.MAX_HEALTH, 1000.0), 1, Hit.Kind.MELEE,
-        null, null, null, null, XpDrop.NONE, CoinDrop.NONE, Map.of(), FacingComponent.Direction.UP_RIGHT, 3f);
+    public static final EnemyDef DUMMY = EnemyDef.builder("dummy")
+        .look(Sprites.CHARACTERS_TRAINING_DUMMY)
+        .stat(Stat.MAX_HEALTH, 1000)
+        .facing(FacingComponent.Direction.UP_RIGHT)
+        .refill(3)
+        .register();
 
     private Enemies() {
     }

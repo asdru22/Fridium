@@ -31,11 +31,11 @@ public record TotemDef(String id, String name, SpriteRef sprite, float lifetime,
     }
 
     /**
-     * A totem that registers itself in {@link Totems}, so only call it for a constant there.
+     * Starts a totem with {@code id}; it registers itself in {@link Totems} when its builder's
+     * {@link TotemBuilder#register} is called, or not, for one-off totems in tests, with {@link TotemBuilder#build}.
      */
-    static TotemDef of(String id, String name, SpriteRef sprite, float lifetime, float period, float radius,
-                       AreaShape area, TotemAction action) {
-        return Totems.REGISTRY.register(new TotemDef(id, name, sprite, lifetime, period, radius, area, action));
+    public static TotemBuilder builder(String id) {
+        return new TotemBuilder(id);
     }
 
     /**

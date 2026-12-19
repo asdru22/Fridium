@@ -37,4 +37,11 @@ public record RouteTuning(int fromDepth, int minBranches, int maxBranches, int m
         if (mobs.isEmpty() || mobs.stream().map(SpawnPool::name).distinct().count() != mobs.size())
             throw new IllegalArgumentException("mob pools need distinct names, at least one");
     }
+
+    /**
+     * Starts the tuning that applies from {@code fromDepth} on.
+     */
+    static RouteTuningBuilder from(int fromDepth) {
+        return new RouteTuningBuilder(fromDepth);
+    }
 }

@@ -41,7 +41,7 @@ import java.util.Map;
  * @param projectile for a ranged weapon, what each attack shoots, such as an arrow or a fireball; null for anything
  *                else. Like a melee weapon's, how far it flies, how fast and how hard it pushes come from its stats
  *                ({@link Stat#RANGE}, {@link Stat#PROJECTILE_SPEED}, {@link Stat#KNOCKBACK}).
- * @param value   coins it sells for; the factories take its {@link Rarity#value}
+ * @param value   coins it sells for; {@link ItemBuilder} takes its {@link Rarity#value} unless told otherwise
  * @param activation for an active artefact, what using it does; null for anything else, passive artefacts included
  */
 public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
@@ -62,103 +62,11 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
     }
 
     /**
-     * An item whose attacks, if it has a {@code shape}, strike once ({@link Combo#SINGLE}).
+     * Starts an item with {@code id}; it registers itself in {@link Items} when its builder's
+     * {@link ItemBuilder#register} is called.
      */
-    public ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level, ArmorSetDef set,
-                   List<Bonus> bonuses, AttackShape shape, ProjectileDef projectile, int value, Activation activation) {
-        this(id, sprite, type, rarity, level, set, bonuses, shape, shape == null ? null : Combo.SINGLE, projectile,
-            value, activation);
-    }
-
-    /**
-     * An item of level 0 with {@code bonuses} that neither swings nor shoots. Registers itself in {@link Items}, so only call it
-     * for the constant of an item, in a group class listed there.
-     */
-    public static ItemDef of(String id, SpriteRef sprite, ItemType type, Rarity rarity,
-                             Bonus... bonuses) {
-        return of(id, sprite, type, rarity, 0, null, bonuses);
-    }
-
-    /**
-     * An item that takes {@code level} to wear; otherwise like {@link #of}.
-     */
-    public static ItemDef of(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                             Bonus... bonuses) {
-        return of(id, sprite, type, rarity, level, null, bonuses);
-    }
-
-    /**
-     * A piece of armor {@code set}; otherwise like {@link #of}.
-     */
-    public static ItemDef of(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                             ArmorSetDef set, Bonus... bonuses) {
-        return register(new ItemDef(id, sprite, type, rarity, level, set, List.of(bonuses), null, null, rarity.value,
-            null));
-    }
-
-    /**
-     * A melee weapon of level 0 with single-strike attacks of {@code shape}; registers itself like {@link #of}.
-     */
-    public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity,
-                                 AttackShape shape, Bonus... bonuses) {
-        return weapon(id, sprite, type, rarity, 0, shape, Combo.SINGLE, bonuses);
-    }
-
-    /**
-     * A melee weapon of level 0 whose attacks of {@code shape} strike as {@code combo}; registers itself like
-     * {@link #of}.
-     */
-    public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity,
-                                 AttackShape shape, Combo combo, Bonus... bonuses) {
-        return weapon(id, sprite, type, rarity, 0, shape, combo, bonuses);
-    }
-
-    /**
-     * A melee weapon that takes {@code level} to wear; otherwise like {@link #weapon}.
-     */
-    public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                                 AttackShape shape, Bonus... bonuses) {
-        return weapon(id, sprite, type, rarity, level, shape, Combo.SINGLE, bonuses);
-    }
-
-    /**
-     * A melee weapon that takes {@code level} to wear, whose attacks strike as {@code combo}; otherwise like
-     * {@link #weapon}.
-     */
-    public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                                 AttackShape shape, Combo combo, Bonus... bonuses) {
-        return register(new ItemDef(id, sprite, type, rarity, level, null, List.of(bonuses), shape, combo, null,
-            rarity.value, null));
-    }
-
-    /**
-     * A ranged weapon of level 0 whose attacks shoot {@code projectile}; registers itself like {@link #of}.
-     */
-    public static ItemDef ranged(String id, SpriteRef sprite, ItemType type, Rarity rarity,
-                                 ProjectileDef projectile, Bonus... bonuses) {
-        return ranged(id, sprite, type, rarity, 0, projectile, bonuses);
-    }
-
-    /**
-     * A ranged weapon that takes {@code level} to wear; otherwise like {@link #ranged}.
-     */
-    public static ItemDef ranged(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                                 ProjectileDef projectile, Bonus... bonuses) {
-        return register(new ItemDef(id, sprite, type, rarity, level, null, List.of(bonuses), null, projectile,
-            rarity.value, null));
-    }
-
-    /**
-     * An artefact its wearer uses with the artefact key, doing {@code activation}; registers itself like {@link #of}.
-     */
-    public static ItemDef artefact(String id, SpriteRef sprite, Rarity rarity, int level,
-                                   Activation activation, Bonus... bonuses) {
-        return register(new ItemDef(id, sprite, ItemType.ARTEFACT, rarity, level, null, List.of(bonuses), null, null,
-            rarity.value, activation));
-    }
-
-    private static ItemDef register(ItemDef item) {
-        return Items.REGISTRY.register(item);
+    public static ItemBuilder builder(String id) {
+        return new ItemBuilder(id);
     }
 
     /**

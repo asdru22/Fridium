@@ -19,14 +19,19 @@ public final class MageWeapons {
      * {@link Stat#ATTACK_SPEED} how many are cast per second and {@link Stat#ATTACK_MANA_COST} the mana each takes.
      * Hits harder and slower than a bow, paid for in mana.
      */
-    public static final ItemDef STAFF = ItemDef.ranged("staff", Sprites.MISSING_ITEM, ItemType.STAFF, Rarity.COMMON,
-        Projectiles.FIREBALL,
-        Bonus.flat(Stat.DAMAGE, 12),
-        Bonus.flat(Stat.RANGE, 6),
-        Bonus.flat(Stat.PROJECTILE_SPEED, 10),
-        Bonus.flat(Stat.KNOCKBACK, 0.3),
-        Bonus.flat(Stat.ATTACK_SPEED, 1),
-        Bonus.flat(Stat.ATTACK_MANA_COST, 8));
+    public static final ItemDef STAFF = ItemDef.builder("staff")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.STAFF)
+        .rarity(Rarity.COMMON)
+        .ranged(Projectiles.FIREBALL)
+        .bonuses(
+            Bonus.flat(Stat.DAMAGE, 12),
+            Bonus.flat(Stat.RANGE, 6),
+            Bonus.flat(Stat.PROJECTILE_SPEED, 10),
+            Bonus.flat(Stat.KNOCKBACK, 0.3),
+            Bonus.flat(Stat.ATTACK_SPEED, 1),
+            Bonus.flat(Stat.ATTACK_MANA_COST, 8))
+        .register();
 
     private MageWeapons() {
     }

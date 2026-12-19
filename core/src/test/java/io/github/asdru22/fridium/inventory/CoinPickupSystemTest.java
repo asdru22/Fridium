@@ -38,7 +38,7 @@ class CoinPickupSystemTest {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection))
-            .addComponent(StatsComponent.class, Heroes.PALADIN.newStats());
+            .addComponent(StatsComponent.class, Heroes.PALADIN.stats().newStats());
     }
 
     /**
