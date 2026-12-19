@@ -43,10 +43,11 @@ import java.util.Map;
  *                ({@link Stat#RANGE}, {@link Stat#PROJECTILE_SPEED}, {@link Stat#KNOCKBACK}).
  * @param value   coins it sells for; {@link ItemBuilder} takes its {@link Rarity#value} unless told otherwise
  * @param activation for an active artefact, what using it does; null for anything else, passive artefacts included
+ * @param lore    whether the bundle holds lore for it ({@code item.<id>.lore}), shown in its detailed tooltip
  */
 public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                       ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, Combo combo, ProjectileDef projectile,
-                      int value, Activation activation)
+                      int value, Activation activation, boolean lore)
     implements Equippable {
     public ItemDef {
         if (shape != null && projectile != null)

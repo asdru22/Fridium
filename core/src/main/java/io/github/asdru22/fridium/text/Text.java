@@ -75,6 +75,13 @@ public final class Text {
         return name("item", item.id());
     }
 
+    /**
+     * The lore of {@code item}, which must have some ({@link ItemDef#lore}), its lines split by {@code \n}.
+     */
+    public static String itemLore(ItemDef item) {
+        return bundle.get("item." + item.id() + ".lore");
+    }
+
     public static String effect(EffectDef effect) {
         return name("effect", effect.id());
     }

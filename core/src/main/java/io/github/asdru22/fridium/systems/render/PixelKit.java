@@ -88,6 +88,17 @@ public final class PixelKit implements Disposable {
     }
 
     /**
+     * Like {@link #text(String, float, float, float, Color, float)}, in italics.
+     */
+    public void italic(String text, float x, float y, float size, Color color, float alpha) {
+        var shadow = Palette.SHADOW;
+        batch.setColor(shadow.r, shadow.g, shadow.b, shadow.a * alpha);
+        font.drawItalic(batch, text, x, y - size, size);
+        batch.setColor(color.r, color.g, color.b, color.a * alpha);
+        font.drawItalic(batch, text, x, y, size);
+    }
+
+    /**
      * Draws {@code text} in {@code color}, unshadowed, centered across a screen {@code width} window pixels wide, its
      * baseline at {@code y}, font pixels {@code size} screen pixels wide. For menus drawn straight in window pixels.
      * Leaves the batch's colour changed.

@@ -21,7 +21,7 @@ public final class RougeWeapons {
         .rarity(Rarity.COMMON)
         .melee(new AttackShape.Arc(80), Combo.of(0.1f, 100, 100))
         .bonuses(
-            Bonus.flat(Stat.DAMAGE, 11),
+            Bonus.flat(Stat.DAMAGE, 5),
             Bonus.flat(Stat.RANGE, 1.2),
             Bonus.flat(Stat.KNOCKBACK, 0.3),
             Bonus.flat(Stat.ATTACK_SPEED, 1.1))

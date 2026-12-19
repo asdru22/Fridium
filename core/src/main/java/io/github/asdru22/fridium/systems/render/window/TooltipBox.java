@@ -37,7 +37,8 @@ public final class TooltipBox {
         int w = 0;
         int h = 0;
         for (var line : lines) {
-            w = Math.max(w, Math.round(kit.font().width(line.text()) * line.scale()));
+            int slant = line.italic() ? PixelFont.SLANT : 0;
+            w = Math.max(w, Math.round((kit.font().width(line.text()) + slant) * line.scale()));
             h += lineHeight(line);
         }
         w += 2 * PAD;
@@ -53,7 +54,9 @@ public final class TooltipBox {
         canvas.framed(x, y, w, h, Palette.PANEL, outline);
         int top = y + h - PAD;
         for (var line : lines) {
-            kit.text(line.text(), (x + PAD) * size, (top - textHeight(line)) * size, size * line.scale(), line.color(), 1);
+            float left = (x + PAD) * size, baseline = (top - textHeight(line)) * size, pixel = size * line.scale();
+            if (line.italic()) kit.italic(line.text(), left, baseline, pixel, line.color(), 1);
+            else kit.text(line.text(), left, baseline, pixel, line.color(), 1);
             top -= lineHeight(line);
         }
         return overflow;

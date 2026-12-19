@@ -20,7 +20,7 @@ public final class PaladinWeapons {
         .rarity(Rarity.COMMON)
         .melee(new AttackShape.Arc(110))
         .bonuses(
-            Bonus.flat(Stat.DAMAGE, 11),
+            Bonus.flat(Stat.DAMAGE, 10),
             Bonus.flat(Stat.RANGE, 1.5),
             Bonus.flat(Stat.KNOCKBACK, 0.3),
             Bonus.flat(Stat.ATTACK_SPEED, 1.1))

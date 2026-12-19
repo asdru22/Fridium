@@ -146,6 +146,17 @@ class ItemTooltipTest {
     }
 
     @Test
+    void loreIsDetailOnlySplitInItalicLinesAboveTheLevel() {
+        var item = ItemInstance.plain(TestItems.HELMET);
+        var lines = ItemTooltip.of(item, wearing(), STATS, 0, true);
+        int first = lines.indexOf(new ItemTooltip.Line("Forged for tests.", Palette.LORE, 1, true));
+        assertTrue(first >= 0);
+        assertEquals(new ItemTooltip.Line("Never worn.", Palette.LORE, 1, true), lines.get(first + 1));
+        assertTrue(first < texts(lines).indexOf("Requires level " + TestItems.HELMET.level()));
+        assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, 0, false)).contains("Never worn."));
+    }
+
+    @Test
     void priceIsDetailOnly() {
         var item = ItemInstance.plain(TestItems.HELMET);
         var price = ItemTooltip.sellText(TestItems.HELMET);

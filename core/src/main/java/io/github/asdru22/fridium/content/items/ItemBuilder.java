@@ -32,6 +32,7 @@ public final class ItemBuilder {
     private ProjectileDef projectile;
     private Integer value;
     private Activation activation;
+    private boolean lore;
 
     ItemBuilder(String id) {
         this.id = id;
@@ -110,6 +111,15 @@ public final class ItemBuilder {
     }
 
     /**
+     * Gives it lore, shown in its detailed tooltip: the bundle's {@code item.<id>.lore}, where {@code \n} starts a new
+     * line.
+     */
+    public ItemBuilder lore() {
+        this.lore = true;
+        return this;
+    }
+
+    /**
      * Coins it sells for, in place of its rarity's {@link Rarity#value}.
      */
     public ItemBuilder value(int value) {
@@ -128,7 +138,7 @@ public final class ItemBuilder {
         Objects.requireNonNull(type, id + ": no type");
         Objects.requireNonNull(rarity, id + ": no rarity");
         return new ItemDef(id, sprite, type, rarity, level, set, bonuses, shape, combo, projectile,
-            value == null ? rarity.value : value, activation);
+            value == null ? rarity.value : value, activation, lore);
     }
 
     /**

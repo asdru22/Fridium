@@ -70,6 +70,7 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
             Bonus.flat(Stat.DEFENSE, 2),
             Bonus.flat(Stat.MAX_HEALTH, 10))
         .value(12)
+        .lore()
         .build();
     public static final ItemDef CHESTPLATE = ItemDef.builder("test_chestplate")
         .sprite(Sprites.MISSING_ITEM)

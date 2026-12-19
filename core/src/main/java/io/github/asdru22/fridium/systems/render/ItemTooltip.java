@@ -30,10 +30,10 @@ import java.util.function.DoubleFunction;
  * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, one line per stat modifier, one
  * per enchantment (such as "Protection II"), and its armor set with how many of its pieces are worn.
  * The detailed tooltip (Ctrl held) adds what an artefact does, what each enchantment does, what the set gives (grayed out until all its pieces
- * are worn), the set's pieces, those worn brighter, then the level it takes to wear (if above 0), what it sells for and
+ * are worn), the set's pieces, those worn brighter, the item's lore in gray italics, then the level it takes to wear (if above 0), what it sells for and
  * how to sell it, and last a warning when the player's hero cannot equip it.
  * {@link io.github.asdru22.fridium.systems.render.window.InventoryTab} draws them. An empty line comes before the stats,
- * the enchantments and the set, each only when the item has some, and before those last lines.
+ * the enchantments, the set and the lore, each only when the item has some, and before those last lines.
  */
 public final class ItemTooltip {
     /**
@@ -84,6 +84,8 @@ public final class ItemTooltip {
         if (itemDef.set() != null) addSet(set, itemDef.set(), inventory, stats, detailed);
         addSection(lines, set);
         if (!detailed) return lines;
+        if (itemDef.lore())
+            addSection(lines, Text.itemLore(itemDef).lines().map(l -> new Line(l, Palette.LORE, 1, true)).toList());
         var footer = new ArrayList<Line>();
         if (itemDef.level() > 0)
             footer.add(new Line(Text.get(Txt.TOOLTIP_REQUIRES_LEVEL, itemDef.level()),
@@ -193,9 +195,9 @@ public final class ItemTooltip {
     }
 
     /**
-     * One line of text, {@code scale} times the font's size (the item's name is drawn bigger).
+     * One line of text, {@code scale} times the font's size (the item's name is drawn bigger), slanted if {@code italic}.
      */
-    public record Line(String text, Color color, float scale) {
+    public record Line(String text, Color color, float scale, boolean italic) {
         /**
          * An empty line between sections.
          */
@@ -203,6 +205,10 @@ public final class ItemTooltip {
 
         public Line(String text, Color color) {
             this(text, color, 1);
+        }
+
+        public Line(String text, Color color, float scale) {
+            this(text, color, scale, false);
         }
     }
 }

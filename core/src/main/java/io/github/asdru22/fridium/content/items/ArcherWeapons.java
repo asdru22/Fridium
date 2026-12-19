@@ -21,7 +21,7 @@ public final class ArcherWeapons {
         .rarity(Rarity.COMMON)
         .ranged(Projectiles.ARROW)
         .bonuses(
-            Bonus.flat(Stat.DAMAGE, 8),
+            Bonus.flat(Stat.DAMAGE, 9),
             Bonus.flat(Stat.RANGE, 7),
             Bonus.flat(Stat.PROJECTILE_SPEED, 16),
             Bonus.flat(Stat.KNOCKBACK, 0.2),

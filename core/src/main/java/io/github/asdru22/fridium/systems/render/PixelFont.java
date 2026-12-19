@@ -31,12 +31,20 @@ public final class PixelFont implements Disposable {
     private static final int DESCENT = 1;
     private static final int SPACING = 1;
     private static final int SPACE_WIDTH = 3;
+    /**
+     * Font pixels italic text reaches past its {@link #width}: how far its tallest letters lean right.
+     */
+    public static final int SLANT = 3;
     private static final char FIRST = ' ';
     private static final char LAST = '\u00ff';
     private static final char UNKNOWN = '?';
 
     private final Texture texture;
     private final TextureRegion[] glyphs = new TextureRegion[LAST - FIRST + 1];
+    /**
+     * One row of a glyph, reused by {@link #drawItalic}.
+     */
+    private final TextureRegion slice = new TextureRegion();
     /**
      * Characters already logged as having no glyph.
      */
@@ -78,6 +86,22 @@ public final class PixelFont implements Disposable {
         for (int i = 0; i < text.length(); i++) {
             var g = glyph(text.charAt(i));
             batch.draw(g, x, y - DESCENT * size, g.getRegionWidth() * size, CELL * size);
+            x += (g.getRegionWidth() + SPACING) * size;
+        }
+    }
+
+    /**
+     * Like {@link #draw}, slanted: every two cell rows up lean one font pixel further right, in whole pixels so the
+     * letters stay sharp.
+     */
+    public void drawItalic(SpriteBatch batch, String text, float x, float y, float size) {
+        for (int i = 0; i < text.length(); i++) {
+            var g = glyph(text.charAt(i));
+            for (int row = 0; row < CELL; row++) {
+                slice.setRegion(g, 0, row, g.getRegionWidth(), 1);
+                int lean = (CELL - DESCENT - 1 - row) / 2;
+                batch.draw(slice, x + lean * size, y + (CELL - DESCENT - 1 - row) * size, g.getRegionWidth() * size, size);
+            }
             x += (g.getRegionWidth() + SPACING) * size;
         }
     }

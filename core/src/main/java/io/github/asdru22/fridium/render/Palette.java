@@ -92,6 +92,10 @@ public final class Palette {
      */
     public static final Color DETAIL = new Color(0.72f, 0.73f, 0.8f, 1f);
     /**
+     * An item's lore, in its tooltip.
+     */
+    public static final Color LORE = new Color(0.55f, 0.55f, 0.6f, 1f);
+    /**
      * A refusal, such as a requirement not met.
      */
     public static final Color DENIED = new Color(1f, 0.4f, 0.4f, 1f);
