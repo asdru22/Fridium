@@ -24,6 +24,7 @@ public final class LightBeamAbility implements Ability {
 
     @Override public String id() { return "light_beam"; }
     @Override public double manaCost() { return COST; }
+    @Override public float cooldown() { return 1; }
 
     /**
      * Tiles the bolt flies for a caster with {@code stats}: {@link #RANGE} plus its {@link Stat#LIGHT_BEAM_RANGE}.
