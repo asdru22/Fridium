@@ -8,6 +8,7 @@ import java.util.List;
  */
 public enum ItemType {
     SWORD(EquipSlot.WEAPON),
+    DAGGERS(EquipSlot.WEAPON),
     SPEAR(EquipSlot.WEAPON),
     STAFF(EquipSlot.WEAPON),
     BOW(EquipSlot.WEAPON),

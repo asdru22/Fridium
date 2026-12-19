@@ -7,5 +7,6 @@ package io.github.asdru22.fridium.net;
 public enum HeroClass {
     PALADIN,
     ARCHER,
-    MAGE
+    MAGE,
+    ROUGE
 }

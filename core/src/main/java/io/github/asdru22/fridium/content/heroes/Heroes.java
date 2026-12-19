@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.MageWeapons;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
+import io.github.asdru22.fridium.content.items.RougeWeapons;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
@@ -32,7 +33,7 @@ public final class Heroes {
      */
     public static final HeroDef PALADIN = HeroDef.of(HeroClass.PALADIN, Sprites.CHARACTERS_PALADIN, Sprites.UI_CURSOR_PALADIN,
         Set.of(ItemType.SWORD, ItemType.SPEAR), Sprites.INVENTORY_WEAPON_PALADIN, PaladinWeapons.DULL_SWORD,
-        Map.of(Stat.MAX_HEALTH, 100.0,
+        Map.of(Stat.MAX_HEALTH, 90.0,
             Stat.DAMAGE, 0.0,
             Stat.CRIT_CHANCE, 0.2,
             Stat.CRIT_MULTIPLIER, 1.2,
@@ -50,7 +51,7 @@ public final class Heroes {
         Map.of(
             Stat.MAX_HEALTH, 70.0,
             Stat.DAMAGE, 0.0,
-            Stat.CRIT_CHANCE, 0.3,
+            Stat.CRIT_CHANCE, 0.25,
             Stat.CRIT_MULTIPLIER, 1.5,
             Stat.MOVE_SPEED, 3.8,
             Stat.MAX_MANA, 100.0,
@@ -70,12 +71,28 @@ public final class Heroes {
             Stat.DAMAGE, 0.0,
             Stat.CRIT_CHANCE, 0.2,
             Stat.CRIT_MULTIPLIER, 1.25,
-            Stat.MOVE_SPEED, 4.1,
+            Stat.MOVE_SPEED, 3.7,
             Stat.MAX_MANA, 120.0,
             Stat.MANA_REGEN, 7.0),
         Hit.Kind.MAGIC,
         (hero, inventory) -> hero.addComponent(RangedAttackComponent.class,
             new RangedAttackComponent(inventory.rangedWeapon().orElse(null))));
+
+    /**
+     * Swings a sword on left click; cannot attack without a weapon equipped.
+     */
+    public static final HeroDef ROUGE = HeroDef.of(HeroClass.ROUGE, Sprites.CHARACTERS_ROUGE, Sprites.UI_CURSOR_ROUGE,
+        Set.of(ItemType.DAGGERS), Sprites.INVENTORY_WEAPON_ROUGE, RougeWeapons.DAGGERS,
+        Map.of(Stat.MAX_HEALTH, 65.0,
+            Stat.DAMAGE, 0.0,
+            Stat.CRIT_CHANCE, 0.15,
+            Stat.CRIT_MULTIPLIER, 1.2,
+            Stat.MOVE_SPEED, 3.5,
+            Stat.MAX_MANA, 70.0,
+            Stat.MANA_REGEN, 5.0),
+        Hit.Kind.MELEE,
+        (hero, inventory) -> hero.addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(inventory.meleeWeapon().orElse(null))));
+
 
     private Heroes() {
     }
