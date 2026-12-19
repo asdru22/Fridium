@@ -111,25 +111,39 @@ public final class Text {
     }
 
     public static String itemType(ItemType type) {
-        return bundle.get("type." + type.name().toLowerCase(Locale.ROOT));
+        return bundle.get(key("type", type));
     }
 
     public static String hero(HeroClass hero) {
-        return bundle.get("hero." + hero.name().toLowerCase(Locale.ROOT));
+        return bundle.get(key("hero", hero));
+    }
+
+    /**
+     * How a hero plays, in a sentence or two, for the room's info window.
+     */
+    public static String heroDescription(HeroClass hero) {
+        return bundle.get(key("hero", hero) + ".description");
     }
 
     /**
      * A stat's label, such as "Max health", for stat sheets and tooltips.
      */
     public static String stat(Stat stat) {
-        return bundle.get("stat." + stat.name().toLowerCase(Locale.ROOT));
+        return bundle.get(key("stat", stat));
     }
 
     /**
      * What a level reward brings, such as "Second artefact slot", for the level page.
      */
     public static String levelReward(LevelRewards.Reward reward) {
-        return bundle.get("level.reward." + reward.name().toLowerCase(Locale.ROOT));
+        return bundle.get(key("level.reward", reward));
+    }
+
+    /**
+     * The bundle key of an enum constant: {@code Stat.MAX_HEALTH} under {@code stat} is {@code stat.max_health}.
+     */
+    private static String key(String prefix, Enum<?> constant) {
+        return prefix + "." + constant.name().toLowerCase(Locale.ROOT);
     }
 
     private static String name(String kind, String id) {

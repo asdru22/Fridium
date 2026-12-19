@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * A row of cards, one per {@link HeroClass}, for the room: the hero's idle animation, its name, the base stats of its
+ * A row of cards, one per {@link HeroClass}, for the room: the hero's idle animation, an info button, its name, the base stats of its
  * {@link io.github.asdru22.fridium.content.heroes.HeroDef} (those not 0, but for the {@link StatGroup#OTHER} ones, which do not tell heroes apart) and who plays it. Everything comes from the
  * hero's definition, so a new hero gets a card without changes here. Lays itself out in window pixels and says which
  * card is under the mouse.
@@ -41,12 +41,17 @@ final class HeroCards {
      * How many times larger than the text the hero is drawn.
      */
     private static final int SPRITE_SCALE = 2;
+    /**
+     * Side of the square info button, in font pixels.
+     */
+    private static final int INFO_SIZE = 9;
     private static final Color FREE = new Color(0.75f, 0.76f, 0.85f, 1f);
 
     private final PixelKit kit;
     private final Map<HeroClass, HeroPortrait> portraits = new EnumMap<>(HeroClass.class);
     private final Map<HeroClass, List<String[]>> stats = new EnumMap<>(HeroClass.class);
     private final Rectangle[] cards = new Rectangle[HEROES.length];
+    private final Rectangle[] info = new Rectangle[HEROES.length];
     /**
      * Font pixel size of the stat lines, the largest that fits the cards as last laid out.
      */
@@ -64,6 +69,7 @@ final class HeroCards {
             }
             stats.put(HEROES[i], lines);
             cards[i] = new Rectangle();
+            info[i] = new Rectangle();
         }
     }
 
@@ -88,7 +94,12 @@ final class HeroCards {
         int lines = stats.values().stream().mapToInt(List::size).max().orElse(0);
         float height = 2 * line(size) + HeroPortrait.HEIGHT * SPRITE_SCALE * size + lines * line(statSize)
             + line(size) + 2 * gap;
-        for (int i = 0; i < n; i++) cards[i].set(left + i * (cardW + gap), top - height, cardW, height);
+        for (int i = 0; i < n; i++) {
+            cards[i].set(left + i * (cardW + gap), top - height, cardW, height);
+            // Beside the hero, level with the top of its sprite.
+            info[i].set(cards[i].x + cardW - gap - INFO_SIZE * size, top - 2 * gap - line(size) - INFO_SIZE * size,
+                INFO_SIZE * size, INFO_SIZE * size);
+        }
         return top - height;
     }
 
@@ -105,6 +116,13 @@ final class HeroCards {
      */
     Rectangle bounds(HeroClass hero) {
         return cards[hero.ordinal()];
+    }
+
+    /**
+     * Where {@code hero}'s info button was last laid out, in window pixels.
+     */
+    Rectangle infoBounds(HeroClass hero) {
+        return info[hero.ordinal()];
     }
 
     /**

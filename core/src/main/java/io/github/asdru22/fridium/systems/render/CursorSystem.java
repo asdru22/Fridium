@@ -30,6 +30,9 @@ import java.util.function.Supplier;
  * windows too.
  */
 public final class CursorSystem implements GameSystem, Disposable {
+
+    private static final int PROGRESS_BAR_OFFSET = -1;
+
     private final PixelKit kit;
     private final Viewport viewport;
     private final IsoView view;
@@ -91,7 +94,7 @@ public final class CursorSystem implements GameSystem, Disposable {
         float readiness = hold > 0 ? hold : attack.readiness();
         if (readiness < 1) {
             var frame = new AttackBarLook.Frame(size,
-                x + (cursor.originalWidth - AttackBarLook.WIDTH) / 2 * size, y - (AttackBarLook.HEIGHT + 1) * size,
+                x + (cursor.originalWidth - AttackBarLook.WIDTH) / 2 * size, y - (AttackBarLook.HEIGHT + PROGRESS_BAR_OFFSET) * size,
                 // A hold shows its bar even under a hold cursor, which OnCursor would otherwise skip.
                 grabs && hold <= 0, heroFeet(world).orElse(null));
             kit.beginScreen();

@@ -167,6 +167,8 @@ class ContentTest {
         }
         for (var enchantment : Enchantments.all())
             assertFalse(Text.enchantment(enchantment).isBlank(), enchantment.id());
+        for (var heroClass : HeroClass.values())
+            assertFalse(Text.heroDescription(heroClass).isBlank(), heroClass.name());
         for (var ability : Abilities.all()) assertFalse(Text.ability(ability).isBlank(), ability.id());
         for (var pet : Pets.all()) assertFalse(Text.pet(pet).isBlank(), pet.id());
         for (var totem : Totems.all()) assertFalse(Text.totem(totem).isBlank(), totem.id());

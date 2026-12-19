@@ -26,10 +26,10 @@ import io.github.asdru22.fridium.ui.Ui;
 
 /**
  * The room before a game: who has joined, and a {@link HeroCards card} per hero to pick one no one else plays, by its
- * number key or a click; the same again drops it. The host starts the game with ENTER or the start button once every
+ * number key or a click; the same again drops it; its i button opens a {@link HeroInfoPopup}. The host starts the game with ENTER or the start button once every
  * player has a hero. The server decides all of it: this screen only shows its {@link Protocol.RoomState} and asks.
  * In a saved game, the heroes kept for away players show as theirs, and those players are listed. When the server
- * sends the level, the {@link Session} goes on to a {@link GameScreen}. ESC leaves.
+ * sends the level, the {@link Session} goes on to a {@link GameScreen}. ESC closes that window, else leaves.
  */
 public final class RoomScreen extends ScreenAdapter {
     private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
@@ -45,6 +45,7 @@ public final class RoomScreen extends ScreenAdapter {
         .on(Protocol.RoomState.class, (none, m) -> state = m)
         .on(Protocol.Refused.class, (none, m) -> refused(m.reason))
         .on(Protocol.LevelData.class, (none, m) -> play(m.json));
+    private final HeroInfoPopup info;
     private final Rectangle startButton = new Rectangle();
     private final Ui ui;
     private int size = MIN_SIZE;
@@ -63,6 +64,7 @@ public final class RoomScreen extends ScreenAdapter {
         this.kit = kit;
         this.session = session;
         cards = new HeroCards(kit, sprites.characters());
+        info = new HeroInfoPopup(kit);
         ui = new Ui(new GdxRawInput(), Ui.Mouse.window(), new PixelPainter(kit, () -> 1, () -> size));
     }
 
@@ -70,8 +72,11 @@ public final class RoomScreen extends ScreenAdapter {
     public void render(float delta) {
         time += delta;
         if (Gdx.input.isKeyJustPressed(Keys.ESCAPE)) {
-            main.showMenu(null);
-            return;
+            if (!info.open()) {
+                main.showMenu(null);
+                return;
+            }
+            info.close();
         }
         receive();
         // Starting the game or leaving switched screens and disposed this one: nothing more to do with it.
@@ -99,6 +104,8 @@ public final class RoomScreen extends ScreenAdapter {
         ScreenUtils.clear(.14f, .15f, .2f, 1f);
         kit.beginScreen();
         ui.begin();
+        // Set by the click that opens the info window, which must not also close it.
+        boolean opened = false;
         centered(Text.get(Txt.ROOM_CHOOSE_HERO), titleY, size * 2, Palette.GOLD, w);
         if (state == null) {
             centered(Text.get(Txt.ROOM_JOINING), playersY, size, DIM, w);
@@ -106,18 +113,32 @@ public final class RoomScreen extends ScreenAdapter {
             centered(players(), playersY, size, Color.WHITE, w);
             if (state.away != null && state.away.length > 0)
                 centered(Text.get(Txt.ROOM_AWAY, away()), playersY - line, size, DIM, w);
+            // While the info window is open, nothing under it takes the mouse.
+            boolean covered = info.open();
             var mouse = Ui.Mouse.window();
-            var hovered = cards.at(mouse.x(), mouse.y());
+            var hovered = covered ? null : cards.at(mouse.x(), mouse.y());
+            if (hovered != null && cards.infoBounds(hovered).contains(mouse.x(), mouse.y())) hovered = null;
             if (hovered != null && ui.area(cards.bounds(hovered))) toggle(hovered);
             cards.draw(time, size, this::owner, mine(), hovered);
+            for (var hero : HeroCards.heroes()) {
+                if (ui.button(cards.infoBounds(hero), Txt.ROOM_INFO, true) && !covered) {
+                    info.show(hero);
+                    opened = true;
+                }
+            }
             if (hosting()) {
-                if (ui.button(startButton, Txt.ROOM_START, state.ready)) start();
+                if (ui.button(startButton, Txt.ROOM_START, state.ready) && !covered) start();
                 if (!state.ready) centered(Text.get(Txt.ROOM_PICK_FIRST), startY - line * 2, size, DIM, w);
             } else {
                 centered(Text.get(state.ready ? Txt.ROOM_WAITING_HOST : Txt.ROOM_EVERYONE_PICKS), startY, size, DIM, w);
             }
         }
         centered(Text.get(Txt.ROOM_HINT, HeroCards.heroes().length), line, size, DIM, w);
+        if (info.open()) {
+            ui.modal();
+            info.draw(w, h, size);
+            if (ui.clickedOutside(info.bounds()) && !opened) info.close();
+        }
         ui.end();
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
@@ -129,7 +150,7 @@ public final class RoomScreen extends ScreenAdapter {
     }
 
     private void input() {
-        if (state == null) return;
+        if (state == null || info.open()) return;
         var heroes = HeroCards.heroes();
         for (int i = 0; i < heroes.length && i < 9; i++)
             if (Gdx.input.isKeyJustPressed(Keys.NUM_1 + i)) toggle(heroes[i]);

@@ -30,9 +30,18 @@ import java.util.function.BiConsumer;
  * @param attack     adds the component that makes its left click attack, given the hero and its inventory, whose weapon
  *                   it may read
  */
-public record HeroDef(HeroClass heroClass, SpriteRef look, SpriteRef cursor, Set<ItemType> weapons, SpriteRef weaponSlot,
-                      ItemDef starterWeapon, BaseStats stats, Hit.Kind attackKind,
-                      BiConsumer<Entity, InventoryComponent> attack) {
+public record HeroDef(
+    HeroClass heroClass,
+    SpriteRef look,
+    SpriteRef cursor,
+    Set<ItemType> weapons,
+    SpriteRef weaponSlot,
+    ItemDef starterWeapon,
+    BaseStats stats,
+    Hit.Kind attackKind,
+    BiConsumer<Entity, InventoryComponent> attack
+) {
+
     public HeroDef {
         weapons = Set.copyOf(weapons);
         if (!weapons.contains(starterWeapon.type()))
