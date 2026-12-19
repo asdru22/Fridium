@@ -30,16 +30,14 @@ class RegistryTest {
     }
 
     /**
-     * Every content class, sub-packages included, from the game's classes only: the tests' are not content.
+     * Every content class, sub-packages included, from the game's sources only: the tests' are not content.
      */
     @Test
     void findsEveryContentClass() {
         var classes = ContentClasses.all();
         assertTrue(classes.contains(Registry.class));
         assertTrue(classes.contains(io.github.asdru22.fridium.content.items.PaladinWeapons.class));
-        assertTrue(classes.contains(io.github.asdru22.fridium.content.items.ItemDef.Bonus.class));
         assertFalse(classes.contains(RegistryTest.class));
-        assertFalse(classes.stream().anyMatch(c -> c.getName().matches(".*\\$\\d.*")), "no anonymous classes");
     }
 
     /**

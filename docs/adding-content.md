@@ -13,8 +13,8 @@ Where to look, and which functions to call, to add each kind of content. Rules b
   `SkillNode.ability`, ...) that registers the same way. The record constructor and a builder's `.build()` do **not**
   register (only for one-off test defs).
 - `Registry` API: `register(def)`, `get(key)`, `all()`, `requiring(keys...)` (keys that must exist, e.g. every
-  `HeroClass`). The first lookup of any registry initializes every class under `content/`, so constants may live in any
-  holder class (e.g. item groups) and a new one needs no list entry.
+  `HeroClass`). The first lookup of any registry initializes every top-level class under `content/` (list generated at build
+  time), so constants may live in any top-level holder class (e.g. item groups) and a new one needs no list entry.
 - Names are not passed to defs: each lives in `assets/i18n/strings.properties` as `<kind>.<id>.name` (`item`, `effect`,
   `skill`, `ability`, `pet`, `totem`, `enchantment`, `set`).
 - String lookups (`Items.get`, `Enemies.byId`, `Abilities.get`, `Effects.get`, `Totems.get`, `Pets.get`,
