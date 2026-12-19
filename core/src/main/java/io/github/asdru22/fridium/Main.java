@@ -73,14 +73,14 @@ public class Main extends Game {
 
     @Override
     public void create() {
-        Text.load(Gdx.files.internal("i18n/strings"));
+        store = new PreferencesSettingsStore(Gdx.app.getPreferences(PreferencesSettingsStore.FILE));
+        settings = store.load();
+        Text.load(Gdx.files.internal("i18n/strings"), settings.language);
         mode = LaunchModes.fromSystemProperties();
         atlas = new SpriteAtlas();
         sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
-        store = new PreferencesSettingsStore(Gdx.app.getPreferences(PreferencesSettingsStore.FILE));
-        settings = store.load();
         controls = new Controls(settings, new GdxRawInput());
         mode.start(this);
     }

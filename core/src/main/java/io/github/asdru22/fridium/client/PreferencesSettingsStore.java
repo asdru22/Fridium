@@ -1,9 +1,10 @@
 package io.github.asdru22.fridium.client;
 
 import com.badlogic.gdx.Preferences;
+import io.github.asdru22.fridium.text.Language;
 
 /**
- * {@link SettingsStore} in libGDX {@link Preferences}: one entry per action's binding, one for the attack bar, one for the bar text, one for the zoom and one for the name.
+ * {@link SettingsStore} in libGDX {@link Preferences}: one entry per action's binding, one for the attack bar, one for the bar text, one for the zoom, one for the name and one for the language.
  */
 public final class PreferencesSettingsStore implements SettingsStore {
     /**
@@ -15,6 +16,7 @@ public final class PreferencesSettingsStore implements SettingsStore {
     private static final String BAR_TEXT = "barText";
     private static final String ZOOM = "zoom";
     private static final String NAME = "name";
+    private static final String LANGUAGE = "language";
 
     private final Preferences preferences;
 
@@ -35,6 +37,8 @@ public final class PreferencesSettingsStore implements SettingsStore {
         for (var style : BarTextStyle.values()) if (style.name().equals(text)) settings.barText = style;
         settings.zoom = Math.max(0, preferences.getInteger(ZOOM, 0));
         settings.name = preferences.getString(NAME, "");
+        var language = preferences.getString(LANGUAGE, "");
+        for (var each : Language.values()) if (each.name().equals(language)) settings.language = each;
         return settings;
     }
 
@@ -45,6 +49,7 @@ public final class PreferencesSettingsStore implements SettingsStore {
         preferences.putString(BAR_TEXT, settings.barText.name());
         preferences.putInteger(ZOOM, settings.zoom);
         preferences.putString(NAME, settings.name);
+        preferences.putString(LANGUAGE, settings.language.name());
         preferences.flush();
     }
 }

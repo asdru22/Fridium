@@ -19,19 +19,41 @@ import java.util.Locale;
 
 /**
  * The words the player reads, from the bundle {@link io.github.asdru22.fridium.Main} {@link #load}s. Client only: the
- * server sends ids, and the client names them here. Adding a language means adding a bundle file.
+ * server sends ids, and the client names them here. Adding a language means adding a bundle file and a
+ * {@link Language}.
  */
 public final class Text {
     private static I18NBundle bundle;
+    /**
+     * The bundle's path without extension, kept so {@link #use} can read it again in another language.
+     */
+    private static FileHandle base;
 
     private Text() {
     }
 
     /**
-     * Reads the bundle at {@code base}, a path without the {@code .properties} extension. Call before any other method.
+     * Reads the English bundle at {@code base}, a path without the {@code .properties} extension. Call before any other
+     * method.
      */
     public static void load(FileHandle base) {
-        bundle = I18NBundle.createBundle(base, Locale.ROOT);
+        load(base, Language.ENGLISH);
+    }
+
+    /**
+     * Reads the bundle at {@code base}, a path without the {@code .properties} extension, in {@code language}. Call
+     * before any other method.
+     */
+    public static void load(FileHandle base, Language language) {
+        Text.base = base;
+        use(language);
+    }
+
+    /**
+     * Reads the loaded bundle again in {@code language}: every string asked for from now on is in it.
+     */
+    public static void use(Language language) {
+        bundle = I18NBundle.createBundle(base, language.locale());
     }
 
     /**

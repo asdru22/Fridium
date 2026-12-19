@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.client.SettingsStore;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.text.Language;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 
@@ -23,7 +24,7 @@ import java.util.List;
 
 /**
  * Client side: the options, covering the whole window, one {@link Page} at a time: over a game a pause page (resume,
- * options, quit game), then the options page (UI, keybinds), then the UI page (attack bar style, bar text style, reset)
+ * options, quit game), then the options page (language, UI, keybinds), then the UI page (attack bar style, bar text style, reset)
  * or the keybinds page (a row per {@link Action} with its key, reset). Picking an action's row waits for the key or
  * button to bind it to; Escape gives up, except for {@link Action#BACK}, which it binds. Every change is saved at once.
  * The menu shows it through {@link io.github.asdru22.fridium.screens.OptionsScreen}, starting at the options page; a
@@ -197,6 +198,12 @@ public final class OptionsPanel {
     private List<Row> optionsRows() {
         var rows = new ArrayList<Row>();
         if (rename != null) rows.add(new Row(Text.get(Txt.MENU_NAME, settings.name), rename));
+        rows.add(new Row(Text.get(Txt.OPTIONS_LANGUAGE, Text.get(settings.language.title())), () -> {
+            var languages = Language.values();
+            settings.language = languages[(settings.language.ordinal() + 1) % languages.length];
+            Text.use(settings.language);
+            save();
+        }));
         rows.add(new Row(Text.get(Txt.OPTIONS_UI), () -> show(Page.UI)));
         rows.add(new Row(Text.get(Txt.OPTIONS_KEYBINDS), () -> show(Page.KEYBINDS)));
         rows.add(backRow());

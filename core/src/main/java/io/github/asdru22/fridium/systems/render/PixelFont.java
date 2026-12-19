@@ -12,8 +12,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * A small pixel font for damage numbers and the HUD, read from {@code font.png}: a 16x16 grid of 8x8 cells holding ASCII
- * in order (cell {@code row * 16 + col} is that character). Capitals sit on cell rows 2..6, so the baseline is one pixel
+ * A small pixel font for damage numbers and the HUD, read from {@code font.png}: a 16x16 grid of 8x8 cells holding
+ * Latin-1 in order (cell {@code row * 16 + col} is that character): ASCII, plus the accented letters the bundles use
+ * (Italian vowels), whose accents take the two rows above the capitals. Capitals sit on cell rows 2..6, so the baseline is one pixel
  * above the cell bottom and descenders use the last row. Glyphs are proportional: each one's width is taken from its
  * leftmost to rightmost opaque column. A character with no glyph draws as {@code ?}. Font pixels are drawn {@code size} screen pixels wide, so the text stays as sharp
  * as the pixel art at any whole-number size.
@@ -31,7 +32,7 @@ public final class PixelFont implements Disposable {
     private static final int SPACING = 1;
     private static final int SPACE_WIDTH = 3;
     private static final char FIRST = ' ';
-    private static final char LAST = '~';
+    private static final char LAST = '\u00ff';
     private static final char UNKNOWN = '?';
 
     private final Texture texture;

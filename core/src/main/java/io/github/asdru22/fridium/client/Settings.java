@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.client;
 
+import io.github.asdru22.fridium.text.Language;
+
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -18,6 +20,7 @@ public final class Settings {
      * The name last played under, offered again in the menu.
      */
     public String name = "";
+    public Language language = Language.ENGLISH;
 
     public Settings() {
         for (var action : Action.values()) bindings.put(action, action.defaultBinding());
@@ -41,6 +44,7 @@ public final class Settings {
         copy.barText = barText;
         copy.zoom = zoom;
         copy.name = name;
+        copy.language = language;
         return copy;
     }
 }
