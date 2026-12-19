@@ -5,7 +5,6 @@ import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
-import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.HeroClass;

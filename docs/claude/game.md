@@ -11,9 +11,9 @@ this file.
   hero, fight monsters together through a chain of levels.
 - One player hosts (and is the host for every rule that needs one), the others join under a name. Each player picks a
   different hero class; no two players share a class, so the class count caps the party (`Room.MAX_PLAYERS`, 4).
-- Heroes today: **Warrior** (melee, sword or spear, tougher: 100 health, 80 mana) and **Archer** (ranged, bow,
-  frailer: 70 health, 100 mana, higher crits) (`content/heroes/Heroes`). A hero cannot attack without a weapon its
-  class can use.
+- Heroes today: **Paladin** (melee, sword or spear, 90 health, 80 mana), **Archer** (ranged, bow, 70 health, 100 mana,
+  higher crits), **Mage** (magic, staff, 60 health, 120 mana) and **Rouge** (melee, daggers, 65 health, 70 mana)
+  (`content/heroes/Heroes`). A hero cannot attack without a weapon its class can use.
 
 ## End goal
 
@@ -68,7 +68,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 
 ## Fighting
 
-- Left click attacks toward the mouse (warrior swings, archer shoots). Attack speed sets the wait between attacks.
+- Left click attacks toward the mouse (paladin and rouge swing, archer shoots, mage casts). Attack speed sets the wait between attacks.
 - **Abilities** are cast with a click combo: right click starts it, then 3 clicks in all (left or right), such as
   `R-R-L` (`AbilitiesComponent.COMBO_LENGTH`). Each costs mana, which regenerates. A hero starts with no abilities:
   each one is a skill in its class's skill tree.

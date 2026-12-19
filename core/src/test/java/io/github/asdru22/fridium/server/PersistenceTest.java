@@ -34,7 +34,6 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.server.route.RoomId;
-import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.VitalsData;
 import io.github.asdru22.fridium.stats.Stat;

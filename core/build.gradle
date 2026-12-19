@@ -132,4 +132,11 @@ jar {
 
 test {
   useJUnitPlatform()
+  // Under -q, still name each failed test and why.
+  testLogging {
+    quiet {
+      events 'failed'
+      exceptionFormat 'short'
+    }
+  }
 }

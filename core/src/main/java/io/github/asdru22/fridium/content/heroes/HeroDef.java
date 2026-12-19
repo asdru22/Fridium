@@ -10,7 +10,6 @@ import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.sprites.SpriteRef;
-import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Set;
 import java.util.function.BiConsumer;

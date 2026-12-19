@@ -339,6 +339,7 @@ public final class LevelFormat {
     /**
      * A row is a bare JSON value, not an object, and only ever written as text.
      */
+    @SuppressWarnings("rawtypes") // Json.Serializer declares a raw Class; a Class<?> parameter would not override it
     private static final class RowSerializer implements Json.Serializer<Row> {
         @Override
         public void write(Json json, Row row, Class knownType) {

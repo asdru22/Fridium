@@ -13,7 +13,6 @@ import io.github.asdru22.fridium.components.combat.UnkillableComponent;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
-import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.HopComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;

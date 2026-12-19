@@ -17,13 +17,9 @@ import io.github.asdru22.fridium.stats.StatNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import com.badlogic.gdx.files.FileHandle;
 import io.github.asdru22.fridium.text.TestText;
-import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.Descriptions;
 
-import java.io.File;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.ui;
 
-import com.badlogic.gdx.files.FileHandle;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.TestItems;
@@ -12,7 +11,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.io.File;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import io.github.asdru22.fridium.content.Registry;
-import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.content.totems.Totems;
 
 import java.util.Collection;

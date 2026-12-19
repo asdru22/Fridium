@@ -101,14 +101,6 @@ public final class NetSyncSystem implements GameSystem {
     private int predictedTick = -1;
 
     /**
-     * Mirror of the player's skill points and unlocked skills, which the server reports.
-     */
-    private final SkillsComponent skills;
-    /**
-     * Mirror of the player's items, which the server reports.
-     */
-    private final InventoryComponent inventory;
-    /**
      * Mirror of the player's level, XP and coins, which the server reports.
      */
     private final ProgressViewComponent progress;
@@ -126,8 +118,6 @@ public final class NetSyncSystem implements GameSystem {
         this.client = client;
         this.coins = coins;
         this.coinCounter = coinCounter;
-        this.skills = skills;
-        this.inventory = inventory;
         this.progress = progress;
         this.xp = xp;
         this.arrows = sprites.projectiles();
