@@ -38,7 +38,7 @@ Holder: `content/items/` group classes `WarriorWeapons`, `ArcherWeapons`, `Helme
 `Artefacts`. A new group class must be added to `Items.REGISTRY.loadedFrom(...)`.
 
 - `ItemDef.of(id, sprite, type, rarity, [level], [set], Bonus...)`: armor, passive artefacts, bows.
-- `ItemDef.weapon(id, sprite, type, rarity, [level], AttackShape, Bonus...)`: melee weapons.
+- `ItemDef.weapon(id, sprite, type, rarity, [level], AttackShape, [Combo], Bonus...)`: melee weapons; `Combo.of(interval, percent...)` for several strikes per attack (default one).
   Shapes: `new AttackShape.Arc(degrees)`, `new AttackShape.Line(width)` (sealed interface; new shape = new record).
   Reach, push and speed come from `Stat.RANGE`, `Stat.KNOCKBACK`, `Stat.ATTACK_SPEED` bonuses.
 - `ItemDef.artefact(id, sprite, rarity, level, Activation, Bonus...)`: active artefacts.

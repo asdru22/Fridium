@@ -195,6 +195,7 @@ final class Match {
             .addSystem(new ManaSystem())
             .addSystem(new EffectSystem())
             .addSystem(new AttackInputSystem(rng, hits))
+            .addSystem(new FollowUpSystem(rng, hits))
             .addSystem(new ShootInputSystem(level, hits))
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new TotemSystem(hits))

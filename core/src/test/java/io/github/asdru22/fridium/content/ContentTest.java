@@ -22,6 +22,8 @@ import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.sets.ArmorSets;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.MageSkills;
+import io.github.asdru22.fridium.content.skills.RougeSkills;
+import io.github.asdru22.fridium.content.items.RougeWeapons;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.content.skills.PaladinSkills;
@@ -131,9 +133,9 @@ class ContentTest {
         assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id, Totems.class);
         assertConstantsFound(PetDef.class, Pets::get, PetDef::id, Pets.class);
         assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero, ArcherSkills.class, MageSkills.class,
-            PaladinSkills.class);
+            PaladinSkills.class, RougeSkills.class);
         int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id, PaladinWeapons.class,
-            ArcherWeapons.class, MageWeapons.class, Helmets.class, Chestplates.class, Boots.class, Artefacts.class);
+            ArcherWeapons.class, MageWeapons.class, RougeWeapons.class, Helmets.class, Chestplates.class, Boots.class, Artefacts.class);
         assertEquals(Items.all().size(), items, "an item is listed in Items but not in a group, or the reverse");
     }
 

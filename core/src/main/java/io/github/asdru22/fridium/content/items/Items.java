@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Every item in the game, by {@link ItemDef#id}, for what arrives over the network. The items themselves are constants in
- * their group: {@link PaladinWeapons}, {@link ArcherWeapons}, {@link MageWeapons}, {@link Helmets}, {@link Chestplates}, {@link Boots} and
+ * their group: {@link PaladinWeapons}, {@link ArcherWeapons}, {@link MageWeapons}, {@link RougeWeapons}, {@link Helmets}, {@link Chestplates}, {@link Boots} and
  * {@link Artefacts}. Add a new item to its group; it registers itself in {@link ItemDef#of}, and a new group is listed
  * in {@link #REGISTRY}.
  */
@@ -17,7 +17,7 @@ public final class Items {
      * lookup; every group class is listed here so a lookup sees them all.
      */
     static final Registry<String, ItemDef> REGISTRY = new Registry<>("item", ItemDef::id)
-        .loadedFrom(PaladinWeapons.class, ArcherWeapons.class, MageWeapons.class, Helmets.class, Chestplates.class, Boots.class,
+        .loadedFrom(PaladinWeapons.class, ArcherWeapons.class, MageWeapons.class, RougeWeapons.class, Helmets.class, Chestplates.class, Boots.class,
             Artefacts.class);
 
     private Items() {

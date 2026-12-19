@@ -70,9 +70,15 @@ public final class HitResolver {
      * {@link Combat#invulnerable} and is not on the attacker's {@link Team}. An entity without a team is hostile to all.
      */
     public boolean canHit(Entity attacker, Entity target) {
+        return canFollowUp(attacker, target) && !Combat.invulnerable(target);
+    }
+
+    /**
+     * {@link #canHit} for a follow-up strike, which ignores invulnerability frames.
+     */
+    public boolean canFollowUp(Entity attacker, Entity target) {
         return target != attacker
             && target.getComponent(HealthComponent.class).map(h -> !h.isDead()).orElse(false)
-            && !Combat.invulnerable(target)
             && !allied(attacker, target);
     }
 
@@ -95,16 +101,29 @@ public final class HitResolver {
      * rewards when it dies, and told to the {@link CombatRecord}: dealt by that player, taken by the target's if it is
      * a hero. Then the {@link Perk}s run: the attacker's
      * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a dodged hit
-     * runs none. The target is invulnerable by then, so a perk that hits back cannot start an endless exchange.
+     * runs none. The target of a first hit is invulnerable by then, and a follow-up's attacker was not hit by it, so a perk that hits
+     * back cannot start an endless exchange.
      * A mob with an {@link AggroComponent} gets angry with the attacker's {@link Credit#sourceOf source}, dodged or not.
      * Callers check {@link #canHit} first.
      */
     public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
+        land(attacker, target, hit, away, knockback, true);
+    }
+
+    /**
+     * {@link #land} for a follow-up strike of one attack: it grants no invulnerability frames, so it neither extends
+     * those of the first hit nor protects the target from anyone else. Callers check {@link #canFollowUp} first.
+     */
+    public void followUp(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
+        land(attacker, target, hit, away, knockback, false);
+    }
+
+    private void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback, boolean grantsFrames) {
         var source = Credit.sourceOf(attacker);
         if (source != null) target.getComponent(AggroComponent.class).ifPresent(aggro -> aggro.provoke(source));
         if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
             // A dodge deals no damage and no knockback, but still grants i-frames so one swing cannot roll twice.
-            target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);
+            if (grantsFrames) grantFrames(target);
             var dodged = hit.dodge();
             target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(dodged);
             log(dodged, target);
@@ -129,7 +148,7 @@ public final class HitResolver {
         });
         boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
         if (kill) knockback *= Combat.KILL_KNOCKBACK;
-        target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);
+        if (grantsFrames) grantFrames(target);
         if (knockback > 0 && !target.hasComponent(ImmovableComponent.class))
             target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
         target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
@@ -137,6 +156,10 @@ public final class HitResolver {
         for (var perk : perks(attacker)) perk.onHit(this, attacker, target, landed);
         if (kill) for (var perk : perks(attacker)) perk.onKill(this, attacker, target);
         for (var perk : perks(target)) perk.onHurt(this, target, attacker, landed);
+    }
+
+    private static void grantFrames(Entity target) {
+        target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);
     }
 
     private static List<Perk> perks(Entity e) {

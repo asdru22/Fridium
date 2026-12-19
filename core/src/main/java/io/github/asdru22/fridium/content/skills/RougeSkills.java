@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 
 /**
- * The archer's skills and the {@link #TREE} they form.
+ * The rouge's skills and the {@link #TREE} they form.
  */
 public final class RougeSkills {
     public static final SkillNode ARROW_RAIN = SkillNode.ability("arrow-rain", 2, "RRR", Abilities.ARROW_RAIN, CommonSkills.DAMAGE);

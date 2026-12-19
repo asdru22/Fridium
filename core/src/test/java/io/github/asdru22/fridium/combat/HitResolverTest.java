@@ -25,6 +25,13 @@ import io.github.asdru22.fridium.entities.ProjectileSpawner;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.combat.AttackInputSystem;
+import io.github.asdru22.fridium.systems.combat.FollowUpSystem;
+import io.github.asdru22.fridium.components.combat.AttackerComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.items.ItemType;
+import io.github.asdru22.fridium.items.Rarity;
+import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 import io.github.asdru22.fridium.combat.perks.HealOnHit;
 import io.github.asdru22.fridium.combat.perks.Thorns;
@@ -284,5 +291,55 @@ class HitResolverTest {
         assertEquals(health.max(), health.current());
         assertFalse(dummy.hasComponent(LootComponent.class));
         assertEquals(0, Enemies.DUMMY.xp().max());
+    }
+
+    @Test
+    void aFollowUpIgnoresInvulnerabilityAndGrantsNone() {
+        var attacker = actor(Team.HEROES, 1, 1);
+        var target = actor(Team.MONSTERS, 2, 1);
+        var health = target.getComponent(HealthComponent.class).orElseThrow();
+        double before = health.current();
+        hits.followUp(attacker, target, TEN, new Vector2(1, 0), 0);
+        assertFalse(Combat.invulnerable(target), "a follow-up grants no frames");
+
+        hits.land(attacker, target, TEN, new Vector2(1, 0), 0);
+        assertFalse(hits.canHit(attacker, target));
+        assertTrue(hits.canFollowUp(attacker, target));
+        hits.followUp(attacker, target, TEN, new Vector2(1, 0), 0);
+        assertEquals(before - 30, health.current(), 1e-6);
+    }
+
+    @Test
+    void aComboStrikesItsTargetsAgainForEachShareThroughTheirFrames() {
+        world.addSystem(new AttackInputSystem(rng, hits)).addSystem(new FollowUpSystem(rng, hits));
+        var weapon = new ItemDef("test_daggers", Sprites.MISSING_ITEM, ItemType.DAGGERS, Rarity.COMMON, 0, null,
+            List.of(), new AttackShape.Arc(90), Combo.of(0.1f, 100, 50, 25), null, 0, null);
+        var attacker = actor(Team.HEROES, 3.5f, 3.5f)
+            .addComponent(StatsComponent.class, new StatsComponent().with(Stat.DAMAGE, 10).with(Stat.ATTACK_SPEED, 1)
+                .with(Stat.RANGE, 2))
+            .addComponent(AttackerComponent.class, new AttackerComponent(Hit.Kind.MELEE))
+            .addComponent(AimComponent.class, new AimComponent())
+            .addComponent(MeleeAttackComponent.class, new MeleeAttackComponent(weapon));
+        var monster = actor(Team.MONSTERS, 3.5f, 3f);
+        attacker.getComponent(MeleeAttackComponent.class).orElseThrow().clock.pressed = true;
+
+        world.update(0.01f);
+        assertEquals(90, health(monster), 1e-9);
+        assertTrue(Combat.invulnerable(monster), "the first strike grants frames");
+        world.update(0.05f);
+        assertEquals(90, health(monster), 1e-9, "the next strike waits for the interval");
+        world.update(0.05f);
+        assertEquals(85, health(monster), 1e-6);
+        world.update(0.1f);
+        assertEquals(82.5, health(monster), 1e-6);
+        world.update(0.1f);
+        assertEquals(82.5, health(monster), 1e-6, "three strikes, no more");
+    }
+
+    @Test
+    void aComboOfSeveralStrikesNeedsTimeBetweenThem() {
+        assertThrows(IllegalArgumentException.class, () -> Combo.of(0, 100, 100));
+        assertThrows(IllegalArgumentException.class, () -> Combo.of(0.1f));
+        assertEquals(1, Combo.SINGLE.strikes());
     }
 }

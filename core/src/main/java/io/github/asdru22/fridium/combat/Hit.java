@@ -16,6 +16,13 @@ public record Hit(double amount, boolean crit, Kind hitKind, boolean dodged) {
     }
 
     /**
+     * This hit dealing {@code share} of its damage (1 = all of it), as a strike of a {@link Combo} does.
+     */
+    public Hit scaled(double share) {
+        return new Hit(amount * share, crit, hitKind, dodged);
+    }
+
+    /**
      * This hit as the target dodged it: no damage.
      */
     public Hit dodge() {

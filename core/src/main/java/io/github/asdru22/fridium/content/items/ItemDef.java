@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.items;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.AttackShape;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.Combo;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.DescriptionArgs;
@@ -35,6 +36,8 @@ import java.util.Map;
  * @param shape   for a melee weapon, the shape of its attacks; null for anything else, a bow included. How far they
  *                reach and how hard they push come from its stats ({@link Stat#RANGE}, {@link Stat#KNOCKBACK}), so
  *                other items and effects can change them too.
+ * @param combo   for a melee weapon, the strikes each attack makes, their share of its damage and the time between them
+ *                ({@link Combo#SINGLE} for one); null for anything else
  * @param projectile for a ranged weapon, what each attack shoots, such as an arrow or a fireball; null for anything
  *                else. Like a melee weapon's, how far it flies, how fast and how hard it pushes come from its stats
  *                ({@link Stat#RANGE}, {@link Stat#PROJECTILE_SPEED}, {@link Stat#KNOCKBACK}).
@@ -42,18 +45,29 @@ import java.util.Map;
  * @param activation for an active artefact, what using it does; null for anything else, passive artefacts included
  */
 public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
-                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, ProjectileDef projectile, int value,
-                      Activation activation)
+                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, Combo combo, ProjectileDef projectile,
+                      int value, Activation activation)
     implements Equippable {
     public ItemDef {
         if (shape != null && projectile != null)
             throw new IllegalArgumentException(id + ": a weapon either swings or shoots");
+        if ((shape == null) != (combo == null))
+            throw new IllegalArgumentException(id + ": a melee weapon, and only one, has a combo");
         if (rarity == null) throw new IllegalArgumentException(id + ": no rarity");
         if (activation != null && type != ItemType.ARTEFACT)
             throw new IllegalArgumentException(id + ": only an artefact may be used");
         if (level < 0) throw new IllegalArgumentException(id + ": negative level");
         if (value < 0) throw new IllegalArgumentException(id + ": negative value");
         bonuses = List.copyOf(bonuses);
+    }
+
+    /**
+     * An item whose attacks, if it has a {@code shape}, strike once ({@link Combo#SINGLE}).
+     */
+    public ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level, ArmorSetDef set,
+                   List<Bonus> bonuses, AttackShape shape, ProjectileDef projectile, int value, Activation activation) {
+        this(id, sprite, type, rarity, level, set, bonuses, shape, shape == null ? null : Combo.SINGLE, projectile,
+            value, activation);
     }
 
     /**
@@ -83,11 +97,20 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
     }
 
     /**
-     * A melee weapon of level 0 with attacks of {@code shape}; registers itself like {@link #of}.
+     * A melee weapon of level 0 with single-strike attacks of {@code shape}; registers itself like {@link #of}.
      */
     public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity,
                                  AttackShape shape, Bonus... bonuses) {
-        return weapon(id, sprite, type, rarity, 0, shape, bonuses);
+        return weapon(id, sprite, type, rarity, 0, shape, Combo.SINGLE, bonuses);
+    }
+
+    /**
+     * A melee weapon of level 0 whose attacks of {@code shape} strike as {@code combo}; registers itself like
+     * {@link #of}.
+     */
+    public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity,
+                                 AttackShape shape, Combo combo, Bonus... bonuses) {
+        return weapon(id, sprite, type, rarity, 0, shape, combo, bonuses);
     }
 
     /**
@@ -95,8 +118,17 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
      */
     public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                                  AttackShape shape, Bonus... bonuses) {
-        return register(new ItemDef(id, sprite, type, rarity, level, null, List.of(bonuses), shape, null, rarity.value,
-            null));
+        return weapon(id, sprite, type, rarity, level, shape, Combo.SINGLE, bonuses);
+    }
+
+    /**
+     * A melee weapon that takes {@code level} to wear, whose attacks strike as {@code combo}; otherwise like
+     * {@link #weapon}.
+     */
+    public static ItemDef weapon(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+                                 AttackShape shape, Combo combo, Bonus... bonuses) {
+        return register(new ItemDef(id, sprite, type, rarity, level, null, List.of(bonuses), shape, combo, null,
+            rarity.value, null));
     }
 
     /**
