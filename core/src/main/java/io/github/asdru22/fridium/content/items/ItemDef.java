@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.sprites.SpriteRef;
-import io.github.asdru22.fridium.stats.Equippable;
+import io.github.asdru22.fridium.stats.StatGiver;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
@@ -48,7 +48,7 @@ import java.util.Map;
 public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
                       ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, Combo combo, ProjectileDef projectile,
                       int value, Activation activation, boolean lore)
-    implements Equippable {
+    implements StatGiver {
     public ItemDef {
         if (shape != null && projectile != null)
             throw new IllegalArgumentException(id + ": a weapon either swings or shoots");

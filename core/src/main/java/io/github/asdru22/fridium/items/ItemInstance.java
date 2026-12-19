@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.stats.Equippable;
+import io.github.asdru22.fridium.stats.StatGiver;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatNode;
 
@@ -20,7 +20,7 @@ import java.util.List;
  * @param def      what item it is
  * @param enchants at most {@link #MAX_ENCHANTS}, each a different enchantment, in the order they were applied
  */
-public record ItemInstance(ItemDef def, List<Enchant> enchants) implements Equippable {
+public record ItemInstance(ItemDef def, List<Enchant> enchants) implements StatGiver {
     /**
      * Different enchantments one item can hold.
      */

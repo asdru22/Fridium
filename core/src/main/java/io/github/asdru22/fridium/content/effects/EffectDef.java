@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.content.effects;
 import io.github.asdru22.fridium.combat.EffectRule;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.sprites.SpriteRef;
-import io.github.asdru22.fridium.stats.Equippable;
+import io.github.asdru22.fridium.stats.StatGiver;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatNode;
 
@@ -20,7 +20,7 @@ import java.util.List;
  * @param bonuses what it adds to the stats of whoever has it
  * @param rules   what it does beyond stats while it lasts, such as hiding whoever has it
  */
-public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules) implements Equippable {
+public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules) implements StatGiver {
     public EffectDef {
         bonuses = List.copyOf(bonuses);
         rules = List.copyOf(rules);
