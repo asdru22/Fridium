@@ -180,6 +180,7 @@ final class Match {
             .addSystem(new PlayerInputSystem(level, this.record::abilityUsed))
             .addSystem(new ArtefactSystem(hits))
             .addSystem(new LeashSystem())
+            .addSystem(new EffectRuleSystem())
             .addSystem(new AggroSystem())
             .addSystem(new RoamSystem(nav, rng))
             .addSystem(new ChaseSystem(nav))

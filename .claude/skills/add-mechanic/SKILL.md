@@ -21,8 +21,8 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Need | Where |
 | --- | --- |
 | Timed status | Constant in `content/effects/Effects`. `components/combat/EffectsComponent`: `apply`, `end`, `resume`. `systems/combat/EffectSystem` counts down. Synced by `net/sync/EffectsField`, icon included. Text `effect.<id>.name` and `.description`. |
-| Status that changes a rule, not a stat | An `EffectDef` holds only stat bonuses. Put the rule on the effect (new component or flag on the def) and read it at the hook below. |
-| Who AI and totems can see | `ai/Targeting.refresh` builds the candidate list for chase, strike, totems and ally effects. Filtering there also hides from allies' heals. |
+| Status that changes a rule, not a stat | An `EffectDef` holds only stat bonuses. Put the rule on the effect: an `EffectRule` class (`start`/`end`, fired by `systems/combat/EffectRuleSystem`) passed to `EffectDef.of(id, sprite, rules, bonuses...)`, e.g. `combat/effects/Hide`. Never a flag on the def. |
+| Who AI and totems can see | `ai/Targeting.refresh` builds the candidate list for chase, strike, totems and ally effects. Hidden foes (`components/ai/HiddenComponent`, given by the `Hide` rule) are skipped in hostile queries only, so allies' effects still reach them. |
 | Already locked on | `components/ai/AggroComponent`, `systems/ai/AggroSystem` (keeps and drops targets), `systems/ai/ChaseSystem` (target priority). |
 | Hits: immunity, on hit, on kill, on hurt | `combat/HitResolver` (`canHit`, `land`), perks in `combat/Perk` and `combat/perks/`. |
 | Player acts (to block or to end a status) | `systems/combat/AttackInputSystem`, `ShootInputSystem`, `systems/input/PlayerInputSystem` (casts), `systems/ability/ArtefactSystem`. |
@@ -34,7 +34,7 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/Match`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |
 | New kind of entity | `net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
-| Sprite transparency or tint | `systems/render/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes only from `DyingComponent` today. Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
+| Sprite transparency or tint | `systems/render/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes from `DyingComponent` and `HiddenComponent` (synced by `HiddenField`). Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
 | Outline, flash | `assets/shaders/sprite.frag`, `systems/render/SpriteShader`. |
 | Survives level change or save | `server/save/VitalsData` (effects), `server/save/HeroSheetData`. |
 | Dies with the hero | Implement `components/control/ControlComponent`; `DeathSystem` strips it. |

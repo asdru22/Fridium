@@ -172,7 +172,8 @@ class TotemSystemTest {
         var targeting = new Targeting();
         targeting.refresh(world);
         assertTrue(world.contains(totem));
-        assertNull(targeting.nearestHostile(Team.MONSTERS, new com.badlogic.gdx.math.Vector3(1, 1, 0)),
+        var monster = world.spawn().addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS));
+        assertNull(targeting.nearestHostile(monster, new com.badlogic.gdx.math.Vector3(1, 1, 0)),
             "a totem has no health, so it is no target");
     }
 }

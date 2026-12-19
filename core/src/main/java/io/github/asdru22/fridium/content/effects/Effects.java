@@ -1,11 +1,13 @@
 package io.github.asdru22.fridium.content.effects;
 
+import io.github.asdru22.fridium.combat.effects.Hide;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Every effect in the game, one constant each, and {@link #get} for an id that arrived over the network. Add a new
@@ -31,6 +33,13 @@ public final class Effects {
      */
     public static final EffectDef SHIELDED = EffectDef.of("shielded", Sprites.EFFECTS_BRACE,
         Bonus.flat(Stat.DEFENSE, 5));
+
+    /**
+     * Foes do not notice whoever has it, as long as it lasts: mobs stop chasing and striking it unless it hit them first,
+     * and enemy totems pass it by. Hits still land on it, splash included, and allies' effects still reach it.
+     */
+    public static final EffectDef INVISIBLE = EffectDef.of("invisible", Sprites.EFFECTS_INVISIBLE,
+        List.of(new Hide()));
 
     private Effects() {
     }

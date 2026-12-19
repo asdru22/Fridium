@@ -4,6 +4,8 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.components.ai.AggroComponent;
+import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -17,6 +19,8 @@ import java.util.function.Consumer;
 /**
  * The living entities on a {@link Team}, for AI to pick the nearest foe. Call {@link #refresh} once per frame, then
  * {@link #nearestHostile} for each entity that looks for one, so they are collected once and not once per seeker.
+ * Foes with a {@link HiddenComponent} are left out of every hostile query, except for a mob angry with them
+ * ({@link AggroComponent}); allies still see them.
  */
 public final class Targeting {
     private final List<Target> living = new ArrayList<>();
@@ -28,18 +32,21 @@ public final class Targeting {
     public void refresh(World world) {
         living.clear();
         world.eachEntity(TeamComponent.class, TransformComponent.class, (e, team, t) -> {
-            if (e.hasComponent(HealthComponent.class) && Combat.alive(e)) living.add(new Target(e, team.team(), t.pos));
+            if (e.hasComponent(HealthComponent.class) && Combat.alive(e))
+                living.add(new Target(e, team.team(), t.pos, e.hasComponent(HiddenComponent.class)));
         });
     }
 
     /**
      * The living entity of another team than {@code team} nearest to {@code pos} on the floor, or null if there is none.
+     * A hidden one counts only if it is {@code angryWith}, which may be null.
      */
-    public Target nearestHostile(Team team, Vector3 pos) {
+    private Target nearestHostile(Team team, Vector3 pos, Entity angryWith) {
         Target best = null;
         float bestDist = Float.POSITIVE_INFINITY;
         for (var candidate : living) {
             if (candidate.team == team) continue;
+            if (candidate.hidden && candidate.entity != angryWith) continue;
             float d = Vector2.dst2(pos.x, pos.y, candidate.pos.x, candidate.pos.y);
             if (d < bestDist) {
                 bestDist = d;
@@ -50,10 +57,12 @@ public final class Targeting {
     }
 
     /**
-     * The nearest foe of {@code seeker}, by its {@link TeamComponent}, or null if it has no team or no foe is alive.
+     * The nearest foe of {@code seeker}, by its {@link TeamComponent}, or null if it has no team or no foe is alive. A
+     * hidden foe counts only if {@code seeker} is angry with it, so a mob hit by it strikes back.
      */
     public Target nearestHostile(Entity seeker, Vector3 pos) {
-        return seeker.getComponent(TeamComponent.class).map(t -> nearestHostile(t.team(), pos)).orElse(null);
+        var angryWith = seeker.getComponent(AggroComponent.class).map(a -> a.target).orElse(null);
+        return seeker.getComponent(TeamComponent.class).map(t -> nearestHostile(t.team(), pos, angryWith)).orElse(null);
     }
 
     /**
@@ -70,21 +79,22 @@ public final class Targeting {
     }
 
     /**
-     * Calls {@code visit} with every living entity of another team than {@code self} within {@code radius} tiles of
-     * {@code pos} on the floor. Nothing if {@code self} has no team.
+     * Calls {@code visit} with every living, not hidden entity of another team than {@code self} within {@code radius}
+     * tiles of {@code pos} on the floor. Nothing if {@code self} has no team.
      */
     public void eachHostile(Entity self, Vector3 pos, float radius, Consumer<Entity> visit) {
         var team = self.getComponent(TeamComponent.class);
         if (team.isEmpty()) return;
         for (var candidate : living) {
-            if (candidate.team == team.get().team()) continue;
+            if (candidate.team == team.get().team() || candidate.hidden) continue;
             if (Vector2.dst(pos.x, pos.y, candidate.pos.x, candidate.pos.y) <= radius) visit.accept(candidate.entity);
         }
     }
 
     /**
-     * A living entity, its team and its position, which stays live: it is the entity's own vector.
+     * A living entity, its team, its position, which stays live: it is the entity's own vector, and whether it was
+     * {@link HiddenComponent hidden} at {@link #refresh}.
      */
-    public record Target(Entity entity, Team team, Vector3 pos) {
+    public record Target(Entity entity, Team team, Vector3 pos, boolean hidden) {
     }
 }

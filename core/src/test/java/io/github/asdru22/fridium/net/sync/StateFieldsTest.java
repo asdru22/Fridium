@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.net.sync;
 
 import io.github.asdru22.fridium.components.ability.LifetimeComponent;
+import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StateFieldsTest {
     private static Protocol.EntityState write(io.github.asdru22.fridium.ecs.Entity e) {
@@ -59,6 +61,20 @@ class StateFieldsTest {
         var s = new Protocol.EntityState();
         read(replica, s, s, 0);
         assertFalse(replica.hasComponent(LevelComponent.class));
+    }
+
+    @Test
+    void aHiddenEntitysReplicaIsHiddenUntilItIsSeenAgain() {
+        var world = new World();
+        var server = world.spawn().addComponent(HiddenComponent.class, new HiddenComponent());
+        var replica = world.spawn();
+        var hidden = write(server);
+        read(replica, hidden, hidden, 1);
+        assertTrue(replica.hasComponent(HiddenComponent.class));
+
+        var seen = new Protocol.EntityState();
+        read(replica, hidden, seen, 1);
+        assertFalse(replica.hasComponent(HiddenComponent.class));
     }
 
     @Test

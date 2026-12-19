@@ -1,17 +1,25 @@
 package io.github.asdru22.fridium.components.combat;
 
+import io.github.asdru22.fridium.combat.EffectRule;
+import io.github.asdru22.fridium.combat.EffectRule.Phase;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.ecs.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 /**
  * The timed {@link EffectDef effects} an entity has, server side. Their stat changes live in its
  * {@link StatsComponent} while they last; {@link io.github.asdru22.fridium.systems.combat.EffectSystem} ends them.
+ * Starts and ends are kept until {@link #drainChanges}, for their {@link EffectRule}s, which need the world.
  */
 public final class EffectsComponent implements Component {
     private final List<Active> active = new ArrayList<>();
+    /**
+     * Effects started or ended since the last {@link #drainChanges}, in order.
+     */
+    private final List<Change> changes = new ArrayList<>();
 
     /**
      * Gives {@code def} to the owner of {@code stats} for {@code seconds}. An effect it already has starts over
@@ -25,6 +33,7 @@ public final class EffectsComponent implements Component {
         }
         active.add(new Active(def, seconds));
         stats.addEffect(def);
+        changes.add(new Change(def, Phase.STARTED));
     }
 
     /**
@@ -41,7 +50,9 @@ public final class EffectsComponent implements Component {
      * Ends {@code def} now, if the owner of {@code stats} has it.
      */
     public void end(StatsComponent stats, EffectDef def) {
-        if (active.removeIf(a -> a.def == def)) stats.removeEffect(def);
+        if (!active.removeIf(a -> a.def == def)) return;
+        stats.removeEffect(def);
+        changes.add(new Change(def, Phase.ENDED));
     }
 
     /**
@@ -52,8 +63,17 @@ public final class EffectsComponent implements Component {
             a.remaining -= delta;
             if (a.remaining > 0) return false;
             stats.removeEffect(a.def);
+            changes.add(new Change(a.def, Phase.ENDED));
             return true;
         });
+    }
+
+    /**
+     * Hands every effect started or ended since the last call to {@code visit}, oldest first, and forgets them.
+     */
+    public void drainChanges(BiConsumer<EffectDef, Phase> visit) {
+        for (var c : changes) visit.accept(c.def, c.phase);
+        changes.clear();
     }
 
     /**
@@ -61,6 +81,9 @@ public final class EffectsComponent implements Component {
      */
     public List<Active> active() {
         return active;
+    }
+
+    private record Change(EffectDef def, Phase phase) {
     }
 
     public static final class Active {

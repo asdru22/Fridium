@@ -264,6 +264,10 @@ public final class Protocol {
          * ({@link io.github.asdru22.fridium.components.ai.AggroComponent#taunts}); a change shows the taunt mark over it.
          */
         public int taunts;
+        /**
+         * Foes cannot see it ({@link io.github.asdru22.fridium.components.ai.HiddenComponent}), so it is drawn faint.
+         */
+        public boolean hidden;
     }
 
     /**

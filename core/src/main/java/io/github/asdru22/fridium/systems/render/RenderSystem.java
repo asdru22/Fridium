@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DrawDepthComponent;
@@ -39,7 +40,7 @@ import java.util.List;
  * front or back animation and mirroring from its {@link FacingComponent}, turned with the {@link IsoView}; entities without them play their idle clip.
  * Visuals marked {@code outlined} get a black outline from the {@link SpriteShader}, which also blends entities with a
  * {@link HitFlashComponent} toward solid white; {@link DyingComponent} entities flash, flicker
- * and fade out. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
+ * and fade out; a {@link HiddenComponent} entity is drawn faint. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
  * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages; {@link ShadowQueue}
  * places both. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
@@ -49,6 +50,11 @@ import java.util.List;
 public final class RenderSystem implements GameSystem, Disposable {
     private static final Comparator<WorldDrawable> ORDER =
         Comparator.comparingInt(WorldDrawable::layer).thenComparingDouble(WorldDrawable::depth);
+    /**
+     * Opacity of an entity foes cannot see ({@link HiddenComponent}), shadow included: faint
+     * enough to read as unseen, still plain to its player and allies.
+     */
+    private static final float HIDDEN_ALPHA = 0.35f;
 
     /**
      * How the player sees the world, turned or not.
@@ -150,7 +156,8 @@ public final class RenderSystem implements GameSystem, Disposable {
         var dying = e.getComponent(DyingComponent.class);
         if (dying.isPresent() && !dying.get().visible()) return;
         flash = Math.max(flash, dying.map(DyingComponent::flash).orElse(0f));
-        float alpha = dying.map(DyingComponent::alpha).orElse(1f);
+        float alpha = dying.map(DyingComponent::alpha).orElse(1f)
+            * (e.hasComponent(HiddenComponent.class) ? HIDDEN_ALPHA : 1f);
         var onGround = e.getComponent(GroundDepthComponent.class);
         boolean point = onGround.isPresent();
         e.getComponent(ShadowComponent.class).ifPresent(s -> flat.shadow(t, s, alpha, point));

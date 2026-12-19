@@ -271,7 +271,7 @@ class HitResolverTest {
 
         var pos = monster.getComponent(TransformComponent.class).orElseThrow().pos;
         assertSame(hero, targeting.nearestHostile(monster, pos).entity());
-        assertSame(monster, targeting.nearestHostile(Team.HEROES, new Vector3(1.1f, 1, 0)).entity());
+        assertSame(monster, targeting.nearestHostile(hero, new Vector3(1.1f, 1, 0)).entity());
     }
 
     @Test
