@@ -101,7 +101,7 @@ Deal follow-up hits with `hits.canHit(a, b)` then `hits.land(attacker, target, n
 
 ## Effects (timed buffs)
 
-Holder `content/effects/Effects`. `EffectDef.of(id, sprite, Bonus...)`. Sprite under `sprites/effects/`. Apply with
+Holder `content/effects/Effects`. `EffectDef.builder(id, sprite).bonus(...).register()`. Sprite under `sprites/effects/`. Apply with
 `EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/StrengthAbility`); enemies can spawn with
 effects via `EnemyDef.effects`. Text `effect.<id>.name/.description`.
 

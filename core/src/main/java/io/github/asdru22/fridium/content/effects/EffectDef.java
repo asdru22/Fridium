@@ -3,8 +3,8 @@ package io.github.asdru22.fridium.content.effects;
 import io.github.asdru22.fridium.combat.EffectRule;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.sprites.SpriteRef;
-import io.github.asdru22.fridium.stats.StatGiver;
 import io.github.asdru22.fridium.stats.Source;
+import io.github.asdru22.fridium.stats.StatGiver;
 import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.List;
@@ -27,18 +27,11 @@ public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<E
     }
 
     /**
-     * An effect with {@code bonuses}. Registers itself in {@link Effects}, so only call it for a constant there.
+     * Starts an effect with {@code id} and {@code sprite}; it registers itself in {@link Effects} when its builder's
+     * {@link EffectBuilder#register} is called.
      */
-    static EffectDef of(String id, SpriteRef sprite, Bonus... bonuses) {
-        return of(id, sprite, List.of(), bonuses);
-    }
-
-    /**
-     * An effect with {@code rules} and {@code bonuses}. Registers itself in {@link Effects}, so only call it for a
-     * constant there.
-     */
-    static EffectDef of(String id, SpriteRef sprite, List<EffectRule> rules, Bonus... bonuses) {
-        return Effects.REGISTRY.register(new EffectDef(id, sprite, List.of(bonuses), rules));
+    static EffectBuilder builder(String id, SpriteRef sprite) {
+        return new EffectBuilder(id, sprite);
     }
 
     /**

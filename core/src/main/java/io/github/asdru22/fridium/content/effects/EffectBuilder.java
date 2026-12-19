@@ -1,0 +1,47 @@
+package io.github.asdru22.fridium.content.effects;
+
+import io.github.asdru22.fridium.combat.EffectRule;
+import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.sprites.SpriteRef;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Builds an {@link EffectDef}, started by {@link EffectDef#builder}. Bonuses and rules are optional: an effect with
+ * neither only shows its icon, such as {@link Effects#TAUNTED}.
+ */
+final class EffectBuilder {
+    private final String id;
+    private final SpriteRef sprite;
+    private final List<Bonus> bonuses = new ArrayList<>();
+    private final List<EffectRule> rules = new ArrayList<>();
+
+    EffectBuilder(String id, SpriteRef sprite) {
+        this.id = id;
+        this.sprite = sprite;
+    }
+
+    /**
+     * Adds to the stats of whoever has it.
+     */
+    EffectBuilder bonus(Bonus bonus) {
+        bonuses.add(bonus);
+        return this;
+    }
+
+    /**
+     * Does something beyond stats while it lasts, such as hiding whoever has it.
+     */
+    EffectBuilder rule(EffectRule rule) {
+        rules.add(rule);
+        return this;
+    }
+
+    /**
+     * The effect, registered in {@link Effects}: only call it for a constant there.
+     */
+    EffectDef register() {
+        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules));
+    }
+}

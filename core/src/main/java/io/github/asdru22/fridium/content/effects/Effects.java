@@ -7,39 +7,42 @@ import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Collection;
-import java.util.List;
 
 /**
  * Every effect in the game, one constant each, and {@link #get} for an id that arrived over the network. Add a new
- * effect as a constant here; it registers itself in {@link EffectDef#of}.
+ * effect as a constant here; it registers itself in {@link EffectBuilder#register}.
  */
 public final class Effects {
     /**
-     * Declared before the constants: each registers itself here as {@link EffectDef#of} builds it.
+     * Declared before the constants: each registers itself here as {@link EffectBuilder#register} builds it.
      */
     static final Registry<String, EffectDef> REGISTRY = new Registry<>("effect", EffectDef::id);
 
-    public static final EffectDef STRENGTH = EffectDef.of("strength", Sprites.EFFECTS_STRENGTH,
-        Bonus.percent(Stat.DAMAGE, 25));
+    public static final EffectDef STRENGTH = EffectDef.builder("strength", Sprites.EFFECTS_STRENGTH)
+        .bonus(Bonus.percent(Stat.DAMAGE, 25))
+        .register();
     /**
      * Shows that a mob was taunted and chases its taunter alone; changes no stat. Given and ended with the taunt
      * ({@link io.github.asdru22.fridium.combat.artefacts.Taunt}, {@link io.github.asdru22.fridium.systems.ai.AggroSystem}).
      */
-    public static final EffectDef TAUNTED = EffectDef.of("taunted", Sprites.EFFECTS_TAUNTED);
+    public static final EffectDef TAUNTED = EffectDef.builder("taunted", Sprites.EFFECTS_TAUNTED)
+        .register();
 
     /**
      * Standing in a shield totem's dome ({@link io.github.asdru22.fridium.content.totems.Totems#SHIELD}): renewed while
      * inside, gone shortly after leaving.
      */
-    public static final EffectDef SHIELDED = EffectDef.of("shielded", Sprites.EFFECTS_BRACE,
-        Bonus.flat(Stat.DEFENSE, 5));
+    public static final EffectDef SHIELDED = EffectDef.builder("shielded", Sprites.EFFECTS_BRACE)
+        .bonus(Bonus.flat(Stat.DEFENSE, 5))
+        .register();
 
     /**
      * Foes do not notice whoever has it, as long as it lasts: mobs stop chasing and striking it unless it hit them first,
      * and enemy totems pass it by. Hits still land on it, splash included, and allies' effects still reach it.
      */
-    public static final EffectDef INVISIBLE = EffectDef.of("invisible", Sprites.EFFECTS_INVISIBLE,
-        List.of(new Hide()));
+    public static final EffectDef INVISIBLE = EffectDef.builder("invisible", Sprites.EFFECTS_INVISIBLE)
+        .rule(new Hide())
+        .register();
 
     private Effects() {
     }
