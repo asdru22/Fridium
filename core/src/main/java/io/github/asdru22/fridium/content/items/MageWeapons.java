@@ -19,8 +19,8 @@ public final class MageWeapons {
      * {@link Stat#ATTACK_SPEED} how many are cast per second and {@link Stat#ATTACK_MANA_COST} the mana each takes.
      * Hits harder and slower than a bow, paid for in mana.
      */
-    public static final ItemDef STAFF = ItemDef.builder("staff")
-        .sprite(Sprites.MISSING_ITEM)
+    public static final ItemDef CROOKED_STAFF = ItemDef.builder("crooked_staff")
+        .sprite(Sprites.ITEMS_CROOKED_STAFF)
         .type(ItemType.STAFF)
         .rarity(Rarity.COMMON)
         .ranged(Projectiles.FIREBALL)

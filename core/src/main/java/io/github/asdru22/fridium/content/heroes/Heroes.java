@@ -60,7 +60,7 @@ public final class Heroes {
         .stat(Stat.CRIT_CHANCE, 0.25)
         .stat(Stat.CRIT_MULTIPLIER, 1.5)
         .stat(Stat.MOVE_SPEED, 3.8)
-        .stat(Stat.MAX_MANA, 100)
+        .stat(Stat.MAX_MANA, 75)
         .stat(Stat.MANA_REGEN, 5)
         .attackKind(Hit.Kind.RANGED)
         .attack((hero, inventory) -> hero.addComponent(RangedAttackComponent.class,
@@ -76,7 +76,7 @@ public final class Heroes {
         .cursor(Sprites.UI_CURSOR_MAGE)
         .weapons(ItemType.STAFF)
         .weaponSlot(Sprites.INVENTORY_WEAPON_MAGE)
-        .starterWeapon(MageWeapons.STAFF)
+        .starterWeapon(MageWeapons.CROOKED_STAFF)
         .stat(Stat.MAX_HEALTH, 60)
         .stat(Stat.DAMAGE, 2)
         .stat(Stat.CRIT_CHANCE, 0.2)
@@ -103,7 +103,7 @@ public final class Heroes {
         .stat(Stat.CRIT_CHANCE, 0.15)
         .stat(Stat.CRIT_MULTIPLIER, 1.2)
         .stat(Stat.MOVE_SPEED, 3.5)
-        .stat(Stat.MAX_MANA, 70)
+        .stat(Stat.MAX_MANA, 90)
         .stat(Stat.MANA_REGEN, 5)
         .attackKind(Hit.Kind.MELEE)
         .attack((hero, inventory) -> hero.addComponent(MeleeAttackComponent.class,
