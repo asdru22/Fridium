@@ -13,20 +13,22 @@ public final class TextWrap {
 
     /**
      * {@code text} broken into lines at most {@code maxWidth} font pixels wide, at spaces. A word wider than that stays
-     * whole on its own line.
+     * whole on its own line. Leading spaces indent every line.
      */
     public static List<String> lines(PixelFont font, String text, int maxWidth) {
         var lines = new ArrayList<String>();
+        var rest = text.stripLeading();
+        var indent = text.substring(0, text.length() - rest.length());
         var line = new StringBuilder();
-        for (var word : text.split(" ")) {
-            if (!line.isEmpty() && font.width(line + " " + word) > maxWidth) {
-                lines.add(line.toString());
+        for (var word : rest.split(" ")) {
+            if (!line.isEmpty() && font.width(indent + line + " " + word) > maxWidth) {
+                lines.add(indent + line);
                 line.setLength(0);
             }
             if (!line.isEmpty()) line.append(' ');
             line.append(word);
         }
-        if (!line.isEmpty()) lines.add(line.toString());
+        if (!line.isEmpty()) lines.add(indent + line);
         return lines;
     }
 }

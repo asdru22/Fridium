@@ -4,13 +4,15 @@ import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.ItemTooltip;
 import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.systems.render.TextWrap;
 import io.github.asdru22.fridium.ui.GamePixels;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Client side: a box of {@link ItemTooltip.Line}s beside the mouse, for item and effect tooltips in the character
- * window. Flipped to the mouse's left when it would leave the window, and moved to stay inside it. Sizes are in game
+ * window. Lines too long for {@link #MAX_WIDTH} wrap. Flipped to the mouse's left when it would leave the window, and moved to stay inside it. Sizes are in game
  * pixels.
  */
 public final class TooltipBox {
@@ -19,6 +21,10 @@ public final class TooltipBox {
      */
     public static final int LINE = PixelFont.HEIGHT + 3;
     private static final int PAD = 6;
+    /**
+     * Widest a box's text gets, in game pixels, before it wraps.
+     */
+    private static final int MAX_WIDTH = 140;
 
     private final GamePixels canvas;
 
@@ -34,6 +40,7 @@ public final class TooltipBox {
     public int draw(List<ItemTooltip.Line> lines, Color outline, int scroll) {
         var kit = canvas.kit();
         int size = canvas.scale(), width = canvas.width(), height = canvas.height();
+        lines = wrap(lines, Math.min(MAX_WIDTH, width - 2 * PAD - 2));
         int w = 0;
         int h = 0;
         for (var line : lines) {
@@ -60,6 +67,22 @@ public final class TooltipBox {
             top -= lineHeight(line);
         }
         return overflow;
+    }
+
+    /**
+     * {@code lines} with each one wider than {@code maxWidth} game pixels broken into several of its own look.
+     */
+    private List<ItemTooltip.Line> wrap(List<ItemTooltip.Line> lines, int maxWidth) {
+        var font = canvas.kit().font();
+        var wrapped = new ArrayList<ItemTooltip.Line>();
+        for (var line : lines) {
+            int room = (int) (maxWidth / line.scale()) - (line.italic() ? PixelFont.SLANT : 0);
+            // One that fits stays whole: wrapping would drop an empty line.
+            if (font.width(line.text()) <= room) wrapped.add(line);
+            else for (var text : TextWrap.lines(font, line.text(), room))
+                wrapped.add(new ItemTooltip.Line(text, line.color(), line.scale(), line.italic()));
+        }
+        return wrapped;
     }
 
     /**
