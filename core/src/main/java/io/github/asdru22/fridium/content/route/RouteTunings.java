@@ -16,7 +16,9 @@ import static io.github.asdru22.fridium.content.route.ContentKind.LOOT;
  */
 public final class RouteTunings {
     private static final List<SpawnPool> ORCS =
-        List.of(new SpawnPool("orcs", List.of(new SpawnPool.Entry(Enemies.ORC, 1))));
+        List.of(new SpawnPool("orcs", List.of(new SpawnPool.Entry(Enemies.ORC, 1),
+            new SpawnPool.Entry(Enemies.ORC_LANCER, 1), new SpawnPool.Entry(Enemies.ORC_BRUTE, 1),
+            new SpawnPool.Entry(Enemies.ORC_SCOUT, 1))));
 
     private static final FightSize FIGHTS = new FightSize(2, 3, 2, 8);
 

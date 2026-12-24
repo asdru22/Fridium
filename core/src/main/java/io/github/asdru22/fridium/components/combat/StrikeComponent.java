@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.components.combat;
 
 import io.github.asdru22.fridium.combat.Strike;
+import io.github.asdru22.fridium.combat.StrikeBlow;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
@@ -15,6 +16,7 @@ public final class StrikeComponent implements Component {
     public final float windup;
     public final float cooldown;
     public final float knockback;
+    public final StrikeBlow blow;
 
     /**
      * Seconds until the next attack may start.
@@ -30,6 +32,7 @@ public final class StrikeComponent implements Component {
         this.windup = strike.windup();
         this.cooldown = strike.cooldown();
         this.knockback = strike.knockback();
+        this.blow = strike.blow();
     }
 
     public boolean windingUp() {

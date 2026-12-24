@@ -190,7 +190,7 @@ final class Match {
             .addSystem(new AggroSystem())
             .addSystem(new RoamSystem(nav, rng))
             .addSystem(new ChaseSystem(nav))
-            .addSystem(new StrikeSystem(rng, hits))
+            .addSystem(new StrikeSystem(rng, hits, nav))
             .addSystem(new DashSystem(level, hits))
             .addSystem(new LeapChainSystem())
             .addSystem(new HopSystem(level))

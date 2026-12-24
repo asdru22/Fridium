@@ -25,6 +25,10 @@ public final class ChaseAIComponent implements Component {
     public final GridPoint2 pathGoal = new GridPoint2(Integer.MIN_VALUE, Integer.MIN_VALUE);
     public boolean chasing;
     /**
+     * Whether it walks closer than {@link #stopDistance} while it cannot see its foe, as one that shoots must.
+     */
+    public boolean keepsSight;
+    /**
      * Index in {@link #path} of the waypoint being walked to.
      */
     public int next;

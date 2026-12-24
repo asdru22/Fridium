@@ -26,6 +26,11 @@ public final class Projectiles {
      */
     public static final ProjectileDef FIREBALL = ProjectileDef.of(ProjectileStyle.FIREBALL);
 
+    /**
+     * A slung stone: flies straight, stops at the first target and vanishes where it lands or after 8 tiles.
+     */
+    public static final ProjectileDef STONE = ProjectileDef.of(ProjectileStyle.STONE).reaching(8);
+
     private Projectiles() {
     }
 }

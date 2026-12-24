@@ -171,9 +171,12 @@ public final class ChaseSystem implements GameSystem {
     private void seek(ChaseAIComponent ai, Vector3 pos, float stopDistance, float delta) {
         float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
         float arrival = Math.clamp((dist - stopDistance) / ARRIVAL_BAND, 0f, 1f);
+        boolean sees = (arrival > 0 || ai.keepsSight)
+            && grid.lineOfSight(pos.x, pos.y, target.x, target.y, climb);
+        if (ai.keepsSight && !sees) arrival = 1;
         if (arrival == 0) return;
 
-        if (grid.lineOfSight(pos.x, pos.y, target.x, target.y, climb)) {
+        if (sees) {
             ai.clearPath();
             steer.set(target.x - pos.x, target.y - pos.y);
         } else if (!followPath(ai, pos, delta)) {

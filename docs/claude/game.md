@@ -78,7 +78,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   shows in its own colour on the health bar (the paladin's Overflow skill gives one; its Guard blocks).
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
-  strays too far from home walks back, ignoring heroes on the way. Today's mob is the orc: slower
+  strays too far from home walks back, ignoring heroes on the way. Today's mobs are four orcs (plain, lancer with a long reach, slow tough brute, frail scout
+  that slings stones). The plain orc is slower
   than a hero so it can be outrun, but it hops full blocks where heroes must jump (`content/enemies/Enemies`).
 - **Pets** (summoned, one of each kind per owner, follow and fight for their owner, pulled back when too far) and
   **totems** (planted at the caster's feet, act on a timer in a radius: damage, shoot, heal, shield) come from

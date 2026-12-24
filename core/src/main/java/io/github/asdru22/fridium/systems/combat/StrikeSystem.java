@@ -1,9 +1,11 @@
 package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.combat.StrikeBlow;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
@@ -11,15 +13,18 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Movement;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
  * Runs {@link StrikeComponent}s: an enemy or pet within reach of its foe ({@link Targeting#foe}: the nearest living
- * one, or its taunter alone while taunted) turns to it and winds up, standing still; when the wind-up ends and that foe is in reach, the hit lands through
- * {@link HitResolver#land}, with the
- * same feedback as the player's hits. Enemies so strike heroes and pets, and pets strike enemies. Dying cancels a
+ * one, or its taunter alone while taunted) turns to it and winds up, standing still; when the wind-up ends and that foe is in reach, its
+ * {@link StrikeBlow} is delivered, whose hits land through {@link HitResolver#land}, with the
+ * same feedback as the player's hits. A blow that {@link StrikeBlow#needsSight needs sight} only starts with it. Enemies so strike heroes and pets, and pets strike enemies. Dying cancels a
  * wind-up; being knocked back does not, so a creature under steady hits can still strike back. Add it after
  * {@link ChaseSystem}, so the wind-up's standstill wins over the chase velocity.
  */
@@ -28,9 +33,27 @@ public final class StrikeSystem implements GameSystem {
     private final HitResolver hits;
     private final Targeting targets = new Targeting();
 
+    /**
+     * Tells whether a striker sees its foe; null on open ground, where it always does.
+     */
+    private final NavGrid grid;
+    /**
+     * Blows to deliver after iterating, because one may spawn a projectile.
+     */
+    private final List<StrikeBlow> blows = new ArrayList<>();
+    private final List<StrikeBlow.Delivery> deliveries = new ArrayList<>();
+
+    /**
+     * Strikes on open ground, where no wall hides a foe.
+     */
     public StrikeSystem(RandomGenerator rng, HitResolver hits) {
+        this(rng, hits, null);
+    }
+
+    public StrikeSystem(RandomGenerator rng, HitResolver hits, NavGrid grid) {
         this.rng = rng;
         this.hits = hits;
+        this.grid = grid;
     }
 
     @Override
@@ -52,6 +75,8 @@ public final class StrikeSystem implements GameSystem {
 
             if (!attack.windingUp()) {
                 if (!inReach || attack.timer > 0) return;
+                if (attack.blow.needsSight() && grid != null
+                    && !grid.lineOfSight(t.pos.x, t.pos.y, foe.pos().x, foe.pos().y, Movement.climb(e))) return;
                 attack.windupLeft = attack.windup;
                 Combat.playAttack(e, offset);
             }
@@ -63,8 +88,16 @@ public final class StrikeSystem implements GameSystem {
             attack.windupLeft = -1;
             attack.timer = attack.cooldown;
             if (!inReach || !hits.canHit(e, foe.entity())) return;
-            var away = offset.isZero() ? new Vector2(1, 0) : offset;
-            Combat.attack(e, rng).ifPresent(hit -> hits.land(e, foe.entity(), hit, away, attack.knockback));
+            blows.add(attack.blow);
+            deliveries.add(new StrikeBlow.Delivery(world, e, foe.entity(), offset, attack.knockback, hits, rng));
         });
+
+        for (int i = 0; i < blows.size(); i++) {
+            var delivery = deliveries.get(i);
+            // Asked again: an earlier blow this tick may have changed it.
+            if (hits.canHit(delivery.striker(), delivery.target())) blows.get(i).deliver(delivery);
+        }
+        blows.clear();
+        deliveries.clear();
     }
 }

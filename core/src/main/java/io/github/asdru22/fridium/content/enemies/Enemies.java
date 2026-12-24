@@ -2,12 +2,14 @@ package io.github.asdru22.fridium.content.enemies;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Strike;
+import io.github.asdru22.fridium.combat.strikes.ShotBlow;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.progression.XpDrop;
+import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -42,7 +44,66 @@ public final class Enemies {
         .loot(LootTables.ORC)
         .xp(new XpDrop(5, 10))
         .coins(new CoinDrop(1, 4))
-        .effect(Effects.STRENGTH, 600)
+        .facing(FacingComponent.Direction.DOWN_LEFT)
+        .register();
+
+    /**
+     * An orc with a spear: strikes from 2 tiles, past a sword's reach, after a longer wind-up that leaves time to step
+     * in or out. Hits a little harder than {@link #ORC} and takes a little less.
+     */
+    public static final EnemyDef ORC_LANCER = EnemyDef.builder("orc_lancer")
+        .look(Sprites.CHARACTERS_ORC_LANCER)
+        .stat(Stat.MAX_HEALTH, 45)
+        .stat(Stat.DAMAGE, 10)
+        .stat(Stat.DEFENSE, 4)
+        .level(1)
+        .attackKind(Hit.Kind.MELEE)
+        .chase(new EnemyDef.Chase(2.4f, 7, 9, 1.5f).roaming(3))
+        .strike(new Strike(2.0f, 0.45f, 1.5f, 0.4f))
+        .hop(new EnemyDef.Hop(9, 1))
+        .loot(LootTables.ORC)
+        .xp(new XpDrop(6, 12))
+        .coins(new CoinDrop(1, 5))
+        .facing(FacingComponent.Direction.DOWN_LEFT)
+        .register();
+
+    /**
+     * A big orc with a heavy blade: slow and tough, its blow hurts and throws far but is long to wind up. Worth about
+     * twice an {@link #ORC}.
+     */
+    public static final EnemyDef ORC_BRUTE = EnemyDef.builder("orc_brute")
+        .look(Sprites.CHARACTERS_ORC_BRUTE)
+        .stat(Stat.MAX_HEALTH, 110)
+        .stat(Stat.DAMAGE, 16)
+        .stat(Stat.DEFENSE, 10)
+        .level(2)
+        .attackKind(Hit.Kind.MELEE)
+        .chase(new EnemyDef.Chase(1.7f, 6, 8, 0.8f).roaming(2))
+        .strike(new Strike(1.5f, 0.65f, 2.0f, 1.0f))
+        .hop(new EnemyDef.Hop(9, 1))
+        .loot(LootTables.ORC)
+        .xp(new XpDrop(10, 18))
+        .coins(new CoinDrop(2, 7))
+        .facing(FacingComponent.Direction.DOWN_LEFT)
+        .register();
+
+    /**
+     * A quick, frail orc with a slingshot: notices players further off, stops 4 tiles away and slings a stone from
+     * within 5.
+     */
+    public static final EnemyDef ORC_SCOUT = EnemyDef.builder("orc_scout")
+        .look(Sprites.CHARACTERS_ORC_SCOUT)
+        .stat(Stat.MAX_HEALTH, 30)
+        .stat(Stat.DAMAGE, 6)
+        .stat(Stat.DEFENSE, 2)
+        .level(1)
+        .attackKind(Hit.Kind.RANGED)
+        .chase(new EnemyDef.Chase(3.0f, 8, 10, 4).roaming(4))
+        .strike(new Strike(5, 0.5f, 2.0f, 0.2f, new ShotBlow(Projectiles.STONE, 9)))
+        .hop(new EnemyDef.Hop(9, 1))
+        .loot(LootTables.ORC)
+        .xp(new XpDrop(5, 10))
+        .coins(new CoinDrop(1, 4))
         .facing(FacingComponent.Direction.DOWN_LEFT)
         .register();
 

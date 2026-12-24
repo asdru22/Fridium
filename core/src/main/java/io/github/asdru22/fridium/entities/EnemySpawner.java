@@ -22,7 +22,7 @@ import io.github.asdru22.fridium.ecs.World;
 /**
  * Server side: turns an {@link EnemyDef} into a {@link Team#MONSTERS} enemy on a {@link Creature} body, which chases
  * its nearest foe (or whoever hit it last, {@link AggroComponent}), wanders around its spawn point
- * ({@link RoamComponent}) and strikes in melee if the def says so. Clients add its sprite and health bar.
+ * ({@link RoamComponent}) and strikes if the def says so. Clients add its sprite and health bar.
  */
 public final class EnemySpawner {
     private EnemySpawner() {
@@ -41,8 +41,9 @@ public final class EnemySpawner {
             .addComponent(XpDropComponent.class, new XpDropComponent(def.xp()));
         if (hop != null) enemy.addComponent(HopComponent.class, new HopComponent(hop.speed(), hop.maxStep()));
         if (chase != null) {
-            enemy.addComponent(ChaseAIComponent.class,
-                    new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance()))
+            var ai = new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance());
+            ai.keepsSight = def.strike() != null && def.strike().blow().needsSight();
+            enemy.addComponent(ChaseAIComponent.class, ai)
                 .addComponent(AggroComponent.class, new AggroComponent(chase.aggroSeconds()));
             if (chase.roamRadius() > 0) enemy.addComponent(RoamComponent.class,
                 new RoamComponent(f, g, Level.FLOOR_H, chase.roamRadius()));

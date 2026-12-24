@@ -17,5 +17,9 @@ public enum ProjectileStyle {
     /**
      * A ball of fire: a yellow-white core in an orange blaze, trailing red flame.
      */
-    FIREBALL
+    FIREBALL,
+    /**
+     * A small grey pebble, as a slingshot throws.
+     */
+    STONE
 }
