@@ -42,6 +42,7 @@ class LaunchModesTest {
         assertEquals(new TerrainLaunch(Terrains.FOREST, 42L, HeroClass.MAGE, Presets.RICH),
             parse(Map.of(ROOM, GENERATED, TERRAIN, "Forest", SEED, "42", HERO, "mage", PRESET, "rich")));
         assertEquals(new TerrainLaunch(Terrains.HILLS, null, first, null), parse(Map.of(TERRAIN, "hills")));
+        assertEquals(new TerrainLaunch(Terrains.CASTLE, null, first, null), parse(Map.of(TERRAIN, "castle")));
     }
 
     @Test

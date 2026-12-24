@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.terrain;
 
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.decos.Decos;
+import io.github.asdru22.fridium.content.loot.LootTables;
 
 import java.util.Collection;
 
@@ -13,7 +14,7 @@ public final class Terrains {
     /**
      * Declared before the constants: each registers itself here as {@link TerrainBuilder#register} builds it.
      */
-    static final Registry<String, TerrainDef> REGISTRY = new Registry<>("terrain", TerrainDef::id);
+    static final Registry<String, Terrain> REGISTRY = new Registry<>("terrain", Terrain::id);
 
     /**
      * Open grass with a few groves, gentle hills and a rock here and there.
@@ -57,6 +58,21 @@ public final class Terrains {
         .deco(new Scatter<>(Decos.GRASS, 0.04, 0.25, 9))
         .register();
 
+    /**
+     * A castle: a way of pillared halls, marked by red carpet, from a first room to the door out in the last, with side
+     * rooms off it.
+     */
+    public static final CastleDef CASTLE = REGISTRY.register(new CastleDef("castle",
+        // Halls: how many, length, width; then the size of the last room.
+        new Span(6, 8), new Span(11, 17), new Span(7, 9), new Span(11, 13),
+        // Side rooms: how many, size, chance of one behind another, loops.
+        new Span(6, 8), new Span(6, 9), 0.3, 2,
+        // Length of the passages.
+        new Span(3, 6),
+        // Mobs per camp: in a hall, a side room, the last room.
+        new Garrison(TerrainBuilder.ORCS, 12, new Span(2, 4), new Span(1, 3), new Span(4, 5)),
+        LootTables.CHEST));
+
     private Terrains() {
     }
 
@@ -65,11 +81,11 @@ public final class Terrains {
      *
      * @throws IllegalArgumentException for an unknown id
      */
-    public static TerrainDef byId(String id) {
+    public static Terrain byId(String id) {
         return REGISTRY.get(id);
     }
 
-    public static Collection<TerrainDef> all() {
+    public static Collection<Terrain> all() {
         return REGISTRY.all();
     }
 }

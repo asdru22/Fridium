@@ -1,12 +1,14 @@
 package io.github.asdru22.fridium.content.terrain;
 
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.decos.DecoDef;
+import io.github.asdru22.fridium.level.terrain.TerrainGenerator;
 
 import java.util.List;
 
 /**
  * A kind of open land to generate levels of: everything
- * {@link io.github.asdru22.fridium.level.terrain.TerrainGenerator} needs beside a seed.
+ * {@link TerrainGenerator} needs beside a seed.
  *
  * @param id         name it is launched by
  * @param width      tiles along f, bounds included
@@ -16,7 +18,8 @@ import java.util.List;
  * @param decos      what grows for looks, placed in order, one per tile
  */
 public record TerrainDef(String id, int width, int height, Outline outline, Hills hills, Sites sites,
-                         double pathWander, List<Scatter<ObstacleDef>> obstacles, List<Scatter<DecoDef>> decos) {
+                         double pathWander, List<Scatter<ObstacleDef>> obstacles, List<Scatter<DecoDef>> decos)
+    implements Terrain {
     /**
      * Tiles of land across the narrowest map, at least.
      */
@@ -37,5 +40,10 @@ public record TerrainDef(String id, int width, int height, Outline outline, Hill
      */
     public static TerrainBuilder builder(String id) {
         return new TerrainBuilder(id);
+    }
+
+    @Override
+    public Level level(long seed) {
+        return TerrainGenerator.level(this, seed);
     }
 }

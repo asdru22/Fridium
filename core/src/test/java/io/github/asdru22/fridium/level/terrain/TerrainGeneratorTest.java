@@ -46,9 +46,13 @@ class TerrainGeneratorTest {
 
     @BeforeAll
     static void generate() {
-        for (var terrain : Terrains.all())
+        for (var terrain : openLand())
             LEVELS.put(terrain, LongStream.range(0, SEEDS).parallel()
                 .mapToObj(seed -> TerrainGenerator.level(terrain, seed)).toList());
+    }
+
+    private static List<TerrainDef> openLand() {
+        return Terrains.all().stream().filter(TerrainDef.class::isInstance).map(TerrainDef.class::cast).toList();
     }
 
     /**

@@ -13,7 +13,7 @@ import java.util.List;
  * what makes it different; nothing grows on it until {@link #obstacle} and {@link #deco} say so.
  */
 public final class TerrainBuilder {
-    private static final SpawnPool ORCS = new SpawnPool("orcs", List.of(new SpawnPool.Entry(Enemies.ORC, 1)));
+    static final SpawnPool ORCS = new SpawnPool("orcs", List.of(new SpawnPool.Entry(Enemies.ORC, 1)));
 
     private final String id;
     private int width = 100, height = 100;

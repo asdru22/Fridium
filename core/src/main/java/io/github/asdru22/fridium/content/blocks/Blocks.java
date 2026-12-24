@@ -114,6 +114,19 @@ public final class Blocks {
      */
     public static final BlockDef WALL = BlockDef.of("wall", Sprites.BLOCKS_WALL, 1);
     /**
+     * A castle's wall: solid, and no projectile passes over it, so rooms side by side stay apart.
+     */
+    public static final BlockDef CASTLE_WALL = BlockDef.of("castle_wall", Sprites.BLOCKS_WALL, 1,
+        Trait.SOLID, Trait.SEALED);
+    /**
+     * Dark flagstones, the floor of a castle.
+     */
+    public static final BlockDef CASTLE_FLOOR = BlockDef.of("castle_floor", Sprites.BLOCKS_CASTLE_FLOOR, 1);
+    /**
+     * {@link #CASTLE_FLOOR} under red carpet, which marks the way through a castle.
+     */
+    public static final BlockDef CASTLE_CARPET = BlockDef.of("castle_carpet", Sprites.BLOCKS_CASTLE_CARPET, 1);
+    /**
      * An invisible wall: its tile is solid at every height, but only creative mode draws it.
      * Projectiles never pass it either, however high they fly.
      */
