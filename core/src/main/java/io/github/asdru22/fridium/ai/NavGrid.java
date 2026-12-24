@@ -94,10 +94,10 @@ public final class NavGrid {
 
     /**
      * True if a walker on tile (f, g) that climbs steps of up to {@code climb} blocks can get onto tile (nf, ng): it is
-     * walkable and no higher than that.
+     * walkable and no higher than that. False from a tile outside the grid, which has no height to step from.
      */
     public boolean canStep(int f, int g, int nf, int ng, float climb) {
-        return walkable(nf, ng) && top[index(nf, ng)] <= top[index(f, g)] + climb + Collision.EPSILON;
+        return inside(f, g) && walkable(nf, ng) && top[index(nf, ng)] <= top[index(f, g)] + climb + Collision.EPSILON;
     }
 
     public boolean walkable(int f, int g) {

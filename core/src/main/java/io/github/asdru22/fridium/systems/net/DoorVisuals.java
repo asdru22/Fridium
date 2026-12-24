@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.HoldToUseComponent;
 import io.github.asdru22.fridium.components.render.HoverTargetComponent;
+import io.github.asdru22.fridium.components.render.MapMarkComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -18,6 +19,7 @@ import io.github.asdru22.fridium.entities.PropSprites;
 import io.github.asdru22.fridium.entities.UiSprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.render.MapMark;
 
 /**
  * {@link NetKind#DOOR}: a door standing on the floor, hovered for the hold cursor, with who it waits for
@@ -47,6 +49,7 @@ final class DoorVisuals implements ReplicaVisuals {
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent(BACK))
             // Leans on its wall: a sprite for each side, and not drawn from behind, where its wall hides it.
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
+            .addComponent(MapMarkComponent.class, new MapMarkComponent(MapMark.DOOR))
             .addComponent(VisualComponent.class,
                 VisualComponent.againstWall(still(props.door(look, true)), still(props.door(look, false)),
                     VisualComponent.ACTOR));

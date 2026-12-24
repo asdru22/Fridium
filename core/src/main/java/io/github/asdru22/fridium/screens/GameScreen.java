@@ -126,6 +126,7 @@ public final class GameScreen extends ScreenAdapter {
      */
     private DoorWindowSystem doors;
     private final CursorSystem cursor;
+    private final MinimapSystem minimap;
     /**
      * How this player sees the world, turned by the player.
      */
@@ -238,6 +239,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
             .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, ownStats, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
+            .addSystem(minimap = new MinimapSystem(canvas, level, view, sprites.blockColors()))
             .addSystem(window)
             .addSystem(doors)
             .addSystem(new HudTooltipSystem(tooltips, canvas,
@@ -374,5 +376,6 @@ public final class GameScreen extends ScreenAdapter {
         if (session != null) session.dispose();
         renderSystem.dispose();
         cursor.dispose();
+        minimap.dispose();
     }
 }
