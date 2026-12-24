@@ -82,8 +82,12 @@ public final class DoorWindowSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        if (door == null && !covered.getAsBoolean() && controls.justPressed(Action.ATTACK)) door = lockedDoor(world);
-        if (door == null) return;
+        if (door == null) {
+            if (!covered.getAsBoolean() && controls.justPressed(Action.ATTACK)) door = lockedDoor(world);
+            // Drawn from the next frame on: the click that opens the window must not also press a button in it.
+            if (door != null) ui.modal();
+            return;
+        }
         var state = door.getComponent(DoorStateComponent.class).orElse(null);
         if (!world.contains(door) || state == null || state.open()) {
             door = null;

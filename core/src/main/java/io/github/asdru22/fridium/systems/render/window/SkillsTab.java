@@ -303,7 +303,13 @@ public final class SkillsTab implements WindowTab {
         boolean affordable = skills.points() >= node.cost();
         boolean canConfirm = skills.canUnlock(node);
 
-        int h = PAD + PixelFont.HEIGHT + 5 + lines.size() * LINE + 4 + 2 * LINE + 5 + BUTTON_HEIGHT + PAD;
+        // Why it cannot be unlocked, or that it is, wrapped as names of needed skills can be long; may be blank.
+        var status = unlocked ? Text.get(Txt.SKILLS_UNLOCKED) : rival.isPresent() ? lockedBy(rival.get())
+            : !missing.isEmpty() ? Text.get(need.anyOne() ? Txt.SKILLS_NEEDS_ANY : Txt.SKILLS_NEEDS, missing)
+            : affordable ? "" : Text.get(Txt.SKILLS_NOT_ENOUGH);
+        var statusLines = TextWrap.lines(kit.font(), status, POPUP_WIDTH - 2 * PAD);
+
+        int h = PAD + PixelFont.HEIGHT + 5 + lines.size() * LINE + 4 + (1 + Math.max(1, statusLines.size())) * LINE + 5 + BUTTON_HEIGHT + PAD;
         int x = (width - POPUP_WIDTH) / 2, y = (height - h) / 2;
         int confirmX = x + PAD, cancelX = confirmX + BUTTON_WIDTH + BUTTON_GAP, buttonY = y + PAD;
 
@@ -325,13 +331,10 @@ public final class SkillsTab implements WindowTab {
         canvas.text(Text.get(node.cost() == 1 ? Txt.SKILLS_COST_ONE : Txt.SKILLS_COST, node.cost()), x + PAD + ICON + ICON_GAP,
             top - PixelFont.HEIGHT, TEXT);
         top -= LINE;
-        if (unlocked) canvas.text(Text.get(Txt.SKILLS_UNLOCKED), x + PAD, top - PixelFont.HEIGHT, Palette.GOLD);
-        else if (rival.isPresent())
-            canvas.text(lockedBy(rival.get()), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
-        else if (!missing.isEmpty())
-            canvas.text(Text.get(need.anyOne() ? Txt.SKILLS_NEEDS_ANY : Txt.SKILLS_NEEDS, missing), x + PAD,
-                top - PixelFont.HEIGHT, Palette.DENIED);
-        else if (!affordable) canvas.text(Text.get(Txt.SKILLS_NOT_ENOUGH), x + PAD, top - PixelFont.HEIGHT, Palette.DENIED);
+        for (var line : statusLines) {
+            canvas.text(line, x + PAD, top - PixelFont.HEIGHT, unlocked ? Palette.GOLD : Palette.DENIED);
+            top -= LINE;
+        }
 
         popup.set(x, y, POPUP_WIDTH, h);
         confirm.set(confirmX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);

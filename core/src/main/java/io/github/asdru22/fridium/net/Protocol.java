@@ -190,7 +190,11 @@ public final class Protocol {
          * Nothing can kill it, so it shows no health bar.
          */
         public boolean unkillable;
-        public boolean dying, dashing;
+        public boolean dying;
+        /**
+         * Seconds the dash it is in will still move it; 0 when it does not dash.
+         */
+        public float dashLeft;
         /**
          * Whether a dash kicks up dust this tick: it is on the floor.
          */

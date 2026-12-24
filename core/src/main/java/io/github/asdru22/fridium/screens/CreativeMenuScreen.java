@@ -23,6 +23,11 @@ public final class CreativeMenuScreen extends ScreenAdapter {
      */
     private static String chosen = MapFiles.LOBBY;
 
+    /**
+     * Lines under the list, for the hint and why the editor closed.
+     */
+    private static final int BELOW = 3;
+
     private final Main main;
     private final String message;
     private final List<String> maps;
@@ -41,6 +46,16 @@ public final class CreativeMenuScreen extends ScreenAdapter {
     }
 
     @Override
+    public void show() {
+        page.show();
+    }
+
+    @Override
+    public void hide() {
+        page.hide();
+    }
+
+    @Override
     public void render(float delta) {
         int y = page.begin(Text.get(Txt.CREATIVE_TITLE), 4);
         int line = page.line();
@@ -48,11 +63,11 @@ public final class CreativeMenuScreen extends ScreenAdapter {
         labels.add(Text.get(Txt.CREATIVE_NEW_MAP));
         labels.addAll(maps);
         page.ui().begin();
-        var choice = page.list(labels, y, selected);
+        var choice = page.list(labels, y, selected, BELOW);
         page.ui().end();
         selected = choice.selected();
         if (selected > 0) chosen = maps.get(selected - 1);
-        y -= line * labels.size() + line / 2;
+        y -= line * page.listed(labels.size()) + line / 2;
         page.centered(Text.get(Txt.CREATIVE_HINT), MenuPage.DIM, y);
         if (message != null) page.centered(message, MenuPage.ERROR, y - line * 2);
         page.end();

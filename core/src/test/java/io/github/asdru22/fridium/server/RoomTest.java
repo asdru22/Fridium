@@ -68,6 +68,15 @@ class RoomTest {
     }
 
     @Test
+    void aGameThatIsOverTakesNobodyBack() {
+        var room = new Room(4);
+        room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
+        room.end();
+        assertEquals("Game is over", room.join(HOST, "ann-pc", "ann").orElseThrow());
+        assertTrue(room.connections().isEmpty());
+    }
+
+    @Test
     void aFullRoomTurnsNewcomersAway() {
         var room = twoSeats();
         assertEquals("Room is full", room.join(LATE, "cal-pc", "cal").orElseThrow());

@@ -66,7 +66,7 @@ public final class SnapshotSystem implements GameSystem {
         e.getComponent(TeamComponent.class).ifPresent(team -> s.team = team.team());
         s.dying = e.hasComponent(DyingComponent.class);
         e.getComponent(DashComponent.class).ifPresent(d -> {
-            s.dashing = true;
+            s.dashLeft = d.timeLeft(Network.TICK);
             s.dashDust = d.dust;
         });
         e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);

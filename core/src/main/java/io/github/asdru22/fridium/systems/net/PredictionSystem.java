@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.net;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
@@ -25,7 +24,8 @@ import io.github.asdru22.fridium.systems.input.ClientInputSystem;
  * <li>When a snapshot arrives, prediction restarts from the server's position and replays the inputs the server has
  * not applied yet, dropping the rest. The gap between the old and the new prediction becomes an offset that fades
  * over a few frames; a gap wider than {@link #SNAP} tiles, after a teleport for instance, is jumped at once.</li>
- * <li>While the server dashes the hero, the replay walks at the dash velocity instead of the input.</li>
+ * <li>While the server dashes the hero, the replay moves at the dash velocity instead of the input, for as long as
+ * the dash has left.</li>
  * <li>Knockback is not predicted: it shows up as a correction.</li>
  * <li>A dying hero follows the server.</li>
  * </ul>
@@ -43,7 +43,6 @@ public final class PredictionSystem implements GameSystem {
     private static final float SMOOTHING = 15;
 
     private final Vector3 before = new Vector3();
-    private final Vector2 dash = new Vector2();
     private final Level level;
 
     /**
@@ -71,6 +70,7 @@ public final class PredictionSystem implements GameSystem {
                 // Death takes the controls away on the server, so there is nothing to predict.
                 p.pending.clear();
                 p.applied = 0;
+                p.dashLeft = 0;
                 p.pos.set(p.serverPos);
                 p.vel.set(p.serverVel);
                 p.offset.setZero();
@@ -97,6 +97,8 @@ public final class PredictionSystem implements GameSystem {
         if (acked > 0) p.pending.removeRange(0, acked - 1);
         p.pos.set(p.serverPos);
         p.vel.set(p.serverVel);
+        p.dashLeft = p.serverDashLeft;
+        p.dashVel.set(p.serverVel.x, p.serverVel.y);
         for (var in : p.pending) step(p, in, params);
         p.applied = p.pending.size;
 
@@ -106,10 +108,17 @@ public final class PredictionSystem implements GameSystem {
     }
 
     /**
-     * Moves the prediction by one input through {@link Movement#step}, as the server moves the hero.
+     * Moves the prediction by one input through {@link Movement#step}, as the server moves the hero: what is left of a
+     * dash first, then walking for the rest of the input's time.
      */
     private void step(PredictionComponent p, PendingInput in, Movement.Params params) {
-        var dashVel = p.dashing ? dash.set(p.serverVel.x, p.serverVel.y) : null;
-        Movement.step(level, p.pos, p.vel, in.moveF(), in.moveG(), in.jump(), dashVel, in.dt(), params);
+        float dashed = Math.min(p.dashLeft, in.dt());
+        if (dashed > 0) {
+            Movement.step(level, p.pos, p.vel, in.moveF(), in.moveG(), in.jump(), p.dashVel, dashed, params);
+            p.dashLeft -= dashed;
+            if (dashed >= in.dt()) return;
+        }
+        boolean jump = in.jump() && dashed <= 0;
+        Movement.step(level, p.pos, p.vel, in.moveF(), in.moveG(), jump, null, in.dt() - dashed, params);
     }
 }

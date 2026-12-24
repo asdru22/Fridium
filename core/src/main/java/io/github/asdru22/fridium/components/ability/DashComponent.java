@@ -50,4 +50,14 @@ public final class DashComponent implements ControlComponent {
         this.hit = hit;
         this.knockback = knockback;
     }
+
+    /**
+     * Seconds the dash will still move the entity, in whole ticks of {@code tick} seconds: it moves for all of a tick
+     * that starts with any time left. Counted down as the dash itself is, so rounding cannot tell them apart.
+     */
+    public float timeLeft(float tick) {
+        int ticks = 0;
+        for (float left = remaining; left > 0; left -= tick) ticks++;
+        return ticks * tick;
+    }
 }

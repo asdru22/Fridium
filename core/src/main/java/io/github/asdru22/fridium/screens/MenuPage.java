@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.ui.PixelPainter;
+import io.github.asdru22.fridium.ui.RowScroll;
 import io.github.asdru22.fridium.ui.Ui;
 
 import java.util.List;
@@ -28,12 +29,26 @@ final class MenuPage {
     private final PixelKit kit;
     private final Ui ui;
     private final Rectangle rows = new Rectangle();
+    private final GdxRawInput input = new GdxRawInput();
+    private final RowScroll scroll = new RowScroll();
     private int size = MIN_SIZE;
     private int width, line;
 
     MenuPage(PixelKit kit) {
         this.kit = kit;
-        ui = new Ui(new GdxRawInput(), Ui.Mouse.window(), new PixelPainter(kit, () -> 1, () -> size));
+        ui = new Ui(input, Ui.Mouse.window(), new PixelPainter(kit, () -> 1, () -> size));
+    }
+
+    /**
+     * Listens to the mouse wheel, which scrolls a long {@link #list(List, int, int, int)}. Call as the screen shows,
+     * and {@link #hide} as it goes.
+     */
+    void show() {
+        Gdx.input.setInputProcessor(input.wheel());
+    }
+
+    void hide() {
+        if (Gdx.input.getInputProcessor() == input.wheel()) Gdx.input.setInputProcessor(null);
     }
 
     /**
@@ -55,6 +70,7 @@ final class MenuPage {
     void end() {
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
+        input.endFrame();
     }
 
     void centered(String text, Color color, int y) {
@@ -66,9 +82,29 @@ final class MenuPage {
      * {@link Ui#end} of {@link #ui}.
      */
     Ui.Choice list(List<String> labels, int y, int selected) {
+        return list(labels, y, selected, 0);
+    }
+
+    /**
+     * A {@link #list(List, int, int)} that scrolls when its rows and {@code below} lines of text under them do not fit
+     * the window; dots above and below it tell there are more rows. {@link #listed} says how many it shows.
+     */
+    Ui.Choice list(List<String> labels, int y, int selected, int below) {
+        scroll.show(y / line - below);
+        int shown = scroll.shown(labels.size());
         int widest = labels.stream().mapToInt(row -> kit.font().width("> " + row + " <")).max().orElse(0) * size;
-        rows.set((width - widest) / 2f, y - 2 * size - (labels.size() - 1) * line, widest, labels.size() * line);
-        return ui.list(rows, labels, selected);
+        rows.set((width - widest) / 2f, y - 2 * size - (shown - 1) * line, widest, shown * line);
+        var choice = ui.list(rows, labels, selected, scroll);
+        if (scroll.first() > 0) centered("...", DIM, y + line);
+        if (scroll.first() + shown < labels.size()) centered("...", DIM, y - shown * line);
+        return choice;
+    }
+
+    /**
+     * How many of {@code count} rows the last list showed.
+     */
+    int listed(int count) {
+        return scroll.shown(count);
     }
 
     Ui ui() {

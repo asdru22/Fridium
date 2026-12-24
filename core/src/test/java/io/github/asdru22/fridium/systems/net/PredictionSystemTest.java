@@ -79,6 +79,30 @@ class PredictionSystemTest {
         assertEquals(3.2f, t.pos.x, 1e-5f, "server agreed, so no correction");
     }
 
+    /**
+     * The server dashes the hero at 10 tiles per second for {@code left} seconds more.
+     */
+    private void dashing(float left) {
+        p.serverVel.set(10, 0, 0);
+        p.serverDashLeft = left;
+    }
+
+    @Test
+    void aDashIsReplayedOnlyForTheTimeItHasLeft() {
+        start();
+        p.pending.add(right(1));
+        p.pending.add(right(2));
+        dashing(0.15f);
+        snapshot(2, 0);
+        world.update(0);
+        // 0.15 s of dash, then 0.05 s of walking.
+        assertEquals(3.7f, p.pos.x, 1e-4f);
+
+        p.pending.add(right(3));
+        world.update(0);
+        assertEquals(4.1f, p.pos.x, 1e-4f, "walks on with no newer snapshot");
+    }
+
     @Test
     void aSmallCorrectionSlidesAndFades() {
         start();

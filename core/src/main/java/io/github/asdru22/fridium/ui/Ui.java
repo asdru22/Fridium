@@ -140,15 +140,25 @@ public final class Ui {
      * down highlights it; a click or ENTER picks it.
      */
     public Choice list(Rectangle area, List<String> rows, int selected) {
+        return list(area, rows, selected, new RowScroll());
+    }
+
+    /**
+     * A {@link #list(Rectangle, List, int)} of which {@code area} holds only the rows {@code scroll} shows; the mouse
+     * wheel and moving the highlight past an end bring the others in.
+     */
+    public Choice list(Rectangle area, List<String> rows, int selected, RowScroll scroll) {
         if (input.keyJustPressed(Keys.UP)) selected = Math.floorMod(selected - 1, rows.size());
         if (input.keyJustPressed(Keys.DOWN)) selected = Math.floorMod(selected + 1, rows.size());
         boolean picked = input.keyJustPressed(Keys.ENTER) || input.keyJustPressed(Keys.NUMPAD_ENTER);
-        for (int i = 0; i < rows.size(); i++) {
-            if (!hovering(place(area, i, rows.size()))) continue;
-            if (moved || clicked()) selected = i;
+        selected = scroll.follow(selected, rows.size(), input.scrolled());
+        int first = scroll.first(), shown = scroll.shown(rows.size());
+        for (int i = 0; i < shown; i++) {
+            if (!hovering(place(area, i, shown))) continue;
+            if (moved || clicked()) selected = first + i;
             picked |= clicked();
         }
-        rows(area, rows, selected);
+        rows(area, rows.subList(first, first + shown), selected - first);
         return new Choice(selected, picked);
     }
 

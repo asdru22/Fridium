@@ -35,6 +35,10 @@ public final class Room {
      */
     private final Map<String, Reservation> reserved = new LinkedHashMap<>();
     private boolean locked;
+    /**
+     * Whether the game is over: nobody may join any more, not even a player with a kept hero.
+     */
+    private boolean ended;
 
     /**
      * A room for at most {@code capacity} players.
@@ -58,6 +62,7 @@ public final class Room {
      * gets a new id. Empty if it sat down, or sat already; otherwise why it may not, to tell the player.
      */
     public Optional<String> join(int connection, String device, String name) {
+        if (ended) return Optional.of("Game is over");
         if (seats.containsKey(connection)) return Optional.empty();
         var uid = freeId(device);
         var kept = reserved.get(uid);
@@ -72,6 +77,14 @@ public final class Room {
         }
         seats.put(connection, seat);
         return Optional.empty();
+    }
+
+    /**
+     * Turns away everyone who joins from now on, as the game is over: nothing is ticked any more, so they would stand
+     * in a level that never moves.
+     */
+    public void end() {
+        ended = true;
     }
 
     /**

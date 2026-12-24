@@ -32,6 +32,15 @@ class DashSystemTest {
         .addComponent(VelocityComponent.class, velocity)
         .addComponent(DashComponent.class, dash);
 
+    @Test
+    void theTimeLeftIsWhatItGoesOnToMove() {
+        float tick = 1 / 60f;
+        world.update(tick);
+        int left = Math.round(dash.timeLeft(tick) / tick), moved = 0;
+        for (world.update(tick); velocity.v.x > 0; world.update(tick)) moved++;
+        assertEquals(moved, left);
+    }
+
     private Entity actor(Team team, float f) {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, 0, Level.FLOOR_H))

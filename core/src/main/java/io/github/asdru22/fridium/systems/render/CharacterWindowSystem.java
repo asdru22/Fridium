@@ -30,9 +30,9 @@ public final class CharacterWindowSystem implements GameSystem {
      */
     private static final int MARGIN = 4, PAD = 6;
     /**
-     * Height of the tab bar's titles and the close button, padding beside a title, and the gap between titles.
+     * Height of the tab bar's titles and the close button.
      */
-    private static final int TAB_H = 11, TAB_PAD = 4, TAB_GAP = 3;
+    private static final int TAB_H = 11;
     private static final Color TAB_SHOWN = new Color(0.18f, 0.18f, 0.27f, 1f);
 
     private final PixelKit kit;
@@ -116,20 +116,22 @@ public final class CharacterWindowSystem implements GameSystem {
         int barY = y + h - PAD - TAB_H;
 
         int chosen = -1;
-        int tabX = x + PAD;
+        int tabX = x + PAD, closeX = x + w - PAD - TAB_H;
+        var bar = TabBar.fit(tabs.stream().map(tab -> Text.get(tab.title())).toList(), kit.font()::width,
+            closeX - TabBar.GAP - tabX);
         for (int i = 0; i < tabs.size(); i++) {
-            var title = Text.get(tabs.get(i).title());
-            int tabW = kit.font().width(title) + 2 * TAB_PAD;
+            var title = bar.titles().get(i);
+            int tabW = kit.font().width(title) + 2 * bar.pad();
             bounds.set(tabX, barY, tabW, TAB_H);
             boolean hover = ui.hovering(bounds);
             if (ui.area(bounds)) chosen = i;
             boolean shown = i == current;
             canvas.framed(tabX, barY, tabW, TAB_H, shown ? TAB_SHOWN : Palette.PANEL, hover ? Color.WHITE : Palette.OUTLINE);
-            canvas.text(title, tabX + TAB_PAD, barY + (TAB_H - PixelFont.HEIGHT) / 2,
+            canvas.text(title, tabX + bar.pad(), barY + (TAB_H - PixelFont.HEIGHT) / 2,
                 shown ? Palette.GOLD : hover ? Color.WHITE : Palette.DETAIL);
-            tabX += tabW + TAB_GAP;
+            tabX += tabW + TabBar.GAP;
         }
-        bounds.set(x + w - PAD - TAB_H, barY, TAB_H, TAB_H);
+        bounds.set(closeX, barY, TAB_H, TAB_H);
         if (ui.button(bounds, Txt.WINDOW_CLOSE, true)) {
             close();
             return;

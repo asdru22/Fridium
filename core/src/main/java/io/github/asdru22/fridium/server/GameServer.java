@@ -183,6 +183,7 @@ public final class GameServer implements Disposable {
         boolean due = matches.tick(Network.TICK);
         if (matches.over()) {
             over = true;
+            room.end();
             try {
                 party.over();
             } catch (UncheckedIOException e) {

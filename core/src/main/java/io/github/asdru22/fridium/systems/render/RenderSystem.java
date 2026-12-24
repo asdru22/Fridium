@@ -122,6 +122,11 @@ public final class RenderSystem implements GameSystem, Disposable {
         domes.begin();
         world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> domes.queue(d, t.pos.x, t.pos.y,
             flat.surface(t.pos.x, t.pos.y, t.pos.z + Collision.STEP_UP), view, queue));
+        actorDepth.clear();
+        world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
+            if (!e.hasComponent(GroundDepthComponent.class)) actorDepth.add(t.pos);
+        });
+        actorDepth.arrange();
         world.eachEntity(TransformComponent.class, VisualComponent.class, this::queueEntity);
         queue.sort(ORDER);
         draw();

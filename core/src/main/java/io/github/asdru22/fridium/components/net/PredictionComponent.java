@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.components.net;
 
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
@@ -46,9 +47,15 @@ public final class PredictionComponent implements Component {
      */
     public int ack;
     /**
-     * True while the server dashes the hero: its velocity then comes from the dash, not from input.
+     * Seconds the server will still dash the hero after the newest snapshot, 0 when it does not.
      */
-    public boolean dashing;
+    public float serverDashLeft;
+    /**
+     * Seconds of that dash not yet in {@link #pos}: until they run out, the velocity on the floor is {@link #dashVel},
+     * not from input.
+     */
+    public float dashLeft;
+    public final Vector2 dashVel = new Vector2();
     /**
      * True when a snapshot arrived since the last prediction step.
      */

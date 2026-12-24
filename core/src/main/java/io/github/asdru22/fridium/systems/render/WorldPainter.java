@@ -7,7 +7,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.Level;
 
 /**
  * What a {@link WorldDrawable} draws with during one {@link RenderSystem} frame: the batch and shader, the view, the
@@ -25,7 +24,7 @@ final class WorldPainter {
     private final Texture pixel;
     private final Vector2 screen = new Vector2();
     private final Vector3 ground = new Vector3();
-    private final Vector2 world = new Vector2();
+    private final TilePixels tilePixels;
     /**
      * One quad's four corners: x, y, colour, u, v each.
      */
@@ -45,6 +44,7 @@ final class WorldPainter {
         this.view = view;
         this.textures = textures;
         this.pixel = pixel;
+        this.tilePixels = new TilePixels(view);
     }
 
     /**
@@ -112,16 +112,11 @@ final class WorldPainter {
     void piece(float x, float y, int width, int height, float lift, float shift, float h, int tileF, int tileG,
                Color color, float alpha, GroundTextures.PixelMask mask) {
         float rx = width / 2f, ry = height / 2f;
-        for (int px = 0; px < width; px++) {
-            for (int py = 0; py < height; py++) {
-                float opacity = mask.alpha(px, py, rx, ry);
-                if (opacity <= 0) continue;
-                // Undo the sprite anchor and the lift before projecting back.
-                view.screenToWorld(x + px + 0.5f - Iso.SPRITE_CENTER - shift, y + py + 0.5f - lift, h, world);
-                if (Level.tile(world.x) != tileF || Level.tile(world.y) != tileG) continue;
-                batch.setColor(color.r, color.g, color.b, alpha * opacity);
-                batch.draw(pixel, snap(x + px), snap(y + py), 1, 1);
-            }
-        }
+        tilePixels.each(x, y, width, height, lift, shift, h, tileF, tileG, (px, py) -> {
+            float opacity = mask.alpha(px, py, rx, ry);
+            if (opacity <= 0) return;
+            batch.setColor(color.r, color.g, color.b, alpha * opacity);
+            batch.draw(pixel, snap(x + px), snap(y + py), 1, 1);
+        });
     }
 }

@@ -98,6 +98,46 @@ class UiTest {
         assertEquals(new Ui.Choice(1, true), list(0));
     }
 
+    private Ui.Choice twoOfFive(RowScroll scroll, int selected) {
+        ui.begin();
+        var choice = ui.list(BOUNDS, List.of("a", "b", "c", "d", "e"), selected, scroll);
+        ui.end();
+        input.nextFrame();
+        return choice;
+    }
+
+    @Test
+    void aLongListScrollsWithTheHighlight() {
+        var scroll = new RowScroll();
+        scroll.show(2);
+        assertEquals(1, twoOfFive(scroll, 1).selected());
+        assertEquals(0, scroll.first());
+        input.press(Keys.DOWN);
+        assertEquals(2, twoOfFive(scroll, 1).selected());
+        assertEquals(1, scroll.first());
+        input.release(Keys.DOWN);
+        input.press(Keys.DOWN);
+        assertEquals(0, twoOfFive(scroll, 4).selected(), "round to the top");
+        assertEquals(0, scroll.first());
+    }
+
+    @Test
+    void theWheelScrollsALongListAndAClickPicksWhatShows() {
+        var scroll = new RowScroll();
+        scroll.show(2);
+        input.scroll(0.5f);
+        assertEquals(0, twoOfFive(scroll, 0).selected(), "half a notch");
+        input.scroll(0.5f);
+        assertEquals(1, twoOfFive(scroll, 0).selected(), "the highlight stays among the rows shown");
+        input.scroll(9);
+        twoOfFive(scroll, 1);
+        assertEquals(3, scroll.first());
+        // The lower of the two rows shown.
+        mouse(5, 5);
+        input.pressButton(Buttons.LEFT);
+        assertEquals(new Ui.Choice(4, true), twoOfFive(scroll, 3));
+    }
+
     @Test
     void takesTheMouseOverAWidgetOrAModalWindow() {
         button(true);

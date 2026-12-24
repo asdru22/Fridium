@@ -23,11 +23,16 @@ import java.util.stream.Collectors;
 
 /**
  * Where the host chooses what to host: a new game, or one of its saves, the last played first, each row naming its
- * heroes, where the party got to and when it was last played. Up and down and ENTER or the mouse pick; Delete removes
+ * heroes, where the party got to and when it was last played; more than fit the window scroll. Up and down and ENTER or the mouse pick; Delete removes
  * the highlighted save after a confirmation; ESC or Back goes back to the menu.
  */
 public final class HostScreen extends ScreenAdapter {
     private static final SimpleDateFormat DATE = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+
+    /**
+     * Lines under the list, for the buttons, the hint and why a deletion failed.
+     */
+    private static final int BELOW = 4;
 
     private final Main main;
     private final SaveStore store;
@@ -60,6 +65,16 @@ public final class HostScreen extends ScreenAdapter {
     }
 
     @Override
+    public void show() {
+        page.show();
+    }
+
+    @Override
+    public void hide() {
+        page.hide();
+    }
+
+    @Override
     public void render(float delta) {
         int y = page.begin(Text.get(Txt.HOST_TITLE), 5);
         page.ui().begin();
@@ -78,9 +93,9 @@ public final class HostScreen extends ScreenAdapter {
         var labels = new ArrayList<String>();
         labels.add(Text.get(Txt.HOST_NEW_GAME));
         for (var save : saves) labels.add(describe(save));
-        var choice = page.list(labels, y, selected);
+        var choice = page.list(labels, y, selected, BELOW);
         selected = choice.selected();
-        y -= line * labels.size() + line;
+        y -= line * page.listed(labels.size()) + line;
         buttons(y);
         boolean delete = page.ui().button(first, Txt.HOST_DELETE, selected > 0)
             || selected > 0 && Gdx.input.isKeyJustPressed(Keys.FORWARD_DEL);

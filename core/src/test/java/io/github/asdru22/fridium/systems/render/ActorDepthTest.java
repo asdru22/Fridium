@@ -1,0 +1,71 @@
+package io.github.asdru22.fridium.systems.render;
+
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.Blocks;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ActorDepthTest {
+    private static final int SIZE = 12, WALL = 6;
+
+    /**
+     * Grass with a wall {@code blocks} high along g = {@link #WALL}, behind lower g in the unturned view.
+     */
+    private static Level wall(int blocks) {
+        var level = Level.builder(SIZE, SIZE);
+        var stack = new ArrayList<BlockDef>(List.of(Blocks.GRASS));
+        for (int i = 0; i < blocks; i++) stack.add(Blocks.WALL);
+        for (int f = 0; f < SIZE; f++)
+            for (int g = 0; g < SIZE; g++) level.column(f, g, g == WALL ? stack : List.of(Blocks.GRASS));
+        return level.build();
+    }
+
+    @Test
+    void actorsInFrontOfAWallKeepTheirOrder() {
+        for (int blocks = 1; blocks <= 4; blocks++) {
+            var level = wall(blocks);
+            var view = new IsoView(0, 0);
+            var depths = new ActorDepth(level, view);
+            var rng = new SplittableRandom(blocks);
+            for (int round = 0; round < 300; round++) {
+                var actors = new ArrayList<Vector3>();
+                for (int i = 0; i < 6; i++) actors.add(new Vector3(4 + 2 * rng.nextFloat(), 3.5f + 1.7f * rng.nextFloat(),
+                    Level.FLOOR_H));
+                depths.clear();
+                actors.forEach(depths::add);
+                depths.arrange();
+                for (var a : actors)
+                    for (var b : actors)
+                        if (overlap(a, b) && view.depth(a) < view.depth(b))
+                            assertTrue(depths.of(a) < depths.of(b), blocks + " blocks: " + a + " behind " + b);
+            }
+        }
+    }
+
+    @Test
+    void anActorBehindAWallStaysBehindItNextToOneInFront() {
+        var view = new IsoView(0, 0);
+        var depths = new ActorDepth(wall(3), view);
+        var behind = new Vector3(5, WALL + 1, Level.FLOOR_H);
+        var front = new Vector3(5, WALL - 1, Level.FLOOR_H);
+        depths.add(front);
+        depths.add(behind);
+        depths.arrange();
+        assertTrue(depths.of(behind) < view.depth(5, WALL, 1));
+        assertTrue(depths.of(front) > view.depth(5, WALL, 2), "in front of the block beside its head");
+    }
+
+    private static boolean overlap(Vector3 a, Vector3 b) {
+        return Math.abs(Iso.screenX(a.x, a.y) - Iso.screenX(b.x, b.y)) < 16
+            && Math.abs(Iso.screenY(a.x, a.y, a.z) - Iso.screenY(b.x, b.y, b.z)) < 17;
+    }
+}
