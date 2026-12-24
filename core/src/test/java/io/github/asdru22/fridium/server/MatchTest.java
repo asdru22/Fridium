@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.CommonSkills;
+import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -208,11 +209,11 @@ class MatchTest {
         outbox.clear();
 
         var unlock = new Protocol.UnlockSkill();
-        unlock.id = CommonSkills.DAMAGE.id();
+        unlock.id = PaladinSkills.DASH.id();
         match.handle(ME, unlock);
 
-        assertTrue(me().sheet.skills().has(CommonSkills.DAMAGE));
-        assertEquals(points - CommonSkills.DAMAGE.cost(), me().sheet.skills().points());
+        assertTrue(me().sheet.skills().has(PaladinSkills.DASH));
+        assertEquals(points - PaladinSkills.DASH.cost(), me().sheet.skills().points());
         assertEquals(List.of(Protocol.SkillState.class), outbox.kindsTo(ME));
     }
 

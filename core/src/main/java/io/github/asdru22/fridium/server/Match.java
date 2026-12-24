@@ -37,6 +37,7 @@ import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
 import io.github.asdru22.fridium.systems.ability.CooldownSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
+import io.github.asdru22.fridium.systems.ability.JudgementSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
 import io.github.asdru22.fridium.systems.ability.TotemSystem;
 import io.github.asdru22.fridium.systems.ai.AggroSystem;
@@ -203,6 +204,7 @@ final class Match {
             .addSystem(new TotemSystem(hits))
             .addSystem(new AreaFlashSystem())
             .addSystem(new AnimationSystem())
+            .addSystem(new JudgementSystem())
             .addSystem(new DeathSystem(this::died))
             .addSystem(new MobClearSystem(recorder::killed))
             .addSystem(new MobLootSystem(rng, this.outbox::connections, ids))

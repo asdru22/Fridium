@@ -207,7 +207,7 @@ default 0.5. `lifetime` is how long its health takes to wear down untouched. Tex
 Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by `entities/TotemSpawner`, run by
 `systems/ability/TotemSystem`.
 
-New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `PulseDamage`, `ShootNearest`,
+New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `ShootNearest`, `ShieldAllies`,
 `HealAllies`): `void act(TotemAction.Pulse p)` with `p.world()`, `p.hits()`, `p.targets()`, `p.totem()`, `p.owner()`,
 `p.at()`, `p.radius()`, `p.power()` (1 as defined; what `Stat.TOTEM_POWER` raises); plus `args` for its description.
 

@@ -99,7 +99,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   (level 5: second artefact slot), listed on the Level tab to spend in the class's **skill tree**. A skill needs its parent
   skills first (all of them, or for a skill where branches rejoin, any one) and either grants an ability or raises
   stats. Two ability skills of one tree with the same combo exclude each other: unlocking one locks the other for good. Some skills are shared by every class
-  (`content/skills/CommonSkills`).
+  (`content/skills/CommonSkills`; the paladin's tree starts at Dash instead). The paladin's four abilities are Dash, Shield
+  Totem (a dome that gives allies defense), Brace (defense on itself for a while) and Judgement (marks one foe, which
+  takes more damage from everyone).
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
   items. Items sell for coins (Shift + right click in the bag); rarity sets the price (`items/Rarity`).
 

@@ -9,7 +9,6 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.TotemAction;
 import io.github.asdru22.fridium.combat.totems.HealAllies;
-import io.github.asdru22.fridium.combat.totems.PulseDamage;
 import io.github.asdru22.fridium.combat.totems.ShootNearest;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.DomeComponent;
@@ -232,22 +231,6 @@ class TotemSystemTest {
         run(0.25f);
         assertFalse(world.contains(first));
         assertTrue(world.contains(second));
-    }
-
-    @Test
-    void pulseHurtsFoesInItsRadiusButNeverAllies() {
-        var owner = actor(Team.HEROES, 1, 1);
-        var ally = actor(Team.HEROES, 2, 1);
-        var foe = actor(Team.MONSTERS, 1, 2);
-        var farFoe = actor(Team.MONSTERS, 5, 1);
-        var totem = plant(totem(10, 1, 2, new PulseDamage(10, 0)), owner);
-        assertEquals(Team.HEROES, totem.getComponent(TeamComponent.class).orElseThrow().team(), "on its owner's team");
-
-        run(1);
-        assertTrue(health(foe) < 100);
-        assertEquals(100, health(farFoe), "out of reach");
-        assertEquals(100, health(ally));
-        assertEquals(100, health(owner));
     }
 
     @Test

@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.content.totems;
 
 import io.github.asdru22.fridium.combat.totems.HealAllies;
-import io.github.asdru22.fridium.combat.totems.PulseDamage;
 import io.github.asdru22.fridium.combat.totems.ShieldAllies;
 import io.github.asdru22.fridium.combat.totems.ShootNearest;
 import io.github.asdru22.fridium.content.AreaLook;
@@ -22,17 +21,6 @@ public final class Totems {
      */
     static final Registry<String, TotemDef> REGISTRY = new Registry<>("totem", TotemDef::id);
 
-    /**
-     * Every second for 8 seconds, hurts each foe within 2 tiles for 6 and pushes it back a little.
-     */
-    public static final TotemDef SPIKES = TotemDef.builder("spikes")
-        .sprite(Sprites.MISSING_ENTITY)
-        .lifetime(8)
-        .period(1)
-        .radius(2)
-        .area(AreaLook.DANGER)
-        .action(new PulseDamage(6, 0.4f))
-        .register();
     /**
      * For 10 seconds, shoots a bolt at the nearest foe within 6 tiles every 0.7 seconds, 5 damage each.
      */

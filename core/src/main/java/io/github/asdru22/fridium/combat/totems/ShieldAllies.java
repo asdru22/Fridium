@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * Gives every living ally of the totem within its radius {@code effect} for {@code seconds}, renewed each period: an
  * ally keeps it while it stays inside and loses it {@code seconds} after leaving, so {@code seconds} should be a little
- * longer than the totem's period. Foes are left alone. Its description names the effect's stat changes
+ * longer than the totem's period. The effect is as strong as the totem ({@link Pulse#power}). Foes are left alone. Its description names the effect's stat changes
  * ({@code {defense}}).
  */
 public record ShieldAllies(EffectDef effect, float seconds) implements TotemAction {
@@ -23,7 +23,7 @@ public record ShieldAllies(EffectDef effect, float seconds) implements TotemActi
     public void act(Pulse pulse) {
         pulse.targets().eachAlly(pulse.totem(), pulse.at(), pulse.radius(), ally ->
             ally.getComponent(EffectsComponent.class).ifPresent(fx -> ally.getComponent(StatsComponent.class)
-                .ifPresent(stats -> fx.apply(stats, effect, seconds))));
+                .ifPresent(stats -> fx.apply(stats, effect, seconds, pulse.power()))));
     }
 
     @Override

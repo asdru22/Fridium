@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.net.HeroClass;
 /**
  * The skill tree of each {@link HeroClass}, each the {@code TREE} of its own class in this package, such as
  * {@link ArcherSkills}. Every hero starts
- * with no abilities: they are unlocked in these trees, below {@link CommonSkills#DAMAGE}. Both the server and the
+ * with no abilities: they are unlocked in these trees. Both the server and the
  * clients read these, so a client can draw the tree without being sent it.
  */
 public final class SkillTrees {

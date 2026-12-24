@@ -37,6 +37,21 @@ public final class Effects {
         .register();
 
     /**
+     * Braced by the paladin's Brace ability: +30 defense.
+     */
+    public static final EffectDef BRACED = EffectDef.builder("braced", Sprites.EFFECTS_BRACE)
+        .bonus(Bonus.flat(Stat.DEFENSE, 30))
+        .register();
+
+    /**
+     * Marked by the paladin's Judgement ({@link io.github.asdru22.fridium.content.abilities.JudgementAbility}): takes 20%
+     * more damage from every hit.
+     */
+    public static final EffectDef MARKED = EffectDef.builder("marked", Sprites.MISSING_ITEM)
+        .bonus(Bonus.flat(Stat.DAMAGE_TAKEN, 20))
+        .register();
+
+    /**
      * Foes do not notice whoever has it, as long as it lasts: mobs stop chasing and striking it unless it hit them first,
      * and enemy totems pass it by. Hits still land on it, splash included, and allies' effects still reach it.
      */
