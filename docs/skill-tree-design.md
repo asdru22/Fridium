@@ -7,7 +7,8 @@ how well builds cover the tree.
 ## Words
 
 - **Ability**: one of the hero's four cast abilities, one per combo: `RRR`, `RRL`, `RLR`, `RLL`.
-- **Spine**: the middle column of the tree. It holds the four abilities and a few shared stat nodes.
+- **Spine**: the middle of the tree. It holds the four abilities and a few shared stat nodes.
+- **Side node**: a node its archetype's final form does not need. Skipping it blocks nothing on the way down.
 - **Root**: the first node of the tree. It is always an ability.
 - **Archetype**: a play style of the hero (tank, damage, support). Each archetype is a **region** of the tree beside
   the spine.
@@ -22,19 +23,20 @@ how well builds cover the tree.
 
 ## The shape of a tree
 
-1. One tree per hero. The spine runs down the middle with the four abilities in order, top to bottom.
+1. One tree per hero. The spine runs down the middle: the root ability, then the shared stats in a chain below it. The
+   other three abilities hang off that chain, one beside each stat, in order from top to bottom. No ability is linked
+   below another, so skipping one never blocks the way down.
 2. The root is an ability, at the top of the spine. Every build owns it.
 3. Heroes start with no abilities: all four are bought on the spine, cheaply. The root ability cannot be skipped; any
    of the other three can, which leaves its combo empty and frees its points.
-4. A few shared stat nodes sit on the spine between the abilities. They belong to no archetype, and paths between
-   regions cross through them.
+4. The shared stat nodes are few and cheap. They belong to no archetype, and paths between regions cross through them.
 5. Three archetype regions sit beside the spine (left, centre, right). Top of the tree is early game, bottom is late
    game.
 6. A node can be bought once it is connected to a node you own.
 7. Each archetype's nodes are reached by walking its own region: a node links to the node above it in the region. Only
    the top of a region links to the spine. A node that upgrades or changes an ability also needs that ability.
-8. Each archetype's nodes sit level with the ability they touch, so its path follows the spine down and ends at its
-   final form.
+8. No node sits above the ability it touches. An archetype's path follows the spine down and ends at its final form, at
+   the bottom of the tree, however high up its signature ability is.
 9. Every node's column and row are chosen by the designer and stored with the node.
 
 ## The three archetypes
@@ -55,8 +57,8 @@ how well builds cover the tree.
 | Shared stat | Small bonus every archetype wants, connector between abilities | None (spine) | No |
 | Stat | Small bonus to a stat the archetype uses | Its region | No |
 | Shared upgrade | Improves something every version of the ability has: duration, area, cooldown, mana cost, how many at once | Its region | No |
-| Power upgrade | "+20% totem power": each version of the ability reads it its own way (more damage, more healing) | Its region | No |
-| Change | Gives the ability a different job (Spike Totem hurts enemies, Mending Totem heals allies) | Its region | Yes: the other change of the same ability |
+| Power upgrade | "+20% totem power": each version of the ability reads it its own way (more defense, more healing) | Its region | No |
+| Change | Gives the ability a different job (Shield Totem gives allies defense, Mending Totem heals them) | Its region | Yes: the other change of the same ability |
 | Version upgrade | Improves one version only ("Mending Totem also cleanses"); needs its change | Its region | No |
 | Milestone | Big upgrade halfway down, on the signature ability | Its region | No |
 | Final form | Last, biggest upgrade of the signature ability | Its region | No |
@@ -76,7 +78,7 @@ the final form is a stronger version of an ability the hero already has.
 3. **Each archetype has exactly one change on its signature ability**, and at most one more change on another
    ability.
 4. **The extra change may sit on another archetype's signature ability**, where it locks that archetype's change
-   (Sentry Totem against Mending Totem). That only ever stops hybrids, never a pure build.
+   (Taunt Totem against Mending Totem). That only ever stops hybrids, never a pure build.
 5. **At most two changes per ability.** Some abilities get no change at all, only upgrades.
 6. **One change per ability per build.** Two changes of the same ability lock each other: an ability does one job.
 7. **Rival changes sit on the same row, next to each other where their two regions meet.** Each is still reached by
@@ -88,6 +90,8 @@ the final form is a stronger version of an ability the hero already has.
 10. **The milestone and the final form build on the archetype's change of its signature ability.** They change how
     the ability works, through values the ability reads, not by adding a new cast.
 11. **Upgrades from other archetypes always stay buyable.** That is where hybrids and experiments happen.
+12. **Nodes on any ability but the signature one are side nodes.** On the way to the final form they would force every
+    build of the archetype to buy that ability, and skipping it would block the final form.
 
 ## The counter and gates
 
@@ -128,26 +132,32 @@ the final form is a stronger version of an ability the hero already has.
 6. **Fill each archetype's path, top to bottom:** a stat, shared or power upgrades, the change on its signature
    ability, version upgrades, the milestone, one upgrade that hints at the final form, the final form. Add stats only
    where the path needs filler.
-7. **Place it.** Abilities and shared stats on the spine, each archetype in its region, each node level with the
-   ability it touches, rival changes side by side where their regions meet.
+7. **Place it.** Abilities and shared stats on the spine, each archetype in its region, no node above the ability it
+   touches, rival changes side by side where their regions meet.
 8. **Connect it.** Each node links to the one above it in its region; only the top of a region links to the spine.
+   Nodes on other abilities branch off as side nodes.
 9. **Check builds.** Write the three pure builds and a few hybrids. Look for dead nodes, mandatory nodes, locks that
    cut off a region, and builds that reach two final forms.
 10. **Numbers last.** Costs, values, gates and the budget get tuned once the structure holds, tested by code.
 
 ## Example: Paladin
 
-Sample content to show the rules, not final design.
+The agreed tree, not built yet. Every node, with its links and costs, is drawn in `design/paladin-skill-tree.drawio`, along
+with the detailed rules of the totems, Intercept, Judgement and Guard. Costs, values and gates there are placeholders.
 
-| | Bulwark | Zealot | Warden |
+The abilities, top to bottom: Dash (`RRR`, the root), Shield Totem (`RRL`: a dome that gives allies defense), Brace
+(`RLR`: extra defense on yourself for 5 s) and Judgement (`RLL`: a marked foe takes more damage from everyone).
+
+| | Vanguard | Warden | Bulwark |
 |---|---|---|---|
-| Role | Tank | Damage | Support |
-| Theme | Getting hit | Kills | Allies healed |
-| Signature ability | Shield Bash (`RLL`) | Dash (`RRR`, the root) | Spike Totem (`RRL`) |
-| Change | Guard: Bash becomes raising the shield, blocking hits from the front and taunting | Crusader Leap: Dash becomes a leap that smashes where you land | Mending Totem: the totem heals allies instead of hurting enemies |
-| Final form | Bastion: while guarding, allies behind you take no damage and blocked hits charge a counter-bash | Comet: the leap calls down a pillar of light; kills reset its cooldown | Sanctum: healing totems link with beams; allies on a beam heal |
+| Role | Damage | Support | Tank |
+| Theme | Foes threatening you or an ally | Allies inside its domes | Getting hit |
+| Signature ability | Dash | Shield Totem | Brace |
+| Change | Intercept: Dash becomes a leap to an ally or foe that hits everything where you land | Mending Totem: the dome heals allies instead of giving defense | Guard: Brace becomes a raised shield that blocks hits from the front; attacking lowers it |
+| Milestone | Chain Intercept: a second leap within 2 s is free | Twin Domes: two Mending Totems can stand at once | Challenge: raising Guard taunts foes nearby, and each block makes it last longer |
+| Final form | Fallen Star: landing smashes foes in a wide area; a kill there gives one more free leap, once per Dash | Sanctuary: domes heal and shield at once; once per dome, a hero who would die stays at 1 health | Bastion: allies behind Guard take no damage; blocked damage bursts out when it ends |
 
-Zealot's extra change is Sentry Totem (the totem shoots enemies). It sits next to Mending Totem on the same row,
-where the Zealot and Warden regions meet, and the two lock each other: a Zealot and Warden hybrid must pick one, while
-a pure Warden never misses it. Shared upgrades of the totem (lasts longer, bigger area, "+totem power") come before
-both changes and work with either. Strength gets no change: every archetype only upgrades it.
+Bulwark's extra change is Taunt Totem (foes in reach must attack the totem). It sits next to Mending Totem on the same
+row, where the Warden and Bulwark regions meet, and the two lock each other: a Warden and Bulwark hybrid must pick one,
+while a pure Warden never misses it. Shared upgrades of the totem (lasts longer, more health, "+totem power") work with
+either. Judgement gets no change: every archetype only upgrades it, in a side node.
