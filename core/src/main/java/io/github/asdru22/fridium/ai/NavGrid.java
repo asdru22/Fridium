@@ -24,7 +24,12 @@ public final class NavGrid {
     /**
      * Distance between samples when checking a straight line, in tiles.
      */
-    private static final float LINE_STEP = 0.25f;
+    private static final float LINE_STEP = 0.1f;
+    /**
+     * Tiles from a walker's position to each side kept clear along a straight line: its footprint, and a little more
+     * so a corner between two samples is not missed.
+     */
+    private static final float LINE_RADIUS = Collision.RADIUS + LINE_STEP / 2;
 
     private final int width;
     private final int height;
@@ -100,8 +105,9 @@ public final class NavGrid {
     }
 
     /**
-     * True if every point on the straight line between the two world positions is on a walkable tile, with no step up
-     * along it higher than {@code climb} blocks.
+     * True if a walker gets straight from one world position to the other: its whole footprint stays on walkable tiles
+     * along the line, with no step up higher than {@code climb} blocks. A line only its middle passes would have it
+     * catch on corners. Once true, it stays true all along the line, so a walker following it does not change its mind.
      */
     public boolean lineOfSight(float f0, float g0, float f1, float g1, float climb) {
         float df = f1 - f0;
@@ -111,11 +117,29 @@ public final class NavGrid {
         if (!walkable(f, g)) return false;
         for (int i = 1; i <= steps; i++) {
             float t = (float) i / steps;
-            int nf = tile(f0 + df * t), ng = tile(g0 + dg * t);
-            if (!canStep(f, g, nf, ng, climb)) return false;
-            f = nf;
-            g = ng;
+            float atF = f0 + df * t, atG = g0 + dg * t;
+            if (!canStand(f, g, atF, atG, climb)) return false;
+            f = tile(atF);
+            g = tile(atG);
         }
+        return true;
+    }
+
+    /**
+     * True if a walker that climbs steps of up to {@code climb} blocks can stand right at (f, g) once it is on the tile
+     * there: nothing beside it takes up some of its footprint's room.
+     */
+    public boolean roomAt(float f, float g, float climb) {
+        return canStand(tile(f), tile(g), f, g, climb);
+    }
+
+    /**
+     * True if a walker coming from tile (f, g) can step onto every tile its footprint covers at (atF, atG).
+     */
+    private boolean canStand(int f, int g, float atF, float atG, float climb) {
+        for (int nf = tile(atF - LINE_RADIUS); nf <= tile(atF + LINE_RADIUS); nf++)
+            for (int ng = tile(atG - LINE_RADIUS); ng <= tile(atG + LINE_RADIUS); ng++)
+                if (!canStep(f, g, nf, ng, climb)) return false;
         return true;
     }
 

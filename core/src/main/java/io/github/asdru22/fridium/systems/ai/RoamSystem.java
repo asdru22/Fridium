@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Movement;
 
 import java.util.SplittableRandom;
 
@@ -74,21 +75,22 @@ public final class RoamSystem implements GameSystem {
             }
             roam.timer -= delta;
             if (roam.timer > 0) return;
-            pick(roam, pos.x, pos.y);
+            pick(roam, pos.x, pos.y, Movement.climb(e));
         });
     }
 
     /**
-     * Sends the mob to a random walkable point within its radius of home, or has it wait again if none was found.
+     * Sends the mob to a random point within its radius of home where it has room to stand, or it would push against what
+     * is beside it until it gives up; has it wait again if none was found.
      */
-    private void pick(RoamComponent roam, float f, float g) {
+    private void pick(RoamComponent roam, float f, float g, float climb) {
         for (int i = 0; i < TRIES; i++) {
             // Uniform over the disc: the square root keeps points from bunching at the centre.
             double angle = rng.nextDouble(Math.PI * 2);
             double distance = roam.radius * Math.sqrt(rng.nextDouble());
             float tf = roam.home.x + (float) (Math.cos(angle) * distance);
             float tg = roam.home.y + (float) (Math.sin(angle) * distance);
-            if (!grid.walkable(NavGrid.tile(tf), NavGrid.tile(tg))) continue;
+            if (!grid.roomAt(tf, tg, climb)) continue;
             walkTo(roam, f, g, tf, tg);
             return;
         }
