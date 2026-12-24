@@ -150,7 +150,7 @@ class HitResolverTest {
         assertTrue(monster.getComponent(InvulnerableComponent.class).orElseThrow().active());
         assertFalse(monster.hasComponent(io.github.asdru22.fridium.components.physics.KnockbackComponent.class));
         var recorded = monster.getComponent(HitsTakenComponent.class).orElseThrow().hits.first();
-        assertTrue(recorded.dodged());
+        assertEquals(Hit.Result.DODGED, recorded.result());
         assertEquals(0, recorded.amount(), 1e-9);
     }
 

@@ -8,6 +8,7 @@ import java.util.List;
 public final class StateFields {
     public static final List<StateField> ALL = List.of(
         new HealthField(),
+        new AbsorbField(),
         new ManaField(),
         new LevelField(),
         new ReachField(),

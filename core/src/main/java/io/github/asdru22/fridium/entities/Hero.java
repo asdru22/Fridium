@@ -113,14 +113,14 @@ public final class Hero {
 
     /**
      * Brings the hero in line with its inventory after a worn item changed (moved in or out of a slot, or enchanted):
-     * stats and perks from its new {@link InventoryComponent#loadout}, health and mana maxima from the new stats, and
+     * stats and worn perks from its new {@link InventoryComponent#loadout}, health and mana maxima from the new stats, and
      * the melee or ranged weapon from the weapon slot.
      */
     public static void equipmentChanged(Entity hero) {
         hero.getComponent(InventoryComponent.class).ifPresent(inventory -> {
             var loadout = inventory.loadout();
             hero.getComponent(StatsComponent.class).ifPresent(stats -> stats.setEquipment(loadout));
-            hero.getOrAdd(PerksComponent.class, () -> new PerksComponent(List.of())).perks = loadout.perks();
+            hero.getOrAdd(PerksComponent.class, () -> new PerksComponent(List.of())).wear(loadout.perks());
         });
         maximaChanged(hero);
         hero.getComponent(InventoryComponent.class).ifPresent(inventory -> {

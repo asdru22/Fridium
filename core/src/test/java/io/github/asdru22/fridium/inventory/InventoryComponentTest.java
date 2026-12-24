@@ -193,12 +193,12 @@ class InventoryComponentTest {
     void enchantingWornItemGivesPerks() {
         var inventory = kit(HeroClass.PALADIN);
         var hero = paladin(new World(), inventory);
-        assertTrue(hero.getComponent(PerksComponent.class).orElseThrow().perks.isEmpty());
+        assertTrue(hero.getComponent(PerksComponent.class).orElseThrow().all().isEmpty());
 
         assertTrue(inventory.enchant(InventoryComponent.slotCell(EquipSlot.WEAPON), new Enchant(Enchantments.LEECH, 1)));
         Hero.equipmentChanged(hero);
 
-        assertEquals(1, hero.getComponent(PerksComponent.class).orElseThrow().perks.size());
+        assertEquals(1, hero.getComponent(PerksComponent.class).orElseThrow().all().size());
     }
 
     @Test

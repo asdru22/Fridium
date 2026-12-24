@@ -269,7 +269,7 @@ public final class NetSyncSystem implements GameSystem {
             target.getComponent(AnimatorComponent.class).ifPresent(a -> a.play(AnimatorComponent.Action.HIT));
         if (target.hasComponent(CameraTargetComponent.class))
             target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(Combat.SHAKE, Combat.SHAKE_TIME);
-        DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind, h.dodged));
+        DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind, h.result));
     }
 
     private void showHeal(World world, Protocol.HealEvent h) {

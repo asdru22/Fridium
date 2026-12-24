@@ -24,7 +24,8 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Status that changes a rule, not a stat | An `EffectDef` holds only stat bonuses. Put the rule on the effect: an `EffectRule` class (`start`/`end`, fired by `systems/combat/EffectRuleSystem`) added with `EffectDef.builder(id, sprite).rule(...)`, e.g. `combat/effects/Hide`. Never a flag on the def. |
 | Who AI and totems can see | `ai/Targeting.refresh` builds the candidate list for chase, strike, totems and ally effects. Hidden foes (`components/ai/HiddenComponent`, given by the `Hide` rule) are skipped in hostile queries only, so allies' effects still reach them. |
 | Already locked on | `components/ai/AggroComponent`, `systems/ai/AggroSystem` (keeps and drops targets), `systems/ai/ChaseSystem` (target priority). |
-| Hits: immunity, on hit, on kill, on hurt | `combat/HitResolver` (`canHit`, `land`), perks in `combat/Perk` and `combat/perks/`. |
+| Hits: immunity, change, block, survive, on block, on hit, on kill, on hurt | `combat/HitResolver` (`canHit`, `land`), perks in `combat/Perk` and `combat/perks/`; for a while through `PerksComponent.add`/`remove`. |
+| Shield that takes damage before health | `components/combat/AbsorbComponent`. |
 | Player acts (to block or to end a status) | `systems/combat/AttackInputSystem`, `ShootInputSystem`, `systems/input/PlayerInputSystem` (casts), `systems/ability/ArtefactSystem`. |
 | Movement: slow, root, dash, knockback | Speed and jump are stats (`systems/physics/MovementStatsSystem`). Anything else in `physics/Movement`, shared with `systems/net/PredictionSystem`. |
 | Projectile behaviour | Data in `content/projectiles/ProjectileDef` (`gravity`, `pierce`, `splash`, `sticks`, `bounces`), flight and landing in `systems/combat/ProjectileSystem`, spawn in `entities/ProjectileSpawner`. |

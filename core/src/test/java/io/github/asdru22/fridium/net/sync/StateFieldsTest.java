@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.net.sync;
 
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
@@ -78,6 +79,19 @@ class StateFieldsTest {
         var seen = new Protocol.EntityState();
         read(replica, hidden, seen, 1);
         assertFalse(replica.hasComponent(HiddenComponent.class));
+    }
+
+    @Test
+    void anAbsorbShieldShowsOnTheReplicaUntilItIsGone() {
+        var world = new World();
+        var server = world.spawn().addComponent(AbsorbComponent.class, new AbsorbComponent(12, 5));
+        var replica = world.spawn();
+        var shielded = write(server);
+        read(replica, shielded, shielded, 1);
+        assertEquals(12, replica.getComponent(AbsorbComponent.class).orElseThrow().amount, 1e-6);
+
+        read(replica, shielded, new Protocol.EntityState(), 1);
+        assertFalse(replica.hasComponent(AbsorbComponent.class));
     }
 
     @Test

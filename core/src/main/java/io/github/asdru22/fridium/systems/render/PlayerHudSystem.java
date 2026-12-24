@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.client.BarTextStyle;
 import io.github.asdru22.fridium.components.Gauge;
 import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
@@ -34,7 +35,8 @@ import java.util.function.Supplier;
  * "+N" for a moment after XP arrives; bar, level and "+N" grow as the XP dust lands ({@link XpCounterComponent}). Over
  * those, the clicks of the combo in progress, such as "R-L", or the result of the last combo, such as "ARROW RAIN CAST"
  * or, in red, "NOT ENOUGH MANA". Placed by {@link HudLayout}; sizes are in game pixels, drawn as whole screen pixels, so
- * the HUD is as sharp as the pixel art. The health bar shakes briefly when the player is hurt, the mana bar when a cast
+ * the HUD is as sharp as the pixel art. A shield over the player's health ({@link AbsorbComponent}) shows in its own
+ * colour on the health bar. The health bar shakes briefly when the player is hurt, the mana bar when a cast
  * is refused for lack of mana.
  */
 public final class PlayerHudSystem implements GameSystem {
@@ -100,8 +102,14 @@ public final class PlayerHudSystem implements GameSystem {
         var combo = player.flatMap(p -> p.getComponent(ComboComponent.class)).orElse(null);
 
         player.flatMap(p -> p.getComponent(HealthComponent.class)).ifPresentOrElse(
-            h -> health.follow(delta, h, health.shown >= 0 && h.fraction() < health.shown),
-            () -> health.drain(delta));
+            h -> {
+                health.follow(delta, h, health.shown >= 0 && h.fraction() < health.shown);
+                health.absorb = player.flatMap(p -> p.getComponent(AbsorbComponent.class)).map(a -> a.share(h)).orElse(0f);
+            },
+            () -> {
+                health.drain(delta);
+                health.absorb = 0;
+            });
         boolean denied = combo != null && denials >= 0 && combo.denials != denials;
         if (combo != null) denials = combo.denials;
         player.flatMap(p -> p.getComponent(ManaComponent.class)).ifPresentOrElse(
@@ -146,6 +154,7 @@ public final class PlayerHudSystem implements GameSystem {
             bar.trail.value(), bar.empty, bar.fill, 1);
         // A highlight along the top of the fill, one game pixel tall.
         kit.rect(bar.highlight, 1, x, y + (height - 1) * size, fill, size);
+        kit.absorb(x, y, width * size, height * size, size, fill, bar.absorb, 1);
 
         var text = Numbers.compact(Math.ceil(bar.current)) + "/" + Numbers.compact(Math.round(bar.max));
         barText.get().look().show(text, r, tooltips, inside -> {
@@ -191,6 +200,10 @@ public final class PlayerHudSystem implements GameSystem {
          */
         float shown = -1;
         float shake;
+        /**
+         * Share of the bar a shield takes up ({@link AbsorbComponent}); 0 for none.
+         */
+        float absorb;
         double current, max;
 
         Bar(Color empty, Color fill, Color highlight) {

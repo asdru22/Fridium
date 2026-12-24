@@ -179,6 +179,11 @@ public final class Protocol {
         public byte facing;
         public float health, maxHealth, mana, maxMana;
         /**
+         * Damage its shield takes before its health
+         * ({@link io.github.asdru22.fridium.components.combat.AbsorbComponent}); 0 without one.
+         */
+        public float absorb;
+        /**
          * {@link io.github.asdru22.fridium.components.combat.LevelComponent#level}; 0 for an entity without a level.
          */
         public int level;
@@ -271,7 +276,7 @@ public final class Protocol {
     }
 
     /**
-     * Server to clients: a hit landed, for the flash, damage number, health bar and camera shake.
+     * Server to clients: a hit landed or was avoided, for the flash, damage number, health bar and camera shake.
      */
     public static final class HitEvent {
         /**
@@ -283,9 +288,9 @@ public final class Protocol {
         public boolean crit;
         public Hit.Kind kind;
         /**
-         * The target avoided it: {@link #amount} is 0 and clients show "DODGE!".
+         * Whether it landed. If not, {@link #amount} is 0 and clients show "DODGE!" or "BLOCK!".
          */
-        public boolean dodged;
+        public Hit.Result result;
     }
 
     /**

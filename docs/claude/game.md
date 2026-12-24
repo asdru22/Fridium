@@ -73,8 +73,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   `R-R-L` (`AbilitiesComponent.COMBO_LENGTH`). Each costs mana, which regenerates. A hero starts with no abilities:
   each one is a skill in its class's skill tree.
 - **No friendly fire**: heroes, their pets and totems never hurt each other; projectiles fly through allies.
-- Hits can crit (chance and multiplier are stats) and can be dodged; defense reduces damage; hits push targets back
-  (knockback) and grant brief invulnerability. Ability damage never crits.
+- Hits can crit (chance and multiplier are stats) and can be dodged or blocked; defense reduces damage; hits push targets back
+  (knockback) and grant brief invulnerability. Ability damage never crits. A shield over health takes damage first and
+  shows in its own colour on the health bar (nothing gives one, or blocks, yet).
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
   strays too far from home walks back, ignoring heroes on the way. Today's mob is the orc: slower

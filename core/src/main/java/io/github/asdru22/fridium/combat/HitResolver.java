@@ -91,19 +91,29 @@ public final class HitResolver {
     }
 
     /**
-     * Lands {@code hit} from {@code attacker} on {@code target}, unless the target dodges it ({@link Stat#DODGE_CHANCE}):
-     * no damage or knockback, only invulnerability frames. Otherwise damage reduced by the target's {@link Stat#DEFENSE},
-     * invulnerability frames, and knockback of {@code knockback} tiles along {@code away}, further on a killing hit.
-     * No hit kills an {@link UnkillableComponent} target, or knocks back an {@link ImmovableComponent} one.
+     * Lands {@code hit} from {@code attacker} on {@code target}. In this order:
+     * <ol>
+     * <li>the attacker's perks change it ({@link Perk#outgoing});
+     * <li>the target may dodge it ({@link Stat#DODGE_CHANCE});
+     * <li>the target's perks change or block it ({@link Perk#incoming});
+     * <li>its damage goes up by the target's {@link Stat#DAMAGE_TAKEN} percent, then down by its {@link Stat#DEFENSE};
+     * <li>the target's {@link AbsorbComponent} takes what it can, and health the rest;
+     * <li>a target it would kill may survive at 1 health: always an {@link UnkillableComponent} one, otherwise if one
+     * of its perks says so ({@link Perk#survives}).
+     * </ol>
+     * A dodged or blocked hit does no damage or knockback, but grants invulnerability frames. A landed one grants them
+     * too, and pushes the target {@code knockback} tiles along {@code away}, further on a killing hit, unless it is
+     * {@link ImmovableComponent}.
      * The hit as it landed is kept in the target's {@link HitsTakenComponent}, so clients get it and show the flash,
      * health bar, damage number and camera shake themselves. The health it took, never more than the target had, is
      * credited to the attacker's player ({@link Credit}) in the target's {@link DamageLedgerComponent}, which splits
      * rewards when it dies, and told to the {@link CombatRecord}: dealt by that player, taken by the target's if it is
-     * a hero. Then the {@link Perk}s run: the attacker's
-     * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a dodged hit
-     * runs none. The target of a first hit is invulnerable by then, and a follow-up's attacker was not hit by it, so a perk that hits
+     * a hero. Then the {@link Perk}s answer: the attacker's
+     * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a blocked hit
+     * runs only the target's {@link Perk#onBlock}, a dodged one none. The target of a first hit is invulnerable by then, and a follow-up's attacker was not hit by it, so a perk that hits
      * back cannot start an endless exchange.
-     * A mob with an {@link AggroComponent} gets angry with the attacker's {@link Credit#sourceOf source}, dodged or not.
+     * A mob with an {@link AggroComponent} gets angry with the attacker's {@link Credit#sourceOf source}, whether the
+     * hit lands or not.
      * Callers check {@link #canHit} first.
      */
     public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
@@ -121,19 +131,27 @@ public final class HitResolver {
     private void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback, boolean grantsFrames) {
         var source = Credit.sourceOf(attacker);
         if (source != null) target.getComponent(AggroComponent.class).ifPresent(aggro -> aggro.provoke(source));
+        for (var perk : perks(attacker)) hit = perk.outgoing(attacker, target, hit);
         if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
-            // A dodge deals no damage and no knockback, but still grants i-frames so one swing cannot roll twice.
-            if (grantsFrames) grantFrames(target);
-            var dodged = hit.dodge();
-            target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(dodged);
-            log(dodged, target);
+            avoid(target, hit.dodge(), grantsFrames);
             return;
         }
-        var landed = applyDefense(target, hit);
+        for (var perk : perks(target)) {
+            var changed = perk.incoming(target, attacker, hit, away);
+            if (changed.result() == Hit.Result.BLOCKED) {
+                avoid(target, changed, grantsFrames);
+                for (var p : perks(target)) p.onBlock(this, target, attacker, hit);
+                return;
+            }
+            hit = changed;
+        }
+        var landed = absorb(target, reduce(target, hit));
         target.getComponent(HealthComponent.class).ifPresent(h -> {
-            // Only the health the hit actually took counts, so overkill does not inflate a share.
-            double taken = Math.clamp(h.current(), 0, landed.amount());
+            double before = h.current();
             h.hurt(landed.amount());
+            if (survives(target, attacker, landed, h)) h.set(Math.max(h.current(), UnkillableComponent.FLOOR));
+            // Only the health the hit actually took counts, so overkill does not inflate a share.
+            double taken = Math.max(0, before - h.current());
             Credit.ownerOf(attacker).ifPresent(owner -> {
                 target.getOrAdd(DamageLedgerComponent.class, DamageLedgerComponent::new).record(owner, taken);
                 if (taken > 0) record.damageDealt(owner, taken);
@@ -141,11 +159,7 @@ public final class HitResolver {
             if (taken > 0) target.getComponent(ClientConnectionComponent.class)
                 .ifPresent(c -> record.damageTaken(c.connectionId(), taken));
         });
-        target.getComponent(UnkillableComponent.class).ifPresent(unkillable -> {
-            unkillable.idle = 0;
-            target.getComponent(HealthComponent.class)
-                .ifPresent(h -> h.set(Math.max(h.current(), UnkillableComponent.FLOOR)));
-        });
+        target.getComponent(UnkillableComponent.class).ifPresent(unkillable -> unkillable.idle = 0);
         boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
         if (kill) knockback *= Combat.KILL_KNOCKBACK;
         if (grantsFrames) grantFrames(target);
@@ -158,20 +172,60 @@ public final class HitResolver {
         for (var perk : perks(target)) perk.onHurt(this, target, attacker, landed);
     }
 
+    /**
+     * Ends a hit the target dodged or blocked: no damage and no knockback, but still i-frames, so one swing cannot
+     * reach it twice.
+     */
+    private static void avoid(Entity target, Hit avoided, boolean grantsFrames) {
+        if (grantsFrames) grantFrames(target);
+        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(avoided);
+        log(avoided, target);
+    }
+
+    /**
+     * Whether {@code target}, left with {@code health} by {@code landed}, is kept alive whatever the damage was.
+     */
+    private static boolean survives(Entity target, Entity attacker, Hit landed, HealthComponent health) {
+        if (target.hasComponent(UnkillableComponent.class)) return true;
+        if (!health.isDead()) return false;
+        for (var perk : perks(target)) if (perk.survives(target, attacker, landed)) return true;
+        return false;
+    }
+
     private static void grantFrames(Entity target) {
         target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new).grant(Combat.INVULNERABILITY);
     }
 
     private static List<Perk> perks(Entity e) {
         if (e == null) return List.of();
-        return e.getComponent(PerksComponent.class).map(p -> p.perks).orElse(List.of());
+        return e.getComponent(PerksComponent.class).map(PerksComponent::all).orElse(List.of());
     }
 
     /**
-     * The hit with its amount reduced by the target's {@link Stat#DEFENSE}, so clients show the damage actually dealt.
+     * The hit with its amount changed by the target's {@link Stat#DAMAGE_TAKEN} and {@link Stat#DEFENSE}, so clients
+     * show the damage actually dealt.
      */
-    private static Hit applyDefense(Entity target, Hit hit) {
-        return new Hit(defended(hit.amount(), Combat.stat(target, Stat.DEFENSE)), hit.crit(), hit.hitKind(), false);
+    private static Hit reduce(Entity target, Hit hit) {
+        double raised = raised(hit.amount(), Combat.stat(target, Stat.DAMAGE_TAKEN));
+        return hit.withAmount(defended(raised, Combat.stat(target, Stat.DEFENSE)));
+    }
+
+    /**
+     * What the target's {@link AbsorbComponent} lets through of the hit; one used up is taken away.
+     */
+    private static Hit absorb(Entity target, Hit hit) {
+        var shield = target.getComponent(AbsorbComponent.class);
+        if (shield.isEmpty()) return hit;
+        double through = shield.get().absorb(hit.amount());
+        if (shield.get().amount <= 0) target.removeComponent(AbsorbComponent.class);
+        return hit.withAmount(through);
+    }
+
+    /**
+     * {@code amount} damage changed by {@code damageTaken} percent: 20 makes it a fifth more, -20 a fifth less.
+     */
+    public static double raised(double amount, double damageTaken) {
+        return amount * (1 + damageTaken / 100);
     }
 
     /**
@@ -184,7 +238,8 @@ public final class HitResolver {
     private static void log(Hit hit, Entity target) {
         target.getComponent(HealthComponent.class).ifPresent(health -> Log.info("Combat",
             "%s hit %.1f%s%s, target health %.1f"
-                .formatted(hit.hitKind(), hit.amount(), hit.crit() ? " (crit)" : "", hit.dodged() ? " (dodged)" : "",
+                .formatted(hit.hitKind(), hit.amount(), hit.crit() ? " (crit)" : "",
+                    hit.result() == Hit.Result.LANDED ? "" : " (" + hit.result() + ")",
                     health.current())));
     }
 }

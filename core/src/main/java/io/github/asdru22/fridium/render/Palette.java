@@ -23,6 +23,10 @@ public final class Palette {
      */
     public static final Color ALLY_HEALTH = new Color(0.35f, 0.8f, 0.35f, 1f);
     /**
+     * Part of a health bar standing for a shield that takes damage before health does.
+     */
+    public static final Color ABSORB = new Color(0.75f, 0.88f, 1f, 1f);
+    /**
      * Number of health given back.
      */
     public static final Color HEAL = new Color(0.4f, 0.95f, 0.45f, 1f);
@@ -42,6 +46,10 @@ public final class Palette {
      * "DODGE!" over a dodged hit.
      */
     public static final Color POPUP_DODGE = new Color(0.55f, 0.85f, 1f, 1f);
+    /**
+     * "BLOCK!" over a blocked hit.
+     */
+    public static final Color POPUP_BLOCK = new Color(1f, 0.9f, 0.45f, 1f);
     /**
      * Dark empty part of a health bar.
      */

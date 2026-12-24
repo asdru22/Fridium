@@ -125,6 +125,18 @@ public final class PixelKit implements Disposable {
         return filled;
     }
 
+    /**
+     * Draws what a shield ({@link io.github.asdru22.fridium.components.combat.AbsorbComponent}) adds to a health bar
+     * drawn with {@link #bar}, whose fill came out {@code filled} wide: {@code share} of the width in
+     * {@link Palette#ABSORB}, right after the fill, or over its end where the bar has no room left, so it shows at full
+     * health too. Nothing for a {@code share} of 0.
+     */
+    public void absorb(float x, float y, float width, float height, float step, float filled, float share, float alpha) {
+        if (share <= 0) return;
+        float shield = Math.max(step, snap(width * Math.min(share, 1), step));
+        rect(Palette.ABSORB, alpha, x + Math.min(filled, width - shield), y, shield, height);
+    }
+
     @Override
     public void dispose() {
         pixel.dispose();

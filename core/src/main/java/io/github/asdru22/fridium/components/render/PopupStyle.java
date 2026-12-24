@@ -3,7 +3,11 @@ package io.github.asdru22.fridium.components.render;
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.Numbers;
+
+import java.util.Map;
 
 /**
  * What a popup counts, and so its text and colour.
@@ -15,7 +19,7 @@ public enum PopupStyle {
     DAMAGE {
         @Override
         public PopupStyle after(Hit hit) {
-            return hit.dodged() ? DODGE : this;
+            return AVOIDED.getOrDefault(hit.result(), this);
         }
 
         @Override
@@ -44,6 +48,20 @@ public enum PopupStyle {
         }
     },
     /**
+     * A block shows as text and wins over numbers merged into the same popup, as a dodge does.
+     */
+    BLOCK {
+        @Override
+        public String text(long shown, boolean crit) {
+            return Text.get(Txt.HUD_BLOCK);
+        }
+
+        @Override
+        public Color fill(boolean crit, boolean onPlayer) {
+            return Palette.POPUP_BLOCK;
+        }
+    },
+    /**
      * Health given back, shown with a "+".
      */
     HEAL {
@@ -57,6 +75,12 @@ public enum PopupStyle {
             return Palette.HEAL;
         }
     };
+
+    /**
+     * What a damage popup turns into once a hit that did not land is merged in, by how it ended.
+     */
+    private static final Map<Hit.Result, PopupStyle> AVOIDED =
+        Map.of(Hit.Result.DODGED, DODGE, Hit.Result.BLOCKED, BLOCK);
 
     /**
      * The style once {@code hit} is merged in.

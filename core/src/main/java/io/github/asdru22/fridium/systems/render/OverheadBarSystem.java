@@ -9,6 +9,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
+import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -20,7 +21,7 @@ import io.github.asdru22.fridium.ui.Pointer;
 /**
  * Updates {@link OverheadBarComponent}s and draws them above their entity's head, Clash Royale style: a level badge (when the
  * entity has a {@link LevelComponent}) over the left end of a dark outlined bar with the lost-health trail and the
- * remaining health. Without a badge the bar is centered over the entity. An entity counts as hovered while the cursor
+ * remaining health, then the shield over it ({@link AbsorbComponent}). Without a badge the bar is centered over the entity. An entity counts as hovered while the cursor
  * is over its sprite. Bars are drawn on top of sprites,
  * so where a bar covers the player (the {@link CameraTargetComponent}) it turns see-through instead of hiding them. Add it
  * after {@link RenderSystem}.
@@ -104,6 +105,9 @@ public final class OverheadBarSystem implements GameSystem {
             float filled = kit.bar(barX, barY, WIDTH, HEIGHT, 1, 1 / scale, fraction, bar.trail(), Palette.BAR_BACK,
                 bar.fill, a);
             kit.rect(Color.WHITE, a * HIGHLIGHT_ALPHA, barX, barY + HEIGHT - 1, filled, 1);
+            var absorb = e.getComponent(AbsorbComponent.class);
+            if (absorb.isPresent())
+                kit.absorb(barX, barY, WIDTH, HEIGHT, 1 / scale, filled, absorb.get().share(health.get()), a);
 
             if (level != null) {
                 float bx = left + 1;

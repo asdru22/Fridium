@@ -242,6 +242,14 @@ class HoldSystemTest {
         }
 
         @Test
+        void aBlockedHitDoesNotStopTheHold() {
+            hold(GRAVE, 30);
+            hit(new Hit(1, false, Hit.Kind.MELEE).block());
+            hold(GRAVE, 10);
+            assertEquals(1, done.size());
+        }
+
+        @Test
         void anotherHeroAwayDoesNotStopARevive() {
             world.spawn()
                 .addComponent(PlayerInputComponent.class, new PlayerInputComponent())

@@ -195,6 +195,7 @@ final class Match {
             .addSystem(new FacingSystem())
             .addSystem(new ManaSystem())
             .addSystem(new EffectSystem())
+            .addSystem(new AbsorbSystem())
             .addSystem(new AttackInputSystem(rng, hits))
             .addSystem(new FollowUpSystem(rng, hits))
             .addSystem(new ShootInputSystem(level, hits))

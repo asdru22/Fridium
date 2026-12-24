@@ -26,6 +26,12 @@ class DerivedStatsTest {
     }
 
     @Test
+    void damageTakenLowersEffectiveHealth() {
+        var stats = new StatsComponent().with(Stat.MAX_HEALTH, 50).with(Stat.DAMAGE_TAKEN, 25);
+        assertEquals(40, DerivedStats.effectiveHealth(stats), 1e-9);
+    }
+
+    @Test
     void dodgeRaisesEffectiveHealth() {
         var stats = new StatsComponent().with(Stat.MAX_HEALTH, 50).with(Stat.DODGE_CHANCE, 0.5);
         assertEquals(100, DerivedStats.effectiveHealth(stats), 1e-9);

@@ -91,8 +91,17 @@ Holder `content/enchantments/Enchantments`.
 ### New perk
 
 Implement `combat/Perk` in `combat/perks/` (examples `Thorns`, `HealOnHit`). Hooks, all optional, called only by
-`HitResolver.land` after damage:
+`HitResolver.land`.
 
+Before the damage is dealt:
+
+- `outgoing(self, target, Hit)`: returns the hit to go on with (`hit.withAmount(...)`, `hit.scaled(...)`)
+- `incoming(self, attacker, Hit, Vector2 away)`: the same for the target, or `hit.block()`
+- `survives(self, attacker, Hit)`: true keeps `self` at 1 health when the hit would kill it
+
+After it:
+
+- `onBlock(HitResolver, self, attacker, Hit)` (the hit as it was before the block; no other hook below runs)
 - `onHit(HitResolver, self, target, Hit)`
 - `onHurt(HitResolver, self, attacker, Hit)` (attacker may be null)
 - `onKill(HitResolver, self, victim)`

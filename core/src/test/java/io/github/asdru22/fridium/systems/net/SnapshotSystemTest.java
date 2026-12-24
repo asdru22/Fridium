@@ -76,6 +76,19 @@ class SnapshotSystemTest {
         assertEquals(id(e), events.getFirst().targetId);
         assertEquals(7, events.getFirst().amount);
         assertTrue(events.getFirst().crit);
+        assertEquals(Hit.Result.LANDED, events.getFirst().result);
+    }
+
+    @Test
+    void aBlockedHitIsSentAsOne() {
+        var taken = new HitsTakenComponent();
+        taken.hits.add(new Hit(7, true, Hit.Kind.MELEE).block());
+        networked().addComponent(HitsTakenComponent.class, taken);
+        world.update(0);
+
+        var event = outbox.to(RecordingOutbox.ALL, Protocol.HitEvent.class).getFirst();
+        assertEquals(Hit.Result.BLOCKED, event.result);
+        assertEquals(0, event.amount);
     }
 
     @Test

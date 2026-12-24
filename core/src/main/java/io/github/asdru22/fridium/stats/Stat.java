@@ -12,6 +12,11 @@ public enum Stat {
     DEFENSE(BASIC, 0),
     DODGE_CHANCE(BASIC, 0),
     /**
+     * Percent added to the damage of each hit it takes, before {@link #DEFENSE}: 20 makes hits hurt 20% more, -20 a
+     * fifth less. At least -80, so nothing becomes immune.
+     */
+    DAMAGE_TAKEN(BASIC, -80),
+    /**
      * Reach of the weapon's {@link io.github.asdru22.fridium.combat.AttackShape}, in tiles.
      */
     RANGE(BASIC, 0),

@@ -114,7 +114,7 @@ public final class SnapshotSystem implements GameSystem {
                 event.amount = (float) hit.amount();
                 event.crit = hit.crit();
                 event.kind = hit.hitKind();
-                event.dodged = hit.dodged();
+                event.result = hit.result();
                 outbox.toAll(event);
             }
             taken.hits.clear();
