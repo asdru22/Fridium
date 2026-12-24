@@ -3,8 +3,10 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.net.Outbox;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
+import io.github.asdru22.fridium.text.Txt;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -87,9 +89,14 @@ final class Matches {
     }
 
     /**
-     * Hands a client message about play to the match; false if it is not one, or its player is not in the match.
+     * Hands a client message about play to the match; false if it is not one, or its player is not in the match. Only
+     * the host may use commands.
      */
     boolean handle(int connection, Object message) {
+        if (message instanceof Protocol.Command && !party.hosts(connection)) {
+            outbox.toOne(connection, Commands.reply(true, Txt.COMMAND_HOST_ONLY));
+            return true;
+        }
         return match.has(connection) && match.handle(connection, message);
     }
 

@@ -169,6 +169,16 @@ public final class SkillsComponent implements Component {
     }
 
     /**
+     * Makes {@code n} the points left to spend.
+     *
+     * @throws IllegalArgumentException for a negative {@code n}
+     */
+    public void setPoints(int n) {
+        if (n < 0) throw new IllegalArgumentException("Negative skill points " + n);
+        points = n;
+    }
+
+    /**
      * Gives a new hero every skill already unlocked, in unlock order, so a change binds over the ability it changes.
      * Call before its health and mana are made, so skills that raise
      * {@link io.github.asdru22.fridium.stats.Stat#MAX_HEALTH} count.

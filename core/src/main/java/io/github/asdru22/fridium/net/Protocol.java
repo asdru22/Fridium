@@ -496,6 +496,26 @@ public final class Protocol {
     }
 
     /**
+     * Host's client to server: run this command line ({@link io.github.asdru22.fridium.command.Syntaxes}). Answered with
+     * a {@link CommandReply}, a refusal for anyone else.
+     */
+    public static final class Command {
+        public String line;
+    }
+
+    /**
+     * Server to one client: what its {@link Command} did, or why it did nothing.
+     */
+    public static final class CommandReply {
+        public Txt text;
+        /**
+         * What fills the placeholders of {@link #text}: numbers and content ids, as they are typed in commands.
+         */
+        public String[] args;
+        public boolean failed;
+    }
+
+    /**
      * Server to every client, once, when the last living hero of a game outside the lobby has died: what each player
      * did in the game. The client shows it instead of the level, which the server stops.
      */

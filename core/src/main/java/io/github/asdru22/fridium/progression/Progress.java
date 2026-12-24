@@ -87,6 +87,38 @@ public final class Progress {
     }
 
     /**
+     * @throws IllegalArgumentException for a negative amount
+     */
+    public void setCoins(int amount) {
+        if (amount < 0) throw new IllegalArgumentException("Negative coins " + amount);
+        coins = amount;
+    }
+
+    /**
+     * All XP gained since level 0, what each level took included.
+     */
+    public int totalXp() {
+        int total = xp;
+        for (int l = 0; l < level; l++) total += LevelCurve.xpToNext(l);
+        return total;
+    }
+
+    /**
+     * Goes to the level and XP a hero who gained {@code total} XP since level 0 has. Returns the number of levels
+     * gained, negative for levels lost.
+     *
+     * @throws IllegalArgumentException for a negative total
+     */
+    public int setTotalXp(int total) {
+        if (total < 0) throw new IllegalArgumentException("Negative XP " + total);
+        int before = level;
+        level = 0;
+        xp = 0;
+        gainXp(total);
+        return level - before;
+    }
+
+    /**
      * Takes {@code amount} coins if there are that many; false and no change otherwise.
      *
      * @throws IllegalArgumentException for a negative amount

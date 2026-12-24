@@ -123,8 +123,10 @@ final class Match {
         .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
         .on(Protocol.Interact.class, (id, m) -> interact(id, m.id))
         .on(Protocol.SellItem.class, (id, m) -> sell(id, m.cell))
-        .on(Protocol.DropItem.class, (id, m) -> drop(id, m.cell));
+        .on(Protocol.DropItem.class, (id, m) -> drop(id, m.cell))
+        .on(Protocol.Command.class, (id, m) -> command(id, m.line));
     private final World world;
+    private final Commands commands;
     private final SnapshotSystem snapshots;
     private final PickupSystem pickups;
     private final ChestSystem chests;
@@ -228,6 +230,7 @@ final class Match {
             .addSystem(chests)
             .addSystem(holds)
             .addSystem(snapshots);
+        commands = new Commands(world, level, rng);
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
         new MarkerSpawner(world, level, recorder, ids).spawn(place.doors());
@@ -590,6 +593,34 @@ final class Match {
         Log.info("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().id() + " "
             + enchant.level());
         return true;
+    }
+
+    /**
+     * Runs a command line the player of {@code connection} typed and answers its client. Whether it may use commands is
+     * for {@link Matches} to say.
+     */
+    private void command(int connection, String line) {
+        player(connection).ifPresent(player -> {
+            Log.info("Server", player.name + " typed /" + line);
+            outbox.toOne(connection, commands.run(line, new Commands.Caller() {
+                @Override
+                public Player player() {
+                    return player;
+                }
+
+                @Override
+                public Entity body() {
+                    return Match.this.body(player).orElse(null);
+                }
+
+                @Override
+                public void changed(Set<HeroSheet.Part> parts) {
+                    update(connection, player, parts);
+                    if (parts.contains(HeroSheet.Part.PROGRESS))
+                        record.level(connection, player.sheet.progress().level());
+                }
+            }));
+        });
     }
 
     /**

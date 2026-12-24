@@ -114,7 +114,7 @@ public final class NetSyncSystem implements GameSystem {
     public NetSyncSystem(GameClient client, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
                          InventoryComponent inventory, ProgressViewComponent progress, CoinCounterComponent coins,
                          FlightTarget coinCounter, XpCounterComponent xp, Consumer<Protocol.GameSummary> gameOver,
-                         Consumer<String> nextLevel) {
+                         Consumer<String> nextLevel, Consumer<Protocol.CommandReply> commandReply) {
         this.client = client;
         this.coins = coins;
         this.coinCounter = coinCounter;
@@ -131,6 +131,7 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.Impact.class, (world, m) -> pendingImpacts.add(m))
             .on(Protocol.CastResult.class, (world, m) -> castResult(m))
             .on(Protocol.Denied.class, (world, m) -> denied(m))
+            .on(Protocol.CommandReply.class, (world, m) -> commandReply.accept(m))
             .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
             .on(Protocol.ProgressState.class, (world, m) -> progress.sync(m))
             .on(Protocol.XpGained.class, (world, m) -> xpGained(m))

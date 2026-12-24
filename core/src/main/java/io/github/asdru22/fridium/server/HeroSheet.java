@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
@@ -147,6 +148,42 @@ final class HeroSheet {
     Set<Part> addCoins(int amount) {
         progress.addCoins(amount);
         return EnumSet.of(Part.PROGRESS);
+    }
+
+    /**
+     * Makes {@code amount} its coins.
+     */
+    Set<Part> setCoins(int amount) {
+        progress.setCoins(amount);
+        return EnumSet.of(Part.PROGRESS);
+    }
+
+    /**
+     * Makes {@code total} all the XP it gained since level 0, its level following. Levels gained give skill points as in
+     * {@link #gainXp}; levels lost take theirs back, as far as they are unspent. Unlocked skills and worn items stay.
+     */
+    Set<Part> setTotalXp(int total) {
+        int levels = progress.setTotalXp(total);
+        if (levels == 0) return EnumSet.of(Part.PROGRESS);
+        skills.setPoints(Math.max(0, skills.points() + LevelRewards.skillPoints(levels)));
+        return EnumSet.of(Part.PROGRESS, Part.SKILLS);
+    }
+
+    /**
+     * Makes {@code points} its skill points left to spend.
+     */
+    Set<Part> setSkillPoints(int points) {
+        skills.setPoints(points);
+        return EnumSet.of(Part.SKILLS);
+    }
+
+    /**
+     * Puts up to {@code count} plain {@code item}s in the bag; returns how many it had room for.
+     */
+    int give(ItemDef item, int count) {
+        int given = 0;
+        while (given < count && inventory.store(ItemInstance.plain(item))) given++;
+        return given;
     }
 
     /**

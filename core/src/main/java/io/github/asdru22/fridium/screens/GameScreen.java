@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.screens;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Cursor.SystemCursor;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -17,6 +18,7 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.CommandLine;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.GdxRawInput;
@@ -81,7 +83,8 @@ import java.util.function.Supplier;
  * starts, so a joining player needs no copy of the map. {@link Action#TURN_LEFT} and {@link Action#TURN_RIGHT} turn the
  * {@link IsoView}, as does the mouse wheel ({@link CameraWheelSystem}, which zooms with Alt held). {@link Action#BACK} steps back in the character window, else opens and closes the
  * {@link OptionsPanel}; the game runs on under it while the hero stands still. Its "leave game", or losing the server,
- * leaves through its {@link GameEnd}, which may add a key of its own. While the own hero is dead, the camera watches a
+ * leaves through its {@link GameEnd}, which may add a key of its own. {@link Action#CONSOLE} opens the
+ * {@link ConsoleSystem}, which has the keys while a command is typed. While the own hero is dead, the camera watches a
  * teammate ({@link SpectateSystem}). When the server says the game is over, the session and its
  * {@link Protocol.GameSummary} go on to whoever shows it.
  */
@@ -134,6 +137,14 @@ public final class GameScreen extends ScreenAdapter {
      * screen shows.
      */
     private final GdxRawInput raw = new GdxRawInput();
+    /**
+     * The command being typed.
+     */
+    private final CommandLine command = new CommandLine();
+    /**
+     * Hears input events while this screen shows: the console's typing first, then the wheel.
+     */
+    private final InputMultiplexer events = new InputMultiplexer();
 
     /**
      * {@code kit} is what {@link Main} draws with, shared by the render systems. Plays {@code level}, which the server
@@ -184,19 +195,29 @@ public final class GameScreen extends ScreenAdapter {
         var coins = new CoinCounterComponent();
         // The own hero's stats as the server last reported its skills and items, for descriptions to name its numbers.
         Supplier<StatsComponent> ownStats = () -> Hero.stats(Heroes.of(hero), skills, items);
+        // The options or the console have the keys.
+        BooleanSupplier keysTaken = () -> options.isOpen() || command.isOpen();
         var inventoryTab = new InventoryTab(canvas, controls, ui, raw, client, items, progress, skills, sprites.inventory(),
             sprites.characters(), sprites.effects(), sprites.ui().coin());
-        window = new CharacterWindowSystem(canvas, controls, ui, options::isOpen, List.of(inventoryTab,
+        window = new CharacterWindowSystem(canvas, controls, ui, keysTaken, List.of(inventoryTab,
             new StatsTab(canvas, skills, items),
             new LevelTab(canvas, progress, skills),
             new SkillsTab(canvas, ui, raw, client, skills, ownStats, sprites.ui().skillPoint(), sprites.ui()::skill)));
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
         var itemHover = new PropHoverSystem(kit, viewport, pointer,
-            () -> window.isOpen() || options.isOpen() || doors.isOpen(), view);
+            () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen(), view);
         boolean hosting = session.hosting();
         doors = new DoorWindowSystem(canvas, controls, ui, client, itemHover::hoveredId,
-            () -> !hosting || window.isOpen() || options.isOpen());
-        BooleanSupplier mouseTaken = () -> ui.takesMouse() || options.isOpen();
+            () -> !hosting || window.isOpen() || keysTaken.getAsBoolean());
+        var console = new ConsoleSystem(canvas, controls, command,
+            () -> window.isOpen() || options.isOpen() || doors.isOpen(), line -> {
+            var message = new Protocol.Command();
+            message.line = line;
+            client.send(message);
+        });
+        events.addProcessor(console.typing());
+        events.addProcessor(raw.wheel());
+        BooleanSupplier mouseTaken = () -> ui.takesMouse() || keysTaken.getAsBoolean();
         BooleanSupplier attackBlocked = () -> mouseTaken.getAsBoolean() || itemHover.hovering();
         var heroDef = Heroes.of(hero);
         var attack = new AttackMirror();
@@ -204,12 +225,12 @@ public final class GameScreen extends ScreenAdapter {
         var xp = new XpCounterComponent();
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
-                FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved))
+                FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved, console::reply))
             .addSystem(new PointerSystem(viewport, pointer, tooltips))
             .addSystem(new AimSystem(pointer, level, view))
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
-            .addSystem(new ClientInputSystem(controls, client, options::isOpen, attackBlocked,
-                () -> window.isOpen() || options.isOpen() || doors.isOpen(), view, attack,
+            .addSystem(new ClientInputSystem(controls, client, keysTaken, attackBlocked,
+                () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen(), view, attack,
                 () -> Hero.stats(heroDef, skills, items), skills,
                 () -> mouseTaken.getAsBoolean() ? -1 : itemHover.hoveredHeld()))
             .addSystem(new PredictionSystem(level))
@@ -240,7 +261,8 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(window)
             .addSystem(doors)
             .addSystem(new HudTooltipSystem(tooltips, canvas,
-                () -> window.isOpen() || options.isOpen() || doors.isOpen()))
+                () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen()))
+            .addSystem(console)
             // Under the cursor, so it is drawn on top of the options too.
             .addSystem((w, delta) -> options.update())
             // Over a window or a thing in reach, the grab cursor shows; over a door or a grave in reach, its own cursor.
@@ -268,7 +290,7 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void show() {
-        Gdx.input.setInputProcessor(raw.wheel());
+        Gdx.input.setInputProcessor(events);
         // CursorSystem draws its own.
         Gdx.graphics.setSystemCursor(SystemCursor.None);
     }
@@ -276,7 +298,7 @@ public final class GameScreen extends ScreenAdapter {
     @Override
     public void hide() {
         Gdx.graphics.setSystemCursor(SystemCursor.Arrow);
-        if (Gdx.input.getInputProcessor() == raw.wheel()) Gdx.input.setInputProcessor(null);
+        if (Gdx.input.getInputProcessor() == events) Gdx.input.setInputProcessor(null);
     }
 
     /**
@@ -321,11 +343,13 @@ public final class GameScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         // Back (ESC) first steps back: out of the options, then in the character window; with neither, opens options.
-        if (controls.justPressed(Action.BACK) && !options.capturing()) {
+        // The console closes by itself, later this frame.
+        boolean typing = command.isOpen();
+        if (!typing && controls.justPressed(Action.BACK) && !options.capturing()) {
             if (options.isOpen()) options.back();
             else if (!doors.back() && !window.back()) options.open();
         }
-        if (!options.isOpen() && end.asked()) {
+        if (!typing && !options.isOpen() && end.asked()) {
             end.leave(null);
             return;
         }
@@ -334,7 +358,7 @@ public final class GameScreen extends ScreenAdapter {
             return;
         }
         // The view turns a quarter turn either way, unless a window over the game is open.
-        if (!window.isOpen() && !options.isOpen() && !doors.isOpen()) {
+        if (!typing && !window.isOpen() && !options.isOpen() && !doors.isOpen()) {
             if (controls.justPressed(Action.TURN_LEFT)) view.turn(-1);
             if (controls.justPressed(Action.TURN_RIGHT)) view.turn(1);
         }

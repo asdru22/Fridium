@@ -1,0 +1,211 @@
+package io.github.asdru22.fridium.server;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.command.Arguments;
+import io.github.asdru22.fridium.command.CommandException;
+import io.github.asdru22.fridium.command.Param;
+import io.github.asdru22.fridium.command.Syntax;
+import io.github.asdru22.fridium.command.Syntaxes;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.text.Txt;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SplittableRandom;
+
+/**
+ * What each command of {@link Syntaxes} does in one {@link Match}, always to the player who typed it. Who may use them is
+ * the caller's to check. Tick thread only, between ticks.
+ */
+final class Commands {
+    /**
+     * Tiles, in each direction, several mobs summoned at once are scattered from the spot.
+     */
+    private static final float SCATTER = 1;
+    /**
+     * Seconds an effect lasts when the command does not say.
+     */
+    private static final float EFFECT_SECONDS = 30;
+    private static final int MOST_SKILL_POINTS = 9999;
+
+    private final World world;
+    private final Level level;
+    private final SplittableRandom rng;
+    private final Map<Syntax, Action> actions = new HashMap<>();
+
+    Commands(World world, Level level, SplittableRandom rng) {
+        this.world = world;
+        this.level = level;
+        this.rng = rng;
+        actions.put(Syntaxes.SUMMON, this::summon);
+        actions.put(Syntaxes.GIVE, this::give);
+        actions.put(Syntaxes.COIN, this::coin);
+        actions.put(Syntaxes.XP, this::xp);
+        actions.put(Syntaxes.SKILL_POINTS, this::skillPoints);
+        actions.put(Syntaxes.EFFECT_GIVE, this::giveEffect);
+        actions.put(Syntaxes.EFFECT_CLEAR, this::clearEffect);
+        for (var syntax : Syntaxes.ALL)
+            if (!actions.containsKey(syntax)) throw new IllegalStateException("Nothing runs " + syntax.usage());
+    }
+
+    /**
+     * Runs {@code line} for whoever {@code by} says, and returns the answer to its client.
+     */
+    Protocol.CommandReply run(String line, Caller by) {
+        try {
+            var parsed = Syntaxes.parse(line == null ? "" : line);
+            return actions.get(parsed.syntax()).run(by, parsed.args());
+        } catch (CommandException e) {
+            return reply(true, e.reason(), e.args());
+        }
+    }
+
+    static Protocol.CommandReply reply(boolean failed, Txt text, String... args) {
+        var reply = new Protocol.CommandReply();
+        reply.failed = failed;
+        reply.text = text;
+        reply.args = args;
+        return reply;
+    }
+
+    private static Protocol.CommandReply done(Txt text, Object... args) {
+        return reply(false, text, List.of(args).stream().map(Object::toString).toArray(String[]::new));
+    }
+
+    /**
+     * Mobs appear where the hero aims, or at its feet if nothing can stand there. They come from no marker, so a reload
+     * loses them.
+     */
+    private Protocol.CommandReply summon(Caller by, Arguments args) throws CommandException {
+        var hero = by.livingBody();
+        var pos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
+        var target = hero.getComponent(AimComponent.class).orElseThrow().target;
+        boolean aimed = standable(target.x, target.y);
+        float f = aimed ? target.x : pos.x, g = aimed ? target.y : pos.y;
+        var mob = args.get(Syntaxes.MOB);
+        int count = args.find(Syntaxes.COUNT).orElse(1);
+        for (int i = 0; i < count; i++) {
+            float sf = f + scatter(count), sg = g + scatter(count);
+            boolean fits = standable(sf, sg);
+            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g);
+            if (aimed || fits) Grounding.ground(level, spawned);
+            else Grounding.ground(level, spawned, pos.z);
+        }
+        return done(Txt.COMMAND_SUMMONED, mob.id(), count);
+    }
+
+    private float scatter(int count) {
+        return count == 1 ? 0 : (float) rng.nextDouble(-SCATTER, SCATTER);
+    }
+
+    private boolean standable(float f, float g) {
+        return level.inside(Level.tile(f), Level.tile(g)) && Collision.fits(level, f, g, level.topAt(f, g), 0);
+    }
+
+    /**
+     * As many as the bag has room for.
+     */
+    private Protocol.CommandReply give(Caller by, Arguments args) throws CommandException {
+        var item = args.get(Syntaxes.ITEM);
+        int given = by.player().sheet.give(item, args.find(Syntaxes.COUNT).orElse(1));
+        if (given == 0) throw new CommandException(Txt.COMMAND_BAG_FULL);
+        by.changed(Set.of(HeroSheet.Part.INVENTORY));
+        return done(Txt.COMMAND_GAVE, item.id(), given);
+    }
+
+    private Protocol.CommandReply coin(Caller by, Arguments args) {
+        var sheet = by.player().sheet;
+        by.changed(sheet.setCoins(changed(sheet.progress().coins(), args, Syntaxes.MOST)));
+        return done(Txt.COMMAND_COINS, sheet.progress().coins());
+    }
+
+    /**
+     * Counts all XP since level 0, so the level follows it both ways.
+     */
+    private Protocol.CommandReply xp(Caller by, Arguments args) {
+        var sheet = by.player().sheet;
+        by.changed(sheet.setTotalXp(changed(sheet.progress().totalXp(), args, Syntaxes.MOST)));
+        return done(Txt.COMMAND_XP, sheet.progress().level(), sheet.progress().totalXp());
+    }
+
+    private Protocol.CommandReply skillPoints(Caller by, Arguments args) {
+        var sheet = by.player().sheet;
+        by.changed(sheet.setSkillPoints(changed(sheet.skills().points(), args, MOST_SKILL_POINTS)));
+        return done(Txt.COMMAND_SKILL_POINTS, sheet.skills().points());
+    }
+
+    /**
+     * {@code current} changed as {@code args} say, from 0 to {@code most}.
+     */
+    private static int changed(int current, Arguments args, int most) {
+        return Math.clamp(args.get(Syntaxes.CHANGE).apply(current, args.get(Syntaxes.AMOUNT)), 0, most);
+    }
+
+    /**
+     * An effect the hero already has is ended first, so it gets exactly the time and strength asked for.
+     */
+    private Protocol.CommandReply giveEffect(Caller by, Arguments args) throws CommandException {
+        var hero = by.livingBody();
+        var fx = hero.getComponent(EffectsComponent.class).orElseThrow();
+        var stats = hero.getComponent(StatsComponent.class).orElseThrow();
+        var effect = args.get(Syntaxes.EFFECT);
+        float seconds = args.find(Syntaxes.SECONDS).orElse(EFFECT_SECONDS);
+        float amplifier = args.find(Syntaxes.AMPLIFIER).orElse(1f);
+        fx.end(stats, effect);
+        fx.apply(stats, effect, seconds, amplifier);
+        return done(Txt.COMMAND_EFFECT_GIVEN, effect.id(), Param.Decimal.plain(seconds),
+            Param.Decimal.plain(amplifier));
+    }
+
+    /**
+     * Ends the effect named, or every one.
+     */
+    private Protocol.CommandReply clearEffect(Caller by, Arguments args) throws CommandException {
+        var hero = by.livingBody();
+        var fx = hero.getComponent(EffectsComponent.class).orElseThrow();
+        var stats = hero.getComponent(StatsComponent.class).orElseThrow();
+        var only = args.find(Syntaxes.EFFECT);
+        var ended = fx.active().stream().map(a -> a.def).filter(def -> only.isEmpty() || only.get() == def).toList();
+        if (ended.isEmpty()) throw new CommandException(Txt.COMMAND_NO_EFFECT);
+        for (var def : ended) fx.end(stats, def);
+        return done(Txt.COMMAND_EFFECTS_CLEARED, ended.size());
+    }
+
+    @FunctionalInterface
+    private interface Action {
+        Protocol.CommandReply run(Caller by, Arguments args) throws CommandException;
+    }
+
+    /**
+     * The player who typed a command.
+     */
+    interface Caller {
+        Player player();
+
+        /**
+         * Its hero's body in the match's world, or null while it has none.
+         */
+        Entity body();
+
+        /**
+         * Brings its body and client in line with the {@code parts} of its sheet that changed.
+         */
+        void changed(Set<HeroSheet.Part> parts);
+
+        default Entity livingBody() throws CommandException {
+            var body = body();
+            if (body == null) throw new CommandException(Txt.COMMAND_NO_HERO);
+            return body;
+        }
+    }
+}

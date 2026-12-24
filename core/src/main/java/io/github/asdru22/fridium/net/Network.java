@@ -96,5 +96,7 @@ public final class Network {
         kryo.register(Protocol.GameSummary.class);
         kryo.register(Txt.class);
         kryo.register(Protocol.Denied.class);
+        kryo.register(Protocol.Command.class);
+        kryo.register(Protocol.CommandReply.class);
     }
 }

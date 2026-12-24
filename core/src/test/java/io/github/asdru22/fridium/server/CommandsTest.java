@@ -1,0 +1,180 @@
+package io.github.asdru22.fridium.server;
+
+import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.command.Syntaxes;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.LevelComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.progression.XpDropComponent;
+import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.progression.LevelRewards;
+import io.github.asdru22.fridium.server.route.RoomCatalog;
+import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.text.Txt;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Commands as they arrive: through {@link Matches}, from the host and from someone else.
+ */
+class CommandsTest {
+    private static final int HOST = 1, GUEST = 2;
+    private final RecordingOutbox outbox = new RecordingOutbox(HOST, GUEST);
+    private final Room room = new Room(2);
+    private final Party party = Party.fresh(room, null, null, "game", 7, () -> 0);
+    private Matches matches;
+
+    @BeforeEach
+    void start() {
+        room.join(HOST, "a", "Ann");
+        room.join(GUEST, "b", "Bob");
+        room.pick(HOST, HeroClass.PALADIN);
+        room.pick(GUEST, HeroClass.ARCHER);
+        assertTrue(room.start(HOST));
+        party.bind(HOST);
+        party.bind(GUEST);
+        matches = new Matches(outbox, party, Level.parse("########", "#P.....#", "#......#", "########"), "start",
+            new RoomCatalog(List.of(request -> Optional.empty())), new SplittableRandom(1));
+        matches.start();
+        outbox.clear();
+    }
+
+    private Protocol.CommandReply run(int connection, String line) {
+        var command = new Protocol.Command();
+        command.line = line;
+        assertTrue(matches.handle(connection, command));
+        return outbox.to(connection, Protocol.CommandReply.class).getLast();
+    }
+
+    private void ok(String line) {
+        var reply = run(HOST, line);
+        assertFalse(reply.failed, line + ": " + reply.text);
+    }
+
+    private HeroSheet sheet() {
+        return party.players().get(HOST).sheet;
+    }
+
+    private <T extends Component> T body(Class<T> type) {
+        return party.players().get(HOST).hero.getComponent(type).orElseThrow();
+    }
+
+    private List<Vector2> mobs() {
+        var mobs = new ArrayList<Vector2>();
+        matches.match().world().eachEntity(XpDropComponent.class, TransformComponent.class,
+            (e, xp, t) -> mobs.add(new Vector2(t.pos.x, t.pos.y)));
+        return mobs;
+    }
+
+    @Test
+    void onlyTheHostMayUseThem() {
+        assertEquals(Txt.COMMAND_HOST_ONLY, run(GUEST, "coin add 5").text);
+        assertEquals(0, party.players().get(GUEST).sheet.progress().coins());
+    }
+
+    @Test
+    void mobsAppearWhereTheHeroAimsOrElseAtItsFeet() {
+        body(AimComponent.class).target.set(4, 1);
+        ok("summon orc");
+        assertEquals(List.of(new Vector2(4, 1)), mobs());
+        body(AimComponent.class).target.set(-20, 1);
+        ok("summon orc_scout");
+        var hero = body(TransformComponent.class).pos;
+        assertEquals(new Vector2(hero.x, hero.y), mobs().getLast());
+        ok("summon orc 5");
+        assertEquals(7, mobs().size());
+        for (var at : mobs()) assertFalse(at.x < 0.5f || at.y < 0.5f, "in a wall: " + at);
+    }
+
+    @Test
+    void givesItemsUntilTheBagIsFull() {
+        var id = Syntaxes.ITEM.options().getFirst();
+        ok("give " + id + " 2");
+        assertEquals(id, sheet().inventory().get(1).orElseThrow().def().id());
+        ok("give " + id + " 20");
+        assertEquals("18", run(HOST, "give " + id + " 20").args[1]);
+        assertEquals(Txt.COMMAND_BAG_FULL, run(HOST, "give " + id).text);
+        assertFalse(outbox.to(HOST, Protocol.InventoryState.class).isEmpty());
+    }
+
+    @Test
+    void coinsNeverGoBelowNone() {
+        ok("coin add 50");
+        ok("coin remove 20");
+        assertEquals(30, sheet().progress().coins());
+        ok("coin remove 100");
+        assertEquals(0, sheet().progress().coins());
+        ok("coin set 7");
+        assertEquals(7, outbox.to(HOST, Protocol.ProgressState.class).getLast().coins);
+    }
+
+    @Test
+    void theLevelFollowsTheXpBothWaysWithItsSkillPoints() {
+        int two = LevelCurve.xpToNext(0) + LevelCurve.xpToNext(1);
+        ok("xp add " + (two + 3));
+        assertEquals(2, sheet().progress().level());
+        assertEquals(3, sheet().progress().xp());
+        assertEquals(LevelRewards.skillPoints(2), sheet().skills().points());
+        assertEquals(2, body(LevelComponent.class).level);
+        ok("xp remove 4");
+        assertEquals(1, sheet().progress().level());
+        assertEquals(LevelCurve.xpToNext(1) - 1, sheet().progress().xp());
+        assertEquals(LevelRewards.skillPoints(1), sheet().skills().points());
+        assertEquals(1, body(LevelComponent.class).level);
+        ok("xp set 1000000000");
+        assertEquals(LevelCurve.MAX_LEVEL, sheet().progress().level());
+        ok("xp set 0");
+        assertEquals(0, sheet().progress().level());
+        assertEquals(0, sheet().skills().points());
+    }
+
+    @Test
+    void skillPointsAreSetAddedAndRemoved() {
+        ok("skillpoints set 5");
+        ok("skillpoints add 3");
+        ok("skillpoints remove 1");
+        assertEquals(7, outbox.to(HOST, Protocol.SkillState.class).getLast().points);
+    }
+
+    @Test
+    void effectsGetTheTimeAndStrengthAskedForAndAreCleared() {
+        double plain = body(StatsComponent.class).value(Stat.DAMAGE);
+        ok("effect give strength 12 2");
+        assertEquals(plain * 1.5, body(StatsComponent.class).value(Stat.DAMAGE), 1e-3);
+        ok("effect give strength 5");
+        var active = body(EffectsComponent.class).active();
+        assertEquals(1, active.size());
+        assertEquals(5, active.getFirst().duration());
+        assertEquals(1, active.getFirst().power());
+        ok("effect give invisible");
+        ok("effect clear strength");
+        assertSame(Effects.INVISIBLE, active.getFirst().def);
+        ok("effect clear");
+        assertTrue(active.isEmpty());
+        assertEquals(plain, body(StatsComponent.class).value(Stat.DAMAGE), 1e-3);
+        assertEquals(Txt.COMMAND_NO_EFFECT, run(HOST, "effect clear").text);
+    }
+
+    @Test
+    void aPlayerWithoutABodyKeepsItsSheetCommandsOnly() {
+        matches.match().world().despawn(party.players().get(HOST).hero);
+        matches.match().world().removeDespawned();
+        assertEquals(Txt.COMMAND_NO_HERO, run(HOST, "summon orc").text);
+        ok("coin add 1");
+    }
+}
