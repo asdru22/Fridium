@@ -201,6 +201,22 @@ Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSki
 - Text `skill.<id>.name/.description` (cost and cooldown lines are appended automatically).
 - Skill points per level: `progression/LevelRewards`.
 
+### A tree with archetypes
+
+Design it first by `docs/skill-tree-design.md`; `content/skills/PaladinSkills` is the worked example.
+
+1. Declare three `Archetype`s, one per `Archetype.Role`, each with its `archetype.<id>.name` text.
+2. Build the spine: `SkillNode.builder` nodes without `in`, the four abilities and the shared stats.
+3. Build each region below the spine, parents first. A number is a `SKILL` stat the ability reads; a behaviour is an
+   `AbilityUpgrade` in `combat/upgrades/`, implementing the hook interface of its ability (`DashUpgrade`,
+   `TotemUpgrade`, `BraceUpgrade`, `JudgementUpgrade`). A new ability gets its own such interface.
+4. List every node in the hero's `TREE`, without `CommonSkills` (they have no cell).
+5. Add `skill.<id>.name/.description` to both bundles, and an icon `sprites/skills/<id>.png` when there is one (its cost
+   is shown until then).
+6. Run `gradlew.bat core:test`: `ArchetypeRulesTest` names each broken rule.
+7. To try a build, add its preset in `launch/Presets` (`pure(name, archetype)`), then launch with
+   `-Dfridium.preset=<name>`.
+
 ## Totems
 
 Holder `content/totems/Totems`. `TotemDef.builder(id).sprite(..).lifetime(s).period(s).radius(tiles)

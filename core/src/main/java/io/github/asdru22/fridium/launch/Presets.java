@@ -1,7 +1,12 @@
 package io.github.asdru22.fridium.launch;
 
 import io.github.asdru22.fridium.content.items.*;
+import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.content.skills.Archetype;
+import io.github.asdru22.fridium.content.skills.PaladinSkills;
+import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.SkillPick;
 
@@ -37,7 +42,21 @@ public final class Presets {
     public static final HeroPreset RICH = add("rich", new HeroPreset(0, 0, 100_000, SkillPick.NONE, 0, List.of(),
         List.of()));
 
+    /**
+     * A level 30 paladin with the pure build of one archetype ({@link SkillPick#archetype}); other heroes get the level
+     * and its points to spend.
+     */
+    public static final HeroPreset VANGUARD = pure("vanguard", PaladinSkills.VANGUARD);
+    public static final HeroPreset WARDEN = pure("warden", PaladinSkills.WARDEN);
+    public static final HeroPreset BULWARK = pure("bulwark", PaladinSkills.BULWARK);
+
     private Presets() {
+    }
+
+    private static HeroPreset pure(String name, Archetype archetype) {
+        int points = SkillTrees.START_POINTS + LevelRewards.skillPoints(LevelCurve.MAX_LEVEL);
+        return add(name, new HeroPreset(LevelCurve.MAX_LEVEL, 0, 0, SkillPick.archetype(archetype, points), points,
+            List.of(), List.of()));
     }
 
     private static HeroPreset add(String name, HeroPreset preset) {

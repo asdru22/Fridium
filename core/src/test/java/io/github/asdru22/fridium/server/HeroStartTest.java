@@ -3,6 +3,9 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.content.skills.PaladinSkills;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
@@ -14,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -113,6 +117,34 @@ class HeroStartTest {
                         assertTrue(item.def().level() <= preset.level(), name + " " + item.def().id()));
                 }
             }
+        });
+    }
+
+    @Test
+    void anArchetypePresetGivesThePaladinItsPureBuildAndOtherHeroesThePoints() {
+        var builds = Map.of(
+            Presets.VANGUARD, PaladinSkills.FALLEN_STAR,
+            Presets.WARDEN, PaladinSkills.SANCTUARY,
+            Presets.BULWARK, PaladinSkills.BASTION);
+        int points = SkillTrees.START_POINTS + LevelRewards.skillPoints(LevelCurve.MAX_LEVEL);
+        builds.forEach((preset, last) -> {
+            var skills = HeroSheet.of(preset.startFor(HeroClass.PALADIN)).skills();
+            var owned = SkillTrees.of(HeroClass.PALADIN).nodes().stream().filter(skills::has).toList();
+            assertTrue(skills.has(last), last.id());
+            for (var ability : List.of(PaladinSkills.DASH, PaladinSkills.SHIELD_TOTEM, PaladinSkills.BRACE,
+                PaladinSkills.JUDGEMENT))
+                assertTrue(skills.has(ability), ability.id());
+            assertTrue(owned.stream().allMatch(n -> n.archetype() == null || n.archetype().equals(last.archetype())),
+                last.id() + " is a pure build");
+            assertEquals(points, owned.stream().mapToInt(SkillNode::cost).sum() + skills.points(), last.id());
+            // Nothing else of its region is still affordable.
+            assertTrue(owned.stream().noneMatch(skills::canUnlock));
+            assertTrue(SkillTrees.of(HeroClass.PALADIN).nodes().stream()
+                .filter(n -> last.archetype().equals(n.archetype())).noneMatch(skills::canUnlock), last.id());
+
+            var other = HeroSheet.of(preset.startFor(HeroClass.ARCHER)).skills();
+            assertArrayEquals(new String[0], other.unlockedIds());
+            assertEquals(points, other.points());
         });
     }
 
