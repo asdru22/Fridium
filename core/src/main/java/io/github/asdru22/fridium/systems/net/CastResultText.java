@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.net.Protocol.CastResult;
 import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -28,6 +29,7 @@ final class CastResultText {
         m.put(CastResult.Outcome.CAST, name -> name + " Cast");
         m.put(CastResult.Outcome.NO_MANA, name -> "Not enough mana");
         m.put(CastResult.Outcome.ON_COOLDOWN, name -> name + " is not ready");
+        m.put(CastResult.Outcome.NO_TARGET, name -> Text.get(Txt.HUD_NO_TARGET));
         for (var o : CastResult.Outcome.values())
             if (!m.containsKey(o)) throw new IllegalStateException("no text for cast outcome " + o);
         return m;

@@ -37,8 +37,9 @@ public interface TotemAction extends DescriptionArgs {
      * @param owner   who placed it; its stats scale the totem's power. May have died or left since.
      * @param at      where the totem stands
      * @param radius  tiles the totem reaches
+     * @param power   how strong the totem is: 1 as defined, 1.2 for 20% more
      */
     record Pulse(World world, HitResolver hits, Targeting targets, Entity totem, Entity owner, Vector3 at,
-                 float radius) {
+                 float radius, float power) {
     }
 }

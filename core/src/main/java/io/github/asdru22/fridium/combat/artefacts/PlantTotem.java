@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat.artefacts;
 
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.entities.TotemSpawner;
 
@@ -9,13 +10,13 @@ import java.util.Map;
 
 /**
  * Plants a totem of {@code def} at its wearer's feet, on the wearer's team, like
- * {@link io.github.asdru22.fridium.content.abilities.TotemAbility}. Its description names the totem's numbers
- * ({@link TotemDef#args}).
+ * {@link io.github.asdru22.fridium.content.abilities.TotemAbility}, but the wearer's totem stats do not improve it. Its
+ * description names the totem's numbers ({@link TotemDef#args}).
  */
 public record PlantTotem(TotemDef def) implements ArtefactAction {
     @Override
     public void use(Use use) {
-        TotemSpawner.plant(use.world(), def, use.user(), use.id());
+        TotemSpawner.plant(use.world(), def, use.user(), use.id(), TotemBoost.NONE);
     }
 
     @Override

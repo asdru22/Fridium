@@ -80,7 +80,7 @@ public record SkillNode(String id, Description description, SkillKind kind, Arch
 
     /**
      * A skill that lets the hero cast {@code ability} with {@code combo}, such as {@code "RRR"}. Its description
-     * names the ability's numbers ({@link Ability#args}), then its mana cost and cooldown,
+     * names the ability's numbers ({@link Ability#args}), then its mana cost and cooldown, all for the hero reading it,
      * so they cannot drift from the ability. Needs all of {@code requires}.
      */
     public static SkillNode ability(String id, int cost, String combo, Ability ability, SkillNode... requires) {
@@ -107,7 +107,7 @@ public record SkillNode(String id, Description description, SkillKind kind, Arch
      */
     static Description describe(String id, Ability ability) {
         var description = Description.of(key(id), ability)
-            .then(COST_KEY, DescriptionArgs.of("mana", ability.manaCost()));
+            .then(COST_KEY, stats -> Map.of("mana", ability.manaCost(stats)));
         if (ability.cooldown() > 0)
             description = description.then(COOLDOWN_KEY,
                 stats -> Map.of("cooldown", (double) Combat.cooldown(stats, ability.cooldown())));

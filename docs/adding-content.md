@@ -160,17 +160,23 @@ Used by `EnemyDef.loot` and `entities/Chest.spawn(world, table, f, g)`. Rolled w
 
 ## Abilities
 
-Interface `content/abilities/Ability` (`id()`, `name()`, `manaCost()`, `cooldown()` default 0,
-`cast(World, Entity caster, Vector2 target)`, `args(StatsComponent)`). Examples: `ArrowRainAbility`,
+Interface `content/abilities/Ability` (`id()`, `manaCost(StatsComponent)`, `cooldown()` default 0,
+`cast(World, Entity caster, Vector2 target)`, `args(StatsComponent)`). Optional: `price(Entity caster)` when a cast may cost
+less than `manaCost` says (0 = free), `refuse(World, Entity caster, Vector2 target)` to turn a cast down before it is paid,
+such as `Outcome.NO_TARGET` (a new `Outcome` also needs its text in `systems/net/CastResultText`). Examples: `ArrowRainAbility`,
 `LightBeamAbility`, `DashAbility`, `EffectAbility`, all in `content/abilities/`.
 
 - Register one instance in `content/abilities/Abilities`: `public static final Ability X = add(new XAbility(...));`
 - Reusable kinds that take a def: `new TotemAbility(id, mana, TotemDef)`, `new SummonAbility(id, mana, PetDef)`,
   `EffectAbility.builder(id, EffectDef).manaCost(m).duration(s).cooldown(c).build()` (self buff; `.allies(radius)`
-  gives it to every ally within `radius` tiles instead, caster included; description gets `{seconds}`, `{radius}`).
+  gives it to every ally within `radius` tiles instead, caster included; `.secondsFrom(Stat)` and `.powerFrom(Stat)` let a
+  stat of the caster lengthen it (seconds) or strengthen it (percent); description gets `{seconds}`, `{radius}`).
 - Name: `ability.<id>.name` in the bundle.
 - Scale damage with `StatsComponent.abilityDamage`; cooldown reduction via `Combat.cooldown(entity, seconds)` is
   applied by the caller.
+- Behaviour a skill adds to an ability: an interface of the ability's own extending `content/abilities/AbilityUpgrade`, with
+  hooks that do nothing by default, one class per upgrade. A skill node gives it with
+  `.upgrades(new X(...))` (below); the ability runs every one in `AbilitiesComponent.upgrades(ItsUpgrade.class)`.
 - An ability does nothing until a skill grants it (below).
 
 ## Skills and skill trees
@@ -184,10 +190,12 @@ Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSki
   rivals (`SkillTree.rivals`) unless one needs the other; `SkillTree.of` rejects a node whose only path forces two rivals.
 - Node of a tree with archetypes: `SkillNode.builder(id, SkillKind.X).in(archetype).at(col, row).below(parent).touches(ability)`,
   then `.stats(source -> ...)`, `.casts(combo, Abilities.X)` (kind `ABILITY`) or `.changes(abilityNode, Abilities.X)` (kind
-  `CHANGE`), then `.build()`. Cost and gate come from the kind. Either every node of a tree has a cell or none has. List a
+  `CHANGE`), `.upgrades(AbilityUpgrade...)` on a node that touches an ability (its text may name their `args`), then
+  `.build()`. Cost and gate come from the kind. Either every node of a tree has a cell or none has. List a
   node after its parents and the ability it touches. Text `archetype.<id>.name` for each `Archetype`.
   `ArchetypeRulesTest` (`gradlew.bat core:test`) says which rule of `docs/skill-tree-design.md` such a tree breaks.
-- New skill-only stat (e.g. `LIGHT_BEAM_RANGE`): add to `stats/Stat` in group `SKILL`, read it in the ability.
+- New skill-only stat (e.g. `LIGHT_BEAM_RANGE`): add to `stats/Stat` in group `SKILL`, with its text
+  `stat.<name>`, read it in the ability. A percent one is read with `StatsComponent.power(stat)` (20 = 1.2).
 - Text `skill.<id>.name/.description` (cost and cooldown lines are appended automatically).
 - Skill points per level: `progression/LevelRewards`.
 
@@ -201,7 +209,7 @@ Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by
 
 New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `PulseDamage`, `ShootNearest`,
 `HealAllies`): `void act(TotemAction.Pulse p)` with `p.world()`, `p.hits()`, `p.targets()`, `p.totem()`, `p.owner()`,
-`p.at()`, `p.radius()`; plus `args` for its description.
+`p.at()`, `p.radius()`, `p.power()` (1 as defined; what `Stat.TOTEM_POWER` raises); plus `args` for its description.
 
 ## Pets
 

@@ -1,9 +1,13 @@
 package io.github.asdru22.fridium.content.skills;
 
+import io.github.asdru22.fridium.content.Description;
+import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.abilities.Ability;
+import io.github.asdru22.fridium.content.abilities.AbilityUpgrade;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatNode;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -20,6 +24,7 @@ public final class SkillNodeBuilder {
     private String combo;
     private Ability ability;
     private Function<Source, StatNode> effect = s -> StatNode.empty();
+    private List<AbilityUpgrade> upgrades = List.of();
 
     SkillNodeBuilder(String id, SkillKind kind) {
         this.id = id;
@@ -88,6 +93,15 @@ public final class SkillNodeBuilder {
     }
 
     /**
+     * What it makes the ability it {@link #touches} do beyond stats. Its description may name their numbers
+     * ({@link AbilityUpgrade#args}) beside those of its stats or ability.
+     */
+    public SkillNodeBuilder upgrades(AbilityUpgrade... upgrades) {
+        this.upgrades = List.of(upgrades);
+        return this;
+    }
+
+    /**
      * @throws IllegalArgumentException for parts that are missing or do not suit its kind
      */
     public SkillNode build() {
@@ -97,14 +111,17 @@ public final class SkillNodeBuilder {
         if (kind.change() && touches == null) throw new IllegalArgumentException(id + " changes no ability");
         if (kind.gate() > 0 && archetype == null)
             throw new IllegalArgumentException(id + " has a gate but no archetype to count");
-        if (ability == null)
-            return new SkillNode(id, SkillNode.describe(id, effect), kind, archetype, spot, null, touches, requires,
-                kind.cost(), effect, a -> {
-            });
+        if (!upgrades.isEmpty() && touches == null)
+            throw new IllegalArgumentException(id + " upgrades an ability but touches none");
         // Captured here, so changing the builder afterwards does not change the node.
         var clicks = combo;
         var cast = ability;
-        return new SkillNode(id, SkillNode.describe(id, cast), kind, archetype, spot, clicks, touches, requires,
-            kind.cost(), effect, a -> a.bind(clicks, cast));
+        var added = upgrades;
+        var described = cast == null ? SkillNode.describe(id, effect) : SkillNode.describe(id, cast);
+        var description = new Description(described.keys(), described.args().and(DescriptionArgs.all(added)));
+        return new SkillNode(id, description, kind, archetype, spot, clicks, touches, requires, kind.cost(), effect, a -> {
+            if (cast != null) a.bind(clicks, cast);
+            added.forEach(a::upgrade);
+        });
     }
 }

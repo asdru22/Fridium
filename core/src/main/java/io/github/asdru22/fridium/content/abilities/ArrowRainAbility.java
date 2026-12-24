@@ -47,7 +47,7 @@ public final class ArrowRainAbility implements Ability {
     }
 
     @Override
-    public double manaCost() {
+    public double manaCost(StatsComponent stats) {
         return COST;
     }
 

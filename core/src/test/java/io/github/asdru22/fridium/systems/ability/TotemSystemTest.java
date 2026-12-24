@@ -27,6 +27,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -81,8 +82,12 @@ class TotemSystemTest {
     }
 
     private Entity plant(TotemDef def, Entity owner) {
+        return plant(def, owner, TotemBoost.NONE);
+    }
+
+    private Entity plant(TotemDef def, Entity owner, TotemBoost boost) {
         var at = owner.getComponent(TransformComponent.class).orElseThrow().pos;
-        return TotemSpawner.spawn(world, def, owner, "test", at.x, at.y, at.z);
+        return TotemSpawner.spawn(world, def, owner, "test", boost, at.x, at.y, at.z);
     }
 
     private void run(float seconds) {
@@ -170,12 +175,48 @@ class TotemSystemTest {
         });
         var first = plant(def, owner);
         var others = plant(def, actor(Team.HEROES, 3, 1));
-        var artefacts = TotemSpawner.spawn(world, def, owner, "artefact.test", 1, 1, Level.FLOOR_H);
+        var artefacts = TotemSpawner.spawn(world, def, owner, "artefact.test", TotemBoost.NONE, 1, 1, Level.FLOOR_H);
         run(1);
         var second = plant(def, owner);
         run(0.25f);
         assertFalse(world.contains(first), "one stands per owner and source");
         for (var e : new Entity[]{second, others, artefacts}) assertTrue(world.contains(e));
+    }
+
+    @Test
+    void aBoostAddsHealthWithoutTimeAndTimeWithoutHealth() {
+        var def = totem(8, 1, 2, pulse -> {
+        });
+        var sturdy = plant(def, actor(Team.HEROES, 1, 1), new TotemBoost(0, 1.5, 1, 1));
+        assertEquals(75, health(sturdy), 1e-6);
+        assertEquals(8 * Network.TICK_RATE, ticksStanding(sturdy));
+        var lasting = plant(def, actor(Team.HEROES, 1, 1), new TotemBoost(4, 1, 1, 1));
+        assertEquals(50, health(lasting), 1e-6);
+        assertEquals(12 * Network.TICK_RATE, ticksStanding(lasting));
+    }
+
+    @Test
+    void itsActionLearnsHowStrongItIs() {
+        float[] power = {0};
+        plant(totem(8, 1, 2, pulse -> power[0] = pulse.power()), actor(Team.HEROES, 1, 1), new TotemBoost(0, 1, 1.2f, 1));
+        run(1);
+        assertEquals(1.2f, power[0]);
+    }
+
+    @Test
+    void withRoomForTwoTheThirdReplacesTheOldest() {
+        var owner = actor(Team.HEROES, 1, 1);
+        var def = totem(8, 1, 2, pulse -> {
+        });
+        var two = new TotemBoost(0, 1, 1, 2);
+        var first = plant(def, owner, two);
+        var second = plant(def, owner, two);
+        run(0.25f);
+        assertTrue(world.contains(first) && world.contains(second));
+        var third = plant(def, owner, two);
+        run(0.25f);
+        assertFalse(world.contains(first));
+        assertTrue(world.contains(second) && world.contains(third));
     }
 
     @Test
@@ -287,7 +328,7 @@ class TotemSystemTest {
         var owner = actor(Team.HEROES, 9, 1);
         var orc = EnemySpawner.spawn(world, Enemies.ORC, 2, 1);
         var totem = TotemSpawner.spawn(world, totem(60, 1, 2, pulse -> {
-        }), owner, "test", 5, 1, Level.FLOOR_H);
+        }), owner, "test", TotemBoost.NONE, 5, 1, Level.FLOOR_H);
 
         assertTrue(ticksStanding(totem) < 30 * Network.TICK_RATE, "destroyed long before it wears out");
         assertTrue(totem.hasComponent(HitsTakenComponent.class));

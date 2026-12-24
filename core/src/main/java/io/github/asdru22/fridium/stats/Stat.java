@@ -68,6 +68,44 @@ public enum Stat {
      */
     LIGHT_BEAM_BOUNCES(SKILL, 0),
     /**
+     * Mana taken off the cost of each Dash, which never goes below 0.
+     */
+    DASH_MANA_CUT(SKILL, 0),
+    /**
+     * Percent added to the damage of each Dash, before {@link #ABILITY_DAMAGE}.
+     */
+    DASH_POWER(SKILL, 0),
+    /**
+     * Mana taken off the cost of every ability that plants a totem, which never goes below 0.
+     */
+    TOTEM_MANA_CUT(SKILL, 0),
+    /**
+     * Seconds added to the time each totem planted by an ability stands if nothing hits it: its health wears down
+     * slower. This and the totem stats below leave artefacts' totems alone.
+     */
+    TOTEM_SECONDS(SKILL, 0),
+    /**
+     * Percent added to a totem's health: it survives more hits, but stands no longer untouched.
+     */
+    TOTEM_HEALTH(SKILL, 0),
+    /**
+     * Percent added to how strong a totem is ({@link io.github.asdru22.fridium.combat.TotemAction.Pulse#power}): what
+     * that means is up to what it does.
+     */
+    TOTEM_POWER(SKILL, 0),
+    /**
+     * Totems from each ability that can stand at once, on top of the first.
+     */
+    TOTEM_COUNT(SKILL, 0),
+    /**
+     * Seconds added to Brace.
+     */
+    BRACE_SECONDS(SKILL, 0),
+    /**
+     * Percent added to how strong Brace is.
+     */
+    BRACE_POWER(SKILL, 0),
+    /**
      * Percent taken off the cooldown of abilities and active artefacts: 10 makes them ready again 10% sooner. At most
      * 80, so nothing becomes free to spam.
      */

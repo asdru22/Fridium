@@ -44,6 +44,14 @@ public final class StatsComponent implements Component {
     }
 
     /**
+     * How strong {@code percent}, a stat counted in percent such as {@link Stat#DASH_POWER}, makes what it is for: 1 at
+     * 0, 1.2 at 20.
+     */
+    public double power(Stat percent) {
+        return 1 + value(percent) / 100;
+    }
+
+    /**
      * Replaces every equipment modifier with those of {@code loadout}.
      */
     public void setEquipment(Loadout loadout) {

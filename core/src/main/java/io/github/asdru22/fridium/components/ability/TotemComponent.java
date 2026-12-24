@@ -22,13 +22,18 @@ public final class TotemComponent implements Component {
      */
     public final String source;
     /**
-     * Seconds it stands if nothing hits it: how long its full health takes to wear down. The def's when planted.
+     * Seconds it stands if nothing hits it: how long its full health takes to wear down. The def's unless its spawner
+     * says otherwise.
      */
     public float lifetime;
     /**
      * Tiles it reaches. The def's when planted.
      */
     public float radius;
+    /**
+     * How strong what it does is: 1 as defined, 1.2 for 20% more. Its action makes of it what fits.
+     */
+    public float power = 1;
     /**
      * Seconds until its next action. A double, like health, so that an action due as the totem wears out is not lost to
      * rounding.

@@ -29,14 +29,16 @@ import java.util.List;
  * Server side: acts on each hero's {@link PlayerInputComponent}. Movement and jumping go through
  * {@link Movement#steer}, at the {@link WasdMovementComponent} speed; the aim point sets the {@link AimComponent}; an attack
  * press swings or shoots this tick if the cooldown is over, and is dropped otherwise; a finished combo casts the bound
- * ability if its cooldown in the {@link CooldownsComponent} is over and the {@link ManaComponent} pays for it, then
- * starts that cooldown ({@link Combat#cooldown(Entity, float)}), and reports the result to the player; each cast is
- * told to the {@link Listener} by the hero's connection id.
+ * ability if its cooldown in the {@link CooldownsComponent} is over, it does not {@link Ability#refuse refuse}, and the
+ * {@link ManaComponent} pays its {@link Ability#price}, then starts that cooldown
+ * ({@link Combat#cooldown(Entity, float)}), and reports the result to the player; each cast is told to
+ * the {@link Listener} by the hero's connection id, with the mana it paid.
  * Dying heroes ignore their input. Add it first.
  */
 public final class PlayerInputSystem implements GameSystem {
     /**
-     * Casts found this tick, made after iterating because casting may spawn entities.
+     * Casts asked for this tick, decided and made one by one after iterating: casting may spawn entities, and may change
+     * the price or cooldown of the next.
      */
     private final List<Cast> casts = new ArrayList<>();
     private final Level level;
@@ -71,18 +73,35 @@ public final class PlayerInputSystem implements GameSystem {
             in.combos.clear();
         });
 
-        for (var c : casts) {
-            var aim = c.caster.getComponent(AimComponent.class);
-            if (aim.isEmpty()) continue;
-            Log.info("Ability", c.ability.id());
-            c.ability.cast(world, c.caster, aim.get().target);
-            if (c.ability.cooldown() > 0) c.caster.getOrAdd(CooldownsComponent.class, CooldownsComponent::new).cooldowns
-                .start(c.ability.id(), Combat.cooldown(c.caster, c.ability.cooldown()));
-            result(c.caster, c.ability, Protocol.CastResult.Outcome.CAST);
-            c.caster.getComponent(ClientConnectionComponent.class)
-                .ifPresent(conn -> listener.cast(conn.connectionId(), c.ability.manaCost()));
-        }
+        for (var c : casts) cast(world, c.caster, c.ability);
         casts.clear();
+    }
+
+    private void cast(World world, Entity caster, Ability ability) {
+        var aim = caster.getComponent(AimComponent.class);
+        if (aim.isEmpty()) return;
+        var target = aim.get().target;
+        if (!caster.getComponent(CooldownsComponent.class).map(c -> c.cooldowns.ready(ability.id())).orElse(true)) {
+            result(caster, ability, Protocol.CastResult.Outcome.ON_COOLDOWN);
+            return;
+        }
+        var refusal = ability.refuse(world, caster, target);
+        if (refusal.isPresent()) {
+            result(caster, ability, refusal.get());
+            return;
+        }
+        double price = ability.price(caster);
+        if (price > 0 && !caster.getComponent(ManaComponent.class).map(m -> m.spend(price)).orElse(false)) {
+            result(caster, ability, Protocol.CastResult.Outcome.NO_MANA);
+            return;
+        }
+        Log.info("Ability", ability.id());
+        ability.cast(world, caster, target);
+        if (ability.cooldown() > 0) caster.getOrAdd(CooldownsComponent.class, CooldownsComponent::new).cooldowns
+            .start(ability.id(), Combat.cooldown(caster, ability.cooldown()));
+        result(caster, ability, Protocol.CastResult.Outcome.CAST);
+        caster.getComponent(ClientConnectionComponent.class)
+            .ifPresent(conn -> listener.cast(conn.connectionId(), price));
     }
 
     private void act(Entity e, PlayerInputComponent in) {
@@ -104,20 +123,7 @@ public final class PlayerInputSystem implements GameSystem {
         var abilities = e.getComponent(AbilitiesComponent.class);
         for (var combo : in.combos) {
             var ability = abilities.map(a -> a.get(combo)).orElse(null);
-            if (ability == null) continue;
-            boolean ready = e.getComponent(CooldownsComponent.class)
-                .map(c -> c.cooldowns.ready(ability.id())).orElse(true);
-            // A second combo in the same tick would find the cooldown not started yet.
-            if (!ready || ability.cooldown() > 0 && casts.stream().anyMatch(c -> c.caster == e && c.ability == ability)) {
-                result(e, ability, Protocol.CastResult.Outcome.ON_COOLDOWN);
-                continue;
-            }
-            var mana = e.getComponent(ManaComponent.class);
-            if (mana.isEmpty() || !mana.get().spend(ability.manaCost())) {
-                result(e, ability, Protocol.CastResult.Outcome.NO_MANA);
-                continue;
-            }
-            casts.add(new Cast(e, ability));
+            if (ability != null) casts.add(new Cast(e, ability));
         }
     }
 

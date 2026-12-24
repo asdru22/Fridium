@@ -23,7 +23,7 @@ public final class LightBeamAbility implements Ability {
     private static final float HEIGHT = 0.6f, AHEAD = 0.35f;
 
     @Override public String id() { return "light_beam"; }
-    @Override public double manaCost() { return COST; }
+    @Override public double manaCost(StatsComponent stats) { return COST; }
     @Override public float cooldown() { return 1; }
 
     /**

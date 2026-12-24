@@ -465,7 +465,11 @@ public final class Protocol {
         public Outcome outcome;
 
         public enum Outcome {
-            CAST(false), NO_MANA(true), ON_COOLDOWN(true);
+            CAST(false), NO_MANA(true), ON_COOLDOWN(true),
+            /**
+             * The ability needs someone to cast it on, and nobody is where it was aimed.
+             */
+            NO_TARGET(true);
 
             /**
              * Whether the ability was refused: the HUD shows it as a failure.

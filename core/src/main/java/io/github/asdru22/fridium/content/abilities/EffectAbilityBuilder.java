@@ -1,16 +1,19 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.stats.Stat;
 
 /**
  * Builds an {@link EffectAbility}, started by {@link EffectAbility#builder}. The duration must be set; mana cost and
- * cooldown are 0 and the effect goes to the caster alone unless set.
+ * cooldown are 0, no stat changes the effect's time or power, and it goes to the caster alone unless set.
  */
 public final class EffectAbilityBuilder {
     private final String id;
     private final EffectDef effect;
     private double manaCost;
     private float duration;
+    private Stat secondsStat;
+    private Stat powerStat;
     private float cooldown;
     private EffectTargets targets = new EffectTargets.Self();
 
@@ -33,7 +36,23 @@ public final class EffectAbilityBuilder {
     }
 
     /**
-     * Seconds before it can be cast again, before {@link io.github.asdru22.fridium.stats.Stat#COOLDOWN_REDUCTION}.
+     * The stat of the caster that adds seconds to the {@link #duration}, such as {@link Stat#BRACE_SECONDS}.
+     */
+    public EffectAbilityBuilder secondsFrom(Stat stat) {
+        this.secondsStat = stat;
+        return this;
+    }
+
+    /**
+     * The stat of the caster that makes the effect stronger, in percent, such as {@link Stat#BRACE_POWER}.
+     */
+    public EffectAbilityBuilder powerFrom(Stat stat) {
+        this.powerStat = stat;
+        return this;
+    }
+
+    /**
+     * Seconds before it can be cast again, before {@link Stat#COOLDOWN_REDUCTION}.
      */
     public EffectAbilityBuilder cooldown(float cooldown) {
         this.cooldown = cooldown;
@@ -56,6 +75,6 @@ public final class EffectAbilityBuilder {
      * @throws IllegalArgumentException for a duration that is not positive, or a negative mana cost or cooldown
      */
     public EffectAbility build() {
-        return new EffectAbility(id, manaCost, effect, duration, cooldown, targets);
+        return new EffectAbility(id, manaCost, effect, duration, secondsStat, powerStat, cooldown, targets);
     }
 }
