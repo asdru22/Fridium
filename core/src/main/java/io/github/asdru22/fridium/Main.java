@@ -288,8 +288,8 @@ public class Main extends Game {
     public void switchTo(Screen next) {
         var old = getScreen();
         setScreen(next);
-        // The creative screen waits for its game to end.
-        if (old != null && old != editing) old.dispose();
+        // The creative screen waits for its game to end, and is still the current one when that game never started.
+        if (old != null && old != next && old != editing) old.dispose();
     }
 
     @Override

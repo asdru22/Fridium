@@ -70,8 +70,8 @@ public final class ProjectileSystem implements GameSystem {
                 if (p.stuck >= STICK_TIME) world.despawn(arrow);
                 return;
             }
-            // One made to bounce flies level, so past an open edge of the level nothing would ever stop it.
-            if (p.type.bounces() > 0 && !level.inside(Level.tile(at.pos.x), Level.tile(at.pos.y))) {
+            // Without gravity it may fly level or upward, so past the edge of the level nothing would ever stop it.
+            if (p.type.gravity() == 0 && !level.inside(Level.tile(at.pos.x), Level.tile(at.pos.y))) {
                 world.despawn(arrow);
                 return;
             }

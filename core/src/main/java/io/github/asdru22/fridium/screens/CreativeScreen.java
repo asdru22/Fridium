@@ -1,7 +1,5 @@
 package io.github.asdru22.fridium.screens;
 
-import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
@@ -51,10 +49,6 @@ public final class CreativeScreen extends ScreenAdapter {
             return true;
         }
     };
-    /**
-     * Whether ESC was pressed once with unsaved changes, so the next one leaves.
-     */
-    private boolean leaveArmed;
 
     /**
      * Edits {@code map}, saved before as {@code name}, or a new map when {@code name} is null.
@@ -84,12 +78,10 @@ public final class CreativeScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         if (Gdx.input.isKeyJustPressed(Keys.ESCAPE) && !editor.back()) {
-            if (!editor.dirty() || leaveArmed) {
+            if (editor.leave()) {
                 main.showMenu(null);
                 return;
             }
-            leaveArmed = true;
-            editor.say(Text.get(Txt.EDITOR_UNSAVED));
         }
         boolean ctrl = Gdx.input.isKeyPressed(Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Keys.CONTROL_RIGHT);
         if (!editor.prompting()) keys(delta, ctrl);

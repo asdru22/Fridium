@@ -60,6 +60,10 @@ final class EditorSession {
     private boolean dirty;
     private String message;
     private float messageAge;
+    /**
+     * Whether the message shown is {@link #leave}'s warning and nothing changed since, so asking again leaves.
+     */
+    private boolean leaveArmed;
 
     /**
      * {@code name} is what the map was loaded as, null for a new one.
@@ -78,6 +82,7 @@ final class EditorSession {
 
     void update(float delta) {
         messageAge += delta;
+        if (messageAge >= MESSAGE_SECONDS) leaveArmed = false;
     }
 
     Tool tool() {
@@ -323,8 +328,20 @@ final class EditorSession {
         return dirty;
     }
 
+    /**
+     * Whether the player may leave now: at once when all is saved, else only when it asks again while the warning this
+     * gives still shows and nothing was changed meanwhile.
+     */
+    boolean leave() {
+        if (!dirty || leaveArmed) return true;
+        say(Text.get(Txt.EDITOR_UNSAVED));
+        leaveArmed = true;
+        return false;
+    }
+
     void changed() {
         dirty = true;
+        leaveArmed = false;
         if (pending == null) return;
         history.addLast(pending);
         pending = null;
@@ -334,6 +351,7 @@ final class EditorSession {
     void say(String text) {
         message = text;
         messageAge = 0;
+        leaveArmed = false;
     }
 
     /**

@@ -28,6 +28,7 @@ import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.text.Language;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.Descriptions;
 import com.badlogic.gdx.files.FileHandle;
@@ -159,7 +160,11 @@ class ContentTest {
      */
     @Test
     void everyContentIdHasANameInTheBundle() {
-        Text.load(new FileHandle(new File("../assets/i18n/strings")));
+        for (var language : Language.values()) assertEveryContentIdHasAName(language);
+    }
+
+    private static void assertEveryContentIdHasAName(Language language) {
+        Text.load(new FileHandle(new File("../assets/i18n/strings")), language);
         for (var item : Items.all()) assertFalse(Text.item(item).isBlank(), item.id());
         for (var item : Items.all()) if (item.lore()) assertFalse(Text.itemLore(item).isBlank(), item.id());
         for (var effect : Effects.all()) {

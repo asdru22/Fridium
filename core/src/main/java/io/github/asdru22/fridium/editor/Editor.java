@@ -92,8 +92,11 @@ public final class Editor implements Disposable {
         hud = new EditorHud(kit);
     }
 
-    public boolean dirty() {
-        return session.dirty();
+    /**
+     * Whether the player may leave now; false after warning of unsaved changes, for it to ask again.
+     */
+    public boolean leave() {
+        return session.leave();
     }
 
     public void say(String message) {

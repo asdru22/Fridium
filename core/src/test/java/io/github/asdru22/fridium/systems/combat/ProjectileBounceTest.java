@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.entities.ProjectileSpawner;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,5 +45,21 @@ class ProjectileBounceTest {
 
         assertEquals(0, p.bounces);
         assertTrue(world.first(ProjectileComponent.class).isEmpty());
+    }
+
+    @Test
+    void oneWithoutGravityIsGoneOnceItLeavesTheLevel() {
+        for (var type : List.of(Projectiles.FIREBALL, Projectiles.BOLT, Projectiles.LIGHT_BEAM)) {
+            var world = new World();
+            world.addSystem(new PhysicsSystem(level));
+            world.addSystem(new ProjectileSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))));
+            // Climbs over the wall, so no block ever stops it.
+            ProjectileSpawner.spawn(world, type, world.spawn(), new Vector3(3, 2, 1.6f), new Vector3(10, 0, 5),
+                new Vector2(1, 0), 0, null);
+
+            for (int tick = 0; tick < 120; tick++) world.update(1 / 60f);
+
+            assertTrue(world.first(ProjectileComponent.class).isEmpty(), type.toString());
+        }
     }
 }

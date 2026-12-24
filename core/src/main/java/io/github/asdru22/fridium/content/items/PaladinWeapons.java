@@ -36,7 +36,7 @@ public final class PaladinWeapons {
         .melee(new AttackShape.Line(0.6f))
         .bonuses(
             Bonus.flat(Stat.RANGE, 3),
-            Bonus.flat(Stat.DAMAGE, 1124),
+            Bonus.flat(Stat.DAMAGE, 6),
             Bonus.flat(Stat.KNOCKBACK, 0.4),
             Bonus.flat(Stat.ATTACK_SPEED, 2.6))
         .register();

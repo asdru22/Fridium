@@ -1,23 +1,22 @@
 package io.github.asdru22.fridium.level;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.files.FileHandle;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeSet;
 
 /**
  * Saved maps: one {@link LevelFormat JSON} file each in the {@value #FOLDER} folder beside the game, which is
- * {@code assets/maps} when run from Gradle, the {@value #LOBBY} every multiplayer game starts in among them. The built-in
- * {@link Level#testRoom()} is always offered first.
+ * {@code assets/maps} when run from Gradle, the {@value #LOBBY} every multiplayer game starts in among them. The maps the
+ * game ships with are also inside its jar, for a game run without that folder; a map saved beside the game replaces the
+ * shipped one of its name. The built-in {@link Level#testRoom()} is always offered first.
  */
 public final class MapFiles {
     public static final String FOLDER = "maps";
@@ -30,25 +29,40 @@ public final class MapFiles {
      */
     public static final String LOBBY = "lobby";
     private static final String EXTENSION = ".json";
+    /**
+     * Every shipped asset's path, one a line, written by the build: a folder inside a jar cannot be listed.
+     */
+    private static final String ASSET_LIST = "assets.txt";
 
     private MapFiles() {
     }
 
     /**
-     * The test room, then every saved map by name.
+     * The test room, then every saved or shipped map by name.
      */
     public static List<String> names() {
+        var saved = new TreeSet<>(shipped());
+        var folder = Gdx.files.local(FOLDER);
+        if (folder.isDirectory())
+            for (var file : folder.list(EXTENSION)) saved.add(file.nameWithoutExtension());
+        saved.remove(TESTROOM);
         var names = new ArrayList<String>();
         names.add(TESTROOM);
-        var folder = Gdx.files.local(FOLDER);
-        if (folder.isDirectory()) {
-            Arrays.stream(folder.list(EXTENSION))
-                .map(FileHandle::nameWithoutExtension)
-                .filter(name -> !name.equals(TESTROOM))
-                .sorted(Comparator.naturalOrder())
-                .forEach(names::add);
-        }
+        names.addAll(saved);
         return names;
+    }
+
+    /**
+     * Names of the maps the game ships with, none if the build left no list. One listed but gone since is left out.
+     */
+    private static List<String> shipped() {
+        var list = Gdx.files.internal(ASSET_LIST);
+        if (!list.exists()) return List.of();
+        return list.readString("UTF-8").lines()
+            .filter(path -> path.startsWith(FOLDER + "/") && path.endsWith(EXTENSION))
+            .map(path -> path.substring(FOLDER.length() + 1, path.length() - EXTENSION.length()))
+            .filter(name -> !name.contains("/") && Gdx.files.internal(path(name)).exists())
+            .toList();
     }
 
     /**
@@ -60,7 +74,8 @@ public final class MapFiles {
     }
 
     private static String text(String name) {
-        var file = file(name);
+        var file = Gdx.files.local(path(name));
+        if (!file.exists()) file = Gdx.files.internal(path(name));
         if (!file.exists()) throw new IllegalArgumentException("No map " + name);
         return file.readString("UTF-8");
     }
@@ -95,7 +110,7 @@ public final class MapFiles {
      * for none.
      */
     public static void save(String name, Level level, RoomPlacement placement) {
-        file(name).writeString(LevelFormat.write(level, placement), false, "UTF-8");
+        Gdx.files.local(path(name)).writeString(LevelFormat.write(level, placement), false, "UTF-8");
     }
 
     /**
@@ -106,7 +121,7 @@ public final class MapFiles {
         return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
     }
 
-    private static FileHandle file(String name) {
-        return Gdx.files.local(FOLDER + "/" + name + EXTENSION);
+    private static String path(String name) {
+        return FOLDER + "/" + name + EXTENSION;
     }
 }
