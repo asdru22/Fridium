@@ -7,8 +7,7 @@ import io.github.asdru22.fridium.ecs.World;
 import java.util.random.RandomGenerator;
 
 /**
- * What a {@link Strike} does when its wind-up ends with the foe still in reach: implementations are in
- * {@code combat/strikes/}.
+ * What a {@link Strike} does when its wind-up ends: implementations are in {@code combat/strikes/}.
  */
 public interface StrikeBlow {
     /**
@@ -17,6 +16,14 @@ public interface StrikeBlow {
      */
     default boolean needsSight() {
         return false;
+    }
+
+    /**
+     * Whether it lands the moment the wind-up ends, so a foe out of reach or {@link Combat#invulnerable} by then escapes
+     * it. One that does not, such as a shot, is let go anyway, and whatever it lets go hits or misses on its own.
+     */
+    default boolean landsAtOnce() {
+        return true;
     }
 
     /**

@@ -7,7 +7,8 @@ import io.github.asdru22.fridium.ecs.Component;
 /**
  * Lets a creature that fights on its own, an enemy or a pet, strike its nearest foe of another team once it is within
  * {@link Strike#reach} tiles. The attack winds up for {@link Strike#windup} seconds, playing the attack animation, and
- * only lands if the foe is still in reach, so it can be dodged. Then it waits {@link Strike#cooldown} seconds. Damage
+ * only lands if the foe is still in reach, so it can be dodged; a shot is let go anyway
+ * ({@link StrikeBlow#landsAtOnce}). Then it waits {@link Strike#cooldown} seconds. Damage
  * and crits come from the entity's {@link StatsComponent}, the hit kind from its {@link AttackerComponent}.
  * {@link io.github.asdru22.fridium.systems.combat.StrikeSystem} drives it.
  */

@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Movement;
@@ -24,7 +25,8 @@ import java.util.random.RandomGenerator;
  * Runs {@link StrikeComponent}s: an enemy or pet within reach of its foe ({@link Targeting#foe}: the nearest living
  * one, or its taunter alone while taunted) turns to it and winds up, standing still; when the wind-up ends and that foe is in reach, its
  * {@link StrikeBlow} is delivered, whose hits land through {@link HitResolver#land}, with the
- * same feedback as the player's hits. A blow that {@link StrikeBlow#needsSight needs sight} only starts with it. Enemies so strike heroes and pets, and pets strike enemies. Dying cancels a
+ * same feedback as the player's hits. A blow that does not {@link StrikeBlow#landsAtOnce land at once} is delivered even
+ * if the foe got out of reach. A blow that {@link StrikeBlow#needsSight needs sight} only starts with it. Enemies so strike heroes and pets, and pets strike enemies. Dying cancels a
  * wind-up; being knocked back does not, so a creature under steady hits can still strike back. Add it after
  * {@link ChaseSystem}, so the wind-up's standstill wins over the chase velocity.
  */
@@ -87,7 +89,7 @@ public final class StrikeSystem implements GameSystem {
 
             attack.windupLeft = -1;
             attack.timer = attack.cooldown;
-            if (!inReach || !hits.canHit(e, foe.entity())) return;
+            if (attack.blow.landsAtOnce() && !inReach || !deliverable(attack.blow, e, foe.entity())) return;
             blows.add(attack.blow);
             deliveries.add(new StrikeBlow.Delivery(world, e, foe.entity(), offset, attack.knockback, hits, rng));
         });
@@ -95,9 +97,17 @@ public final class StrikeSystem implements GameSystem {
         for (int i = 0; i < blows.size(); i++) {
             var delivery = deliveries.get(i);
             // Asked again: an earlier blow this tick may have changed it.
-            if (hits.canHit(delivery.striker(), delivery.target())) blows.get(i).deliver(delivery);
+            if (deliverable(blows.get(i), delivery.striker(), delivery.target())) blows.get(i).deliver(delivery);
         }
         blows.clear();
         deliveries.clear();
+    }
+
+    /**
+     * Whether {@code striker} may deliver {@code blow} to {@code target} now. Invulnerability frames only stop one that
+     * lands at once: they are over by the time a shot arrives, or it is checked again there.
+     */
+    private boolean deliverable(StrikeBlow blow, Entity striker, Entity target) {
+        return blow.landsAtOnce() ? hits.canHit(striker, target) : hits.canFollowUp(striker, target);
     }
 }

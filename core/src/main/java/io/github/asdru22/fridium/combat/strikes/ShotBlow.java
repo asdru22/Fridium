@@ -27,6 +27,11 @@ public record ShotBlow(ProjectileDef projectile, float speed) implements StrikeB
     }
 
     @Override
+    public boolean landsAtOnce() {
+        return false;
+    }
+
+    @Override
     public void deliver(Delivery d) {
         var from = d.striker().getComponent(TransformComponent.class).orElse(null);
         var to = d.target().getComponent(TransformComponent.class).orElse(null);
