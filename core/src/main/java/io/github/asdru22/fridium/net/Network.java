@@ -33,10 +33,11 @@ public final class Network {
      */
     public static final float INTERPOLATION_DELAY = 2 * SNAPSHOT_EVERY;
     /**
-     * KryoNet buffer sizes in bytes. A whole snapshot, and the level's JSON, must fit in the object buffer.
+     * KryoNet buffer sizes in bytes. A whole snapshot, and the level's JSON, must fit in the object buffer: a
+     * generated level of 200 by 200 tiles takes up to about 170 KB.
      */
-    public static final int WRITE_BUFFER = 256 * 1024;
-    public static final int OBJECT_BUFFER = 128 * 1024;
+    public static final int WRITE_BUFFER = 1024 * 1024;
+    public static final int OBJECT_BUFFER = 512 * 1024;
     /**
      * Milliseconds a client waits for the host to answer.
      */

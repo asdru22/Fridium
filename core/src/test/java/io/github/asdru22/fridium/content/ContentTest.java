@@ -23,6 +23,8 @@ import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.sets.ArmorSets;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
+import io.github.asdru22.fridium.content.terrain.TerrainDef;
+import io.github.asdru22.fridium.content.terrain.Terrains;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.EquipSlot;
@@ -142,6 +144,7 @@ class ContentTest {
         assertConstantsFound(LootTable.class, LootTables::get, LootTables::id);
         assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass);
         assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id);
+        assertConstantsFound(TerrainDef.class, Terrains::byId, TerrainDef::id);
         assertConstantsFound(PetDef.class, Pets::get, PetDef::id);
         assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero);
         int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id);
