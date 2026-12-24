@@ -186,6 +186,7 @@ Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSki
   then `.stats(source -> ...)`, `.casts(combo, Abilities.X)` (kind `ABILITY`) or `.changes(abilityNode, Abilities.X)` (kind
   `CHANGE`), then `.build()`. Cost and gate come from the kind. Either every node of a tree has a cell or none has. List a
   node after its parents and the ability it touches. Text `archetype.<id>.name` for each `Archetype`.
+  `ArchetypeRulesTest` (`gradlew.bat core:test`) says which rule of `docs/skill-tree-design.md` such a tree breaks.
 - New skill-only stat (e.g. `LIGHT_BEAM_RANGE`): add to `stats/Stat` in group `SKILL`, read it in the ability.
 - Text `skill.<id>.name/.description` (cost and cooldown lines are appended automatically).
 - Skill points per level: `progression/LevelRewards`.
