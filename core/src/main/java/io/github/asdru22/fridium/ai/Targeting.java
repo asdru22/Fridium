@@ -66,6 +66,21 @@ public final class Targeting {
     }
 
     /**
+     * The foe {@code seeker} goes to hit: its taunter while it is taunted ({@link AggroComponent#taunted}), however far,
+     * else {@link #nearestHostile}. Ask this rather than the nearest wherever a taunt must hold, so that walking and
+     * striking agree on it.
+     */
+    public Target foe(Entity seeker, Vector3 pos) {
+        var aggro = seeker.getComponent(AggroComponent.class).orElse(null);
+        if (aggro != null && aggro.taunted) {
+            for (var candidate : living) {
+                if (candidate.entity == aggro.target) return candidate;
+            }
+        }
+        return nearestHostile(seeker, pos);
+    }
+
+    /**
      * Calls {@code visit} with every living entity on the team of {@code self} within {@code radius} tiles of
      * {@code pos} on the floor, {@code self} included if it has health. Nothing if {@code self} has no team.
      */

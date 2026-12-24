@@ -111,19 +111,21 @@ public final class ChaseSystem implements GameSystem {
             steer.setZero();
             climb = Movement.climb(e);
             var roam = e.getComponent(RoamComponent.class).orElse(null);
-            var angry = e.getComponent(AggroComponent.class)
-                .map(a -> a.target)
-                .flatMap(a -> a.getComponent(TransformComponent.class))
-                .orElse(null);
+            var aggro = e.getComponent(AggroComponent.class).orElse(null);
+            boolean taunted = aggro != null && aggro.taunted;
+            // A hit draws only the walk; a taunt draws the blows too, so it is left to Targeting#foe, as in StrikeSystem.
+            var angry = aggro == null || taunted || aggro.target == null ? null
+                : aggro.target.getComponent(TransformComponent.class).orElse(null);
             if (angry != null) {
                 // Whoever hit it last, however far they are: no range check.
                 target = angry.pos;
                 ai.chasing = true;
             } else {
                 // A mob walking back home ignores foes until it gets there.
-                var nearest = roam != null && roam.returning ? null : targets.nearestHostile(e, t.pos);
-                target = nearest == null ? null : nearest.pos();
-                updateChasing(ai, t.pos);
+                var foe = roam != null && roam.returning && !taunted ? null : targets.foe(e, t.pos);
+                target = foe == null ? null : foe.pos();
+                if (taunted) ai.chasing = target != null;
+                else updateChasing(ai, t.pos);
             }
             if (ai.chasing) {
                 seek(ai, t.pos, ai.stopDistance, delta);

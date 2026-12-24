@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.PetSpawner;
+import io.github.asdru22.fridium.systems.combat.StrikeSystem;
 import org.junit.jupiter.api.Test;
 
 import java.util.SplittableRandom;
@@ -93,6 +94,39 @@ class ChaseSystemTest {
         hero.getComponent(HealthComponent.class).orElseThrow().set(0);
         world.update(0.05f);
         assertNull(aggro(orc).target);
+    }
+
+    private static double health(Entity e) {
+        return e.getComponent(HealthComponent.class).orElseThrow().current();
+    }
+
+    private void fight() {
+        world.addSystem(new StrikeSystem(new SplittableRandom(1), hits));
+        for (int i = 0; i < 100; i++) world.update(0.05f);
+    }
+
+    @Test
+    void aTauntedMobHitsOnlyItsTaunter() {
+        var orc = orc(5, 1);
+        var nearer = hero(4.5f, 1);
+        var taunter = hero(6, 1);
+        aggro(orc).taunt(taunter, 10);
+
+        fight();
+        assertEquals(100, health(nearer));
+        assertTrue(health(taunter) < 100, "strikes the taunter");
+    }
+
+    @Test
+    void anAngryMobThatWasNotTauntedHitsTheNearest() {
+        var orc = orc(5, 1);
+        var nearer = hero(4.5f, 1);
+        var attacker = hero(6, 1);
+        hit(attacker, orc);
+
+        fight();
+        assertTrue(health(nearer) < 100);
+        assertEquals(100, health(attacker));
     }
 
     @Test

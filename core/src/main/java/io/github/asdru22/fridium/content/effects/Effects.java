@@ -23,7 +23,7 @@ public final class Effects {
         .register();
     /**
      * Shows that a mob was taunted and chases its taunter alone; changes no stat. Given and ended with the taunt
-     * ({@link io.github.asdru22.fridium.combat.artefacts.Taunt}, {@link io.github.asdru22.fridium.systems.ai.AggroSystem}).
+     * ({@link io.github.asdru22.fridium.combat.Taunting}, {@link io.github.asdru22.fridium.systems.ai.AggroSystem}).
      */
     public static final EffectDef TAUNTED = EffectDef.builder("taunted", Sprites.EFFECTS_TAUNTED)
         .register();
