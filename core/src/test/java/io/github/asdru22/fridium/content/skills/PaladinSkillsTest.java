@@ -26,6 +26,13 @@ class PaladinSkillsTest {
     }
 
     @Test
+    void interceptTakesDashsCombo() {
+        var abilities = new AbilitiesComponent();
+        SkillPick.ALL.from(PaladinSkills.TREE).forEach(n -> n.grant().accept(abilities));
+        assertSame(Abilities.INTERCEPT, abilities.get("RRR"));
+    }
+
+    @Test
     void guardTakesBracesComboAndTauntTotemTheShieldTotems() {
         var abilities = new AbilitiesComponent();
         PaladinSkills.TREE.nodes().stream().filter(n -> n.archetype() != PaladinSkills.WARDEN)
@@ -41,10 +48,11 @@ class PaladinSkillsTest {
     }
 
     /**
-     * What is built so far sits, costs and hangs together as {@link PlannedPaladin} has it.
+     * What is built sits, costs and hangs together as {@link PlannedPaladin} has it.
      */
     @Test
     void theArchetypesAreAsPlanned() {
+        asPlanned(PlannedPaladin.VANGUARD, PaladinSkills.VANGUARD);
         asPlanned(PlannedPaladin.WARDEN, PaladinSkills.WARDEN);
         asPlanned(PlannedPaladin.BULWARK, PaladinSkills.BULWARK);
     }

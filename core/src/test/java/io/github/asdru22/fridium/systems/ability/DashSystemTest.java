@@ -2,9 +2,11 @@ package io.github.asdru22.fridium.systems.ability;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.combat.DashBlow;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.combat.dashes.Passing;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
@@ -27,7 +29,8 @@ class DashSystemTest {
         .addSystem(new DashSystem(LEVEL, new HitResolver(new SplittableRandom(1))));
     private final VelocityComponent velocity = new VelocityComponent();
     private final DashComponent dash =
-        new DashComponent(new Vector2(1, 0), 10, 0.2f, new Hit(10, false, Hit.Kind.MELEE), 0);
+        new DashComponent(new Vector2(1, 0), 10, 0.2f,
+            new Passing(new DashBlow(new Hit(10, false, Hit.Kind.MELEE), 0)), 0);
     private final Entity dasher = actor(Team.HEROES, 1)
         .addComponent(VelocityComponent.class, velocity)
         .addComponent(DashComponent.class, dash);

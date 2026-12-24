@@ -74,19 +74,9 @@ public final class TotemSpawner {
     private static void makeRoom(World world, Entity owner, String source, int limit) {
         var standing = new ArrayList<Entity>();
         world.eachEntity(TotemComponent.class, (e, totem) -> {
-            if (totem.source.equals(source) && sameOwner(totem.owner, owner) && Combat.alive(e)) standing.add(e);
+            if (totem.source.equals(source) && Credit.sameHero(totem.owner, owner) && Combat.alive(e)) standing.add(e);
         });
         // In spawn order, so the oldest come first.
         for (int i = 0; i <= standing.size() - limit; i++) world.despawn(standing.get(i));
-    }
-
-    /**
-     * Whether both are the same hero: a player's hero that came back from death is a new entity, but its totems from
-     * before still count.
-     */
-    private static boolean sameOwner(Entity a, Entity b) {
-        if (a == b) return true;
-        var player = Credit.ownerOf(a);
-        return player.isPresent() && player.equals(Credit.ownerOf(b));
     }
 }

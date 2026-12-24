@@ -142,7 +142,7 @@ the final form is a stronger version of an ability the hero already has.
 
 ## Example: Paladin
 
-The agreed tree, not built yet. Every node, with its links and costs, is drawn in `design/paladin-skill-tree.drawio`, along
+The agreed tree, built in `content/skills/PaladinSkills`. Every node, with its links and costs, is drawn in `design/paladin-skill-tree.drawio`, along
 with the detailed rules of the totems, Intercept, Judgement and Guard. Costs, values and gates there are placeholders.
 
 The abilities, top to bottom: Dash (`RRR`, the root), Shield Totem (`RRL`: a dome that gives allies defense), Brace

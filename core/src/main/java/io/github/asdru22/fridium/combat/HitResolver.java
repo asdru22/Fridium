@@ -112,6 +112,7 @@ public final class HitResolver {
      * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a blocked hit
      * runs only the target's {@link Perk#onBlock}, a dodged one none. The target of a first hit is invulnerable by then, and a follow-up's attacker was not hit by it, so a perk that hits
      * back cannot start an endless exchange.
+     * Whoever landed one on the heroes' team is an {@link AggressorComponent} from then on.
      * A mob with an {@link AggroComponent} gets angry with the attacker's {@link Credit#sourceOf source}, whether the
      * hit lands or not.
      * Callers check {@link #canHit} first.
@@ -160,6 +161,8 @@ public final class HitResolver {
                 .ifPresent(c -> record.damageTaken(c.connectionId(), taken));
         });
         target.getComponent(UnkillableComponent.class).ifPresent(unkillable -> unkillable.idle = 0);
+        if (attacker != null && target.getComponent(TeamComponent.class).filter(t -> t.team() == Team.HEROES).isPresent())
+            attacker.getOrAdd(AggressorComponent.class, AggressorComponent::new).ago = 0;
         boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
         if (kill) knockback *= Combat.KILL_KNOCKBACK;
         if (grantsFrames) grantFrames(target);

@@ -2,17 +2,25 @@ package io.github.asdru22.fridium.content.skills;
 
 import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.combat.totems.ShieldAllies;
+import io.github.asdru22.fridium.combat.upgrades.Avenger;
 import io.github.asdru22.fridium.combat.upgrades.Bastion;
+import io.github.asdru22.fridium.combat.upgrades.Bodyguard;
+import io.github.asdru22.fridium.combat.upgrades.ChainIntercept;
 import io.github.asdru22.fridium.combat.upgrades.Challenge;
+import io.github.asdru22.fridium.combat.upgrades.DomeRush;
+import io.github.asdru22.fridium.combat.upgrades.Execute;
+import io.github.asdru22.fridium.combat.upgrades.FallenStar;
 import io.github.asdru22.fridium.combat.upgrades.LastLight;
 import io.github.asdru22.fridium.combat.upgrades.Overflow;
 import io.github.asdru22.fridium.combat.upgrades.PassingJudgement;
+import io.github.asdru22.fridium.combat.upgrades.Riposte;
 import io.github.asdru22.fridium.combat.upgrades.Sanctuary;
 import io.github.asdru22.fridium.combat.upgrades.ShakenFaith;
 import io.github.asdru22.fridium.combat.upgrades.SharedVigil;
 import io.github.asdru22.fridium.combat.upgrades.SpikedShield;
 import io.github.asdru22.fridium.combat.upgrades.Spite;
 import io.github.asdru22.fridium.content.abilities.Abilities;
+import io.github.asdru22.fridium.content.abilities.LeapAbility;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
@@ -20,10 +28,15 @@ import io.github.asdru22.fridium.stats.StatNode;
 
 /**
  * The paladin's skills and the {@link #TREE} they form ({@code docs/plan.md}): its spine, the four abilities and the
- * shared stats between them, and for now two archetypes beside it, {@link #WARDEN} and {@link #BULWARK}. Its root is
- * {@link #DASH}.
+ * shared stats between them, and the three archetypes beside it, {@link #VANGUARD}, {@link #WARDEN} and
+ * {@link #BULWARK}. Its root is {@link #DASH}.
  */
 public final class PaladinSkills {
+    /**
+     * Leaps at whoever threatens it or an ally, and punishes them.
+     */
+    public static final Archetype VANGUARD = new Archetype("vanguard", Archetype.Role.DAMAGE);
+
     /**
      * Heals and protects the party through its totem.
      */
@@ -48,6 +61,30 @@ public final class PaladinSkills {
         .stats(s -> StatNode.flat(Stat.ATTACK_SPEED, 0.2, s)).build();
     public static final SkillNode JUDGEMENT = SkillNode.builder("judgement", SkillKind.ABILITY).at(3, 9).below(DRILL)
         .casts("RLL", Abilities.JUDGEMENT).build();
+
+    public static final SkillNode SHARP_EDGE = SkillNode.builder("sharp-edge", SkillKind.STAT).in(VANGUARD).at(1, 1)
+        .below(DASH).stats(s -> StatNode.flat(Stat.DAMAGE, 2, s)).build();
+    public static final SkillNode LIGHT_STEP = SkillNode.builder("light-step", SkillKind.UPGRADE).in(VANGUARD)
+        .at(1, 2).below(SHARP_EDGE).touches(DASH).stats(s -> StatNode.flat(Stat.DASH_MANA_CUT, 8, s)).build();
+    public static final SkillNode MOMENTUM = SkillNode.builder("momentum", SkillKind.POWER).in(VANGUARD)
+        .at(1, 3).below(LIGHT_STEP).touches(DASH).stats(s -> StatNode.flat(Stat.DASH_POWER, 20, s)).build();
+    public static final SkillNode DOME_RUSH = SkillNode.builder("dome-rush", SkillKind.UPGRADE).in(VANGUARD)
+        .at(2, 3).below(LIGHT_STEP).touches(SHIELD_TOTEM).upgrades(new DomeRush(0.5)).build();
+    public static final SkillNode INTERCEPT = SkillNode.builder("intercept", SkillKind.CHANGE).in(VANGUARD)
+        .at(1, 4).below(MOMENTUM).changes(DASH, Abilities.INTERCEPT).build();
+    public static final SkillNode BODYGUARD = SkillNode.builder("bodyguard", SkillKind.VERSION).in(VANGUARD)
+        .at(2, 5).below(INTERCEPT).touches(DASH).upgrades(new Bodyguard(3)).build();
+    public static final SkillNode CHAIN_INTERCEPT = SkillNode.builder("chain-intercept", SkillKind.MILESTONE)
+        .in(VANGUARD).at(1, 6).below(INTERCEPT).touches(DASH).upgrades(new ChainIntercept(2)).build();
+    public static final SkillNode RIPOSTE = SkillNode.builder("riposte", SkillKind.UPGRADE).in(VANGUARD)
+        .at(0, 7).below(MOMENTUM).touches(BRACE).upgrades(new Riposte(5, 5)).build();
+    public static final SkillNode AVENGER = SkillNode.builder("avenger", SkillKind.VERSION).in(VANGUARD)
+        .at(1, 8).below(CHAIN_INTERCEPT).touches(DASH).upgrades(new Avenger(0.5, 3)).build();
+    public static final SkillNode EXECUTE = SkillNode.builder("execute", SkillKind.UPGRADE).in(VANGUARD)
+        .at(2, 10).below(AVENGER).touches(JUDGEMENT).upgrades(new Execute(2)).build();
+    public static final SkillNode FALLEN_STAR = SkillNode.builder("fallen-star", SkillKind.FINAL_FORM).in(VANGUARD)
+        .at(1, 11).below(AVENGER).touches(DASH)
+        .upgrades(new FallenStar(new LeapAbility.Impact(25, 3), 2)).build();
 
     public static final SkillNode DEVOTION = SkillNode.builder("devotion", SkillKind.STAT).in(WARDEN).at(6, 2)
         .below(TOUGHNESS).stats(s -> StatNode.flat(Stat.MANA_REGEN, 1, s)).build();
@@ -101,6 +138,8 @@ public final class PaladinSkills {
 
     public static final SkillTree TREE = SkillTree.of(HeroClass.PALADIN, DASH, TOUGHNESS, SHIELD_TOTEM, DEEP_RESERVES,
         BRACE, DRILL, JUDGEMENT,
+        SHARP_EDGE, LIGHT_STEP, MOMENTUM, DOME_RUSH, INTERCEPT, BODYGUARD, CHAIN_INTERCEPT, RIPOSTE, AVENGER, EXECUTE,
+        FALLEN_STAR,
         DEVOTION, LASTING_TOTEM, STURDY_TOTEM, TOTEM_POWER, MENDING_TOTEM, TWIN_DOMES, OVERFLOW, SHARED_VIGIL, LAST_LIGHT,
         PASSING_JUDGEMENT, SANCTUARY,
         PLATING, QUICK_PLANTING, TAUNT_TOTEM, SPITE, LONG_STAND, IRON_WILL, GUARD, CHALLENGE, SHAKEN_FAITH, SPIKED_SHIELD,

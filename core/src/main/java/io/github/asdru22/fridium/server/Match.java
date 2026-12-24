@@ -38,6 +38,7 @@ import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
 import io.github.asdru22.fridium.systems.ability.CooldownSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
+import io.github.asdru22.fridium.systems.ability.LeapChainSystem;
 import io.github.asdru22.fridium.systems.ability.JudgementSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
 import io.github.asdru22.fridium.systems.ability.SanctuarySystem;
@@ -191,6 +192,7 @@ final class Match {
             .addSystem(new ChaseSystem(nav))
             .addSystem(new StrikeSystem(rng, hits))
             .addSystem(new DashSystem(level, hits))
+            .addSystem(new LeapChainSystem())
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))
             .addSystem(pickups)

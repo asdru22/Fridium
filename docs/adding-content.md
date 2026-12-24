@@ -165,7 +165,7 @@ Interface `content/abilities/Ability` (`id()`, `manaCost(StatsComponent)`, `cool
 `cast(World, Entity caster, Vector2 target)`, `args(StatsComponent)`). Optional: `price(Entity caster)` when a cast may cost
 less than `manaCost` says (0 = free), `refuse(World, Entity caster, Vector2 target)` to turn a cast down before it is paid,
 such as `Outcome.NO_TARGET` (a new `Outcome` also needs its text in `systems/net/CastResultText`). Examples: `ArrowRainAbility`,
-`LightBeamAbility`, `DashAbility`, `EffectAbility`, all in `content/abilities/`.
+`LightBeamAbility`, `DashAbility`, `LeapAbility`, `EffectAbility`, all in `content/abilities/`.
 
 - Register one instance in `content/abilities/Abilities`: `public static final Ability X = add(new XAbility(...));`
 - Reusable kinds that take a def: `new TotemAbility(id, mana, TotemDef)`, `new SummonAbility(id, mana, PetDef)`,
@@ -177,7 +177,7 @@ such as `Outcome.NO_TARGET` (a new `Outcome` also needs its text in `systems/net
   applied by the caller.
 - Behaviour a skill adds to an ability: an interface of the ability's own extending `content/abilities/AbilityUpgrade`, with
   hooks that do nothing by default, one class per upgrade. A skill node gives it with
-  `.upgrades(new X(...))` (below; kinds today: `TotemUpgrade`, `BraceUpgrade`, `JudgementUpgrade`, classes in
+  `.upgrades(new X(...))` (below; kinds today: `TotemUpgrade`, `BraceUpgrade`, `JudgementUpgrade`, `DashUpgrade`, classes in
   `combat/upgrades/`); the ability runs every one in `AbilitiesComponent.upgrades(ItsUpgrade.class)`.
 - An ability does nothing until a skill grants it (below).
 

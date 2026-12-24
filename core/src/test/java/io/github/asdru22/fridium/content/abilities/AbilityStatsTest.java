@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.abilities;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.artefacts.PlantTotem;
+import io.github.asdru22.fridium.combat.dashes.Passing;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -53,7 +54,8 @@ class AbilityStatsTest {
     void dashPowerRaisesTheDamageDealtAndDescribed() {
         stats.with(Stat.DASH_POWER, 20);
         Abilities.DASH.cast(world, caster, new Vector2(3, 0));
-        double dealt = caster.getComponent(DashComponent.class).orElseThrow().hit.amount();
+        var hits = assertInstanceOf(Passing.class, caster.getComponent(DashComponent.class).orElseThrow().hits);
+        double dealt = hits.blow.hit().amount();
         assertEquals(DashAbility.DAMAGE * 1.2, dealt, 1e-9);
         assertEquals(dealt, Abilities.DASH.args(stats).get("damage"), 1e-9);
     }

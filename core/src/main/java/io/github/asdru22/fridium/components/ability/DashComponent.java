@@ -1,16 +1,12 @@
 package io.github.asdru22.fridium.components.ability;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.DashHits;
 import io.github.asdru22.fridium.components.control.ControlComponent;
-import io.github.asdru22.fridium.ecs.Entity;
-
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * A dash in progress: the entity moves at {@code speed} tiles per second along {@code dir} for {@code remaining}
- * seconds, hitting each entity it passes through once. {@link io.github.asdru22.fridium.systems.ability.DashSystem}
+ * seconds, hitting whom its {@link #hits} say. {@link io.github.asdru22.fridium.systems.ability.DashSystem}
  * moves it and removes this component when the dash ends.
  */
 public final class DashComponent implements ControlComponent {
@@ -19,21 +15,17 @@ public final class DashComponent implements ControlComponent {
      */
     public final Vector2 dir;
     /**
-     * Tiles per second.
+     * Tiles per second; 0 for a leap on the spot.
      */
     public final float speed;
     /**
-     * What each entity passed through takes.
+     * Whom it hits, and when.
      */
-    public final Hit hit;
+    public final DashHits hits;
     /**
-     * Distance the hit pushes, in tiles, along {@link #dir}.
+     * Mana paid for it that an upgrade may still give back: 0 for a free one, and once some was given back.
      */
-    public final float knockback;
-    /**
-     * Entities already hit by this dash, so none is hit twice.
-     */
-    public final Set<Entity> struck = new HashSet<>();
+    public double paid;
     /**
      * Seconds left.
      */
@@ -43,12 +35,12 @@ public final class DashComponent implements ControlComponent {
      */
     public boolean dust;
 
-    public DashComponent(Vector2 dir, float speed, float seconds, Hit hit, float knockback) {
+    public DashComponent(Vector2 dir, float speed, float seconds, DashHits hits, double paid) {
         this.dir = dir;
         this.speed = speed;
         this.remaining = seconds;
-        this.hit = hit;
-        this.knockback = knockback;
+        this.hits = hits;
+        this.paid = paid;
     }
 
     /**

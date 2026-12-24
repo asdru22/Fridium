@@ -102,7 +102,12 @@ next game starts a new one from the beginning. Judge new work against this, even
   stats. Two ability skills of one tree with the same combo exclude each other: unlocking one locks the other for good. Some skills are shared by every class
   (`content/skills/CommonSkills`; the paladin's tree starts at Dash instead). The paladin's four abilities are Dash, Shield
   Totem (a dome that gives allies defense), Brace (defense on itself for a while) and Judgement (marks one foe, which
-  takes more damage from everyone). Beside them its tree has two archetypes so far. The **Warden** (support): the Shield
+  takes more damage from everyone). Beside them its tree has three archetypes. The **Vanguard**
+  (damage): Dash becomes Intercept, a leap to the ally or foe nearest the cursor that passes over foes and hits everyone
+  where it lands; a second leap soon after is free, foes that hurt an ally lately take more, and at the end it lands wide and
+  hard and a kill gives one more free leap, three leaps at most for one paid. Side skills strengthen the hero and the ally it
+  leapt to, give mana back for crossing its own totem's area, add the hits taken while braced to the next dash and double the
+  dash on the marked foe. The **Warden** (support): the Shield
   Totem becomes a Mending Totem that heals, two can stand at once, healing past full becomes a shield, and at the end each
   totem also gives defense and once saves a hero inside from death, leaving it at 1 health. Side skills let Brace protect allies near and the
   mark jump to another foe when its foe dies. The **Bulwark** (tank): Brace becomes Guard, a raised shield that blocks every

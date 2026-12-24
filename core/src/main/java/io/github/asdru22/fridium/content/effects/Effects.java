@@ -79,6 +79,15 @@ public final class Effects {
     public static final EffectDef SHAKEN = EffectDef.builder("shaken", Sprites.MISSING_ITEM)
         .bonus(Bonus.percent(Stat.DAMAGE, -15))
         .register();
+
+    /**
+     * After a leap of a paladin with Bodyguard ({@link io.github.asdru22.fridium.combat.upgrades.Bodyguard}), on it and
+     * the ally it leapt to: attacks and abilities deal 25% more damage.
+     */
+    public static final EffectDef BODYGUARD = EffectDef.builder("bodyguard", Sprites.MISSING_ITEM)
+        .bonus(Bonus.percent(Stat.DAMAGE, 25))
+        .bonus(Bonus.percent(Stat.ABILITY_DAMAGE, 25))
+        .register();
     /**
      * Foes do not notice whoever has it, as long as it lasts: mobs stop chasing and striking it unless it hit them first,
      * and enemy totems pass it by. Hits still land on it, splash included, and allies' effects still reach it.

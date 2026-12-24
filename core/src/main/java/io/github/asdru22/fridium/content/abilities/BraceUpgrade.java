@@ -33,6 +33,15 @@ public interface BraceUpgrade extends AbilityUpgrade {
     }
 
     /**
+     * {@code self} took a hit while braced. Called while hits land, as
+     * {@link io.github.asdru22.fridium.combat.Perk#onHurt}: it must not spawn anything.
+     *
+     * @param attacker null for a hit nobody dealt
+     */
+    default void hurt(HitResolver hits, Entity self, Entity attacker, Hit landed) {
+    }
+
+    /**
      * {@code self}, still alive, is no longer braced: its time ran out, or an attack ended it. Called outside
      * {@link World} iteration.
      */

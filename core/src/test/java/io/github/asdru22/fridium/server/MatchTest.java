@@ -3,6 +3,8 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.content.items.TestItems;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
@@ -417,6 +419,50 @@ class MatchTest {
         assertFalse(after.facesAim);
         assertNull(after.effects);
         assertEquals(idle.moveSpeed, after.moveSpeed);
+    }
+
+    @Test
+    void anInterceptCastByItsComboLandsThenGivesTwoFreeOnesForAKill() {
+        players.put(ME, new Player("me-pc", "me", HeroSheet.of(Presets.MAXED.startFor(HeroClass.PALADIN))));
+        var match = new Match(place(Level.parse("#########", "#.P....O#", "#########"), false), new LevelState(7),
+            outbox, new SplittableRandom(1), record);
+        match.enter(ME, me());
+        match.tick(Network.TICK);
+        var orc = match.world().find(AggroComponent.class, HealthComponent.class, (e, a, h) -> true).orElseThrow();
+        orc.getComponent(HealthComponent.class).orElseThrow().set(1);
+        var mana = me().hero.getComponent(ManaComponent.class).orElseThrow();
+
+        double before = mana.current();
+        var leaping = leapAt(match, 6);
+        assertTrue(leaping.dashLeft > 0);
+        assertTrue(leaping.vh > 0, "it rises");
+        assertTrue(mana.current() < before);
+        var landed = heroAfter(match, new Protocol.Input(), 40);
+        assertEquals(0, landed.dashLeft);
+        assertTrue(List.of(landed.effects).contains(Effects.BODYGUARD.id()));
+        assertFalse(Combat.alive(orc));
+
+        for (int free = 1; free <= 2; free++) {
+            mana.set(0);
+            assertTrue(leapAt(match, 2).dashLeft > 0, "free leap " + free);
+            heroAfter(match, new Protocol.Input(), 40);
+        }
+        mana.set(0);
+        assertEquals(0, leapAt(match, 2).dashLeft, "there is no third");
+    }
+
+    private Protocol.EntityState leapAt(Match match, float f) {
+        var leap = new Protocol.Input();
+        leap.combo = "RRR";
+        leap.aimF = f;
+        leap.aimG = 1;
+        return heroAfter(match, leap, 2);
+    }
+
+    private Protocol.EntityState heroAfter(Match match, Protocol.Input input, int ticks) {
+        var hero = heroAfter(match, input);
+        for (int i = 1; i < ticks; i++) hero = heroAfter(match, new Protocol.Input());
+        return hero;
     }
 
     /**

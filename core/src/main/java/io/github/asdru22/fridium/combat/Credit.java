@@ -50,6 +50,16 @@ public final class Credit {
     }
 
     /**
+     * Whether both are the same hero: a player's hero that came back from death is a new entity, but what its earlier
+     * body planted is still its own.
+     */
+    public static boolean sameHero(Entity a, Entity b) {
+        if (a == b) return true;
+        var player = ownerOf(a);
+        return player.isPresent() && player.equals(ownerOf(b));
+    }
+
+    /**
      * Who summoned or planted {@code e}, or null.
      */
     static Entity owner(Entity e) {

@@ -1,7 +1,8 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.DashBlow;
+import io.github.asdru22.fridium.combat.dashes.Passing;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
@@ -39,20 +40,19 @@ public final class DashAbility implements Ability {
 
     @Override
     public double manaCost(StatsComponent stats) {
-        return Math.max(0, COST - stats.value(Stat.DASH_MANA_CUT));
+        return cost(stats);
     }
 
     /**
-     * Flat damage for a caster with {@code stats}, before {@link Stat#ABILITY_DAMAGE}: {@link #DAMAGE} and its
-     * {@link Stat#DASH_POWER}.
+     * Mana every version of Dash takes from a caster with {@code stats}.
      */
-    private static double damage(StatsComponent stats) {
-        return DAMAGE * stats.power(Stat.DASH_POWER);
+    static double cost(StatsComponent stats) {
+        return Math.max(0, COST - stats.value(Stat.DASH_MANA_CUT));
     }
 
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        return Map.of("damage", stats.abilityDamage(damage(stats)), "range", (double) RANGE);
+        return Map.of("damage", DashBlow.damage(stats, DAMAGE), "range", (double) RANGE);
     }
 
     @Override
@@ -62,10 +62,8 @@ public final class DashAbility implements Ability {
             float distance = Math.min(dir.len(), RANGE);
             if (distance < 1e-3f) return;
             dir.nor();
-            float knockback = Combat.stat(caster, Stat.KNOCKBACK);
-            double damage = caster.getComponent(StatsComponent.class).map(DashAbility::damage).orElse(DAMAGE);
-            caster.addComponent(DashComponent.class,
-                new DashComponent(dir, SPEED, distance / SPEED, Combat.abilityHit(caster, damage), knockback));
+            caster.addComponent(DashComponent.class, new DashComponent(dir, SPEED, distance / SPEED,
+                new Passing(DashBlow.of(caster, DAMAGE)), price(caster)));
             caster.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(dir));
         });
     }

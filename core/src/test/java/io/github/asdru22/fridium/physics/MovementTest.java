@@ -3,11 +3,14 @@ package io.github.asdru22.fridium.physics;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -15,6 +18,7 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
+import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
@@ -23,8 +27,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The server's systems and the client's prediction, both on {@link Movement}, must move a hero the same way. */
@@ -85,6 +91,67 @@ class MovementTest {
 		Movement.step(LEVEL, pos, vel, 1, 0, false, new Vector2(0, 5), Network.TICK, params);
 		assertEquals(0, vel.x, 0);
 		assertEquals(5, vel.y, 0);
+	}
+
+	/** The client learns of a leap from the snapshot after its first tick, and predicts the rest of it. */
+	@Test
+	void serverAndPredictionAgreeOnALeap() {
+		for (var target : List.of(new Vector2(5, 1), new Vector2(1.5f, 1), new Vector2(7, 4), new Vector2(1, 1))) {
+			var world = new World()
+					.addSystem(new PlayerInputSystem(LEVEL))
+					.addSystem(new DashSystem(LEVEL, new HitResolver(new SplittableRandom(1))))
+					.addSystem(new PhysicsSystem(LEVEL));
+			var hero = Hero.spawn(world, Heroes.PALADIN, 1, 1,
+					new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
+					Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
+			var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
+			var serverVel = hero.getComponent(VelocityComponent.class).orElseThrow().v;
+			var params = Movement.Params.of(hero);
+			hero.getComponent(PlayerInputComponent.class).orElseThrow().move.set(0, 1);
+
+			Abilities.INTERCEPT.cast(world, hero, target);
+			world.update(Network.TICK);
+			var pos = new Vector3(serverPos);
+			var vel = new Vector3(serverVel);
+			var dash = new Vector2(vel.x, vel.y);
+			int left = Math.round(hero.getComponent(DashComponent.class).orElseThrow().timeLeft(Network.TICK) / Network.TICK);
+			float highest = pos.z;
+			for (int tick = 0; tick < left; tick++) {
+				world.update(Network.TICK);
+				Movement.step(LEVEL, pos, vel, 0, 1, false, dash, Network.TICK, params);
+				assertEquals(serverPos.x, pos.x, 1e-6f, target + " f at tick " + tick);
+				assertEquals(serverPos.y, pos.y, 1e-6f, target + " g at tick " + tick);
+				assertEquals(serverPos.z, pos.z, 1e-6f, target + " h at tick " + tick);
+				assertTrue(hero.hasComponent(DashComponent.class), "it lasts as long as it said");
+				highest = Math.max(highest, pos.z);
+			}
+			assertTrue(highest > Level.FLOOR_H + 0.3f, "there is an arc");
+			world.update(Network.TICK);
+			assertFalse(hero.hasComponent(DashComponent.class));
+		}
+	}
+
+	@Test
+	void wallsStopALeap() {
+		var level = Level.parse(
+				"######",
+				"#P.#.#",
+				"######");
+		var world = new World()
+				.addSystem(new DashSystem(level, new HitResolver(new SplittableRandom(1))))
+				.addSystem(new PhysicsSystem(level));
+		var spawn = level.heroSpawns().first();
+		var hero = Hero.spawn(world, Heroes.PALADIN, spawn.x, spawn.y,
+				new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
+				Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
+		var pos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
+		// From every distance, so the wall is met at every height of the arc, falling included.
+		for (float from = 0.8f; from < 2.2f; from += 0.1f) {
+			pos.set(from, spawn.y, Level.FLOOR_H);
+			Abilities.INTERCEPT.cast(world, hero, new Vector2(from + 5, spawn.y));
+			for (int i = 0; i < 40; i++) world.update(Network.TICK);
+			assertTrue(pos.x > 1.9f && pos.x < 2.5f, "from " + from + " stopped at " + pos.x);
+		}
 	}
 
 	@Test

@@ -23,7 +23,7 @@ class ArchetypeRulesTest {
      * Heroes whose regions are still being added, so they do not have three archetypes yet. The test fails once one
      * does, so that it leaves this set.
      */
-    private static final Set<HeroClass> UNFINISHED = Set.of(HeroClass.PALADIN);
+    private static final Set<HeroClass> UNFINISHED = Set.of();
 
     @TestFactory
     Stream<DynamicTest> treesWithArchetypesFollowTheRules() {
