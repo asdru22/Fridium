@@ -4,12 +4,17 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -110,20 +115,93 @@ class SkillTreeTest {
 
     @Test
     void childrenAreDerivedFromNeeds() {
-        var tree = SkillTrees.of(HeroClass.PALADIN);
-        assertEquals(java.util.List.of(PaladinSkills.HEALING_TOTEM), tree.children(PaladinSkills.SPIKE_TOTEM));
-        assertEquals(java.util.List.of(PaladinSkills.HEALING_TOTEM), tree.children(PaladinSkills.SENTRY_TOTEM));
-        assertTrue(tree.children(CommonSkills.DAMAGE).contains(PaladinSkills.DASH));
-        assertTrue(tree.children(PaladinSkills.HEALING_TOTEM).isEmpty());
+        var tree = TestSkills.FORKED;
+        assertEquals(List.of(TestSkills.JOIN), tree.children(TestSkills.LEFT));
+        assertEquals(List.of(TestSkills.JOIN), tree.children(TestSkills.RIGHT));
+        assertEquals(List.of(TestSkills.LEFT, TestSkills.RIGHT, TestSkills.OTHER), tree.children(TestSkills.ROOT));
+        assertTrue(tree.children(TestSkills.JOIN).isEmpty());
+        assertFalse(TestSkills.ARCHETYPES.children(TestSkills.TOTEM).contains(TestSkills.MENDING), "touched, not a parent");
     }
 
     @Test
     void abilitiesWithOneComboAreRivals() {
-        var tree = SkillTrees.of(HeroClass.PALADIN);
-        assertEquals(java.util.List.of(PaladinSkills.SENTRY_TOTEM), tree.rivals(PaladinSkills.SPIKE_TOTEM));
-        assertEquals(java.util.List.of(PaladinSkills.SPIKE_TOTEM), tree.rivals(PaladinSkills.SENTRY_TOTEM));
-        assertTrue(tree.rivals(PaladinSkills.DASH).isEmpty());
-        assertTrue(tree.rivals(CommonSkills.DAMAGE).isEmpty(), "not an ability");
+        var tree = TestSkills.FORKED;
+        assertEquals(List.of(TestSkills.RIGHT), tree.rivals(TestSkills.LEFT));
+        assertEquals(List.of(TestSkills.LEFT), tree.rivals(TestSkills.RIGHT));
+        assertTrue(tree.rivals(TestSkills.OTHER).isEmpty());
+        assertTrue(tree.rivals(TestSkills.ROOT).isEmpty(), "not an ability");
+    }
+
+    @Test
+    void aChangeRivalsTheOtherChangeButNotItsAbility() {
+        var tree = TestSkills.ARCHETYPES;
+        assertEquals(List.of(TestSkills.TAUNT), tree.rivals(TestSkills.MENDING));
+        assertEquals(List.of(TestSkills.MENDING), tree.rivals(TestSkills.TAUNT));
+        assertTrue(tree.rivals(TestSkills.TOTEM).isEmpty());
+    }
+
+    @Test
+    void openAsksForParentAbilityRivalAndGate() {
+        var tree = TestSkills.ARCHETYPES;
+        var owned = new ArrayList<SkillNode>();
+        assertTrue(tree.open(TestSkills.DASH, owned));
+        assertEquals(Optional.of(new Shut.Needs(List.of(TestSkills.DEVOTION), false)), tree.shut(TestSkills.MENDING, owned));
+
+        owned.addAll(List.of(TestSkills.DASH, TestSkills.DEVOTION));
+        assertEquals(Optional.of(new Shut.Ability(TestSkills.TOTEM)), tree.shut(TestSkills.MENDING, owned));
+        owned.add(TestSkills.TOTEM);
+        assertTrue(tree.open(TestSkills.MENDING, owned));
+        assertTrue(tree.open(TestSkills.TAUNT, owned));
+
+        owned.add(TestSkills.MENDING);
+        assertEquals(Optional.of(new Shut.Rival(TestSkills.MENDING)), tree.shut(TestSkills.TAUNT, owned));
+        owned.add(TestSkills.LASTING);
+        assertEquals(Optional.of(new Shut.Gate(TestSkills.WARDEN, 3, 4)), tree.shut(TestSkills.TWIN, owned));
+        owned.add(TestSkills.STURDY);
+        assertTrue(tree.open(TestSkills.TWIN, owned));
+    }
+
+    @Test
+    void theCounterCountsOnlyItsArchetype() {
+        var tree = TestSkills.ARCHETYPES;
+        var owned = List.of(TestSkills.DASH, TestSkills.TOTEM, TestSkills.DEVOTION, TestSkills.LASTING, TestSkills.TAUNT);
+        assertEquals(2, tree.counter(TestSkills.WARDEN, owned));
+        assertEquals(1, tree.counter(TestSkills.BULWARK, owned));
+        assertEquals(List.of(TestSkills.WARDEN, TestSkills.BULWARK), tree.archetypes());
+        assertEquals(4, tree.gate(TestSkills.TWIN));
+        assertEquals(0, tree.gate(TestSkills.DEVOTION));
+    }
+
+    @Test
+    void layoutKeepsTheCellsSkillsWereGiven() {
+        for (var cell : TestSkills.ARCHETYPES.layout())
+            assertEquals(cell.node().spot(), new SkillNode.Spot(cell.col(), cell.row()), cell.node().id());
+    }
+
+    @Test
+    void aTreeWithOnlySomeCellsIsRefused() {
+        var loose = stat("loose", Need.none());
+        assertThrows(IllegalArgumentException.class, () -> SkillTree.build(HeroClass.ARCHER, TestSkills.DASH, loose));
+    }
+
+    @Test
+    void aTouchedAbilityMustBeListedBefore() {
+        assertThrows(IllegalArgumentException.class, () -> SkillTree.build(HeroClass.ARCHER, TestSkills.DASH,
+            TestSkills.DEVOTION, TestSkills.LASTING, TestSkills.TOTEM));
+    }
+
+    @Test
+    void aNodeMustSuitItsKind() {
+        assertThrows(IllegalArgumentException.class,
+            () -> SkillNode.builder("x", SkillKind.STAT).build(), "no cell");
+        assertThrows(IllegalArgumentException.class,
+            () -> SkillNode.builder("x", SkillKind.ABILITY).at(0, 0).build(), "binds nothing");
+        assertThrows(IllegalArgumentException.class,
+            () -> SkillNode.builder("x", SkillKind.CHANGE).at(0, 0).casts("RRR", Abilities.DASH).build(), "changes nothing");
+        assertThrows(IllegalArgumentException.class,
+            () -> SkillNode.builder("x", SkillKind.MILESTONE).at(0, 0).build(), "gate without an archetype");
+        assertThrows(IllegalArgumentException.class,
+            () -> SkillNode.builder("x", SkillKind.UPGRADE).touches(TestSkills.MENDING), "a change is not an ability");
     }
 
     @Test
@@ -148,12 +226,48 @@ class SkillTreeTest {
         var b = ability("b", "RRR", Need.none());
         var c = ability("c", "RLL", Need.none());
         var afterA = stat("after-a", Need.all(a));
-        // A skill below a, with a's combo: a and it can never both be unlocked.
-        var rivalOfParent = ability("rival-of-a", "RRR", Need.all(afterA));
-        assertThrows(IllegalArgumentException.class, () -> SkillTree.build(HeroClass.ARCHER, a, b, afterA, rivalOfParent));
+        var afterB = stat("after-b", Need.all(b));
+        var both = stat("both", Need.all(afterA, afterB));
+        assertThrows(IllegalArgumentException.class, () -> SkillTree.build(HeroClass.ARCHER, a, b, afterA, afterB, both));
         var join = stat("join", Need.any(a, b));
         var needsJoinAndC = stat("ok", Need.all(join, c));
         assertDoesNotThrow(() -> SkillTree.build(HeroClass.ARCHER, a, b, c, join, needsJoinAndC));
+    }
+
+    /**
+     * A skill below {@code a}, however far, binds the combo over it; to {@code b} it is a rival like {@code a} is.
+     */
+    @Test
+    void aSkillIsNoRivalOfWhatItNeeds() {
+        var a = ability("a", "RRR", Need.none());
+        var b = ability("b", "RRR", Need.none());
+        var afterA = stat("after-a", Need.all(a));
+        var over = ability("over", "RRR", Need.all(afterA));
+        var tree = SkillTree.build(HeroClass.ARCHER, a, b, afterA, over);
+        assertEquals(List.of(b), tree.rivals(a));
+        assertEquals(List.of(a, over), tree.rivals(b));
+        assertEquals(List.of(b), tree.rivals(over));
+    }
+
+    /**
+     * Reached through {@code c}, the skill does not need {@code a}, so the two would clash.
+     */
+    @Test
+    void aSkillRivalsAParentItCouldDoWithout() {
+        var a = ability("a", "RRR", Need.none());
+        var c = ability("c", "RLL", Need.none());
+        var either = ability("either", "RRR", Need.any(a, c));
+        var tree = SkillTree.build(HeroClass.ARCHER, a, c, either);
+        assertEquals(List.of(a), tree.rivals(either));
+    }
+
+    @Test
+    void aTouchedAbilityCountsAmongWhatASkillForces() {
+        var rival = SkillNode.builder("rival", SkillKind.ABILITY).at(3, 1).below(TestSkills.DASH)
+            .casts("RRL", Abilities.LIGHT_BEAM).build();
+        var stuck = SkillNode.builder("stuck", SkillKind.UPGRADE).at(3, 2).below(rival).touches(TestSkills.TOTEM).build();
+        assertThrows(IllegalArgumentException.class,
+            () -> SkillTree.build(HeroClass.ARCHER, TestSkills.DASH, TestSkills.TOTEM, rival, stuck));
     }
 
     @Test

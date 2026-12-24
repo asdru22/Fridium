@@ -21,9 +21,30 @@ import java.util.stream.Collectors;
  * derives them from {@code requires}.
  * Its name and {@code description} are what the skill tree screen shows: the bundle's {@code skill.<id>.name} and
  * {@code skill.<id>.description}.
+ * <p>
+ * A node of a tree with archetypes is made with {@link #builder}; the other factories make nodes with no archetype or
+ * cell, which {@link SkillTree#layout} places by depth.
+ *
+ * @param kind      what it is to its tree
+ * @param archetype the region it is in; null on the spine, and in a tree without archetypes
+ * @param spot      its cell in the drawn tree; null for a tree placed by depth
+ * @param combo     the clicks that cast the ability it binds; null if it binds none
+ * @param touches   the ability skill it improves or changes, needed as well as {@code requires} but with no line drawn
+ *                  to it; null for none
+ * @param requires  the skills it hangs below; every one is a line in the drawn tree
  */
-public record SkillNode(String id, Description description, String combo, Need requires, int cost,
+public record SkillNode(String id, Description description, SkillKind kind, Archetype archetype, Spot spot,
+                        String combo, SkillNode touches, Need requires, int cost,
                         Function<Source, StatNode> effect, Consumer<AbilitiesComponent> grant) {
+    /**
+     * The cell a designer chose for a node, counted from the left and from the top.
+     */
+    public record Spot(int col, int row) {
+        public Spot {
+            if (col < 0 || row < 0) throw new IllegalArgumentException("No cell " + col + "," + row);
+        }
+    }
+
     /**
      * Bundle text after an ability's description: its mana cost, {@code {mana}}.
      */
@@ -33,6 +54,13 @@ public record SkillNode(String id, Description description, String combo, Need r
      * {@link io.github.asdru22.fridium.stats.Stat#COOLDOWN_REDUCTION}.
      */
     static final String COOLDOWN_KEY = "skill.cooldown";
+
+    /**
+     * A node of a tree with archetypes, with a cell of its own.
+     */
+    public static SkillNodeBuilder builder(String id, SkillKind kind) {
+        return new SkillNodeBuilder(id, kind);
+    }
 
     /**
      * A skill that only changes stats, needing all of {@code requires}.
@@ -46,8 +74,7 @@ public record SkillNode(String id, Description description, String combo, Need r
      * as {@code {max_mana}} ({@link DescriptionArgs#of(StatNode)}), so the text follows the numbers.
      */
     public static SkillNode of(String id, int cost, Function<Source, StatNode> effect, Need requires) {
-        var description = Description.of(key(id), DescriptionArgs.of(effect.apply(new Source.Skill(id))));
-        return new SkillNode(id, description, null, requires, cost, effect, a -> {
+        return new SkillNode(id, describe(id, effect), SkillKind.STAT, null, null, null, null, requires, cost, effect, a -> {
         });
     }
 
@@ -64,13 +91,27 @@ public record SkillNode(String id, Description description, String combo, Need r
      * {@link #ability(String, int, String, Ability, SkillNode...)} with any {@link Need}.
      */
     public static SkillNode ability(String id, int cost, String combo, Ability ability, Need requires) {
+        return new SkillNode(id, describe(id, ability), SkillKind.ABILITY, null, null, combo, null, requires, cost,
+            s -> StatNode.empty(), a -> a.bind(combo, ability));
+    }
+
+    /**
+     * The description of a skill that changes stats, naming each of them.
+     */
+    static Description describe(String id, Function<Source, StatNode> effect) {
+        return Description.of(key(id), DescriptionArgs.of(effect.apply(new Source.Skill(id))));
+    }
+
+    /**
+     * The description of a skill that binds {@code ability}, followed by its mana cost and, if it has one, cooldown.
+     */
+    static Description describe(String id, Ability ability) {
         var description = Description.of(key(id), ability)
             .then(COST_KEY, DescriptionArgs.of("mana", ability.manaCost()));
         if (ability.cooldown() > 0)
             description = description.then(COOLDOWN_KEY,
                 stats -> Map.of("cooldown", (double) Combat.cooldown(stats, ability.cooldown())));
-        return new SkillNode(id, description, combo, requires, cost,
-            s -> StatNode.empty(), a -> a.bind(combo, ability));
+        return description;
     }
 
     private static String key(String id) {

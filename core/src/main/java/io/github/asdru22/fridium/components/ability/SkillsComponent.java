@@ -2,10 +2,13 @@ package io.github.asdru22.fridium.components.ability;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.content.skills.Shut;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 
+import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -24,6 +27,25 @@ public final class SkillsComponent implements Component {
     public SkillsComponent(SkillTree tree, int points) {
         this.tree = tree;
         this.points = points;
+    }
+
+    /**
+     * The skills of a player who unlocked {@code picked}, in that order, and has {@code points} left. No body has them
+     * yet: each gets them through {@link #apply}.
+     *
+     * @throws IllegalArgumentException for a skill {@code tree} does not have, or one that could not be unlocked after
+     *                                  those before it
+     */
+    public static SkillsComponent owning(SkillTree tree, Collection<SkillNode> picked, int points) {
+        var skills = new SkillsComponent(tree, picked.stream().mapToInt(SkillNode::cost).sum() + points);
+        for (var node : picked) {
+            if (!tree.contains(node))
+                throw new IllegalArgumentException(tree.hero() + "'s tree has no skill " + node.id());
+            if (!skills.buy(node))
+                throw new IllegalArgumentException(tree.hero() + " cannot unlock " + node.id() + " after "
+                    + List.of(skills.unlockedIds()));
+        }
+        return skills;
     }
 
     public SkillTree tree() {
@@ -65,31 +87,51 @@ public final class SkillsComponent implements Component {
     }
 
     /**
-     * Whether {@code node} can be unlocked now: not yet unlocked, affordable, what it requires unlocked, and no
-     * {@link SkillTree#rivals rival} unlocked.
+     * Whether {@code node} can be unlocked now: not yet unlocked, {@link SkillTree#open open} and affordable.
      */
     public boolean canUnlock(SkillNode node) {
-        return !unlocked.contains(node) && points >= node.cost() && node.requires().met(unlocked)
-            && lockedBy(node).isEmpty();
+        return !has(node) && shut(node).isEmpty();
+    }
+
+    /**
+     * What keeps {@code node} from being unlocked: what the tree says, then the points. Empty if nothing does, or if it
+     * already is.
+     */
+    public Optional<Shut> shut(SkillNode node) {
+        if (has(node)) return Optional.empty();
+        return tree.shut(node, unlocked)
+            .or(() -> points >= node.cost() ? Optional.empty() : Optional.of(new Shut.Points(node.cost() - points)));
     }
 
     /**
      * The unlocked rival that keeps {@code node} from ever being unlocked, if any.
      */
     public Optional<SkillNode> lockedBy(SkillNode node) {
-        return tree.rivals(node).stream().filter(unlocked::contains).findFirst();
+        return tree.lockedBy(node, unlocked);
     }
 
     /**
      * Unlocks the skill on a living hero, spending its points; false and no change if {@link #canUnlock} says no.
      */
     public boolean unlock(SkillNode node, StatsComponent stats, AbilitiesComponent abilities) {
+        if (!buy(node)) return false;
+        give(node, stats, abilities);
+        return true;
+    }
+
+    /**
+     * {@link #unlock} without a body to give the skill to.
+     */
+    private boolean buy(SkillNode node) {
         if (!canUnlock(node)) return false;
         points -= node.cost();
         unlocked.add(node);
+        return true;
+    }
+
+    private static void give(SkillNode node, StatsComponent stats, AbilitiesComponent abilities) {
         stats.learn(node.build());
         node.grant().accept(abilities);
-        return true;
     }
 
     /**
@@ -111,13 +153,11 @@ public final class SkillsComponent implements Component {
     }
 
     /**
-     * Gives a new hero every skill already unlocked. Call before its health and mana are made, so skills that raise
+     * Gives a new hero every skill already unlocked, in unlock order, so a change binds over the ability it changes.
+     * Call before its health and mana are made, so skills that raise
      * {@link io.github.asdru22.fridium.stats.Stat#MAX_HEALTH} count.
      */
     public void apply(StatsComponent stats, AbilitiesComponent abilities) {
-        for (var node : unlocked) {
-            stats.learn(node.build());
-            node.grant().accept(abilities);
-        }
+        for (var node : unlocked) give(node, stats, abilities);
     }
 }

@@ -181,7 +181,11 @@ Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSki
 - Ability skill: `SkillNode.ability(id, cost, combo, Abilities.X, requires...)`; combo is clicks like `"RRL"`.
 - Requirements: `SkillNode...` varargs = all of them, or `Need.all(...)`, `Need.any(...)`, `Need.none()`.
 - Add the node to `SkillTree.of(HeroClass.X, nodes...)` in the hero's `TREE`. Ability skills sharing a combo become
-  rivals (`SkillTree.rivals`); `SkillTree.of` rejects a node whose only path forces two rivals.
+  rivals (`SkillTree.rivals`) unless one needs the other; `SkillTree.of` rejects a node whose only path forces two rivals.
+- Node of a tree with archetypes: `SkillNode.builder(id, SkillKind.X).in(archetype).at(col, row).below(parent).touches(ability)`,
+  then `.stats(source -> ...)`, `.casts(combo, Abilities.X)` (kind `ABILITY`) or `.changes(abilityNode, Abilities.X)` (kind
+  `CHANGE`), then `.build()`. Cost and gate come from the kind. Either every node of a tree has a cell or none has. List a
+  node after its parents and the ability it touches. Text `archetype.<id>.name` for each `Archetype`.
 - New skill-only stat (e.g. `LIGHT_BEAM_RANGE`): add to `stats/Stat` in group `SKILL`, read it in the ability.
 - Text `skill.<id>.name/.description` (cost and cooldown lines are appended automatically).
 - Skill points per level: `progression/LevelRewards`.

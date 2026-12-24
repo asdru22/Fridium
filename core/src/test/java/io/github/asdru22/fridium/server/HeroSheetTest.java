@@ -4,6 +4,9 @@ import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.content.skills.ArcherSkills;
+import io.github.asdru22.fridium.content.skills.CommonSkills;
+import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.EquipSlot;
@@ -14,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.EnumSet;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -126,6 +130,21 @@ class HeroSheetTest {
     void coinsAddToProgress() {
         assertEquals(EnumSet.of(HeroSheet.Part.PROGRESS), sheet.addCoins(7));
         assertEquals(7, sheet.progress().coins());
+    }
+
+    /**
+     * In the order they were unlocked, not the one the tree lists them in: a skill may only open after later ones.
+     */
+    @Test
+    void skillsKeepTheirUnlockOrderThroughASave() {
+        var hero = HeroSheet.of(HeroStart.basic(HeroClass.ARCHER));
+        hero.gainXp(Integer.MAX_VALUE / 2);
+        var body = hero.spawn(world, 1, 1);
+        var order = List.of(CommonSkills.DAMAGE, ArcherSkills.HEALING_TOTEM, ArcherSkills.LIGHT_BEAM, ArcherSkills.ARROW_RAIN);
+        for (var node : order) assertFalse(hero.unlockSkill(node.id(), body).isEmpty(), node.id());
+        var loaded = HeroSheet.of(hero.toData().toStart());
+        assertArrayEquals(order.stream().map(SkillNode::id).toArray(), loaded.skills().unlockedIds());
+        assertEquals(hero.skills().points(), loaded.skills().points());
     }
 
     @Test

@@ -58,7 +58,7 @@ def txtDir = layout.buildDirectory.dir('generated/txt')
 tasks.register('generateTxt') {
   def input = rootProject.file('assets/i18n/strings.properties')
   def output = txtDir
-  def contentPrefixes = ['item.', 'type.', 'hero.', 'stat.', 'effect.', 'set.', 'enchantment.', 'skill.', 'ability.', 'pet.', 'totem.']
+  def contentPrefixes = ['item.', 'type.', 'hero.', 'stat.', 'effect.', 'set.', 'enchantment.', 'skill.', 'archetype.', 'ability.', 'pet.', 'totem.']
   inputs.file(input)
   inputs.property('contentPrefixes', contentPrefixes)
   outputs.dir(output)

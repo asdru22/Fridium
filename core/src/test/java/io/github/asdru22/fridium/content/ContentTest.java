@@ -194,6 +194,9 @@ class ContentTest {
         for (var totem : Totems.all()) assertFalse(Text.totem(totem).isBlank(), totem.id());
         for (var heroClass : HeroClass.values())
             for (var skill : SkillTrees.of(heroClass).nodes()) assertFalse(Text.skill(skill).isBlank(), skill.id());
+        for (var heroClass : HeroClass.values())
+            for (var archetype : SkillTrees.of(heroClass).archetypes())
+                assertFalse(Text.archetype(archetype).isBlank(), archetype.id());
         for (var stat : Stat.values()) assertFalse(Text.stat(stat).isBlank(), stat.name());
     }
 

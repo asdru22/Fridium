@@ -25,7 +25,7 @@ public final class HeroSheetData {
      */
     public int skillPoints;
     /**
-     * Ids of the unlocked skills.
+     * Ids of the unlocked skills, in unlock order.
      */
     public String[] skills = new String[0];
     public Protocol.ItemData[] worn = new Protocol.ItemData[0];

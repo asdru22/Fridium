@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.RawInput;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.skills.Shut;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.ecs.World;
@@ -28,7 +29,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 /**
  * Client side: the character window's skill tree. Skills are squares in rows by depth, roots at the top, joined to what
@@ -182,8 +182,8 @@ public final class SkillsTab implements WindowTab {
         if (modal) drawPopup();
         else if (hovered[0] != null) {
             if (clicked) selected = hovered[0];
-            skills.lockedBy(hovered[0]).ifPresent(rival ->
-                tooltip.draw(List.of(new ItemTooltip.Line(lockedBy(rival), Palette.DENIED)), Palette.LOCKED, 0));
+            skills.lockedBy(hovered[0]).map(Shut.Rival::new).ifPresent(rival ->
+                tooltip.draw(List.of(new ItemTooltip.Line(ShutText.of(rival), Palette.DENIED)), Palette.LOCKED, 0));
         }
     }
 
@@ -283,30 +283,15 @@ public final class SkillsTab implements WindowTab {
         return hover;
     }
 
-    /**
-     * The line telling that {@code rival}, unlocked, keeps a skill locked for good.
-     */
-    private static String lockedBy(SkillNode rival) {
-        return Text.get(Txt.SKILLS_LOCKED_BY, Text.skill(rival));
-    }
-
     private void drawPopup() {
         int width = canvas.width(), height = canvas.height();
         var node = selected;
         var lines = TextWrap.lines(kit.font(), Descriptions.of(node.description(), stats.get()), POPUP_WIDTH - 2 * PAD);
-        var need = node.requires();
-        // For an any-of need nothing is missing once one parent is unlocked; until then, every parent would do.
-        var missing = need.met(unlockedParents(node)) ? "" : need.parents().stream().filter(r -> !skills.has(r))
-            .map(Text::skill).collect(Collectors.joining(", "));
-        var rival = skills.lockedBy(node);
         boolean unlocked = skills.has(node);
-        boolean affordable = skills.points() >= node.cost();
         boolean canConfirm = skills.canUnlock(node);
 
         // Why it cannot be unlocked, or that it is, wrapped as names of needed skills can be long; may be blank.
-        var status = unlocked ? Text.get(Txt.SKILLS_UNLOCKED) : rival.isPresent() ? lockedBy(rival.get())
-            : !missing.isEmpty() ? Text.get(need.anyOne() ? Txt.SKILLS_NEEDS_ANY : Txt.SKILLS_NEEDS, missing)
-            : affordable ? "" : Text.get(Txt.SKILLS_NOT_ENOUGH);
+        var status = unlocked ? Text.get(Txt.SKILLS_UNLOCKED) : skills.shut(node).map(ShutText::of).orElse("");
         var statusLines = TextWrap.lines(kit.font(), status, POPUP_WIDTH - 2 * PAD);
 
         int h = PAD + PixelFont.HEIGHT + 5 + lines.size() * LINE + 4 + (1 + Math.max(1, statusLines.size())) * LINE + 5 + BUTTON_HEIGHT + PAD;
@@ -347,13 +332,6 @@ public final class SkillsTab implements WindowTab {
             client.send(request);
         }
         if (confirmed || cancelled || ui.clickedOutside(popup)) selected = null;
-    }
-
-    /**
-     * The parents of {@code node} that are unlocked.
-     */
-    private List<SkillNode> unlockedParents(SkillNode node) {
-        return node.requires().parents().stream().filter(skills::has).toList();
     }
 
     /**

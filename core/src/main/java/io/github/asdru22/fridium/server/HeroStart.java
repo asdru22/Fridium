@@ -1,17 +1,13 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
-import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.progression.Progress;
 
-import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -58,26 +54,14 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
     }
 
     /**
-     * The starting skills and points, with nothing applied to any body yet.
+     * The starting skills and points, with nothing applied to any body yet. The skills are unlocked in the order they
+     * were picked, which for a saved hero is the order it unlocked them in: another could meet a gate too early.
      *
-     * @throws IllegalArgumentException for a skill outside the class's tree, or one picked without what it requires
+     * @throws IllegalArgumentException for a skill outside the class's tree, or one picked before what it requires
      */
     public SkillsComponent newSkills() {
         var tree = SkillTrees.of(hero);
-        var picked = new HashSet<>(skills.from(tree));
-        for (var node : picked)
-            if (!tree.contains(node))
-                throw new IllegalArgumentException(hero + "'s tree has no skill " + node.id());
-        var result = new SkillsComponent(tree, picked.stream().mapToInt(SkillNode::cost).sum() + skillPoints);
-        // Bought the usual way. The tree lists each skill's requirements before it, so tree order buys nothing before
-        // what it requires. The stats and abilities bought into are thrown away: each body gets the skills' effects
-        // through SkillsComponent#apply.
-        var stats = new StatsComponent();
-        var abilities = new AbilitiesComponent();
-        for (var node : tree.nodes())
-            if (picked.contains(node) && !result.unlock(node, stats, abilities))
-                throw new IllegalArgumentException(hero + " cannot have " + node.id() + " without what it requires");
-        return result;
+        return SkillsComponent.owning(tree, skills.from(tree), skillPoints);
     }
 
     /**
