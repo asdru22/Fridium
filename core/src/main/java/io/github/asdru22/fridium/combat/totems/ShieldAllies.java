@@ -28,6 +28,11 @@ public record ShieldAllies(EffectDef effect, float seconds) implements TotemActi
 
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        return DescriptionArgs.of(effect.stats()).args(stats);
+        return args(stats, 1);
+    }
+
+    @Override
+    public Map<String, Double> args(StatsComponent stats, float power) {
+        return DescriptionArgs.of(effect.stats(power)).args(stats);
     }
 }

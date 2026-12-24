@@ -176,7 +176,8 @@ such as `Outcome.NO_TARGET` (a new `Outcome` also needs its text in `systems/net
   applied by the caller.
 - Behaviour a skill adds to an ability: an interface of the ability's own extending `content/abilities/AbilityUpgrade`, with
   hooks that do nothing by default, one class per upgrade. A skill node gives it with
-  `.upgrades(new X(...))` (below); the ability runs every one in `AbilitiesComponent.upgrades(ItsUpgrade.class)`.
+  `.upgrades(new X(...))` (below; kinds today: `TotemUpgrade`, `BraceUpgrade`, `JudgementUpgrade`, classes in
+  `combat/upgrades/`); the ability runs every one in `AbilitiesComponent.upgrades(ItsUpgrade.class)`.
 - An ability does nothing until a skill grants it (below).
 
 ## Skills and skill trees
@@ -209,7 +210,8 @@ Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by
 
 New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `ShootNearest`, `ShieldAllies`,
 `HealAllies`): `void act(TotemAction.Pulse p)` with `p.world()`, `p.hits()`, `p.targets()`, `p.totem()`, `p.owner()`,
-`p.at()`, `p.radius()`, `p.power()` (1 as defined; what `Stat.TOTEM_POWER` raises); plus `args` for its description.
+`p.at()`, `p.radius()`, `p.power()` (1 as defined; what `Stat.TOTEM_POWER` raises), `p.upgrades()` (the skills' `TotemUpgrade`s);
+plus `args` for its description, and `args(stats, power)` if it uses the power.
 
 ## Pets
 

@@ -22,18 +22,21 @@ public final class Healing {
      * {@link UnhealableComponent} entity, such as a totem, gets nothing. What was
      * actually healed is kept in the target's {@link HealsTakenComponent}, and credited to the player of
      * {@code healer} ({@link Credit}), which may be null; nothing at full health.
+     *
+     * @return the part of {@code amount} that found {@code target} at full health; 0 for one that cannot be healed
      */
-    public void heal(Entity healer, Entity target, double amount) {
-        target.getComponent(HealthComponent.class)
+    public double heal(Entity healer, Entity target, double amount) {
+        return target.getComponent(HealthComponent.class)
             .filter(health -> !health.isDead() && !TimeStop.stopped(target)
                 && !target.hasComponent(UnhealableComponent.class))
-            .ifPresent(health -> {
+            .map(health -> {
                 double before = health.current();
                 health.set(before + amount);
                 double healed = health.current() - before;
-                if (!(healed > 0)) return;
+                if (!(healed > 0)) return amount;
                 target.getOrAdd(HealsTakenComponent.class, HealsTakenComponent::new).amount += healed;
                 Credit.ownerOf(healer).ifPresent(owner -> record.healed(owner, healed));
-            });
+                return amount - healed;
+            }).orElse(0.0);
     }
 }

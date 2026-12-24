@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.effects;
 
 import io.github.asdru22.fridium.combat.effects.Hide;
+import io.github.asdru22.fridium.combat.effects.RunBraceUpgrades;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.sprites.Sprites;
@@ -37,10 +38,19 @@ public final class Effects {
         .register();
 
     /**
-     * Braced by the paladin's Brace ability: +30 defense.
+     * Braced by the paladin's Brace ability: +30 defense, and whatever its skills add to Brace.
      */
     public static final EffectDef BRACED = EffectDef.builder("braced", Sprites.EFFECTS_BRACE)
         .bonus(Bonus.flat(Stat.DEFENSE, 30))
+        .rule(new RunBraceUpgrades())
+        .register();
+
+    /**
+     * Near a braced paladin with Shared Vigil ({@link io.github.asdru22.fridium.combat.upgrades.SharedVigil}): takes 15%
+     * less damage. Renewed while near, gone shortly after.
+     */
+    public static final EffectDef VIGIL = EffectDef.builder("vigil", Sprites.MISSING_ITEM)
+        .bonus(Bonus.flat(Stat.DAMAGE_TAKEN, -15))
         .register();
 
     /**

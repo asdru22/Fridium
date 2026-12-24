@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Marks the foe nearest the cursor with {@link Effects#MARKED} for {@link #SECONDS}, one foe at a time: marking another
@@ -65,15 +66,20 @@ public final class JudgementAbility implements Ability {
 
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
-        foe(world, caster, target).ifPresent(foe -> {
-            caster.getComponent(JudgementComponent.class).map(j -> j.marked).filter(old -> old != foe)
-                .ifPresent(JudgementAbility::unmark);
-            foe.getComponent(StatsComponent.class).ifPresent(stats -> foe.getComponent(EffectsComponent.class)
-                .ifPresent(fx -> {
-                    fx.apply(stats, Effects.MARKED, SECONDS);
-                    caster.getOrAdd(JudgementComponent.class, () -> new JudgementComponent(foe)).marked = foe;
-                }));
-        });
+        foe(world, caster, target).ifPresent(foe -> mark(caster, foe));
+    }
+
+    /**
+     * Marks {@code foe} for {@code caster} for {@link #SECONDS}, ending the mark on any other foe of the caster's.
+     */
+    public static void mark(Entity caster, Entity foe) {
+        caster.getComponent(JudgementComponent.class).map(j -> j.marked).filter(old -> old != foe)
+            .ifPresent(JudgementAbility::unmark);
+        foe.getComponent(StatsComponent.class).ifPresent(stats -> foe.getComponent(EffectsComponent.class)
+            .ifPresent(fx -> {
+                fx.apply(stats, Effects.MARKED, SECONDS);
+                caster.getOrAdd(JudgementComponent.class, () -> new JudgementComponent(foe)).marked = foe;
+            }));
     }
 
     private static void unmark(Entity foe) {
@@ -88,17 +94,27 @@ public final class JudgementAbility implements Ability {
         var at = caster.getComponent(TransformComponent.class);
         if (at.isEmpty()) return Optional.empty();
         var from = at.get().pos;
+        return nearestFoe(world, caster, new Vector3(target.x, target.y, from.z), AIM_RADIUS,
+            pos -> Vector2.dst(from.x, from.y, pos.x, pos.y) <= RANGE);
+    }
+
+    /**
+     * The living foe of {@code caster} nearest {@code at} that can be marked: within {@code radius} tiles of it, not
+     * hidden, and standing where {@code reached} says it may.
+     */
+    public static Optional<Entity> nearestFoe(World world, Entity caster, Vector3 at, float radius,
+                                              Predicate<Vector3> reached) {
         var targets = new Targeting();
         targets.refresh(world);
         var near = new ArrayList<Entity>();
-        targets.eachHostile(caster, new Vector3(target.x, target.y, from.z), AIM_RADIUS, foe -> {
-            var pos = foe.getComponent(TransformComponent.class).orElseThrow().pos;
-            if (Vector2.dst(from.x, from.y, pos.x, pos.y) <= RANGE && foe.hasComponent(EffectsComponent.class))
-                near.add(foe);
+        targets.eachHostile(caster, at, radius, foe -> {
+            if (foe.hasComponent(EffectsComponent.class) && reached.test(position(foe))) near.add(foe);
         });
-        return near.stream().min(Comparator.comparingDouble(foe -> {
-            var pos = foe.getComponent(TransformComponent.class).orElseThrow().pos;
-            return Vector2.dst2(target.x, target.y, pos.x, pos.y);
-        }));
+        return near.stream().min(Comparator.comparingDouble(foe ->
+            Vector2.dst2(at.x, at.y, position(foe).x, position(foe).y)));
+    }
+
+    private static Vector3 position(Entity foe) {
+        return foe.getComponent(TransformComponent.class).orElseThrow().pos;
     }
 }

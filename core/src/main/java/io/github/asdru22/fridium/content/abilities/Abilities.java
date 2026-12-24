@@ -26,6 +26,7 @@ public final class Abilities {
     public static final Ability SENTRY_TOTEM = add(new TotemAbility("sentry_totem", 30, Totems.SENTRY));
     public static final Ability HEALING_TOTEM = add(new TotemAbility("healing_totem", 35,
         Totems.HEALING));
+    public static final Ability MENDING_TOTEM = add(new TotemAbility("mending_totem", 30, Totems.MENDING));
     //public static final Ability SUMMON_WOLF = add(new SummonAbility("summon_wolf", 40, Pets.WOLF));
     public static final Ability BRACE = add(EffectAbility.builder("brace", Effects.BRACED)
         .manaCost(30)

@@ -56,6 +56,18 @@ public final class Totems {
         .action(new ShieldAllies(Effects.SHIELDED, 0.5f))
         .register();
 
+    /**
+     * Every second for 10 seconds, heals each ally within 4 tiles by 4 under a dome.
+     */
+    public static final TotemDef MENDING = TotemDef.builder("mending")
+        .sprite(Sprites.MISSING_ENTITY)
+        .lifetime(10)
+        .period(1)
+        .radius(4)
+        .area(DomeLook.MENDING)
+        .action(new HealAllies(4))
+        .register();
+
     private Totems() {
     }
 

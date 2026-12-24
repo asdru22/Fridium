@@ -1,8 +1,11 @@
 package io.github.asdru22.fridium.components.ability;
 
+import io.github.asdru22.fridium.content.abilities.TotemUpgrade;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
+
+import java.util.List;
 
 /**
  * Server side: makes the entity a totem of {@code def} planted by {@code owner}, whose stats scale what it does.
@@ -34,6 +37,10 @@ public final class TotemComponent implements Component {
      * How strong what it does is: 1 as defined, 1.2 for 20% more. Its action makes of it what fits.
      */
     public float power = 1;
+    /**
+     * What its owner's skills add to it, as they were when it was planted, so they hold even if the owner dies.
+     */
+    public List<TotemUpgrade> upgrades = List.of();
     /**
      * Seconds until its next action. A double, like health, so that an action due as the totem wears out is not lost to
      * rounding.

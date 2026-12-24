@@ -75,7 +75,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - **No friendly fire**: heroes, their pets and totems never hurt each other; projectiles fly through allies.
 - Hits can crit (chance and multiplier are stats) and can be dodged or blocked; defense reduces damage; hits push targets back
   (knockback) and grant brief invulnerability. Ability damage never crits. A shield over health takes damage first and
-  shows in its own colour on the health bar (nothing gives one, or blocks, yet).
+  shows in its own colour on the health bar (the paladin's Overflow skill gives one; nothing blocks yet).
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
   strays too far from home walks back, ignoring heroes on the way. Today's mob is the orc: slower
@@ -86,7 +86,8 @@ next game starts a new one from the beginning. Judge new work against this, even
 - A **totem** has health, half its owner's max health when planted, and mobs go for it like for anyone else when it is
   nearest. Its health is also its time to live: it wears down steadily, to nothing at the end of its lifetime, so every
   hit it takes makes it stand shorter, and more health makes it survive more hits but never stand longer. Nothing heals,
-  shields or pushes it. Each hero has one standing per totem ability or artefact: planting again replaces it.
+  shields or pushes it. Each hero has one standing per totem ability or artefact (two for a paladin's ability with Twin
+  Domes): planting again replaces the oldest.
 - **Effects** are timed buffs or debuffs that change stats while they last. One can be stronger or weaker than usual; getting
   it again starts it over, at the stronger of the two strengths.
 
@@ -101,7 +102,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   stats. Two ability skills of one tree with the same combo exclude each other: unlocking one locks the other for good. Some skills are shared by every class
   (`content/skills/CommonSkills`; the paladin's tree starts at Dash instead). The paladin's four abilities are Dash, Shield
   Totem (a dome that gives allies defense), Brace (defense on itself for a while) and Judgement (marks one foe, which
-  takes more damage from everyone).
+  takes more damage from everyone). Beside them its tree has one archetype so far, the **Warden** (support): the Shield
+  Totem becomes a Mending Totem that heals, two can stand at once, healing past full becomes a shield, and at the end each
+  totem also gives defense and once saves a hero inside from death, leaving it at 1 health. Side skills let Brace protect allies near and the
+  mark jump to another foe when its foe dies. The big ones open only with enough Warden skills owned.
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
   items. Items sell for coins (Shift + right click in the bag); rarity sets the price (`items/Rarity`).
 

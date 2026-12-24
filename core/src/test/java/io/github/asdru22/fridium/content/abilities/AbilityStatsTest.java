@@ -74,6 +74,9 @@ class AbilityStatsTest {
         });
         assertEquals(2, standing[0], "one more than the usual one");
         assertEquals(def.lifetime() + 4, TOTEM.args(stats).get("seconds"), 1e-6);
+        assertEquals(6, TOTEM.args(stats).get("defense"), 1e-6, "a fifth more than 5");
+        assertEquals(4.8, Abilities.MENDING_TOTEM.args(stats).get("heal"), 1e-6);
+        assertEquals(5, new PlantTotem(def).args(stats).get("defense"), 1e-6);
         assertEquals(def.lifetime(), new PlantTotem(def).args(stats).get("seconds"), 1e-6);
     }
 }

@@ -39,6 +39,7 @@ import io.github.asdru22.fridium.systems.ability.CooldownSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.JudgementSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
+import io.github.asdru22.fridium.systems.ability.SanctuarySystem;
 import io.github.asdru22.fridium.systems.ability.TotemSystem;
 import io.github.asdru22.fridium.systems.ai.AggroSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
@@ -180,6 +181,7 @@ final class Match {
             .addSystem(new CooldownSystem())
             .addSystem(new PlayerInputSystem(level, this.record::abilityUsed))
             .addSystem(new ArtefactSystem(hits))
+            .addSystem(new SanctuarySystem())
             .addSystem(new LeashSystem())
             .addSystem(new EffectRuleSystem())
             .addSystem(new AggroSystem())

@@ -46,8 +46,15 @@ public record TotemDef(String id, SpriteRef sprite, float lifetime, float period
      */
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        var args = new HashMap<>(action.args(stats));
-        args.put("seconds", (double) lifetime);
+        return args(stats, TotemBoost.NONE);
+    }
+
+    /**
+     * {@link #args(StatsComponent)} for a totem planted with {@code boost}: how strong it is and how long it stands.
+     */
+    public Map<String, Double> args(StatsComponent stats, TotemBoost boost) {
+        var args = new HashMap<>(action.args(stats, boost.power()));
+        args.put("seconds", (double) boost.lifetime(this));
         args.put("radius", (double) radius);
         args.put("period", (double) period);
         return args;

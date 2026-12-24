@@ -49,6 +49,7 @@ public final class TotemSpawner {
         var planted = new TotemComponent(def, owner, source);
         planted.lifetime = boost.lifetime(def);
         planted.power = boost.power();
+        planted.upgrades = boost.upgrades();
         var totem = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
@@ -61,6 +62,7 @@ public final class TotemSpawner {
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.TOTEM, def.id()));
         def.area().mark(totem, planted.radius);
         owner.getComponent(TeamComponent.class).ifPresent(team -> totem.addComponent(TeamComponent.class, team));
+        for (var upgrade : planted.upgrades) upgrade.planted(totem);
         return totem;
     }
 

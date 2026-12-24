@@ -17,6 +17,10 @@ public record DomeLook(int bottom, int middle, int top, int edge, boolean pulse)
      * Blue at the floor to pale yellow at the peak, darkly edged: where allies are shielded.
      */
     public static final DomeLook SHIELD = new DomeLook(0xFFDB00A0, 0xFFDB00A0, 0xFFDB00A0, 0xFFF4BE8E, false);
+    /**
+     * Green, brightly edged: where allies are healed.
+     */
+    public static final DomeLook MENDING = new DomeLook(0x4FC46AA0, 0x4FC46AA0, 0x4FC46AA0, 0xC8F5C08E, false);
 
     @Override
     public void mark(Entity e, float radius) {

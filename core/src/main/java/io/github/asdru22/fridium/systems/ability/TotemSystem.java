@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Server side: runs {@link TotemComponent}s. Each acts through its def's {@link TotemAction} once every period, and
+ * Server side: runs {@link TotemComponent}s. Each acts through its def's {@link TotemAction} and then its upgrades once every period, and
  * loses health at a steady rate that would bring it from full to 0 in exactly its lifetime, so every hit it takes makes it
  * stand shorter. That loss is no hit: nothing hears of it. At 0 health, worn out or destroyed, it stops acting and
  * {@link io.github.asdru22.fridium.systems.combat.DeathSystem} removes it; an action due on the tick it wears out still
@@ -41,13 +41,16 @@ public final class TotemSystem implements GameSystem {
                 totem.timer += totem.def.period();
                 e.getComponent(TransformComponent.class).ifPresent(t -> due.add(new Due(totem.def.action(),
                     new TotemAction.Pulse(world, hits, targets, e, totem.owner, t.pos, totem.radius,
-                        totem.power))));
+                        totem.power, totem.upgrades))));
             }
             health.set(health.current() - health.max() / totem.lifetime * delta);
         });
         if (due.isEmpty()) return;
         targets.refresh(world);
-        for (var d : due) d.action.act(d.pulse);
+        for (var d : due) {
+            d.action.act(d.pulse);
+            for (var upgrade : d.pulse.upgrades()) upgrade.act(d.pulse);
+        }
         due.clear();
     }
 
