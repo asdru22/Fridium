@@ -4,9 +4,8 @@ import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * Shows a bar over the entity while the cursor is over it and for {@link #SHOW_AFTER_HIT} seconds after it is hit: its
- * health, or for something without health, such as a totem, the time it has left ({@code LifetimeComponent}). Lost
- * health first shows as a light "trail" that drains after a short delay, so each hit reads clearly. Give it to other
+ * Shows a health bar over the entity while the cursor is over it and for {@link #SHOW_AFTER_HIT} seconds after it is
+ * hit. Lost health first shows as a light "trail" that drains after a short delay, so each hit reads clearly. Give it to other
  * characters and totems, not the player. {@link io.github.asdru22.fridium.systems.render.OverheadBarSystem} updates and draws it.
  */
 public final class OverheadBarComponent implements Component {
@@ -21,7 +20,7 @@ public final class OverheadBarComponent implements Component {
     private static final float TRAIL_SPEED = 0.8f;
 
     /**
-     * Colour of the filled part: the team's for health, its own for other bars.
+     * Colour of the filled part: the team's.
      */
     public final Color fill;
     private final Trail trail = new Trail(TRAIL_SPEED);

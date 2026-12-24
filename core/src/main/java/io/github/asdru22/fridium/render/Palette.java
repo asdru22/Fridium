@@ -19,7 +19,7 @@ public final class Palette {
      */
     public static final Color HEALTH = new Color(0.86f, 0.2f, 0.22f, 1f);
     /**
-     * Fill of the health bar of an ally: another player's hero or a pet.
+     * Fill of the health bar of an ally: another player's hero, a pet or a totem.
      */
     public static final Color ALLY_HEALTH = new Color(0.35f, 0.8f, 0.35f, 1f);
     /**
@@ -42,10 +42,6 @@ public final class Palette {
      * "DODGE!" over a dodged hit.
      */
     public static final Color POPUP_DODGE = new Color(0.55f, 0.85f, 1f, 1f);
-    /**
-     * Fill of the bar of the time a totem has left.
-     */
-    public static final Color LIFETIME = new Color(0.3f, 0.55f, 1f, 1f);
     /**
      * Dark empty part of a health bar.
      */

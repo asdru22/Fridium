@@ -6,29 +6,41 @@ import io.github.asdru22.fridium.ecs.Entity;
 
 /**
  * Server side: makes the entity a totem of {@code def} planted by {@code owner}, whose stats scale what it does.
- * {@link io.github.asdru22.fridium.systems.ability.TotemSystem} runs its action every period and despawns it when its
- * time is up.
+ * {@link io.github.asdru22.fridium.systems.ability.TotemSystem} runs its action every period and wears its health down
+ * over its {@link #lifetime}.
  */
 public final class TotemComponent implements Component {
     public final TotemDef def;
     /**
-     * Who planted it. Stays set if the owner dies: the totem stands until its time is up. It goes with an
+     * Who planted it. Stays set if the owner dies: the totem stands until its health is gone. It goes with an
      * owner who leaves.
      */
     public final Entity owner;
     /**
-     * Seconds until it crumbles.
+     * What planted it, by its {@link io.github.asdru22.fridium.combat.Cooldowns} id: an ability or an artefact. An owner
+     * has a limited number standing from each.
      */
-    public float lifeLeft;
+    public final String source;
     /**
-     * Seconds until its next action.
+     * Seconds it stands if nothing hits it: how long its full health takes to wear down. The def's when planted.
      */
-    public float timer;
+    public float lifetime;
+    /**
+     * Tiles it reaches. The def's when planted.
+     */
+    public float radius;
+    /**
+     * Seconds until its next action. A double, like health, so that an action due as the totem wears out is not lost to
+     * rounding.
+     */
+    public double timer;
 
-    public TotemComponent(TotemDef def, Entity owner) {
+    public TotemComponent(TotemDef def, Entity owner, String source) {
         this.def = def;
         this.owner = owner;
-        this.lifeLeft = def.lifetime();
+        this.source = source;
+        this.lifetime = def.lifetime();
+        this.radius = def.radius();
         this.timer = def.period();
     }
 }

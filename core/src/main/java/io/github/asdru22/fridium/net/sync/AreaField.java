@@ -22,6 +22,8 @@ final class AreaField implements StateField {
 
     @Override
     public void read(Entity e, Protocol.EntityState a, Protocol.EntityState b, float alpha) {
+        // What is dying, such as a totem, acts no more: its circle would promise what it no longer does.
+        if (b.dying) e.removeComponent(AreaIndicatorComponent.class);
         e.getComponent(AreaIndicatorComponent.class).ifPresent(indicator -> {
             indicator.area.radius = b.radius;
             indicator.outline.set(b.areaOutline);

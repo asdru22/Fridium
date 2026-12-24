@@ -1,14 +1,17 @@
 package io.github.asdru22.fridium.net.sync;
 
-import io.github.asdru22.fridium.components.ability.LifetimeComponent;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
+import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -84,19 +87,21 @@ class StateFieldsTest {
     }
 
     @Test
-    void lifetimeIsInterpolated() {
+    void theAreaOfADyingTotemIsGoneAtOnce() {
         var world = new World();
-        var replica = world.spawn().addComponent(LifetimeComponent.class, new LifetimeComponent(1));
-        var a = new Protocol.EntityState();
-        a.lifetime = 10;
-        a.lifeLeft = 6;
-        var b = new Protocol.EntityState();
-        b.lifetime = 10;
-        b.lifeLeft = 4;
-        read(replica, a, b, 0.5f);
-        var life = replica.getComponent(LifetimeComponent.class).orElseThrow();
-        assertEquals(10, life.max(), 1e-6);
-        assertEquals(5, life.current(), 1e-6);
+        for (var type : List.of(AreaIndicatorComponent.class, DomeIndicatorComponent.class)) {
+            var replica = world.spawn()
+                .addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent())
+                .addComponent(DomeIndicatorComponent.class, new DomeIndicatorComponent());
+            var standing = new Protocol.EntityState();
+            read(replica, standing, standing, 1);
+            assertTrue(replica.hasComponent(type));
+
+            var dying = new Protocol.EntityState();
+            dying.dying = true;
+            read(replica, standing, dying, 1);
+            assertFalse(replica.hasComponent(type));
+        }
     }
 
     @Test

@@ -26,8 +26,8 @@ public final class Targeting {
     private final List<Target> living = new ArrayList<>();
 
     /**
-     * Collects every entity with a team and health that is alive now. Entities without health, such as totems, cannot
-     * be hit, so nobody goes after them.
+     * Collects every entity with a team and health that is alive now. Totems have health, so foes go
+     * after them like after anyone else. What has no health cannot be hit, so nobody goes after it.
      */
     public void refresh(World world) {
         living.clear();

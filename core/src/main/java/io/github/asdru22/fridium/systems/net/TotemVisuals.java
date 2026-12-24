@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
-import io.github.asdru22.fridium.components.ability.LifetimeComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
@@ -16,11 +16,11 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.PropSprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.render.TeamLooks;
 
 /**
- * {@link NetKind#TOTEM}: a totem's sprite standing on the floor, a bar of the time it has left on hover, and how far it
- * reaches, as its {@link io.github.asdru22.fridium.content.totems.TotemDef#area} shows it: a ring on the floor, a dome,
+ * {@link NetKind#TOTEM}: a totem's sprite standing on the floor, a health bar in its team's colour, which drains as it
+ * wears down, and how far it reaches, as its {@link io.github.asdru22.fridium.content.totems.TotemDef#area} shows it: a ring on the floor, a dome,
  * whichever the first state has a radius for.
  */
 final class TotemVisuals implements ReplicaVisuals {
@@ -33,8 +33,8 @@ final class TotemVisuals implements ReplicaVisuals {
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         var def = Totems.get(s.look);
-        e.addComponent(LifetimeComponent.class, new LifetimeComponent(s.lifetime))
-            .addComponent(OverheadBarComponent.class, new OverheadBarComponent(Palette.LIFETIME))
+        e.addComponent(HealthComponent.class, new HealthComponent(s.maxHealth))
+            .addComponent(OverheadBarComponent.class, new OverheadBarComponent(TeamLooks.health(s.team)))
             .addComponent(ShadowComponent.class, new ShadowComponent(8, Iso.FEET))
             .addComponent(VisualComponent.class, VisualComponent.of(
                 new Animation<>(1f, Array.with(new AtlasSprite(props.still(def.sprite())))), VisualComponent.ACTOR));

@@ -97,7 +97,7 @@ public final class ArtefactSystem implements GameSystem {
             });
         }
         Log.info("Artefact", d.artefact.id());
-        activation.action().use(new ArtefactAction.Use(world, hits, targets, d.hero, d.aim));
+        activation.action().use(new ArtefactAction.Use(world, hits, targets, d.hero, d.cooldown, d.aim));
         d.hero.getOrAdd(CooldownsComponent.class, CooldownsComponent::new).cooldowns
             .start(d.cooldown, Combat.cooldown(d.hero, activation.cooldown()));
         d.hero.getComponent(PlayerInputComponent.class)

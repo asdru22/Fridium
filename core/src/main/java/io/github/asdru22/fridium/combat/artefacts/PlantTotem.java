@@ -15,7 +15,7 @@ import java.util.Map;
 public record PlantTotem(TotemDef def) implements ArtefactAction {
     @Override
     public void use(Use use) {
-        TotemSpawner.plant(use.world(), def, use.user());
+        TotemSpawner.plant(use.world(), def, use.user(), use.id());
     }
 
     @Override

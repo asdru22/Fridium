@@ -10,7 +10,6 @@ public final class StateFields {
         new HealthField(),
         new ManaField(),
         new LevelField(),
-        new LifetimeField(),
         new ReachField(),
         new EffectsField(),
         new UnkillableField(),

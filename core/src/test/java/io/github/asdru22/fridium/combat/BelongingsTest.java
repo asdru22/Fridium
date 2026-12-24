@@ -24,7 +24,7 @@ class BelongingsTest {
         var ann = world.spawn();
         var bob = world.spawn();
         var orc = EnemySpawner.spawn(world, Enemies.ORC, 3, 1);
-        var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, ann));
+        var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, ann, "test"));
         var gone = List.of(totem, arrow(world, ann), arrow(world, totem), world.spawn()
             .addComponent(ArrowRainComponent.class, new ArrowRainComponent(ann, 3, 1, 0, null)));
         var stays = List.of(arrow(world, bob), arrow(world, orc));

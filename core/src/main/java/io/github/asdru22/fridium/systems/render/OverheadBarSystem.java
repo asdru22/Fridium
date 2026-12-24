@@ -8,8 +8,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.components.Gauge;
-import io.github.asdru22.fridium.components.ability.LifetimeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
@@ -22,8 +20,8 @@ import io.github.asdru22.fridium.ui.Pointer;
 /**
  * Updates {@link OverheadBarComponent}s and draws them above their entity's head, Clash Royale style: a level badge (when the
  * entity has a {@link LevelComponent}) over the left end of a dark outlined bar with the lost-health trail and the
- * remaining health, or the time left of an entity with a {@link LifetimeComponent} instead of health. Without a badge
- * the bar is centered over the entity. An entity counts as hovered while the cursor is over its sprite. Bars are drawn on top of sprites,
+ * remaining health. Without a badge the bar is centered over the entity. An entity counts as hovered while the cursor
+ * is over its sprite. Bars are drawn on top of sprites,
  * so where a bar covers the player (the {@link CameraTargetComponent}) it turns see-through instead of hiding them. Add it
  * after {@link RenderSystem}.
  */
@@ -81,10 +79,9 @@ public final class OverheadBarSystem implements GameSystem {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         world.eachEntity(OverheadBarComponent.class, TransformComponent.class, (e, bar, t) -> {
-            var gauge = e.getComponent(HealthComponent.class).map(Gauge.class::cast)
-                .or(() -> e.getComponent(LifetimeComponent.class));
-            if (gauge.isEmpty()) return;
-            float fraction = gauge.get().fraction();
+            var health = e.getComponent(HealthComponent.class);
+            if (health.isEmpty()) return;
+            float fraction = health.get().fraction();
             view.toScreen(t.pos, screen);
             boolean hovered = Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y);
             bar.update(delta, hovered, fraction);

@@ -80,8 +80,12 @@ next game starts a new one from the beginning. Judge new work against this, even
   strays too far from home walks back, ignoring heroes on the way. Today's mob is the orc: slower
   than a hero so it can be outrun, but it hops full blocks where heroes must jump (`content/enemies/Enemies`).
 - **Pets** (summoned, one of each kind per owner, follow and fight for their owner, pulled back when too far) and
-  **totems** (planted at the caster's feet, act on a timer in a radius: damage, shoot, heal; no health, mobs ignore
-  them) come from abilities.
+  **totems** (planted at the caster's feet, act on a timer in a radius: damage, shoot, heal, shield) come from
+  abilities and artefacts.
+- A **totem** has health, half its owner's max health when planted, and mobs go for it like for anyone else when it is
+  nearest. Its health is also its time to live: it wears down steadily, to nothing at the end of its lifetime, so every
+  hit it takes makes it stand shorter, and more health makes it survive more hits but never stand longer. Nothing heals,
+  shields or pushes it. Each hero has one standing per totem ability or artefact: planting again replaces it.
 - **Effects** are timed buffs or debuffs that change stats while they last.
 
 ## Progression

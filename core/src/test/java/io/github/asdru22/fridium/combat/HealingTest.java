@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat;
 
 import io.github.asdru22.fridium.components.combat.HealsTakenComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.UnhealableComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -57,6 +58,15 @@ class HealingTest {
         health().hurt(100);
         healing.heal(null, target, 5);
         assertTrue(health().isDead());
+        assertEquals(0, recorded());
+    }
+
+    @Test
+    void theUnhealableStayHurt() {
+        target.addComponent(UnhealableComponent.class, new UnhealableComponent());
+        health().hurt(50);
+        healing.heal(null, target, 5);
+        assertEquals(50, health().current());
         assertEquals(0, recorded());
     }
 

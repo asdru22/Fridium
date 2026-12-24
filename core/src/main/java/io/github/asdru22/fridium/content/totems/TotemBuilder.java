@@ -7,14 +7,21 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
 import java.util.Objects;
 
 /**
- * Builds a {@link TotemDef}, started by {@link TotemDef#builder}. Every part must be set.
+ * Builds a {@link TotemDef}, started by {@link TotemDef#builder}. Every part must be set, but for
+ * {@link #healthShare}.
  */
 public final class TotemBuilder {
+    /**
+     * Share of its owner's max health a totem has unless its def says otherwise.
+     */
+    private static final double HEALTH_SHARE = 0.5;
+
     private final String id;
     private SpriteRef sprite;
     private float lifetime;
     private float period;
     private float radius;
+    private double healthShare = HEALTH_SHARE;
     private AreaShape area;
     private TotemAction action;
 
@@ -28,7 +35,7 @@ public final class TotemBuilder {
     }
 
     /**
-     * Seconds it stands.
+     * Seconds it stands if nothing hits it.
      */
     public TotemBuilder lifetime(float lifetime) {
         this.lifetime = lifetime;
@@ -51,6 +58,14 @@ public final class TotemBuilder {
         return this;
     }
 
+    /**
+     * Its health, as a share of its owner's max health when planted; {@link #HEALTH_SHARE} if never called.
+     */
+    public TotemBuilder healthShare(double healthShare) {
+        this.healthShare = healthShare;
+        return this;
+    }
+
     public TotemBuilder area(AreaShape area) {
         this.area = area;
         return this;
@@ -65,13 +80,13 @@ public final class TotemBuilder {
      * The totem, without registering it: for one-off totems in tests.
      *
      * @throws NullPointerException     if the sprite, area or action is missing
-     * @throws IllegalArgumentException for a lifetime, period or radius that is not positive
+     * @throws IllegalArgumentException for a lifetime, period, radius or health share that is not positive
      */
     public TotemDef build() {
         Objects.requireNonNull(sprite, id + ": no sprite");
         Objects.requireNonNull(area, id + ": no area");
         Objects.requireNonNull(action, id + ": no action");
-        return new TotemDef(id, sprite, lifetime, period, radius, area, action);
+        return new TotemDef(id, sprite, lifetime, period, radius, healthShare, area, action);
     }
 
     /**

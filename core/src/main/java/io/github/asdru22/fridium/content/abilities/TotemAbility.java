@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * Plants a totem of {@code def} at the caster's feet, on the caster's team. Ignores the cursor: a totem guards where
- * its owner stands.
+ * its owner stands. A caster has one standing: planting again replaces it.
  *
  * @param id       unique, sent over the network
  * @param manaCost mana it takes
@@ -28,6 +28,6 @@ public record TotemAbility(String id, double manaCost, TotemDef def) implements 
 
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
-        TotemSpawner.plant(world, def, caster);
+        TotemSpawner.plant(world, def, caster, id);
     }
 }

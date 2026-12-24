@@ -179,7 +179,8 @@ Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSki
 ## Totems
 
 Holder `content/totems/Totems`. `TotemDef.builder(id).sprite(..).lifetime(s).period(s).radius(tiles)
-.area(AreaLook.X).action(TotemAction).register()`. Text `totem.<id>.name`.
+.area(AreaLook.X).action(TotemAction).register()`, with `.healthShare(share)` of its owner's max health if not the
+default 0.5. `lifetime` is how long its health takes to wear down untouched. Text `totem.<id>.name`.
 Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by `entities/TotemSpawner`, run by
 `systems/ability/TotemSystem`.
 

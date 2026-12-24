@@ -25,6 +25,8 @@ final class DomeField implements StateField {
 
     @Override
     public void read(Entity e, Protocol.EntityState a, Protocol.EntityState b, float alpha) {
+        // What is dying, such as a totem, acts no more: its dome would promise what it no longer does.
+        if (b.dying) e.removeComponent(DomeIndicatorComponent.class);
         e.getComponent(DomeIndicatorComponent.class).ifPresent(dome -> {
             dome.area.radius = b.domeRadius;
             dome.area.pulse = b.domePulse;

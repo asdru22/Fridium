@@ -43,8 +43,8 @@ class CreditTest {
     void petAndTotemCountForTheirOwnersPlayer() {
         var owner = hero(2);
         var pet = world.spawn().addComponent(FollowOwnerComponent.class, new FollowOwnerComponent(owner, Pets.WOLF, 5));
-        var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SENTRY, owner));
-        var totemOfPet = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SENTRY, pet));
+        var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SENTRY, owner, "test"));
+        var totemOfPet = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SENTRY, pet, "test"));
         assertEquals(OptionalInt.of(2), Credit.ownerOf(pet));
         assertEquals(OptionalInt.of(2), Credit.ownerOf(totem));
         assertEquals(OptionalInt.of(2), Credit.ownerOf(totemOfPet));

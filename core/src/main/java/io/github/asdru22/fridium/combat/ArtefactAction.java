@@ -34,8 +34,9 @@ public interface ArtefactAction extends DescriptionArgs {
      * @param hits    lands its hits
      * @param targets the living entities with a team this tick, refreshed
      * @param user    the hero wearing it: attacker of its hits
+     * @param id      the artefact's {@link Cooldowns} id
      * @param aim     the floor point aimed at, on the f and g axes
      */
-    record Use(World world, HitResolver hits, Targeting targets, Entity user, Vector2 aim) {
+    record Use(World world, HitResolver hits, Targeting targets, Entity user, String id, Vector2 aim) {
     }
 }

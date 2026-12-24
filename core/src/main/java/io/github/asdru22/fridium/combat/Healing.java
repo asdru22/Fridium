@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat;
 
 import io.github.asdru22.fridium.components.combat.HealsTakenComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.UnhealableComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 
 /**
@@ -16,14 +17,16 @@ public final class Healing {
     }
 
     /**
-     * Gives {@code target} back up to {@code amount} health, not above its maximum. The dead stay dead, and
-     * a hero whose time stands still ({@link TimeStop}, in the lobby) as hurt as it came. What was
+     * Gives {@code target} back up to {@code amount} health, not above its maximum. The dead stay dead,
+     * a hero whose time stands still ({@link TimeStop}, in the lobby) as hurt as it came, and an
+     * {@link UnhealableComponent} entity, such as a totem, gets nothing. What was
      * actually healed is kept in the target's {@link HealsTakenComponent}, and credited to the player of
      * {@code healer} ({@link Credit}), which may be null; nothing at full health.
      */
     public void heal(Entity healer, Entity target, double amount) {
         target.getComponent(HealthComponent.class)
-            .filter(health -> !health.isDead() && !TimeStop.stopped(target))
+            .filter(health -> !health.isDead() && !TimeStop.stopped(target)
+                && !target.hasComponent(UnhealableComponent.class))
             .ifPresent(health -> {
                 double before = health.current();
                 health.set(before + amount);
