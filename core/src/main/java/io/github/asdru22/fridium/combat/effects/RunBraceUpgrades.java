@@ -17,4 +17,11 @@ public final class RunBraceUpgrades implements EffectRule {
         e.getComponent(AbilitiesComponent.class).ifPresent(abilities ->
             abilities.upgrades(BraceUpgrade.class).forEach(upgrade -> upgrade.tick(world, e, delta)));
     }
+
+    @Override
+    public void end(World world, Entity e) {
+        if (!Combat.alive(e)) return;
+        e.getComponent(AbilitiesComponent.class).ifPresent(abilities ->
+            abilities.upgrades(BraceUpgrade.class).forEach(upgrade -> upgrade.ended(world, e)));
+    }
 }

@@ -13,14 +13,16 @@ import java.util.List;
  * A timed change to an entity's stats and rules, such as a potion's: data only, one instance per id in {@link Effects}. How long it
  * lasts and how strong it is are decided where it is applied, see {@link io.github.asdru22.fridium.components.combat.EffectsComponent#apply}.
  *
- * @param id      unique key in {@link Effects}, the only thing sent over the network; its name is the bundle's
- *                {@code effect.<id>.name}
- * @param sprite  the 11x11 icon drawn under the entity; {@code Sprites.MISSING} for an effect nobody drew yet. A name
- *                only: the server holds no textures.
- * @param bonuses what it adds to the stats of whoever has it, at a power of 1
- * @param rules   what it does beyond stats while it lasts, such as hiding whoever has it
+ * @param id            unique key in {@link Effects}, the only thing sent over the network; its name is the bundle's
+ *                      {@code effect.<id>.name}
+ * @param sprite        the 11x11 icon drawn under the entity; {@code Sprites.MISSING} for an effect nobody drew yet. A name
+ *                      only: the server holds no textures.
+ * @param bonuses       what it adds to the stats of whoever has it, at a power of 1
+ * @param rules         what it does beyond stats while it lasts, such as hiding whoever has it
+ * @param endedByAttack whether it ends as soon as a hero who has it attacks; casting an ability is no attack
  */
-public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules) implements StatGiver {
+public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules, boolean endedByAttack)
+    implements StatGiver {
     public EffectDef {
         bonuses = List.copyOf(bonuses);
         rules = List.copyOf(rules);

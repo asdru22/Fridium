@@ -63,12 +63,13 @@ public record EffectAbility(String id, double baseCost, EffectDef effect, float 
     }
 
     /**
-     * What the effect changes at its {@link #power}, by stat (percent bonuses in percent), the {@code seconds} it lasts,
-     * and its targets' numbers (such as {@code radius}).
+     * What the effect changes at its {@link #power}, by stat (percent bonuses in percent), its rules' numbers, the
+     * {@code seconds} it lasts, and its targets' numbers (such as {@code radius}).
      */
     @Override
     public Map<String, Double> args(StatsComponent stats) {
         var args = new HashMap<>(DescriptionArgs.of(effect.stats(power(stats))).args(stats));
+        for (var rule : effect.rules()) args.putAll(rule.args(stats));
         args.put("seconds", (double) seconds(stats));
         args.putAll(targets.args(stats));
         return args;

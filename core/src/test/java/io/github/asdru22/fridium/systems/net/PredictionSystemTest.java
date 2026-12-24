@@ -2,9 +2,13 @@ package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.control.FaceAimComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent.PendingInput;
+import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -63,6 +67,21 @@ class PredictionSystemTest {
         assertEquals(2.4f, t.pos.x, 1e-5f);
         world.update(0);
         assertEquals(2.4f, t.pos.x, 1e-5f, "not applied twice");
+    }
+
+    @Test
+    void aHeroBehindItsGuardFacesItsAimAndNotItsWalk() {
+        var facing = new FacingComponent(Direction.DOWN_LEFT);
+        var aim = new AimComponent();
+        aim.dir.set(-1, 0);
+        hero.addComponent(FacingComponent.class, facing).addComponent(AimComponent.class, aim);
+        start();
+        p.pending.add(right(1));
+        world.update(0);
+        assertEquals(Direction.UP_RIGHT, facing.direction, "where it walks");
+        hero.addComponent(FaceAimComponent.class, new FaceAimComponent());
+        world.update(0);
+        assertEquals(Direction.DOWN_LEFT, facing.direction);
     }
 
     @Test

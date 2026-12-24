@@ -80,6 +80,14 @@ public final class EffectsComponent implements Component {
     }
 
     /**
+     * The owner of {@code stats} attacked: ends every effect that lasts only until then
+     * ({@link EffectDef#endedByAttack}).
+     */
+    public void attacked(StatsComponent stats) {
+        for (var a : List.copyOf(active)) if (a.def.endedByAttack()) end(stats, a.def);
+    }
+
+    /**
      * Counts every effect down by {@code delta} seconds and ends the ones that ran out.
      */
     public void tick(StatsComponent stats, float delta) {

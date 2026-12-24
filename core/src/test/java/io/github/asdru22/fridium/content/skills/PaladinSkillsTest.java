@@ -25,14 +25,34 @@ class PaladinSkillsTest {
         assertSame(Abilities.MENDING_TOTEM, abilities.get("RRL"));
     }
 
+    @Test
+    void guardTakesBracesComboAndTauntTotemTheShieldTotems() {
+        var abilities = new AbilitiesComponent();
+        PaladinSkills.TREE.nodes().stream().filter(n -> n.archetype() != PaladinSkills.WARDEN)
+            .forEach(n -> n.grant().accept(abilities));
+        assertSame(Abilities.GUARD, abilities.get("RLR"));
+        assertSame(Abilities.TAUNT_TOTEM, abilities.get("RRL"));
+    }
+
+    @Test
+    void tauntAndMendingTotemLockEachOther() {
+        assertEquals(java.util.List.of(PaladinSkills.MENDING_TOTEM), PaladinSkills.TREE.rivals(PaladinSkills.TAUNT_TOTEM));
+        assertEquals(java.util.List.of(PaladinSkills.TAUNT_TOTEM), PaladinSkills.TREE.rivals(PaladinSkills.MENDING_TOTEM));
+    }
+
     /**
      * What is built so far sits, costs and hangs together as {@link PlannedPaladin} has it.
      */
     @Test
-    void theWardenIsAsPlanned() {
+    void theArchetypesAreAsPlanned() {
+        asPlanned(PlannedPaladin.WARDEN, PaladinSkills.WARDEN);
+        asPlanned(PlannedPaladin.BULWARK, PaladinSkills.BULWARK);
+    }
+
+    private static void asPlanned(Archetype plannedOne, Archetype builtOne) {
         var planned = PlannedPaladin.tree();
-        var built = PaladinSkills.TREE.nodes().stream().filter(n -> n.archetype() == PaladinSkills.WARDEN).toList();
-        assertEquals(planned.nodes().stream().filter(n -> n.archetype() == PlannedPaladin.WARDEN).count(), built.size());
+        var built = PaladinSkills.TREE.nodes().stream().filter(n -> n.archetype() == builtOne).toList();
+        assertEquals(planned.nodes().stream().filter(n -> n.archetype() == plannedOne).count(), built.size());
         for (var n : built) {
             var plan = planned.require(n.id());
             assertEquals(plan.kind(), n.kind(), n.id());

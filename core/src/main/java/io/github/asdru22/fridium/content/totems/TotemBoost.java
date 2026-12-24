@@ -61,4 +61,11 @@ public record TotemBoost(float seconds, double health, float power, int standing
     public float lifetime(TotemDef def) {
         return def.lifetime() + seconds;
     }
+
+    /**
+     * Tiles a totem of {@code def} reaches.
+     */
+    public float radius(TotemDef def) {
+        return def.action().reach(def.radius(), power);
+    }
 }

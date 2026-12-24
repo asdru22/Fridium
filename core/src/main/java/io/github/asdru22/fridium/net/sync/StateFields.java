@@ -21,6 +21,7 @@ public final class StateFields {
         new MovementField(),
         new TauntField(),
         new HiddenField(),
+        new FaceAimField(),
         new AreaField(),
         new DomeField());
 

@@ -4,6 +4,8 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.control.FaceAimComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent.PendingInput;
@@ -29,7 +31,8 @@ import io.github.asdru22.fridium.systems.input.ClientInputSystem;
  * <li>Knockback is not predicted: it shows up as a correction.</li>
  * <li>A dying hero follows the server.</li>
  * </ul>
- * Also turns the hero toward its predicted movement, except during an attack, which keeps the server's facing. Add it
+ * Also turns the hero toward its predicted movement, or its aim with a {@link FaceAimComponent}, except during an attack,
+ * which keeps the server's facing. Add it
  * after {@link ClientInputSystem}.
  */
 public final class PredictionSystem implements GameSystem {
@@ -56,6 +59,11 @@ public final class PredictionSystem implements GameSystem {
         e.getComponent(FacingComponent.class).ifPresent(f -> {
             if (e.getComponent(AnimatorComponent.class).map(AnimatorComponent::oneShot).orElse(false)) {
                 f.direction = p.serverFacing;
+                return;
+            }
+            var aim = e.getComponent(AimComponent.class);
+            if (aim.isPresent() && e.hasComponent(FaceAimComponent.class)) {
+                f.faceWorld(aim.get().dir);
                 return;
             }
             f.direction = f.direction.towardWorld(p.vel.x, p.vel.y);

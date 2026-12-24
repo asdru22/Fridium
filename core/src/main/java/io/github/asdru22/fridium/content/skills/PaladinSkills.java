@@ -1,11 +1,17 @@
 package io.github.asdru22.fridium.content.skills;
 
+import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.combat.totems.ShieldAllies;
+import io.github.asdru22.fridium.combat.upgrades.Bastion;
+import io.github.asdru22.fridium.combat.upgrades.Challenge;
 import io.github.asdru22.fridium.combat.upgrades.LastLight;
 import io.github.asdru22.fridium.combat.upgrades.Overflow;
 import io.github.asdru22.fridium.combat.upgrades.PassingJudgement;
 import io.github.asdru22.fridium.combat.upgrades.Sanctuary;
+import io.github.asdru22.fridium.combat.upgrades.ShakenFaith;
 import io.github.asdru22.fridium.combat.upgrades.SharedVigil;
+import io.github.asdru22.fridium.combat.upgrades.SpikedShield;
+import io.github.asdru22.fridium.combat.upgrades.Spite;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -14,13 +20,19 @@ import io.github.asdru22.fridium.stats.StatNode;
 
 /**
  * The paladin's skills and the {@link #TREE} they form ({@code docs/plan.md}): its spine, the four abilities and the
- * shared stats between them, and for now one archetype beside it, {@link #WARDEN}. Its root is {@link #DASH}.
+ * shared stats between them, and for now two archetypes beside it, {@link #WARDEN} and {@link #BULWARK}. Its root is
+ * {@link #DASH}.
  */
 public final class PaladinSkills {
     /**
      * Heals and protects the party through its totem.
      */
     public static final Archetype WARDEN = new Archetype("warden", Archetype.Role.SUPPORT);
+
+    /**
+     * Draws foes and holds against them behind its shield.
+     */
+    public static final Archetype BULWARK = new Archetype("bulwark", Archetype.Role.TANK);
 
     public static final SkillNode DASH = SkillNode.builder("dash", SkillKind.ABILITY).at(4, 0)
         .casts("RRR", Abilities.DASH).build();
@@ -64,10 +76,35 @@ public final class PaladinSkills {
         .at(4, 11).below(OVERFLOW).touches(SHIELD_TOTEM)
         .upgrades(new Sanctuary(new ShieldAllies(Effects.SHIELDED, 1.5f))).build();
 
+    public static final SkillNode PLATING = SkillNode.builder("plating", SkillKind.STAT).in(BULWARK).at(8, 1)
+        .below(TOUGHNESS).stats(s -> StatNode.flat(Stat.DEFENSE, 5, s)).build();
+    public static final SkillNode QUICK_PLANTING = SkillNode.builder("quick-planting", SkillKind.UPGRADE).in(BULWARK)
+        .at(9, 3).below(PLATING).touches(SHIELD_TOTEM).stats(s -> StatNode.flat(Stat.TOTEM_MANA_CUT, 10, s)).build();
+    public static final SkillNode TAUNT_TOTEM = SkillNode.builder("taunt-totem", SkillKind.CHANGE).in(BULWARK)
+        .at(7, 5).below(PLATING).changes(SHIELD_TOTEM, Abilities.TAUNT_TOTEM).build();
+    public static final SkillNode SPITE = SkillNode.builder("spite", SkillKind.VERSION).in(BULWARK)
+        .at(7, 6).below(TAUNT_TOTEM).touches(SHIELD_TOTEM).upgrades(new Spite(new Thorns(5))).build();
+    public static final SkillNode LONG_STAND = SkillNode.builder("long-stand", SkillKind.UPGRADE).in(BULWARK)
+        .at(8, 6).below(PLATING).touches(BRACE).stats(s -> StatNode.flat(Stat.BRACE_SECONDS, 2, s)).build();
+    public static final SkillNode IRON_WILL = SkillNode.builder("iron-will", SkillKind.POWER).in(BULWARK)
+        .at(8, 7).below(LONG_STAND).touches(BRACE).stats(s -> StatNode.flat(Stat.BRACE_POWER, 20, s)).build();
+    public static final SkillNode GUARD = SkillNode.builder("guard", SkillKind.CHANGE).in(BULWARK)
+        .at(8, 8).below(IRON_WILL).changes(BRACE, Abilities.GUARD).build();
+    public static final SkillNode CHALLENGE = SkillNode.builder("challenge", SkillKind.MILESTONE).in(BULWARK)
+        .at(8, 9).below(GUARD).touches(BRACE).upgrades(new Challenge(4, 4, 0.3f, 3)).build();
+    public static final SkillNode SHAKEN_FAITH = SkillNode.builder("shaken-faith", SkillKind.UPGRADE).in(BULWARK)
+        .at(9, 10).below(IRON_WILL).touches(JUDGEMENT).upgrades(new ShakenFaith()).build();
+    public static final SkillNode SPIKED_SHIELD = SkillNode.builder("spiked-shield", SkillKind.VERSION).in(BULWARK)
+        .at(8, 10).below(CHALLENGE).touches(BRACE).upgrades(new SpikedShield(new Thorns(4))).build();
+    public static final SkillNode BASTION = SkillNode.builder("bastion", SkillKind.FINAL_FORM).in(BULWARK)
+        .at(8, 11).below(SPIKED_SHIELD).touches(BRACE).upgrades(new Bastion(3, 0.5, 60, 3)).build();
+
     public static final SkillTree TREE = SkillTree.of(HeroClass.PALADIN, DASH, TOUGHNESS, SHIELD_TOTEM, DEEP_RESERVES,
         BRACE, DRILL, JUDGEMENT,
         DEVOTION, LASTING_TOTEM, STURDY_TOTEM, TOTEM_POWER, MENDING_TOTEM, TWIN_DOMES, OVERFLOW, SHARED_VIGIL, LAST_LIGHT,
-        PASSING_JUDGEMENT, SANCTUARY);
+        PASSING_JUDGEMENT, SANCTUARY,
+        PLATING, QUICK_PLANTING, TAUNT_TOTEM, SPITE, LONG_STAND, IRON_WILL, GUARD, CHALLENGE, SHAKEN_FAITH, SPIKED_SHIELD,
+        BASTION);
 
     private PaladinSkills() {
     }

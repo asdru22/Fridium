@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.NetKind;
@@ -377,6 +378,45 @@ class MatchTest {
         assertFalse(outbox.to(ME, Protocol.Snapshot.class).isEmpty());
         assertTrue(outbox.to(FRIEND).isEmpty(), "a player gone from the level hears nothing of it");
         assertTrue(outbox.to(RecordingOutbox.ALL).isEmpty(), "never to every client of the server");
+    }
+
+    /**
+     * The one hero in the newest snapshot, after the match ran long enough to send one.
+     */
+    private Protocol.EntityState heroAfter(Match match, Protocol.Input input) {
+        match.handle(ME, input);
+        for (int i = 0; i < 2 * Network.SNAPSHOT_EVERY + 1; i++) match.tick(Network.TICK);
+        Protocol.EntityState hero = null;
+        for (int to : new int[]{RecordingOutbox.ALL, ME})
+            for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
+                for (var e : snapshot.entities) if (e.kind == NetKind.HERO) hero = e;
+        assertNotNull(hero, "hero in no snapshot");
+        return hero;
+    }
+
+    @Test
+    void aGuardRaisedByItsComboReachesClientsUntilTheHeroAttacks() {
+        players.put(ME, new Player("me-pc", "me", HeroSheet.of(Presets.MAXED.startFor(HeroClass.PALADIN))));
+        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), false), new LevelState(7), outbox,
+            new SplittableRandom(1), record);
+        match.enter(ME, me());
+        var idle = heroAfter(match, new Protocol.Input());
+        assertFalse(idle.facesAim);
+
+        var cast = new Protocol.Input();
+        cast.combo = "RLR";
+        var guarding = heroAfter(match, cast);
+        assertTrue(guarding.facesAim);
+        assertEquals(List.of(Effects.GUARDING.id()), List.of(guarding.effects));
+        assertTrue(guarding.moveSpeed < idle.moveSpeed);
+
+        var attack = new Protocol.Input();
+        attack.attacks = 1;
+        var after = heroAfter(match, attack);
+        assertNotEquals(guarding.attackSeq, after.attackSeq);
+        assertFalse(after.facesAim);
+        assertNull(after.effects);
+        assertEquals(idle.moveSpeed, after.moveSpeed);
     }
 
     /**

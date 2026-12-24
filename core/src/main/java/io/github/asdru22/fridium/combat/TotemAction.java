@@ -33,6 +33,14 @@ public interface TotemAction extends DescriptionArgs {
     }
 
     /**
+     * Tiles a totem of {@code power} reaches, whose def says {@code radius}: an action whose power is its reach makes it
+     * wider.
+     */
+    default float reach(float radius, float power) {
+        return radius;
+    }
+
+    /**
      * Acts once. Called outside {@link World} iteration, so it may spawn entities.
      */
     void act(Pulse pulse);

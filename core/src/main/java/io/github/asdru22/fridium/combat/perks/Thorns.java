@@ -17,6 +17,13 @@ import java.util.Map;
 public record Thorns(double amount) implements Perk {
     @Override
     public void onHurt(HitResolver hits, Entity self, Entity attacker, Hit landed) {
+        hurtBack(hits, self, attacker);
+    }
+
+    /**
+     * Hurts {@code attacker}, who just hit {@code self}, if it can be hit; null for a hit nobody dealt.
+     */
+    public void hurtBack(HitResolver hits, Entity self, Entity attacker) {
         if (attacker == null || !hits.canHit(self, attacker)) return;
         hits.land(self, attacker, new Hit(amount, false, Hit.Kind.MAGIC), new Vector2(), 0);
     }

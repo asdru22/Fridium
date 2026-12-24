@@ -48,6 +48,7 @@ public final class TotemSpawner {
         makeRoom(world, owner, source, boost.standing());
         var planted = new TotemComponent(def, owner, source);
         planted.lifetime = boost.lifetime(def);
+        planted.radius = boost.radius(def);
         planted.power = boost.power();
         planted.upgrades = boost.upgrades();
         var totem = world.spawn()

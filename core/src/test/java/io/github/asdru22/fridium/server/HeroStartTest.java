@@ -3,6 +3,8 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -82,12 +84,22 @@ class HeroStartTest {
             // The rest of the kit waits in the bag, the same for every class.
             for (int i = 0; i < Presets.MAXED.bag().size(); i++)
                 assertEquals(Optional.of(Presets.MAXED.bag().get(i)), inventory.get(i), "cell " + i);
-            // Every skill, except where a rival (same combo) was taken instead.
-            for (var node : SkillTrees.of(heroClass).nodes())
-                assertTrue(sheet.skills().has(node) ^ sheet.skills().lockedBy(node).isPresent(), node.id());
+            // Every skill, except where a rival (same combo) was taken instead, and what hangs below that one.
+            var nodes = SkillTrees.of(heroClass).nodes();
+            var owned = nodes.stream().filter(sheet.skills()::has).toList();
+            for (var node : nodes)
+                assertTrue(owned.contains(node) ^ lockedOut(sheet.skills(), owned, node), node.id());
             assertEquals(Presets.MAXED.skillPoints(), sheet.skills().points());
             assertEquals(Presets.MAXED.level(), sheet.progress().level());
         }
+    }
+
+    /**
+     * Whether a rival in {@code owned} keeps {@code node}, or a skill it needs, from being unlocked.
+     */
+    private static boolean lockedOut(SkillsComponent skills, List<SkillNode> owned, SkillNode node) {
+        return skills.lockedBy(node).isPresent() || !node.requires().met(owned)
+            && node.requires().parents().stream().anyMatch(parent -> lockedOut(skills, owned, parent));
     }
 
     @Test

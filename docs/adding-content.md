@@ -113,7 +113,8 @@ Deal follow-up hits with `hits.canHit(a, b)` then `hits.land(attacker, target, n
 Holder `content/effects/Effects`. `EffectDef.builder(id, sprite).bonus(...).register()`. Sprite under `sprites/effects/`. Apply with
 `EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/EffectAbility`), with a fourth argument `power` to
 scale its bonuses (1.2 = 20% more); enemies can spawn with effects via `EnemyDef.effects`. Behaviour beyond stats:
-`.rule(EffectRule)` (`start`, `tick`, `end`). Text `effect.<id>.name/.description`.
+`.rule(EffectRule)` (`start`, `tick`, `end`; its `args` can be named by the text of an `EffectAbility` giving the effect);
+`.endedByAttack()` ends it when its hero attacks. Text `effect.<id>.name/.description`.
 
 ## Enemies
 
@@ -209,9 +210,9 @@ Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by
 `systems/ability/TotemSystem`.
 
 New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `ShootNearest`, `ShieldAllies`,
-`HealAllies`): `void act(TotemAction.Pulse p)` with `p.world()`, `p.hits()`, `p.targets()`, `p.totem()`, `p.owner()`,
+`HealAllies`, `TauntFoes`): `void act(TotemAction.Pulse p)` with `p.world()`, `p.hits()`, `p.targets()`, `p.totem()`, `p.owner()`,
 `p.at()`, `p.radius()`, `p.power()` (1 as defined; what `Stat.TOTEM_POWER` raises), `p.upgrades()` (the skills' `TotemUpgrade`s);
-plus `args` for its description, and `args(stats, power)` if it uses the power.
+plus `args` for its description, and `args(stats, power)` if it uses the power, or `reach(radius, power)` if power widens its reach.
 
 ## Pets
 

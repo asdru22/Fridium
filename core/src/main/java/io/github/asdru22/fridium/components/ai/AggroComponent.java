@@ -27,7 +27,8 @@ public final class AggroComponent implements Component {
      */
     public boolean taunted;
     /**
-     * How many times it was taunted so far: each new one shows the taunt mark over it ({@code TauntField}).
+     * How many times it was taunted so far, not counting a taunter renewing its own taunt: each new one shows the taunt
+     * mark over it ({@code TauntField}).
      */
     public int taunts;
 
@@ -50,10 +51,10 @@ public final class AggroComponent implements Component {
      * included; hits from others do not turn it until then.
      */
     public void taunt(Entity taunter, float seconds) {
+        if (!taunted || target != taunter) taunts++;
         target = taunter;
         left = seconds;
         taunted = true;
-        taunts++;
     }
 
     public void calm() {

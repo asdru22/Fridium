@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.effects;
 
 import io.github.asdru22.fridium.combat.effects.Hide;
+import io.github.asdru22.fridium.combat.effects.RaiseGuard;
 import io.github.asdru22.fridium.combat.effects.RunBraceUpgrades;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
@@ -46,6 +47,16 @@ public final class Effects {
         .register();
 
     /**
+     * Behind the shield raised by Guard, the Bulwark's Brace: blocks hits from a third of the way around, where the hero
+     * aims and faces, and walks 40% slower. Attacking ends it.
+     */
+    public static final EffectDef GUARDING = EffectDef.builder("guarding", Sprites.EFFECTS_BRACE)
+        .bonus(Bonus.percent(Stat.MOVE_SPEED, -40))
+        .rule(new RaiseGuard(120))
+        .rule(new RunBraceUpgrades())
+        .endedByAttack()
+        .register();
+    /**
      * Near a braced paladin with Shared Vigil ({@link io.github.asdru22.fridium.combat.upgrades.SharedVigil}): takes 15%
      * less damage. Renewed while near, gone shortly after.
      */
@@ -61,6 +72,13 @@ public final class Effects {
         .bonus(Bonus.flat(Stat.DAMAGE_TAKEN, 20))
         .register();
 
+    /**
+     * Marked by a paladin with Shaken Faith ({@link io.github.asdru22.fridium.combat.upgrades.ShakenFaith}): deals 15%
+     * less damage, for as long as the mark.
+     */
+    public static final EffectDef SHAKEN = EffectDef.builder("shaken", Sprites.MISSING_ITEM)
+        .bonus(Bonus.percent(Stat.DAMAGE, -15))
+        .register();
     /**
      * Foes do not notice whoever has it, as long as it lasts: mobs stop chasing and striking it unless it hit them first,
      * and enemy totems pass it by. Hits still land on it, splash included, and allies' effects still reach it.

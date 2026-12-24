@@ -16,6 +16,7 @@ final class EffectBuilder {
     private final SpriteRef sprite;
     private final List<Bonus> bonuses = new ArrayList<>();
     private final List<EffectRule> rules = new ArrayList<>();
+    private boolean endedByAttack;
 
     EffectBuilder(String id, SpriteRef sprite) {
         this.id = id;
@@ -39,9 +40,17 @@ final class EffectBuilder {
     }
 
     /**
+     * Ends it as soon as a hero who has it attacks.
+     */
+    EffectBuilder endedByAttack() {
+        endedByAttack = true;
+        return this;
+    }
+
+    /**
      * The effect, registered in {@link Effects}: only call it for a constant there.
      */
     EffectDef register() {
-        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules));
+        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules, endedByAttack));
     }
 }

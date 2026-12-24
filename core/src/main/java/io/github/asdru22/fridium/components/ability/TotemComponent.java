@@ -30,7 +30,7 @@ public final class TotemComponent implements Component {
      */
     public float lifetime;
     /**
-     * Tiles it reaches. The def's when planted.
+     * Tiles it reaches. The def's unless its spawner says otherwise.
      */
     public float radius;
     /**

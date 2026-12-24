@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.abilities;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.Targeting;
+import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.JudgementComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -16,6 +17,7 @@ import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -74,17 +76,24 @@ public final class JudgementAbility implements Ability {
      */
     public static void mark(Entity caster, Entity foe) {
         caster.getComponent(JudgementComponent.class).map(j -> j.marked).filter(old -> old != foe)
-            .ifPresent(JudgementAbility::unmark);
+            .ifPresent(old -> unmark(caster, old));
         foe.getComponent(StatsComponent.class).ifPresent(stats -> foe.getComponent(EffectsComponent.class)
             .ifPresent(fx -> {
                 fx.apply(stats, Effects.MARKED, SECONDS);
                 caster.getOrAdd(JudgementComponent.class, () -> new JudgementComponent(foe)).marked = foe;
+                upgrades(caster).forEach(upgrade -> upgrade.marked(caster, foe));
             }));
     }
 
-    private static void unmark(Entity foe) {
+    private static void unmark(Entity caster, Entity foe) {
         foe.getComponent(StatsComponent.class).ifPresent(stats -> foe.getComponent(EffectsComponent.class)
             .ifPresent(fx -> fx.end(stats, Effects.MARKED)));
+        upgrades(caster).forEach(upgrade -> upgrade.unmarked(caster, foe));
+    }
+
+    private static List<JudgementUpgrade> upgrades(Entity caster) {
+        return caster.getComponent(AbilitiesComponent.class).map(a -> a.upgrades(JudgementUpgrade.class))
+            .orElse(List.of());
     }
 
     /**

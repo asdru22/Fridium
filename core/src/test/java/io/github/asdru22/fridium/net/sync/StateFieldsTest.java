@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.control.FaceAimComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -84,6 +85,17 @@ class StateFieldsTest {
         var s = new Protocol.EntityState();
         read(replica, s, s, 0);
         assertFalse(replica.hasComponent(LevelComponent.class));
+    }
+
+    @Test
+    void facingTheAimReachesTheReplicaAndEnds() {
+        var world = new World();
+        var s = write(world.spawn().addComponent(FaceAimComponent.class, new FaceAimComponent()));
+        var replica = world.spawn();
+        read(replica, s, s, 1);
+        assertTrue(replica.hasComponent(FaceAimComponent.class));
+        read(replica, s, new Protocol.EntityState(), 1);
+        assertFalse(replica.hasComponent(FaceAimComponent.class));
     }
 
     @Test

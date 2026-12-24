@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.totems;
 import io.github.asdru22.fridium.combat.totems.HealAllies;
 import io.github.asdru22.fridium.combat.totems.ShieldAllies;
 import io.github.asdru22.fridium.combat.totems.ShootNearest;
+import io.github.asdru22.fridium.combat.totems.TauntFoes;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.DomeLook;
 import io.github.asdru22.fridium.content.Registry;
@@ -66,6 +67,19 @@ public final class Totems {
         .radius(4)
         .area(DomeLook.MENDING)
         .action(new HealAllies(4))
+        .register();
+
+    /**
+     * For 10 seconds, taunts every foe within 5 tiles onto itself. It has as much health as its owner.
+     */
+    public static final TotemDef TAUNT = TotemDef.builder("taunt")
+        .sprite(Sprites.MISSING_ENTITY)
+        .lifetime(10)
+        .period(0.5f)
+        .radius(5)
+        .healthShare(1)
+        .area(AreaLook.DANGER)
+        .action(new TauntFoes(1))
         .register();
 
     private Totems() {

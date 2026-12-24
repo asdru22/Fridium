@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
+import io.github.asdru22.fridium.systems.ability.BastionSystem;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -184,6 +185,7 @@ final class Match {
             .addSystem(new SanctuarySystem())
             .addSystem(new LeashSystem())
             .addSystem(new EffectRuleSystem())
+            .addSystem(new BastionSystem(hits))
             .addSystem(new AggroSystem())
             .addSystem(new RoamSystem(nav, rng))
             .addSystem(new ChaseSystem(nav))

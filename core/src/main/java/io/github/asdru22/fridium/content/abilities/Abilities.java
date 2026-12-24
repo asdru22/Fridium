@@ -28,19 +28,30 @@ public final class Abilities {
         Totems.HEALING));
     public static final Ability MENDING_TOTEM = add(new TotemAbility("mending_totem", 30, Totems.MENDING));
     //public static final Ability SUMMON_WOLF = add(new SummonAbility("summon_wolf", 40, Pets.WOLF));
-    public static final Ability BRACE = add(EffectAbility.builder("brace", Effects.BRACED)
+    public static final Ability TAUNT_TOTEM = add(new TotemAbility("taunt_totem", 30, Totems.TAUNT));
+    public static final Ability BRACE = add(new BraceAbility(EffectAbility.builder("brace", Effects.BRACED)
         .manaCost(30)
         .duration(5)
         .cooldown(10)
         .secondsFrom(Stat.BRACE_SECONDS)
         .powerFrom(Stat.BRACE_POWER)
-        .build());
+        .build()));
+    /**
+     * Its effect reads {@link Stat#BRACE_POWER} itself, for a wider guard: at a power of its own it would slow its hero
+     * more.
+     */
+    public static final BraceAbility GUARD = add(new BraceAbility(EffectAbility.builder("guard", Effects.GUARDING)
+        .manaCost(30)
+        .duration(5)
+        .cooldown(10)
+        .secondsFrom(Stat.BRACE_SECONDS)
+        .build()));
     public static final Ability JUDGEMENT = add(new JudgementAbility());
 
     private Abilities() {
     }
 
-    private static Ability add(Ability ability) {
+    private static <A extends Ability> A add(A ability) {
         return REGISTRY.register(ability);
     }
 

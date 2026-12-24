@@ -278,6 +278,11 @@ public final class Protocol {
          * Foes cannot see it ({@link io.github.asdru22.fridium.components.ai.HiddenComponent}), so it is drawn faint.
          */
         public boolean hidden;
+        /**
+         * It faces where it aims and not where it walks
+         * ({@link io.github.asdru22.fridium.components.control.FaceAimComponent}).
+         */
+        public boolean facesAim;
     }
 
     /**

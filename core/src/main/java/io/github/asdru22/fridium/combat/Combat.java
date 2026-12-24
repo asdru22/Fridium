@@ -100,9 +100,10 @@ public final class Combat {
     /**
      * Starts a player's attack toward {@code dir} if the player clicked this tick on {@code clock}, the cooldown is over,
      * the attacker is alive and has the mana it takes ({@link Stat#ATTACK_MANA_COST}): spends that mana, telling
-     * {@code record}, clears the click, restarts the cooldown from {@link #cooldown} and {@link #playAttack plays} the
-     * attack. Returns whether it started; the caller then makes the swing or the shot. While the attacker's time stands
-     * still ({@link TimeStop}, in the lobby) attacks cost nothing: its mana could not refill there.
+     * {@code record}, clears the click, restarts the cooldown from {@link #cooldown}, ends the effects an attack ends
+     * ({@link EffectsComponent#attacked}) and {@link #playAttack plays} the attack. Returns whether it started; the
+     * caller then makes the swing or the shot. While the attacker's time stands still ({@link TimeStop}, in the lobby)
+     * attacks cost nothing: its mana could not refill there.
      */
     public static boolean startAttack(Entity attacker, AttackClock clock, Vector2 dir, CombatRecord record) {
         if (!clock.ready() || !alive(attacker)) return false;
@@ -115,6 +116,8 @@ public final class Combat {
         }
         clock.pressed = false;
         clock.timer = cooldown.get();
+        attacker.getComponent(EffectsComponent.class).ifPresent(fx ->
+            attacker.getComponent(StatsComponent.class).ifPresent(fx::attacked));
         playAttack(attacker, dir);
         return true;
     }
