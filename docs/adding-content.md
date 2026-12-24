@@ -111,8 +111,9 @@ Deal follow-up hits with `hits.canHit(a, b)` then `hits.land(attacker, target, n
 ## Effects (timed buffs)
 
 Holder `content/effects/Effects`. `EffectDef.builder(id, sprite).bonus(...).register()`. Sprite under `sprites/effects/`. Apply with
-`EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/EffectAbility`); enemies can spawn with
-effects via `EnemyDef.effects`. Text `effect.<id>.name/.description`.
+`EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/EffectAbility`), with a fourth argument `power` to
+scale its bonuses (1.2 = 20% more); enemies can spawn with effects via `EnemyDef.effects`. Behaviour beyond stats:
+`.rule(EffectRule)` (`start`, `tick`, `end`). Text `effect.<id>.name/.description`.
 
 ## Enemies
 

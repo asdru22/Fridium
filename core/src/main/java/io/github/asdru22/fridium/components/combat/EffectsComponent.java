@@ -22,28 +22,52 @@ public final class EffectsComponent implements Component {
     private final List<Change> changes = new ArrayList<>();
 
     /**
-     * Gives {@code def} to the owner of {@code stats} for {@code seconds}. An effect it already has starts over
-     * instead of stacking.
+     * {@link #apply(StatsComponent, EffectDef, float, float)} at a power of 1: the effect as defined.
      */
     public void apply(StatsComponent stats, EffectDef def, float seconds) {
-        for (var a : active) {
-            if (a.def != def) continue;
-            a.duration = a.remaining = seconds;
+        apply(stats, def, seconds, 1);
+    }
+
+    /**
+     * Gives {@code def} to the owner of {@code stats} for {@code seconds}, its stat changes {@code power} times as
+     * strong as defined. An effect it already has starts over instead of stacking, at the stronger of the two powers.
+     */
+    public void apply(StatsComponent stats, EffectDef def, float seconds, float power) {
+        if (!(power > 0)) throw new IllegalArgumentException(def.id() + ": power must be positive");
+        var a = find(def);
+        if (a == null) {
+            active.add(new Active(def, seconds, power));
+            stats.addEffect(def, power);
+            changes.add(new Change(def, Phase.STARTED));
             return;
         }
-        active.add(new Active(def, seconds));
-        stats.addEffect(def);
-        changes.add(new Change(def, Phase.STARTED));
+        a.duration = a.remaining = seconds;
+        if (power <= a.power) return;
+        a.power = power;
+        stats.removeEffect(def);
+        stats.addEffect(def, power);
     }
 
     /**
      * Gives {@code def} to the owner of {@code stats} as it was on an earlier body: {@code left} seconds still to run
-     * of {@code total}. Nothing if it has run out.
+     * of {@code total}, at {@code power}. Nothing if it has run out.
      */
-    public void resume(StatsComponent stats, EffectDef def, float left, float total) {
+    public void resume(StatsComponent stats, EffectDef def, float left, float total, float power) {
         if (left <= 0) return;
-        apply(stats, def, total);
-        for (var a : active) if (a.def == def) a.remaining = left;
+        apply(stats, def, total, power);
+        find(def).remaining = left;
+    }
+
+    /**
+     * Makes {@code def} last {@code seconds} longer, if the entity has it, but never more than {@code max} seconds in
+     * all, counted from when it was last applied. One that already lasts longer than that keeps its time.
+     */
+    public void extend(EffectDef def, float seconds, float max) {
+        var a = find(def);
+        if (a == null) return;
+        float added = Math.clamp(max - a.duration, 0, seconds);
+        a.duration += added;
+        a.remaining += added;
     }
 
     /**
@@ -83,6 +107,14 @@ public final class EffectsComponent implements Component {
         return active;
     }
 
+    /**
+     * The running effect of {@code def}, or null.
+     */
+    private Active find(EffectDef def) {
+        for (var a : active) if (a.def == def) return a;
+        return null;
+    }
+
     private record Change(EffectDef def, Phase phase) {
     }
 
@@ -92,10 +124,19 @@ public final class EffectsComponent implements Component {
          * Seconds it lasts in all, and seconds left.
          */
         private float duration, remaining;
+        private float power;
 
-        private Active(EffectDef def, float seconds) {
+        private Active(EffectDef def, float seconds, float power) {
             this.def = def;
             this.duration = this.remaining = seconds;
+            this.power = power;
+        }
+
+        /**
+         * How strong its stat changes are: 1 as defined, 1.2 for 20% more.
+         */
+        public float power() {
+            return power;
         }
 
         /**

@@ -20,8 +20,8 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 
 | Need | Where |
 | --- | --- |
-| Timed status | Constant in `content/effects/Effects`. `components/combat/EffectsComponent`: `apply`, `end`, `resume`. `systems/combat/EffectSystem` counts down. Synced by `net/sync/EffectsField`, icon included. Text `effect.<id>.name` and `.description`. |
-| Status that changes a rule, not a stat | An `EffectDef` holds only stat bonuses. Put the rule on the effect: an `EffectRule` class (`start`/`end`, fired by `systems/combat/EffectRuleSystem`) added with `EffectDef.builder(id, sprite).rule(...)`, e.g. `combat/effects/Hide`. Never a flag on the def. |
+| Timed status | Constant in `content/effects/Effects`. `components/combat/EffectsComponent`: `apply` (with an optional power), `extend`, `end`, `resume`. `systems/combat/EffectSystem` counts down. Synced by `net/sync/EffectsField`, icon included. Text `effect.<id>.name` and `.description`. |
+| Status that changes a rule, not a stat | An `EffectDef` holds only stat bonuses. Put the rule on the effect: an `EffectRule` class (`start`/`tick`/`end`, fired by `systems/combat/EffectRuleSystem`) added with `EffectDef.builder(id, sprite).rule(...)`, e.g. `combat/effects/Hide`. Never a flag on the def. |
 | Who AI and totems can see | `ai/Targeting.refresh` builds the candidate list for chase, strike, totems and ally effects. Hidden foes (`components/ai/HiddenComponent`, given by the `Hide` rule) are skipped in hostile queries only, so allies' effects still reach them. |
 | Already locked on | `components/ai/AggroComponent`, `systems/ai/AggroSystem` (keeps and drops targets), `systems/ai/ChaseSystem` (target priority). |
 | Hits: immunity, change, block, survive, on block, on hit, on kill, on hurt | `combat/HitResolver` (`canHit`, `land`), perks in `combat/Perk` and `combat/perks/`; for a while through `PerksComponent.add`/`remove`. |

@@ -11,13 +11,13 @@ import java.util.List;
 
 /**
  * A timed change to an entity's stats and rules, such as a potion's: data only, one instance per id in {@link Effects}. How long it
- * lasts is decided where it is applied, see {@link io.github.asdru22.fridium.components.combat.EffectsComponent#apply}.
+ * lasts and how strong it is are decided where it is applied, see {@link io.github.asdru22.fridium.components.combat.EffectsComponent#apply}.
  *
  * @param id      unique key in {@link Effects}, the only thing sent over the network; its name is the bundle's
  *                {@code effect.<id>.name}
  * @param sprite  the 11x11 icon drawn under the entity; {@code Sprites.MISSING} for an effect nobody drew yet. A name
  *                only: the server holds no textures.
- * @param bonuses what it adds to the stats of whoever has it
+ * @param bonuses what it adds to the stats of whoever has it, at a power of 1
  * @param rules   what it does beyond stats while it lasts, such as hiding whoever has it
  */
 public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules) implements StatGiver {
@@ -43,11 +43,19 @@ public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<E
     }
 
     /**
-     * A fresh tree of its modifiers each call: the stats that have it own and change theirs.
+     * Its modifiers as defined, at a power of 1.
      */
     @Override
     public StatNode stats() {
+        return stats(1);
+    }
+
+    /**
+     * Its modifiers {@code power} times as strong as defined: 1.2 gives 20% more. A fresh tree each call: the stats
+     * that have it own and change theirs.
+     */
+    public StatNode stats(float power) {
         var source = source();
-        return StatNode.of(bonuses.stream().map(b -> b.build(source)).toArray(StatNode[]::new));
+        return StatNode.of(bonuses.stream().map(b -> b.scaled(power).build(source)).toArray(StatNode[]::new));
     }
 }

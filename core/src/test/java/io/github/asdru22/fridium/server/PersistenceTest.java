@@ -260,7 +260,7 @@ class PersistenceTest {
         of(party, ManaComponent.class).set(15);
         of(party, CooldownsComponent.class).cooldowns.set(Cooldowns.artefact("orb"), 5, 9);
         double damage = of(party, StatsComponent.class).value(Stat.DAMAGE);
-        of(party, EffectsComponent.class).resume(of(party, StatsComponent.class), Effects.STRENGTH, 3, 10);
+        of(party, EffectsComponent.class).resume(of(party, StatsComponent.class), Effects.STRENGTH, 3, 10, 1.2f);
 
         // Saved while playing, with the body still there.
         var back = reloaded(party);
@@ -276,7 +276,8 @@ class PersistenceTest {
             assertSame(Effects.STRENGTH, effect.def);
             assertEquals(3, effect.remaining());
             assertEquals(10, effect.duration());
-            assertTrue(of(p, StatsComponent.class).value(Stat.DAMAGE) >= damage);
+            assertEquals(1.2f, effect.power());
+            assertEquals(damage * 1.3, of(p, StatsComponent.class).value(Stat.DAMAGE), 1e-5);
         }
     }
 

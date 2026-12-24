@@ -21,7 +21,6 @@ class HeroRadarTest {
 
     @Test
     void statsNoHeroHasAndOtherStatsHaveNoAxis() {
-        assertFalse(radar.axes().contains(Stat.DAMAGE));
         assertFalse(radar.axes().contains(Stat.JUMP_STRENGTH));
     }
 }

@@ -3,11 +3,15 @@ package io.github.asdru22.fridium.net.sync;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.AbsorbComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
+import io.github.asdru22.fridium.components.render.EffectIconsComponent;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 import org.junit.jupiter.api.Test;
@@ -56,6 +60,21 @@ class StateFieldsTest {
         assertEquals(40, m.max(), 1e-6);
         assertEquals(25, m.current(), 1e-6);
         assertEquals(7, replica.getComponent(LevelComponent.class).orElseThrow().level);
+    }
+
+    @Test
+    void effectsReachTheReplicaWithTheirPower() {
+        var world = new World();
+        var effects = new EffectsComponent();
+        effects.resume(new StatsComponent(), Effects.STRENGTH, 6, 8, 1.2f);
+        var s = write(world.spawn().addComponent(EffectsComponent.class, effects));
+
+        var icons = new EffectIconsComponent();
+        read(world.spawn().addComponent(EffectIconsComponent.class, icons), s, s, 1);
+        assertEquals(1, icons.size());
+        assertEquals(Effects.STRENGTH, icons.effect(0));
+        assertEquals(6, icons.secondsLeft(0), 1e-5);
+        assertEquals(1.2f, icons.power(0));
     }
 
     @Test

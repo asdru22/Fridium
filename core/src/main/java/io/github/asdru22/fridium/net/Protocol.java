@@ -242,6 +242,11 @@ public final class Protocol {
          */
         public float[] effectDuration;
         /**
+         * How strong each of {@link #effects} is, 1 as defined
+         * ({@link io.github.asdru22.fridium.components.combat.EffectsComponent.Active#power}).
+         */
+        public float[] effectPower;
+        /**
          * For a hero: ids of its running cooldowns ({@link io.github.asdru22.fridium.combat.Cooldowns}), with the
          * seconds each has left and lasts in all. Null while none runs.
          */

@@ -117,6 +117,13 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
         public StatNode build(Source source) {
             return type.node(stat, value, source);
         }
+
+        /**
+         * This bonus made {@code power} times as strong ({@link StatNode.Type#scaled}).
+         */
+        public Bonus scaled(double power) {
+            return new Bonus(stat, type, type.scaled(value, power));
+        }
     }
 
     /**

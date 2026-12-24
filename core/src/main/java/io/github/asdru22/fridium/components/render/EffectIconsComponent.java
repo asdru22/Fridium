@@ -14,22 +14,25 @@ public final class EffectIconsComponent implements Component {
     private EffectDef[] effects = new EffectDef[0];
     private float[] progress = new float[0];
     private float[] duration = new float[0];
+    private float[] power = new float[0];
 
     /**
      * Replaces the effects with the ones in a snapshot; null for none. {@code duration} is each one's whole time in
-     * seconds.
+     * seconds, {@code power} how strong each is.
      */
-    public void sync(String[] ids, float[] progress, float[] duration) {
+    public void sync(String[] ids, float[] progress, float[] duration, float[] power) {
         int n = ids == null ? 0 : ids.length;
         if (effects.length != n) {
             effects = new EffectDef[n];
             this.progress = new float[n];
             this.duration = new float[n];
+            this.power = new float[n];
         }
         for (int i = 0; i < n; i++) {
             effects[i] = Effects.get(ids[i]);
             this.progress[i] = progress[i];
             this.duration[i] = duration[i];
+            this.power[i] = power[i];
         }
     }
 
@@ -46,6 +49,13 @@ public final class EffectIconsComponent implements Component {
      */
     public float progress(int i) {
         return progress[i];
+    }
+
+    /**
+     * How strong effect {@code i} is, for {@link EffectDef#stats(float)}.
+     */
+    public float power(int i) {
+        return power[i];
     }
 
     /**

@@ -176,6 +176,12 @@ public final class StatNode {
             Totals totals(double value) {
                 return new Totals(0, 0, value);
             }
+
+            /** Scales how far the factor is from 1, which changes nothing; never below 0. */
+            @Override
+            public double scaled(double value, double power) {
+                return Math.max(0, 1 + (value - 1) * power);
+            }
         };
 
         /**
@@ -194,6 +200,13 @@ public final class StatNode {
          */
         public double given(double stored) {
             return stored;
+        }
+
+        /**
+         * {@code value}, given as {@link #node} takes it, made {@code power} times as strong: 1 leaves it as it is.
+         */
+        public double scaled(double value, double power) {
+            return value * power;
         }
     }
 

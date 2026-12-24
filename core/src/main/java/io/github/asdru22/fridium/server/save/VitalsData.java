@@ -28,10 +28,10 @@ public final class VitalsData {
         data.health = health.get().current();
         hero.getComponent(ManaComponent.class).ifPresent(m -> data.mana = m.current());
         hero.getComponent(CooldownsComponent.class).map(c -> c.cooldowns).ifPresent(c ->
-            data.cooldowns = c.running().stream().map(id -> new Timer(id, c.left(id), c.total(id)))
+            data.cooldowns = c.running().stream().map(id -> new Timer(id, c.left(id), c.total(id), 1))
                 .toArray(Timer[]::new));
         hero.getComponent(EffectsComponent.class).ifPresent(fx ->
-            data.effects = fx.active().stream().map(a -> new Timer(a.def.id(), a.remaining(), a.duration()))
+            data.effects = fx.active().stream().map(a -> new Timer(a.def.id(), a.remaining(), a.duration(), a.power()))
                 .toArray(Timer[]::new));
         return data;
     }
@@ -42,7 +42,7 @@ public final class VitalsData {
     public void applyTo(Entity hero) {
         hero.getComponent(EffectsComponent.class).ifPresent(fx -> hero.getComponent(StatsComponent.class)
             .ifPresent(stats -> {
-                for (var e : effects) fx.resume(stats, Effects.get(e.id), e.left, e.total);
+                for (var e : effects) fx.resume(stats, Effects.get(e.id), e.left, e.total, e.power);
             }));
         hero.getComponent(HealthComponent.class).ifPresent(h -> h.set(health));
         hero.getComponent(ManaComponent.class).ifPresent(m -> m.set(mana));
@@ -54,11 +54,14 @@ public final class VitalsData {
     /**
      * Checks vitals read from a save, so a bad one is refused before the game starts.
      *
-     * @throws IllegalArgumentException for an effect that does not exist, or a hero with no health
+     * @throws IllegalArgumentException for an effect that does not exist or has no power, or a hero with no health
      */
     public VitalsData checked() {
         if (!(health > 0)) throw new IllegalArgumentException("Save has a living hero with " + health + " health");
-        for (var e : effects) Effects.get(e.id);
+        for (var e : effects) {
+            Effects.get(e.id);
+            if (!(e.power > 0)) throw new IllegalArgumentException("Save has " + e.id + " at a power of " + e.power);
+        }
         return this;
     }
 
@@ -68,6 +71,10 @@ public final class VitalsData {
     public static final class Timer {
         public String id;
         public float left, total;
+        /**
+         * How strong an effect is ({@link EffectsComponent.Active#power}); always 1 for a cooldown.
+         */
+        public float power = 1;
 
         /**
          * For the JSON reader.
@@ -75,10 +82,11 @@ public final class VitalsData {
         public Timer() {
         }
 
-        Timer(String id, float left, float total) {
+        Timer(String id, float left, float total, float power) {
             this.id = id;
             this.left = left;
             this.total = total;
+            this.power = power;
         }
     }
 }

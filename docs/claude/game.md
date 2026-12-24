@@ -87,7 +87,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   nearest. Its health is also its time to live: it wears down steadily, to nothing at the end of its lifetime, so every
   hit it takes makes it stand shorter, and more health makes it survive more hits but never stand longer. Nothing heals,
   shields or pushes it. Each hero has one standing per totem ability or artefact: planting again replaces it.
-- **Effects** are timed buffs or debuffs that change stats while they last.
+- **Effects** are timed buffs or debuffs that change stats while they last. One can be stronger or weaker than usual; getting
+  it again starts it over, at the stronger of the two strengths.
 
 ## Progression
 

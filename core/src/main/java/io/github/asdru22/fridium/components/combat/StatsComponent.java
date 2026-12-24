@@ -52,10 +52,11 @@ public final class StatsComponent implements Component {
     }
 
     /**
-     * Adds the modifiers of a timed effect, until {@link #removeEffect}.
+     * Adds the modifiers of a timed effect at {@code power} ({@link EffectDef#stats(float)}), until
+     * {@link #removeEffect}.
      */
-    public void addEffect(EffectDef effect) {
-        effects.addChild(effect.stats());
+    public void addEffect(EffectDef effect, float power) {
+        effects.addChild(effect.stats(power));
     }
 
     public void removeEffect(EffectDef effect) {

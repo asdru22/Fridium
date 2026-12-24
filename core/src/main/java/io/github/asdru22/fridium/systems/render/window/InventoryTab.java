@@ -258,7 +258,7 @@ public final class InventoryTab implements WindowTab {
                 Integer.toString(LevelRewards.levelOf(slot.unlock))), Palette.LOCKED)), Palette.OUTLINE, 0);
         } else {
             tooltipCell = -1;
-            if (hoveredEffect != null) tooltip.draw(effectLines(hoveredEffect), Palette.OUTLINE, 0);
+            if (hoveredEffect != null) tooltip.draw(hoveredEffect, Palette.OUTLINE, 0);
         }
     }
 
@@ -343,9 +343,9 @@ public final class InventoryTab implements WindowTab {
 
     /**
      * The own hero's effects as rows under a heading, top-left corner at {@code x}, {@code top}: as many as fit above
-     * the area's bottom. Returns the effect under the mouse, or null.
+     * the area's bottom. Returns the tooltip of the effect under the mouse, or null.
      */
-    private EffectDef drawEffects(World world, int x, int top) {
+    private List<ItemTooltip.Line> drawEffects(World world, int x, int top) {
         canvas.text(Text.get(Txt.WINDOW_EFFECTS), x, top - PixelFont.HEIGHT, Palette.GOLD);
         top -= LINE + 1;
         var shown = world.firstWith(PlayerComponent.class, EffectIconsComponent.class).filter(i -> i.size() > 0);
@@ -355,31 +355,32 @@ public final class InventoryTab implements WindowTab {
         }
         var icons = shown.get();
         int size = canvas.scale();
-        EffectDef hovered = null;
+        List<ItemTooltip.Line> hovered = null;
         for (int i = 0; i < icons.size(); i++) {
             int y = top - EFFECT_ROW;
             if (y < area.y() + LINE) break;
             var effect = icons.effect(i);
             bounds.set(x, y, EFFECTS_W, EFFECT_ROW);
-            if (ui.hovering(bounds)) hovered = effect;
+            boolean over = ui.hovering(bounds);
+            if (over) hovered = effectLines(effect, icons.power(i));
             RadialSlot.draw(kit, effectSprites.icon(effect), (x + 1) * size, (y + 1) * size, size, icons.progress(i), 1);
             var seconds = Integer.toString((int) Math.ceil(icons.secondsLeft(i)));
             canvas.text(Text.get(Txt.WINDOW_EFFECT_TIME, Text.effect(effect), seconds), x + EFFECT_ROW + EFFECT_TEXT_GAP,
-                y + (EFFECT_ROW - PixelFont.HEIGHT) / 2, hovered == effect ? Palette.GOLD : TEXT);
+                y + (EFFECT_ROW - PixelFont.HEIGHT) / 2, over ? Palette.GOLD : TEXT);
             top = y - EFFECT_GAP;
         }
         return hovered;
     }
 
     /**
-     * An effect's tooltip: its name, what it does and each stat it changes.
+     * An effect's tooltip: its name, what it does and each stat it changes at {@code power}.
      */
-    private List<ItemTooltip.Line> effectLines(EffectDef effect) {
+    private List<ItemTooltip.Line> effectLines(EffectDef effect, float power) {
         var lines = new ArrayList<ItemTooltip.Line>();
         lines.add(new ItemTooltip.Line(Text.effect(effect), Palette.GOLD));
         for (var line : TextWrap.lines(kit.font(), Text.effectDescription(effect), DESCRIPTION_WIDTH))
             lines.add(new ItemTooltip.Line(line, Palette.DETAIL));
-        var modifiers = effect.stats().modifiers();
+        var modifiers = effect.stats(power).modifiers();
         if (!modifiers.isEmpty()) lines.add(new ItemTooltip.Line("", Palette.LOCKED));
         for (var m : modifiers) lines.add(new ItemTooltip.Line(ItemTooltip.describe(m), Palette.READY));
         return lines;
