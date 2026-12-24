@@ -283,6 +283,12 @@ public final class Protocol {
          * ({@link io.github.asdru22.fridium.components.control.FaceAimComponent}).
          */
         public boolean facesAim;
+        /**
+         * For an entity with its guard up ({@link io.github.asdru22.fridium.components.combat.GuardComponent}): degrees
+         * it blocks in all, and the unit vector it points along on the f and g axes; 0 arc otherwise.
+         */
+        public float guardArc;
+        public float guardF, guardG;
     }
 
     /**

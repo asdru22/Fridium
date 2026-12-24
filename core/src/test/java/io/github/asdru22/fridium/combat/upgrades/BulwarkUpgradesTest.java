@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.perks.Thorns;
+import io.github.asdru22.fridium.components.combat.GuardComponent;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
@@ -197,10 +198,12 @@ class BulwarkUpgradesTest {
     @Test
     void attackingEndsGuardAndTheAttackGoesThrough() {
         raise();
+        assertTrue(paladin.hasComponent(GuardComponent.class));
         attack();
         assertNull(effect(paladin, Effects.GUARDING));
         assertTrue(hurts(paladin, foe(1, 0), 10));
         run(DELTA);
+        assertFalse(paladin.hasComponent(GuardComponent.class), "its wall goes with it");
         assertTrue(hurtsFrom(0));
         assertEquals(5, stats(paladin).value(Stat.MOVE_SPEED), 1e-6);
     }

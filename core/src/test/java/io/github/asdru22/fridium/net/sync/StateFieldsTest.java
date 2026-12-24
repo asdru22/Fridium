@@ -4,7 +4,9 @@ import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.GuardComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.FaceAimComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
@@ -12,6 +14,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
+import io.github.asdru22.fridium.components.render.GuardWallComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
@@ -96,6 +99,29 @@ class StateFieldsTest {
         assertTrue(replica.hasComponent(FaceAimComponent.class));
         read(replica, s, new Protocol.EntityState(), 1);
         assertFalse(replica.hasComponent(FaceAimComponent.class));
+    }
+
+    @Test
+    void aRaisedGuardShowsItsWallWhereItPointsUntilItIsLowered() {
+        var world = new World();
+        var aim = new AimComponent();
+        var server = world.spawn()
+            .addComponent(GuardComponent.class, new GuardComponent(150))
+            .addComponent(AimComponent.class, aim);
+        aim.dir.set(1, 0);
+        var before = write(server);
+        aim.dir.set(0, 1);
+        var after = write(server);
+
+        var replica = world.spawn();
+        read(replica, before, after, 0.5f);
+        var wall = replica.getComponent(GuardWallComponent.class).orElseThrow();
+        assertEquals(150, wall.arc);
+        assertEquals(45, wall.dir.angleDeg(), 1e-3);
+        assertEquals(1, wall.dir.len(), 1e-5);
+
+        read(replica, after, new Protocol.EntityState(), 1);
+        assertFalse(replica.hasComponent(GuardWallComponent.class));
     }
 
     @Test

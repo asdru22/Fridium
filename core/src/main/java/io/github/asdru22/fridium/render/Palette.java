@@ -51,6 +51,10 @@ public final class Palette {
      */
     public static final Color POPUP_BLOCK = new Color(1f, 0.9f, 0.45f, 1f);
     /**
+     * The see-through wall where a raised guard blocks, like the "BLOCK!" over what it blocked.
+     */
+    public static final Color GUARD_WALL = new Color(1f, 0.85f, 0.2f, 1f);
+    /**
      * Dark empty part of a health bar.
      */
     public static final Color BAR_BACK = new Color(0.12f, 0.1f, 0.2f, 1f);

@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -19,6 +20,7 @@ import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DrawDepthComponent;
+import io.github.asdru22.fridium.components.render.GuardWallComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.HoverBobComponent;
@@ -44,7 +46,7 @@ import java.util.List;
  * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages; {@link ShadowQueue}
  * places both. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
- * around what stands inside them. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
+ * around what stands inside them. A {@link GuardWallComponent} wall is drawn in two halves around its entity. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
  * queued thing is a {@link WorldDrawable} that draws itself with the frame's {@link WorldPainter}.
  */
 public final class RenderSystem implements GameSystem, Disposable {
@@ -146,7 +148,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Queues an entity's sprite, its shadow and its loot beam, unless it is dying and flickered out this frame.
+     * Queues an entity's sprite, its shadow, its loot beam and its guard's wall, unless it is dying and flickered out this frame.
      */
     private void queueEntity(Entity e, TransformComponent t, VisualComponent v) {
         // The server's facing is for the unturned view; things without one always show their front.
@@ -173,6 +175,12 @@ public final class RenderSystem implements GameSystem, Disposable {
         e.getOrAdd(DrawDepthComponent.class, DrawDepthComponent::new).depth = depth;
         e.getComponent(LightBeamComponent.class)
             .ifPresent(b -> queue.add(new BeamDraw(t, b.rarity(), depth - BeamDraw.BIAS)));
+        e.getComponent(GuardWallComponent.class).ifPresent(wall -> {
+            // Only the own hero has an aim here, ahead of the server's.
+            var dir = e.getComponent(AimComponent.class).map(aim -> aim.dir).orElse(wall.dir);
+            queue.add(new GuardWallDraw(t, dir, wall.arc, false, alpha, depth - GuardWallDraw.BIAS));
+            queue.add(new GuardWallDraw(t, dir, wall.arc, true, alpha, depth + GuardWallDraw.BIAS));
+        });
         queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), clip.mirrors(direction), clipTime,
             v.layer(), depth, flash, alpha, v.outlined(), v.scaleX, v.scaleY,
             // Position as phase, so a pile of coins does not bob in lockstep.

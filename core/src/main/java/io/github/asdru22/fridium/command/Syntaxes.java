@@ -40,11 +40,16 @@ public final class Syntaxes {
     public static final Syntax COIN = Syntax.of("coin", 2, CHANGE, AMOUNT);
     public static final Syntax XP = Syntax.of("xp", 2, CHANGE, AMOUNT);
     public static final Syntax SKILL_POINTS = Syntax.of("skillpoints", 2, CHANGE, AMOUNT);
+    public static final Syntax HEALTH = Syntax.of("health", 2, CHANGE, AMOUNT);
+    public static final Syntax HEALTH_KILL = Syntax.of("health kill", 0);
     public static final Syntax EFFECT_GIVE = Syntax.of("effect give", 1, EFFECT, SECONDS, AMPLIFIER);
     public static final Syntax EFFECT_CLEAR = Syntax.of("effect clear", 0, EFFECT);
 
+    /**
+     * A line is read as the first whose path it starts with, so a longer path comes before a shorter one it begins with.
+     */
     public static final List<Syntax> ALL =
-        List.of(SUMMON, GIVE, COIN, XP, SKILL_POINTS, EFFECT_GIVE, EFFECT_CLEAR);
+        List.of(SUMMON, GIVE, COIN, XP, SKILL_POINTS, HEALTH_KILL, HEALTH, EFFECT_GIVE, EFFECT_CLEAR);
 
     private Syntaxes() {
     }

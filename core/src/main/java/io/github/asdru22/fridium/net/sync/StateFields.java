@@ -22,6 +22,7 @@ public final class StateFields {
         new TauntField(),
         new HiddenField(),
         new FaceAimField(),
+        new GuardField(),
         new AreaField(),
         new DomeField());
 

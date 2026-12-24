@@ -6,7 +6,9 @@ import io.github.asdru22.fridium.command.CommandException;
 import io.github.asdru22.fridium.command.Param;
 import io.github.asdru22.fridium.command.Syntax;
 import io.github.asdru22.fridium.command.Syntaxes;
+import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -52,6 +54,8 @@ final class Commands {
         actions.put(Syntaxes.COIN, this::coin);
         actions.put(Syntaxes.XP, this::xp);
         actions.put(Syntaxes.SKILL_POINTS, this::skillPoints);
+        actions.put(Syntaxes.HEALTH, this::health);
+        actions.put(Syntaxes.HEALTH_KILL, this::kill);
         actions.put(Syntaxes.EFFECT_GIVE, this::giveEffect);
         actions.put(Syntaxes.EFFECT_CLEAR, this::clearEffect);
         for (var syntax : Syntaxes.ALL)
@@ -149,6 +153,36 @@ final class Commands {
      */
     private static int changed(int current, Arguments args, int most) {
         return Math.clamp(args.get(Syntaxes.CHANGE).apply(current, args.get(Syntaxes.AMOUNT)), 0, most);
+    }
+
+    /**
+     * Never kills: at least 1 health is left, and at most the hero's maximum.
+     */
+    private Protocol.CommandReply health(Caller by, Arguments args) throws CommandException {
+        var health = livingHealth(by);
+        double asked = args.get(Syntaxes.CHANGE).apply(Math.round(health.current()), args.get(Syntaxes.AMOUNT));
+        health.set(Math.max(1, asked));
+        return done(Txt.COMMAND_HEALTH, Math.round(health.current()), Math.round(health.max()));
+    }
+
+    /**
+     * The hero dies as from a hit, whatever would block or survive one.
+     */
+    private Protocol.CommandReply kill(Caller by, Arguments args) throws CommandException {
+        livingHealth(by).set(0);
+        return done(Txt.COMMAND_KILLED);
+    }
+
+    /**
+     * The health of the caller's hero; a dying one is refused, as health given back would leave it neither dead nor
+     * alive.
+     */
+    private static HealthComponent livingHealth(Caller by) throws CommandException {
+        var hero = by.livingBody();
+        var health = hero.getComponent(HealthComponent.class).orElseThrow();
+        if (health.isDead() || hero.hasComponent(DyingComponent.class))
+            throw new CommandException(Txt.COMMAND_NO_HERO);
+        return health;
     }
 
     /**

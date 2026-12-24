@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.command.Syntaxes;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -149,6 +150,32 @@ class CommandsTest {
         ok("skillpoints add 3");
         ok("skillpoints remove 1");
         assertEquals(7, outbox.to(HOST, Protocol.SkillState.class).getLast().points);
+    }
+
+    @Test
+    void healthStaysBetweenOneAndTheMaximum() {
+        var health = body(HealthComponent.class);
+        ok("health set 0");
+        assertEquals(1, health.current());
+        ok("health add 9");
+        assertEquals(10, health.current());
+        ok("health remove 4");
+        assertEquals(6, health.current());
+        ok("health remove 1000");
+        assertEquals(1, health.current());
+        ok("health add 1000000");
+        assertEquals(health.max(), health.current());
+    }
+
+    @Test
+    void killingIsTheOneWayToDieAndCannotBeTakenBack() {
+        var health = body(HealthComponent.class);
+        ok("health kill");
+        assertTrue(health.isDead());
+        assertEquals(Txt.COMMAND_NO_HERO, run(HOST, "health set 10").text);
+        matches.tick(1 / 60f);
+        assertTrue(party.players().get(HOST).dead());
+        assertEquals(Txt.COMMAND_NO_HERO, run(HOST, "health set 10").text);
     }
 
     @Test

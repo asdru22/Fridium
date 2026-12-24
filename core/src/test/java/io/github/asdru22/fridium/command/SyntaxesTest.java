@@ -44,6 +44,7 @@ class SyntaxesTest {
         assertEquals(List.of("give", "clear"), Syntaxes.complete("effect "));
         assertEquals(List.of("strength"), Syntaxes.complete("effect give str"));
         assertEquals(List.of("add", "set", "remove"), Syntaxes.complete("xp "));
+        assertEquals(List.of("kill", "add", "set", "remove"), Syntaxes.complete("health "));
         assertEquals(List.of(), Syntaxes.complete("xp add "));
         assertEquals("/xp <add|set|remove> <amount>", Syntaxes.usage("xp add "));
     }
