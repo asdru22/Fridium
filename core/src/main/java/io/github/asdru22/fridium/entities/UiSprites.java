@@ -2,7 +2,11 @@ package io.github.asdru22.fridium.entities;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
+import io.github.asdru22.fridium.content.skills.SkillNode;
+import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;
+
+import java.util.Optional;
 
 /**
  * Client side: the small icons the HUD and windows draw beside text, from the {@link SpriteAtlas}.
@@ -37,6 +41,13 @@ public final class UiSprites {
      */
     public AtlasRegion skillPoint() {
         return skillPoint;
+    }
+
+    /**
+     * The icon of {@code skill} in the skill tree, {@code skills/<id>}, if one has been drawn.
+     */
+    public Optional<AtlasRegion> skill(SkillNode skill) {
+        return atlas.find(new SpriteRef("skills/" + skill.id()));
     }
 
     /**

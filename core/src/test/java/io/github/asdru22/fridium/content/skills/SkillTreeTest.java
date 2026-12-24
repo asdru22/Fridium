@@ -274,4 +274,19 @@ class SkillTreeTest {
     void anyOfNothingIsRefused() {
         assertThrows(IllegalArgumentException.class, Need::any);
     }
+
+    @Test
+    void theNextGateIsTheFirstStillAboveTheCounter() {
+        var tree = PlannedPaladin.tree();
+        var warden = PlannedPaladin.WARDEN;
+        var owned = new java.util.ArrayList<SkillNode>();
+        assertEquals(java.util.OptionalInt.of(4), tree.nextGate(warden, owned));
+
+        for (var id : new String[]{"devotion", "lasting-totem", "sturdy-totem", "totem-power"})
+            owned.add(tree.require(id));
+        assertEquals(java.util.OptionalInt.of(7), tree.nextGate(warden, owned));
+
+        for (var id : new String[]{"mending-totem", "twin-domes", "overflow"}) owned.add(tree.require(id));
+        assertEquals(java.util.OptionalInt.empty(), tree.nextGate(warden, owned));
+    }
 }

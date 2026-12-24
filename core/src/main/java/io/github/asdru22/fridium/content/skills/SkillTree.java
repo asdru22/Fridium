@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 
 /**
@@ -232,6 +233,23 @@ public final class SkillTree {
      */
     public List<Archetype> archetypes() {
         return nodes.values().stream().map(SkillNode::archetype).filter(Objects::nonNull).distinct().toList();
+    }
+
+    /**
+     * The fewest skills of {@code archetype} that opens a gated skill of it still shut to a hero with the skills
+     * {@code owned}; empty if no gate is left.
+     */
+    public OptionalInt nextGate(Archetype archetype, Collection<SkillNode> owned) {
+        int counter = counter(archetype, owned);
+        return nodes.values().stream().filter(n -> archetype.equals(n.archetype()) && !owned.contains(n))
+            .mapToInt(this::gate).filter(gate -> gate > counter).min();
+    }
+
+    /**
+     * Whether its skills have cells of their own, which all of them or none do.
+     */
+    public boolean placed() {
+        return nodes.values().stream().anyMatch(n -> n.spot() != null);
     }
 
     /**

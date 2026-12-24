@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.components.ability;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.content.skills.Archetype;
 import io.github.asdru22.fridium.content.skills.Shut;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTree;
@@ -10,6 +11,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 
 /**
@@ -108,6 +110,20 @@ public final class SkillsComponent implements Component {
      */
     public Optional<SkillNode> lockedBy(SkillNode node) {
         return tree.lockedBy(node, unlocked);
+    }
+
+    /**
+     * {@link SkillTree#counter} of the unlocked skills.
+     */
+    public int counter(Archetype archetype) {
+        return tree.counter(archetype, unlocked);
+    }
+
+    /**
+     * {@link SkillTree#nextGate} for the unlocked skills.
+     */
+    public OptionalInt nextGate(Archetype archetype) {
+        return tree.nextGate(archetype, unlocked);
     }
 
     /**

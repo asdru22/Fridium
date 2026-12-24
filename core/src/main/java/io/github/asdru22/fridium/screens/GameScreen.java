@@ -189,7 +189,7 @@ public final class GameScreen extends ScreenAdapter {
         window = new CharacterWindowSystem(canvas, controls, ui, options::isOpen, List.of(inventoryTab,
             new StatsTab(canvas, skills, items),
             new LevelTab(canvas, progress, skills),
-            new SkillsTab(canvas, ui, raw, client, skills, ownStats, sprites.ui().skillPoint())));
+            new SkillsTab(canvas, ui, raw, client, skills, ownStats, sprites.ui().skillPoint(), sprites.ui()::skill)));
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
         var itemHover = new PropHoverSystem(kit, viewport, pointer,
             () -> window.isOpen() || options.isOpen() || doors.isOpen(), view);
