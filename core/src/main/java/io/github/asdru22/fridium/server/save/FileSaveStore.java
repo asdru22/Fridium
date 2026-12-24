@@ -44,7 +44,10 @@ public final class FileSaveStore implements SaveStore {
             for (var file : (Iterable<Path>) files::iterator) {
                 var name = file.getFileName().toString();
                 if (!name.endsWith(EXTENSION)) continue;
-                var save = load(name.substring(0, name.length() - EXTENSION.length()));
+                var id = name.substring(0, name.length() - EXTENSION.length());
+                // Not one of ours, such as a copy the player made by hand.
+                if (!isId(id)) continue;
+                var save = load(id);
                 if (save != null) saves.add(save);
             }
         } catch (IOException e) {
@@ -90,8 +93,12 @@ public final class FileSaveStore implements SaveStore {
         }
     }
 
+    private static boolean isId(String id) {
+        return id != null && id.matches("[A-Za-z0-9_-]+");
+    }
+
     private Path file(String id) {
-        if (id == null || !id.matches("[A-Za-z0-9_-]+")) throw new IllegalArgumentException("Bad save id " + id);
+        if (!isId(id)) throw new IllegalArgumentException("Bad save id " + id);
         return folder.resolve(id + EXTENSION);
     }
 }

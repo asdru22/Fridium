@@ -313,8 +313,9 @@ final class Party {
      * The game is over: its save is deleted and nothing more is saved.
      */
     void over() {
-        if (store != null) store.delete(id);
+        var last = store;
         store = null;
+        if (last != null) last.delete(id);
     }
 
     /**

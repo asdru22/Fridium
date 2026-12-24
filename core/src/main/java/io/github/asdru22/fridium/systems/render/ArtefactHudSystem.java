@@ -27,7 +27,7 @@ import java.util.function.Supplier;
 /**
  * Client side: draws each worn artefact right of the health and mana bars, one {@link RadialSlot} per artefact slot
  * where {@link HudLayout} places it, slot 2 right of slot 1, with the key that uses it in its bottom-right corner. An
- * active artefact's slot is wiped over its slot's cooldown ({@link Cooldowns#artefact}) as the server reports it in the
+ * active artefact's slot is wiped over its cooldown ({@link Cooldowns#artefact}) as the server reports it in the
  * own hero's {@link CooldownsComponent}; a passive one shows with no wipe. Its tooltip names it and says what it does,
  * with the own hero's numbers ({@link Descriptions}). Nothing for an empty slot.
  */
@@ -77,9 +77,8 @@ public final class ArtefactHudSystem implements GameSystem {
             var equipped = inventory.equipped(EquipSlot.ARTEFACTS.get(i));
             if (equipped.isEmpty()) continue;
             var artefact = equipped.get();
-            int n = i + 1;
             float progress = artefact.def().activation() == null
-                ? 0 : cooldowns.map(c -> c.fraction(Cooldowns.artefact(n))).orElse(0f);
+                ? 0 : cooldowns.map(c -> c.fraction(Cooldowns.artefact(artefact.def().id()))).orElse(0f);
             var slot = layout.artefact(i);
             RadialSlot.draw(kit, sprites.item(artefact.def()), (slot.x() + 1) * size, (slot.y() + 1) * size, size,
                 progress, 1);

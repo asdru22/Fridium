@@ -42,6 +42,10 @@ public final class ProjectileComponent implements Component {
      */
     public int bounces;
     /**
+     * Tiles along the floor flown since it started or last bounced: it vanishes at {@link ProjectileDef#range}.
+     */
+    public float flown;
+    /**
      * Targets already hit directly, so a piercing projectile hits each once.
      */
     public final Set<Entity> struck = new HashSet<>();

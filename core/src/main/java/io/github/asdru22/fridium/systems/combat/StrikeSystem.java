@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -38,7 +39,9 @@ public final class StrikeSystem implements GameSystem {
 
         world.eachEntity(StrikeComponent.class, TransformComponent.class, (e, attack, t) -> {
             attack.timer = Math.max(0, attack.timer - delta);
-            var foe = targets.nearestHostile(e, t.pos);
+            // A mob walking back home ignores foes until it gets there, as it does when chasing.
+            boolean returning = e.getComponent(RoamComponent.class).map(roam -> roam.returning).orElse(false);
+            var foe = returning ? null : targets.nearestHostile(e, t.pos);
             // Knockback does not cancel or block a wind-up: otherwise steady hits keep an enemy from ever striking back.
             if (e.hasComponent(DyingComponent.class) || foe == null) {
                 attack.windupLeft = -1;

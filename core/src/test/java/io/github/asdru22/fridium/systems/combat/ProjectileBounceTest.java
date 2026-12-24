@@ -48,6 +48,25 @@ class ProjectileBounceTest {
     }
 
     @Test
+    void oneWithARangeFliesItAgainAfterEachBounce() {
+        // Two tiles to the wall, then four back to the other one: a range of 3 ends on the way back.
+        assertEquals(1, bouncesBeforeItVanishes(3));
+        assertEquals(10, bouncesBeforeItVanishes(6), "every leg is shorter than its range");
+    }
+
+    private int bouncesBeforeItVanishes(float range) {
+        var world = new World();
+        world.addSystem(new PhysicsSystem(level));
+        world.addSystem(new ProjectileSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))));
+        var bolt = ProjectileSpawner.spawn(world, Projectiles.LIGHT_BEAM.bouncing(10).reaching(range), world.spawn(),
+            new Vector3(3, 2, 1.6f), new Vector3(10, 0, 0), new Vector2(1, 0), 0, null);
+        var p = bolt.getComponent(ProjectileComponent.class).orElseThrow();
+        for (int tick = 0; tick < 600 && world.first(ProjectileComponent.class).isPresent(); tick++) world.update(1 / 60f);
+        assertTrue(world.first(ProjectileComponent.class).isEmpty());
+        return 10 - p.bounces;
+    }
+
+    @Test
     void oneWithoutGravityIsGoneOnceItLeavesTheLevel() {
         for (var type : List.of(Projectiles.FIREBALL, Projectiles.BOLT, Projectiles.LIGHT_BEAM)) {
             var world = new World();

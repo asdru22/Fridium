@@ -85,7 +85,8 @@ final class Graves {
         for (var player : players.values()) {
             if (!diedHere(player) || tombstones.containsKey(player) || hasBody(player)) continue;
             var grave = player.grave;
-            tombstones.put(player, Grounding.ground(level, Tombstone.spawn(world, player.name, grave.f(), grave.g())));
+            tombstones.put(player, Grounding.ground(level, Tombstone.spawn(world, player.name, grave.f(), grave.g()),
+                grave.h()));
         }
     }
 
@@ -105,10 +106,12 @@ final class Graves {
             for (var entry : players) {
                 var player = entry.value;
                 if (tombstones.get(player) != tombstone) continue;
-                var at = Array.with(new Vector2(player.grave.f(), player.grave.g()));
+                var grave = player.grave;
+                var at = Array.with(new Vector2(grave.f(), grave.g()));
                 tombstones.remove(player);
                 world.despawn(tombstone);
                 revive(entry.key, player, at, Tombstone.HEALTH);
+                Grounding.ground(level, player.hero, grave.h());
                 break;
             }
         }

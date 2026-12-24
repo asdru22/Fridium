@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -78,6 +79,10 @@ public final class GameServer implements Disposable {
     private float sinceSave;
     private Thread thread;
     private volatile boolean running;
+    /**
+     * Whether a tick broke off halfway: the game is then in no state to be saved, and its last save stands.
+     */
+    private volatile boolean failed;
 
     private GameServer(Level first, String firstMap, int capacity, RoomCatalog rooms, Function<Room, Party> party) {
         this.first = first;
@@ -160,9 +165,10 @@ public final class GameServer implements Disposable {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             // Closing the port disconnects every client, which sends them back to the menu instead of freezing.
             Log.error("Server", "Tick failed, stopping", e);
+            failed = true;
             running = false;
             server.stop();
         }
@@ -177,7 +183,12 @@ public final class GameServer implements Disposable {
         boolean due = matches.tick(Network.TICK);
         if (matches.over()) {
             over = true;
-            party.over();
+            try {
+                party.over();
+            } catch (UncheckedIOException e) {
+                // The players still read their summary: only the save stays behind.
+                Log.error("Server", "Deleting the finished game's save failed", e);
+            }
             return;
         }
         sinceSave += Network.TICK;
@@ -266,7 +277,7 @@ public final class GameServer implements Disposable {
 
     private void save() {
         sinceSave = 0;
-        if (matches == null || over) return;
+        if (matches == null || over || failed) return;
         try {
             matches.capture();
             party.save();
@@ -276,7 +287,8 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * Stops ticking and closes the port, disconnecting every client. A started game is saved first.
+     * Stops ticking and closes the port, disconnecting every client. A started game is saved first, unless a tick
+     * failed.
      */
     @Override
     public void dispose() {

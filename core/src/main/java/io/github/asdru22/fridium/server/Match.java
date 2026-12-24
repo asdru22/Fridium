@@ -204,7 +204,7 @@ final class Match {
             .addSystem(new AnimationSystem())
             .addSystem(new DeathSystem(this::died))
             .addSystem(new MobClearSystem(recorder::killed))
-            .addSystem(new MobLootSystem(rng, ids))
+            .addSystem(new MobLootSystem(rng, this.outbox::connections, ids))
             .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
                 @Override
                 public void gainXp(int connection, int amount, Vector3 at) {
@@ -555,7 +555,7 @@ final class Match {
         livingPlayer(connection).ifPresent(player -> {
             var changed = player.sheet.unlockSkill(id, player.hero);
             if (!changed.isEmpty()) Log.info("Server", player.name + " unlocked " + id);
-            send(connection, player, changed);
+            update(connection, player, changed);
         });
     }
 

@@ -64,6 +64,10 @@ final class EditorSession {
      * Whether the message shown is {@link #leave}'s warning and nothing changed since, so asking again leaves.
      */
     private boolean leaveArmed;
+    /**
+     * The other map {@link #save} last warned it would replace, while that warning shows; else null.
+     */
+    private String replacing;
 
     /**
      * {@code name} is what the map was loaded as, null for a new one.
@@ -82,7 +86,7 @@ final class EditorSession {
 
     void update(float delta) {
         messageAge += delta;
-        if (messageAge >= MESSAGE_SECONDS) leaveArmed = false;
+        if (messageAge >= MESSAGE_SECONDS) disarm();
     }
 
     Tool tool() {
@@ -298,30 +302,39 @@ final class EditorSession {
     }
 
     /**
-     * Saves the map as {@code requested}, cleaned to a file name, and says how it went.
+     * Saves the map as {@code requested}, cleaned to a file name, and says how it went. The name of another map is
+     * first only warned about: asking again for it while the warning shows replaces that map.
+     *
+     * @return whether the save was dealt with, false when it waits to be asked again
      */
-    void save(String requested) {
+    boolean save(String requested) {
         var clean = MapFiles.clean(requested);
         if (clean.isEmpty()) {
             say(Text.get(Txt.EDITOR_NAME_INVALID));
-            return;
+            return true;
         }
         if (clean.equals(MapFiles.TESTROOM)) {
             say(Text.get(Txt.EDITOR_TESTROOM_NAME));
-            return;
+            return true;
+        }
+        if (!clean.equals(name) && !clean.equals(replacing) && MapFiles.exists(clean)) {
+            say(Text.get(Txt.EDITOR_REPLACES, clean));
+            replacing = clean;
+            return false;
         }
         try {
             MapFiles.save(clean, map.toLevel(), map.placement());
         } catch (IllegalArgumentException e) {
             say(Text.get(Txt.EDITOR_NOT_SAVED, e.getMessage()));
-            return;
+            return true;
         } catch (RuntimeException e) {
             say(Text.get(Txt.EDITOR_WRITE_FAILED, MapFiles.FOLDER + "/" + clean + ".json"));
-            return;
+            return true;
         }
         name = clean;
         dirty = false;
         say(Text.get(Txt.EDITOR_SAVED, MapFiles.FOLDER + "/" + clean + ".json"));
+        return true;
     }
 
     boolean dirty() {
@@ -351,7 +364,15 @@ final class EditorSession {
     void say(String text) {
         message = text;
         messageAge = 0;
+        disarm();
+    }
+
+    /**
+     * Forgets what the last warning asked about: it has to be asked again.
+     */
+    private void disarm() {
         leaveArmed = false;
+        replacing = null;
     }
 
     /**

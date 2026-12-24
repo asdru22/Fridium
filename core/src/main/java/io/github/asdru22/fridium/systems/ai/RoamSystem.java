@@ -55,14 +55,15 @@ public final class RoamSystem implements GameSystem {
                 return;
             }
             var pos = t.pos;
-            if (!roam.returning && ai.chasing) {
-                roam.walking = false;
-                return;
-            }
             float fromHome = Vector2.dst(pos.x, pos.y, roam.home.x, roam.home.y);
             if (!roam.returning && fromHome > roam.radius + ai.loseRange) {
                 walkTo(roam, pos.x, pos.y, roam.home.x, roam.home.y);
                 roam.returning = true;
+                return;
+            }
+            // After the leash, which holds one that chases too.
+            if (!roam.returning && ai.chasing) {
+                roam.walking = false;
                 return;
             }
             if (roam.walking) {

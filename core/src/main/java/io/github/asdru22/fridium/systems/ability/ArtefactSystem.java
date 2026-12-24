@@ -27,7 +27,7 @@ import java.util.Optional;
 /**
  * Server side: uses the artefact worn in each artefact slot whose key the hero's player pressed
  * ({@link PlayerInputComponent#artefacts}, one bit per {@link EquipSlot#ARTEFACTS} slot). Only an artefact with an
- * {@link ItemDef.Activation} does anything, and only once the slot's cooldown ({@link Cooldowns#artefact}) has run out
+ * {@link ItemDef.Activation} does anything, and only once its cooldown ({@link Cooldowns#artefact}) has run out
  * and its wearer pays the mana cost; the cooldown then starts at the artefact's less the wearer's
  * {@link io.github.asdru22.fridium.stats.Stat#COOLDOWN_REDUCTION} ({@link Combat#cooldown(Entity, float)}). Each
  * press of an active artefact is reported to the player like a cast: used, not ready or not enough mana. An aimed
@@ -54,7 +54,7 @@ public final class ArtefactSystem implements GameSystem {
             if (pressed == 0 || !Combat.alive(e)) return;
             for (var slot : EquipSlot.ARTEFACTS) {
                 int n = slot.artefactSlot();
-                if ((pressed & 1 << n - 1) != 0) press(e, in, slot, n);
+                if ((pressed & 1 << n - 1) != 0) activeArtefact(e, slot).ifPresent(artefact -> press(e, in, artefact));
             }
         });
         if (due.isEmpty()) return;
@@ -63,11 +63,8 @@ public final class ArtefactSystem implements GameSystem {
         due.clear();
     }
 
-    private void press(Entity hero, PlayerInputComponent in, EquipSlot slot, int n) {
-        activeArtefact(hero, slot).ifPresent(artefact -> press(hero, in, artefact, Cooldowns.artefact(n)));
-    }
-
-    private void press(Entity hero, PlayerInputComponent in, ItemDef artefact, String id) {
+    private void press(Entity hero, PlayerInputComponent in, ItemDef artefact) {
+        var id = Cooldowns.artefact(artefact.id());
         boolean ready = hero.getComponent(CooldownsComponent.class).map(c -> c.cooldowns.ready(id)).orElse(true);
         if (!ready) {
             in.report(artefact.id(), true, Outcome.ON_COOLDOWN);

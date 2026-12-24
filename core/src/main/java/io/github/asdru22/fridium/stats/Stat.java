@@ -59,7 +59,7 @@ public enum Stat {
      */
     LIGHT_BEAM_RANGE(SKILL, 0),
     /**
-     * Times each Light Beam bounces off walls. With any, it flies level instead of fizzling out at its range.
+     * Times each Light Beam bounces off walls. With any, it flies level, its whole range again after each bounce.
      */
     LIGHT_BEAM_BOUNCES(SKILL, 0),
     /**

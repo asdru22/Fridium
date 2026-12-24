@@ -32,11 +32,11 @@ class CooldownsTest {
 
     @Test
     void idsCountApart() {
-        cooldowns.start(Cooldowns.artefact(1), 1);
-        cooldowns.start(Cooldowns.artefact(2), 3);
+        cooldowns.start(Cooldowns.artefact("orb"), 1);
+        cooldowns.start(Cooldowns.artefact("charm"), 3);
         cooldowns.tick(1);
-        assertTrue(cooldowns.ready(Cooldowns.artefact(1)));
-        assertFalse(cooldowns.ready(Cooldowns.artefact(2)));
+        assertTrue(cooldowns.ready(Cooldowns.artefact("orb")));
+        assertFalse(cooldowns.ready(Cooldowns.artefact("charm")));
     }
 
     @Test

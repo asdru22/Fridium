@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Every cooldown one entity has running, keyed by what it cools down: an ability id, or an artefact slot
+ * Every cooldown one entity has running, keyed by what it cools down: an ability id, or an artefact
  * ({@link #artefact}). The one place time is counted for abilities and artefacts alike, so callers only ask
  * {@link #ready} and {@link #start}; {@link io.github.asdru22.fridium.systems.ability.CooldownSystem} ticks it. A
  * cooldown that runs out is forgotten, so an id never started is ready.
@@ -16,10 +16,11 @@ public final class Cooldowns {
     private final Map<String, Entry> running = new LinkedHashMap<>();
 
     /**
-     * The cooldown id of artefact slot {@code slot}, counted from 1.
+     * The cooldown id of the artefact with item id {@code item}: its own, not its slot's, so moving it to the other slot
+     * does not make it ready.
      */
-    public static String artefact(int slot) {
-        return "artefact." + slot;
+    public static String artefact(String item) {
+        return "artefact." + item;
     }
 
     public boolean ready(String id) {

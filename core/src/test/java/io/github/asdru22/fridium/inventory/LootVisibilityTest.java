@@ -34,8 +34,12 @@ class LootVisibilityTest {
     private final PickupSystem pickups = new PickupSystem((connection, item) -> { });
     private final ChestSystem chests = new ChestSystem(LootRolls.shared(new SplittableRandom(1)), PlayerIds.byConnection(),
         (connection, chest) -> { });
+    /**
+     * Every player in the game, with a body or not.
+     */
+    private int[] connected = {1, 2};
     private final World world = new World()
-        .addSystem(new MobLootSystem(new SplittableRandom(1), PlayerIds.byConnection()))
+        .addSystem(new MobLootSystem(new SplittableRandom(1), () -> connected, PlayerIds.byConnection()))
         .addSystem(chests)
         .addSystem(pickups);
     private Entity lastHero;
@@ -102,6 +106,19 @@ class LootVisibilityTest {
         assertEquals(1, drops(1));
         assertEquals(1, drops(2));
         assertEquals(0, drops(3));
+    }
+
+    @Test
+    void aPlayerWaitingToBeRevivedGetsMobLootToo() {
+        hero(1, 9, 9);
+        connected = new int[]{1, 3};
+        world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(0, 0, 1))
+            .addComponent(LootComponent.class, new LootComponent(BOW))
+            .addComponent(DyingComponent.class, new DyingComponent());
+        world.update(0.01f);
+        assertEquals(1, drops(1));
+        assertEquals(1, drops(3), "no body, but in the game");
     }
 
     @Test

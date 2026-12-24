@@ -154,12 +154,11 @@ public final class Editor implements Disposable {
     }
 
     /**
-     * Saves as the name in the prompt and closes it.
+     * Saves as the name in the prompt and closes it; it stays open for a name that would replace another map, until
+     * confirmed again.
      */
     public void confirm() {
-        if (prompt == null) return;
-        session.save(prompt.toString());
-        prompt = null;
+        if (prompt != null && session.save(prompt.toString())) prompt = null;
     }
 
     /**

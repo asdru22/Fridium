@@ -119,13 +119,15 @@ final class HeroSheet {
 
     /**
      * Brings a living body in line with the {@code changed} parts of this sheet, as a change method returned them:
-     * the body takes the hero's level after XP, and its stats and perks follow what it wears after an item change. A
+     * the body takes the hero's level after XP, its stats and perks follow what it wears after an item change, and its
+     * health and mana maxima what it unlocked after a skill change. A
      * sheet with no body (a dead hero) skips this: the next {@link #spawn} starts from the sheet.
      */
     void refresh(Entity body, Set<Part> changed) {
         if (changed.contains(Part.PROGRESS))
             body.getComponent(LevelComponent.class).ifPresent(l -> l.level = progress.level());
         if (changed.contains(Part.INVENTORY)) Hero.equipmentChanged(body);
+        if (changed.contains(Part.SKILLS)) Hero.maximaChanged(body);
     }
 
     /**
@@ -171,7 +173,7 @@ final class HeroSheet {
 
     /**
      * Spends skill points on the skill with id {@code id}, if its requirements and cost allow. A skill acts on a body
-     * as it is unlocked, so {@code body} is the hero's living body.
+     * as it is unlocked, so {@code body} is the hero's living body; {@link #refresh} then brings its maxima in line.
      */
     Set<Part> unlockSkill(String id, Entity body) {
         var stats = body.getComponent(StatsComponent.class);

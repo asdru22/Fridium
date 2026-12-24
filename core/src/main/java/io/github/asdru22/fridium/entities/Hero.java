@@ -122,15 +122,22 @@ public final class Hero {
             hero.getComponent(StatsComponent.class).ifPresent(stats -> stats.setEquipment(loadout));
             hero.getOrAdd(PerksComponent.class, () -> new PerksComponent(List.of())).perks = loadout.perks();
         });
-        hero.getComponent(StatsComponent.class).ifPresent(stats -> {
-            hero.getComponent(HealthComponent.class).ifPresent(h -> h.setMax(stats.value(Stat.MAX_HEALTH)));
-            hero.getComponent(ManaComponent.class).ifPresent(m -> m.setMax(stats.value(Stat.MAX_MANA)));
-        });
+        maximaChanged(hero);
         hero.getComponent(InventoryComponent.class).ifPresent(inventory -> {
             hero.getComponent(MeleeAttackComponent.class)
                 .ifPresent(melee -> melee.weapon = inventory.meleeWeapon().orElse(null));
             hero.getComponent(RangedAttackComponent.class)
                 .ifPresent(ranged -> ranged.weapon = inventory.rangedWeapon().orElse(null));
+        });
+    }
+
+    /**
+     * Gives the hero the health and mana maxima its stats now say, after a worn item or an unlocked skill changed them.
+     */
+    public static void maximaChanged(Entity hero) {
+        hero.getComponent(StatsComponent.class).ifPresent(stats -> {
+            hero.getComponent(HealthComponent.class).ifPresent(h -> h.setMax(stats.value(Stat.MAX_HEALTH)));
+            hero.getComponent(ManaComponent.class).ifPresent(m -> m.setMax(stats.value(Stat.MAX_MANA)));
         });
     }
 }

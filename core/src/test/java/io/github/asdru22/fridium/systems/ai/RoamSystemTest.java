@@ -3,9 +3,12 @@ package io.github.asdru22.fridium.systems.ai;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -13,6 +16,7 @@ import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.systems.combat.StrikeSystem;
 import org.junit.jupiter.api.Test;
 
 import java.util.SplittableRandom;
@@ -99,5 +103,44 @@ class RoamSystemTest {
         at(orc).pos.set(roam.home);
         world.update(0.05f);
         assertFalse(roam.returning, "home again");
+    }
+
+    @Test
+    void aChasingMobGivesUpPastItsLeash() {
+        world.addSystem(new RoamSystem(grid, new SplittableRandom(3))).addSystem(new ChaseSystem(grid));
+        var orc = orc(2, 4);
+        hero(4, 4);
+        world.update(0.05f);
+        assertTrue(orc.getComponent(ChaseAIComponent.class).orElseThrow().chasing);
+
+        // Kited past radius 3 + loseRange 9 from home, the hero always close by.
+        at(orc).pos.set(16, 4, Level.FLOOR_H);
+        hero(17, 4);
+        world.update(0.05f);
+        assertTrue(roam(orc).returning);
+        assertFalse(orc.getComponent(ChaseAIComponent.class).orElseThrow().chasing);
+    }
+
+    @Test
+    void aMobWalkingHomeDoesNotStrike() {
+        var rng = new SplittableRandom(3);
+        world.addSystem(new StrikeSystem(rng, new HitResolver(rng)));
+        var orc = orc(5, 4);
+        var strike = orc.getComponent(StrikeComponent.class).orElseThrow();
+        hero(6, 4);
+        roam(orc).returning = true;
+        world.update(0.05f);
+        assertFalse(strike.windingUp());
+
+        roam(orc).returning = false;
+        world.update(0.05f);
+        assertTrue(strike.windingUp(), "strikes again once home");
+    }
+
+    private void hero(float f, float g) {
+        world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
+            .addComponent(HealthComponent.class, new HealthComponent(100))
+            .addComponent(TeamComponent.class, new TeamComponent(Team.HEROES));
     }
 }

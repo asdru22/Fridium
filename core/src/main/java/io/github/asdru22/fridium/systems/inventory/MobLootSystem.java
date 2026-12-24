@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.net.PlayerIds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.function.Supplier;
 
 /**
  * Server side: when a mob with {@link LootComponent} starts dying, rolls its table and coins for every connected
@@ -22,13 +23,18 @@ import java.util.SplittableRandom;
 public final class MobLootSystem implements GameSystem {
     private final SplittableRandom rng;
     /**
-     * Whose each drop is, by the connection of the hero it is rolled for.
+     * The connection of every player to roll for, one with no body included, as it may wait to be revived.
+     */
+    private final Supplier<int[]> connections;
+    /**
+     * Whose each drop is, by the connection of the player it is rolled for.
      */
     private final PlayerIds ids;
     private final List<Drop> drops = new ArrayList<>();
 
-    public MobLootSystem(SplittableRandom rng, PlayerIds ids) {
+    public MobLootSystem(SplittableRandom rng, Supplier<int[]> connections, PlayerIds ids) {
         this.rng = rng;
+        this.connections = connections;
         this.ids = ids;
     }
 
@@ -40,7 +46,8 @@ public final class MobLootSystem implements GameSystem {
             drops.add(new Drop(loot.table, loot.coins, new Vector3(at.pos)));
         });
         // Spawning while iterating the world is not allowed.
-        for (var drop : drops) LootDrops.dropForEveryone(world, rng, drop.table, drop.coins, drop.at, ids);
+        for (var drop : drops)
+            LootDrops.dropForEveryone(world, rng, drop.table, drop.coins, drop.at, connections.get(), ids);
         drops.clear();
     }
 

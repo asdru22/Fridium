@@ -66,6 +66,14 @@ class FileSaveStoreTest {
     }
 
     @Test
+    void aFileWithANameNoSaveHasIsSkipped() throws Exception {
+        var store = new FileSaveStore(folder);
+        store.save(save("a", 10));
+        Files.copy(folder.resolve("a.json"), folder.resolve("a - Copy.json"));
+        assertEquals(List.of("a"), store.list().stream().map(s -> s.id).toList());
+    }
+
+    @Test
     void anIdThatWouldLeaveTheFolderIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new FileSaveStore(folder).load("../x"));
     }

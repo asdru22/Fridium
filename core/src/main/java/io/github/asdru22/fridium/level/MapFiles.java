@@ -4,6 +4,10 @@ import com.badlogic.gdx.Gdx;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,10 +78,16 @@ public final class MapFiles {
     }
 
     private static String text(String name) {
-        var file = Gdx.files.local(path(name));
-        if (!file.exists()) file = Gdx.files.internal(path(name));
-        if (!file.exists()) throw new IllegalArgumentException("No map " + name);
-        return file.readString("UTF-8");
+        if (!exists(name)) throw new IllegalArgumentException("No map " + name);
+        var saved = Gdx.files.local(path(name));
+        return (saved.exists() ? saved : Gdx.files.internal(path(name))).readString("UTF-8");
+    }
+
+    /**
+     * Whether there is a saved or shipped map {@code name}, which saving another under that name would replace.
+     */
+    public static boolean exists(String name) {
+        return Gdx.files.local(path(name)).exists() || Gdx.files.internal(path(name)).exists();
     }
 
     /**
@@ -107,10 +117,19 @@ public final class MapFiles {
 
     /**
      * Writes {@code level} as {@code name}, replacing a map of that name; {@code placement} is its room block, null
-     * for none.
+     * for none. A map being replaced stays whole until the new one is.
+     *
+     * @throws RuntimeException if the file cannot be written
      */
     public static void save(String name, Level level, RoomPlacement placement) {
-        Gdx.files.local(path(name)).writeString(LevelFormat.write(level, placement), false, "UTF-8");
+        var temp = Gdx.files.local(path(name) + ".tmp");
+        temp.writeString(LevelFormat.write(level, placement), false, "UTF-8");
+        try {
+            Files.move(temp.file().toPath(), Gdx.files.local(path(name)).file().toPath(),
+                StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Writing map " + name + " failed", e);
+        }
     }
 
     /**

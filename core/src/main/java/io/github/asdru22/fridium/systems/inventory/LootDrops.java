@@ -1,8 +1,7 @@
 package io.github.asdru22.fridium.systems.inventory;
 
 import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.utils.FloatArray;
-import com.badlogic.gdx.utils.IntArray;
+import com.badlogic.gdx.utils.IntFloatMap;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
@@ -38,21 +37,18 @@ final class LootDrops {
     }
 
     /**
-     * One separate roll for every connected player, whether or not they helped, each the player's own by its id in
-     * {@code ids}.
+     * One separate roll for the player on each of {@code connections}, whether or not they helped and whether or not
+     * their hero lives, each the player's own by its id in {@code ids}. A player with no body has no luck.
      */
     static void dropForEveryone(World world, SplittableRandom rng, LootTable table, CoinDrop coins, Vector3 at,
-                                PlayerIds ids) {
-        var connections = new IntArray();
-        var luck = new FloatArray();
-        world.eachEntity(ClientConnectionComponent.class, (hero, c) -> {
-            connections.add(c.connectionId());
-            luck.add(Combat.stat(hero, Stat.LUCK));
-        });
-        for (int i = 0; i < connections.size; i++) {
-            var owner = ids.of(connections.get(i));
+                                int[] connections, PlayerIds ids) {
+        var luck = new IntFloatMap();
+        world.eachEntity(ClientConnectionComponent.class,
+            (hero, c) -> luck.put(c.connectionId(), Combat.stat(hero, Stat.LUCK)));
+        for (int connection : connections) {
+            var owner = ids.of(connection);
             if (owner == null) continue;
-            dropFor(world, rng, table, luck.get(i), at, owner, ids);
+            dropFor(world, rng, table, luck.get(connection, 0), at, owner, ids);
             coinsFor(world, rng, coins, at, owner, ids);
         }
     }

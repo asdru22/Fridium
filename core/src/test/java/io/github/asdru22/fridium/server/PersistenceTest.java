@@ -258,7 +258,7 @@ class PersistenceTest {
         var match = entered(party, ANN, rows);
         of(party, HealthComponent.class).set(40);
         of(party, ManaComponent.class).set(15);
-        of(party, CooldownsComponent.class).cooldowns.set(Cooldowns.artefact(1), 5, 9);
+        of(party, CooldownsComponent.class).cooldowns.set(Cooldowns.artefact("orb"), 5, 9);
         double damage = of(party, StatsComponent.class).value(Stat.DAMAGE);
         of(party, EffectsComponent.class).resume(of(party, StatsComponent.class), Effects.STRENGTH, 3, 10);
 
@@ -270,8 +270,8 @@ class PersistenceTest {
         for (var p : new Party[]{party, back}) {
             assertEquals(40, of(p, HealthComponent.class).current());
             assertEquals(15, of(p, ManaComponent.class).current());
-            assertEquals(5, of(p, CooldownsComponent.class).cooldowns.left(Cooldowns.artefact(1)));
-            assertEquals(9, of(p, CooldownsComponent.class).cooldowns.total(Cooldowns.artefact(1)));
+            assertEquals(5, of(p, CooldownsComponent.class).cooldowns.left(Cooldowns.artefact("orb")));
+            assertEquals(9, of(p, CooldownsComponent.class).cooldowns.total(Cooldowns.artefact("orb")));
             var effect = of(p, EffectsComponent.class).active().getFirst();
             assertSame(Effects.STRENGTH, effect.def);
             assertEquals(3, effect.remaining());

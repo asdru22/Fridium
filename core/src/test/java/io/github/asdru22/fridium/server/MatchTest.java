@@ -12,6 +12,8 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
+import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.CommonSkills;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
@@ -212,6 +214,23 @@ class MatchTest {
         assertTrue(me().sheet.skills().has(CommonSkills.DAMAGE));
         assertEquals(points - CommonSkills.DAMAGE.cost(), me().sheet.skills().points());
         assertEquals(List.of(Protocol.SkillState.class), outbox.kindsTo(ME));
+    }
+
+    @Test
+    void aSkillWithManaRaisesTheLivingHerosPool() {
+        players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.ARCHER))));
+        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), false), new LevelState(7), outbox,
+            new SplittableRandom(1), record);
+        match.enter(ME, me());
+        match.gainXp(ME, 1_000_000);
+        double before = me().hero.getComponent(ManaComponent.class).orElseThrow().max();
+        for (var skill : List.of(CommonSkills.DAMAGE, ArcherSkills.SENTRY_TOTEM, ArcherSkills.TOTEM_MASTERY)) {
+            var unlock = new Protocol.UnlockSkill();
+            unlock.id = skill.id();
+            match.handle(ME, unlock);
+            assertTrue(me().sheet.skills().has(skill), skill.id());
+        }
+        assertEquals(before + 20, me().hero.getComponent(ManaComponent.class).orElseThrow().max(), 1e-6);
     }
 
     @Test
@@ -500,6 +519,30 @@ class MatchTest {
         assertTrue(match.takeSaveDue(), "a revive is saved");
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
         assertNull(newest(NetKind.GRAVE), "the grave is gone");
+    }
+
+    @Test
+    void aHeroFallenUnderAFloatingBlockIsRevivedThere() {
+        var floor = List.of(Blocks.GRASS);
+        var roofed = List.of(Blocks.GRASS, Blocks.AIR, Blocks.AIR, Blocks.DIRT);
+        var level = Level.builder(3, 1).column(0, 0, floor).column(1, 0, roofed).column(2, 0, floor)
+            .mark(new Marker(MarkerKind.HERO, 0, 0)).build();
+        for (int id : new int[]{ME, FRIEND})
+            players.put(id, new Player("pc" + id, "p" + id, HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
+        var match = new Match(place(level, false), new LevelState(7), outbox, new SplittableRandom(1), record);
+        match.enter(ME, me());
+        var friend = players.get(FRIEND);
+        match.enter(FRIEND, friend);
+        friend.hero.getComponent(TransformComponent.class).orElseThrow().pos.set(1, 0, Level.FLOOR_H);
+        kill(friend);
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
+        var grave = newest(NetKind.GRAVE);
+        assertNotNull(grave);
+        assertEquals(Level.FLOOR_H, grave.h, 1e-4f, "on the floor, not on the block over it");
+
+        hold(match, ME, grave.id, 5.5f);
+        assertFalse(friend.dead());
+        assertEquals(Level.FLOOR_H, friend.hero.getComponent(TransformComponent.class).orElseThrow().pos.z, 1e-4f);
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Rectangle;
+import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
@@ -12,6 +13,7 @@ import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 
+import java.io.UncheckedIOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -41,6 +43,10 @@ public final class HostScreen extends ScreenAdapter {
      * The save waiting for the player to confirm its deletion, or null.
      */
     private GameSave deleting;
+    /**
+     * Why the last deletion failed, or null; shown until the next one is tried.
+     */
+    private String failure;
 
     /**
      * Hosts as {@code name} what is chosen, among the saves in {@code store}.
@@ -80,6 +86,7 @@ public final class HostScreen extends ScreenAdapter {
             || selected > 0 && Gdx.input.isKeyJustPressed(Keys.FORWARD_DEL);
         boolean back = page.ui().button(second, Txt.HOST_BACK, true) || Gdx.input.isKeyJustPressed(Keys.ESCAPE);
         page.centered(Text.get(Txt.HOST_HINT), MenuPage.DIM, y - line * 2);
+        if (failure != null) page.centered(failure, MenuPage.ERROR, y - line * 3);
         if (delete) deleting = saves.get(selected - 1);
         if (back) return () -> main.showMenu(null);
         if (!choice.picked()) return null;
@@ -99,7 +106,13 @@ public final class HostScreen extends ScreenAdapter {
         boolean yes = page.ui().button(first, Txt.HOST_DELETE, true);
         boolean no = page.ui().button(second, Txt.HOST_CANCEL, true) || Gdx.input.isKeyJustPressed(Keys.ESCAPE);
         if (yes) {
-            store.delete(deleting.id);
+            failure = null;
+            try {
+                store.delete(deleting.id);
+            } catch (UncheckedIOException e) {
+                Log.error("Saves", "Deleting save " + deleting.id + " failed", e);
+                failure = Text.get(Txt.HOST_DELETE_FAILED);
+            }
             saves = store.list();
             selected = Math.min(selected, saves.size());
             deleting = null;

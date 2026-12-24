@@ -24,6 +24,8 @@ public interface SaveStore {
 
     /**
      * Removes the save with {@code id}; nothing happens if there is none.
+     *
+     * @throws java.io.UncheckedIOException if it is there but cannot be removed, such as a file another program holds
      */
     void delete(String id);
 }

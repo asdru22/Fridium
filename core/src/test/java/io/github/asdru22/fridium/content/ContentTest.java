@@ -100,6 +100,20 @@ class ContentTest {
         }
     }
 
+    /**
+     * Else a set's bonus could never be had, nor a hero find a weapon it can use.
+     */
+    @Test
+    void chestsDropEverySetPieceAndAWeaponForEveryHero() {
+        var found = new java.util.HashSet<ItemDef>();
+        var rng = new java.util.SplittableRandom(1);
+        for (int i = 0; i < 20_000; i++) found.addAll(LootTables.CHEST.roll(rng, 0));
+        for (var item : Items.all()) if (item.set() != null) assertTrue(found.contains(item), item.id());
+        for (var heroClass : HeroClass.values())
+            assertTrue(found.stream().anyMatch(item -> Heroes.of(heroClass).weapons().contains(item.type())),
+                heroClass.name());
+    }
+
     @Test
     void everyItemHasARarity() {
         for (var item : Items.all()) assertNotNull(item.rarity(), item.id());

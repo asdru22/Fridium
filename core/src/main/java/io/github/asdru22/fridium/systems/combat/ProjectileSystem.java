@@ -33,7 +33,8 @@ import java.util.random.RandomGenerator;
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
  * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#sticks}
  * despawns there at once. One with {@link ProjectileComponent#bounces} left bounces off a wall or side instead,
- * and one that can bounce despawns if it leaves the level. Each target struck and each ground or wall reached spawns an {@link ImpactComponent}, so clients
+ * one without gravity despawns if it leaves the level, and one with a
+ * {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#range} once it flew that far. Each target struck and each ground or wall reached spawns an {@link ImpactComponent}, so clients
  * can show it. Add it after {@link PhysicsSystem}.
  */
 public final class ProjectileSystem implements GameSystem {
@@ -75,7 +76,9 @@ public final class ProjectileSystem implements GameSystem {
                 world.despawn(arrow);
                 return;
             }
+            p.flown += arrow.getComponent(VelocityComponent.class).map(v -> Vector2.len(v.v.x, v.v.y)).orElse(0f) * delta;
             if (!reachBlock(world, arrow, p, at, delta)) strike(world, arrow, p, at);
+            if (p.type.range() > 0 && p.flown >= p.type.range()) world.despawn(arrow);
         });
         // Spawned after the loop: spawning adds to the entity list being iterated.
         for (var impact : impacts) world.spawn().addComponent(ImpactComponent.class, impact);
@@ -166,6 +169,7 @@ public final class ProjectileSystem implements GameSystem {
         pos.x = f;
         pos.y = g;
         p.bounces--;
+        p.flown = 0;
     }
 
     private boolean blocked(float f, float g, float h) {

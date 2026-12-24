@@ -53,7 +53,11 @@ class ArtefactSystemTest {
     }
 
     private static ItemDef artefact(ArtefactAction action, float cooldown, boolean aimed, double manaCost) {
-        return ItemDef.builder("test")
+        return artefact(ID, action, cooldown, aimed, manaCost);
+    }
+
+    private static ItemDef artefact(String id, ArtefactAction action, float cooldown, boolean aimed, double manaCost) {
+        return ItemDef.builder(id)
             .sprite(Sprites.MISSING_ITEM)
             .type(ItemType.ARTEFACT)
             .rarity(Rarity.RARE)
@@ -102,7 +106,8 @@ class ArtefactSystemTest {
         return hero.getComponent(CooldownsComponent.class).orElseThrow().cooldowns;
     }
 
-    private static final String SLOT_1 = Cooldowns.artefact(1), SLOT_2 = Cooldowns.artefact(2);
+    private static final String ID = "test", OTHER_ID = "other";
+    private static final String FIRST = Cooldowns.artefact(ID), SECOND = Cooldowns.artefact(OTHER_ID);
 
     @Test
     void anActiveArtefactActsOnceAndNotAgainUntilItsCooldownIsOver() {
@@ -112,7 +117,7 @@ class ArtefactSystemTest {
         press(hero, 3, 3);
         world.update(0.1f);
         assertEquals(1, used[0]);
-        assertEquals(1, cooldowns(hero).left(SLOT_1), 1e-6);
+        assertEquals(1, cooldowns(hero).left(FIRST), 1e-6);
 
         press(hero, 3, 3);
         world.update(0.5f);
@@ -130,8 +135,8 @@ class ArtefactSystemTest {
         hero.addComponent(StatsComponent.class, new StatsComponent().with(Stat.COOLDOWN_REDUCTION, 25));
         press(hero, 3, 3);
         world.update(0.1f);
-        assertEquals(1.5, cooldowns(hero).total(SLOT_1), 1e-6, "25% less than 2 seconds");
-        assertEquals(1.5, cooldowns(hero).left(SLOT_1), 1e-6);
+        assertEquals(1.5, cooldowns(hero).total(FIRST), 1e-6, "25% less than 2 seconds");
+        assertEquals(1.5, cooldowns(hero).left(FIRST), 1e-6);
     }
 
     @Test
@@ -142,24 +147,40 @@ class ArtefactSystemTest {
         world.update(0.1f);
         double floor = 2 * (1 - Stat.COOLDOWN_REDUCTION.clamp(500) / 100);
         assertTrue(floor > 0, "the cap leaves some cooldown");
-        assertEquals(floor, cooldowns(hero).total(SLOT_1), 1e-6);
+        assertEquals(floor, cooldowns(hero).total(FIRST), 1e-6);
     }
 
     @Test
     void eachSlotFiresOnItsOwnKeyAndCooldown() {
         int[] used = {0, 0};
-        var hero = hero(2, 2, artefact(use -> used[0]++, 1, false), artefact(use -> used[1]++, 3, false));
+        var hero = hero(2, 2, artefact(use -> used[0]++, 1, false), 
+            artefact(OTHER_ID, use -> used[1]++, 3, false, 0));
 
         press(hero, 2, 3, 3);
         world.update(0.1f);
         assertArrayEquals(new int[]{0, 1}, used, "only slot 2's key was pressed");
-        assertTrue(cooldowns(hero).ready(SLOT_1));
-        assertFalse(cooldowns(hero).ready(SLOT_2));
+        assertTrue(cooldowns(hero).ready(FIRST));
+        assertFalse(cooldowns(hero).ready(SECOND));
 
         press(hero, 1, 3, 3);
         press(hero, 2, 3, 3);
         world.update(0.1f);
         assertArrayEquals(new int[]{1, 1}, used, "slot 1 is ready, slot 2 still cooling down");
+    }
+
+    @Test
+    void movingAnArtefactToTheOtherSlotKeepsItsCooldown() {
+        int[] used = {0};
+        var hero = hero(artefact(use -> used[0]++, 5, false), 2, 2);
+        press(hero, 1, 3, 3);
+        world.update(0.1f);
+
+        var inventory = hero.getComponent(InventoryComponent.class).orElseThrow();
+        assertTrue(inventory.move(InventoryComponent.slotCell(EquipSlot.ARTEFACT_1),
+            InventoryComponent.slotCell(EquipSlot.ARTEFACT_2)));
+        press(hero, 2, 3, 3);
+        world.update(0.1f);
+        assertEquals(1, used[0], "still cooling down in its new slot");
     }
 
     @Test
@@ -179,7 +200,7 @@ class ArtefactSystemTest {
         world.update(0.1f);
         assertEquals(1, used[0], "20 mana is short of 30");
         assertEquals(20, mana.current(), 1e-6, "a refused use spends nothing");
-        assertTrue(cooldowns(hero).ready(SLOT_1), "nor starts the cooldown");
+        assertTrue(cooldowns(hero).ready(FIRST), "nor starts the cooldown");
         var results = hero.getComponent(PlayerInputComponent.class).orElseThrow().results;
         assertEquals(Protocol.CastResult.Outcome.NO_MANA, results.peek().outcome);
         assertTrue(results.peek().artefact);
