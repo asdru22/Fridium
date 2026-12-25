@@ -18,7 +18,7 @@ public final class Matchmaker {
      * Address of the matchmaker every copy of the game uses, such as {@code https://fridium-matchmaker.NAME.workers.dev}:
      * put it here once it is deployed. Empty means playing online is not set up.
      */
-    private static final String DEPLOYED = "";
+    private static final String DEPLOYED = "https://fridium-matchmaker.asdru.workers.dev";
     private static final Duration PATIENCE = Duration.ofSeconds(8);
 
     private final String address;
