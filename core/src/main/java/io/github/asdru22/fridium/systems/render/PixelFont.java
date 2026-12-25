@@ -8,7 +8,9 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.Log;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -77,6 +79,26 @@ public final class PixelFont implements Disposable {
         int w = 0;
         for (int i = 0; i < text.length(); i++) w += glyph(text.charAt(i)).getRegionWidth() + SPACING;
         return Math.max(0, w - SPACING);
+    }
+
+    /**
+     * {@code text} broken between words into lines at most {@code width} font pixels wide; a single wider word gets a
+     * line of its own.
+     */
+    public List<String> wrap(String text, float width) {
+        var lines = new ArrayList<String>();
+        var current = new StringBuilder();
+        for (var word : text.split(" ")) {
+            var tried = current.isEmpty() ? word : current + " " + word;
+            if (width(tried) > width && !current.isEmpty()) {
+                lines.add(current.toString());
+                tried = word;
+            }
+            current.setLength(0);
+            current.append(tried);
+        }
+        lines.add(current.toString());
+        return lines;
     }
 
     /**

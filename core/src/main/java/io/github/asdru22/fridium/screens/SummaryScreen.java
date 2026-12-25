@@ -178,21 +178,7 @@ public final class SummaryScreen extends ScreenAdapter {
      * single word too wide is cut.
      */
     private List<String> wrap(String text, float width) {
-        var lines = new ArrayList<String>();
-        var current = new StringBuilder();
-        for (var word : text.split(" ")) {
-            var tried = current.isEmpty() ? word : current + " " + word;
-            if (kit.font().width(tried) * size <= width || current.isEmpty()) {
-                current.setLength(0);
-                current.append(tried);
-            } else {
-                lines.add(fit(current.toString(), width));
-                current.setLength(0);
-                current.append(word);
-            }
-        }
-        lines.add(fit(current.toString(), width));
-        return lines;
+        return kit.font().wrap(text, width / size).stream().map(line -> fit(line, width)).toList();
     }
 
     /**
