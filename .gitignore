@@ -170,3 +170,4 @@ Thumbs.db
 ## Games the host saved (FileSaveStore, beside the working directory):
 /assets/saves/
 /saves/
+/matchmaker/node_modules
