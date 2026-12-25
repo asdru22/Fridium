@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.physics.Movement;
 import io.github.asdru22.fridium.systems.combat.StrikeSystem;
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +68,7 @@ class RoamSystemTest {
             var d = roam.destination;
             assertTrue(Vector2.dst(d.x, d.y, roam.home.x, roam.home.y) <= roam.radius + 1e-4f, "within the radius");
             assertTrue(grid.walkable(NavGrid.tile(d.x), NavGrid.tile(d.y)), "on a walkable tile");
+            assertTrue(grid.roomAt(d.x, d.y, Movement.climb(orc)), "with room to stand");
         }
         assertTrue(picked > 250, "almost always finds a point");
     }

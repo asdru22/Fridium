@@ -41,7 +41,8 @@ public final class Level {
      */
     public static final int WALL_BLOCKS = 1;
     /**
-     * What {@link #parse} makes its {@code D} door markers name: no exit, so in a room each takes the next one.
+     * What {@link #parse} makes its {@code D} door markers name, and generated terrain its door: no exit, so in a
+     * room each takes the next one.
      */
     public static final String PARSED_DOOR = "next";
 

@@ -23,6 +23,9 @@ import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.sets.ArmorSets;
 import io.github.asdru22.fridium.content.skills.SkillTree;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
+import io.github.asdru22.fridium.content.terrain.CastleDef;
+import io.github.asdru22.fridium.content.terrain.TerrainDef;
+import io.github.asdru22.fridium.content.terrain.Terrains;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.EquipSlot;
@@ -142,6 +145,8 @@ class ContentTest {
         assertConstantsFound(LootTable.class, LootTables::get, LootTables::id);
         assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass);
         assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id);
+        assertConstantsFound(TerrainDef.class, Terrains::byId, TerrainDef::id);
+        assertConstantsFound(CastleDef.class, Terrains::byId, CastleDef::id);
         assertConstantsFound(PetDef.class, Pets::get, PetDef::id);
         assertConstantsFound(SkillTree.class, SkillTrees::of, SkillTree::hero);
         int items = assertConstantsFound(ItemDef.class, Items::get, ItemDef::id);
@@ -153,7 +158,7 @@ class ContentTest {
      *
      * @return how many there were
      */
-    private static <K, T> int assertConstantsFound(Class<T> type, Function<K, T> lookup, Function<T, K> key)
+    private static <K, T> int assertConstantsFound(Class<T> type, Function<K, ?> lookup, Function<T, K> key)
         throws IllegalAccessException {
         int found = 0;
         for (var holder : ContentClasses.all()) {

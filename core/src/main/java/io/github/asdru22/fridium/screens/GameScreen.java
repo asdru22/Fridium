@@ -69,6 +69,7 @@ import io.github.asdru22.fridium.ui.Pointer;
 import io.github.asdru22.fridium.ui.Ui;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
@@ -128,6 +129,7 @@ public final class GameScreen extends ScreenAdapter {
      */
     private DoorWindowSystem doors;
     private final CursorSystem cursor;
+    private final MinimapSystem minimap;
     /**
      * How this player sees the world, turned by the player.
      */
@@ -258,6 +260,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
             .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, ownStats, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
+            .addSystem(minimap = new MinimapSystem(canvas, level, view, sprites.blockColors()))
             .addSystem(window)
             .addSystem(doors)
             .addSystem(new HudTooltipSystem(tooltips, canvas,
@@ -309,12 +312,15 @@ public final class GameScreen extends ScreenAdapter {
      */
     private void addScenery(ClientSprites sprites, Level level) {
         var offset = new Vector2();
+        // Blocks of a kind share their sprites: a big level has tens of thousands of blocks.
+        var looks = new HashMap<BlockDef, List<Animation<AtlasSprite>>>();
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) {
                 float h = 0;
                 for (var block : level.column(f, g)) {
                     int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-                    if (!block.hidden()) addBlock(sprites, f, g, h, block, layer);
+                    if (!block.hidden())
+                        renderSystem.addScenery(f, g, h, looks.computeIfAbsent(block, b -> looks(sprites, b)), layer);
                     h += block.height();
                 }
                 var deco = level.deco(f, g);
@@ -330,10 +336,10 @@ public final class GameScreen extends ScreenAdapter {
      * One look of {@code block} per view quarter, so a path or a bridge keeps its direction in the world as the view
      * turns.
      */
-    private void addBlock(ClientSprites sprites, int f, int g, float h, BlockDef block, int layer) {
+    private static List<Animation<AtlasSprite>> looks(ClientSprites sprites, BlockDef block) {
         var looks = new ArrayList<Animation<AtlasSprite>>(4);
         for (int q = 0; q < 4; q++) looks.add(still(new AtlasSprite(sprites.tiles().sprite(Blocks.inView(block, q)))));
-        renderSystem.addScenery(f, g, h, looks, layer);
+        return looks;
     }
 
     private static Animation<AtlasSprite> still(AtlasSprite sprite) {
@@ -394,5 +400,6 @@ public final class GameScreen extends ScreenAdapter {
         if (session != null) session.dispose();
         renderSystem.dispose();
         cursor.dispose();
+        minimap.dispose();
     }
 }

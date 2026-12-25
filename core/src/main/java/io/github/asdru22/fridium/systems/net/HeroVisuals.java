@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
+import io.github.asdru22.fridium.components.render.MapMarkComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -19,6 +20,7 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.render.MapMark;
 import io.github.asdru22.fridium.render.TeamLooks;
 
 /**
@@ -35,7 +37,8 @@ final class HeroVisuals implements ReplicaVisuals {
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         actors.add(e, s, Heroes.of(HeroClass.valueOf(s.look)).look())
-            .addComponent(ManaComponent.class, new ManaComponent(s.maxMana));
+            .addComponent(ManaComponent.class, new ManaComponent(s.maxMana))
+            .addComponent(MapMarkComponent.class, new MapMarkComponent(own ? MapMark.OWN_HERO : MapMark.TEAMMATE));
         if (!own) {
             e.addComponent(OverheadBarComponent.class, new OverheadBarComponent(TeamLooks.health(s.team)))
                 .addComponent(EffectIconsComponent.class, new EffectIconsComponent());

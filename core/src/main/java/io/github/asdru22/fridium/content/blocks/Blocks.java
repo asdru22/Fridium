@@ -82,9 +82,50 @@ public final class Blocks {
      */
     public static final BlockDef GRASS_PATH_CROSS = BlockDef.of("grass_path_cross", Sprites.BLOCKS_GRASS_PATH_CROSS, 1);
     /**
+     * Grass where a dirt path coming off its north edge ends, as drawn in the unturned view.
+     */
+    public static final BlockDef GRASS_PATH_N = BlockDef.of("grass_path_n", Sprites.BLOCKS_GRASS_PATH_N, 1);
+    /**
+     * Grass where a dirt path coming off its east edge ends, as drawn in the unturned view.
+     */
+    public static final BlockDef GRASS_PATH_E = BlockDef.of("grass_path_e", Sprites.BLOCKS_GRASS_PATH_E, 1);
+    /**
+     * Grass where a dirt path coming off its south edge ends, as drawn in the unturned view.
+     */
+    public static final BlockDef GRASS_PATH_S = BlockDef.of("grass_path_s", Sprites.BLOCKS_GRASS_PATH_S, 1);
+    /**
+     * Grass where a dirt path coming off its west edge ends, as drawn in the unturned view.
+     */
+    public static final BlockDef GRASS_PATH_W = BlockDef.of("grass_path_w", Sprites.BLOCKS_GRASS_PATH_W, 1);
+    /**
+     * A tree's trunk, standing on the ground under its {@link #LEAVES}. Its whole tile is solid.
+     */
+    public static final BlockDef TRUNK = BlockDef.of("trunk", Sprites.BLOCKS_TRUNK, 1, Trait.SOLID);
+    /**
+     * A tree's crown, on top of its {@link #TRUNK}.
+     */
+    public static final BlockDef LEAVES = BlockDef.of("leaves", Sprites.BLOCKS_LEAVES, 1, Trait.SOLID);
+    /**
+     * A boulder: solid, so actors walk around it, but projectiles fly over it.
+     */
+    public static final BlockDef ROCK = BlockDef.of("rock", Sprites.BLOCKS_ROCK, 1, Trait.SOLID);
+    /**
      * Stone brick: a full block, stacked up for walls. Not {@link BlockDef.Trait#SOLID}.
      */
     public static final BlockDef WALL = BlockDef.of("wall", Sprites.BLOCKS_WALL, 1);
+    /**
+     * A castle's wall: solid, and no projectile passes over it, so rooms side by side stay apart.
+     */
+    public static final BlockDef CASTLE_WALL = BlockDef.of("castle_wall", Sprites.BLOCKS_WALL, 1,
+        Trait.SOLID, Trait.SEALED);
+    /**
+     * Dark flagstones, the floor of a castle.
+     */
+    public static final BlockDef CASTLE_FLOOR = BlockDef.of("castle_floor", Sprites.BLOCKS_CASTLE_FLOOR, 1);
+    /**
+     * {@link #CASTLE_FLOOR} under red carpet, which marks the way through a castle.
+     */
+    public static final BlockDef CASTLE_CARPET = BlockDef.of("castle_carpet", Sprites.BLOCKS_CASTLE_CARPET, 1);
     /**
      * An invisible wall: its tile is solid at every height, but only creative mode draws it.
      * Projectiles never pass it either, however high they fly.
@@ -105,6 +146,7 @@ public final class Blocks {
 
     static {
         turns(GRASS_PATH_NS, GRASS_PATH_WE); // straight
+        turns(GRASS_PATH_N, GRASS_PATH_W, GRASS_PATH_S, GRASS_PATH_E); // dead end
         turns(GRASS_PATH_NE, GRASS_PATH_NW, GRASS_PATH_SW, GRASS_PATH_SE); // 90 degree turn
         turns(GRASS_PATH_NSW, GRASS_PATH_ESW, GRASS_PATH_NES, GRASS_PATH_NEW); // T
         turns(BRIDGE_NS, BRIDGE_WE);

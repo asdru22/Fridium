@@ -1,8 +1,10 @@
 package io.github.asdru22.fridium.systems.render;
 
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -57,6 +59,10 @@ public final class RenderSystem implements GameSystem, Disposable {
      * enough to read as unseen, still plain to its player and allies.
      */
     private static final float HIDDEN_ALPHA = 0.35f;
+    /**
+     * Game pixels a scenery sprite may reach from where it is placed: anything further off screen is not drawn.
+     */
+    private static final float SCENERY_REACH = 24;
 
     /**
      * How the player sees the world, turned or not.
@@ -71,6 +77,7 @@ public final class RenderSystem implements GameSystem, Disposable {
      */
     private final List<Scenery> scenery = new ArrayList<>();
     private final Vector3 ground = new Vector3();
+    private final Vector2 screen = new Vector2();
     private final SpriteShader shader;
     private final GroundTextures textures = new GroundTextures();
     private final WorldPainter painter;
@@ -135,12 +142,20 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Queues the level's blocks, decorations and floating blocks' shadows, for this frame's view.
+     * Queues the level's blocks and decorations on screen and floating blocks' shadows, for this frame's view. Most of
+     * a big level is off screen, and sorting all of it each frame would take longer than drawing the rest.
      */
     private void queueLevel() {
-        for (var b : scenery)
+        var camera = viewport.getCamera();
+        float zoom = camera instanceof OrthographicCamera o ? o.zoom : 1;
+        float halfW = viewport.getWorldWidth() * zoom / 2 + SCENERY_REACH;
+        float halfH = viewport.getWorldHeight() * zoom / 2 + SCENERY_REACH;
+        for (var b : scenery) {
+            view.toScreen(b.transform.pos, screen);
+            if (Math.abs(screen.x - camera.position.x) > halfW || Math.abs(screen.y - camera.position.y) > halfH) continue;
             queue.add(new SpriteDraw(b.transform, b.looks.get(view.quarters() % b.looks.size()), 0, false, 0, b.layer,
                 view.depth(b.transform.pos), 0, 1, false, 1, 1, 0));
+        }
         for (var s : floatShadows.all()) {
             queue.add(new FloatShadowDraw(s.f(), s.g(), s.surface(), floatMasks.mask(floatShadows, s, view),
                 floatMasks.alpha(s), flat.pieceDepth(s.f(), s.g(), s.surface(), ShadowQueue.SHADOW_BIAS)));

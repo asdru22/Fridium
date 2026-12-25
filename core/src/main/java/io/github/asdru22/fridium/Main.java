@@ -223,6 +223,14 @@ public class Main extends Game {
     }
 
     /**
+     * Plays {@code level}, one only in memory, such as generated terrain, alone as {@code hero}, as the other
+     * {@link #playtest} does.
+     */
+    public void playtest(Level level, HeroClass hero, HeroPreset preset) {
+        playtest(level, null, hero, preset);
+    }
+
+    /**
      * Plays {@code level}, the map {@code from} is editing, alone as {@code hero}, as {@link #playtest} does. Leaving
      * that game goes back to {@code from} as it was left.
      */
