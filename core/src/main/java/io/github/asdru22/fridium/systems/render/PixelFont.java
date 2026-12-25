@@ -48,6 +48,11 @@ public final class PixelFont implements Disposable {
      */
     private final Set<Character> unknown = new HashSet<>();
 
+    public PixelFont() {
+        // So libGDX's widgets draw it too, where they would leave the character out.
+        font.getData().missingGlyph = font.getData().getGlyph(UNKNOWN);
+    }
+
     /**
      * The font as libGDX draws it, for its own widgets.
      */

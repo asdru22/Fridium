@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.client.GdxRawInput;
+import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
@@ -20,9 +21,9 @@ import java.util.List;
  * A frame runs from {@link #begin} to {@link #end}. Positions are screen pixels from the bottom-left corner.
  */
 final class MenuPage {
-    static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
-    static final Color ERROR = new Color(1f, 0.4f, 0.4f, 1f);
-    private static final Color TITLE = new Color(1f, 0.85f, 0.4f, 1f);
+    static final Color DIM = Palette.DIM;
+    static final Color ERROR = Palette.DENIED;
+    private static final Color TITLE = Palette.TITLE;
     /**
      * Screen pixels per font pixel at the default 720x630 window.
      */
@@ -62,7 +63,7 @@ final class MenuPage {
      * baseline for what comes under the title.
      */
     int begin(String title, int linesUp) {
-        ScreenUtils.clear(.14f, .15f, .2f, 1f);
+        ScreenUtils.clear(Palette.BACKDROP);
         width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
         size = Math.max(MIN_SIZE, Math.min(width, height) / 210);

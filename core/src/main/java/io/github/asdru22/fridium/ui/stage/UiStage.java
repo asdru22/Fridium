@@ -1,0 +1,94 @@
+package io.github.asdru22.fridium.ui.stage;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
+
+import java.util.function.IntSupplier;
+
+/**
+ * A {@link Stage} on the shared batch whose unit is one font pixel, {@code size} whole window pixels wide, so text stays
+ * sharp and sizes are written in font pixels. It is its own input processor. Its owner calls {@link #resize} and
+ * {@link #render}; disposing it leaves the batch alone.
+ */
+public final class UiStage extends Stage {
+    private final IntSupplier size;
+    private final ScreenViewport viewport;
+    private final Table table = new Table();
+    private final Vector2 mouse = new Vector2();
+    private Runnable after;
+
+    public UiStage(UiSkin skin, IntSupplier size) {
+        super(new ScreenViewport(), skin.kit().batch());
+        this.size = size;
+        viewport = (ScreenViewport) getViewport();
+        addActor(table);
+    }
+
+    /**
+     * The table filling the stage. Its size is rounded down to whole font pixels, which {@code setFillParent} does not
+     * do: in a window of an odd size, what it centres would land between two pixels.
+     */
+    public Table table() {
+        return table;
+    }
+
+    /**
+     * Fits a window of {@code width} by {@code height} pixels, asking for the size again.
+     */
+    public void resize(int width, int height) {
+        int pixels = size.getAsInt();
+        viewport.setUnitsPerPixel(1f / pixels);
+        viewport.update(width, height, true);
+        table.setSize(width / pixels, height / pixels);
+    }
+
+    /**
+     * Starts hearing input. Tells the stage where the mouse is without an event, so a button under a mouse at rest looks
+     * hovered, but no list moves its highlight: a drag of nothing does that.
+     */
+    public void listen() {
+        Gdx.input.setInputProcessor(this);
+        touchDragged(Gdx.input.getX(), Gdx.input.getY(), 0);
+    }
+
+    /**
+     * Stops hearing input, unless someone else does already.
+     */
+    public void ignore() {
+        if (Gdx.input.getInputProcessor() == this) Gdx.input.setInputProcessor(null);
+    }
+
+    /**
+     * Runs {@code action} once the frame is drawn: the only way out of a listener, as listeners run while the stage hands
+     * out events and must not switch screens, which disposes the stage. One action runs a frame, the first asked for:
+     * the others were aimed at what it may have replaced.
+     */
+    public void later(Runnable action) {
+        if (after == null) after = action;
+    }
+
+    /**
+     * Acts and draws, then runs what {@link #later} got. Call it last in the frame: it may dispose this stage.
+     */
+    public void render(float delta) {
+        viewport.apply();
+        act(delta);
+        draw();
+        getBatch().setColor(Color.WHITE);
+        var action = after;
+        after = null;
+        if (action != null) action.run();
+    }
+
+    /**
+     * Whether the mouse is over an actor right now, so a click is for the stage and not for what lies under it.
+     */
+    public boolean takesMouse() {
+        screenToStageCoordinates(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+        return hit(mouse.x, mouse.y, true) != null;
+    }
+}

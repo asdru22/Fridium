@@ -50,6 +50,7 @@ import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.OptionsPanel;
+import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -70,6 +71,7 @@ public class Main extends Game {
     private ClientSprites sprites;
     private SpriteBatch batch;
     private PixelKit kit;
+    private UiSkin skin;
     private LaunchMode mode;
     private Settings settings;
     private Controls controls;
@@ -90,6 +92,7 @@ public class Main extends Game {
         sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
+        skin = new UiSkin(kit);
         controls = new Controls(settings, new GdxRawInput());
         mode.start(this);
     }
@@ -151,7 +154,7 @@ public class Main extends Game {
      */
     public void chooseGame(String name) {
         if (mode.preset() != null) host(name, null);
-        else switchTo(new HostScreen(this, kit, saves(), name));
+        else switchTo(new HostScreen(this, skin, saves(), name));
     }
 
     /**

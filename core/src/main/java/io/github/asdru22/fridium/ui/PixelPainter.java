@@ -15,9 +15,6 @@ import java.util.function.IntSupplier;
  * menus, the HUD scale for windows in game pixels); {@code textSize} the window pixels per font pixel.
  */
 public final class PixelPainter implements Ui.Painter {
-    private static final Color PRESSED = new Color(0.3f, 0.65f, 0.38f, 1f);
-    private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
-
     private final PixelKit kit;
     private final IntSupplier unit, textSize;
 
@@ -31,13 +28,13 @@ public final class PixelPainter implements Ui.Painter {
     public void button(Rectangle r, Txt label, Ui.State state) {
         int u = unit.getAsInt(), t = textSize.getAsInt();
         boolean hover = state == Ui.State.HOVERED || state == Ui.State.PRESSED;
-        var fill = state == Ui.State.DISABLED ? Palette.LOCKED : state == Ui.State.PRESSED ? PRESSED : Palette.READY;
+        var fill = state == Ui.State.DISABLED ? Palette.LOCKED : state == Ui.State.PRESSED ? Palette.PRESSED : Palette.READY;
         kit.rect(hover ? Color.WHITE : Palette.OUTLINE, 1, r.x * u - t, r.y * u - t, r.width * u + 2 * t,
             r.height * u + 2 * t);
         kit.rect(fill, 1, r.x * u, r.y * u, r.width * u, r.height * u);
         var text = Text.get(label);
         kit.text(text, centerX(r, text, u, t), baseline(r, u, t), t,
-            state == Ui.State.DISABLED ? DIM : Color.WHITE, 1);
+            state == Ui.State.DISABLED ? Palette.DIM : Color.WHITE, 1);
     }
 
     @Override

@@ -92,6 +92,10 @@ public final class Palette {
      */
     public static final Color LOCKED = new Color(0.35f, 0.36f, 0.43f, 1f);
     /**
+     * {@link #READY} while the mouse presses it.
+     */
+    public static final Color PRESSED = new Color(0.3f, 0.65f, 0.38f, 1f);
+    /**
      * An enchantment, in an item's tooltip.
      */
     public static final Color ENCHANT = new Color(0.75f, 0.55f, 1f, 1f);
@@ -112,6 +116,13 @@ public final class Palette {
      */
     public static final Color XP_EMPTY = new Color(0.1f, 0.2f, 0.12f, 1f);
     public static final Color XP_FILL = new Color(0.45f, 0.9f, 0.4f, 1f);
+
+    /**
+     * Menus: what is behind them, their title, and hints and texts less important than the rest.
+     */
+    public static final Color BACKDROP = new Color(0.14f, 0.15f, 0.2f, 1f);
+    public static final Color TITLE = new Color(1f, 0.85f, 0.4f, 1f);
+    public static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
 
     /**
      * The empty part of the attack cooldown bar.

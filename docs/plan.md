@@ -109,6 +109,12 @@ Most sizes follow `PixelFont.HEIGHT`. These do not, or run out of room:
    - `HostScreen` on top of them, the confirmation included. No position arithmetic may be left in it.
    - **Decide here whether to go on.** If `HostScreen` is not clearly shorter and easier to change, stop and give `Ui` a
      small row and column helper instead; steps 1 and 2 stand on their own.
+   - **Done, and yes, go on.** `HostScreen` went from 93 lines of code to 57 with no position in it. The base is 720
+     lines with its comments, which the other screens share. Learned on the way, for the next steps:
+     - `MenuStage` is a base class that screens extend, so none repeats `show`, `hide`, `resize`, `render`, `dispose`.
+     - `ScrollPane.scrollTo` takes the top edge of the rectangle as `y`, not the bottom.
+     - A click still counts up to 14 units off a widget unless its `ClickListener` gets `setTapSquareSize(0)`.
+     - Rows too wide for the window wrap. Saves with two heroes or more used to run off both sides.
 
 4. **The simple menus** (Sonnet): `MenuScreen`, `CreativeMenuScreen`, `NameScreen`, `JoinScreen`. The last two get a
    `TextField` whose filter is `PlayerNames.clean` or `RoomCode.clean`; keep pasting a code, and ENTER with no code
