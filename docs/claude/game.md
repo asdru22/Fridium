@@ -7,7 +7,7 @@ this file.
 
 ## The game
 
-- Isometric pixel-art co-op action game. 1 to 4 players, on one computer or online over a Tailscale network, each
+- Isometric pixel-art co-op action game. 1 to 4 players online, friends joining with the host's room code, each
   controlling one hero, fight monsters together through a chain of levels.
 - One player hosts (and is the host for every rule that needs one), the others join under a name. Each player picks a
   different hero class; no two players share a class, so the class count caps the party (`Room.MAX_PLAYERS`, 4).
