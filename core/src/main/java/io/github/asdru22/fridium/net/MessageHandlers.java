@@ -8,8 +8,8 @@ import java.util.function.BiConsumer;
 /**
  * What one end does with each {@link Protocol} message it receives, looked up by the message's class, so a new message
  * means one more {@link #on} line and no edit to the code that receives. {@code C} is what a handler needs besides the
- * message, such as the sender's connection id on the server. A message without a handler, like KryoNet's keep-alives,
- * is ignored.
+ * message, such as the sender's connection id on the server. A message without a handler, such as one meant for another
+ * screen, is ignored.
  */
 public final class MessageHandlers<C> {
     private final Map<Class<?>, BiConsumer<C, Object>> handlers = new HashMap<>();

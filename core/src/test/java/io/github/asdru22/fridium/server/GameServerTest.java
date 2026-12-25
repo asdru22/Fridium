@@ -5,27 +5,26 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.discovery.KryoGameProbe;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.WireVersion;
+import io.github.asdru22.fridium.net.kryo.KryoAcceptor;
+import io.github.asdru22.fridium.net.kryo.KryoConnector;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.net.InetAddress;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The server over a real connection on this computer: finding a game, and joining it. For one player, so running the
- * tests never opens the port to other computers.
+ * The server over a real connection on this computer: finding a game, and joining it.
  */
 class GameServerTest {
-    private static final InetAddress HERE = InetAddress.getLoopbackAddress();
-    private final GameServer server = GameServer.fresh(Level.testRoom(), null, 1, null,
+    private final GameServer server = GameServer.fresh(List.of(new KryoAcceptor()), Level.testRoom(), null, 1, null,
         new RoomCatalog(List.of(request -> Optional.empty())), null);
-    private final GameClient client = new GameClient(HERE);
+    private final GameClient client = new GameClient(new KryoConnector());
 
     @BeforeEach
     void start() throws IOException {
@@ -57,7 +56,7 @@ class GameServerTest {
     void aSeatedHostsGameIsFoundWithoutTakingASeat() throws InterruptedException {
         assertInstanceOf(Protocol.RoomState.class, join(WireVersion.CURRENT));
         for (int i = 0; i < 2; i++) {
-            var info = new KryoGameProbe().ask(HERE).orElseThrow();
+            var info = new KryoGameProbe().get().orElseThrow();
             assertEquals("ann", info.host);
             assertEquals(1, info.players);
             assertEquals(1, info.capacity);

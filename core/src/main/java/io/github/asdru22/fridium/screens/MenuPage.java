@@ -7,6 +7,8 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.text.Text;
+import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.PixelPainter;
 import io.github.asdru22.fridium.ui.RowScroll;
 import io.github.asdru22.fridium.ui.Ui;
@@ -25,6 +27,10 @@ final class MenuPage {
      * Screen pixels per font pixel at the default 720x630 window.
      */
     private static final int MIN_SIZE = 3;
+    /**
+     * Font pixels {@link #wrapped} text keeps free on either side.
+     */
+    private static final int MARGIN = 6;
 
     private final PixelKit kit;
     private final Ui ui;
@@ -75,6 +81,27 @@ final class MenuPage {
 
     void centered(String text, Color color, int y) {
         kit.centered(text, color, width, y, size);
+    }
+
+    /**
+     * {@link #centered}, going on in lines under it when it is too wide for the window. Returns the baseline for what
+     * comes under it.
+     */
+    int wrapped(String text, Color color, int y) {
+        for (var row : kit.font().wrap(text, (float) width / size - 2 * MARGIN)) {
+            centered(row, color, y);
+            y -= line;
+        }
+        return y;
+    }
+
+    /**
+     * Screen pixels a button needs for the widest of {@code labels}.
+     */
+    int buttonWidth(Txt... labels) {
+        int widest = 0;
+        for (var label : labels) widest = Math.max(widest, kit.font().width(Text.get(label)));
+        return (widest + 8) * size;
     }
 
     /**

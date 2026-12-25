@@ -45,7 +45,7 @@ public final class MenuScreen extends ScreenAdapter {
         y -= line * rows.size();
         y -= line / 2;
         page.centered(Text.get(Txt.MENU_HINT), MenuPage.DIM, y);
-        if (message != null) page.centered(message, MenuPage.ERROR, y - line * 2);
+        if (message != null) page.wrapped(message, MenuPage.ERROR, y - line * 2);
         page.end();
         // Last, as every option disposes this screen.
         if (choice.picked()) start();

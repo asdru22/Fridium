@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Locale;
+import java.util.MissingResourceException;
 
 /**
  * The words the player reads, from the bundle {@link io.github.asdru22.fridium.Main} {@link #load}s. Client only: the
@@ -70,6 +71,17 @@ public final class Text {
      */
     public static String template(String key) {
         return bundle.get(key);
+    }
+
+    /**
+     * Why a host turned this player away, by the key it sent. A host with keys this copy does not know is another version.
+     */
+    public static String refusal(String key) {
+        try {
+            return bundle.get(key);
+        } catch (MissingResourceException e) {
+            return get(Txt.REFUSED_VERSION);
+        }
     }
 
     public static String item(ItemDef item) {

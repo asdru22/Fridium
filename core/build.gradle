@@ -1,14 +1,25 @@
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 
+// The classifier of the WebRTC library's native part for the computer that runs the tests.
+static String webrtcPlatform() {
+  def os = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+  def family = os.contains('win') ? 'windows' : os.contains('mac') ? 'macos' : 'linux'
+  def arm = System.getProperty('os.arch') in ['aarch64', 'arm64']
+  return family + (arm ? '-aarch64' : '-x86_64')
+}
+
 dependencies {
   api "com.badlogicgames.gdx:gdx-ai:$aiVersion"
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
   api "com.github.crykn:kryonet:$kryoNetVersion"
+  // Its pom asks for the native library of a platform only Maven can name; the launcher adds those of every platform.
+  implementation("dev.onvoid.webrtc:webrtc-java:$webrtcVersion") { transitive = false }
 
   testImplementation platform("org.junit:junit-bom:5.12.2")
   testImplementation "org.junit.jupiter:junit-jupiter"
   testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+  testRuntimeOnly("dev.onvoid.webrtc:webrtc-java:$webrtcVersion:${webrtcPlatform()}") { transitive = false }
 
   if(enableGraalNative == 'true') {
     implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"

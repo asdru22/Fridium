@@ -2,46 +2,78 @@ package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.Main;
-import io.github.asdru22.fridium.client.discovery.FoundGame;
-import io.github.asdru22.fridium.client.discovery.GameFinder;
+import io.github.asdru22.fridium.client.JoinAttempt;
+import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.discovery.KryoGameProbe;
-import io.github.asdru22.fridium.client.discovery.TailscaleCli;
-import io.github.asdru22.fridium.client.discovery.TailscaleStatus;
+import io.github.asdru22.fridium.client.discovery.LocalGame;
+import io.github.asdru22.fridium.net.Connector;
+import io.github.asdru22.fridium.net.JoinFailure;
 import io.github.asdru22.fridium.net.PlayerNames;
+import io.github.asdru22.fridium.net.RoomCode;
+import io.github.asdru22.fridium.net.WireVersion;
+import io.github.asdru22.fridium.net.kryo.KryoConnector;
+import io.github.asdru22.fridium.net.rtc.Matchmaker;
+import io.github.asdru22.fridium.net.rtc.RtcConnector;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 
-import java.net.InetAddress;
+import java.io.IOException;
 import java.util.List;
 
 /**
- * Where a player chooses which game to join, among those a {@link GameFinder} finds on this computer and on the
- * player's Tailscale network; the list keeps itself up to date. Up and down and ENTER or the mouse pick; ESC or Back
- * goes back to the menu.
+ * Where a player types or pastes the code of the room to join, then waits while it connects. A game hosted on this very
+ * computer is offered too, to test with two copies of the game: with no code typed, ENTER joins it. ESC gives up
+ * connecting, or goes back to the menu.
  */
 public final class JoinScreen extends ScreenAdapter {
     /**
-     * Lines under the list, for the button, the hint and the messages.
+     * Seconds the cursor after the code stays on, then off.
      */
-    private static final int BELOW = 5;
+    private static final float BLINK = 0.5f;
+    /**
+     * The code last typed, kept for the next time: a player who was cut off joins the same room again.
+     */
+    private static String code = "";
 
     private final Main main;
     private final String name;
     private final MenuPage page;
-    private final GameFinder finder = new GameFinder(TailscaleCli::status, new KryoGameProbe());
-    private final Rectangle back = new Rectangle();
+    private final LocalGame local = new LocalGame(new KryoGameProbe());
+    private final Rectangle join = new Rectangle(), paste = new Rectangle(), back = new Rectangle();
     /**
-     * Address of the highlighted game, which keeps the highlight as others come and go; null before the first.
+     * The game being joined, or null.
      */
-    private InetAddress selected;
+    private JoinAttempt attempt;
     /**
-     * Whether the player picked a game of another version, which it cannot join.
+     * Why the last try failed, or null.
      */
-    private boolean wrongVersion;
+    private String failure;
+    private float time;
+
+    private final InputAdapter typing = new InputAdapter() {
+        @Override
+        public boolean keyTyped(char character) {
+            // Backspace, Enter and Escape arrive as characters too.
+            if (attempt != null || character < ' ') return false;
+            type(code + character);
+            return true;
+        }
+
+        @Override
+        public boolean keyDown(int keycode) {
+            if (attempt != null) return false;
+            if (keycode == Keys.BACKSPACE && !code.isEmpty()) type(code.substring(0, code.length() - 1));
+            else if (keycode == Keys.V && control()) paste();
+            else return false;
+            return true;
+        }
+    };
 
     /**
      * Joins as {@code name} the game that is chosen.
@@ -50,91 +82,130 @@ public final class JoinScreen extends ScreenAdapter {
         this.main = main;
         this.name = name;
         page = new MenuPage(kit);
-        finder.start();
+        local.start();
+    }
+
+    private static boolean control() {
+        return Gdx.input.isKeyPressed(Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Keys.CONTROL_RIGHT)
+            || Gdx.input.isKeyPressed(Keys.SYM);
     }
 
     @Override
     public void show() {
-        page.show();
+        Gdx.input.setInputProcessor(typing);
     }
 
     @Override
     public void hide() {
-        page.hide();
+        if (Gdx.input.getInputProcessor() == typing) Gdx.input.setInputProcessor(null);
+    }
+
+    private void type(String text) {
+        code = RoomCode.clean(text);
+        failure = null;
+    }
+
+    private void paste() {
+        type(Gdx.app.getClipboard().getContents());
     }
 
     @Override
     public void render(float delta) {
-        int y = page.begin(Text.get(Txt.JOIN_TITLE), 5);
+        time += delta;
+        var joined = attempt != null && attempt.done() ? joined() : null;
+        int y = page.begin(Text.get(Txt.JOIN_TITLE), 4);
         page.ui().begin();
-        var after = choose(y);
+        boolean leave = attempt == null ? choose(y) : connecting(y);
         page.ui().end();
         page.end();
         // Last, as joining or going back disposes this screen.
-        if (after != null) after.run();
+        if (joined != null) main.join(name, joined);
+        else if (leave) main.showMenu(null);
     }
 
     /**
-     * The games and the button; what was chosen, to run once drawing ends, or null.
+     * The game just joined, or null, saying why, if that failed.
      */
-    private Runnable choose(int y) {
-        int line = page.line(), size = page.size();
-        var games = finder.games();
-        FoundGame picked = null;
-        if (games.isEmpty()) {
-            page.centered(Text.get(Txt.JOIN_SEARCHING), MenuPage.DIM, y);
-            y -= line;
-        } else {
-            var choice = page.list(games.stream().map(JoinScreen::describe).toList(), y, index(games), BELOW);
-            var game = games.get(choice.selected());
-            selected = game.address();
-            if (choice.picked()) picked = game;
-            y -= line * page.listed(games.size());
+    private Session joined() {
+        try {
+            return attempt.take();
+        } catch (IOException e) {
+            Gdx.app.error("Join", "Joining failed", e);
+            failure = Text.get(e instanceof JoinFailure known ? known.reason() : Txt.JOIN_NOT_REACHED);
+            return null;
+        } finally {
+            attempt = null;
         }
-        y -= line;
-        int width = 40 * size;
-        back.set((page.width() - width) / 2f, y - line / 2f, width, line);
+    }
+
+    /**
+     * What shows while a game is being joined. Whether to go back to the menu: never.
+     */
+    private boolean connecting(int y) {
+        page.centered(Text.get(Txt.JOIN_CODE, RoomCode.shown(code)), Color.WHITE, y);
+        page.centered(Text.get(Txt.JOIN_CONNECTING), MenuPage.DIM, y - page.line() * 2);
+        if (Gdx.input.isKeyJustPressed(Keys.ESCAPE)) {
+            attempt.dispose();
+            attempt = null;
+        }
+        return false;
+    }
+
+    /**
+     * The code and the buttons. Whether to go back to the menu.
+     */
+    private boolean choose(int y) {
+        int line = page.line(), size = page.size();
+        boolean cursor = (int) (time / BLINK) % 2 == 0 && !RoomCode.complete(code);
+        page.centered(Text.get(Txt.JOIN_CODE, RoomCode.shown(code)) + (cursor ? "_" : " "), Color.WHITE, y);
+        y -= line * 2;
+        int width = page.buttonWidth(Txt.JOIN_JOIN, Txt.JOIN_PASTE, Txt.HOST_BACK), gap = 4 * size;
+        float x = (page.width() - 3 * width - 2 * gap) / 2f;
+        join.set(x, y - line / 2f, width, line);
+        paste.set(x + width + gap, y - line / 2f, width, line);
+        back.set(x + 2 * (width + gap), y - line / 2f, width, line);
+        boolean enter = Gdx.input.isKeyJustPressed(Keys.ENTER) || Gdx.input.isKeyJustPressed(Keys.NUMPAD_ENTER);
+        if (page.ui().button(paste, Txt.JOIN_PASTE, true)) paste();
+        boolean go = page.ui().button(join, Txt.JOIN_JOIN, RoomCode.complete(code)) || enter && !code.isEmpty();
         boolean leave = page.ui().button(back, Txt.HOST_BACK, true) || Gdx.input.isKeyJustPressed(Keys.ESCAPE);
-        page.centered(Text.get(Txt.JOIN_HINT), MenuPage.DIM, y - line * 2);
-        var state = finder.tailscale();
-        if (state == TailscaleStatus.State.MISSING) tailscale(Txt.JOIN_TAILSCALE_MISSING, y);
-        if (state == TailscaleStatus.State.OFF) tailscale(Txt.JOIN_TAILSCALE_OFF, y);
-        if (picked != null) wrongVersion = !picked.sameVersion();
-        if (wrongVersion) page.centered(Text.get(Txt.JOIN_WRONG_VERSION), MenuPage.ERROR, y - line * 4);
-        if (leave) return () -> main.showMenu(null);
-        if (picked == null || wrongVersion) return null;
-        var address = picked.address();
-        return () -> main.join(name, address);
+        y -= line * 2;
+        page.centered(Text.get(Txt.JOIN_PROMPT), MenuPage.DIM, y);
+        page.centered(Text.get(Txt.JOIN_HINT), MenuPage.DIM, y - line);
+        y -= line * 2;
+        if (failure != null) y = page.wrapped(failure, MenuPage.ERROR, y);
+        boolean here = here(y - line, enter);
+        if (go) joinRoom();
+        else if (here) attempt = new JoinAttempt(new KryoConnector());
+        return leave;
     }
 
     /**
-     * Says why only games on this computer can be found.
+     * The game on this computer, if there is one, under the rest. Whether the player picked it.
      */
-    private void tailscale(Txt why, int y) {
-        page.centered(Text.get(why), MenuPage.DIM, y - page.line() * 3);
+    private boolean here(int y, boolean enter) {
+        var info = local.info().filter(game -> game.version == WireVersion.CURRENT);
+        if (info.isEmpty()) return false;
+        var game = info.get();
+        // Cleaned again: another copy of the game sent it.
+        var row = Text.get(Txt.JOIN_LOCAL, PlayerNames.clean(game.host), game.players, game.capacity);
+        // With a code typed, ENTER is about the code.
+        return page.list(List.of(row), y, 0).picked() && (!enter || code.isEmpty());
     }
 
-    /**
-     * Row of the highlighted game, the first if it is gone.
-     */
-    private int index(List<FoundGame> games) {
-        for (int i = 0; i < games.size(); i++) if (games.get(i).address().equals(selected)) return i;
-        return 0;
-    }
-
-    /**
-     * One row: whose game it is, how many play, and whether it started already or cannot be joined.
-     */
-    private static String describe(FoundGame game) {
-        var info = game.info();
-        // Cleaned again: it comes from another computer.
-        var host = PlayerNames.clean(info.host);
-        if (!game.sameVersion()) return Text.get(Txt.JOIN_OTHER_VERSION, host);
-        return Text.get(info.started ? Txt.JOIN_STARTED : Txt.JOIN_GAME, host, info.players, info.capacity);
+    private void joinRoom() {
+        failure = null;
+        if (!RoomCode.complete(code)) {
+            failure = Text.get(Txt.JOIN_INCOMPLETE, RoomCode.LENGTH);
+            return;
+        }
+        Connector connector = Matchmaker.standard().map(matchmaker -> new RtcConnector(matchmaker, code)).orElse(null);
+        if (connector == null) failure = Text.get(Txt.JOIN_OFF);
+        else attempt = new JoinAttempt(connector);
     }
 
     @Override
     public void dispose() {
-        finder.dispose();
+        local.dispose();
+        if (attempt != null) attempt.dispose();
     }
 }

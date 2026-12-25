@@ -21,9 +21,14 @@ import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.launch.LaunchMode;
 import io.github.asdru22.fridium.launch.LaunchModes;
 import io.github.asdru22.fridium.launch.Presets;
+import io.github.asdru22.fridium.net.Acceptor;
+import io.github.asdru22.fridium.net.Invite;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.WireVersion;
+import io.github.asdru22.fridium.net.kryo.KryoAcceptor;
+import io.github.asdru22.fridium.net.rtc.Matchmaker;
+import io.github.asdru22.fridium.net.rtc.RtcAcceptor;
 import io.github.asdru22.fridium.screens.CreativeScreen;
 import io.github.asdru22.fridium.screens.GameScreen;
 import io.github.asdru22.fridium.screens.HostScreen;
@@ -47,8 +52,9 @@ import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.OptionsPanel;
 
 import java.io.IOException;
-import java.net.InetAddress;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Loads what every screen draws with and switches between screens: the menu of the {@link LaunchMode} the JVM
@@ -150,23 +156,32 @@ public class Main extends Game {
     /**
      * Hosts a game as {@code name}, the one {@code save} kept or a new one when it is null: players gather
      * in the room, then play the lobby, {@value MapFiles#LOBBY} in {@link MapFiles#FOLDER}. The game is saved unless
-     * it starts from a preset. Back to the menu with the reason if that fails.
+     * it starts from a preset. Friends join over the internet with the room's code, if there is a {@link Matchmaker}.
+     * Back to the menu with the reason if that fails.
      */
     public void host(String name, GameSave save) {
         var lobby = load(MapFiles.LOBBY);
         if (lobby == null) return;
+        var acceptors = new ArrayList<Acceptor>(List.of(new KryoAcceptor()));
+        Supplier<Invite> invite = () -> Invite.none(Txt.JOIN_OFF);
+        var matchmaker = Matchmaker.standard();
+        if (matchmaker.isPresent()) {
+            var online = new RtcAcceptor(matchmaker.get());
+            acceptors.add(online);
+            invite = online::invite;
+        }
         GameServer server;
         try {
             server = save == null
-                ? GameServer.fresh(lobby, MapFiles.LOBBY, Room.capacity(), mode.preset(), rooms(),
+                ? GameServer.fresh(acceptors, lobby, MapFiles.LOBBY, Room.capacity(), mode.preset(), rooms(),
                 mode.preset() == null ? saves() : null)
-                : GameServer.restore(lobby, Room.capacity(), rooms(), saves(), save);
+                : GameServer.restore(acceptors, lobby, Room.capacity(), rooms(), saves(), save);
         } catch (IllegalArgumentException e) {
             Gdx.app.error("Main", "Save " + save.id + " cannot be played", e);
             showMenu(Text.get(Txt.HOST_BAD_SAVE, e.getMessage()));
             return;
         }
-        open(() -> Session.host(server), name, null, "Could not host: port " + Network.PORT + " in use?");
+        open(server, invite, name, null);
     }
 
     /**
@@ -185,17 +200,17 @@ public class Main extends Game {
     }
 
     /**
-     * Lets {@code name} choose among the games it can join.
+     * Lets {@code name} say which game to join.
      */
     public void findGames(String name) {
         switchTo(new JoinScreen(this, kit, name));
     }
 
     /**
-     * Joins the game hosted at {@code host} as {@code name}; back to the menu if there is none.
+     * Sits down as {@code name} in the room of the game {@code session} just joined, taking it over.
      */
-    public void join(String name, InetAddress host) {
-        open(() -> Session.join(host), name, null, "No host found");
+    public void join(String name, Session session) {
+        sit(session, name, null);
     }
 
     /**
@@ -220,8 +235,7 @@ public class Main extends Game {
      * {@code map} is the id {@code level} was loaded from, null for a map being edited. Never saved.
      */
     private void playtest(Level level, String map, HeroClass hero, HeroPreset preset) {
-        open(() -> Session.host(GameServer.fresh(level, map, 1, preset, rooms(), null)), TESTER, hero,
-            "Could not host: port " + Network.PORT + " in use?");
+        open(GameServer.fresh(List.of(new KryoAcceptor()), level, map, 1, preset, rooms(), null), () -> null, TESTER, hero);
     }
 
     /**
@@ -266,19 +280,27 @@ public class Main extends Game {
     }
 
     /**
-     * Opens a session, sits down in its room as {@code name}, from this computer ({@link DeviceId}), and shows the room;
-     * when {@code hero} is not null, also picks it and starts the game, which a lone host may do at once. Back to the
-     * menu with {@code failure} if the session cannot open.
+     * Hosts {@code server}, which friends may join as {@code invite} says, and {@link #sit}s down in its room. Back to the
+     * menu with the reason if it cannot open.
      */
-    private void open(Connect connect, String name, HeroClass hero, String failure) {
+    private void open(GameServer server, Supplier<Invite> invite, String name, HeroClass hero) {
         Session session;
         try {
-            session = connect.open();
+            session = Session.host(server, invite);
         } catch (IOException e) {
+            var failure = "Could not host: port " + Network.PORT + " in use?";
             Gdx.app.error("Main", failure, e);
             showMenu(failure);
             return;
         }
+        sit(session, name, hero);
+    }
+
+    /**
+     * Sits down in the room of {@code session} as {@code name}, from this computer ({@link DeviceId}), and shows the room;
+     * when {@code hero} is not null, also picks it and starts the game, which a lone host may do at once.
+     */
+    private void sit(Session session, String name, HeroClass hero) {
         var join = new Protocol.Join();
         join.device = DeviceId.standard();
         join.name = name;
@@ -311,9 +333,5 @@ public class Main extends Game {
         kit.dispose();
         batch.dispose();
         atlas.dispose();
-    }
-
-    private interface Connect {
-        Session open() throws IOException;
     }
 }

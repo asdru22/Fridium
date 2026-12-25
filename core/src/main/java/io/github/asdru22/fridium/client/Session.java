@@ -1,10 +1,14 @@
 package io.github.asdru22.fridium.client;
 
 import com.badlogic.gdx.utils.Disposable;
+import io.github.asdru22.fridium.net.Connector;
+import io.github.asdru22.fridium.net.Invite;
+import io.github.asdru22.fridium.net.kryo.KryoConnector;
 import io.github.asdru22.fridium.server.GameServer;
 
 import java.io.IOException;
-import java.net.InetAddress;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * One player's stay in a game, from the room to leaving: its connection, and for the host the {@link GameServer} it
@@ -13,20 +17,29 @@ import java.net.InetAddress;
  */
 public final class Session implements Disposable {
     private final GameClient client;
+    /**
+     * Null unless this player hosts.
+     */
     private final GameServer server;
+    /**
+     * How friends may join now; gives null where nobody may, as in a playtest or another player's game.
+     */
+    private final Supplier<Invite> invite;
 
-    private Session(GameClient client, GameServer server) {
+    private Session(GameClient client, GameServer server, Supplier<Invite> invite) {
         this.client = client;
         this.server = server;
+        this.invite = invite;
     }
 
     /**
-     * Starts {@code server} and joins it. Disposes the server if either fails.
+     * Starts {@code server}, which friends may join as {@code invite} says, null for never, and joins it from this
+     * computer. Disposes the server if either fails.
      */
-    public static Session host(GameServer server) throws IOException {
+    public static Session host(GameServer server, Supplier<Invite> invite) throws IOException {
         try {
             server.start();
-            return new Session(connect(InetAddress.getLoopbackAddress()), server);
+            return new Session(connect(new KryoConnector()), server, invite);
         } catch (IOException e) {
             server.dispose();
             throw e;
@@ -34,15 +47,15 @@ public final class Session implements Disposable {
     }
 
     /**
-     * Joins the game hosted at {@code host}.
+     * Joins the game {@code connector} reaches, waiting until that worked or failed.
      */
-    public static Session join(InetAddress host) throws IOException {
-        return new Session(connect(host), null);
+    public static Session join(Connector connector) throws IOException {
+        return new Session(connect(connector), null, () -> null);
     }
 
-    private static GameClient connect(InetAddress host) throws IOException {
+    private static GameClient connect(Connector connector) throws IOException {
         // Stops itself if connecting fails.
-        var client = new GameClient(host);
+        var client = new GameClient(connector);
         client.connect();
         return client;
     }
@@ -56,6 +69,13 @@ public final class Session implements Disposable {
      */
     public boolean hosting() {
         return server != null;
+    }
+
+    /**
+     * How friends may join now, if this player may invite any.
+     */
+    public Optional<Invite> invite() {
+        return Optional.ofNullable(invite.get());
     }
 
     @Override

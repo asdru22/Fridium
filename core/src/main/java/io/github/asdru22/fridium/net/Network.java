@@ -6,12 +6,13 @@ import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.text.Txt;
 
 /**
- * Settings both the server and its clients share, and the KryoNet registration of every {@link Protocol} message.
- * Players join from the host's own computer, or from others over a Tailscale network ({@link Tailnet}).
+ * Settings both the server and its clients share, and the Kryo registration of every {@link Protocol} message.
+ * Players join from the host's own computer over TCP, or from others over WebRTC
+ * ({@link io.github.asdru22.fridium.net.rtc.RtcAcceptor}).
  */
 public final class Network {
     /**
-     * TCP port; the {@code fridium.port} system property overrides it, to host two games on one machine.
+     * TCP port on this computer; the {@code fridium.port} system property overrides it, to host two games on one machine.
      */
     public static final int PORT = Integer.getInteger("fridium.port", 54555);
     /**
@@ -38,10 +39,6 @@ public final class Network {
      */
     public static final int WRITE_BUFFER = 256 * 1024;
     public static final int OBJECT_BUFFER = 128 * 1024;
-    /**
-     * Milliseconds a client waits for the host to answer.
-     */
-    public static final int CONNECT_TIMEOUT = 3000;
 
     private Network() {
     }

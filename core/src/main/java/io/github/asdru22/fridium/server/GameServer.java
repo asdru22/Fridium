@@ -1,30 +1,28 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.utils.Disposable;
-import com.esotericsoftware.kryonet.Connection;
-import com.esotericsoftware.kryonet.Listener;
-import com.esotericsoftware.kryonet.Server;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.level.MapFiles;
+import io.github.asdru22.fridium.net.Acceptor;
+import io.github.asdru22.fridium.net.Connections;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.KryoOutbox;
+import io.github.asdru22.fridium.net.Link;
+import io.github.asdru22.fridium.net.LinkListener;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
-import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.net.Tailnet;
 import io.github.asdru22.fridium.net.WireVersion;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
+import io.github.asdru22.fridium.text.Txt;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.SplittableRandom;
@@ -33,13 +31,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 /**
- * The authoritative game, hosted inside the host player's process: a KryoNet server that clients join, the
- * host's own client included, stepped {@link Network#TICK_RATE} times a second on a thread of its own. Clients first sit
+ * The authoritative game, hosted inside the host player's process: clients join it through its {@link Acceptor}s, the
+ * host's own client included. It is stepped {@link Network#TICK_RATE} times a second on a thread of its own. Clients first sit
  * in the {@link Room} and pick their heroes; once the host starts, the room locks and everyone enters a {@link Match}
  * on the first level. From there the party goes through doors together, so one level is in play at a time
  * ({@link Matches}). The heroes and the game's statistics, kept across matches, and the game's save are
  * the {@link Party}'s. Everything is only touched on the tick
- * thread: KryoNet's thread hands each message over through {@link #inbox}.
+ * thread: the network's threads hand each message over through {@link #inbox}.
  */
 public final class GameServer implements Disposable {
     private static final long TICK_NANOS = TimeUnit.SECONDS.toNanos(1) / Network.TICK_RATE;
@@ -52,15 +50,14 @@ public final class GameServer implements Disposable {
      * together, so a mob killed again gives its loot only once; an opened chest saves at once.
      */
     private static final float AUTOSAVE = 60f;
-    private final Server server = new Server(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
-    private final Outbox outbox = new KryoOutbox(server);
+    /**
+     * How clients reach the game.
+     */
+    private final List<Acceptor> acceptors;
+    private final Connections clients = new Connections();
     private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
     private final SplittableRandom rng = new SplittableRandom();
     private final Room room;
-    /**
-     * Whether other computers may join; a game for one player stays on this computer.
-     */
-    private final boolean open;
     private final Party party;
     /**
      * Builds the level of each room of the run, for doors.
@@ -93,37 +90,39 @@ public final class GameServer implements Disposable {
      */
     private volatile boolean failed;
 
-    private GameServer(Level first, String firstMap, int capacity, RoomCatalog rooms, Function<Room, Party> party) {
+    private GameServer(List<Acceptor> acceptors, Level first, String firstMap, int capacity, RoomCatalog rooms,
+                       Function<Room, Party> party) {
         this.first = first;
         this.firstMap = firstMap;
         this.rooms = rooms;
         this.room = new Room(capacity);
-        this.open = capacity > 1;
+        this.acceptors = acceptors;
         this.party = party.apply(room);
     }
 
     /**
-     * A new game for at most {@code capacity} players, who all enter {@code first}, loaded from the map with id
-     * {@code firstMap} (null for one only in memory), when it starts, each hero beginning as {@code preset} says, or
-     * {@link HeroStart#basic} when it is null. Rooms of the run are built by {@code rooms}. Saved in {@code saves},
-     * or never when it is null.
+     * A new game reached through {@code acceptors}, for at most {@code capacity} players, who all enter {@code first},
+     * loaded from the map with id {@code firstMap} (null for one only in memory), when it starts, each hero beginning
+     * as {@code preset} says, or {@link HeroStart#basic} when it is null. Rooms of the run are built by {@code rooms}.
+     * Saved in {@code saves}, or never when it is null.
      */
-    public static GameServer fresh(Level first, String firstMap, int capacity, HeroPreset preset,
-                                   RoomCatalog rooms, SaveStore saves) {
-        return new GameServer(first, firstMap, capacity, rooms,
+    public static GameServer fresh(List<Acceptor> acceptors, Level first, String firstMap, int capacity,
+                                   HeroPreset preset, RoomCatalog rooms, SaveStore saves) {
+        return new GameServer(acceptors, first, firstMap, capacity, rooms,
             room -> Party.fresh(room, preset, saves, newSaveId(), new SplittableRandom().nextLong(),
                 System::currentTimeMillis));
     }
 
     /**
-     * The game {@code save} kept, going on in {@code lobby}, kept in {@code saves}: its players join from the same
-     * computers to get their heroes back, and the lobby's doors wait for them.
+     * The game {@code save} kept, reached through {@code acceptors}, going on in {@code lobby}, kept in {@code saves}:
+     * its players join from the same computers to get their heroes back, and the lobby's doors wait for them.
      *
      * @throws IllegalArgumentException if the save is from an older version, or names a skill, item, enchantment or
      *                                  effect that does not exist
      */
-    public static GameServer restore(Level lobby, int capacity, RoomCatalog rooms, SaveStore saves, GameSave save) {
-        return new GameServer(lobby, MapFiles.LOBBY, capacity, rooms,
+    public static GameServer restore(List<Acceptor> acceptors, Level lobby, int capacity, RoomCatalog rooms,
+                                     SaveStore saves, GameSave save) {
+        return new GameServer(acceptors, lobby, MapFiles.LOBBY, capacity, rooms,
             room -> Party.restore(room, saves, save, System::currentTimeMillis));
     }
 
@@ -132,43 +131,33 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * Opens the port and starts ticking. Throws if the port is taken, for instance by another host. Computers that are
-     * neither this one nor on its Tailscale network are cut off at once: the port is open to the whole local network,
-     * where anyone could read a device id, all it takes to claim its hero.
+     * Opens the game to clients and starts ticking. Throws if one of its {@link Acceptor}s cannot open, for instance as
+     * another host has the port; {@link #dispose} then closes the others.
      */
     public void start() throws IOException {
-        Network.register(server.getKryo());
-        server.addListener(new Listener() {
-            @Override
-            public void connected(Connection connection) {
-                var from = connection.getRemoteAddressTCP();
-                if (from == null || !Tailnet.mayJoin(from.getAddress())) connection.close();
-            }
-
-            @Override
-            public void disconnected(Connection connection) {
-                int id = connection.getID();
-                inbox.add(() -> leave(id));
-            }
-
-            @Override
-            public void received(Connection connection, Object message) {
-                int id = connection.getID();
-                inbox.add(() -> handle(id, message));
-            }
-        });
-        server.start();
-        try {
-            server.bind(open ? new InetSocketAddress(Network.PORT)
-                : new InetSocketAddress(InetAddress.getLoopbackAddress(), Network.PORT), null);
-        } catch (IOException e) {
-            server.stop();
-            throw e;
-        }
+        for (var acceptor : acceptors) acceptor.open(this::arrived);
         running = true;
         thread = new Thread(this::loop, "Fridium server");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /**
+     * Gives a new client its id; what it sends, and its leaving, wait for the tick thread.
+     */
+    private LinkListener arrived(Link link) {
+        int id = clients.add(link);
+        return new LinkListener() {
+            @Override
+            public void received(Object message) {
+                inbox.add(() -> handle(id, message));
+            }
+
+            @Override
+            public void closed() {
+                inbox.add(() -> leave(id));
+            }
+        };
     }
 
     private void loop() {
@@ -185,11 +174,11 @@ public final class GameServer implements Disposable {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (RuntimeException | Error e) {
-            // Closing the port disconnects every client, which sends them back to the menu instead of freezing.
+            // Hanging up on every client sends them back to the menu instead of freezing.
             Log.error("Server", "Tick failed, stopping", e);
             failed = true;
             running = false;
-            server.stop();
+            hangUp();
         }
     }
 
@@ -216,9 +205,11 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * Room messages first; the rest belong to the match, once there is one. KryoNet's keep-alives fit neither.
+     * Room messages first; the rest belong to the match, once there is one.
      */
     private void handle(int connection, Object message) {
+        // Gone meanwhile: seating it now would leave a player nobody plays.
+        if (!clients.contains(connection)) return;
         if (!handlers.handle(connection, message) && matches != null) matches.handle(connection, message);
     }
 
@@ -226,7 +217,7 @@ public final class GameServer implements Disposable {
      * Tells a client looking for games about this one.
      */
     private void describe(int connection) {
-        room.info().ifPresent(info -> outbox.toOne(connection, info));
+        room.info().ifPresent(info -> clients.toOne(connection, info));
     }
 
     /**
@@ -234,11 +225,11 @@ public final class GameServer implements Disposable {
      */
     private void join(int connection, Protocol.Join join) {
         var refusal = join.version == WireVersion.CURRENT ? room.join(connection, join.device, join.name)
-            : Optional.of("The host plays another version");
+            : Optional.of(Txt.REFUSED_VERSION);
         if (refusal.isPresent()) {
             var refused = new Protocol.Refused();
-            refused.reason = refusal.get();
-            outbox.toOne(connection, refused);
+            refused.reason = refusal.get().key();
+            clients.toOne(connection, refused);
             Log.info("Server", "Client " + connection + " refused: " + refused.reason);
             return;
         }
@@ -261,7 +252,7 @@ public final class GameServer implements Disposable {
         if (!party.canStart() || !room.start(connection)) return;
         sendRoom();
         for (int id : room.connections()) party.bind(id);
-        matches = new Matches(outbox, party, first, firstMap, rooms, rng);
+        matches = new Matches(clients, party, first, firstMap, rooms, rng);
         matches.start();
         save();
         Log.info("Server", "Game started with " + party.players().size + " players");
@@ -289,10 +280,11 @@ public final class GameServer implements Disposable {
      * Tells every seated client who sits where with which hero, as each sees it.
      */
     private void sendRoom() {
-        for (int id : room.connections()) outbox.toOne(id, room.state(id));
+        for (int id : room.connections()) clients.toOne(id, room.state(id));
     }
 
     private void leave(int connection) {
+        clients.remove(connection);
         if (!room.leave(connection)) return;
         if (party.leave(connection).isPresent() && matches != null) matches.leave(connection);
         sendRoom();
@@ -315,7 +307,7 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * Stops ticking and closes the port, disconnecting every client. A started game is saved first, unless a tick
+     * Stops ticking and hangs up on every client. A started game is saved first, unless a tick
      * failed.
      */
     @Override
@@ -330,6 +322,10 @@ public final class GameServer implements Disposable {
         }
         // The tick thread has stopped, so the game is this thread's now.
         save();
-        server.stop();
+        hangUp();
+    }
+
+    private void hangUp() {
+        acceptors.forEach(Acceptor::close);
     }
 }

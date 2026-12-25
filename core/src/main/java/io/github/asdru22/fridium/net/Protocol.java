@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.text.Txt;
 
 /**
- * Messages between the server and its clients, sent over TCP by KryoNet. Each is a plain class with public fields
+ * Messages between the server and its clients, sent over a {@link Link}. Each is a plain class with public fields
  * and a no-argument constructor, as Kryo needs; register new ones in {@link Network#register}. Positions are in
  * isometric world space, in tiles, like {@link io.github.asdru22.fridium.components.physics.TransformComponent}.
  */
@@ -18,7 +18,7 @@ public final class Protocol {
      * {@link io.github.asdru22.fridium.level.LevelFormat} JSON. The client builds its world from it; a {@link Welcome}
      * to its hero follows.
      */
-    public static final class LevelData {
+    public static final class LevelData implements Milestone {
         public String json;
     }
 
@@ -75,6 +75,10 @@ public final class Protocol {
      * Server to one client: it may not join, and why. The client leaves.
      */
     public static final class Refused {
+        /**
+         * Key of the string that says why, so each player reads it in its language. A key this copy does not have comes
+         * from a host of another version.
+         */
         public String reason;
     }
 
@@ -136,7 +140,7 @@ public final class Protocol {
     /**
      * Server to client, after its {@link LevelData}: the network id of the client's own hero.
      */
-    public static final class Welcome {
+    public static final class Welcome implements Milestone {
         public int heroId;
     }
 
@@ -181,7 +185,7 @@ public final class Protocol {
     /**
      * Server to clients: the state of every networked entity at one server tick.
      */
-    public static final class Snapshot {
+    public static final class Snapshot implements Fleeting {
         public int tick;
         public EntityState[] entities;
     }

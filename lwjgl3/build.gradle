@@ -37,6 +37,10 @@ dependencies {
   implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
   implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
   implementation project(':core')
+  // The native part of the WebRTC library, for every platform the game runs on.
+  ['windows-x86_64', 'linux-x86_64', 'macos-x86_64', 'macos-aarch64'].each {
+    runtimeOnly("dev.onvoid.webrtc:webrtc-java:$webrtcVersion:$it") { transitive = false }
+  }
 
   if(enableGraalNative == 'true') {
     implementation "io.github.berstanio:gdx-svmhelper-backend-lwjgl3:$graalHelperVersion"
@@ -98,6 +102,8 @@ jar {
   from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
 // these "exclude" lines remove some unnecessary duplicate files in the output JAR.
   exclude('META-INF/INDEX.LIST', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
+// The game's JAR is no module: the description of one library would pass for that of all of it.
+  exclude('module-info.class', 'META-INF/versions/*/module-info.class')
   dependencies {
     exclude('META-INF/INDEX.LIST', 'META-INF/maven/**')
   }
@@ -157,7 +163,8 @@ construo {
   jlink {
     guessModulesFromJar.set(false)
     // You may need to add more modules, as needed.
-    modules.addAll("java.base", "java.management", "java.desktop", "jdk.unsupported")
+    // java.net.http and jdk.crypto.ec (its encryption) reach the matchmaker.
+    modules.addAll("java.base", "java.management", "java.desktop", "jdk.unsupported", "java.net.http", "jdk.crypto.ec")
   }
 
   targets.configure {

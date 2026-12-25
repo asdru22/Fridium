@@ -83,7 +83,7 @@ public final class ClientInputSystem implements GameSystem {
      */
     private final IntSupplier held;
     /**
-     * Reused every frame: KryoNet serializes it as it is sent.
+     * Reused every frame: it is turned into bytes as it is sent.
      */
     private final Protocol.Input input = new Protocol.Input();
     private final Vector2 dir = new Vector2();

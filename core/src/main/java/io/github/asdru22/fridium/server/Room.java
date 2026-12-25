@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.PlayerNames;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.WireVersion;
+import io.github.asdru22.fridium.text.Txt;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -62,15 +63,15 @@ public final class Room {
      * {@code device#2}, and so on in join order; a hero kept for that id is its own. A null or blank {@code device}
      * gets a new id. Empty if it sat down, or sat already; otherwise why it may not, to tell the player.
      */
-    public Optional<String> join(int connection, String device, String name) {
-        if (ended) return Optional.of("Game is over");
+    public Optional<Txt> join(int connection, String device, String name) {
+        if (ended) return Optional.of(Txt.REFUSED_OVER);
         if (seats.containsKey(connection)) return Optional.empty();
         var uid = freeId(device);
         var kept = reserved.get(uid);
-        if (locked && kept == null) return Optional.of("Game already started");
-        if (seats.size() >= capacity) return Optional.of("Room is full");
+        if (locked && kept == null) return Optional.of(Txt.REFUSED_STARTED);
+        if (seats.size() >= capacity) return Optional.of(Txt.REFUSED_FULL);
         var clean = PlayerNames.clean(name);
-        if (clean.isEmpty()) return Optional.of("Name it with letters or digits");
+        if (clean.isEmpty()) return Optional.of(Txt.REFUSED_NAME);
         var seat = new Seat(uid, clean);
         if (kept != null) {
             seat.hero = kept.hero;

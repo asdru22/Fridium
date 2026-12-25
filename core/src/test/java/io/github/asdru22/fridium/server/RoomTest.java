@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -79,7 +80,7 @@ class RoomTest {
         room.join(HOST, "ann-pc", "ann");
         room.pick(HOST, HeroClass.PALADIN);
         assertTrue(room.start(HOST));
-        assertEquals("Game already started", room.join(LATE, "cal-pc", "cal").orElseThrow());
+        assertEquals(Txt.REFUSED_STARTED, room.join(LATE, "cal-pc", "cal").orElseThrow());
         assertFalse(room.pick(HOST, HeroClass.ARCHER));
         assertEquals(List.of(HOST), room.connections());
     }
@@ -89,14 +90,14 @@ class RoomTest {
         var room = new Room(4);
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
         room.end();
-        assertEquals("Game is over", room.join(HOST, "ann-pc", "ann").orElseThrow());
+        assertEquals(Txt.REFUSED_OVER, room.join(HOST, "ann-pc", "ann").orElseThrow());
         assertTrue(room.connections().isEmpty());
     }
 
     @Test
     void aFullRoomTurnsNewcomersAway() {
         var room = twoSeats();
-        assertEquals("Room is full", room.join(LATE, "cal-pc", "cal").orElseThrow());
+        assertEquals(Txt.REFUSED_FULL, room.join(LATE, "cal-pc", "cal").orElseThrow());
     }
 
     @Test

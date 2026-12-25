@@ -13,24 +13,27 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 
 /**
- * A {@link GameProbe} that connects to the game's port, sends a {@link Protocol.Probe} and hangs up once answered. It
- * never takes a seat.
+ * Asks for the game hosted on this computer: connects to its port, sends a {@link Protocol.Probe} and hangs up once
+ * answered. It never takes a seat.
  */
-public final class KryoGameProbe implements GameProbe {
+public final class KryoGameProbe implements Supplier<Optional<Protocol.GameInfo>> {
     /**
-     * Milliseconds to connect, and again to be answered. Enough for Tailscale to find its way to a computer it has not
-     * talked to lately.
+     * Milliseconds to connect, and again to be answered.
      */
-    private static final int TIMEOUT = 2000;
+    private static final int TIMEOUT = 1000;
     /**
      * Bytes; only a {@link Protocol.GameInfo} has to fit.
      */
     private static final int BUFFER = 4 * 1024;
 
+    /**
+     * What the game says of itself, or empty if none answers in time. Blocks meanwhile.
+     */
     @Override
-    public Optional<Protocol.GameInfo> ask(InetAddress address) {
+    public Optional<Protocol.GameInfo> get() {
         var client = new Client(BUFFER, BUFFER);
         Network.register(client.getKryo());
         var answer = new CompletableFuture<Protocol.GameInfo>();
@@ -47,11 +50,11 @@ public final class KryoGameProbe implements GameProbe {
         });
         client.start();
         try {
-            client.connect(TIMEOUT, address, Network.PORT);
+            client.connect(TIMEOUT, InetAddress.getLoopbackAddress(), Network.PORT);
             client.sendTCP(new Protocol.Probe());
             return Optional.ofNullable(answer.get(TIMEOUT, TimeUnit.MILLISECONDS));
         } catch (IOException | ExecutionException | TimeoutException e) {
-            // Most computers host nothing: not worth a log line each time.
+            // Usually nothing is hosted here: not worth a log line each time.
             return Optional.empty();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

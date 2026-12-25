@@ -13,8 +13,10 @@ import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Invite;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.net.RoomCode;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.PixelKit;
@@ -28,8 +30,9 @@ import io.github.asdru22.fridium.ui.Ui;
  * The room before a game: who has joined, and a {@link HeroCards card} per hero to pick one no one else plays, by its
  * number key or a click; the same again drops it; its i button opens a {@link HeroInfoPopup}. The host starts the game with ENTER or the start button once every
  * player has a hero. The server decides all of it: this screen only shows its {@link Protocol.RoomState} and asks.
- * In a saved game, the heroes kept for away players show as theirs, and those players are listed. When the server
- * sends the level, the {@link Session} goes on to a {@link GameScreen}. ESC closes that window, else leaves.
+ * The host also sees the code its friends join with, and a button, or C, that copies it. In a saved game, the heroes
+ * kept for away players show as theirs, and those players are listed. When the server sends the level, the
+ * {@link Session} goes on to a {@link GameScreen}. ESC closes that window, else leaves.
  */
 public final class RoomScreen extends ScreenAdapter {
     private static final Color DIM = new Color(0.75f, 0.76f, 0.85f, 1f);
@@ -37,6 +40,10 @@ public final class RoomScreen extends ScreenAdapter {
      * Screen pixels per font pixel at the default 720x630 window, as in the menu.
      */
     private static final int MIN_SIZE = 2;
+    /**
+     * Seconds the copy button says it worked.
+     */
+    private static final float COPIED = 1.5f;
 
     private final Main main;
     private final PixelKit kit;
@@ -46,7 +53,7 @@ public final class RoomScreen extends ScreenAdapter {
         .on(Protocol.Refused.class, (none, m) -> refused(m.reason))
         .on(Protocol.LevelData.class, (none, m) -> play(m.json));
     private final HeroInfoPopup info;
-    private final Rectangle startButton = new Rectangle();
+    private final Rectangle startButton = new Rectangle(), copyButton = new Rectangle();
     private final Ui ui;
     private int size = MIN_SIZE;
     /**
@@ -58,6 +65,10 @@ public final class RoomScreen extends ScreenAdapter {
      */
     private Protocol.RoomState state;
     private float time;
+    /**
+     * Seconds the copy button still says it worked.
+     */
+    private float copied;
 
     public RoomScreen(Main main, PixelKit kit, ClientSprites sprites, Session session) {
         this.main = main;
@@ -71,6 +82,7 @@ public final class RoomScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         time += delta;
+        copied = Math.max(0, copied - delta);
         if (Gdx.input.isKeyJustPressed(Keys.ESCAPE)) {
             if (!info.open()) {
                 main.showMenu(null);
@@ -92,6 +104,8 @@ public final class RoomScreen extends ScreenAdapter {
         float y = h - line * 2;
         float titleY = y;
         y -= line * 2;
+        float codeY = y;
+        if (session.invite().isPresent()) y -= line * 1.5f;
         float playersY = y;
         y -= line;
         float bottom = cards.layout(w, y, size);
@@ -111,6 +125,7 @@ public final class RoomScreen extends ScreenAdapter {
             centered(Text.get(Txt.ROOM_JOINING), playersY, size, DIM, w);
         } else {
             centered(players(), playersY, size, Color.WHITE, w);
+            session.invite().ifPresent(invite -> draw(invite, codeY, w, info.open()));
             if (state.away != null && state.away.length > 0)
                 centered(Text.get(Txt.ROOM_AWAY, away()), playersY - line, size, DIM, w);
             // While the info window is open, nothing under it takes the mouse.
@@ -143,6 +158,28 @@ public final class RoomScreen extends ScreenAdapter {
         ui.end();
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
+    }
+
+    /**
+     * The code friends join with and the button that copies it, or why there is none.
+     */
+    private void draw(Invite invite, float y, int w, boolean covered) {
+        if (invite.code() == null) {
+            centered(Text.get(invite.problem()), y, size, DIM, w);
+            return;
+        }
+        var text = Text.get(Txt.ROOM_CODE, RoomCode.shown(invite.code()));
+        var label = copied > 0 ? Txt.ROOM_COPIED : Txt.ROOM_COPY;
+        // Wide enough for either label, so it does not jump.
+        int widest = Math.max(kit.font().width(Text.get(Txt.ROOM_COPY)), kit.font().width(Text.get(Txt.ROOM_COPIED)));
+        float textW = kit.font().width(text) * size, gap = 4 * size, buttonW = (widest + 4) * size;
+        float x = Math.round((w - textW - gap - buttonW) / 2);
+        kit.text(text, x, y, size, Palette.GOLD, Palette.SHADOW, 1);
+        copyButton.set(x + textW + gap, y - 2 * size, buttonW, PixelFont.HEIGHT * size + 4 * size);
+        boolean copy = ui.button(copyButton, label, true) || Gdx.input.isKeyJustPressed(Keys.C);
+        if (!copy || covered) return;
+        Gdx.app.getClipboard().setContents(RoomCode.shown(invite.code()));
+        copied = COPIED;
     }
 
     private void receive() {
@@ -193,7 +230,7 @@ public final class RoomScreen extends ScreenAdapter {
     }
 
     private void refused(String reason) {
-        main.showMenu(reason);
+        main.showMenu(Text.refusal(reason));
     }
 
     private boolean hosting() {
