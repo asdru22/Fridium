@@ -1,10 +1,9 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.Log;
 
@@ -14,62 +13,46 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A small pixel font for damage numbers and the HUD, read from {@code font.png}: a 16x16 grid of 8x8 cells holding
- * Latin-1 in order (cell {@code row * 16 + col} is that character): ASCII, plus the accented letters the bundles use
- * (Italian vowels), whose accents take the two rows above the capitals. Capitals sit on cell rows 2..6, so the baseline is one pixel
- * above the cell bottom and descenders use the last row. Glyphs are proportional: each one's width is taken from its
- * leftmost to rightmost opaque column. A character with no glyph draws as {@code ?}. Font pixels are drawn {@code size} screen pixels wide, so the text stays as sharp
- * as the pixel art at any whole-number size.
+ * The pixel font of all text, Pixeloid Sans, read from {@code ui.fnt} and {@code ui.png}, which the {@code packFont}
+ * Gradle task draws from {@code fonts/PixeloidSans.ttf}: ASCII and the accented letters of Latin-1. A character with no
+ * glyph draws as {@code ?}. Font pixels are drawn {@code size} screen pixels wide, so the text stays as sharp as the
+ * pixel art at any whole-number size.
  */
 public final class PixelFont implements Disposable {
     /**
-     * Cap height in font pixels.
+     * Cap height in font pixels. Descenders reach 2 below the baseline and accents 2 above the capitals.
      */
-    public static final int HEIGHT = 5;
-    private static final int CELL = 8;
+    public static final int HEIGHT = 7;
     /**
-     * Cell rows below the baseline.
+     * Font pixels from one line's baseline to the next's, at which no letters of the two ever touch.
      */
-    private static final int DESCENT = 1;
-    private static final int SPACING = 1;
-    private static final int SPACE_WIDTH = 3;
+    public static final int LINE = 11;
     /**
      * Font pixels italic text reaches past its {@link #width}: how far its tallest letters lean right.
      */
-    public static final int SLANT = 3;
-    private static final char FIRST = ' ';
-    private static final char LAST = '\u00ff';
+    public static final int SLANT = 4;
+    /**
+     * Empty font pixels after each letter, part of its advance.
+     */
+    private static final int SPACING = 1;
     private static final char UNKNOWN = '?';
 
-    private final Texture texture;
-    private final TextureRegion[] glyphs = new TextureRegion[LAST - FIRST + 1];
+    private final BitmapFont font = new BitmapFont(Gdx.files.internal("ui.fnt"));
+    private final Texture texture = font.getRegion().getTexture();
     /**
-     * One row of a glyph, reused by {@link #drawItalic}.
+     * Font pixels from the top of a line to its baseline.
      */
-    private final TextureRegion slice = new TextureRegion();
+    private final int base = Math.round(font.getData().ascent + font.getData().capHeight);
     /**
      * Characters already logged as having no glyph.
      */
     private final Set<Character> unknown = new HashSet<>();
 
-    public PixelFont() {
-        var pixmap = new Pixmap(Gdx.files.internal("font.png"));
-        texture = new Texture(pixmap);
-        for (char c = FIRST; c <= LAST; c++) {
-            int cx = (c % 16) * CELL, cy = (c / 16) * CELL;
-            int left = CELL, right = -1;
-            for (int x = 0; x < CELL; x++) {
-                for (int y = 0; y < CELL; y++) {
-                    if ((pixmap.getPixel(cx + x, cy + y) & 0xff) != 0) {
-                        left = Math.min(left, x);
-                        right = Math.max(right, x);
-                    }
-                }
-            }
-            if (right >= 0) glyphs[c - FIRST] = new TextureRegion(texture, cx + left, cy, right - left + 1, CELL);
-            else if (c == ' ') glyphs[c - FIRST] = new TextureRegion(texture, cx, cy, SPACE_WIDTH, CELL);
-        }
-        pixmap.dispose();
+    /**
+     * The font as libGDX draws it, for its own widgets.
+     */
+    public BitmapFont bitmap() {
+        return font;
     }
 
     /**
@@ -77,7 +60,7 @@ public final class PixelFont implements Disposable {
      */
     public int width(String text) {
         int w = 0;
-        for (int i = 0; i < text.length(); i++) w += glyph(text.charAt(i)).getRegionWidth() + SPACING;
+        for (int i = 0; i < text.length(); i++) w += glyph(text.charAt(i)).xadvance;
         return Math.max(0, w - SPACING);
     }
 
@@ -107,36 +90,53 @@ public final class PixelFont implements Disposable {
     public void draw(SpriteBatch batch, String text, float x, float y, float size) {
         for (int i = 0; i < text.length(); i++) {
             var g = glyph(text.charAt(i));
-            batch.draw(g, x, y - DESCENT * size, g.getRegionWidth() * size, CELL * size);
-            x += (g.getRegionWidth() + SPACING) * size;
+            rows(batch, g, 0, g.height, x, y, size);
+            x += g.xadvance * size;
         }
     }
 
     /**
-     * Like {@link #draw}, slanted: every two cell rows up lean one font pixel further right, in whole pixels so the
-     * letters stay sharp.
+     * Like {@link #draw}, slanted: every two rows up from the baseline lean one font pixel further right, in whole
+     * pixels so the letters stay sharp.
      */
     public void drawItalic(SpriteBatch batch, String text, float x, float y, float size) {
         for (int i = 0; i < text.length(); i++) {
             var g = glyph(text.charAt(i));
-            for (int row = 0; row < CELL; row++) {
-                slice.setRegion(g, 0, row, g.getRegionWidth(), 1);
-                int lean = (CELL - DESCENT - 1 - row) / 2;
-                batch.draw(slice, x + lean * size, y + (CELL - DESCENT - 1 - row) * size, g.getRegionWidth() * size, size);
+            for (int row = 0; row < g.height; row++) {
+                int lean = Math.floorDiv(bottom(g) + g.height - 1 - row, 2);
+                rows(batch, g, row, 1, x + lean * size, y, size);
             }
-            x += (g.getRegionWidth() + SPACING) * size;
+            x += g.xadvance * size;
         }
     }
 
-    private TextureRegion glyph(char c) {
-        var g = c >= FIRST && c <= LAST ? glyphs[c - FIRST] : null;
+    /**
+     * Draws {@code count} rows of {@code g}'s pixels from {@code first} down, where they stand in a letter whose origin
+     * on the baseline is at {@code x, y}.
+     */
+    private void rows(SpriteBatch batch, BitmapFont.Glyph g, int first, int count, float x, float y, float size) {
+        int up = bottom(g) + g.height - first - count;
+        batch.draw(texture, x + g.xoffset * size, y + up * size, g.width * size, count * size, g.srcX, g.srcY + first,
+            g.width, count, false, false);
+    }
+
+    /**
+     * Font pixels from the baseline up to {@code g}'s lowest row, negative for a descender.
+     */
+    private int bottom(BitmapFont.Glyph g) {
+        // libGDX counts it from the top of the line, down negative.
+        return base + g.yoffset;
+    }
+
+    private BitmapFont.Glyph glyph(char c) {
+        var g = font.getData().getGlyph(c);
         if (g != null) return g;
         if (unknown.add(c)) Log.info("PixelFont", "No pixel glyph for '" + c + "' (U+" + Integer.toHexString(c) + ")");
-        return glyphs[UNKNOWN - FIRST];
+        return font.getData().getGlyph(UNKNOWN);
     }
 
     @Override
     public void dispose() {
-        texture.dispose();
+        font.dispose();
     }
 }

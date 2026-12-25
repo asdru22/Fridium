@@ -1,12 +1,11 @@
 package io.github.asdru22.fridium.text;
 
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
@@ -59,27 +58,18 @@ class TextTest {
     }
 
     /**
-     * {@code PixelFont} draws a character with no glyph in {@code font.png} as a question mark.
+     * {@code PixelFont} draws a character with no glyph in {@code ui.fnt} as a question mark.
      */
     @Test
     void everyCharacterHasAGlyph() throws IOException {
-        var font = ImageIO.read(new File("../assets/font.png"));
+        var font = new BitmapFontData(new FileHandle(new File("../assets/ui.fnt")), false);
         for (var file : new Path[]{ENGLISH, ITALIAN}) {
             var bundle = read(file);
             for (var key : bundle.stringPropertyNames()) {
                 for (char c : bundle.getProperty(key).toCharArray())
-                    assertTrue(c == ' ' || hasGlyph(font, c), file.getFileName() + " " + key + ": no glyph for '" + c + "'");
+                    assertNotNull(font.getGlyph(c), file.getFileName() + " " + key + ": no glyph for '" + c + "'");
             }
         }
-    }
-
-    private static boolean hasGlyph(BufferedImage font, char c) {
-        if (c > 0xff) return false;
-        int cx = (c % 16) * 8, cy = (c / 16) * 8;
-        for (int x = 0; x < 8; x++)
-            for (int y = 0; y < 8; y++)
-                if ((font.getRGB(cx + x, cy + y) >>> 24) != 0) return true;
-        return false;
     }
 
     private static Properties read(Path file) throws IOException {

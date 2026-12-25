@@ -135,7 +135,7 @@ public final class GameScreen extends ScreenAdapter {
      */
     private final IsoView view;
     /**
-     * The mouse and keyboard of the windows over the game and of {@link CameraWheelSystem}. Its wheel hears input events while this
+     * The mouse and keyboard of the windows over the game, the options and {@link CameraWheelSystem}. Its wheel hears input events while this
      * screen shows.
      */
     private final GdxRawInput raw = new GdxRawInput();
@@ -156,13 +156,12 @@ public final class GameScreen extends ScreenAdapter {
      * {@code nextLevel}.
      */
     public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Settings settings,
-                      SettingsStore store, OptionsPanel options,
-                      Session session, Level level, HeroClass hero, GameEnd end,
+                      SettingsStore store, Session session, Level level, HeroClass hero, GameEnd end,
                       BiConsumer<Session, Protocol.GameSummary> gameOver, BiConsumer<Session, Level> nextLevel) {
         this.controls = controls;
         this.nextLevel = nextLevel;
         this.gameOver = gameOver;
-        this.options = options;
+        options = new OptionsPanel(kit, settings, store, controls, raw, true, null);
         this.end = end;
         this.session = session;
         GameClient client = session.client();

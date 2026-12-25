@@ -125,8 +125,9 @@ public class Main extends Game {
      * Shows the options, which go back to the menu. Only these, not the options over a game, change the name.
      */
     public void options() {
-        switchTo(new OptionsScreen(this, new OptionsPanel(kit, settings, store, controls, new GdxRawInput(), false,
-            () -> askName(this::options))));
+        var input = new GdxRawInput();
+        switchTo(new OptionsScreen(this, new OptionsPanel(kit, settings, store, controls, input, false,
+            () -> askName(this::options)), input));
     }
 
     /**
@@ -253,7 +254,7 @@ public class Main extends Game {
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
-        switchTo(new GameScreen(kit, sprites, controls, settings, store, new OptionsPanel(kit, settings, store, controls, new GdxRawInput(), true, null), session, level, hero, end,
+        switchTo(new GameScreen(kit, sprites, controls, settings, store, session, level, hero, end,
             (playing, summary) -> switchTo(new SummaryScreen(kit, sprites.characters(), playing, summary, end)),
             (playing, next) -> play(playing, next, hero)));
     }

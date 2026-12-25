@@ -41,7 +41,7 @@ public final class PropHoverSystem implements GameSystem {
      */
     private final IsoView view;
     /**
-     * Size of the name's letters in game pixels per font pixel.
+     * Size of the name's letters in game pixels per font pixel, before {@link Iso#textSize}.
      */
     private static final float TEXT_SIZE = 2f / 3;
     /**
@@ -49,9 +49,9 @@ public final class PropHoverSystem implements GameSystem {
      */
     private static final float OFFSET = 2;
     /**
-     * Game pixels of background around the name.
+     * Game pixels of background around the name, and from its bottom up to the baseline, which descenders reach into.
      */
-    private static final float PADDING = 1;
+    private static final float PADDING = 1, DROP = 2;
 
     private final PixelKit kit;
     private final Viewport viewport;
@@ -150,7 +150,7 @@ public final class PropHoverSystem implements GameSystem {
         batch.begin();
         kit.rect(Palette.PANEL, 1, boxX, boxY, boxW, boxH);
         batch.setColor(nameColor);
-        kit.font().draw(batch, name, boxX + PADDING, boxY + PADDING, TEXT_SIZE);
+        kit.font().draw(batch, name, boxX + PADDING, boxY + DROP, Iso.textSize(TEXT_SIZE, scale));
         batch.end();
         batch.setColor(Color.WHITE);
     }
@@ -180,8 +180,9 @@ public final class PropHoverSystem implements GameSystem {
             inReach = clickableOnes && hero != null && Reach.within(hero, t.pos, target.reach());
             if (label == null) return;
             nameColor = RarityLooks.color(label.rarity());
-            boxW = kit.font().width(label.name()) * TEXT_SIZE + 2 * PADDING;
-            boxH = PixelFont.HEIGHT * TEXT_SIZE + 2 * PADDING;
+            float textSize = Iso.textSize(TEXT_SIZE, scale);
+            boxW = kit.font().width(label.name()) * textSize + 2 * PADDING;
+            boxH = PixelFont.HEIGHT * textSize + DROP + PADDING;
             boxX = Iso.snap(screen.x + Iso.SPRITE_CENTER - boxW / 2, scale);
             boxY = Iso.snap(screen.y + Iso.BODY_TOP + OFFSET, scale);
         });

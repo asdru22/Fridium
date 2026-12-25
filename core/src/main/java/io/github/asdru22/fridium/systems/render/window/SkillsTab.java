@@ -39,16 +39,17 @@ public final class SkillsTab implements WindowTab {
      * Game pixels one wheel notch scrolls the tree.
      */
     private static final int WHEEL_STEP = 16;
-    private static final int POPUP_WIDTH = 140, PAD = 6, BUTTON_WIDTH = 60, BUTTON_HEIGHT = 12, BUTTON_GAP = 8;
+    private static final int POPUP_WIDTH = 170, PAD = 6, BUTTON_HEIGHT = 12, BUTTON_GAP = 8,
+        BUTTON_WIDTH = (POPUP_WIDTH - 2 * PAD - BUTTON_GAP) / 2;
     /**
      * Game pixels from one text line's top to the next's.
      */
-    private static final int LINE = PixelFont.HEIGHT + 2;
+    private static final int LINE = PixelFont.LINE;
     private static final Color TEXT = Color.WHITE;
     private static final Color DIM = new Color(0f, 0f, 0f, 0.55f);
     /**
-     * Game pixels of the skill point icon, a square as tall as a text line plus its one pixel border, and the gap
-     * between it and the text after it.
+     * Game pixels of the skill point icon, a square as tall as a capital letter, and the gap between it and the text
+     * after it.
      */
     private static final int ICON = 7, ICON_GAP = 2;
     private final PixelKit kit;

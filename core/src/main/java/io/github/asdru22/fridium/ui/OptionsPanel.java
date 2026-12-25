@@ -37,6 +37,14 @@ public final class OptionsPanel {
      * Fewest screen pixels per font pixel.
      */
     private static final int MIN_SIZE = 2;
+    /**
+     * Lines kept free under the list, for the dots and why a rebind was refused.
+     */
+    private static final int BELOW = 3;
+    /**
+     * Font pixels from the bottom of the lines above and below the list to the dots in them.
+     */
+    private static final int DOTS = 4;
 
     private record Row(String label, Runnable pick) {
     }
@@ -71,6 +79,10 @@ public final class OptionsPanel {
     private final Runnable rename;
     private final Ui ui;
     private final Rectangle list = new Rectangle();
+    /**
+     * Which rows show of a page taller than the window, such as the keybinds.
+     */
+    private final RowScroll scroll = new RowScroll();
     private int size = MIN_SIZE;
     private boolean open, leaveAsked;
     private int selected;
@@ -145,7 +157,8 @@ public final class OptionsPanel {
     }
 
     /**
-     * Takes this frame's input and draws, while open.
+     * Takes this frame's input and draws, while open. A page too long for the window follows the highlighted row and the mouse wheel, which the
+     * {@link RawInput} it was given must hear.
      */
     public void update() {
         if (!open) return;
@@ -155,22 +168,30 @@ public final class OptionsPanel {
 
         int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
         size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
-        int line = (PixelFont.HEIGHT + 3) * size;
+        int line = PixelFont.LINE * size;
         var rows = rows();
         var labels = rows.stream().map(Row::label).toList();
         int widest = labels.stream().mapToInt(label -> kit.font().width("> " + label + " <")).max().orElse(0) * size;
         int titleY = h - line * 2;
-        list.set((w - widest) / 2f, titleY - line - labels.size() * line, widest, labels.size() * line);
+        int top = titleY - line;
+        scroll.show(top / line - BELOW);
+        int shown = scroll.shown(labels.size());
+        list.set((w - widest) / 2f, top - shown * line, widest, shown * line);
 
         kit.beginScreen();
         kit.rect(Palette.PANEL, 1, 0, 0, w, h);
         kit.centered(Text.get(page.title), Palette.GOLD, w, titleY, size);
         ui.begin();
         Ui.Choice choice = null;
-        if (waiting) ui.rows(list, labels, selected);
-        else choice = ui.list(list, labels, selected);
+        // The binding row picked is among those shown, and nothing scrolls it away while it waits.
+        if (waiting) ui.rows(list, labels.subList(scroll.first(), scroll.first() + shown), selected - scroll.first());
+        else choice = ui.list(list, labels, selected, scroll);
         ui.end();
-        if (clash != null) kit.centered(clash, Palette.DENIED, w, (int) list.y - line, size);
+        // Dots above and below tell there are more rows.
+        if (scroll.first() > 0) kit.centered("...", Color.WHITE, w, top + DOTS * size, size);
+        if (scroll.first() + shown < labels.size())
+            kit.centered("...", Color.WHITE, w, (int) list.y - line + DOTS * size, size);
+        if (clash != null) kit.centered(clash, Palette.DENIED, w, (int) list.y - line * 2, size);
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
 

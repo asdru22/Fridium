@@ -103,7 +103,7 @@ public final class SummaryScreen extends ScreenAdapter {
         time += delta;
         int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
         var titles = fitSize(w, h);
-        int line = (PixelFont.HEIGHT + 4) * size;
+        int line = PixelFont.LINE * size;
 
         ScreenUtils.clear(.14f, .15f, .2f, 1f);
         kit.beginScreen();
@@ -159,7 +159,7 @@ public final class SummaryScreen extends ScreenAdapter {
      * title, the cards, the totals, the legend, the depth, the game's length and the button, with their gaps.
      */
     private float height(int titleLines) {
-        int line = (PixelFont.HEIGHT + 4) * size;
+        int line = PixelFont.LINE * size;
         int totals = TOTALS * (line + (BAR_HEIGHT + 2) * size);
         return 4 * line + cardHeight(titleLines, line) + line + totals + 2 * line + 2 * line + 2 * line;
     }

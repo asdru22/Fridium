@@ -26,7 +26,7 @@ final class ToolGrid {
     private static final int SLOT = 20;
     private static final int GAP = 2;
     private static final int MARGIN = 5;
-    private static final int LINE = PixelFont.HEIGHT + 4;
+    private static final int LINE = PixelFont.LINE;
     /**
      * Window pixels the wheel scrolls per notch, in font pixels.
      */

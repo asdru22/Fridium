@@ -66,7 +66,7 @@ final class MenuPage {
         width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
         size = Math.max(MIN_SIZE, Math.min(width, height) / 210);
-        line = (PixelFont.HEIGHT + 4) * size;
+        line = PixelFont.LINE * size;
         kit.beginScreen();
         int y = height / 2 + line * linesUp;
         kit.centered(title, TITLE, width, y, size * 2);

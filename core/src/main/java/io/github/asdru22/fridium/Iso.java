@@ -68,6 +68,14 @@ public final class Iso {
         return viewportScale(viewport) / zoom;
     }
 
+    /**
+     * The size nearest to {@code size}, in game pixels per font pixel, that draws font pixels as whole screen pixels, at
+     * least one, so text in the world stays crisp. {@code scale} is {@link #scale}.
+     */
+    public static float textSize(float size, float scale) {
+        return Math.max(1, Math.round(size * scale)) / scale;
+    }
+
     // screen pixels per game pixel at no zoom
     public static float viewportScale(Viewport viewport) {
         return viewport.getScreenWidth() / viewport.getWorldWidth();

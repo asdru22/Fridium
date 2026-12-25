@@ -17,7 +17,7 @@ Paths below are relative to `core/src/main/java/io/github/asdru22/fridium/conten
 
 ## Every kind
 
-- UI text goes in both `assets/i18n/strings.properties` and `strings_it.properties`. Accented letters need a glyph in `font.png`.
+- UI text goes in both `assets/i18n/strings.properties` and `strings_it.properties`. Only Latin-1 characters have a glyph in the font (`TextTest` checks).
 - Sprite constants are generated from PNG paths: `sprites/items/war_axe.png` is `Sprites.ITEMS_WAR_AXE`. No PNG: use `Sprites.MISSING_ITEM` or `MISSING_ENTITY`. Keep a 1 px empty border inside each frame.
 - Constants must be in top-level classes. Registration is automatic.
 

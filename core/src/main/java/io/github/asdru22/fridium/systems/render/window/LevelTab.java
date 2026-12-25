@@ -30,7 +30,7 @@ public final class LevelTab implements WindowTab {
     /**
      * Game pixels from one text line's top to the next's, and between groups of lines.
      */
-    private static final int LINE = PixelFont.HEIGHT + 4, SECTION_GAP = 8;
+    private static final int LINE = PixelFont.LINE, SECTION_GAP = 8;
     /**
      * Game pixels between the tab bar and the level.
      */

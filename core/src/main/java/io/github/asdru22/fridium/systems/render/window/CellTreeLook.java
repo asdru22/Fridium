@@ -37,7 +37,7 @@ final class CellTreeLook implements TreeLook {
      */
     private static final int MARGIN = 2;
     private static final int ICON = 16;
-    private static final int LINE = PixelFont.HEIGHT + 2;
+    private static final int LINE = PixelFont.LINE;
 
     /**
      * The tinted columns of an archetype's region, from {@code first} to {@code last}.

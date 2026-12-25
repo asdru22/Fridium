@@ -28,7 +28,11 @@ import java.util.function.Consumer;
  * the windows.
  */
 public final class ConsoleSystem implements GameSystem {
-    private static final int PAD = 4, ROW = 9, MAX_OPTIONS = 8, MAX_REPLIES = 6;
+    private static final int PAD = 4, MAX_OPTIONS = 8, MAX_REPLIES = 6;
+    /**
+     * Height of a line's panel, and from its bottom to the text's baseline, room for a descender and its shadow.
+     */
+    private static final int ROW = PixelFont.LINE + 1, BASELINE = 3;
     private static final float LINGER = 6;
     /**
      * Seconds the cursor after the text stays on, then off.
@@ -160,7 +164,7 @@ public final class ConsoleSystem implements GameSystem {
      */
     private int row(String text, int top, Color color) {
         canvas.fill(Palette.OUTLINE, 0, top - ROW, canvas.width(), ROW);
-        canvas.text(text, PAD, top - ROW + 2, color);
+        canvas.text(text, PAD, top - ROW + BASELINE, color);
         return top - ROW;
     }
 

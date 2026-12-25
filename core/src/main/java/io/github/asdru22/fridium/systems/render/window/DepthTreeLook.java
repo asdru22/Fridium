@@ -81,7 +81,7 @@ final class DepthTreeLook implements TreeLook {
     @Override
     public int height() {
         // The names under the bottom row count as part of the tree.
-        return rows * NODE + (rows - 1) * ROW_GAP + NAME_GAP + PixelFont.HEIGHT + 3;
+        return rows * NODE + (rows - 1) * ROW_GAP + NAME_GAP + PixelFont.HEIGHT + 4;
     }
 
     @Override
@@ -114,7 +114,7 @@ final class DepthTreeLook implements TreeLook {
      * {@code dashed} for a parent that is one of several that would each do.
      */
     private void line(int left, int top, SkillNode from, SkillNode to, boolean dashed) {
-        int nameDrop = NAME_GAP + PixelFont.HEIGHT + 2;
+        int nameDrop = NAME_GAP + PixelFont.HEIGHT + 3;
         int x1 = left + x(from) + NODE / 2, y1 = top - y(from) - NODE - nameDrop;
         int x2 = left + x(to) + NODE / 2, y2 = top - y(to);
         int mid = y2 + (ROW_GAP - nameDrop) / 2;

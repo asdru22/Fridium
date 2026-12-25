@@ -32,7 +32,7 @@ public final class CharacterWindowSystem implements GameSystem {
     /**
      * Height of the tab bar's titles and the close button.
      */
-    private static final int TAB_H = 11;
+    private static final int TAB_H = 13;
     private static final Color TAB_SHOWN = new Color(0.18f, 0.18f, 0.27f, 1f);
 
     private final PixelKit kit;

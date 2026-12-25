@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.render;
 
+import io.github.asdru22.fridium.systems.render.PixelFont;
+
 /**
  * Client side: where each part of the bottom HUD goes, worked out in one place so the systems drawing them never
  * disagree. All in whole game pixels, origin at the window's bottom-left corner; every rectangle includes its one pixel
@@ -21,7 +23,10 @@ public record HudLayout(int width) {
      * Widest a bar's inside gets; a narrow window shrinks it so the effects still fit.
      */
     private static final int BAR_WIDTH = 58;
-    private static final int BAR_HEIGHT = 9, XP_HEIGHT = 3;
+    /**
+     * Heights with the outline; the text in a health or mana bar keeps a pixel free above and below.
+     */
+    private static final int BAR_HEIGHT = PixelFont.HEIGHT + 4, XP_HEIGHT = 3;
     /**
      * Side of an effect or artefact slot: an 11 pixel icon and its outline.
      */
@@ -35,9 +40,9 @@ public record HudLayout(int width) {
      */
     public static final int ROW = 4;
     /**
-     * Height of the level number, and pixels between it and the combo text above.
+     * Game pixels between the level number and the combo text above.
      */
-    private static final int TEXT_HEIGHT = 5, TEXT_GAP = 3;
+    private static final int TEXT_GAP = 3;
 
     public record Rect(int x, int y, int w, int h) {
     }
@@ -80,7 +85,7 @@ public record HudLayout(int width) {
      * Baseline of the combo text, above the level number.
      */
     public int comboBaseline() {
-        return levelBaseline() + TEXT_HEIGHT + TEXT_GAP;
+        return levelBaseline() + PixelFont.HEIGHT + TEXT_GAP;
     }
 
     /**

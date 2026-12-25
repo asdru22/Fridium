@@ -28,7 +28,11 @@ import java.util.function.IntSupplier;
  * after the HUD.
  */
 public final class DoorWindowSystem implements GameSystem {
-    private static final int PAD = 6, ROW = 14, BUTTON_W = 70, WIDTH = 200;
+    private static final int PAD = 6, ROW = 14, BUTTON_W = 78, WIDTH = 226;
+    /**
+     * Game pixels from a row's bottom to its text's baseline, level with the text of a button in it.
+     */
+    private static final int BASELINE = (ROW - 2 - PixelFont.HEIGHT) / 2;
 
     private final GamePixels canvas;
     private final Controls controls;
@@ -118,10 +122,10 @@ public final class DoorWindowSystem implements GameSystem {
         int x = (canvas.width() - WIDTH) / 2, y = (canvas.height() - h) / 2;
         canvas.framed(x, y, WIDTH, h, Palette.PANEL, Palette.OUTLINE);
         int top = y + h - PAD - ROW;
-        canvas.text(Text.get(Txt.DOOR_TITLE), x + PAD, top + 4, Palette.GOLD);
+        canvas.text(Text.get(Txt.DOOR_TITLE), x + PAD, top + BASELINE, Palette.GOLD);
         for (int i = 0; i < waiting.size(); i++) {
             int rowY = top - ROW * (i + 1);
-            canvas.text(waiting.get(i), x + PAD, rowY + 4, Color.WHITE);
+            canvas.text(waiting.get(i), x + PAD, rowY + BASELINE, Color.WHITE);
             if (ui.button(place(x + WIDTH - PAD - BUTTON_W, rowY), Txt.DOOR_LEAVE_BEHIND, true)) {
                 leaving = waiting.get(i);
                 leavingIndex = i;
@@ -134,8 +138,8 @@ public final class DoorWindowSystem implements GameSystem {
         int h = PAD * 3 + ROW * 3;
         int x = (canvas.width() - WIDTH) / 2, y = (canvas.height() - h) / 2;
         canvas.framed(x, y, WIDTH, h, Palette.PANEL, Palette.OUTLINE);
-        canvas.center(Text.get(Txt.DOOR_LEAVE_CONFIRM, leaving), x + WIDTH / 2, y + h - PAD - ROW + 4, Color.WHITE);
-        canvas.center(Text.get(Txt.DOOR_LEAVE_WARNING), x + WIDTH / 2, y + h - PAD - 2 * ROW + 4, Palette.GOLD);
+        canvas.center(Text.get(Txt.DOOR_LEAVE_CONFIRM, leaving), x + WIDTH / 2, y + h - PAD - ROW + BASELINE, Color.WHITE);
+        canvas.center(Text.get(Txt.DOOR_LEAVE_WARNING), x + WIDTH / 2, y + h - PAD - 2 * ROW + BASELINE, Palette.GOLD);
         int gap = 4, left = x + WIDTH / 2 - gap / 2 - BUTTON_W;
         if (ui.button(place(left, y + PAD), Txt.DOOR_LEAVE_BEHIND, true)) {
             var message = new Protocol.LeaveBehind();

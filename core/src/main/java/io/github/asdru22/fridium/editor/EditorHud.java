@@ -29,7 +29,7 @@ final class EditorHud {
     /**
      * Font pixels between lines, cap height included.
      */
-    private static final int LINE = PixelFont.HEIGHT + 4;
+    private static final int LINE = PixelFont.LINE;
     /**
      * Size of one palette slot in font pixels.
      */

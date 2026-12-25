@@ -87,11 +87,11 @@ public final class InventoryTab implements WindowTab {
     /**
      * Game pixels from one text line's top to the next's.
      */
-    private static final int LINE = PixelFont.HEIGHT + 3;
+    private static final int LINE = PixelFont.LINE;
     /**
      * Width of the summary and of the effects column.
      */
-    private static final int SUMMARY_W = 80, EFFECTS_W = 120;
+    private static final int SUMMARY_W = 90, EFFECTS_W = 120;
     /**
      * Game pixels between the portrait and the level under it.
      */
@@ -235,7 +235,8 @@ public final class InventoryTab implements WindowTab {
         drawPortrait(left, rowTop - (rowHeight - portraitH) / 2 - portraitH());
         int sectionTop = rowTop - rowHeight - SECTION_GAP;
         drawSummary(left, sectionTop);
-        var hoveredEffect = drawEffects(world, left + rowWidth - EFFECTS_W, sectionTop);
+        int hintTop = drawHint();
+        var hoveredEffect = drawEffects(world, left + rowWidth - EFFECTS_W, sectionTop, hintTop);
 
         int hovered = -1;
         for (int i = 0; i < InventoryComponent.CELLS; i++) {
@@ -243,9 +244,6 @@ public final class InventoryTab implements WindowTab {
         }
         handleClicks(hovered);
         handleDrop(hovered);
-        canvas.center(Text.get(Txt.WINDOW_INVENTORY_HINT, controls.label(Action.DETAILS_MODIFIER),
-            controls.label(Action.SELL_MODIFIER), controls.label(Action.DROP_ITEM)),
-            area.x() + area.w() / 2, area.y(), Palette.LOCKED);
 
         if (held >= 0) {
             drawIcon(inventory.get(held).orElseThrow().def(), canvas.mouseX(), canvas.mouseY());
@@ -260,6 +258,20 @@ public final class InventoryTab implements WindowTab {
             tooltipCell = -1;
             if (hoveredEffect != null) tooltip.draw(hoveredEffect, Palette.OUTLINE, 0);
         }
+    }
+
+    /**
+     * The keys that act on an item, along the area's bottom in as many lines as it takes; returns their top.
+     */
+    private int drawHint() {
+        var hint = Text.get(Txt.WINDOW_INVENTORY_HINT, controls.label(Action.DETAILS_MODIFIER),
+            controls.label(Action.SELL_MODIFIER), controls.label(Action.DROP_ITEM));
+        int y = area.y();
+        for (var line : TextWrap.lines(kit.font(), hint, area.w()).reversed()) {
+            canvas.center(line, area.x() + area.w() / 2, y, Palette.LOCKED);
+            y += LINE;
+        }
+        return y;
     }
 
     /**
@@ -343,9 +355,9 @@ public final class InventoryTab implements WindowTab {
 
     /**
      * The own hero's effects as rows under a heading, top-left corner at {@code x}, {@code top}: as many as fit above
-     * the area's bottom. Returns the tooltip of the effect under the mouse, or null.
+     * {@code bottom}. Returns the tooltip of the effect under the mouse, or null.
      */
-    private List<ItemTooltip.Line> drawEffects(World world, int x, int top) {
+    private List<ItemTooltip.Line> drawEffects(World world, int x, int top, int bottom) {
         canvas.text(Text.get(Txt.WINDOW_EFFECTS), x, top - PixelFont.HEIGHT, Palette.GOLD);
         top -= LINE + 1;
         var shown = world.firstWith(PlayerComponent.class, EffectIconsComponent.class).filter(i -> i.size() > 0);
@@ -358,7 +370,7 @@ public final class InventoryTab implements WindowTab {
         List<ItemTooltip.Line> hovered = null;
         for (int i = 0; i < icons.size(); i++) {
             int y = top - EFFECT_ROW;
-            if (y < area.y() + LINE) break;
+            if (y < bottom) break;
             var effect = icons.effect(i);
             bounds.set(x, y, EFFECTS_W, EFFECT_ROW);
             boolean over = ui.hovering(bounds);

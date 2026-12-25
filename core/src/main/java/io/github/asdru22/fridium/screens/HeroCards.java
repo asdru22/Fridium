@@ -45,6 +45,10 @@ final class HeroCards {
      * Side of the square info button, in font pixels.
      */
     private static final int INFO_SIZE = 9;
+    /**
+     * Fewest font pixels between a card's number and its hero's name.
+     */
+    private static final int NUMBER_GAP = 3;
     private static final Color FREE = new Color(0.75f, 0.76f, 0.85f, 1f);
 
     private final PixelKit kit;
@@ -82,18 +86,17 @@ final class HeroCards {
 
     /**
      * Places the cards side by side across a window {@code width} pixels wide, their tops at {@code top}, for text
-     * {@code size} window pixels per font pixel. Returns the cards' bottom.
+     * {@code size} window pixels per font pixel. The stats shrink to keep the cards {@code room} pixels tall, if they
+     * can. Returns the cards' bottom.
      */
-    float layout(int width, float top, int size) {
+    float layout(int width, float top, float room, int size) {
         int n = HEROES.length;
         float gap = GAP * size;
         float cardW = Math.min((width - gap * (n + 1)) / n, MAX_WIDTH * size);
         float left = (width - (cardW * n + gap * (n - 1))) / 2;
         statSize = Math.max(1, size - 1);
-        while (statSize > 1 && widestStat() * statSize > cardW - 2 * gap) statSize--;
-        int lines = stats.values().stream().mapToInt(List::size).max().orElse(0);
-        float height = 2 * line(size) + HeroPortrait.HEIGHT * SPRITE_SCALE * size + lines * line(statSize)
-            + line(size) + 2 * gap;
+        while (statSize > 1 && (widestStat() * statSize > cardW - 2 * gap || height(size) > room)) statSize--;
+        float height = height(size);
         for (int i = 0; i < n; i++) {
             cards[i].set(left + i * (cardW + gap), top - height, cardW, height);
             // Beside the hero, level with the top of its sprite.
@@ -101,6 +104,14 @@ final class HeroCards {
                 INFO_SIZE * size, INFO_SIZE * size);
         }
         return top - height;
+    }
+
+    /**
+     * A card's height in window pixels at the current {@link #statSize}.
+     */
+    private float height(int size) {
+        int lines = stats.values().stream().mapToInt(List::size).max().orElse(0);
+        return 3 * line(size) + HeroPortrait.HEIGHT * SPRITE_SCALE * size + lines * line(statSize) + 2 * GAP * size;
     }
 
     /**
@@ -141,8 +152,13 @@ final class HeroCards {
             kit.rect(Palette.PANEL, 1, card.x, card.y, card.width, card.height);
 
             float y = card.y + card.height - gap;
-            kit.text(String.valueOf(i + 1), card.x + gap, y - PixelFont.HEIGHT * size, size, FREE, 1);
-            centered(Text.hero(hero), card, y - PixelFont.HEIGHT * size, size, Palette.GOLD);
+            var number = String.valueOf(i + 1);
+            kit.text(number, card.x + gap, y - PixelFont.HEIGHT * size, size, FREE, 1);
+            // Centred, but clear of the number.
+            var title = Text.hero(hero);
+            float titleX = Math.max(card.x + (card.width - kit.font().width(title) * size) / 2,
+                card.x + gap + (kit.font().width(number) + NUMBER_GAP) * size);
+            kit.text(title, titleX, y - PixelFont.HEIGHT * size, size, Palette.GOLD, 1);
             y -= line(size) + gap;
 
             float spriteW = HeroPortrait.WIDTH * SPRITE_SCALE * size, spriteH = HeroPortrait.HEIGHT * SPRITE_SCALE * size;
@@ -178,7 +194,7 @@ final class HeroCards {
     }
 
     private static float line(int size) {
-        return (PixelFont.HEIGHT + 4) * size;
+        return PixelFont.LINE * size;
     }
 
     /**

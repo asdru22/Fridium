@@ -40,6 +40,68 @@ tasks.register('packSprites') {
   }
 }
 
+// Draws fonts/PixeloidSans.ttf into assets/ui.fnt + assets/ui.png, a bitmap font of its Latin-1 characters with one
+// texture pixel per pixel of the font's 9 pixel grid. Not named after the font: "Pixeloid" is a reserved name, which its
+// licence keeps for the original file. The outlines are read at the font's own 1836 units per em and sampled in the
+// middle of each 204 unit pixel, as smaller sizes or hinting move the accents.
+tasks.register('packFont') {
+  def input = file('fonts/PixeloidSans.ttf')
+  def fnt = file('assets/ui.fnt')
+  def png = file('assets/ui.png')
+  inputs.file(input)
+  outputs.files(fnt, png)
+  doLast {
+    int unitsPerEm = 1836, unit = 204, side = 128
+    // Pixels from the top of a line to the baseline, room for an accented capital, and to the next line.
+    int base = 9, lineHeight = 11
+    def font = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, input).deriveFont((float) unitsPerEm)
+    def context = new java.awt.font.FontRenderContext(null, true, true)
+    def glyphs = ((32..126) + (160..255)).findAll { font.canDisplay((int) it) }.collect { int code ->
+      def vector = font.createGlyphVector(context, Character.toString(code))
+      def outline = vector.getGlyphOutline(0)
+      def pixels = []
+      def bounds = outline.bounds2D
+      if (!bounds.empty) {
+        for (int y = (int) Math.floor(bounds.minY / unit); y < Math.ceil(bounds.maxY / unit); y++)
+          for (int x = (int) Math.floor(bounds.minX / unit); x < Math.ceil(bounds.maxX / unit); x++)
+            if (outline.contains((x + 0.5d) * unit, (y + 0.5d) * unit)) pixels << [x, y]
+      }
+      int left = pixels ? pixels.collect { it[0] }.min() : 0, top = pixels ? pixels.collect { it[1] }.min() : 0
+      [code   : code, pixels: pixels, left: left, top: top,
+       width  : pixels ? pixels.collect { it[0] }.max() - left + 1 : 0,
+       height : pixels ? pixels.collect { it[1] }.max() - top + 1 : 0,
+       advance: (int) Math.round(vector.getGlyphMetrics(0).advanceX / unit)]
+    }
+    // In rows, the tallest first, one empty pixel around every glyph.
+    def image = new java.awt.image.BufferedImage(side, side, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+    int penX = 1, penY = 1, row = 0
+    glyphs.sort(false) { a, b -> b.height <=> a.height ?: a.code <=> b.code }.each { glyph ->
+      if (penX + glyph.width + 1 > side) {
+        penX = 1
+        penY += row + 1
+        row = 0
+      }
+      row = Math.max(row, glyph.height)
+      if (penY + row + 1 > side) throw new GradleException("The glyphs of ${input.name} do not fit ${side}x${side} pixels")
+      glyph.x = penX
+      glyph.y = penY
+      glyph.pixels.each { x, y -> image.setRGB(penX + x - glyph.left, penY + y - glyph.top, (int) 0xffffffff) }
+      penX += glyph.width + 1
+    }
+    javax.imageio.ImageIO.write(image, 'png', png)
+    def text = new StringBuilder()
+    text << "info face=\"ui\" size=9 bold=0 italic=0 charset=\"\" unicode=1 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=1,1\n"
+    text << "common lineHeight=${lineHeight} base=${base} scaleW=${side} scaleH=${side} pages=1 packed=0\n"
+    text << "page id=0 file=\"${png.name}\"\n"
+    text << "chars count=${glyphs.size()}\n"
+    glyphs.each {
+      text << "char id=${it.code} x=${it.x} y=${it.y} width=${it.width} height=${it.height} xoffset=${it.left} "
+      text << "yoffset=${it.pixels ? base + it.top : 0} xadvance=${it.advance} page=0 chnl=15\n"
+    }
+    fnt.setText(text.toString(), 'UTF-8')
+  }
+}
+
 allprojects {
   apply plugin: 'eclipse'
   apply plugin: 'idea'
@@ -76,7 +138,7 @@ configure(subprojects) {
       assetsFile.append(it + "\n")
     }
   }
-  processResources.dependsOn 'generateAssetList', ':packSprites'
+  processResources.dependsOn 'generateAssetList', ':packSprites', ':packFont'
 
   compileJava {
     options.incremental = true

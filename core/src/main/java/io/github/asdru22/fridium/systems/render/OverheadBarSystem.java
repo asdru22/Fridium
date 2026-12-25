@@ -37,13 +37,10 @@ public final class OverheadBarSystem implements GameSystem {
     private static final float WIDTH = 10;
     private static final float HEIGHT = 2;
     /**
-     * Inner height of the level badge, and its minimum width: exactly the height of the digits.
+     * Size of the level digits in game pixels per font pixel, before {@link Iso#textSize}. The badge is exactly as tall
+     * as they are, and at least as wide.
      */
-    private static final float BADGE_SIZE = 3.5f;
-    /**
-     * Size of the level digits in game pixels per font pixel: 0.7 of normal.
-     */
-    private static final float DIGIT_SIZE = 0.7f;
+    private static final float DIGIT_SIZE = 0.5f;
     /**
      * Opacity of the light strip along the top of the filled part.
      */
@@ -73,6 +70,7 @@ public final class OverheadBarSystem implements GameSystem {
     @Override
     public void update(World world, float delta) {
         float scale = Iso.scale(viewport);
+        float digitSize = Iso.textSize(DIGIT_SIZE, scale), badgeSize = PixelFont.HEIGHT * digitSize;
 
         fade.findPlayer(world);
 
@@ -90,13 +88,13 @@ public final class OverheadBarSystem implements GameSystem {
 
             // Level badge at the left end, as in Clash Royale; the bar tucks under its edge.
             var level = e.getComponent(LevelComponent.class).map(l -> Integer.toString(l.level)).orElse(null);
-            float badgeW = level == null ? 0 : Math.max(BADGE_SIZE, kit.font().width(level) * DIGIT_SIZE + 2 * DIGIT_SIZE);
+            float badgeW = level == null ? 0 : Math.max(badgeSize, kit.font().width(level) * digitSize + 2 * digitSize);
             float total = level == null ? WIDTH + 2 : badgeW + WIDTH + 2;
             float left = Iso.snap(screen.x + Iso.SPRITE_CENTER - total / 2, scale);
             float bottom = Iso.snap(screen.y + Iso.BODY_TOP + OFFSET + 1, scale);
             float barX = left + 1 + badgeW;
-            float barY = bottom + (BADGE_SIZE - HEIGHT) / 2;
-            barRect.set(left, bottom - 1, total, BADGE_SIZE + 2);
+            float barY = Iso.snap(bottom + (badgeSize - HEIGHT) / 2, scale);
+            barRect.set(left, bottom - 1, total, badgeSize + 2);
             // While dying the bar stays up, drains to empty and fades with the body.
             float a = fade.alpha(e, bar.alpha(), barRect);
             if (a <= 0) return;
@@ -111,10 +109,10 @@ public final class OverheadBarSystem implements GameSystem {
 
             if (level != null) {
                 float bx = left + 1;
-                kit.rect(Palette.OUTLINE, a, bx - 1, bottom - 1, badgeW + 2, BADGE_SIZE + 2);
-                kit.rect(Palette.LEVEL_BADGE, a, bx, bottom, badgeW, BADGE_SIZE);
-                float textX = bx + (badgeW - kit.font().width(level) * DIGIT_SIZE) / 2f;
-                kit.text(level, Iso.snap(textX, scale), bottom, DIGIT_SIZE, Color.WHITE, a);
+                kit.rect(Palette.OUTLINE, a, bx - 1, bottom - 1, badgeW + 2, badgeSize + 2);
+                kit.rect(Palette.LEVEL_BADGE, a, bx, bottom, badgeW, badgeSize);
+                float textX = bx + (badgeW - kit.font().width(level) * digitSize) / 2f;
+                kit.text(level, Iso.snap(textX, scale), bottom, digitSize, Color.WHITE, a);
             }
         });
         batch.end();

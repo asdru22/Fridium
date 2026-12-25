@@ -31,7 +31,7 @@ final class HeroInfoPopup {
      * Font pixels between an axis' end and its label.
      */
     private static final int LABEL_GAP = 4;
-    private static final int LINE = PixelFont.HEIGHT + 4;
+    private static final int LINE = PixelFont.LINE;
     private static final Color GRID = new Color(0.75f, 0.76f, 0.85f, 0.35f);
 
     private final PixelKit kit;

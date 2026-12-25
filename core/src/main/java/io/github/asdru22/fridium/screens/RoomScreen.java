@@ -41,6 +41,15 @@ public final class RoomScreen extends ScreenAdapter {
      */
     private static final int MIN_SIZE = 2;
     /**
+     * In font pixels: from the window's top to the title's baseline, from there to the code's, from there to the
+     * players', from the away players' to the cards, and from the cards to the start button's baseline.
+     */
+    private static final int TITLE_DROP = 20, TITLE_GAP = 17, CODE_GAP = 14, CARDS_GAP = 3, START_GAP = 14;
+    /**
+     * Font pixels from the window's bottom to the hint's baseline.
+     */
+    private static final int HINT_RISE = 5;
+    /**
      * Seconds the copy button says it worked.
      */
     private static final float COPIED = 1.5f;
@@ -100,16 +109,19 @@ public final class RoomScreen extends ScreenAdapter {
 
         int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
         size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
-        int line = (PixelFont.HEIGHT + 4) * size;
-        float y = h - line * 2;
+        int line = PixelFont.LINE * size;
+        float y = h - TITLE_DROP * size;
         float titleY = y;
-        y -= line * 2;
+        y -= TITLE_GAP * size;
         float codeY = y;
-        if (session.invite().isPresent()) y -= line * 1.5f;
+        if (session.invite().isPresent()) y -= CODE_GAP * size;
         float playersY = y;
-        y -= line;
-        float bottom = cards.layout(w, y, size);
-        float startY = bottom - line * 2;
+        // Room for the away players' line.
+        y -= line + CARDS_GAP * size;
+        // Under the cards: the button, what it waits for, and the hint.
+        float hintY = HINT_RISE * size, under = START_GAP * size + 2 * line;
+        float startY = cards.layout(w, y, y - hintY - under, size) - START_GAP * size;
+        float waitY = startY - line - 2 * size;
         float startW = kit.font().width(Text.get(Txt.ROOM_START)) * size + 4 * size;
         startButton.set((w - startW) / 2, startY - 2 * size, startW, PixelFont.HEIGHT * size + 4 * size);
 
@@ -143,12 +155,12 @@ public final class RoomScreen extends ScreenAdapter {
             }
             if (hosting()) {
                 if (ui.button(startButton, Txt.ROOM_START, state.ready) && !covered) start();
-                if (!state.ready) centered(Text.get(Txt.ROOM_PICK_FIRST), startY - line * 2, size, DIM, w);
+                if (!state.ready) centered(Text.get(Txt.ROOM_PICK_FIRST), waitY, size, DIM, w);
             } else {
                 centered(Text.get(state.ready ? Txt.ROOM_WAITING_HOST : Txt.ROOM_EVERYONE_PICKS), startY, size, DIM, w);
             }
         }
-        centered(Text.get(Txt.ROOM_HINT, HeroCards.heroes().length), line, size, DIM, w);
+        centered(Text.get(Txt.ROOM_HINT, HeroCards.heroes().length), hintY, size, DIM, w);
         if (info.open()) {
             ui.modal();
             info.draw(w, h, size);

@@ -114,9 +114,9 @@ public final class HostScreen extends ScreenAdapter {
      */
     private Runnable confirm(int y) {
         int line = page.line();
-        page.centered(Text.get(Txt.HOST_DELETE_CONFIRM), Color.WHITE, y);
-        page.centered(describe(deleting), MenuPage.DIM, y - line);
-        y -= line * 3;
+        y = page.wrapped(Text.get(Txt.HOST_DELETE_CONFIRM), Color.WHITE, y);
+        page.centered(describe(deleting), MenuPage.DIM, y);
+        y -= line * 2;
         buttons(y);
         boolean yes = page.ui().button(first, Txt.HOST_DELETE, true);
         boolean no = page.ui().button(second, Txt.HOST_CANCEL, true) || Gdx.input.isKeyJustPressed(Keys.ESCAPE);
@@ -140,7 +140,7 @@ public final class HostScreen extends ScreenAdapter {
      */
     private void buttons(int y) {
         int w = page.width(), size = page.size();
-        int width = 40 * size, height = page.line(), gap = 4 * size;
+        int width = page.buttonWidth(Txt.HOST_DELETE, Txt.HOST_BACK, Txt.HOST_CANCEL), height = page.line(), gap = 4 * size;
         first.set(w / 2f - gap / 2f - width, y - height / 2f, width, height);
         second.set(w / 2f + gap / 2f, y - height / 2f, width, height);
     }

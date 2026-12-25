@@ -45,7 +45,7 @@ public final class TooltipBox {
         int h = 0;
         for (var line : lines) {
             int slant = line.italic() ? PixelFont.SLANT : 0;
-            w = Math.max(w, Math.round((kit.font().width(line.text()) + slant) * line.scale()));
+            w = Math.max(w, Math.round((kit.font().width(line.text()) + slant) * scale(line)));
             h += lineHeight(line);
         }
         w += 2 * PAD;
@@ -61,7 +61,7 @@ public final class TooltipBox {
         canvas.framed(x, y, w, h, Palette.PANEL, outline);
         int top = y + h - PAD;
         for (var line : lines) {
-            float left = (x + PAD) * size, baseline = (top - textHeight(line)) * size, pixel = size * line.scale();
+            float left = (x + PAD) * size, baseline = (top - textHeight(line)) * size, pixel = size * scale(line);
             if (line.italic()) kit.italic(line.text(), left, baseline, pixel, line.color(), 1);
             else kit.text(line.text(), left, baseline, pixel, line.color(), 1);
             top -= lineHeight(line);
@@ -76,7 +76,7 @@ public final class TooltipBox {
         var font = canvas.kit().font();
         var wrapped = new ArrayList<ItemTooltip.Line>();
         for (var line : lines) {
-            int room = (int) (maxWidth / line.scale()) - (line.italic() ? PixelFont.SLANT : 0);
+            int room = (int) (maxWidth / scale(line)) - (line.italic() ? PixelFont.SLANT : 0);
             // One that fits stays whole: wrapping would drop an empty line.
             if (font.width(line.text()) <= room) wrapped.add(line);
             else for (var text : TextWrap.lines(font, line.text(), room))
@@ -86,16 +86,23 @@ public final class TooltipBox {
     }
 
     /**
+     * {@code line}'s scale, rounded so that its font pixels are whole screen pixels.
+     */
+    private float scale(ItemTooltip.Line line) {
+        return Math.round(canvas.scale() * line.scale()) / (float) canvas.scale();
+    }
+
+    /**
      * Game pixels {@code line} takes, the gap below it included: taller for a scaled line.
      */
-    private static int lineHeight(ItemTooltip.Line line) {
+    private int lineHeight(ItemTooltip.Line line) {
         return textHeight(line) + (LINE - PixelFont.HEIGHT);
     }
 
     /**
      * Height of {@code line}'s letters in whole game pixels.
      */
-    private static int textHeight(ItemTooltip.Line line) {
-        return Math.round(PixelFont.HEIGHT * line.scale());
+    private int textHeight(ItemTooltip.Line line) {
+        return Math.round(PixelFont.HEIGHT * scale(line));
     }
 }
