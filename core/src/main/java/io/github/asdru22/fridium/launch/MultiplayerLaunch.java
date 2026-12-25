@@ -12,6 +12,6 @@ public record MultiplayerLaunch(HeroPreset preset) implements LaunchMode {
     @Override
     public void menu(Main main, String message) {
         if (main.lastName().isEmpty()) main.askName(() -> menu(main, message));
-        else main.switchTo(new MenuScreen(main, main.kit(), message));
+        else main.switchTo(new MenuScreen(main, main.skin(), message));
     }
 }

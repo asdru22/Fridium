@@ -13,6 +13,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
+import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.LevelFormat;
@@ -46,6 +47,7 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.HudTooltips;
+import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.animation.SquishSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
@@ -67,6 +69,8 @@ import io.github.asdru22.fridium.ui.OptionsPanel;
 import io.github.asdru22.fridium.ui.PixelPainter;
 import io.github.asdru22.fridium.ui.Pointer;
 import io.github.asdru22.fridium.ui.Ui;
+import io.github.asdru22.fridium.ui.stage.UiSkin;
+import io.github.asdru22.fridium.ui.stage.UiStage;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -90,6 +94,10 @@ import java.util.function.Supplier;
  * {@link Protocol.GameSummary} go on to whoever shows it.
  */
 public final class GameScreen extends ScreenAdapter {
+    /**
+     * Font pixels left free above and below the options.
+     */
+    private static final int OPTIONS_MARGIN = 5;
     private final GameEnd end;
     /**
      * Null once handed on with the game's summary.
@@ -114,6 +122,10 @@ public final class GameScreen extends ScreenAdapter {
     private final Controls controls;
     private final OptionsPanel options;
     /**
+     * Holds {@link #options}, over the whole window.
+     */
+    private final UiStage stage;
+    /**
      * The widgets of the windows over the game, which also says when the mouse is theirs.
      */
     private final Ui ui;
@@ -135,7 +147,7 @@ public final class GameScreen extends ScreenAdapter {
      */
     private final IsoView view;
     /**
-     * The mouse and keyboard of the windows over the game, the options and {@link CameraWheelSystem}. Its wheel hears input events while this
+     * The mouse and keyboard of the windows over the game and {@link CameraWheelSystem}. Its wheel hears input events while this
      * screen shows.
      */
     private final GdxRawInput raw = new GdxRawInput();
@@ -144,24 +156,24 @@ public final class GameScreen extends ScreenAdapter {
      */
     private final CommandLine command = new CommandLine();
     /**
-     * Hears input events while this screen shows: the console's typing first, then the wheel.
+     * Hears input events while this screen shows: the console's typing first, then the options, then the wheel.
      */
     private final InputMultiplexer events = new InputMultiplexer();
 
     /**
-     * {@code kit} is what {@link Main} draws with, shared by the render systems. Plays {@code level}, which the server
+     * {@code kit} is what {@link Main} draws with, shared by the render systems, and {@code skin} the look of the options. Plays {@code level}, which the server
      * just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
-     * client. Leaving goes where {@code end} says; when the game is over, the session and the summary go to
+     * client. The command console opens only with {@code commands}. Leaving goes where {@code end} says; when the game is over, the session and the summary go to
      * {@code gameOver}; when the server moves the party to another level, the session and that level go to
      * {@code nextLevel}.
      */
-    public GameScreen(PixelKit kit, ClientSprites sprites, Controls controls, Settings settings,
-                      SettingsStore store, Session session, Level level, HeroClass hero, GameEnd end,
-                      BiConsumer<Session, Protocol.GameSummary> gameOver, BiConsumer<Session, Level> nextLevel) {
+    public GameScreen(PixelKit kit, UiSkin skin, ClientSprites sprites, Controls controls, Settings settings,
+                      SettingsStore store, Session session, Level level, HeroClass hero, boolean commands,
+                      GameEnd end, BiConsumer<Session, Protocol.GameSummary> gameOver,
+                      BiConsumer<Session, Level> nextLevel) {
         this.controls = controls;
         this.nextLevel = nextLevel;
         this.gameOver = gameOver;
-        options = new OptionsPanel(kit, settings, store, controls, raw, true, null);
         this.end = end;
         this.session = session;
         GameClient client = session.client();
@@ -169,6 +181,10 @@ public final class GameScreen extends ScreenAdapter {
         // At least 240x210 pixels, shown at 3x in the default 720x630 window. A wider or taller window shows more of
         // the world instead of black bars.
         viewport = new ExtendViewport(240, 210, new OrthographicCamera());
+        options = new OptionsPanel(skin, settings, store, controls, true, null, () -> {
+        });
+        stage = new UiStage(skin, () -> Iso.uiScale(viewport));
+        stage.table().background(skin.backdrop(Palette.PANEL)).padTop(OPTIONS_MARGIN).padBottom(OPTIONS_MARGIN).add(options).grow();
         view = IsoView.of(level);
         var rng = new SplittableRandom();
         // Read once a frame by PointerSystem; aiming, hovering and the windows all use it.
@@ -211,12 +227,13 @@ public final class GameScreen extends ScreenAdapter {
         doors = new DoorWindowSystem(canvas, controls, ui, client, itemHover::hoveredId,
             () -> !hosting || window.isOpen() || keysTaken.getAsBoolean());
         var console = new ConsoleSystem(canvas, controls, command,
-            () -> window.isOpen() || options.isOpen() || doors.isOpen(), line -> {
+            () -> !commands || window.isOpen() || options.isOpen() || doors.isOpen(), line -> {
             var message = new Protocol.Command();
             message.line = line;
             client.send(message);
         });
         events.addProcessor(console.typing());
+        events.addProcessor(stage);
         events.addProcessor(raw.wheel());
         BooleanSupplier mouseTaken = () -> ui.takesMouse() || keysTaken.getAsBoolean();
         BooleanSupplier attackBlocked = () -> mouseTaken.getAsBoolean() || itemHover.hovering();
@@ -266,7 +283,9 @@ public final class GameScreen extends ScreenAdapter {
                 () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen()))
             .addSystem(console)
             // Under the cursor, so it is drawn on top of the options too.
-            .addSystem((w, delta) -> options.update())
+            .addSystem((w, delta) -> {
+                if (options.isOpen()) stage.render(delta);
+            })
             // Over a window or a thing in reach, the grab cursor shows; over a door or a grave in reach, its own cursor.
             .addSystem(cursor = new CursorSystem(kit, viewport, view, pointer, sprites.ui().cursor(heroDef),
                 sprites.ui().grabCursor(),
@@ -392,11 +411,13 @@ public final class GameScreen extends ScreenAdapter {
     @Override
     public void resize(int width, int height) {
         viewport.update(width, height);
+        stage.resize(width, height);
     }
 
     @Override
     public void dispose() {
         if (session != null) session.dispose();
+        stage.dispose();
         renderSystem.dispose();
         cursor.dispose();
         minimap.dispose();

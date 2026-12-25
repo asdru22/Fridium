@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.launch;
 
 import io.github.asdru22.fridium.Main;
+import io.github.asdru22.fridium.screens.splash.SplashScreen;
 import io.github.asdru22.fridium.server.HeroPreset;
 
 /**
@@ -10,10 +11,11 @@ import io.github.asdru22.fridium.server.HeroPreset;
  */
 public interface LaunchMode {
     /**
-     * Opens the first screen.
+     * Opens the first screen: the menu, after the splash screen unless {@link LaunchOptions#skipSplash}.
      */
     default void start(Main main) {
-        menu(main, null);
+        if (main.launchOptions().skipSplash()) menu(main, null);
+        else main.switchTo(new SplashScreen(main.kit(), () -> menu(main, null)));
     }
 
     /**

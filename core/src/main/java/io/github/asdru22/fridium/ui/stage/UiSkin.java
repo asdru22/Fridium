@@ -3,12 +3,16 @@ package io.github.asdru22.fridium.ui.stage;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelKit;
+
+import java.util.function.Supplier;
 
 /**
  * The look of every Scene2D widget, made once by {@link io.github.asdru22.fridium.Main}: styles built from the
@@ -23,6 +27,7 @@ public final class UiSkin {
 
     public final LabelStyle plain, dim, title, error;
     public final TextButtonStyle button;
+    public final TextFieldStyle field;
     private final PixelKit kit;
 
     public UiSkin(PixelKit kit) {
@@ -33,6 +38,22 @@ public final class UiSkin {
         title = new LabelStyle(font, Palette.TITLE);
         error = new LabelStyle(font, Palette.DENIED);
         button = button(font);
+        field = field(font);
+    }
+
+    private TextFieldStyle field(BitmapFont font) {
+        var cursor = fill(Color.WHITE);
+        cursor.setMinWidth(1);
+        return new TextFieldStyle(font, Color.WHITE, cursor, fill(Palette.LOCKED), box(Palette.DIM, Palette.PANEL));
+    }
+
+    private Drawable fill(Color color) {
+        return new BaseDrawable() {
+            @Override
+            public void draw(Batch batch, float x, float y, float width, float height) {
+                kit.rect(color, batch.getColor().a, x, y, width, height);
+            }
+        };
     }
 
     private TextButtonStyle button(BitmapFont font) {
@@ -47,14 +68,36 @@ public final class UiSkin {
     /**
      * What widgets that draw themselves draw with.
      */
-    PixelKit kit() {
+    public PixelKit kit() {
         return kit;
+    }
+
+    /**
+     * The heading of a screen: {@code text}, asked every frame, twice as large as the rest.
+     */
+    public Label heading(Supplier<String> text) {
+        var heading = new LiveLabel(text, title);
+        heading.setFontScale(2);
+        return heading;
+    }
+
+    /**
+     * {@code color} all over a widget that fills the window, and over the strip narrower than a font pixel which the
+     * whole font pixels of {@link UiStage#table} leave at its edges.
+     */
+    public Drawable backdrop(Color color) {
+        return new BaseDrawable() {
+            @Override
+            public void draw(Batch batch, float x, float y, float width, float height) {
+                kit.rect(color, batch.getColor().a, x, y, width + 1, height + 1);
+            }
+        };
     }
 
     /**
      * A box filled with {@code fill} in a border one font pixel wide.
      */
-    private Drawable box(Color border, Color fill) {
+    public Drawable box(Color border, Color fill) {
         var box = new BaseDrawable() {
             @Override
             public void draw(Batch batch, float x, float y, float width, float height) {

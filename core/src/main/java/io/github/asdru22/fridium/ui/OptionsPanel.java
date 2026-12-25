@@ -1,52 +1,45 @@
 package io.github.asdru22.fridium.ui;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Keys;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.scenes.scene2d.Event;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.utils.Align;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.AttackBarStyle;
 import io.github.asdru22.fridium.client.BarTextStyle;
-import io.github.asdru22.fridium.client.Binding;
 import io.github.asdru22.fridium.client.Controls;
-import io.github.asdru22.fridium.client.RawInput;
+import io.github.asdru22.fridium.client.Rebind;
 import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.client.SettingsStore;
-import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.render.PixelFont;
-import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Language;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.stage.ChoiceList;
+import io.github.asdru22.fridium.ui.stage.LiveLabel;
+import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * Client side: the options, covering the whole window, one {@link Page} at a time: over a game a pause page (resume,
- * options, quit game), then the options page (language, UI, keybinds), then the UI page (attack bar style, bar text style, reset)
- * or the keybinds page (a row per {@link Action} with its key, reset). Picking an action's row waits for the key or
- * button to bind it to; Escape gives up, except for {@link Action#BACK}, which it binds. Every change is saved at once.
- * The menu shows it through {@link io.github.asdru22.fridium.screens.OptionsScreen}, starting at the options page; a
- * game over itself, starting at the pause page. Only the menu's options page has a row to change the player's name,
- * which hands over to its owner's {@code rename}. {@link #back} steps up one page, closing from the first. Its owner calls
- * {@link #update} every frame and reads {@link #capturing} before that, so a key being bound means nothing else.
+ * Client side: the options, one {@link Page} at a time, a title over a {@link ChoiceList}: over a game a pause page
+ * (resume, options, quit game), then the options page (language, UI, keybinds), then the UI page (attack bar style, bar
+ * text style, reset) or the keybinds page (a row per {@link Action} with its key, reset). Picking an action's row starts a
+ * {@link Rebind}, during which no key or click means anything else. Every change is saved at once. The menu shows it
+ * through {@link io.github.asdru22.fridium.screens.OptionsScreen}, starting at the options page; a game over itself,
+ * starting at the pause page. Only the menu's options page has a row to change the player's name, which hands over to its
+ * owner's {@code rename}. {@link #back} steps up one page, closing from the first. Empty while closed, so it can stay on
+ * its stage.
  */
-public final class OptionsPanel {
+public final class OptionsPanel extends Table {
     /**
-     * Fewest screen pixels per font pixel.
+     * Font pixels between the title, the list and why a rebind was refused, and left free on either side of the latter.
      */
-    private static final int MIN_SIZE = 2;
-    /**
-     * Lines kept free under the list, for the dots and why a rebind was refused.
-     */
-    private static final int BELOW = 3;
-    /**
-     * Font pixels from the bottom of the lines above and below the list to the dots in them.
-     */
-    private static final int DOTS = 4;
+    private static final int GAP = 4, MARGIN = 6;
 
-    private record Row(String label, Runnable pick) {
+    private record Row(Supplier<String> label, Runnable pick) {
     }
 
     /**
@@ -65,10 +58,11 @@ public final class OptionsPanel {
         }
     }
 
-    private final PixelKit kit;
+    private final UiSkin skin;
     private final Settings settings;
     private final SettingsStore store;
     private final Controls controls;
+    private final Rebind rebind;
     /**
      * Whether it is over a game, which it can leave.
      */
@@ -77,54 +71,60 @@ public final class OptionsPanel {
      * Opens the name screen; null where the name may not change.
      */
     private final Runnable rename;
-    private final Ui ui;
-    private final Rectangle list = new Rectangle();
     /**
-     * Which rows show of a page taller than the window, such as the keybinds.
+     * Run when it closes.
      */
-    private final RowScroll scroll = new RowScroll();
-    private int size = MIN_SIZE;
+    private final Runnable closed;
     private boolean open, leaveAsked;
-    private int selected;
     private Page page = Page.OPTIONS;
-    /**
-     * The action waiting for its new key, or null.
-     */
-    private Action capturing;
-    /**
-     * Why the last rebind was refused, or null.
-     */
-    private String clash;
 
-    public OptionsPanel(PixelKit kit, Settings settings, SettingsStore store, Controls controls, RawInput input,
-                        boolean inGame, Runnable rename) {
-        this.kit = kit;
+    public OptionsPanel(UiSkin skin, Settings settings, SettingsStore store, Controls controls, boolean inGame,
+                        Runnable rename, Runnable closed) {
+        this.skin = skin;
         this.settings = settings;
         this.store = store;
         this.controls = controls;
         this.inGame = inGame;
         this.rename = rename;
-        ui = new Ui(input, Ui.Mouse.window(), new PixelPainter(kit, () -> 1, () -> size));
+        this.closed = closed;
+        rebind = new Rebind(controls, this::save);
+        top();
+        // The press that is bound must not also act on a row, or step back.
+        addCaptureListener(this::withhold);
+    }
+
+    /**
+     * Keeps every press from the rows and from whoever listens around this panel while a key is being bound. Releases
+     * pass, as a row held down waits for its own.
+     */
+    private boolean withhold(Event event) {
+        if (!rebind.waiting() || !(event instanceof InputEvent input)) return false;
+        switch (input.getType()) {
+            case keyDown, keyTyped, touchDown, scrolled, mouseMoved -> event.cancel();
+            default -> {
+            }
+        }
+        return event.isCancelled();
     }
 
     public void open() {
         open = true;
-        show(inGame ? Page.PAUSE : Page.OPTIONS);
-        capturing = null;
-        clash = null;
         leaveAsked = false;
+        show(inGame ? Page.PAUSE : Page.OPTIONS);
     }
 
-    public void close() {
+    private void close() {
         open = false;
-        capturing = null;
+        rebind.reset();
+        clearChildren();
+        closed.run();
     }
 
     /**
      * Steps up one page, or closes from the first. Does nothing while a key is being bound.
      */
     public void back() {
-        if (capturing != null) return;
+        if (capturing()) return;
         switch (page) {
             case UI, KEYBINDS -> show(Page.OPTIONS);
             case OPTIONS -> {
@@ -137,16 +137,30 @@ public final class OptionsPanel {
 
     private void show(Page next) {
         page = next;
-        selected = 0;
-        clash = null;
+        rebind.reset();
+        clearChildren();
+        var rows = rows();
+        add(skin.heading(() -> Text.get(next.title))).spaceBottom(GAP).row();
+        add(new ChoiceList(skin, rows.stream().map(Row::label).toList(), 0, row -> {
+            // A row pressed before the wait and let go during it.
+            if (!capturing()) rows.get(row).pick().run();
+        })).growX().row();
+        var clash = new LiveLabel(this::clash, skin.error);
+        clash.setWrap(true);
+        clash.setAlignment(Align.center);
+        // Its line is kept free, so the list does not jump when it shows.
+        add(clash).growX().minHeight(PixelFont.LINE).pad(0, MARGIN, 0, MARGIN).spaceTop(GAP);
     }
 
     public boolean isOpen() {
         return open;
     }
 
+    /**
+     * Whether a key is being bound, so it means nothing else. Ask before this frame's {@link #act}, which binds it.
+     */
     public boolean capturing() {
-        return capturing != null;
+        return rebind.waiting();
     }
 
     /**
@@ -156,48 +170,20 @@ public final class OptionsPanel {
         return leaveAsked;
     }
 
+    @Override
+    public void act(float delta) {
+        // Rows picked act after the frame, so the press that starts a rebind is over by the time this looks for one.
+        rebind.update();
+        super.act(delta);
+    }
+
     /**
-     * Takes this frame's input and draws, while open. A page too long for the window follows the highlighted row and the mouse wheel, which the
-     * {@link RawInput} it was given must hear.
+     * Why the last rebind was refused, or null.
      */
-    public void update() {
-        if (!open) return;
-        // The press that is bound must not also act on a row.
-        boolean waiting = capturing();
-        if (waiting) capture();
-
-        int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
-        size = Math.max(MIN_SIZE, Math.min(w, h) / 210);
-        int line = PixelFont.LINE * size;
-        var rows = rows();
-        var labels = rows.stream().map(Row::label).toList();
-        int widest = labels.stream().mapToInt(label -> kit.font().width("> " + label + " <")).max().orElse(0) * size;
-        int titleY = h - line * 2;
-        int top = titleY - line;
-        scroll.show(top / line - BELOW);
-        int shown = scroll.shown(labels.size());
-        list.set((w - widest) / 2f, top - shown * line, widest, shown * line);
-
-        kit.beginScreen();
-        kit.rect(Palette.PANEL, 1, 0, 0, w, h);
-        kit.centered(Text.get(page.title), Palette.GOLD, w, titleY, size);
-        ui.begin();
-        Ui.Choice choice = null;
-        // The binding row picked is among those shown, and nothing scrolls it away while it waits.
-        if (waiting) ui.rows(list, labels.subList(scroll.first(), scroll.first() + shown), selected - scroll.first());
-        else choice = ui.list(list, labels, selected, scroll);
-        ui.end();
-        // Dots above and below tell there are more rows.
-        if (scroll.first() > 0) kit.centered("...", Color.WHITE, w, top + DOTS * size, size);
-        if (scroll.first() + shown < labels.size())
-            kit.centered("...", Color.WHITE, w, (int) list.y - line + DOTS * size, size);
-        if (clash != null) kit.centered(clash, Palette.DENIED, w, (int) list.y - line * 2, size);
-        kit.batch().end();
-        kit.batch().setColor(Color.WHITE);
-
-        if (choice == null) return;
-        selected = choice.selected();
-        if (choice.picked()) rows.get(selected).pick().run();
+    private String clash() {
+        return rebind.clash()
+            .map(clash -> Text.get(Txt.OPTIONS_CLASH, clash.binding().label(), Text.get(clash.owner().title())))
+            .orElse(null);
     }
 
     private List<Row> rows() {
@@ -211,39 +197,39 @@ public final class OptionsPanel {
 
     private List<Row> pauseRows() {
         return List.of(
-            new Row(Text.get(Txt.OPTIONS_RESUME), this::close),
-            new Row(Text.get(Txt.OPTIONS_OPTIONS), () -> show(Page.OPTIONS)),
-            new Row(Text.get(Txt.OPTIONS_LEAVE), () -> leaveAsked = true));
+            new Row(() -> Text.get(Txt.OPTIONS_RESUME), this::close),
+            new Row(() -> Text.get(Txt.OPTIONS_OPTIONS), () -> show(Page.OPTIONS)),
+            new Row(() -> Text.get(Txt.OPTIONS_LEAVE), () -> leaveAsked = true));
     }
 
     private List<Row> optionsRows() {
         var rows = new ArrayList<Row>();
-        if (rename != null) rows.add(new Row(Text.get(Txt.MENU_NAME, settings.name), rename));
-        rows.add(new Row(Text.get(Txt.OPTIONS_LANGUAGE, Text.get(settings.language.title())), () -> {
+        if (rename != null) rows.add(new Row(() -> Text.get(Txt.MENU_NAME, settings.name), rename));
+        rows.add(new Row(() -> Text.get(Txt.OPTIONS_LANGUAGE, Text.get(settings.language.title())), () -> {
             var languages = Language.values();
             settings.language = languages[(settings.language.ordinal() + 1) % languages.length];
             Text.use(settings.language);
             save();
         }));
-        rows.add(new Row(Text.get(Txt.OPTIONS_UI), () -> show(Page.UI)));
-        rows.add(new Row(Text.get(Txt.OPTIONS_KEYBINDS), () -> show(Page.KEYBINDS)));
+        rows.add(new Row(() -> Text.get(Txt.OPTIONS_UI), () -> show(Page.UI)));
+        rows.add(new Row(() -> Text.get(Txt.OPTIONS_KEYBINDS), () -> show(Page.KEYBINDS)));
         rows.add(backRow());
         return rows;
     }
 
     private List<Row> uiRows() {
         return List.of(
-            new Row(Text.get(Txt.OPTIONS_ATTACK_BAR, Text.get(settings.attackBar.title())), () -> {
+            new Row(() -> Text.get(Txt.OPTIONS_ATTACK_BAR, Text.get(settings.attackBar.title())), () -> {
                 var styles = AttackBarStyle.values();
                 settings.attackBar = styles[(settings.attackBar.ordinal() + 1) % styles.length];
                 save();
             }),
-            new Row(Text.get(Txt.OPTIONS_BAR_TEXT, Text.get(settings.barText.title())), () -> {
+            new Row(() -> Text.get(Txt.OPTIONS_BAR_TEXT, Text.get(settings.barText.title())), () -> {
                 var styles = BarTextStyle.values();
                 settings.barText = styles[(settings.barText.ordinal() + 1) % styles.length];
                 save();
             }),
-            new Row(Text.get(Txt.OPTIONS_RESET), () -> {
+            new Row(() -> Text.get(Txt.OPTIONS_RESET), () -> {
                 settings.attackBar = new Settings().attackBar;
                 settings.barText = new Settings().barText;
                 save();
@@ -253,41 +239,30 @@ public final class OptionsPanel {
 
     private List<Row> keybindRows() {
         var rows = new ArrayList<Row>();
-        for (var action : Action.values()) {
-            var title = Text.get(action.title());
-            var label = action == capturing ? Text.get(Txt.OPTIONS_PRESS, title)
-                : Text.get(Txt.OPTIONS_BINDING, title, controls.label(action));
-            rows.add(new Row(label, () -> {
-                capturing = action;
-                clash = null;
-            }));
-        }
-        rows.add(new Row(Text.get(Txt.OPTIONS_RESET), () -> {
+        for (var action : Action.values()) rows.add(new Row(() -> binding(action), () -> rebind.start(action)));
+        rows.add(new Row(() -> Text.get(Txt.OPTIONS_RESET), () -> {
             controls.reset();
+            rebind.reset();
             save();
         }));
         rows.add(backRow());
         return rows;
     }
 
-    private Row backRow() {
-        return new Row(Text.get(Txt.OPTIONS_BACK), this::back);
+    /**
+     * {@code action} and its key, or that it waits for one.
+     */
+    private String binding(Action action) {
+        var title = Text.get(action.title());
+        return rebind.waitsFor(action) ? Text.get(Txt.OPTIONS_PRESS, title)
+            : Text.get(Txt.OPTIONS_BINDING, title, controls.label(action));
     }
 
-    private void capture() {
-        var pressed = controls.pressed();
-        if (pressed.isEmpty()) return;
-        var action = capturing;
-        capturing = null;
-        var binding = pressed.get();
-        if (action != Action.BACK && binding.equals(Binding.key(Keys.ESCAPE))) return;
-        controls.rebind(action, binding).ifPresentOrElse(
-            other -> clash = Text.get(Txt.OPTIONS_CLASH, binding.label(), Text.get(other.title())),
-            this::save);
+    private Row backRow() {
+        return new Row(() -> Text.get(Txt.OPTIONS_BACK), this::back);
     }
 
     private void save() {
-        clash = null;
         store.save(settings);
     }
 }

@@ -119,14 +119,27 @@ Most sizes follow `PixelFont.HEIGHT`. These do not, or run out of room:
 4. **The simple menus** (Sonnet): `MenuScreen`, `CreativeMenuScreen`, `NameScreen`, `JoinScreen`. The last two get a
    `TextField` whose filter is `PlayerNames.clean` or `RoomCode.clean`; keep pasting a code, and ENTER with no code
    joining the game on this computer. Delete `MenuPage`.
+   - **Done.** `CleanField` is the text field; a paste replaces what it holds. Learned on the way:
+     - `MenuStage.update` runs after a frame in which no listener asked for anything: the place to follow a `JoinAttempt`
+       or a session, as it may switch screens.
+     - `Table.clear` removes listeners too; `clearChildren` does not.
 
 5. **Room and summary** (Sonnet). `RoomScreen` with `HeroCards` as actors, `HeroInfoPopup` as a modal actor, copy and
    start buttons. `SummaryScreen` as a table, its bars drawn by an actor. Number keys still pick heroes. Check with two
    clients, one of them away in a saved game.
+   - **Done.** `MenuStage` got pages that take the whole window (`full`), `cover` for a window over the menu, and picks a
+     smaller size by itself when a page would not fit. The parts that draw themselves are actors of their own: `Portraits`,
+     `StatLines`, `RadarGraph`, `SplitBar`.
 
 6. **Options** (Opus). `OptionsPanel` becomes an actor, one table per `Page`, in a `ScrollPane`. `OptionsScreen` shows it
    in a `MenuStage`; in game it still draws through its present system until step 7. While a key is being bound the stage
    ignores input. Tests: the ENTER that starts a rebind is not bound; ESC cancels it.
+   - **Done.** One `ChoiceList` per `Page`, which has the `ScrollPane`. Binding a key is `client/Rebind`, tested without a
+     stage. For step 7:
+     - `GameScreen` already has a `UiStage` at `Iso.uiScale`, its processor between the console's typing and the wheel. It
+       holds only the options, is drawn only while they are open, and has their backdrop as its table's background.
+     - `OptionsPanel` is empty while closed, so it takes no mouse and no keys and may stay on the stage.
+     - `Ui.list` and `RowScroll` have no users left but `UiTest`.
 
 7. **Stage over the game** (Opus). One `UiStage` in `GameScreen`, drawn by a `StageSystem` where `window` and `doors`
    stand in the chain now, after the HUD and before `HudTooltipSystem`.

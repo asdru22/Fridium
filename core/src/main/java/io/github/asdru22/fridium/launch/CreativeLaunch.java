@@ -9,6 +9,6 @@ import io.github.asdru22.fridium.screens.CreativeMenuScreen;
 public final class CreativeLaunch implements LaunchMode {
     @Override
     public void menu(Main main, String message) {
-        main.switchTo(new CreativeMenuScreen(main, main.kit(), message));
+        main.switchTo(new CreativeMenuScreen(main, main.skin(), message));
     }
 }

@@ -1,12 +1,12 @@
 package io.github.asdru22.fridium.screens;
 
-import com.badlogic.gdx.ScreenAdapter;
 import io.github.asdru22.fridium.Main;
-import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.stage.MenuStage;
+import io.github.asdru22.fridium.ui.stage.UiSkin;
 
-import java.util.Arrays;
+import java.util.List;
 
 /**
  * The first screen of a multiplayer game, under the player's name ({@link NameScreen}, changed from the options): host
@@ -14,46 +14,27 @@ import java.util.Arrays;
  * game ({@link HostScreen}), joining which game ({@link JoinScreen}); both lead to the {@link RoomScreen}; a third option opens the {@link OptionsScreen}. Shows
  * why the last game ended, if it did, in red.
  */
-public final class MenuScreen extends ScreenAdapter {
-    private static final Txt[] OPTIONS = {Txt.MENU_HOST_GAME, Txt.MENU_JOIN_GAME, Txt.MENU_OPTIONS};
+public final class MenuScreen extends MenuStage {
+    private record Option(Txt label, Runnable pick) {
+    }
+
     /**
      * The option last chosen, kept for the next menu.
      */
-    private static int option;
+    private static int last;
 
-    private final Main main;
-    private final MenuPage page;
-    private final String message;
-
-    public MenuScreen(Main main, PixelKit kit, String message) {
-        this.main = main;
-        this.message = message;
-        page = new MenuPage(kit);
-    }
-
-    @Override
-    public void render(float delta) {
-        int y = page.begin(Text.get(Txt.MENU_TITLE), 4);
-        int line = page.line();
-        page.centered(Text.get(Txt.MENU_NAME, main.lastName()), MenuPage.DIM, y);
-        y -= line * 2;
-        var rows = Arrays.stream(OPTIONS).map(Text::get).toList();
-        page.ui().begin();
-        var choice = page.list(rows, y, option);
-        page.ui().end();
-        option = choice.selected();
-        y -= line * rows.size();
-        y -= line / 2;
-        page.centered(Text.get(Txt.MENU_HINT), MenuPage.DIM, y);
-        if (message != null) page.wrapped(message, MenuPage.ERROR, y - line * 2);
-        page.end();
-        // Last, as every option disposes this screen.
-        if (choice.picked()) start();
-    }
-
-    private void start() {
-        if (OPTIONS[option] == Txt.MENU_OPTIONS) main.options();
-        else if (option == 0) main.chooseGame(main.lastName());
-        else main.findGames(main.lastName());
+    public MenuScreen(Main main, UiSkin skin, String message) {
+        super(skin, Txt.MENU_TITLE);
+        var options = List.of(
+            new Option(Txt.MENU_HOST_GAME, () -> main.chooseGame(main.lastName())),
+            new Option(Txt.MENU_JOIN_GAME, () -> main.findGames(main.lastName())),
+            new Option(Txt.MENU_OPTIONS, main::options));
+        var page = page(Txt.MENU_HINT);
+        page.add(text(Text.get(Txt.MENU_NAME, main.lastName()), skin.dim)).growX().row();
+        page.add(list(options.stream().map(option -> Text.get(option.label)).toList(), last, row -> {
+            last = row;
+            options.get(row).pick.run();
+        }));
+        message(() -> message);
     }
 }

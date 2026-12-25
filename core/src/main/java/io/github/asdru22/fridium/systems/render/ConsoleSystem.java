@@ -43,7 +43,7 @@ public final class ConsoleSystem implements GameSystem {
     private final Controls controls;
     private final CommandLine line;
     /**
-     * Whether something else over the game has the keys, so the console may not open.
+     * Whether the console may not open: commands are off, or something else over the game has the keys.
      */
     private final BooleanSupplier covered;
     private final Consumer<String> send;

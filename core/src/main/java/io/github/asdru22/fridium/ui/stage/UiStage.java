@@ -3,8 +3,11 @@ package io.github.asdru22.fridium.ui.stage;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.utils.Layout;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
 import java.util.function.IntSupplier;
@@ -20,6 +23,7 @@ public final class UiStage extends Stage {
     private final Table table = new Table();
     private final Vector2 mouse = new Vector2();
     private Runnable after;
+    private int pixels = 1;
 
     public UiStage(UiSkin skin, IntSupplier size) {
         super(new ScreenViewport(), skin.kit().batch());
@@ -40,10 +44,36 @@ public final class UiStage extends Stage {
      * Fits a window of {@code width} by {@code height} pixels, asking for the size again.
      */
     public void resize(int width, int height) {
-        int pixels = size.getAsInt();
+        pixels = size.getAsInt();
         viewport.setUnitsPerPixel(1f / pixels);
         viewport.update(width, height, true);
-        table.setSize(width / pixels, height / pixels);
+        for (var actor : getActors()) {
+            actor.setSize(width / pixels, height / pixels);
+            invalidate(actor);
+        }
+    }
+
+    /**
+     * Has everything measure itself again: what draws at a size of its own depends on {@link #pixels}.
+     */
+    private static void invalidate(Actor actor) {
+        if (actor instanceof Layout layout) layout.invalidate();
+        if (actor instanceof Group group) for (var child : group.getChildren()) invalidate(child);
+    }
+
+    /**
+     * Window pixels per font pixel as last {@link #resize}d.
+     */
+    public int pixels() {
+        return pixels;
+    }
+
+    /**
+     * Shows {@code cover} over everything else, filling the stage as {@link #table} does, until it is removed.
+     */
+    public void cover(Actor cover) {
+        addActor(cover);
+        cover.setSize(table.getWidth(), table.getHeight());
     }
 
     /**
@@ -69,6 +99,14 @@ public final class UiStage extends Stage {
      */
     public void later(Runnable action) {
         if (after == null) after = action;
+    }
+
+    /**
+     * Has the stage {@code actor} is on run {@code action} {@link #later(Runnable)}. For the listeners of widgets, which
+     * are only ever on a stage of this class.
+     */
+    static void later(Actor actor, Runnable action) {
+        ((UiStage) actor.getStage()).later(action);
     }
 
     /**

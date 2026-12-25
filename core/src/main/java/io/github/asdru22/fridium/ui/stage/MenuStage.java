@@ -1,7 +1,9 @@
 package io.github.asdru22.fridium.ui.stage;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -22,19 +24,21 @@ import java.util.function.Supplier;
 
 /**
  * A menu screen: a title over a page of widgets, a hint of its keys and a message under them, all centred and scaled to
- * the window. A screen extends it and fills a new {@link #page} whenever what it shows changes. The buttons, lists and
- * keys made here act once the frame is drawn ({@link UiStage#later}), so they may switch screens. Sizes are font pixels.
+ * the window: as large as {@link #size} says, or smaller when the page needs it. A screen extends it and fills a new
+ * {@link #page} whenever what it shows changes. The buttons, lists and keys made here act once the frame is drawn
+ * ({@link UiStage#later}), so they may switch screens, and so may {@link #update}. Sizes are font pixels.
  */
 public abstract class MenuStage extends ScreenAdapter {
     /**
-     * Window pixels per font pixel at the default 720x630 window, and the window's shorter side in font pixels past which
-     * they grow.
+     * Fewest window pixels per font pixel, unless the page needs even fewer to fit, and the window's shorter side in font
+     * pixels past which they grow: 3 at the default 720x630 window.
      */
-    private static final int MIN_SIZE = 3, SIDE = 210;
+    private static final int MIN_SIZE = 2, SIDE = 210;
     /**
-     * From the middle of the window up to the top of the title, which stays there whatever the page holds.
+     * From the middle of the window up to the top of the title, which stays there whatever the page holds, and from the
+     * top of the window down to that of a page which takes all of it.
      */
-    private static final int TITLE_UP = 73;
+    private static final int TITLE_UP = 73, TOP = 5;
     /**
      * Between the parts of a menu, between buttons side by side, left free on either side of long texts, and under
      * the last part.
@@ -42,6 +46,7 @@ public abstract class MenuStage extends ScreenAdapter {
     private static final int GAP = 8, BUTTON_GAP = 2, MARGIN = 6, BOTTOM = 3;
 
     protected final UiSkin skin;
+    private final boolean full;
     private final UiStage stage;
     private final Table page = new Table();
     private final Label hint;
@@ -50,19 +55,33 @@ public abstract class MenuStage extends ScreenAdapter {
      */
     private final Map<Integer, Runnable> keys = new HashMap<>();
     private Supplier<String> message = () -> null;
+    /**
+     * Window pixels per font pixel, and what the page needed when they were last chosen, in font pixels.
+     */
+    private int size = MIN_SIZE;
+    private float neededWidth, neededHeight;
 
     protected MenuStage(UiSkin skin, Txt title) {
+        this(skin, title, false);
+    }
+
+    /**
+     * One whose page takes the whole window if {@code full}, the title at its top and the hint at its bottom.
+     * {@code title} is null for a page that has one of its own, and says itself what goes wrong: it gets no hint and no
+     * message, whose lines are kept free otherwise.
+     */
+    protected MenuStage(UiSkin skin, Txt title, boolean full) {
         this.skin = skin;
-        stage = new UiStage(skin, MenuStage::size);
-        var heading = new Label(Text.get(title), skin.title);
-        heading.setFontScale(2);
+        this.full = full;
+        stage = new UiStage(skin, () -> size);
         hint = text("", skin.dim);
         var table = stage.table().top().padBottom(BOTTOM);
-        table.defaults().space(GAP);
-        table.add(heading).row();
-        table.add(page).growX().row();
-        table.add(hint).growX().pad(0, MARGIN, 0, MARGIN).spaceBottom(0).row();
-        table.add(wrapped(new LiveLabel(() -> message.get(), skin.error))).growX().pad(0, MARGIN, 0, MARGIN).spaceTop(0);
+        table.defaults().space(full ? BUTTON_GAP : GAP);
+        if (title != null) table.add(skin.heading(() -> Text.get(title))).row();
+        var middle = table.add(page).growX();
+        if (full) middle.expandY().top();
+        middle.row();
+        if (title != null) under(table);
         stage.addListener(new InputListener() {
             @Override
             public boolean keyDown(InputEvent event, int key) {
@@ -73,8 +92,23 @@ public abstract class MenuStage extends ScreenAdapter {
         });
     }
 
+    /**
+     * The hint and the message, at the bottom of {@code table}.
+     */
+    private void under(Table table) {
+        table.add(hint).growX().pad(0, MARGIN, 0, MARGIN).spaceBottom(0).row();
+        table.add(text(() -> message.get(), skin.error)).growX().pad(0, MARGIN, 0, MARGIN).spaceTop(0);
+    }
+
     private static int size() {
         return Math.max(MIN_SIZE, Math.min(Gdx.graphics.getWidth(), Gdx.graphics.getHeight()) / SIDE);
+    }
+
+    /**
+     * Called after each frame in which no button, list or key did anything, to follow what changes by itself. May switch
+     * screens, last.
+     */
+    protected void update() {
     }
 
     /**
@@ -85,13 +119,14 @@ public abstract class MenuStage extends ScreenAdapter {
     }
 
     /**
-     * Empties the page, forgets its keys and shows {@code hint}, null for none. Returns the page, to add widgets to.
+     * Empties the page, forgets its keys and shows {@code hint}, with {@code args} in its places, null for none. Returns
+     * the page, to add widgets to.
      */
-    protected final Table page(Txt hint) {
+    protected final Table page(Txt hint, Object... args) {
         keys.clear();
         page.clear();
         page.defaults().space(GAP);
-        this.hint.setText(hint == null ? null : Text.get(hint));
+        this.hint.setText(hint == null ? null : Text.get(hint, args));
         return page;
     }
 
@@ -102,12 +137,27 @@ public abstract class MenuStage extends ScreenAdapter {
         keys.put(key, action);
     }
 
+    /**
+     * Pressing either ENTER does {@code action} while this page shows and no list has the keyboard.
+     */
+    protected final void enter(Runnable action) {
+        key(Keys.ENTER, action);
+        key(Keys.NUMPAD_ENTER, action);
+    }
+
+    /**
+     * Shows {@code cover} over the whole menu until it is removed.
+     */
+    protected final void cover(Actor cover) {
+        stage.cover(cover);
+    }
+
     protected final PushButton button(Txt label, Runnable action) {
         return button(label, () -> true, action);
     }
 
     protected final PushButton button(Txt label, BooleanSupplier enabled, Runnable action) {
-        return new PushButton(skin, label, enabled, () -> stage.later(action));
+        return new PushButton(skin, label, enabled, action);
     }
 
     /**
@@ -124,7 +174,7 @@ public abstract class MenuStage extends ScreenAdapter {
      * A list of {@code labels} starting at row {@code selected}; {@code picked} gets the index of the row picked.
      */
     protected final ChoiceList list(List<String> labels, int selected, IntConsumer picked) {
-        return new ChoiceList(skin, labels, selected, row -> stage.later(() -> picked.accept(row)));
+        return new ChoiceList(skin, labels.stream().<Supplier<String>>map(label -> () -> label).toList(), selected, picked);
     }
 
     /**
@@ -132,6 +182,13 @@ public abstract class MenuStage extends ScreenAdapter {
      */
     protected final Label text(String text, LabelStyle style) {
         return wrapped(new Label(text, style));
+    }
+
+    /**
+     * A {@link #text(String, LabelStyle)} asked every frame, null for nothing.
+     */
+    protected final Label text(Supplier<String> text, LabelStyle style) {
+        return wrapped(new LiveLabel(text, style));
     }
 
     private static Label wrapped(Label label) {
@@ -152,14 +209,35 @@ public abstract class MenuStage extends ScreenAdapter {
 
     @Override
     public void resize(int width, int height) {
-        stage.resize(width, height);
+        fit(width, height);
+    }
+
+    /**
+     * Takes the largest size up to {@link #size()} at which all of the page fits the window; lists scroll, so they need
+     * little.
+     */
+    private void fit(int width, int height) {
         var table = stage.table();
-        table.padTop(Math.max(GAP, (int) table.getHeight() / 2 - TITLE_UP));
+        size = size() + 1;
+        do {
+            size--;
+            stage.resize(width, height);
+            table.padTop(full ? TOP : Math.max(TOP, (int) table.getHeight() / 2 - TITLE_UP));
+            table.validate();
+            neededWidth = table.getMinWidth();
+            neededHeight = table.getMinHeight();
+        } while (size > 1 && (neededWidth > table.getWidth() || neededHeight > table.getHeight()));
     }
 
     @Override
     public void render(float delta) {
         ScreenUtils.clear(Palette.BACKDROP);
+        var table = stage.table();
+        // What the page shows has changed, or how long its texts are.
+        if (neededWidth != table.getMinWidth() || neededHeight != table.getMinHeight())
+            fit(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        // Nothing when a listener asked for something before.
+        stage.later(this::update);
         // Last, as it may dispose this screen.
         stage.render(delta);
     }

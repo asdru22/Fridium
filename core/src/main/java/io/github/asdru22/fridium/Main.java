@@ -20,6 +20,7 @@ import io.github.asdru22.fridium.launch.BackToEditor;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.launch.LaunchMode;
 import io.github.asdru22.fridium.launch.LaunchModes;
+import io.github.asdru22.fridium.launch.LaunchOptions;
 import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.net.Acceptor;
 import io.github.asdru22.fridium.net.Invite;
@@ -49,7 +50,6 @@ import io.github.asdru22.fridium.server.save.SaveStore;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
-import io.github.asdru22.fridium.ui.OptionsPanel;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.io.IOException;
@@ -73,6 +73,7 @@ public class Main extends Game {
     private PixelKit kit;
     private UiSkin skin;
     private LaunchMode mode;
+    private LaunchOptions launchOptions;
     private Settings settings;
     private Controls controls;
     private SettingsStore store;
@@ -88,6 +89,7 @@ public class Main extends Game {
         settings = store.load();
         Text.load(Gdx.files.internal("i18n/strings"), settings.language);
         mode = LaunchModes.fromSystemProperties();
+        launchOptions = LaunchOptions.fromSystemProperties();
         atlas = new SpriteAtlas();
         sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
@@ -99,6 +101,14 @@ public class Main extends Game {
 
     public PixelKit kit() {
         return kit;
+    }
+
+    public UiSkin skin() {
+        return skin;
+    }
+
+    public LaunchOptions launchOptions() {
+        return launchOptions;
     }
 
     /**
@@ -121,16 +131,14 @@ public class Main extends Game {
      * Lets the player type its name, then goes on to {@code done}.
      */
     public void askName(Runnable done) {
-        switchTo(new NameScreen(this, kit, done));
+        switchTo(new NameScreen(this, skin, done));
     }
 
     /**
      * Shows the options, which go back to the menu. Only these, not the options over a game, change the name.
      */
     public void options() {
-        var input = new GdxRawInput();
-        switchTo(new OptionsScreen(this, new OptionsPanel(kit, settings, store, controls, input, false,
-            () -> askName(this::options)), input));
+        switchTo(new OptionsScreen(this, skin, settings, store, controls));
     }
 
     /**
@@ -207,7 +215,7 @@ public class Main extends Game {
      * Lets {@code name} say which game to join.
      */
     public void findGames(String name) {
-        switchTo(new JoinScreen(this, kit, name));
+        switchTo(new JoinScreen(this, skin, name));
     }
 
     /**
@@ -257,8 +265,9 @@ public class Main extends Game {
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
-        switchTo(new GameScreen(kit, sprites, controls, settings, store, session, level, hero, end,
-            (playing, summary) -> switchTo(new SummaryScreen(kit, sprites.characters(), playing, summary, end)),
+        switchTo(new GameScreen(kit, skin, sprites, controls, settings, store, session, level, hero,
+            launchOptions.commands(), end,
+            (playing, summary) -> switchTo(new SummaryScreen(skin, sprites.characters(), playing, summary, end)),
             (playing, next) -> play(playing, next, hero)));
     }
 
@@ -324,7 +333,7 @@ public class Main extends Game {
             session.client().send(pick);
             session.client().send(new Protocol.StartMatch());
         }
-        switchTo(new RoomScreen(this, kit, sprites, session));
+        switchTo(new RoomScreen(this, skin, sprites, session));
     }
 
     /**

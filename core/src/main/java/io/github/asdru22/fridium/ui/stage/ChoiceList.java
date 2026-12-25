@@ -17,12 +17,13 @@ import io.github.asdru22.fridium.systems.render.PixelFont;
 
 import java.util.List;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /**
  * Rows of text of which one is highlighted ({@link Highlight}). Up and down move the highlight, and so does moving the
  * mouse over a row; ENTER or a click picks. A row too wide goes on in lines under it. When not all rows fit they scroll,
- * by the highlight and the wheel, and dots above and below tell there are more. Takes the keyboard and the wheel as it
- * comes on a stage.
+ * by the highlight and the wheel, and dots above and below tell there are more. Takes the wheel as it comes on a stage,
+ * and the keyboard if nothing there has it. A pick acts once the frame is drawn ({@link UiStage#later}).
  */
 public final class ChoiceList extends WidgetGroup {
     private static final int LINE = PixelFont.LINE;
@@ -38,24 +39,16 @@ public final class ChoiceList extends WidgetGroup {
             return LINE;
         }
     };
-    /**
-     * Font pixels the widest row needs with its marks to stay on one line.
-     */
-    private final int width;
 
     /**
-     * {@code picked} gets the row's index while events are handed out: see {@link UiStage#later}. There must be a row.
+     * A row per text of {@code labels}, asked every frame, row {@code selected} highlighted; {@code picked} gets the
+     * index of the row picked. There must be a row.
      */
-    public ChoiceList(UiSkin skin, List<String> labels, int selected, IntConsumer picked) {
+    public ChoiceList(UiSkin skin, List<Supplier<String>> labels, int selected, IntConsumer picked) {
         this.skin = skin;
         this.picked = picked;
         highlight = new Highlight(labels.size(), selected);
-        int widest = 0;
-        for (int i = 0; i < labels.size(); i++) {
-            rows.add(new Row(labels.get(i), i)).growX().row();
-            widest = Math.max(widest, textWidth(labels.get(i)));
-        }
-        width = widest + 2 * textWidth(LEFT);
+        for (int i = 0; i < labels.size(); i++) rows.add(new Row(labels.get(i), i)).growX().row();
         pane.setFlickScroll(false);
         pane.setSmoothScrolling(false);
         pane.setOverscroll(false, false);
@@ -74,7 +67,7 @@ public final class ChoiceList extends WidgetGroup {
                 switch (key) {
                     case Keys.UP -> step(-1);
                     case Keys.DOWN -> step(1);
-                    case Keys.ENTER, Keys.NUMPAD_ENTER -> picked.accept(selected());
+                    case Keys.ENTER, Keys.NUMPAD_ENTER -> pick(selected());
                     default -> {
                         return false;
                     }
@@ -91,6 +84,10 @@ public final class ChoiceList extends WidgetGroup {
      */
     public int selected() {
         return highlight.row();
+    }
+
+    private void pick(int row) {
+        UiStage.later(this, () -> picked.accept(row));
     }
 
     private void step(int by) {
@@ -122,7 +119,7 @@ public final class ChoiceList extends WidgetGroup {
     protected void setStage(Stage stage) {
         super.setStage(stage);
         if (stage == null) return;
-        stage.setKeyboardFocus(this);
+        if (stage.getKeyboardFocus() == null) stage.setKeyboardFocus(this);
         stage.setScrollFocus(pane);
     }
 
@@ -158,13 +155,26 @@ public final class ChoiceList extends WidgetGroup {
         skin.kit().font().draw(batch, text, x, y, 1);
     }
 
+    /**
+     * A mark and the font pixel between it and the text.
+     */
+    private int markWidth() {
+        return textWidth(LEFT) + 1;
+    }
+
     private int textWidth(String text) {
         return skin.kit().font().width(text);
     }
 
+    /**
+     * What the widest row needs with its marks to stay on one line.
+     */
     @Override
     public float getPrefWidth() {
-        return width;
+        int widest = 0;
+        for (var row : rows.getChildren()) widest = Math.max(widest, textWidth(((Row) row).getText().toString()));
+        // One more, as libGDX may count the space after the last letter.
+        return widest + 1 + 2 * markWidth();
     }
 
     @Override
@@ -186,10 +196,12 @@ public final class ChoiceList extends WidgetGroup {
     }
 
     private final class Row extends Label {
+        private final Supplier<String> label;
         private final int index;
 
-        Row(String text, int index) {
-            super(text, skin.plain);
+        Row(Supplier<String> label, int index) {
+            super(label.get(), skin.plain);
+            this.label = label;
             this.index = index;
             setWrap(true);
             setAlignment(Align.center);
@@ -209,12 +221,18 @@ public final class ChoiceList extends WidgetGroup {
 
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
-                    picked.accept(index);
+                    pick(index);
                 }
             };
             // Else a press let go over the next row still picks this one.
             click.setTapSquareSize(0);
             addListener(click);
+        }
+
+        @Override
+        public void act(float delta) {
+            super.act(delta);
+            setText(label.get());
         }
 
         @Override
@@ -229,7 +247,7 @@ public final class ChoiceList extends WidgetGroup {
          * Draws the marks on either side of the text, unless it leaves no room for them.
          */
         private void marks(float alpha) {
-            int text = (int) getGlyphLayout().width, mark = textWidth(LEFT) + 1;
+            int text = (int) getGlyphLayout().width, mark = markWidth();
             if (text + 2 * mark > getWidth()) return;
             float left = getX() + Math.round((getWidth() - text) / 2), y = getY() + (int) (getHeight() - PixelFont.HEIGHT) / 2;
             text(LEFT, left - mark, y, Palette.GOLD, alpha);

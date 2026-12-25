@@ -1,13 +1,13 @@
 package io.github.asdru22.fridium.screens;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
-import com.badlogic.gdx.ScreenAdapter;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.level.MapFiles;
-import io.github.asdru22.fridium.systems.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.stage.ChoiceList;
+import io.github.asdru22.fridium.ui.stage.MenuStage;
+import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,65 +15,37 @@ import java.util.List;
 /**
  * The menu of creative mode: a list of "new map" and one row per map to edit, from the built-in test room and those
  * saved in {@link MapFiles#FOLDER}, the lobby among them, picked with up and down and ENTER or the mouse. 1 also builds
- * a new map and 2 edits the last one chosen. Shows why the editor closed, if it did for a reason, in red.
+ * a new map and 2 edits the last one highlighted. Shows why the editor closed, if it did for a reason, in red.
  */
-public final class CreativeMenuScreen extends ScreenAdapter {
+public final class CreativeMenuScreen extends MenuStage {
     /**
-     * The map last chosen, kept for the next menu.
+     * The map last highlighted, kept for the next menu.
      */
     private static String chosen = MapFiles.LOBBY;
 
+    private final List<String> maps = MapFiles.names();
     /**
-     * Lines under the list, for the hint and why the editor closed.
+     * Row 0 is the new map, the maps follow.
      */
-    private static final int BELOW = 3;
+    private final ChoiceList list;
 
-    private final Main main;
-    private final String message;
-    private final List<String> maps;
-    private final MenuPage page;
-    /**
-     * Highlighted row: 0 is the new map, the maps follow.
-     */
-    private int selected;
-
-    public CreativeMenuScreen(Main main, PixelKit kit, String message) {
-        this.main = main;
-        this.message = message;
-        maps = MapFiles.names();
-        selected = maps.indexOf(chosen) + 1;
-        page = new MenuPage(kit);
+    public CreativeMenuScreen(Main main, UiSkin skin, String message) {
+        super(skin, Txt.CREATIVE_TITLE);
+        var rows = new ArrayList<String>();
+        rows.add(Text.get(Txt.CREATIVE_NEW_MAP));
+        rows.addAll(maps);
+        list = list(rows, maps.indexOf(chosen) + 1, row -> {
+            if (row > 0) chosen = maps.get(row - 1);
+            main.create(row == 0 ? null : chosen);
+        });
+        page(Txt.CREATIVE_HINT).add(list);
+        key(Keys.NUM_1, () -> main.create(null));
+        key(Keys.NUM_2, () -> main.create(chosen));
+        message(() -> message);
     }
 
     @Override
-    public void show() {
-        page.show();
-    }
-
-    @Override
-    public void hide() {
-        page.hide();
-    }
-
-    @Override
-    public void render(float delta) {
-        int y = page.begin(Text.get(Txt.CREATIVE_TITLE), 4);
-        int line = page.line();
-        var labels = new ArrayList<String>();
-        labels.add(Text.get(Txt.CREATIVE_NEW_MAP));
-        labels.addAll(maps);
-        page.ui().begin();
-        var choice = page.list(labels, y, selected, BELOW);
-        page.ui().end();
-        selected = choice.selected();
-        if (selected > 0) chosen = maps.get(selected - 1);
-        y -= line * page.listed(labels.size()) + line / 2;
-        page.centered(Text.get(Txt.CREATIVE_HINT), MenuPage.DIM, y);
-        if (message != null) page.centered(message, MenuPage.ERROR, y - line * 2);
-        page.end();
-
-        // Last, as opening the editor disposes this screen.
-        if (Gdx.input.isKeyJustPressed(Keys.NUM_1) || choice.picked() && selected == 0) main.create(null);
-        else if (Gdx.input.isKeyJustPressed(Keys.NUM_2) || choice.picked()) main.create(chosen);
+    protected void update() {
+        if (list.selected() > 0) chosen = maps.get(list.selected() - 1);
     }
 }
