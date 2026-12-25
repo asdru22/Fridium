@@ -132,6 +132,8 @@ jar {
 
 test {
   useJUnitPlatform()
+  // GameServerTest opens the port: not the one of a game being played meanwhile.
+  systemProperty 'fridium.port', '54655'
   // Under -q, still name each failed test and why.
   testLogging {
     quiet {

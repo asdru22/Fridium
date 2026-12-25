@@ -23,9 +23,11 @@ import io.github.asdru22.fridium.launch.LaunchModes;
 import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.net.WireVersion;
 import io.github.asdru22.fridium.screens.CreativeScreen;
 import io.github.asdru22.fridium.screens.GameScreen;
 import io.github.asdru22.fridium.screens.HostScreen;
+import io.github.asdru22.fridium.screens.JoinScreen;
 import io.github.asdru22.fridium.screens.NameScreen;
 import io.github.asdru22.fridium.screens.OptionsScreen;
 import io.github.asdru22.fridium.screens.RoomScreen;
@@ -45,6 +47,7 @@ import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.OptionsPanel;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.util.List;
 
 /**
@@ -145,7 +148,7 @@ public class Main extends Game {
     }
 
     /**
-     * Hosts a game on localhost as {@code name}, the one {@code save} kept or a new one when it is null: players gather
+     * Hosts a game as {@code name}, the one {@code save} kept or a new one when it is null: players gather
      * in the room, then play the lobby, {@value MapFiles#LOBBY} in {@link MapFiles#FOLDER}. The game is saved unless
      * it starts from a preset. Back to the menu with the reason if that fails.
      */
@@ -182,10 +185,17 @@ public class Main extends Game {
     }
 
     /**
-     * Joins the game hosted on localhost as {@code name}; back to the menu if there is none.
+     * Lets {@code name} choose among the games it can join.
      */
-    public void join(String name) {
-        open(Session::join, name, null, "No host found");
+    public void findGames(String name) {
+        switchTo(new JoinScreen(this, kit, name));
+    }
+
+    /**
+     * Joins the game hosted at {@code host} as {@code name}; back to the menu if there is none.
+     */
+    public void join(String name, InetAddress host) {
+        open(() -> Session.join(host), name, null, "No host found");
     }
 
     /**
@@ -272,6 +282,7 @@ public class Main extends Game {
         var join = new Protocol.Join();
         join.device = DeviceId.standard();
         join.name = name;
+        join.version = WireVersion.CURRENT;
         session.client().send(join);
         if (hero != null) {
             var pick = new Protocol.PickHero();

@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.PlayerNames;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.net.WireVersion;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -233,6 +234,20 @@ public final class Room {
         state.away = away.stream().map(Reservation::name).toArray(String[]::new);
         state.awayHeroes = away.stream().map(Reservation::hero).toArray(HeroClass[]::new);
         return state;
+    }
+
+    /**
+     * The game as someone looking for one to join sees it; empty while nobody hosts it yet or once it is over.
+     */
+    public Optional<Protocol.GameInfo> info() {
+        if (ended || seats.isEmpty()) return Optional.empty();
+        var info = new Protocol.GameInfo();
+        info.version = WireVersion.CURRENT;
+        info.host = name(host());
+        info.players = seats.size();
+        info.capacity = capacity;
+        info.started = locked;
+        return Optional.of(info);
     }
 
     /**

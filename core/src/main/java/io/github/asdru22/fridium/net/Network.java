@@ -7,10 +7,9 @@ import io.github.asdru22.fridium.text.Txt;
 
 /**
  * Settings both the server and its clients share, and the KryoNet registration of every {@link Protocol} message.
- * Only localhost for now: the server binds to {@link #HOST} alone, so other machines cannot join.
+ * Players join from the host's own computer, or from others over a Tailscale network ({@link Tailnet}).
  */
 public final class Network {
-    public static final String HOST = "127.0.0.1";
     /**
      * TCP port; the {@code fridium.port} system property overrides it, to host two games on one machine.
      */
@@ -24,14 +23,16 @@ public final class Network {
      */
     public static final float TICK = 1f / TICK_RATE;
     /**
-     * Server ticks between snapshots: 1 sends one every tick, cheap over localhost.
+     * Server ticks between snapshots. The host uploads each one to every player over its home connection, so not every
+     * tick: interpolation fills the gaps.
      */
-    public static final int SNAPSHOT_EVERY = 1;
+    public static final int SNAPSHOT_EVERY = 2;
     /**
      * Ticks the client draws behind the newest snapshot, so it nearly always has a newer one to interpolate toward.
-     * Higher hides more jitter but delays everything on screen, the player's own hero included.
+     * Higher hides more jitter but delays everything on screen but the player's own hero. The host's own computer has
+     * no jitter to hide; over the internet snapshots come unevenly.
      */
-    public static final float INTERPOLATION_DELAY = 2 * SNAPSHOT_EVERY;
+    public static final float LOCAL_DELAY = SNAPSHOT_EVERY + 1, REMOTE_DELAY = 6;
     /**
      * KryoNet buffer sizes in bytes. A whole snapshot, and the level's JSON, must fit in the object buffer.
      */
@@ -47,17 +48,22 @@ public final class Network {
 
     /**
      * Registers every message class. Call on both ends, in the same order, before connecting.
+     * <p>
+     * The first four are how copies of different versions tell each other so ({@link WireVersion}): keep them first, in
+     * this order, and their fields as they are.
      */
     public static void register(Kryo kryo) {
+        kryo.register(Protocol.Probe.class);
+        kryo.register(Protocol.GameInfo.class);
+        kryo.register(Protocol.Join.class);
+        kryo.register(Protocol.Refused.class);
         kryo.register(NetKind.class);
         kryo.register(HeroClass.class);
         kryo.register(Hit.Kind.class);
         kryo.register(Hit.Result.class);
         kryo.register(Team.class);
         kryo.register(Protocol.LevelData.class);
-        kryo.register(Protocol.Join.class);
         kryo.register(HeroClass[].class);
-        kryo.register(Protocol.Refused.class);
         kryo.register(Protocol.RoomState.class);
         kryo.register(Protocol.PickHero.class);
         kryo.register(Protocol.StartMatch.class);

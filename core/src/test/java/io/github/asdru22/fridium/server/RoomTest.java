@@ -18,6 +18,23 @@ class RoomTest {
     }
 
     @Test
+    void tellsWhoLooksForAGameWhoseItIsUntilItIsOver() {
+        var room = new Room(2);
+        assertTrue(room.info().isEmpty(), "nobody hosts it yet");
+        room.join(HOST, "ann-pc", "ann");
+        var info = room.info().orElseThrow();
+        assertEquals("ann", info.host);
+        assertEquals(1, info.players);
+        assertEquals(2, info.capacity);
+        assertFalse(info.started);
+        room.pick(HOST, HeroClass.PALADIN);
+        room.start(HOST);
+        assertTrue(room.info().orElseThrow().started);
+        room.end();
+        assertTrue(room.info().isEmpty());
+    }
+
+    @Test
     void noTwoPlayersPlayTheSameHero() {
         var room = twoSeats();
         assertTrue(room.pick(HOST, HeroClass.PALADIN));

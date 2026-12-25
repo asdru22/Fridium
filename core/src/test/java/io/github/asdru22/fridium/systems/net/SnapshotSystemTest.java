@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import org.junit.jupiter.api.Test;
@@ -106,12 +107,11 @@ class SnapshotSystemTest {
     }
 
     @Test
-    void eachSnapshotIsStampedWithItsOwnTick() {
+    void snapshotsComeEveryFewTicksEachStampedWithItsOwn() {
         networked();
-        world.update(0);
-        world.update(0);
+        for (int i = 0; i <= Network.SNAPSHOT_EVERY; i++) world.update(0);
         var sent = outbox.to(RecordingOutbox.ALL, Protocol.Snapshot.class);
         assertEquals(2, sent.size());
-        assertEquals(sent.get(0).tick + 1, sent.get(1).tick);
+        assertEquals(sent.get(0).tick + Network.SNAPSHOT_EVERY, sent.get(1).tick);
     }
 }

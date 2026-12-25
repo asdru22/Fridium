@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SnapshotTimelineTest {
-    private final SnapshotTimeline timeline = new SnapshotTimeline();
+    private static final float DELAY = 3;
+    private final SnapshotTimeline timeline = new SnapshotTimeline(DELAY);
 
     private void add(int tick) {
         var s = new Protocol.Snapshot();
@@ -21,7 +22,7 @@ class SnapshotTimelineTest {
         timeline.advance(0);
 
         float drawn = timeline.renderTick();
-        assertEquals(1100 - Network.INTERPOLATION_DELAY, drawn);
+        assertEquals(1100 - DELAY, drawn);
         int from = timeline.from().tick, to = timeline.to().tick;
         assertTrue(from <= drawn && drawn < to, from + " " + drawn + " " + to);
         assertEquals(10, to - from);
@@ -54,7 +55,7 @@ class SnapshotTimelineTest {
         timeline.advance(0);
         add(2000);
         timeline.advance(Network.TICK);
-        assertEquals(2000 - Network.INTERPOLATION_DELAY, timeline.renderTick());
+        assertEquals(2000 - DELAY, timeline.renderTick());
         assertEquals(1000, timeline.from().tick, "the snapshot just before the drawn moment stays");
     }
 }

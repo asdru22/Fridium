@@ -437,7 +437,7 @@ class MatchTest {
         assertTrue(leaping.dashLeft > 0);
         assertTrue(leaping.vh > 0, "it rises");
         assertTrue(mana.current() < before);
-        var landed = heroAfter(match, new Protocol.Input(), 40);
+        var landed = heroAfter(match, new Protocol.Input(), 2f);
         assertEquals(0, landed.dashLeft);
         assertTrue(List.of(landed.effects).contains(Effects.BODYGUARD.id()));
         assertFalse(Combat.alive(orc));
@@ -445,7 +445,7 @@ class MatchTest {
         for (int free = 1; free <= 2; free++) {
             mana.set(0);
             assertTrue(leapAt(match, 2).dashLeft > 0, "free leap " + free);
-            heroAfter(match, new Protocol.Input(), 40);
+            heroAfter(match, new Protocol.Input(), 2f);
         }
         mana.set(0);
         assertEquals(0, leapAt(match, 2).dashLeft, "there is no third");
@@ -456,12 +456,17 @@ class MatchTest {
         leap.combo = "RRR";
         leap.aimF = f;
         leap.aimG = 1;
-        return heroAfter(match, leap, 2);
+        return heroAfter(match, leap, .1f);
     }
 
-    private Protocol.EntityState heroAfter(Match match, Protocol.Input input, int ticks) {
+    /**
+     * {@link #heroAfter(Match, Protocol.Input)}, but after at least {@code seconds}, however often snapshots come.
+     */
+    private Protocol.EntityState heroAfter(Match match, Protocol.Input input, float seconds) {
         var hero = heroAfter(match, input);
-        for (int i = 1; i < ticks; i++) hero = heroAfter(match, new Protocol.Input());
+        int step = 2 * Network.SNAPSHOT_EVERY + 1;
+        for (int ticks = step; ticks < seconds * Network.TICK_RATE; ticks += step)
+            hero = heroAfter(match, new Protocol.Input());
         return hero;
     }
 
@@ -507,7 +512,7 @@ class MatchTest {
         assertTrue(match.takeCrossings().isEmpty());
 
         match.await(List.of());
-        match.tick(Network.TICK);
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
         assertArrayEquals(new String[0], door().waiting);
         hold(match, ME, door().id, 1.5f);
         assertEquals(1, match.takeCrossings().size());

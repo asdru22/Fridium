@@ -10,8 +10,8 @@ import java.util.Arrays;
 
 /**
  * The first screen of a multiplayer game, under the player's name ({@link NameScreen}, changed from the options): host
- * a game on localhost or join one, chosen with up and down and ENTER or the mouse. Hosting first chooses a new or saved
- * game ({@link HostScreen}); both lead to the {@link RoomScreen}; a third option opens the {@link OptionsScreen}. Shows
+ * a game or join one, chosen with up and down and ENTER or the mouse. Hosting first chooses a new or saved
+ * game ({@link HostScreen}), joining which game ({@link JoinScreen}); both lead to the {@link RoomScreen}; a third option opens the {@link OptionsScreen}. Shows
  * why the last game ended, if it did, in red.
  */
 public final class MenuScreen extends ScreenAdapter {
@@ -54,6 +54,6 @@ public final class MenuScreen extends ScreenAdapter {
     private void start() {
         if (OPTIONS[option] == Txt.MENU_OPTIONS) main.options();
         else if (option == 0) main.chooseGame(main.lastName());
-        else main.join(main.lastName());
+        else main.findGames(main.lastName());
     }
 }

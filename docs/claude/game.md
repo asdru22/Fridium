@@ -7,8 +7,8 @@ this file.
 
 ## The game
 
-- Isometric pixel-art co-op action game. 1 to 4 players on one machine's network (localhost), each controlling one
-  hero, fight monsters together through a chain of levels.
+- Isometric pixel-art co-op action game. 1 to 4 players, on one computer or online over a Tailscale network, each
+  controlling one hero, fight monsters together through a chain of levels.
 - One player hosts (and is the host for every rule that needs one), the others join under a name. Each player picks a
   different hero class; no two players share a class, so the class count caps the party (`Room.MAX_PLAYERS`, 4).
 - Heroes today: **Paladin** (melee, sword or spear, 90 health, 80 mana), **Archer** (ranged, bow, 70 health, 100 mana,

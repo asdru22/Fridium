@@ -5,8 +5,8 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 
 /**
- * Client side: the snapshots received and the server moment being drawn, {@link Network#INTERPOLATION_DELAY} ticks
- * behind the newest one. The moment advances at the server's pace and eases toward where it should be, so movement
+ * Client side: the snapshots received and the server moment being drawn, a fixed delay behind the newest
+ * one. The moment advances at the server's pace and eases toward where it should be, so movement
  * stays smooth at any frame rate; it jumps there when it drifts too far.
  */
 final class SnapshotTimeline {
@@ -20,6 +20,10 @@ final class SnapshotTimeline {
     private static final float CATCH_UP = 4;
 
     /**
+     * Ticks the drawn moment is behind the newest snapshot.
+     */
+    private final float delay;
+    /**
      * Snapshots from the one just before the drawn moment to the newest, oldest first.
      */
     private final Array<Protocol.Snapshot> snapshots = new Array<>();
@@ -29,6 +33,13 @@ final class SnapshotTimeline {
     private float renderTick = -1;
     private Protocol.Snapshot from, to;
     private float alpha;
+
+    /**
+     * Draws {@code delay} ticks behind the newest snapshot.
+     */
+    SnapshotTimeline(float delay) {
+        this.delay = delay;
+    }
 
     void add(Protocol.Snapshot s) {
         snapshots.add(s);
@@ -44,7 +55,7 @@ final class SnapshotTimeline {
      */
     void advance(float delta) {
         int newest = snapshots.peek().tick;
-        float target = newest - Network.INTERPOLATION_DELAY;
+        float target = newest - delay;
         if (renderTick < 0 || Math.abs(target - renderTick) > RESYNC) renderTick = target;
         else renderTick += delta * Network.TICK_RATE + (target - renderTick) * Math.min(1, delta * CATCH_UP);
         renderTick = Math.min(renderTick, newest);

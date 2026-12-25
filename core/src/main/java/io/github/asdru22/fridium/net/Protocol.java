@@ -23,6 +23,35 @@ public final class Protocol {
     }
 
     /**
+     * Client to server, instead of a {@link Join}: what game is this? Answered with a {@link GameInfo}, or not at all
+     * while there is none to join. The client hangs up after it.
+     */
+    public static final class Probe {
+    }
+
+    /**
+     * Server to a client that sent a {@link Probe}: the game, for the list of games to join.
+     */
+    public static final class GameInfo {
+        /**
+         * The host's {@link WireVersion#CURRENT}.
+         */
+        public int version;
+        /**
+         * Name of the player hosting it.
+         */
+        public String host;
+        /**
+         * Players seated, and the most it takes.
+         */
+        public int players, capacity;
+        /**
+         * Whether it started, so only players with a hero in it may still join.
+         */
+        public boolean started;
+    }
+
+    /**
      * Client to server, once after connecting: take a seat in the room under this name, which the server cleans with
      * {@link PlayerNames#clean}. Answered with a {@link RoomState}, or a {@link Refused}.
      */
@@ -36,6 +65,10 @@ public final class Protocol {
          * What the player is called, for display only.
          */
         public String name;
+        /**
+         * The player's {@link WireVersion#CURRENT}; the server refuses any other than its own.
+         */
+        public int version;
     }
 
     /**

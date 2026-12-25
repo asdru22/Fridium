@@ -31,7 +31,6 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.*;
 import io.github.asdru22.fridium.net.MessageHandlers;
-import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.net.sync.StateFields;
@@ -45,7 +44,7 @@ import java.util.random.RandomGenerator;
  * Client side: mirrors the server's world. Takes the messages {@link GameClient} received and keeps one replica entity,
  * marked with {@link ReplicaComponent}, per networked server entity, built by {@link ReplicaFactory}.
  * <p>
- * The world is drawn at the moment {@link SnapshotTimeline} keeps, {@link Network#INTERPOLATION_DELAY} ticks behind
+ * The world is drawn at the moment {@link SnapshotTimeline} keeps, {@link GameClient#interpolationDelay} ticks behind
  * the newest snapshot, interpolating between the two snapshots around it. Hits, heals, projectile impacts and XP dust are shown, and deaths, attacks
  * and dashes played, when the drawn moment reaches the tick they happened on. The client's own hero is the exception:
  * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
@@ -68,7 +67,7 @@ public final class NetSyncSystem implements GameSystem {
     private final ReplicaFactory factory;
     private final RandomGenerator rng;
     private final IntMap<Entity> replicas = new IntMap<>();
-    private final SnapshotTimeline timeline = new SnapshotTimeline();
+    private final SnapshotTimeline timeline;
     private final Array<Protocol.HitEvent> pendingHits = new Array<>();
     private final Array<Protocol.HealEvent> pendingHeals = new Array<>();
     private final Array<Protocol.Impact> pendingImpacts = new Array<>();
@@ -116,6 +115,7 @@ public final class NetSyncSystem implements GameSystem {
                          FlightTarget coinCounter, XpCounterComponent xp, Consumer<Protocol.GameSummary> gameOver,
                          Consumer<String> nextLevel, Consumer<Protocol.CommandReply> commandReply) {
         this.client = client;
+        timeline = new SnapshotTimeline(client.interpolationDelay());
         this.coins = coins;
         this.coinCounter = coinCounter;
         this.progress = progress;

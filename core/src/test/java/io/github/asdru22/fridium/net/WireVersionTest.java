@@ -1,0 +1,27 @@
+package io.github.asdru22.fridium.net;
+
+import com.esotericsoftware.kryo.Kryo;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class WireVersionTest {
+    private static int of(Class<?>... types) {
+        var kryo = new Kryo();
+        for (var type : types) kryo.register(type);
+        return WireVersion.of(kryo);
+    }
+
+    @Test
+    void theSameMessagesHaveTheSameVersion() {
+        assertEquals(of(Protocol.Join.class, HeroClass.class), of(Protocol.Join.class, HeroClass.class));
+    }
+
+    @Test
+    void anotherOrderOrAnotherMessageIsAnotherVersion() {
+        int version = of(Protocol.Join.class, HeroClass.class);
+        assertNotEquals(version, of(HeroClass.class, Protocol.Join.class));
+        assertNotEquals(version, of(Protocol.Join.class));
+        assertNotEquals(version, of(Protocol.Join.class, HeroClass.class, NetKind.class));
+    }
+}

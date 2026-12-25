@@ -99,7 +99,8 @@ public final class SnapshotSystem implements GameSystem {
             if (!e.hasComponent(NetIdComponent.class)) assignId(e);
         });
         sendEvents(world);
-        if (tick % Network.SNAPSHOT_EVERY == 0) sendSnapshot(world);
+        // From the first tick on, so a new level shows at once.
+        if ((tick - 1) % Network.SNAPSHOT_EVERY == 0) sendSnapshot(world);
     }
 
     /**

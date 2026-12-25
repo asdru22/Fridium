@@ -13,15 +13,19 @@ import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.net.Tailnet;
+import io.github.asdru22.fridium.net.WireVersion;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -29,7 +33,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 /**
- * The authoritative game, hosted inside the host player's process: a KryoNet server on localhost that clients join, the
+ * The authoritative game, hosted inside the host player's process: a KryoNet server that clients join, the
  * host's own client included, stepped {@link Network#TICK_RATE} times a second on a thread of its own. Clients first sit
  * in the {@link Room} and pick their heroes; once the host starts, the room locks and everyone enters a {@link Match}
  * on the first level. From there the party goes through doors together, so one level is in play at a time
@@ -53,6 +57,10 @@ public final class GameServer implements Disposable {
     private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
     private final SplittableRandom rng = new SplittableRandom();
     private final Room room;
+    /**
+     * Whether other computers may join; a game for one player stays on this computer.
+     */
+    private final boolean open;
     private final Party party;
     /**
      * Builds the level of each room of the run, for doors.
@@ -67,7 +75,8 @@ public final class GameServer implements Disposable {
      * What each client message about the room does, by connection id. Messages about play go to the player's match.
      */
     private final MessageHandlers<Integer> handlers = new MessageHandlers<Integer>()
-        .on(Protocol.Join.class, (id, m) -> join(id, m.device, m.name))
+        .on(Protocol.Probe.class, (id, m) -> describe(id))
+        .on(Protocol.Join.class, this::join)
         .on(Protocol.PickHero.class, (id, m) -> pick(id, m.hero))
         .on(Protocol.StartMatch.class, (id, m) -> start(id))
         .on(Protocol.LeaveBehind.class, (id, m) -> leaveBehind(id, m.index, m.name));
@@ -89,6 +98,7 @@ public final class GameServer implements Disposable {
         this.firstMap = firstMap;
         this.rooms = rooms;
         this.room = new Room(capacity);
+        this.open = capacity > 1;
         this.party = party.apply(room);
     }
 
@@ -122,11 +132,19 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * Opens the port on localhost and starts ticking. Throws if the port is taken, for instance by another host.
+     * Opens the port and starts ticking. Throws if the port is taken, for instance by another host. Computers that are
+     * neither this one nor on its Tailscale network are cut off at once: the port is open to the whole local network,
+     * where anyone could read a device id, all it takes to claim its hero.
      */
     public void start() throws IOException {
         Network.register(server.getKryo());
         server.addListener(new Listener() {
+            @Override
+            public void connected(Connection connection) {
+                var from = connection.getRemoteAddressTCP();
+                if (from == null || !Tailnet.mayJoin(from.getAddress())) connection.close();
+            }
+
             @Override
             public void disconnected(Connection connection) {
                 int id = connection.getID();
@@ -141,7 +159,8 @@ public final class GameServer implements Disposable {
         });
         server.start();
         try {
-            server.bind(new InetSocketAddress(Network.HOST, Network.PORT), null);
+            server.bind(open ? new InetSocketAddress(Network.PORT)
+                : new InetSocketAddress(InetAddress.getLoopbackAddress(), Network.PORT), null);
         } catch (IOException e) {
             server.stop();
             throw e;
@@ -204,10 +223,18 @@ public final class GameServer implements Disposable {
     }
 
     /**
+     * Tells a client looking for games about this one.
+     */
+    private void describe(int connection) {
+        room.info().ifPresent(info -> outbox.toOne(connection, info));
+    }
+
+    /**
      * Seats the player; one coming back to a started game from the computer its hero is kept for enters the lobby.
      */
-    private void join(int connection, String device, String name) {
-        var refusal = room.join(connection, device, name);
+    private void join(int connection, Protocol.Join join) {
+        var refusal = join.version == WireVersion.CURRENT ? room.join(connection, join.device, join.name)
+            : Optional.of("The host plays another version");
         if (refusal.isPresent()) {
             var refused = new Protocol.Refused();
             refused.reason = refusal.get();

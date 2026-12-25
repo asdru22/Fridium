@@ -4,6 +4,7 @@ import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.server.GameServer;
 
 import java.io.IOException;
+import java.net.InetAddress;
 
 /**
  * One player's stay in a game, from the room to leaving: its connection, and for the host the {@link GameServer} it
@@ -25,7 +26,7 @@ public final class Session implements Disposable {
     public static Session host(GameServer server) throws IOException {
         try {
             server.start();
-            return new Session(connect(), server);
+            return new Session(connect(InetAddress.getLoopbackAddress()), server);
         } catch (IOException e) {
             server.dispose();
             throw e;
@@ -33,15 +34,15 @@ public final class Session implements Disposable {
     }
 
     /**
-     * Joins the game hosted on localhost.
+     * Joins the game hosted at {@code host}.
      */
-    public static Session join() throws IOException {
-        return new Session(connect(), null);
+    public static Session join(InetAddress host) throws IOException {
+        return new Session(connect(host), null);
     }
 
-    private static GameClient connect() throws IOException {
+    private static GameClient connect(InetAddress host) throws IOException {
         // Stops itself if connecting fails.
-        var client = new GameClient();
+        var client = new GameClient(host);
         client.connect();
         return client;
     }

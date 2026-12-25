@@ -8,6 +8,7 @@ import com.esotericsoftware.kryonet.Listener;
 import io.github.asdru22.fridium.net.Network;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -19,10 +20,18 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 public final class GameClient implements Disposable {
     private final Client client = new Client(Network.WRITE_BUFFER, Network.OBJECT_BUFFER);
     private final Queue<Object> inbox = new ConcurrentLinkedQueue<>();
+    private final InetAddress host;
     private volatile boolean connected;
 
     /**
-     * Connects to the host on localhost, waiting at most {@link Network#CONNECT_TIMEOUT} ms.
+     * A connection to the game hosted at {@code host}, not made until {@link #connect}.
+     */
+    public GameClient(InetAddress host) {
+        this.host = host;
+    }
+
+    /**
+     * Connects to the host, waiting at most {@link Network#CONNECT_TIMEOUT} ms.
      */
     public void connect() throws IOException {
         Network.register(client.getKryo());
@@ -41,7 +50,7 @@ public final class GameClient implements Disposable {
         client.start();
         connected = true;
         try {
-            client.connect(Network.CONNECT_TIMEOUT, Network.HOST, Network.PORT);
+            client.connect(Network.CONNECT_TIMEOUT, host, Network.PORT);
         } catch (IOException e) {
             connected = false;
             client.stop();
@@ -58,6 +67,13 @@ public final class GameClient implements Disposable {
 
     public void send(Object message) {
         if (connected) client.sendTCP(message);
+    }
+
+    /**
+     * Ticks to draw behind the newest snapshot, by how evenly they come from this host.
+     */
+    public float interpolationDelay() {
+        return host.isLoopbackAddress() ? Network.LOCAL_DELAY : Network.REMOTE_DELAY;
     }
 
     /**

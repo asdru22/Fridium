@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 
+import java.net.InetAddress;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ClientInputSystemTest {
@@ -37,7 +38,7 @@ class ClientInputSystemTest {
             .addComponent(AimComponent.class, new AimComponent())
             .addComponent(ComboComponent.class, combo);
         // Never connected, so what the system sends goes nowhere.
-        var client = new GameClient();
+        var client = new GameClient(InetAddress.getLoopbackAddress());
         world.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
             () -> false, new IsoView(0, 0), new AttackMirror(), StatsComponent::new, skills, () -> -1));
 
