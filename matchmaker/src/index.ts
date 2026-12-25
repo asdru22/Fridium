@@ -1,10 +1,12 @@
 import { isCode, newCode } from "./codes";
+import { network } from "./network";
 import { KEY_HEADER, type Environment } from "./room";
 
+// Only the Room and the handler may be exported here: the Workers runtime does not start with anything else.
 export { Room } from "./room";
 
 /** Header a host asks for its old code with, after losing its connection. */
-export const CODE_HEADER = "X-Room-Code";
+const CODE_HEADER = "X-Room-Code";
 /** Secrets shorter than this could be guessed. */
 const KEY = /^[A-Za-z0-9_-]{32,128}$/;
 /** New codes tried before giving up; one is taken about never. */
@@ -55,19 +57,6 @@ function room(env: Environment, code: string, role: "host" | "join", request: Re
 async function limited(limit: RateLimit, request: Request): Promise<boolean> {
   const { success } = await limit.limit({ key: network(request.headers.get("CF-Connecting-IP") ?? "") });
   return !success;
-}
-
-/** One home's part of `address`: an IPv6 one is handed out with 2^64 more to change to. */
-export function network(address: string): string {
-  if (!address.includes(":")) return address;
-  const [head = "", tail] = address.split("::");
-  const groups = head === "" ? [] : head.split(":");
-  if (tail !== undefined) {
-    const end = tail === "" ? [] : tail.split(":");
-    while (groups.length + end.length < 8) groups.push("0");
-    groups.push(...end);
-  }
-  return groups.slice(0, 4).join(":");
 }
 
 function tooMany(): Response {

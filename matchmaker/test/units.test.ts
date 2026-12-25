@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALPHABET, isCode, LENGTH, newCode } from "../src/codes";
-import { network } from "../src/index";
+import * as entry from "../src/index";
+import { network } from "../src/network";
 import { MAX_MESSAGE, readMessage, readSignal } from "../src/signals";
 
 describe("codes", () => {
@@ -61,5 +62,11 @@ describe("network", () => {
     expect(network("2001:db8:1:2::9")).toBe("2001:db8:1:2");
     expect(network("2001:db8::1")).toBe("2001:db8:0:0");
     expect(network("::1")).toBe("0:0:0:0");
+  });
+});
+
+describe("the entry module", () => {
+  it("exports only what the Workers runtime starts with", () => {
+    expect(Object.keys(entry).sort()).toEqual(["Room", "default"]);
   });
 });
