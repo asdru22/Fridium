@@ -8,6 +8,9 @@ buildscript {
   }
   dependencies {
     classpath "com.badlogicgames.gdx:gdx-tools:$gdxVersion"
+    // Packages the game in lwjgl3. Here and not there, because it loads its icon library with the class of libGDX that
+    // comes with gdx-tools, which finds only what is on this classpath.
+    classpath "io.github.fourlastor:construo:2.4.2"
   }
 }
 

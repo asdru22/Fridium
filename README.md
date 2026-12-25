@@ -31,3 +31,7 @@ Useful Gradle tasks and flags:
 
 Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
 For example, `core:clean` removes `build` folder only from the `core` project.
+
+## Releasing
+
+Publish a release on GitHub, with a new tag on `master`. The workflow `.github/workflows/release.yml` tests that version, builds it and attaches `Fridium-windows.zip` to the release. The zip has Java in it, so players only unzip it and start `Fridium.exe`.

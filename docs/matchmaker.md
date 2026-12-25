@@ -31,7 +31,7 @@ You need this once. Everything runs from the `matchmaker/` folder and needs [Nod
 
    The first time, it asks you to choose a `workers.dev` name for your account. At the end it prints the address, such as `https://fridium-matchmaker.NAME.workers.dev`. Opened in a browser, that address says "Fridium matchmaker".
 
-5. Put the address into the game: `DEPLOYED` in `core/src/main/java/io/github/asdru22/fridium/net/rtc/Matchmaker.java`. Build the game again and give that build to your friends. To try the address before that, start the game with it:
+5. Put the address into the game: `DEPLOYED` in `core/src/main/java/io/github/asdru22/fridium/net/rtc/Matchmaker.java`. Then publish a release (see "Releasing" in the README) and give its zip to your friends. To try the address before that, start the game with it:
 
    ```powershell
    ./gradlew lwjgl3:run "-Dfridium.matchmaker=https://fridium-matchmaker.NAME.workers.dev"
