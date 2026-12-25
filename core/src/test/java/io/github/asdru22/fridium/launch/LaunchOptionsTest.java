@@ -13,18 +13,21 @@ class LaunchOptionsTest {
     }
 
     @Test
-    void byDefaultThereAreNoCommandsAndNoSplash() {
-        assertEquals(new LaunchOptions(false, true), of(Map.of()));
+    void allAreOffByDefault() {
+        assertEquals(new LaunchOptions(false, false, false), of(Map.of()));
     }
 
     @Test
     void aPropertyWithoutAValueIsOn() {
-        assertEquals(new LaunchOptions(true, true), of(Map.of(COMMANDS, "", SKIP_SPLASH, "")));
-        assertEquals(new LaunchOptions(true, true), of(Map.of(COMMANDS, "true", SKIP_SPLASH, "true")));
+        assertEquals(new LaunchOptions(true, true, true),
+            of(Map.of(COMMANDS, "", SKIP_SPLASH, "", FULLSCREEN, "")));
+        assertEquals(new LaunchOptions(true, true, true),
+            of(Map.of(COMMANDS, "true", SKIP_SPLASH, "true", FULLSCREEN, "true")));
     }
 
     @Test
     void falseIsOff() {
-        assertEquals(new LaunchOptions(false, false), of(Map.of(COMMANDS, "false", SKIP_SPLASH, "False")));
+        assertEquals(new LaunchOptions(false, false, false),
+            of(Map.of(COMMANDS, "false", SKIP_SPLASH, "False", FULLSCREEN, "false")));
     }
 }

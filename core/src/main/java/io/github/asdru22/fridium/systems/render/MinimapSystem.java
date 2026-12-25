@@ -18,6 +18,8 @@ import io.github.asdru22.fridium.render.MinimapLayout;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.ui.GamePixels;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * Client side: the minimap in the top-right corner of the window: the level from above ({@link MinimapTexture}) with a
  * dot for every living entity that has a {@link MapMarkComponent}. It turns with the view and follows whoever the camera
@@ -33,6 +35,7 @@ public final class MinimapSystem implements GameSystem, Disposable {
     private final Level level;
     private final IsoView view;
     private final BlockColors colors;
+    private final BooleanSupplier visible;
     /**
      * Where the camera last followed someone, in tiles.
      */
@@ -44,19 +47,25 @@ public final class MinimapSystem implements GameSystem, Disposable {
     private MinimapLayout layout;
     private MinimapTexture ground;
 
-    public MinimapSystem(GamePixels canvas, Level level, IsoView view, BlockColors colors) {
+    /**
+     * Draws only while {@code visible} says so, asked every frame.
+     */
+    public MinimapSystem(GamePixels canvas, Level level, IsoView view, BlockColors colors, BooleanSupplier visible) {
         this.canvas = canvas;
         this.level = level;
         this.view = view;
         this.colors = colors;
+        this.visible = visible;
         middle = new Vector2((level.width() - 1) / 2f, (level.height() - 1) / 2f);
     }
 
     @Override
     public void update(World world, float delta) {
-        turn();
+        // Followed while hidden too: with no one to follow, it shows where the last one was.
         world.firstWith(CameraTargetComponent.class, TransformComponent.class)
             .ifPresent(t -> middle.set(t.pos.x, t.pos.y));
+        if (!visible.getAsBoolean()) return;
+        turn();
 
         int cell = layout.cell();
         int columns = layout.shownColumns(), rows = layout.shownRows();

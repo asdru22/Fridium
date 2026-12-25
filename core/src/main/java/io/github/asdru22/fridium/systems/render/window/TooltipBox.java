@@ -39,7 +39,7 @@ public final class TooltipBox {
      */
     public int draw(List<ItemTooltip.Line> lines, Color outline, int scroll) {
         var kit = canvas.kit();
-        int size = canvas.scale(), width = canvas.width(), height = canvas.height();
+        int size = canvas.unit(), width = canvas.width(), height = canvas.height();
         lines = wrap(lines, Math.min(MAX_WIDTH, width - 2 * PAD - 2));
         int w = 0;
         int h = 0;

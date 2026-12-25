@@ -77,11 +77,18 @@ public final class UiStage extends Stage {
     }
 
     /**
-     * Starts hearing input. Tells the stage where the mouse is without an event, so a button under a mouse at rest looks
-     * hovered, but no list moves its highlight: a drag of nothing does that.
+     * Starts hearing input, all of it.
      */
     public void listen() {
         Gdx.input.setInputProcessor(this);
+        findMouse();
+    }
+
+    /**
+     * Tells the stage where the mouse is without an event, so a button under a mouse at rest looks hovered, but no list
+     * moves its highlight: a drag of nothing does that. Call it when the stage starts hearing input.
+     */
+    public void findMouse() {
         touchDragged(Gdx.input.getX(), Gdx.input.getY(), 0);
     }
 
@@ -126,7 +133,24 @@ public final class UiStage extends Stage {
      * Whether the mouse is over an actor right now, so a click is for the stage and not for what lies under it.
      */
     public boolean takesMouse() {
+        return underMouse() != null;
+    }
+
+    private Actor underMouse() {
         screenToStageCoordinates(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
-        return hit(mouse.x, mouse.y, true) != null;
+        return hit(mouse.x, mouse.y, true);
+    }
+
+    /**
+     * Gives the wheel to what is under the mouse, unless something has the scroll focus. Returns false if nothing used it.
+     */
+    @Override
+    public boolean scrolled(float amountX, float amountY) {
+        var under = getScrollFocus() == null ? underMouse() : null;
+        if (under == null) return super.scrolled(amountX, amountY);
+        setScrollFocus(under);
+        boolean used = super.scrolled(amountX, amountY);
+        if (getScrollFocus() == under) setScrollFocus(null);
+        return used;
     }
 }

@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.sounds.SoundRef;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -47,5 +48,19 @@ final class ReplicaFactory {
             .addComponent(ReplicaComponent.class, new ReplicaComponent(s.id, s.kind, s.attackSeq));
         visuals.get(s.kind).build(world, e, s, s.id == heroId);
         return e;
+    }
+
+    /**
+     * What is heard as a {@code kind} appears, or null.
+     */
+    SoundRef arrival(NetKind kind) {
+        return visuals.get(kind).arrival();
+    }
+
+    /**
+     * What is heard as a {@code kind} is gone, or null.
+     */
+    SoundRef departure(NetKind kind) {
+        return visuals.get(kind).departure();
     }
 }

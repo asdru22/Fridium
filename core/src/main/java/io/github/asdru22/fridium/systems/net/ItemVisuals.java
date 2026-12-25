@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.systems.net;
 
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
@@ -40,5 +42,10 @@ final class ItemVisuals implements ReplicaVisuals {
             .addComponent(ShadowComponent.class, new ShadowComponent(6, Iso.FEET, (InventorySprites.SIZE - 2 * Iso.SPRITE_CENTER) / 2))
             .addComponent(VisualComponent.class,
                 VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR));
+    }
+
+    @Override
+    public SoundRef arrival() {
+        return Sounds.LOOT_DROP;
     }
 }

@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.heroes;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.MageWeapons;
@@ -10,6 +11,7 @@ import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.items.RougeWeapons;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -42,6 +44,7 @@ public final class Heroes {
         .stat(Stat.MAX_MANA, 80)
         .stat(Stat.MANA_REGEN, 5)
         .attackKind(Hit.Kind.MELEE)
+        .sounds(ActorSounds.hero(Sounds.ATTACK_SWORD))
         .attack((hero, inventory) -> hero.addComponent(MeleeAttackComponent.class,
             new MeleeAttackComponent(inventory.meleeWeapon().orElse(null))))
         .register();
@@ -63,6 +66,7 @@ public final class Heroes {
         .stat(Stat.MAX_MANA, 75)
         .stat(Stat.MANA_REGEN, 5)
         .attackKind(Hit.Kind.RANGED)
+        .sounds(ActorSounds.hero(null))
         .attack((hero, inventory) -> hero.addComponent(RangedAttackComponent.class,
             new RangedAttackComponent(inventory.rangedWeapon().orElse(null))))
         .register();
@@ -85,6 +89,7 @@ public final class Heroes {
         .stat(Stat.MAX_MANA, 120)
         .stat(Stat.MANA_REGEN, 7)
         .attackKind(Hit.Kind.MAGIC)
+        .sounds(ActorSounds.hero(null))
         .attack((hero, inventory) -> hero.addComponent(RangedAttackComponent.class,
             new RangedAttackComponent(inventory.rangedWeapon().orElse(null))))
         .register();
@@ -106,6 +111,7 @@ public final class Heroes {
         .stat(Stat.MAX_MANA, 90)
         .stat(Stat.MANA_REGEN, 5)
         .attackKind(Hit.Kind.MELEE)
+        .sounds(ActorSounds.hero(Sounds.ATTACK_DAGGERS))
         .attack((hero, inventory) -> hero.addComponent(MeleeAttackComponent.class,
             new MeleeAttackComponent(inventory.meleeWeapon().orElse(null))))
         .register();

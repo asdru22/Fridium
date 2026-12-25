@@ -1,0 +1,122 @@
+package io.github.asdru22.fridium.systems.render;
+
+import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import io.github.asdru22.fridium.client.Action;
+import io.github.asdru22.fridium.client.Controls;
+import io.github.asdru22.fridium.client.ScriptedRawInput;
+import io.github.asdru22.fridium.client.Settings;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.systems.render.window.WindowTab;
+import io.github.asdru22.fridium.text.Txt;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class CharacterWindowSystemTest {
+    /**
+     * A tab with one step to go {@link #back} while {@link #busy}.
+     */
+    private static final class FakeTab implements WindowTab {
+        private final Action key;
+        private boolean busy;
+
+        FakeTab(Action key) {
+            this.key = key;
+        }
+
+        @Override
+        public Txt title() {
+            return Txt.WINDOW_SKILLS;
+        }
+
+        @Override
+        public Action key() {
+            return key;
+        }
+
+        @Override
+        public Actor actor() {
+            return null;
+        }
+
+        @Override
+        public boolean back() {
+            boolean was = busy;
+            busy = false;
+            return was;
+        }
+
+        @Override
+        public void reset() {
+            busy = false;
+        }
+    }
+
+    private final ScriptedRawInput raw = new ScriptedRawInput();
+    private final FakeTab first = new FakeTab(Action.INVENTORY), keyless = new FakeTab(null),
+        last = new FakeTab(Action.SKILLS);
+    private boolean covered;
+    private final CharacterWindowSystem window =
+        new CharacterWindowSystem(new Controls(new Settings(), raw), () -> covered, List.of(first, keyless, last));
+    private final World world = new World().addSystem(window);
+
+    private void press(int key) {
+        raw.press(key);
+        world.update(0.01f);
+        raw.release(key);
+        raw.nextFrame();
+    }
+
+    @Test
+    void aTabsKeyOpensItAndClosesItAgain() {
+        press(Keys.K);
+        assertTrue(window.isOpen());
+        assertSame(last, window.current());
+        press(Keys.I);
+        assertTrue(window.isOpen());
+        assertSame(first, window.current());
+        press(Keys.I);
+        assertFalse(window.isOpen());
+    }
+
+    @Test
+    void theNextTabKeyGoesRoundOnlyWhileOpen() {
+        press(Keys.TAB);
+        assertFalse(window.isOpen());
+        press(Keys.I);
+        press(Keys.TAB);
+        assertSame(keyless, window.current());
+        press(Keys.TAB);
+        press(Keys.TAB);
+        assertSame(first, window.current());
+    }
+
+    @Test
+    void backUndoesInTheTabBeforeItCloses() {
+        assertFalse(window.back());
+        press(Keys.K);
+        last.busy = true;
+        assertTrue(window.back());
+        assertTrue(window.isOpen());
+        assertTrue(window.back());
+        assertFalse(window.isOpen());
+    }
+
+    @Test
+    void aTabLeftForgetsWhatWasHalfDone() {
+        press(Keys.K);
+        last.busy = true;
+        window.show(first);
+        assertFalse(last.busy);
+    }
+
+    @Test
+    void keysAreIgnoredUnderTheOptions() {
+        covered = true;
+        press(Keys.I);
+        assertFalse(window.isOpen());
+    }
+}

@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.audio.ActorSoundsComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.MouseAimComponent;
@@ -22,6 +23,8 @@ import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.MapMark;
 import io.github.asdru22.fridium.render.TeamLooks;
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 
 /**
  * {@link NetKind#HERO}: another player's hero gets a health bar and effect icons; the client's own hero gets the
@@ -36,7 +39,11 @@ final class HeroVisuals implements ReplicaVisuals {
 
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
-        actors.add(e, s, Heroes.of(HeroClass.valueOf(s.look)).look())
+        var def = Heroes.of(HeroClass.valueOf(s.look));
+        actors.add(e, s, def.look())
+            // The player has to notice the hits its own hero takes.
+            .addComponent(ActorSoundsComponent.class,
+                new ActorSoundsComponent(own ? def.sounds().hurtBy(Sounds.COMBAT_HURT) : def.sounds()))
             .addComponent(ManaComponent.class, new ManaComponent(s.maxMana))
             .addComponent(MapMarkComponent.class, new MapMarkComponent(own ? MapMark.OWN_HERO : MapMark.TEAMMATE));
         if (!own) {
@@ -55,5 +62,10 @@ final class HeroVisuals implements ReplicaVisuals {
             .addComponent(WasdMovementComponent.class, new WasdMovementComponent(s.moveSpeed))
             .addComponent(JumpComponent.class, new JumpComponent(s.jumpSpeed))
             .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY));
+    }
+
+    @Override
+    public SoundRef arrival() {
+        return Sounds.LIFE_REVIVE;
     }
 }

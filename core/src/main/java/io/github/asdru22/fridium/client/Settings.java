@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.client;
 
+import io.github.asdru22.fridium.audio.Volume;
 import io.github.asdru22.fridium.text.Language;
 
 import java.util.EnumMap;
@@ -21,6 +22,19 @@ public final class Settings {
      */
     public String name = "";
     public Language language = Language.ENGLISH;
+    /**
+     * Whether the game opens filling the screen, where it may ({@link GameWindow}).
+     */
+    public boolean fullscreen = true;
+    /**
+     * Whether the minimap shows, which {@link Action#MINIMAP} switches.
+     */
+    public boolean minimap = true;
+
+    /**
+     * How loud sound effects and music are.
+     */
+    public Volume effects = new Volume(100), music = new Volume(60);
 
     public Settings() {
         for (var action : Action.values()) bindings.put(action, action.defaultBinding());
@@ -45,6 +59,10 @@ public final class Settings {
         copy.zoom = zoom;
         copy.name = name;
         copy.language = language;
+        copy.effects = effects;
+        copy.music = music;
+        copy.fullscreen = fullscreen;
+        copy.minimap = minimap;
         return copy;
     }
 }

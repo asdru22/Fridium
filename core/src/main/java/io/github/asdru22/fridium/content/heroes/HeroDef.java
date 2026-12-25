@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.heroes;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -27,6 +28,7 @@ import java.util.function.BiConsumer;
  * @param starterWeapon the weapon a new hero wears in a basic start, plain; one of {@code weapons}
  * @param stats      starting stats before items and skills; {@link HeroBuilder} adds what every hero has alike
  * @param attackKind kind of hit its basic attack lands
+ * @param sounds     what it sounds like in a fight
  * @param attack     adds the component that makes its left click attack, given the hero and its inventory, whose weapon
  *                   it may read
  */
@@ -39,6 +41,7 @@ public record HeroDef(
     ItemDef starterWeapon,
     BaseStats stats,
     Hit.Kind attackKind,
+    ActorSounds sounds,
     BiConsumer<Entity, InventoryComponent> attack
 ) {
 

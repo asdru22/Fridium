@@ -1,13 +1,12 @@
 package io.github.asdru22.fridium.systems.render.window;
 
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import io.github.asdru22.fridium.client.Action;
-import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.text.Txt;
 
 /**
- * Client side: one tab of the {@link io.github.asdru22.fridium.systems.render.CharacterWindowSystem}. The window owns
- * the frame, the tab bar and the close button; a tab draws and handles only its own area. A new tab is a new class and
- * one entry in the window's list.
+ * Client side: one tab of the {@link io.github.asdru22.fridium.systems.render.CharacterWindow}. The window owns the frame,
+ * the tab bar and the close button; a tab, only its page. A new tab is a new class and one entry in the window's list.
  */
 public interface WindowTab {
     /**
@@ -22,10 +21,9 @@ public interface WindowTab {
     Action key();
 
     /**
-     * Draws the tab inside {@code area} and acts on its clicks, immediate mode. Called only while it shows, between
-     * the batch's begin and end.
+     * Its page, always the same one, which fills the window under the tab bar. It is on the stage only while it shows.
      */
-    void draw(World world, float delta, Area area);
+    Actor actor();
 
     /**
      * Goes back one step inside the tab, such as dropping a held item. Returns false if there was nothing to undo, so
@@ -42,15 +40,8 @@ public interface WindowTab {
     }
 
     /**
-     * A rectangle in game pixels, bottom-left corner at {@code x}, {@code y}.
+     * Called for a left click anywhere but on the page while it shows.
      */
-    record Area(int x, int y, int w, int h) {
-        public int top() {
-            return y + h;
-        }
-
-        public int right() {
-            return x + w;
-        }
+    default void clickedBeside() {
     }
 }

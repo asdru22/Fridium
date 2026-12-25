@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.combat.effects.RaiseGuard;
 import io.github.asdru22.fridium.combat.effects.RunBraceUpgrades;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -22,6 +23,7 @@ public final class Effects {
 
     public static final EffectDef STRENGTH = EffectDef.builder("strength", Sprites.EFFECTS_STRENGTH)
         .bonus(Bonus.percent(Stat.DAMAGE, 25))
+        .sound(Sounds.ABILITY_STRENGTH)
         .register();
     /**
      * Shows that a mob was taunted and chases its taunter alone; changes no stat. Given and ended with the taunt
@@ -44,6 +46,7 @@ public final class Effects {
     public static final EffectDef BRACED = EffectDef.builder("braced", Sprites.EFFECTS_BRACE)
         .bonus(Bonus.flat(Stat.DEFENSE, 30))
         .rule(new RunBraceUpgrades())
+        .sound(Sounds.ABILITY_BRACE)
         .register();
 
     /**
@@ -55,6 +58,7 @@ public final class Effects {
         .rule(new RaiseGuard(120))
         .rule(new RunBraceUpgrades())
         .endedByAttack()
+        .sound(Sounds.ABILITY_GUARD)
         .register();
     /**
      * Near a braced paladin with Shared Vigil ({@link io.github.asdru22.fridium.combat.upgrades.SharedVigil}): takes 15%
@@ -70,6 +74,7 @@ public final class Effects {
      */
     public static final EffectDef MARKED = EffectDef.builder("marked", Sprites.MISSING_ITEM)
         .bonus(Bonus.flat(Stat.DAMAGE_TAKEN, 20))
+        .sound(Sounds.ABILITY_JUDGEMENT)
         .register();
 
     /**
@@ -94,6 +99,7 @@ public final class Effects {
      */
     public static final EffectDef INVISIBLE = EffectDef.builder("invisible", Sprites.EFFECTS_INVISIBLE)
         .rule(new Hide())
+        .sound(Sounds.ABILITY_VANISH)
         .register();
 
     private Effects() {

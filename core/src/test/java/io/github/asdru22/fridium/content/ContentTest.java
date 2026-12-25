@@ -242,15 +242,16 @@ class ContentTest {
     }
 
     /**
-     * Definitions and sprite names are read by the server too, so they must not pull in anything that draws, or in
+     * Definitions, sprite names and sound names are read by the server too, so they must not pull in anything that draws, or in
      * the systems and screens that use them.
      */
     @Test
-    void contentAndSpriteNamesStayFreeOfDrawingAndSystems() throws IOException {
-        var forbidden = List.of("import com.badlogic.gdx.graphics", "import io.github.asdru22.fridium.systems.",
+    void contentAndAssetNamesStayFreeOfDrawingAndSystems() throws IOException {
+        var forbidden = List.of("import com.badlogic.gdx.graphics", "import com.badlogic.gdx.audio", "import io.github.asdru22.fridium.audio.",
+            "import io.github.asdru22.fridium.systems.",
             "import io.github.asdru22.fridium.screens.", "import io.github.asdru22.fridium.client.",
             "import io.github.asdru22.fridium.server.");
-        for (var folder : List.of("content", "sprites")) {
+        for (var folder : List.of("content", "sprites", "sounds")) {
             try (Stream<Path> files = Files.walk(SOURCES.resolve(folder))) {
                 for (var file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                     for (var line : Files.readAllLines(file))

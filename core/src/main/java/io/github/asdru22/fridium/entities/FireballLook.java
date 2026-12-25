@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.sounds.Sounds;
 
 import java.util.random.RandomGenerator;
 
@@ -60,11 +61,13 @@ public final class FireballLook implements ProjectileLook {
 
     @Override
     public void launched(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
+        WorldSound.play(world, Sounds.PROJECTILE_FIREBALL_LAUNCH, pos);
         Sparks.muzzle(world, pos, dir, EMBERS, rng);
     }
 
     @Override
     public void impact(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
+        WorldSound.play(world, Sounds.PROJECTILE_FIREBALL_IMPACT, pos);
         Sparks.impact(world, pos, dir, EMBERS, rng);
     }
 }

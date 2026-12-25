@@ -1,5 +1,8 @@
 package io.github.asdru22.fridium.screens;
 
+import io.github.asdru22.fridium.sounds.Sounds;
+import io.github.asdru22.fridium.systems.audio.LevelUpSoundSystem;
+import io.github.asdru22.fridium.systems.audio.MovementSoundSystem;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.Gdx;
@@ -10,6 +13,8 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
@@ -18,10 +23,12 @@ import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.Main;
+import io.github.asdru22.fridium.audio.SoundBoard;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.CommandLine;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.client.GameWindow;
 import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.Settings;
@@ -30,10 +37,12 @@ import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.progression.XpCounterComponent;
+import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.FlightTarget;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
@@ -50,6 +59,7 @@ import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.animation.SquishSystem;
+import io.github.asdru22.fridium.systems.audio.SoundSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
 import io.github.asdru22.fridium.systems.camera.CameraWheelSystem;
 import io.github.asdru22.fridium.systems.camera.SpectateSystem;
@@ -66,9 +76,7 @@ import io.github.asdru22.fridium.systems.render.window.SkillsTab;
 import io.github.asdru22.fridium.systems.render.window.StatsTab;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.OptionsPanel;
-import io.github.asdru22.fridium.ui.PixelPainter;
 import io.github.asdru22.fridium.ui.Pointer;
-import io.github.asdru22.fridium.ui.Ui;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 import io.github.asdru22.fridium.ui.stage.UiStage;
 
@@ -119,16 +127,18 @@ public final class GameScreen extends ScreenAdapter {
      * The level the server moved the party to, once it did; played after this frame.
      */
     private Level next;
+    /**
+     * For what is heard as the screen ends, which must outlast its world.
+     */
+    private final SoundBoard sounds;
     private final Controls controls;
+    private final Settings settings;
+    private final SettingsStore store;
     private final OptionsPanel options;
     /**
-     * Holds {@link #options}, over the whole window.
+     * Holds the windows over the game, which also says when the mouse is theirs.
      */
     private final UiStage stage;
-    /**
-     * The widgets of the windows over the game, which also says when the mouse is theirs.
-     */
-    private final Ui ui;
     private final ExtendViewport viewport;
     private final World world;
     private final RenderSystem renderSystem;
@@ -147,7 +157,7 @@ public final class GameScreen extends ScreenAdapter {
      */
     private final IsoView view;
     /**
-     * The mouse and keyboard of the windows over the game and {@link CameraWheelSystem}. Its wheel hears input events while this
+     * The wheel for {@link CameraWheelSystem}: what no window over the game used of it. It hears input events while this
      * screen shows.
      */
     private final GdxRawInput raw = new GdxRawInput();
@@ -156,23 +166,26 @@ public final class GameScreen extends ScreenAdapter {
      */
     private final CommandLine command = new CommandLine();
     /**
-     * Hears input events while this screen shows: the console's typing first, then the options, then the wheel.
+     * Hears input events while this screen shows: the console's typing first, then the stage, then the wheel.
      */
     private final InputMultiplexer events = new InputMultiplexer();
 
     /**
-     * {@code kit} is what {@link Main} draws with, shared by the render systems, and {@code skin} the look of the options. Plays {@code level}, which the server
+     * {@code kit} is what {@link Main} draws with, shared by the render systems, and {@code skin} the look of the options. {@code sounds} plays what is heard. Plays {@code level}, which the server
      * just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
      * client. The command console opens only with {@code commands}. Leaving goes where {@code end} says; when the game is over, the session and the summary go to
      * {@code gameOver}; when the server moves the party to another level, the session and that level go to
      * {@code nextLevel}.
      */
-    public GameScreen(PixelKit kit, UiSkin skin, ClientSprites sprites, Controls controls, Settings settings,
-                      SettingsStore store, Session session, Level level, HeroClass hero, boolean commands,
-                      GameEnd end, BiConsumer<Session, Protocol.GameSummary> gameOver,
+    public GameScreen(PixelKit kit, UiSkin skin, ClientSprites sprites, SoundBoard sounds, Controls controls,
+                      Settings settings, SettingsStore store, GameWindow gameWindow, Session session, Level level,
+                      HeroClass hero, boolean commands, GameEnd end, BiConsumer<Session, Protocol.GameSummary> gameOver,
                       BiConsumer<Session, Level> nextLevel) {
         this.controls = controls;
+        this.settings = settings;
+        this.store = store;
         this.nextLevel = nextLevel;
+        this.sounds = sounds;
         this.gameOver = gameOver;
         this.end = end;
         this.session = session;
@@ -181,27 +194,18 @@ public final class GameScreen extends ScreenAdapter {
         // At least 240x210 pixels, shown at 3x in the default 720x630 window. A wider or taller window shows more of
         // the world instead of black bars.
         viewport = new ExtendViewport(240, 210, new OrthographicCamera());
-        options = new OptionsPanel(skin, settings, store, controls, true, null, () -> {
+        options = new OptionsPanel(skin, sounds, settings, store, controls, gameWindow, true, null, () -> {
         });
         stage = new UiStage(skin, () -> Iso.uiScale(viewport));
-        stage.table().background(skin.backdrop(Palette.PANEL)).padTop(OPTIONS_MARGIN).padBottom(OPTIONS_MARGIN).add(options).grow();
+        var pause = new Table().background(skin.backdrop(Palette.PANEL)).padTop(OPTIONS_MARGIN).padBottom(OPTIONS_MARGIN);
+        pause.setTouchable(Touchable.enabled);
+        pause.add(options).grow();
         view = IsoView.of(level);
         var rng = new SplittableRandom();
         // Read once a frame by PointerSystem; aiming, hovering and the windows all use it.
         var pointer = new Pointer();
         var canvas = new GamePixels(kit, pointer);
         var tooltips = new HudTooltips();
-        ui = new Ui(raw, new Ui.Mouse() {
-            @Override
-            public float x() {
-                return pointer.uiX();
-            }
-
-            @Override
-            public float y() {
-                return pointer.uiY();
-            }
-        }, new PixelPainter(kit, pointer::scale, pointer::scale));
         // The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
         var skills = new SkillsComponent(SkillTrees.of(hero), 0);
         // Empty until the server reports the player's items.
@@ -214,17 +218,19 @@ public final class GameScreen extends ScreenAdapter {
         Supplier<StatsComponent> ownStats = () -> Hero.stats(Heroes.of(hero), skills, items);
         // The options or the console have the keys.
         BooleanSupplier keysTaken = () -> options.isOpen() || command.isOpen();
-        var inventoryTab = new InventoryTab(canvas, controls, ui, raw, client, items, progress, skills, sprites.inventory(),
-            sprites.characters(), sprites.effects(), sprites.ui().coin());
-        window = new CharacterWindowSystem(canvas, controls, ui, keysTaken, List.of(inventoryTab,
-            new StatsTab(canvas, skills, items),
-            new LevelTab(canvas, progress, skills),
-            new SkillsTab(canvas, ui, raw, client, skills, ownStats, sprites.ui().skillPoint(), sprites.ui()::skill)));
+        // What actors on the stage draw with.
+        var onStage = canvas.onStage();
+        window = new CharacterWindowSystem(controls, keysTaken, List.of(
+            new InventoryTab(onStage, skin, controls, client, items, progress, skills, sprites.inventory(),
+                sprites.characters(), sprites.effects(), sprites.ui().coin(), this::ownEffects),
+            new StatsTab(skin, skills, items),
+            new LevelTab(skin, progress, skills),
+            new SkillsTab(onStage, skin, client, skills, ownStats, sprites.ui().skillPoint(), sprites.ui()::skill)));
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
         var itemHover = new PropHoverSystem(kit, viewport, pointer,
             () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen(), view);
         boolean hosting = session.hosting();
-        doors = new DoorWindowSystem(canvas, controls, ui, client, itemHover::hoveredId,
+        doors = new DoorWindowSystem(controls, client::send, itemHover::hoveredId,
             () -> !hosting || window.isOpen() || keysTaken.getAsBoolean());
         var console = new ConsoleSystem(canvas, controls, command,
             () -> !commands || window.isOpen() || options.isOpen() || doors.isOpen(), line -> {
@@ -235,7 +241,7 @@ public final class GameScreen extends ScreenAdapter {
         events.addProcessor(console.typing());
         events.addProcessor(stage);
         events.addProcessor(raw.wheel());
-        BooleanSupplier mouseTaken = () -> ui.takesMouse() || keysTaken.getAsBoolean();
+        BooleanSupplier mouseTaken = () -> stage.takesMouse() || keysTaken.getAsBoolean();
         BooleanSupplier attackBlocked = () -> mouseTaken.getAsBoolean() || itemHover.hovering();
         var heroDef = Heroes.of(hero);
         var attack = new AttackMirror();
@@ -254,13 +260,16 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new PredictionSystem(level))
             // After both have placed this frame's heights.
             .addSystem(new SquishSystem(level))
+            .addSystem(new MovementSoundSystem())
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new FlightSystem())
+            .addSystem(new LevelUpSoundSystem(progress, xp))
             .addSystem(new SpectateSystem())
             .addSystem(new CameraWheelSystem(viewport, view, raw, settings, () -> store.save(settings),
                 () -> mouseTaken.getAsBoolean() || window.isOpen() || doors.isOpen()))
             .addSystem(new CameraSystem(viewport, view, rng))
+            .addSystem(new SoundSystem(sounds, view))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
             .addSystem(new SwingPreviewSystem(controls, items, attackBlocked))
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))
@@ -276,16 +285,17 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
             .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, ownStats, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
-            .addSystem(minimap = new MinimapSystem(canvas, level, view, sprites.blockColors()))
+            .addSystem(minimap = new MinimapSystem(canvas, level, view, sprites.blockColors(),
+                () -> settings.minimap))
             .addSystem(window)
             .addSystem(doors)
+            .addSystem(new StageSystem(stage)
+                .window(window::isOpen, new CharacterWindow(skin, window))
+                .window(doors::isOpen, new DoorWindow(skin, doors))
+                .window(options::isOpen, pause))
             .addSystem(new HudTooltipSystem(tooltips, canvas,
                 () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen()))
             .addSystem(console)
-            // Under the cursor, so it is drawn on top of the options too.
-            .addSystem((w, delta) -> {
-                if (options.isOpen()) stage.render(delta);
-            })
             // Over a window or a thing in reach, the grab cursor shows; over a door or a grave in reach, its own cursor.
             .addSystem(cursor = new CursorSystem(kit, viewport, view, pointer, sprites.ui().cursor(heroDef),
                 sprites.ui().grabCursor(),
@@ -294,6 +304,13 @@ public final class GameScreen extends ScreenAdapter {
                 () -> settings.attackBar));
 
         addScenery(sprites, level);
+    }
+
+    /**
+     * The effects of the own hero; empty while it is dead.
+     */
+    private Optional<EffectIconsComponent> ownEffects() {
+        return world.firstWith(PlayerComponent.class, EffectIconsComponent.class);
     }
 
     /**
@@ -312,6 +329,7 @@ public final class GameScreen extends ScreenAdapter {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(events);
+        stage.findMouse();
         // CursorSystem draws its own.
         Gdx.graphics.setSystemCursor(SystemCursor.None);
     }
@@ -381,27 +399,31 @@ public final class GameScreen extends ScreenAdapter {
             end.leave(Text.get(Txt.MENU_DISCONNECTED));
             return;
         }
-        // The view turns a quarter turn either way, unless a window over the game is open.
+        // The view turns a quarter turn either way and the minimap shows or hides, unless a window over the game is open.
         if (!typing && !window.isOpen() && !options.isOpen() && !doors.isOpen()) {
             if (controls.justPressed(Action.TURN_LEFT)) view.turn(-1);
             if (controls.justPressed(Action.TURN_RIGHT)) view.turn(1);
+            if (controls.justPressed(Action.MINIMAP)) {
+                settings.minimap = !settings.minimap;
+                store.save(settings);
+            }
         }
         view.update(delta);
         ScreenUtils.clear(.14f, .15f, .2f, 1f);
-        ui.begin();
         world.update(delta);
-        ui.end();
         raw.endFrame();
         // Last, as leaving disposes this screen.
         if (summary != null) {
             var playing = session;
             session = null;
+            sounds.play(Sounds.WORLD_GAME_OVER);
             gameOver.accept(playing, summary);
             return;
         }
         if (next != null) {
             var playing = session;
             session = null;
+            sounds.play(Sounds.WORLD_DOOR);
             nextLevel.accept(playing, next);
             return;
         }

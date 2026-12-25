@@ -147,6 +147,14 @@ Most sizes follow `PixelFont.HEIGHT`. These do not, or run out of room:
    - `mouseTaken` asks the stage as well as `Ui`, until `Ui` is gone. The stage's scale is `Iso.uiScale`.
    - Moves `OptionsPanel` and `DoorWindowSystem` (rules and closing stay, drawing goes to a window actor).
    - Check: a click on a window never attacks or grabs; the click that opens the door window presses nothing in it.
+   - **Done.** `DoorWindowSystem` keeps the rules and is tested without a stage; `DoorWindow` is its actor. Learned on the
+     way:
+     - `StageSystem` puts a window's actor on the stage only while it is open. Closed ones then need no check of their own
+       for mouse, wheel or keys.
+     - Scene2D gives the wheel only to the actor with the scroll focus. `UiStage.scrolled` gives it to the one under the
+       mouse instead.
+     - `HeroInfoPopup` and `DoorWindow` share `Popup`.
+     - The console draws after the stage, so the server's answers now lie over the options too.
 
 8. **Character window** (Opus). `CharacterWindowSystem` keeps its keys and `back`; frame, tab bar and close button become
    a table (`TabBar.fit` still shortens titles). `WindowTab.draw` becomes `WindowTab.actor()`.
@@ -156,10 +164,18 @@ Most sizes follow `PixelFont.HEIGHT`. These do not, or run out of room:
      lays them out. Item rules and messages to the server do not change.
    - `SkillsTab`: one actor draws the `TreeLook`, moved and clipped by a `ScrollPane` in place of `Pan` and
      `GamePixels.clipped`; the skill window is a table.
+   - **Done.** `CharacterWindow` is the actor; the parts of each tab are classes of their own beside it. Learned on the way:
+     - What drew itself with `GamePixels` (`TreeLook`, `TooltipBox`) works inside an actor through `GamePixels.onStage()`,
+       whose unit is one font pixel instead of a window pixel.
+     - A press in a `ScrollPane` takes the scroll focus, so `SkillsTab` clears it when it opens a skill's window.
+     - Stats and level rows are 11 font pixels apart like all text, not 10; what no longer fits scrolls.
+     - A tree that is only too wide (the mage's) now moves sideways with the wheel, which did nothing there before.
+     - `Ui`, `PixelPainter`, `RowScroll` and `Pan` have no users left but their tests. `GamePixels.clipped` stays: `MinimapSystem` uses it.
 
 9. **Clean up** (Haiku). Delete `Ui`, `PixelPainter`, `RowScroll`, `Pan` and `UiTest` once nothing uses them, and
    `GamePixels.clipped` if unused. Rewrite the first paragraph of `docs/claude/client-ui.md`: a new screen is a
    `MenuStage`, a new window an actor on the game's stage.
+   - **Done.** `PanTest` went with `Pan`. `GamePixels.clipped` stays, as `MinimapSystem` uses it.
 
 ## Risks
 

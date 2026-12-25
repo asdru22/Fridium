@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane.ScrollPaneStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable;
@@ -24,10 +25,16 @@ public final class UiSkin {
      * Font pixels between a button's border and its text, on either side.
      */
     private static final int BUTTON_PADDING = 4;
+    /**
+     * Font pixels a scroll bar takes and how much of them it fills, at the right.
+     */
+    private static final int SCROLL_ROOM = 5, SCROLL_WIDTH = 2;
+    private static final Color TAB_SHOWN = new Color(0.18f, 0.18f, 0.27f, 1f);
 
     public final LabelStyle plain, dim, title, error;
-    public final TextButtonStyle button;
+    public final TextButtonStyle button, tab;
     public final TextFieldStyle field;
+    public final ScrollPaneStyle scroll;
     private final PixelKit kit;
 
     public UiSkin(PixelKit kit) {
@@ -38,6 +45,8 @@ public final class UiSkin {
         title = new LabelStyle(font, Palette.TITLE);
         error = new LabelStyle(font, Palette.DENIED);
         button = button(font);
+        tab = tab(font);
+        scroll = scroll();
         field = field(font);
     }
 
@@ -47,7 +56,10 @@ public final class UiSkin {
         return new TextFieldStyle(font, Color.WHITE, cursor, fill(Palette.LOCKED), box(Palette.DIM, Palette.PANEL));
     }
 
-    private Drawable fill(Color color) {
+    /**
+     * {@code color} all over, nothing for no size.
+     */
+    public Drawable fill(Color color) {
         return new BaseDrawable() {
             @Override
             public void draw(Batch batch, float x, float y, float width, float height) {
@@ -63,6 +75,29 @@ public final class UiSkin {
         style.fontColor = Color.WHITE;
         style.disabledFontColor = Palette.DIM;
         return style;
+    }
+
+    /**
+     * A window's tab, checked while it shows.
+     */
+    private TextButtonStyle tab(BitmapFont font) {
+        var style = new TextButtonStyle(box(Palette.OUTLINE, Palette.PANEL), null, box(Palette.OUTLINE, TAB_SHOWN), font);
+        style.over = box(Color.WHITE, Palette.PANEL);
+        style.checkedOver = box(Color.WHITE, TAB_SHOWN);
+        style.fontColor = Palette.DETAIL;
+        style.overFontColor = Color.WHITE;
+        style.checkedFontColor = Palette.GOLD;
+        style.checkedOverFontColor = Palette.GOLD;
+        return style;
+    }
+
+    private ScrollPaneStyle scroll() {
+        var room = new BaseDrawable();
+        room.setMinWidth(SCROLL_ROOM);
+        var knob = fill(Palette.LOCKED);
+        knob.setMinWidth(SCROLL_WIDTH);
+        knob.setMinHeight(SCROLL_ROOM);
+        return new ScrollPaneStyle(null, null, null, room, knob);
     }
 
     /**

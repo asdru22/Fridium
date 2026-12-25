@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
+import io.github.asdru22.fridium.components.audio.ActorSoundsComponent;
 import io.github.asdru22.fridium.components.render.TauntMarkComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.MapMarkComponent;
@@ -26,6 +27,7 @@ final class CreatureVisuals implements ReplicaVisuals {
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         actors.add(e, s, new SpriteRef(s.look))
+            .addComponent(ActorSoundsComponent.class, new ActorSoundsComponent(CreatureSounds.of(s.look)))
             .addComponent(OverheadBarComponent.class, new OverheadBarComponent(TeamLooks.health(s.team)))
             .addComponent(EffectIconsComponent.class, new EffectIconsComponent())
             .addComponent(TauntMarkComponent.class, new TauntMarkComponent())

@@ -16,6 +16,8 @@ import io.github.asdru22.fridium.entities.PropSprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.MapMark;
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 
 /**
  * {@link NetKind#CHEST}: a chest standing on the floor.
@@ -35,5 +37,10 @@ final class ChestVisuals implements ReplicaVisuals {
             .addComponent(MapMarkComponent.class, new MapMarkComponent(MapMark.CHEST))
             .addComponent(VisualComponent.class,
                 VisualComponent.of(new Animation<>(1f, Array.with(new AtlasSprite(props.chest()))), VisualComponent.ACTOR));
+    }
+
+    @Override
+    public SoundRef departure() {
+        return Sounds.LOOT_CHEST;
     }
 }

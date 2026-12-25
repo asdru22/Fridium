@@ -2,6 +2,12 @@ package io.github.asdru22.fridium.entities;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.sounds.Sounds;
+
+import java.util.random.RandomGenerator;
 
 /**
  * Client side: the {@code "arrow"} look, a short line of pixels from fletching to tip.
@@ -23,5 +29,15 @@ public final class ArrowLook implements ProjectileLook {
             // Pixmap rows grow downward, screen y grows upward.
             pixmap.drawPixel(x0 + size / 2 + Math.round(dx * along), y0 + size / 2 - 1 - Math.round(dy * along));
         }
+    }
+
+    @Override
+    public void launched(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
+        WorldSound.play(world, Sounds.PROJECTILE_ARROW_LAUNCH, pos);
+    }
+
+    @Override
+    public void impact(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
+        WorldSound.play(world, Sounds.PROJECTILE_ARROW_IMPACT, pos);
     }
 }

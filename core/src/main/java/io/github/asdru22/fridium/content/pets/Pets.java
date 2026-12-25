@@ -1,7 +1,9 @@
 package io.github.asdru22.fridium.content.pets;
 
 import io.github.asdru22.fridium.combat.Strike;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.Registry;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -22,6 +24,7 @@ public final class Pets {
      */
     public static final PetDef WOLF = PetDef.builder("wolf")
         .look(Sprites.MISSING_ENTITY)
+        .sounds(ActorSounds.creature(Sounds.ATTACK_ORC))
         .stat(Stat.MAX_HEALTH, 40)
         .stat(Stat.DAMAGE, 6)
         .stat(Stat.DEFENSE, 2)

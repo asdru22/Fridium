@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.enemies;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
@@ -17,8 +18,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Builds an {@link EnemyDef}, started by {@link EnemyDef#builder}. {@link #look} must be set; the rest default to an
- * enemy of level 1 with melee hits that stays put, never strikes, cannot hop, drops nothing, gives no XP, starts with
+ * Builds an {@link EnemyDef}, started by {@link EnemyDef#builder}. {@link #look} and {@link #sounds} must be set; the
+ * rest default to an enemy of level 1 with melee hits that stays put, never strikes, cannot hop, drops nothing, gives no XP, starts with
  * no effects, faces down-left and can be killed. Stats it names none of start at 0.
  */
 final class EnemyBuilder {
@@ -27,6 +28,7 @@ final class EnemyBuilder {
     private final Map<Stat, Double> stats = new EnumMap<>(Stat.class);
     private int level = 1;
     private Hit.Kind attackKind = Hit.Kind.MELEE;
+    private ActorSounds sounds;
     private EnemyDef.Chase chase;
     private Strike strike;
     private EnemyDef.Hop hop;
@@ -61,6 +63,11 @@ final class EnemyBuilder {
 
     EnemyBuilder attackKind(Hit.Kind attackKind) {
         this.attackKind = attackKind;
+        return this;
+    }
+
+    EnemyBuilder sounds(ActorSounds sounds) {
+        this.sounds = sounds;
         return this;
     }
 
@@ -118,11 +125,12 @@ final class EnemyBuilder {
     /**
      * The enemy, registered in {@link Enemies}: only call it for a constant there.
      *
-     * @throws NullPointerException if the look is missing
+     * @throws NullPointerException if the look or the sounds are missing
      */
     EnemyDef register() {
         Objects.requireNonNull(look, id + ": no look");
-        return Enemies.REGISTRY.register(new EnemyDef(id, look, new BaseStats(stats), level, attackKind, chase, strike,
-            hop, loot, xp, coins, Map.copyOf(effects), facing, refill));
+        Objects.requireNonNull(sounds, id + ": no sounds");
+        return Enemies.REGISTRY.register(new EnemyDef(id, look, new BaseStats(stats), level, attackKind, sounds, chase,
+            strike, hop, loot, xp, coins, Map.copyOf(effects), facing, refill));
     }
 }

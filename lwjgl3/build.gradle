@@ -165,6 +165,10 @@ construo {
     // java.net.http and jdk.crypto.ec (its encryption) reach the matchmaker.
     modules.addAll("java.base", "java.management", "java.desktop", "jdk.unsupported", "java.net.http", "jdk.crypto.ec")
   }
+  roast {
+    // The packaged game opens fullscreen, one run from Gradle in a window (see LaunchOptions).
+    vmArgs.add("-Dfridium.fullscreen")
+  }
 
   targets.configure {
     register("linuxX64", Target.Linux) {
@@ -221,8 +225,8 @@ construo {
     }
     register("winX64", Target.Windows) {
       architecture.set(Target.Architecture.X86_64)
-      // Optional: icon for Windows, as a PNG
-      icon.set(project.file("icons/logo.png"))
+      // The icon of the exe: the same as the window's (see Lwjgl3Launcher).
+      icon.set(project.file("src/main/resources/icon.png"))
 // You can use the JetBrains Runtime SDK for Java 25 if you need newer language features.
 // This needs you to build using Java 25 as the JDK Gradle uses.
 //      jdkUrl.set("https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.5.1-windows-x64-b635.102.zip")

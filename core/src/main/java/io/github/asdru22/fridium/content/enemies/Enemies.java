@@ -4,12 +4,14 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.combat.strikes.ShotBlow;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.progression.XpDrop;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -33,6 +35,7 @@ public final class Enemies {
      */
     public static final EnemyDef ORC = EnemyDef.builder("orc")
         .look(Sprites.CHARACTERS_ORC)
+        .sounds(ActorSounds.creature(Sounds.ATTACK_ORC))
         .stat(Stat.MAX_HEALTH, 50)
         .stat(Stat.DAMAGE, 8)
         .stat(Stat.DEFENSE, 5)
@@ -53,6 +56,7 @@ public final class Enemies {
      */
     public static final EnemyDef ORC_LANCER = EnemyDef.builder("orc_lancer")
         .look(Sprites.CHARACTERS_ORC_LANCER)
+        .sounds(ActorSounds.creature(Sounds.ATTACK_ORC))
         .stat(Stat.MAX_HEALTH, 45)
         .stat(Stat.DAMAGE, 10)
         .stat(Stat.DEFENSE, 4)
@@ -73,6 +77,7 @@ public final class Enemies {
      */
     public static final EnemyDef ORC_BRUTE = EnemyDef.builder("orc_brute")
         .look(Sprites.CHARACTERS_ORC_BRUTE)
+        .sounds(ActorSounds.creature(Sounds.ATTACK_BRUTE))
         .stat(Stat.MAX_HEALTH, 110)
         .stat(Stat.DAMAGE, 16)
         .stat(Stat.DEFENSE, 10)
@@ -93,6 +98,7 @@ public final class Enemies {
      */
     public static final EnemyDef ORC_SCOUT = EnemyDef.builder("orc_scout")
         .look(Sprites.CHARACTERS_ORC_SCOUT)
+        .sounds(ActorSounds.creature(null))
         .stat(Stat.MAX_HEALTH, 30)
         .stat(Stat.DAMAGE, 6)
         .stat(Stat.DEFENSE, 2)
@@ -113,6 +119,7 @@ public final class Enemies {
      */
     public static final EnemyDef DUMMY = EnemyDef.builder("dummy")
         .look(Sprites.CHARACTERS_TRAINING_DUMMY)
+        .sounds(ActorSounds.OBJECT)
         .stat(Stat.MAX_HEALTH, 1000)
         .facing(FacingComponent.Direction.UP_RIGHT)
         .refill(3)

@@ -10,15 +10,30 @@ import io.github.asdru22.fridium.systems.render.PixelKit;
 /**
  * Client side: draws HUD and windows in game pixels, at the whole-number {@link Pointer#scale}, origin at the window's
  * bottom-left corner, and tells whether the mouse is over a rectangle. Every window draws through it, so the
- * rectangle, frame and text rules live here only. Call between {@link PixelKit#beginScreen} and the batch's end.
+ * rectangle, frame and text rules live here only. Call between {@link PixelKit#beginScreen} and the batch's end, or
+ * {@link #onStage} from an actor's {@code draw}.
  */
 public final class GamePixels {
     private final PixelKit kit;
     private final Pointer pointer;
+    private final boolean onStage;
 
     public GamePixels(PixelKit kit, Pointer pointer) {
+        this(kit, pointer, false);
+    }
+
+    private GamePixels(PixelKit kit, Pointer pointer, boolean onStage) {
         this.kit = kit;
         this.pointer = pointer;
+        this.onStage = onStage;
+    }
+
+    /**
+     * The same for actors of the {@link io.github.asdru22.fridium.ui.stage.UiStage} over the game, whose batch counts in
+     * game pixels already.
+     */
+    public GamePixels onStage() {
+        return new GamePixels(kit, pointer, true);
     }
 
     public PixelKit kit() {
@@ -30,6 +45,13 @@ public final class GamePixels {
      */
     public int scale() {
         return pointer.scale();
+    }
+
+    /**
+     * Units of the batch per game pixel, for what is drawn straight through {@link #kit}.
+     */
+    public int unit() {
+        return onStage ? 1 : scale();
     }
 
     /**
@@ -63,7 +85,7 @@ public final class GamePixels {
      * Fills a rectangle with {@code c}.
      */
     public void fill(Color c, int x, int y, int w, int h) {
-        int s = scale();
+        int s = unit();
         kit.rect(c, 1, x * s, y * s, w * s, h * s);
     }
 
@@ -76,7 +98,7 @@ public final class GamePixels {
     }
 
     /**
-     * Runs {@code drawing}, showing only what of it falls inside the rectangle.
+     * Runs {@code drawing}, showing only what of it falls inside the rectangle. Not {@link #onStage}, where actors clip.
      */
     public void clipped(int x, int y, int w, int h, Runnable drawing) {
         int s = scale();
@@ -92,7 +114,7 @@ public final class GamePixels {
      * Shadowed text with its baseline-left corner at (x, baseline).
      */
     public void text(String text, int x, int baseline, Color color) {
-        int s = scale();
+        int s = unit();
         kit.text(text, x * s, baseline * s, s, color, 1);
     }
 
@@ -107,7 +129,7 @@ public final class GamePixels {
      * {@code region} stretched over the rectangle, untinted.
      */
     public void draw(TextureRegion region, float x, float y, float w, float h) {
-        int s = scale();
+        int s = unit();
         kit.batch().setColor(Color.WHITE);
         kit.batch().draw(region, x * s, y * s, w * s, h * s);
     }

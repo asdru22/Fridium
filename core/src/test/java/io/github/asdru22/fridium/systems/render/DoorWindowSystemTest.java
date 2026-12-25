@@ -8,32 +8,71 @@ import io.github.asdru22.fridium.components.level.DoorStateComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
-import io.github.asdru22.fridium.ui.Ui;
+import io.github.asdru22.fridium.net.Protocol;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class DoorWindowSystemTest {
-    /**
-     * With nothing to draw on or send through, any widget handled in the opening frame would throw.
-     */
-    @Test
-    void theOpeningClickPressesNothingInTheWindow() {
-        var raw = new ScriptedRawInput();
-        var ui = new Ui(raw, null, null);
-        var window = new DoorWindowSystem(null, new Controls(new Settings(), raw), ui, null, () -> 7, () -> false);
-        var world = new World().addSystem(window);
-        var door = new DoorStateComponent();
-        door.waiting = List.of("bob");
+    private final ScriptedRawInput raw = new ScriptedRawInput();
+    private final List<Protocol.LeaveBehind> sent = new ArrayList<>();
+    private final DoorWindowSystem window =
+        new DoorWindowSystem(new Controls(new Settings(), raw), sent::add, () -> 7, () -> false);
+    private final World world = new World().addSystem(window);
+    private final DoorStateComponent door = new DoorStateComponent();
+
+    @BeforeEach
+    void clickTheDoor() {
+        door.waiting = List.of("ann", "bob");
         world.spawn()
             .addComponent(ReplicaComponent.class, new ReplicaComponent(7, NetKind.DOOR, 0))
             .addComponent(DoorStateComponent.class, door);
-
         raw.pressButton(Buttons.LEFT);
         world.update(0.01f);
+    }
+
+    @Test
+    void aClickOnAWaitingDoorOnlyOpensTheWindow() {
         assertTrue(window.isOpen());
-        assertTrue(ui.takesMouse(), "the click does not reach the game either");
+        assertEquals(List.of("ann", "bob"), window.waiting());
+        assertNull(window.leaving());
+        assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    void leavingBehindIsAskedFirst() {
+        window.ask(1);
+        assertEquals("bob", window.leaving());
+        assertTrue(sent.isEmpty());
+        window.confirm();
+        assertEquals(1, sent.size());
+        assertEquals(1, sent.getFirst().index);
+        assertEquals("bob", sent.getFirst().name);
+        assertNull(window.leaving());
+        assertTrue(window.isOpen());
+    }
+
+    @Test
+    void backLeavesTheQuestionThenTheWindow() {
+        window.ask(0);
+        assertTrue(window.back());
+        assertNull(window.leaving());
+        assertTrue(window.back());
+        assertFalse(window.isOpen());
+        assertFalse(window.back());
+        assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    void closesOnceTheDoorWaitsForNobody() {
+        window.ask(0);
+        door.waiting = List.of();
+        world.update(0.01f);
+        assertFalse(window.isOpen());
+        assertNull(window.leaving());
     }
 }

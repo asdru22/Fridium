@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.enemies;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
@@ -21,6 +22,7 @@ import java.util.Map;
  * @param stats      stats it spawns with
  * @param level      level shown over its health bar
  * @param attackKind kind of hit its strike lands
+ * @param sounds     what it sounds like in a fight; the same for all that share a look
  * @param chase      how it walks after players; null for one that stays put, which no hit knocks back
  * @param strike     how it attacks them; null for one that never does
  * @param hop        how it gets up steps; heroes must jump. Null for one that cannot
@@ -36,6 +38,7 @@ public record EnemyDef(String id,
                        BaseStats stats,
                        int level,
                        Hit.Kind attackKind,
+                       ActorSounds sounds,
                        Chase chase,
                        Strike strike,
                        Hop hop,

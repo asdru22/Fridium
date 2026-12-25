@@ -4,9 +4,10 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.sounds.SoundRef;
 
 /**
- * Client side: what a replica of one {@link NetKind} is drawn with. {@link ReplicaFactory} holds one per kind, so a new
+ * Client side: what a replica of one {@link NetKind} is drawn with, and what is heard as it comes and goes. {@link ReplicaFactory} holds one per kind, so a new
  * kind is a new class and a line there.
  */
 interface ReplicaVisuals {
@@ -15,4 +16,19 @@ interface ReplicaVisuals {
      * own hero. May spawn effects in {@code world}.
      */
     void build(World world, Entity e, Protocol.EntityState s, boolean own);
+
+    /**
+     * Heard where one appears during play, not for those already there when the level starts; null for nothing.
+     */
+    default SoundRef arrival() {
+        return null;
+    }
+
+    /**
+     * Heard where one was when it is gone from this client's view, unless the client takes it away itself, as an item
+     * picked up; null for nothing.
+     */
+    default SoundRef departure() {
+        return null;
+    }
 }

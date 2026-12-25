@@ -4,13 +4,17 @@ import com.badlogic.gdx.scenes.scene2d.Event;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
+import io.github.asdru22.fridium.audio.SoundBoard;
+import io.github.asdru22.fridium.audio.Volume;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.AttackBarStyle;
 import io.github.asdru22.fridium.client.BarTextStyle;
 import io.github.asdru22.fridium.client.Controls;
+import io.github.asdru22.fridium.client.GameWindow;
 import io.github.asdru22.fridium.client.Rebind;
 import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.client.SettingsStore;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.text.Language;
 import io.github.asdru22.fridium.text.Text;
@@ -21,11 +25,13 @@ import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /**
  * Client side: the options, one {@link Page} at a time, a title over a {@link ChoiceList}: over a game a pause page
- * (resume, options, quit game), then the options page (language, UI, keybinds), then the UI page (attack bar style, bar
+ * (resume, options, quit game), then the options page (language, fullscreen, sound, UI, keybinds), then
+ * the sound page (volume of effects and music, reset; left and right change them, a click only makes them louder), the UI page (attack bar style, bar
  * text style, reset) or the keybinds page (a row per {@link Action} with its key, reset). Picking an action's row starts a
  * {@link Rebind}, during which no key or click means anything else. Every change is saved at once. The menu shows it
  * through {@link io.github.asdru22.fridium.screens.OptionsScreen}, starting at the options page; a game over itself,
@@ -39,7 +45,14 @@ public final class OptionsPanel extends Table {
      */
     private static final int GAP = 4, MARGIN = 6;
 
-    private record Row(Supplier<String> label, Runnable pick) {
+    /**
+     * {@code adjust} gets -1 for left and 1 for right.
+     */
+    private record Row(Supplier<String> label, Runnable pick, IntConsumer adjust) {
+        Row(Supplier<String> label, Runnable pick) {
+            this(label, pick, by -> {
+            });
+        }
     }
 
     /**
@@ -48,6 +61,7 @@ public final class OptionsPanel extends Table {
     private enum Page {
         PAUSE(Txt.OPTIONS_PAUSE),
         OPTIONS(Txt.OPTIONS_TITLE),
+        SOUND(Txt.OPTIONS_SOUND),
         UI(Txt.OPTIONS_UI),
         KEYBINDS(Txt.OPTIONS_KEYBINDS);
 
@@ -59,9 +73,11 @@ public final class OptionsPanel extends Table {
     }
 
     private final UiSkin skin;
+    private final SoundBoard sounds;
     private final Settings settings;
     private final SettingsStore store;
     private final Controls controls;
+    private final GameWindow window;
     private final Rebind rebind;
     /**
      * Whether it is over a game, which it can leave.
@@ -78,12 +94,14 @@ public final class OptionsPanel extends Table {
     private boolean open, leaveAsked;
     private Page page = Page.OPTIONS;
 
-    public OptionsPanel(UiSkin skin, Settings settings, SettingsStore store, Controls controls, boolean inGame,
-                        Runnable rename, Runnable closed) {
+    public OptionsPanel(UiSkin skin, SoundBoard sounds, Settings settings, SettingsStore store, Controls controls,
+                        GameWindow window, boolean inGame, Runnable rename, Runnable closed) {
         this.skin = skin;
+        this.sounds = sounds;
         this.settings = settings;
         this.store = store;
         this.controls = controls;
+        this.window = window;
         this.inGame = inGame;
         this.rename = rename;
         this.closed = closed;
@@ -126,7 +144,7 @@ public final class OptionsPanel extends Table {
     public void back() {
         if (capturing()) return;
         switch (page) {
-            case UI, KEYBINDS -> show(Page.OPTIONS);
+            case SOUND, UI, KEYBINDS -> show(Page.OPTIONS);
             case OPTIONS -> {
                 if (inGame) show(Page.PAUSE);
                 else close();
@@ -144,6 +162,8 @@ public final class OptionsPanel extends Table {
         add(new ChoiceList(skin, rows.stream().map(Row::label).toList(), 0, row -> {
             // A row pressed before the wait and let go during it.
             if (!capturing()) rows.get(row).pick().run();
+        }).adjusted((row, by) -> {
+            if (!capturing()) rows.get(row).adjust().accept(by);
         })).growX().row();
         var clash = new LiveLabel(this::clash, skin.error);
         clash.setWrap(true);
@@ -190,6 +210,7 @@ public final class OptionsPanel extends Table {
         return switch (page) {
             case PAUSE -> pauseRows();
             case OPTIONS -> optionsRows();
+            case SOUND -> soundRows();
             case UI -> uiRows();
             case KEYBINDS -> keybindRows();
         };
@@ -211,10 +232,43 @@ public final class OptionsPanel extends Table {
             Text.use(settings.language);
             save();
         }));
+        rows.add(new Row(() -> Text.get(Txt.OPTIONS_FULLSCREEN,
+            Text.get(window.fullscreen() ? Txt.OPTIONS_ON : Txt.OPTIONS_OFF)), () -> {
+            window.toggle();
+            save();
+        }));
+        rows.add(new Row(() -> Text.get(Txt.OPTIONS_SOUND), () -> show(Page.SOUND)));
         rows.add(new Row(() -> Text.get(Txt.OPTIONS_UI), () -> show(Page.UI)));
         rows.add(new Row(() -> Text.get(Txt.OPTIONS_KEYBINDS), () -> show(Page.KEYBINDS)));
         rows.add(backRow());
         return rows;
+    }
+
+    private List<Row> soundRows() {
+        return List.of(
+            new Row(() -> Text.get(Txt.OPTIONS_EFFECTS, settings.effects.percent()),
+                () -> effects(settings.effects.next()), by -> effects(settings.effects.louder(by))),
+            new Row(() -> Text.get(Txt.OPTIONS_MUSIC, settings.music.percent()),
+                () -> music(settings.music.next()), by -> music(settings.music.louder(by))),
+            new Row(() -> Text.get(Txt.OPTIONS_RESET), () -> {
+                music(new Settings().music);
+                effects(new Settings().effects);
+            }),
+            backRow());
+    }
+
+    /**
+     * Sets how loud sound effects are and plays one, to hear it.
+     */
+    private void effects(Volume volume) {
+        settings.effects = volume;
+        save();
+        sounds.play(Sounds.COMBAT_HIT);
+    }
+
+    private void music(Volume volume) {
+        settings.music = volume;
+        save();
     }
 
     private List<Row> uiRows() {

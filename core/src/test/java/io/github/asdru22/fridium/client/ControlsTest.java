@@ -83,6 +83,15 @@ class ControlsTest {
     }
 
     @Test
+    void hiddenMinimapSurvivesSaveAndLoad() {
+        var store = new MemorySettingsStore();
+        assertTrue(store.load().minimap);
+        settings.minimap = false;
+        store.save(settings);
+        assertFalse(store.load().minimap);
+    }
+
+    @Test
     void pressedTellsWhatToBind() {
         assertEquals(Optional.empty(), controls.pressed());
         input.press(Keys.J);

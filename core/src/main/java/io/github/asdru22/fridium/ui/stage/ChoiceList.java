@@ -21,7 +21,8 @@ import java.util.function.Supplier;
 
 /**
  * Rows of text of which one is highlighted ({@link Highlight}). Up and down move the highlight, and so does moving the
- * mouse over a row; ENTER or a click picks. A row too wide goes on in lines under it. When not all rows fit they scroll,
+ * mouse over a row; ENTER or a click picks. Left and right change
+ * the highlighted row where its owner takes them ({@link #adjusted}). A row too wide goes on in lines under it. When not all rows fit they scroll,
  * by the highlight and the wheel, and dots above and below tell there are more. Takes the wheel as it comes on a stage,
  * and the keyboard if nothing there has it. A pick acts once the frame is drawn ({@link UiStage#later}).
  */
@@ -32,6 +33,10 @@ public final class ChoiceList extends WidgetGroup {
     private final UiSkin skin;
     private final Highlight highlight;
     private final IntConsumer picked;
+    /**
+     * Null while left and right do nothing.
+     */
+    private Adjuster adjuster;
     private final Table rows = new Table();
     private final ScrollPane pane = new ScrollPane(rows) {
         @Override
@@ -67,6 +72,12 @@ public final class ChoiceList extends WidgetGroup {
                 switch (key) {
                     case Keys.UP -> step(-1);
                     case Keys.DOWN -> step(1);
+                    case Keys.LEFT -> {
+                        return adjust(-1);
+                    }
+                    case Keys.RIGHT -> {
+                        return adjust(1);
+                    }
                     case Keys.ENTER, Keys.NUMPAD_ENTER -> pick(selected());
                     default -> {
                         return false;
@@ -77,6 +88,21 @@ public final class ChoiceList extends WidgetGroup {
         });
         setTransform(false);
         addActor(pane);
+    }
+
+    /**
+     * Hands left and right to {@code adjuster}, with the row highlighted. Returns this.
+     */
+    public ChoiceList adjusted(Adjuster adjuster) {
+        this.adjuster = adjuster;
+        return this;
+    }
+
+    private boolean adjust(int by) {
+        if (adjuster == null) return false;
+        int row = selected();
+        UiStage.later(this, () -> adjuster.adjust(row, by));
+        return true;
     }
 
     /**
@@ -193,6 +219,17 @@ public final class ChoiceList extends WidgetGroup {
     @Override
     public float getMinHeight() {
         return Math.min(getPrefHeight(), 3 * LINE);
+    }
+
+    /**
+     * What left and right do to a row.
+     */
+    @FunctionalInterface
+    public interface Adjuster {
+        /**
+         * {@code by} is -1 for left and 1 for right.
+         */
+        void adjust(int row, int by);
     }
 
     private final class Row extends Label {

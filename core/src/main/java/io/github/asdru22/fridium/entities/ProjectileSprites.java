@@ -28,7 +28,7 @@ public final class ProjectileSprites implements Disposable {
      * Every look, by the {@link ProjectileStyle} that names it. Add new ones here: the constructor refuses to load
      * without one for each style.
      */
-    private static final Map<ProjectileStyle, ProjectileLook> LOOKS = new EnumMap<>(Map.of(
+    static final Map<ProjectileStyle, ProjectileLook> LOOKS = new EnumMap<>(Map.of(
         ProjectileStyle.ARROW, new ArrowLook(),
         ProjectileStyle.LIGHT_BEAM, new LightBeamLook(),
         ProjectileStyle.FIREBALL, new FireballLook(),

@@ -15,6 +15,8 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.PropSprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 
 import java.util.Map;
 
@@ -57,5 +59,10 @@ final class CoinVisuals implements ReplicaVisuals {
             .addComponent(HoverBobComponent.class, new HoverBobComponent(FLOAT_HEIGHT, BOB_PIXELS, BOB_PERIOD))
             .addComponent(VisualComponent.class, new VisualComponent(
                 Map.of(Action.IDLE, new VisualComponent.Clip(spin, spin, 0)), VisualComponent.ACTOR, false));
+    }
+
+    @Override
+    public SoundRef arrival() {
+        return Sounds.LOOT_COIN_DROP;
     }
 }

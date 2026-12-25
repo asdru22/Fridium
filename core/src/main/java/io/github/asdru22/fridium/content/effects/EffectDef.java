@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.effects;
 
 import io.github.asdru22.fridium.combat.EffectRule;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatGiver;
@@ -20,8 +21,10 @@ import java.util.List;
  * @param bonuses       what it adds to the stats of whoever has it, at a power of 1
  * @param rules         what it does beyond stats while it lasts, such as hiding whoever has it
  * @param endedByAttack whether it ends as soon as a hero who has it attacks; casting an ability is no attack
+ * @param sound         heard when it starts, or starts over, on whoever gets it; null for one that starts silently
  */
-public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules, boolean endedByAttack)
+public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules, boolean endedByAttack,
+                        SoundRef sound)
     implements StatGiver {
     public EffectDef {
         bonuses = List.copyOf(bonuses);

@@ -22,4 +22,12 @@ public final class SquishComponent implements Component {
      * How much the running squish widens and flattens the sprite, as a share of its size.
      */
     public float strength;
+    /**
+     * Whether it jumped or hopped since it last stood on the ground, rather than walking off an edge.
+     */
+    public boolean rising;
+    /**
+     * Whether it started a jump, or landed from a height, this very frame.
+     */
+    public boolean jumped, landed;
 }

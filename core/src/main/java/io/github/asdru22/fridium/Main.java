@@ -4,12 +4,15 @@ import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import io.github.asdru22.fridium.audio.GdxSpeaker;
+import io.github.asdru22.fridium.audio.SoundBoard;
 import io.github.asdru22.fridium.editor.EditorMap;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.SpriteAtlas;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.client.Controls;
+import io.github.asdru22.fridium.client.GameWindow;
 import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.PreferencesSettingsStore;
 import io.github.asdru22.fridium.client.DeviceId;
@@ -55,6 +58,7 @@ import io.github.asdru22.fridium.ui.stage.UiSkin;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SplittableRandom;
 import java.util.function.Supplier;
 
 /**
@@ -72,11 +76,19 @@ public class Main extends Game {
     private SpriteBatch batch;
     private PixelKit kit;
     private UiSkin skin;
+    private GdxSpeaker speaker;
+    private SoundBoard sounds;
+    /**
+     * Whether the player is at this window: it makes no sound while not, so two copies on one computer do not play over
+     * each other.
+     */
+    private boolean focused = true;
     private LaunchMode mode;
     private LaunchOptions launchOptions;
     private Settings settings;
     private Controls controls;
     private SettingsStore store;
+    private GameWindow window;
     /**
      * The creative screen a game played from it goes back to, null when no such game is on. Kept, not disposed,
      * meanwhile, so the editor's unsaved map, undo steps and camera are still there.
@@ -90,11 +102,15 @@ public class Main extends Game {
         Text.load(Gdx.files.internal("i18n/strings"), settings.language);
         mode = LaunchModes.fromSystemProperties();
         launchOptions = LaunchOptions.fromSystemProperties();
+        window = new GameWindow(settings, launchOptions.fullscreen());
         atlas = new SpriteAtlas();
         sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
         skin = new UiSkin(kit);
+        speaker = new GdxSpeaker();
+        sounds = new SoundBoard(speaker, new SplittableRandom(), () -> System.nanoTime() / 1_000_000,
+            () -> focused ? settings.effects.gain() : 0);
         controls = new Controls(settings, new GdxRawInput());
         mode.start(this);
     }
@@ -138,7 +154,7 @@ public class Main extends Game {
      * Shows the options, which go back to the menu. Only these, not the options over a game, change the name.
      */
     public void options() {
-        switchTo(new OptionsScreen(this, skin, settings, store, controls));
+        switchTo(new OptionsScreen(this, skin, sounds, settings, store, controls, window));
     }
 
     /**
@@ -265,7 +281,7 @@ public class Main extends Game {
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
-        switchTo(new GameScreen(kit, skin, sprites, controls, settings, store, session, level, hero,
+        switchTo(new GameScreen(kit, skin, sprites, sounds, controls, settings, store, window, session, level, hero,
             launchOptions.commands(), end,
             (playing, summary) -> switchTo(new SummaryScreen(skin, sprites.characters(), playing, summary, end)),
             (playing, next) -> play(playing, next, hero)));
@@ -346,10 +362,26 @@ public class Main extends Game {
         if (old != null && old != next && old != editing) old.dispose();
     }
 
+    /**
+     * The window lost the focus or was minimized; the game goes on.
+     */
+    @Override
+    public void pause() {
+        focused = false;
+        super.pause();
+    }
+
+    @Override
+    public void resume() {
+        focused = true;
+        super.resume();
+    }
+
     @Override
     public void dispose() {
         if (getScreen() != null) getScreen().dispose();
         if (editing != null) editing.dispose();
+        speaker.dispose();
         sprites.dispose();
         kit.dispose();
         batch.dispose();

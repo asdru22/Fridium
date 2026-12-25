@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.pets;
 
 import io.github.asdru22.fridium.combat.Strike;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Stat;
@@ -16,6 +17,7 @@ import java.util.Objects;
 final class PetBuilder {
     private final String id;
     private SpriteRef look;
+    private ActorSounds sounds;
     private final Map<Stat, Double> stats = new EnumMap<>(Stat.class);
     private float speed;
     private Strike strike;
@@ -28,6 +30,11 @@ final class PetBuilder {
 
     PetBuilder look(SpriteRef look) {
         this.look = look;
+        return this;
+    }
+
+    PetBuilder sounds(ActorSounds sounds) {
+        this.sounds = sounds;
         return this;
     }
 
@@ -71,11 +78,12 @@ final class PetBuilder {
     /**
      * The pet, registered in {@link Pets}: only call it for a constant there.
      *
-     * @throws NullPointerException if the look or strike is missing
+     * @throws NullPointerException if the look, the sounds or the strike are missing
      */
     PetDef register() {
         Objects.requireNonNull(look, id + ": no look");
+        Objects.requireNonNull(sounds, id + ": no sounds");
         Objects.requireNonNull(strike, id + ": no strike");
-        return Pets.REGISTRY.register(new PetDef(id, look, new BaseStats(stats), speed, strike, aggroRange, leash));
+        return Pets.REGISTRY.register(new PetDef(id, look, sounds, new BaseStats(stats), speed, strike, aggroRange, leash));
     }
 }

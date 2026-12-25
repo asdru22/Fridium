@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.heroes;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -30,6 +31,7 @@ final class HeroBuilder {
     private ItemDef starterWeapon;
     private final Map<Stat, Double> stats = new EnumMap<>(Stat.class);
     private Hit.Kind attackKind;
+    private ActorSounds sounds;
     private BiConsumer<Entity, InventoryComponent> attack;
 
     HeroBuilder(HeroClass heroClass) {
@@ -80,6 +82,11 @@ final class HeroBuilder {
         return this;
     }
 
+    HeroBuilder sounds(ActorSounds sounds) {
+        this.sounds = sounds;
+        return this;
+    }
+
     /**
      * What adds the component that makes its left click attack, given the hero and its inventory.
      */
@@ -100,8 +107,9 @@ final class HeroBuilder {
         Objects.requireNonNull(weaponSlot, heroClass + ": no weapon slot");
         Objects.requireNonNull(starterWeapon, heroClass + ": no starter weapon");
         Objects.requireNonNull(attackKind, heroClass + ": no attack kind");
+        Objects.requireNonNull(sounds, heroClass + ": no sounds");
         Objects.requireNonNull(attack, heroClass + ": no attack");
         return Heroes.REGISTRY.register(new HeroDef(heroClass, look, cursor, weapons, weaponSlot, starterWeapon,
-            new BaseStats(stats), attackKind, attack));
+            new BaseStats(stats), attackKind, sounds, attack));
     }
 }

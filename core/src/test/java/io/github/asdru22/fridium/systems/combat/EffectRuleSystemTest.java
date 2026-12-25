@@ -30,7 +30,7 @@ class EffectRuleSystemTest {
      * An effect outside the registry, which only these tests know.
      */
     private static EffectDef effect(EffectRule rule) {
-        return new EffectDef("test", Sprites.EFFECTS_STRENGTH, List.of(), List.of(rule), false);
+        return new EffectDef("test", Sprites.EFFECTS_STRENGTH, List.of(), List.of(rule), false, null);
     }
 
     private final EffectDef recorded = effect(new EffectRule() {

@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
+import io.github.asdru22.fridium.components.audio.ActorSoundsComponent;
 import io.github.asdru22.fridium.components.camera.CameraShakeComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -32,6 +33,8 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.*;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.net.sync.StateFields;
 
@@ -79,6 +82,10 @@ public final class NetSyncSystem implements GameSystem {
      * them must not bring a replica back. Forgotten once the drawn snapshot no longer has them.
      */
     private final IntSet pickedUp = new IntSet();
+    /**
+     * Whether what the level held from the start is there: it all appears at once, silently.
+     */
+    private boolean populated;
     private final Vector3 to = new Vector3();
     private final Vector2 dir = new Vector2();
     /**
@@ -182,7 +189,10 @@ public final class NetSyncSystem implements GameSystem {
             present.add(s.id);
             if (pickedUp.contains(s.id)) continue;
             var e = replicas.get(s.id);
-            if (e == null) replicas.put(s.id, e = factory.spawn(world, s, heroId));
+            if (e == null) {
+                replicas.put(s.id, e = factory.spawn(world, s, heroId));
+                if (populated) playAt(world, factory.arrival(s.kind), e);
+            }
             follow(world, e, before.get(s.id, s), s, alpha, delta);
         }
         var picked = pickedUp.iterator();
@@ -191,9 +201,20 @@ public final class NetSyncSystem implements GameSystem {
         while (entries.hasNext()) {
             var entry = entries.next();
             if (present.contains(entry.key)) continue;
+            entry.value.getComponent(ReplicaComponent.class)
+                .ifPresent(r -> playAt(world, factory.departure(r.kind), entry.value));
             world.despawn(entry.value);
             entries.remove();
         }
+        populated = true;
+    }
+
+    /**
+     * Plays {@code sound}, nothing if null, where {@code e} is.
+     */
+    private static void playAt(World world, SoundRef sound, Entity e) {
+        if (sound == null) return;
+        e.getComponent(TransformComponent.class).ifPresent(t -> WorldSound.play(world, sound, t.pos));
     }
 
     private void follow(World world, Entity e, Protocol.EntityState a, Protocol.EntityState drawn, float alpha, float delta) {
@@ -225,15 +246,20 @@ public final class NetSyncSystem implements GameSystem {
             e.getComponent(FacingComponent.class).ifPresent(f -> f.direction = FacingComponent.Direction.of(b.facing));
         }
         for (var field : StateFields.ALL) field.read(e, a, b, alpha);
+        StateSounds.follow(world, e, b, t.pos);
 
         if (b.attackSeq != replica.attackSeq) {
             replica.attackSeq = b.attackSeq;
             e.getComponent(AnimatorComponent.class).ifPresent(anim -> anim.play(AnimatorComponent.Action.ATTACK));
+            e.getComponent(ActorSoundsComponent.class).map(s -> s.sounds().attack())
+                .ifPresent(attack -> WorldSound.play(world, attack, t.pos));
         }
         if (b.dying && !replica.dying) {
             replica.dying = true;
             e.addComponent(DyingComponent.class, new DyingComponent());
             Dust.deathBurst(world, t.pos, rng);
+            e.getComponent(ActorSoundsComponent.class)
+                .ifPresent(s -> WorldSound.play(world, s.sounds().death(), t.pos));
         }
         e.getComponent(DyingComponent.class).ifPresent(d -> d.tick(delta));
         // The server only marks dash ticks on the floor as dusty, so a dash through the air leaves none.
@@ -270,11 +296,17 @@ public final class NetSyncSystem implements GameSystem {
             target.getComponent(AnimatorComponent.class).ifPresent(a -> a.play(AnimatorComponent.Action.HIT));
         if (target.hasComponent(CameraTargetComponent.class))
             target.getOrAdd(CameraShakeComponent.class, CameraShakeComponent::new).trigger(Combat.SHAKE, Combat.SHAKE_TIME);
-        DamagePopups.show(world, target, new Hit(h.amount, h.crit, h.kind, h.result));
+        var hit = new Hit(h.amount, h.crit, h.kind, h.result);
+        var pos = target.getComponent(TransformComponent.class).orElseThrow().pos;
+        target.getComponent(ActorSoundsComponent.class).ifPresent(s -> HitSounds.play(world, hit, s.sounds(), pos));
+        DamagePopups.show(world, target, hit);
     }
 
     private void showHeal(World world, Protocol.HealEvent h) {
-        replica(h.targetId).ifPresent(target -> DamagePopups.showHeal(world, target, h.amount));
+        replica(h.targetId).ifPresent(target -> {
+            DamagePopups.showHeal(world, target, h.amount);
+            playAt(world, Sounds.LIFE_HEAL, target);
+        });
     }
 
     /**
@@ -296,7 +328,10 @@ public final class NetSyncSystem implements GameSystem {
         IntConsumer landed = pending.counted ? xp::landed : amount -> {
         };
         ownHero().ifPresentOrElse(
-            hero -> XpDust.spawn(world, new Vector3(x.f, x.g, x.h), x.amount, hero, rng, landed),
+            hero -> {
+                XpDust.spawn(world, new Vector3(x.f, x.g, x.h), x.amount, hero, rng, landed);
+                playAt(world, Sounds.LOOT_XP, hero);
+            },
             () -> landed.accept(x.amount));
     }
 
@@ -317,6 +352,7 @@ public final class NetSyncSystem implements GameSystem {
             world.despawn(taken);
             return;
         }
+        playAt(world, Sounds.LOOT_ITEM, taken);
         flyToHero(taken, hero.get());
     }
 
@@ -337,6 +373,7 @@ public final class NetSyncSystem implements GameSystem {
         var pile = m.id < 0 ? null : replicas.remove(m.id);
         if (pile == null) return;
         pickedUp.add(m.id);
+        playAt(world, Sounds.LOOT_COINS, pile);
         pile.removeComponent(ReplicaComponent.class);
         pile.removeComponent(ShadowComponent.class);
         pile.getComponent(VisualComponent.class).ifPresent(v -> pile.addComponent(VisualComponent.class,

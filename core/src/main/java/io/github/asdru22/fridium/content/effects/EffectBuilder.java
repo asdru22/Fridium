@@ -2,14 +2,15 @@ package io.github.asdru22.fridium.content.effects;
 
 import io.github.asdru22.fridium.combat.EffectRule;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Builds an {@link EffectDef}, started by {@link EffectDef#builder}. Bonuses and rules are optional: an effect with
- * neither only shows its icon, such as {@link Effects#TAUNTED}.
+ * Builds an {@link EffectDef}, started by {@link EffectDef#builder}. Bonuses, rules and sound are optional: an
+ * effect with none of them only shows its icon, such as {@link Effects#TAUNTED}.
  */
 final class EffectBuilder {
     private final String id;
@@ -17,6 +18,7 @@ final class EffectBuilder {
     private final List<Bonus> bonuses = new ArrayList<>();
     private final List<EffectRule> rules = new ArrayList<>();
     private boolean endedByAttack;
+    private SoundRef sound;
 
     EffectBuilder(String id, SpriteRef sprite) {
         this.id = id;
@@ -48,9 +50,17 @@ final class EffectBuilder {
     }
 
     /**
+     * Heard when it starts. Not for one renewed all the time, such as standing in a dome: each time would be heard.
+     */
+    EffectBuilder sound(SoundRef sound) {
+        this.sound = sound;
+        return this;
+    }
+
+    /**
      * The effect, registered in {@link Effects}: only call it for a constant there.
      */
     EffectDef register() {
-        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules, endedByAttack));
+        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules, endedByAttack, sound));
     }
 }

@@ -1,10 +1,11 @@
 package io.github.asdru22.fridium.client;
 
 import com.badlogic.gdx.Preferences;
+import io.github.asdru22.fridium.audio.Volume;
 import io.github.asdru22.fridium.text.Language;
 
 /**
- * {@link SettingsStore} in libGDX {@link Preferences}: one entry per action's binding, one for the attack bar, one for the bar text, one for the zoom, one for the name and one for the language.
+ * {@link SettingsStore} in libGDX {@link Preferences}: one entry per action's binding, one for the attack bar, one for the bar text, one for the zoom, one for the name, one for the language, one for fullscreen, one for the minimap and one per volume.
  */
 public final class PreferencesSettingsStore implements SettingsStore {
     /**
@@ -17,6 +18,10 @@ public final class PreferencesSettingsStore implements SettingsStore {
     private static final String ZOOM = "zoom";
     private static final String NAME = "name";
     private static final String LANGUAGE = "language";
+    private static final String EFFECTS = "effectsVolume";
+    private static final String MUSIC = "musicVolume";
+    private static final String FULLSCREEN = "fullscreen";
+    private static final String MINIMAP = "minimap";
 
     private final Preferences preferences;
 
@@ -39,6 +44,10 @@ public final class PreferencesSettingsStore implements SettingsStore {
         settings.name = preferences.getString(NAME, "");
         var language = preferences.getString(LANGUAGE, "");
         for (var each : Language.values()) if (each.name().equals(language)) settings.language = each;
+        settings.fullscreen = preferences.getBoolean(FULLSCREEN, settings.fullscreen);
+        settings.minimap = preferences.getBoolean(MINIMAP, settings.minimap);
+        settings.effects = new Volume(preferences.getInteger(EFFECTS, settings.effects.percent()));
+        settings.music = new Volume(preferences.getInteger(MUSIC, settings.music.percent()));
         return settings;
     }
 
@@ -50,6 +59,10 @@ public final class PreferencesSettingsStore implements SettingsStore {
         preferences.putInteger(ZOOM, settings.zoom);
         preferences.putString(NAME, settings.name);
         preferences.putString(LANGUAGE, settings.language.name());
+        preferences.putBoolean(FULLSCREEN, settings.fullscreen);
+        preferences.putBoolean(MINIMAP, settings.minimap);
+        preferences.putInteger(EFFECTS, settings.effects.percent());
+        preferences.putInteger(MUSIC, settings.music.percent());
         preferences.flush();
     }
 }

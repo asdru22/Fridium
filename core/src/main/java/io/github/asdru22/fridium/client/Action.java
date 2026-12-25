@@ -31,6 +31,10 @@ public enum Action {
     SELL_MODIFIER(Binding.key(Keys.SHIFT_LEFT), When.WINDOW, Txt.OPTIONS_SELL_MODIFIER),
     DETAILS_MODIFIER(Binding.key(Keys.CONTROL_LEFT), When.WINDOW, Txt.OPTIONS_DETAILS_MODIFIER),
     DROP_ITEM(Binding.key(Keys.Q), When.WINDOW, Txt.OPTIONS_DROP_ITEM),
+    /**
+     * Shows or hides the minimap.
+     */
+    MINIMAP(Binding.key(Keys.M), When.NO_WINDOW, Txt.OPTIONS_MINIMAP),
     CONSOLE(Binding.key(Keys.T), When.NO_WINDOW, Txt.OPTIONS_CONSOLE),
     BACK(Binding.key(Keys.ESCAPE), When.ALWAYS, Txt.OPTIONS_BACK_KEY);
 
