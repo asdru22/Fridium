@@ -93,6 +93,10 @@ public final class NetSyncSystem implements GameSystem {
      */
     private final MessageHandlers<World> handlers;
     /**
+     * What each does besides, for windows over the game ({@link #hear}).
+     */
+    private final MessageHandlers<World> hearers = new MessageHandlers<>();
+    /**
      * Network id of the client's own hero; -1 until the server welcomes us.
      */
     private int heroId = -1;
@@ -158,6 +162,17 @@ public final class NetSyncSystem implements GameSystem {
             });
     }
 
+    /**
+     * Gives every server message of exactly class {@code type} to {@code hearer} too, once this system did what it does
+     * with it, if anything: how a window over the game gets its own messages.
+     *
+     * @throws IllegalStateException if {@code type} already has a hearer
+     */
+    public <M> NetSyncSystem hear(Class<M> type, Consumer<? super M> hearer) {
+        hearers.on(type, (world, m) -> hearer.accept(m));
+        return this;
+    }
+
     @Override
     public void update(World world, float delta) {
         receive(world);
@@ -180,7 +195,10 @@ public final class NetSyncSystem implements GameSystem {
     }
 
     private void receive(World world) {
-        for (Object m; !leaving && (m = client.poll()) != null; ) handlers.handle(world, m);
+        for (Object m; !leaving && (m = client.poll()) != null; ) {
+            handlers.handle(world, m);
+            hearers.handle(world, m);
+        }
     }
 
     /**

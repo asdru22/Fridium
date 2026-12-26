@@ -47,6 +47,7 @@ import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.FlightTarget;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
@@ -75,6 +76,8 @@ import io.github.asdru22.fridium.systems.render.window.InventoryTab;
 import io.github.asdru22.fridium.systems.render.window.LevelTab;
 import io.github.asdru22.fridium.systems.render.window.SkillsTab;
 import io.github.asdru22.fridium.systems.render.window.StatsTab;
+import io.github.asdru22.fridium.systems.render.window.TradeGoods;
+import io.github.asdru22.fridium.systems.render.window.TradeWindow;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.OptionsPanel;
 import io.github.asdru22.fridium.ui.Pointer;
@@ -155,6 +158,10 @@ public final class GameScreen extends ScreenAdapter {
      * The host's window over a door that waits for away players. Not final: the item hover, made first, asks it.
      */
     private DoorWindowSystem doors;
+    /**
+     * The window of an NPC. Not final: the item hover, made first, asks it.
+     */
+    private NpcWindowSystem npcs;
     private final CursorSystem cursor;
     private final MinimapSystem minimap;
     /**
@@ -234,12 +241,14 @@ public final class GameScreen extends ScreenAdapter {
             sounds::play);
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
         var itemHover = new PropHoverSystem(kit, viewport, pointer,
-            () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen(), view);
+            () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen() || npcs.isOpen(), view);
         boolean hosting = session.hosting();
         doors = new DoorWindowSystem(controls, client::send, itemHover::hoveredId,
-            () -> !hosting || window.isOpen() || keysTaken.getAsBoolean(), sounds::play);
+            () -> !hosting || window.isOpen() || keysTaken.getAsBoolean() || npcs.isOpen(), sounds::play);
+        npcs = new NpcWindowSystem(client::send, sounds::play);
+        var goods = new TradeGoods(client::send);
         var console = new ConsoleSystem(canvas, controls, command,
-            () -> !commands || window.isOpen() || options.isOpen() || doors.isOpen(), line -> {
+            () -> !commands || window.isOpen() || options.isOpen() || doors.isOpen() || npcs.isOpen(), line -> {
             var message = new Protocol.Command();
             message.line = line;
             client.send(message);
@@ -256,12 +265,21 @@ public final class GameScreen extends ScreenAdapter {
         var levelUp = new LevelUpPopupSystem(new LevelWatch(progress, xp));
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
-                FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved, console::reply))
+                FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved, console::reply)
+                .hear(Protocol.NpcVisit.class, m -> {
+                    goods.forget();
+                    npcs.visit(m);
+                })
+                .hear(Protocol.StockState.class, goods::sync)
+                .hear(Protocol.Denied.class, m -> {
+                    goods.refused();
+                    npcs.denied(m);
+                }))
             .addSystem(new PointerSystem(viewport, pointer, tooltips))
             .addSystem(new AimSystem(pointer, level, view))
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
             .addSystem(new ClientInputSystem(controls, client, keysTaken, attackBlocked,
-                () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen(), view, attack,
+                () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen() || npcs.isOpen(), view, attack,
                 () -> Hero.stats(heroDef, skills, items), skills,
                 () -> mouseTaken.getAsBoolean() ? -1 : itemHover.hoveredHeld()))
             .addSystem(new PredictionSystem(level))
@@ -275,7 +293,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(levelUp)
             .addSystem(new SpectateSystem())
             .addSystem(new CameraWheelSystem(viewport, view, raw, settings, () -> store.save(settings),
-                () -> mouseTaken.getAsBoolean() || window.isOpen() || doors.isOpen()))
+                () -> mouseTaken.getAsBoolean() || window.isOpen() || doors.isOpen() || npcs.isOpen()))
             .addSystem(new CameraSystem(viewport, view, rng))
             .addSystem(new SoundSystem(sounds, view))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
@@ -298,14 +316,18 @@ public final class GameScreen extends ScreenAdapter {
                 () -> settings.minimap))
             .addSystem(window)
             .addSystem(doors)
+            .addSystem(npcs)
             .addSystem(new StageSystem(stage)
                 // Under every window, where it would hide what the player reads.
                 .window(levelUp::showing, new LevelUpPopup(kit, levelUp))
+                // Under the character window, so a player can look into the bag, and sell from it, while trading.
+                .window(() -> npcs.shows(NpcWindow.TRADE), new TradeWindow(onStage, skin, controls, npcs, goods,
+                    progress, items, sprites.inventory(), ownStats))
                 .window(window::isOpen, new CharacterWindow(skin, window))
                 .window(doors::isOpen, new DoorWindow(skin, doors))
                 .window(options::isOpen, pause))
             .addSystem(new HudTooltipSystem(tooltips, canvas,
-                () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen()))
+                () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen() || npcs.isOpen()))
             .addSystem(console)
             // Over a window or a thing in reach, the grab cursor shows; over a door or a grave in reach, its own cursor.
             .addSystem(cursor = new CursorSystem(kit, viewport, view, pointer, sprites.ui().cursor(heroDef),
@@ -395,7 +417,7 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        // Back (ESC) first steps back: out of the options, then in the character window; with neither, opens options.
+        // Back (ESC) first steps back: out of the options, then in the character window or an NPC's; with none, opens options.
         // The console closes by itself, later this frame.
         boolean typing = command.isOpen();
         if (!typing && controls.justPressed(Action.BACK) && !options.capturing()) {
@@ -403,7 +425,7 @@ public final class GameScreen extends ScreenAdapter {
                 options.back();
                 // Closing has a sound of its own.
                 if (options.isOpen()) sounds.play(Sounds.UI_CLICK);
-            } else if (!doors.back() && !window.back()) options.open();
+            } else if (!doors.back() && !window.back() && !npcs.back()) options.open();
         }
         if (!typing && !options.isOpen() && end.asked()) {
             end.leave(null);
@@ -414,7 +436,7 @@ public final class GameScreen extends ScreenAdapter {
             return;
         }
         // The view turns a quarter turn either way and the minimap shows or hides, unless a window over the game is open.
-        if (!typing && !window.isOpen() && !options.isOpen() && !doors.isOpen()) {
+        if (!typing && !window.isOpen() && !options.isOpen() && !doors.isOpen() && !npcs.isOpen()) {
             if (controls.justPressed(Action.TURN_LEFT)) view.turn(-1);
             if (controls.justPressed(Action.TURN_RIGHT)) view.turn(1);
             if (controls.justPressed(Action.MINIMAP)) {
