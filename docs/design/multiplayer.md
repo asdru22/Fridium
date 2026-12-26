@@ -1,9 +1,9 @@
 # Mobs that invite coordination
 
 Agreed on 2026-12-26. It applies [principles.md](principles.md) to today's orcs: three of them get one ability each, used
-only in games with 2 or more players, and fights are made of designed groups. `docs/claude/game.md` holds the rules as
-built; each part moves there once it lands. Step 1 of the build order has: counting players, mob health by party size,
-invulnerability per attacker and the even XP split.
+only in games with 2 or more players. `docs/claude/game.md` holds the rules as built; each part moves there once it
+lands. Steps 1 and 2 of the build order have: counting players, mob health by party size, invulnerability per attacker,
+the even XP split and designed groups (`content/route/MobGroups`).
 
 Every number is a starting value to tune in playtests. "Default" marks a detail filled in while writing this down, not
 one that was discussed: change it freely.
@@ -94,26 +94,6 @@ Defaults:
 - "Behind" is the same half circle as for the lancer.
 - Once it runs, only its death stops it.
 
-## Fights
-
-### Designed groups
-
-A fight is made of designed groups. Today each mob is rolled separately from one pool and gets its own random tile, so
-two lancers side by side only appear by chance. Members of a group start next to each other.
-
-| Depth | New groups |
-|---|---|
-| 1 | 2 to 3 plain orcs |
-| 2 | Brute + plain orc |
-| 3 | 2 lancers, sometimes + plain orc |
-| 4 | Scout + 2 plain orcs |
-| 5 and on | 2 lancers + scout, brute + 2 lancers, brute + scout |
-
-- Groups of earlier depths keep appearing.
-- Fights stay as big as today: 2 to 3 mobs at depth 1, one more every 2 depths, 8 at most. Bigger fights combine groups.
-- Solo games use the same groups.
-- Default: plain orcs fill what is left when no group fits any more.
-
 ## Where this departs from the principles
 
 - Principle 5 wants a correct answer to leave a monster open to extra damage. Here it only prevents the attack, to keep
@@ -137,9 +117,6 @@ two lancers side by side only appear by chance. Members of a group start next to
   whether a mob can use them.
 - **Lines on the floor:** the lancers' link, the aim and the rush each need a `net/sync/StateField`. Clients only learn
   of a wind-up through the attack animation today.
-- **Groups:** `server/route/Fight` rolls each mob and `GeneratedRooms` places each on a random tile. Changing either
-  raises `GeneratedRooms.VERSION`.
-- **Depths:** `RouteTunings` starts new tunings at depths 1, 3 and 6. The table above needs 1 to 5.
 - **Trying it out:** a playtest has one player, so abilities need a hosted game with two copies running.
 
 ## Build order
@@ -147,7 +124,7 @@ two lancers side by side only appear by chance. Members of a group start next to
 Each step can be played by itself.
 
 1. **Done.** Player count, health scaling, invulnerability per attacker, even XP split.
-2. Designed groups.
+2. **Done.** Designed groups.
 3. Lancer's spear wall.
 4. Scout's aimed shot, with the rules for charging and interrupting.
 5. Brute's bull rush.

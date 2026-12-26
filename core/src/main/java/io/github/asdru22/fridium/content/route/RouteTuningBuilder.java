@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.content.route;
 
 import io.github.asdru22.fridium.content.loot.LootTable;
-import io.github.asdru22.fridium.level.SpawnPool;
 
 import java.util.List;
 import java.util.Objects;
@@ -17,7 +16,6 @@ final class RouteTuningBuilder {
     private int maxLength;
     private List<RoomOdds> spine;
     private List<RoomOdds> branch;
-    private List<SpawnPool> mobs;
     private FightSize fight;
     private LootTable chest;
 
@@ -59,11 +57,6 @@ final class RouteTuningBuilder {
         return this;
     }
 
-    RouteTuningBuilder mobs(List<SpawnPool> mobs) {
-        this.mobs = mobs;
-        return this;
-    }
-
     RouteTuningBuilder fight(FightSize fight) {
         this.fight = fight;
         return this;
@@ -75,16 +68,14 @@ final class RouteTuningBuilder {
     }
 
     /**
-     * @throws NullPointerException     if the room odds, mobs, fight size or chest are missing
+     * @throws NullPointerException     if the room odds, fight size or chest are missing
      * @throws IllegalArgumentException for counts out of range, as {@link RouteTuning} checks
      */
     RouteTuning build() {
         Objects.requireNonNull(spine, "depth " + fromDepth + ": no spine odds");
         Objects.requireNonNull(branch, "depth " + fromDepth + ": no branch odds");
-        Objects.requireNonNull(mobs, "depth " + fromDepth + ": no mobs");
         Objects.requireNonNull(fight, "depth " + fromDepth + ": no fight size");
         Objects.requireNonNull(chest, "depth " + fromDepth + ": no chest");
-        return new RouteTuning(fromDepth, minBranches, maxBranches, minLength, maxLength, spine, branch, mobs, fight,
-            chest);
+        return new RouteTuning(fromDepth, minBranches, maxBranches, minLength, maxLength, spine, branch, fight, chest);
     }
 }

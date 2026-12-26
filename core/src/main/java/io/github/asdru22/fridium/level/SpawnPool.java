@@ -21,6 +21,13 @@ public final class SpawnPool {
         this.entries = new Weighted<>(entries, Entry::weight);
     }
 
+    /**
+     * A pool of {@code enemy} alone, named by its id, for a marker that must spawn that one.
+     */
+    public static SpawnPool only(EnemyDef enemy) {
+        return new SpawnPool(enemy.id(), List.of(new Entry(enemy, 1)));
+    }
+
     public String name() {
         return name;
     }

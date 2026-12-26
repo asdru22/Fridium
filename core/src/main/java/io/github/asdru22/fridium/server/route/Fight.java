@@ -1,17 +1,21 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.route.ContentKind;
+import io.github.asdru22.fridium.content.route.MobGroup;
+import io.github.asdru22.fridium.content.route.MobGroups;
 import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.content.route.RouteTunings;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.random.Weighted;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * A fight: a few mobs from the depth's pools, more the deeper the room, as its {@link RouteTuning} says.
+ * A fight: groups of mobs that appear at the depth ({@link MobGroups}), until it has as many mobs as its
+ * {@link RouteTuning} says, more the deeper the room. Each group stands together.
  */
 final class Fight implements Content {
     @Override
@@ -20,16 +24,18 @@ final class Fight implements Content {
     }
 
     @Override
-    public List<Piece> pieces(RoomId room, SplittableRandom rng) {
-        var tuning = RouteTunings.of(room.depth());
-        var size = tuning.fight();
-        int count = Math.min(size.most(),
+    public List<Cluster> clusters(RoomId room, SplittableRandom rng) {
+        var size = RouteTunings.of(room.depth()).fight();
+        int left = Math.min(size.most(),
             rng.nextInt(size.min(), size.max() + 1) + (room.depth() - 1) / size.depthsPerMob());
-        var pools = tuning.mobs();
-        var pieces = new ArrayList<Piece>(count);
-        for (int i = 0; i < count; i++)
-            pieces.add(Piece.mob(pools.get(rng.nextInt(pools.size()))));
-        return pieces;
+        var clusters = new ArrayList<Cluster>();
+        while (left > 0) {
+            var fitting = MobGroups.fitting(room.depth(), left);
+            var group = fitting.isEmpty() ? MobGroups.FILLER : new Weighted<>(fitting, MobGroup::weight).pick(rng);
+            clusters.add(new Cluster(group.mobs().stream().map(Piece::mob).toList()));
+            left -= group.size();
+        }
+        return clusters;
     }
 
     @Override

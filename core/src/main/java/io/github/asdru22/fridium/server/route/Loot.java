@@ -19,8 +19,8 @@ final class Loot implements Content {
     }
 
     @Override
-    public List<Piece> pieces(RoomId room, SplittableRandom rng) {
-        return List.of(Piece.chest(RouteTunings.of(room.depth()).chest()));
+    public List<Cluster> clusters(RoomId room, SplittableRandom rng) {
+        return List.of(Cluster.of(Piece.chest(RouteTunings.of(room.depth()).chest())));
     }
 
     @Override

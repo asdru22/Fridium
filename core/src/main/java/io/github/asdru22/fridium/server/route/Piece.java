@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
 
@@ -29,9 +30,10 @@ public record Piece(MarkerKind kind, String ref, SpawnPool pool, boolean away) {
     }
 
     /**
-     * A mob from {@code pool}, away from where heroes appear.
+     * An {@code enemy}, away from where heroes appear.
      */
-    public static Piece mob(SpawnPool pool) {
+    public static Piece mob(EnemyDef enemy) {
+        var pool = SpawnPool.only(enemy);
         return new Piece(MarkerKind.MOB, pool.name(), pool, true);
     }
 }

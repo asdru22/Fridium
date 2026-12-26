@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.content.route;
 
 import io.github.asdru22.fridium.content.loot.LootTable;
-import io.github.asdru22.fridium.level.SpawnPool;
 
 import java.util.List;
 
@@ -17,13 +16,12 @@ import java.util.List;
  * @param maxLength   most rooms in a side branch, at least {@code minLength}
  * @param spine       what a spine room may hold, with the odds of each
  * @param branch      what a branch room may hold, with the odds of each
- * @param mobs        the spawn pools fights pick from, with distinct names
- * @param fight       how many mobs a fight has
+ * @param fight       how many mobs a fight has; which ones is up to {@link MobGroups}
  * @param chest       what a generated room's chest gives
  */
 public record RouteTuning(int fromDepth, int minBranches, int maxBranches, int minLength, int maxLength,
                           List<RoomOdds> spine, List<RoomOdds> branch,
-                          List<SpawnPool> mobs, FightSize fight, LootTable chest) {
+                          FightSize fight, LootTable chest) {
     public RouteTuning {
         if (fromDepth < 1) throw new IllegalArgumentException("depth from " + fromDepth);
         if (minBranches < 1 || maxBranches < minBranches)
@@ -32,10 +30,7 @@ public record RouteTuning(int fromDepth, int minBranches, int maxBranches, int m
             throw new IllegalArgumentException("lengths " + minLength + ".." + maxLength);
         spine = List.copyOf(spine);
         branch = List.copyOf(branch);
-        mobs = List.copyOf(mobs);
         if (spine.isEmpty() || branch.isEmpty()) throw new IllegalArgumentException("a room needs odds");
-        if (mobs.isEmpty() || mobs.stream().map(SpawnPool::name).distinct().count() != mobs.size())
-            throw new IllegalArgumentException("mob pools need distinct names, at least one");
     }
 
     /**

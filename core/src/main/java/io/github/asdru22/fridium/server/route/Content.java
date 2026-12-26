@@ -15,7 +15,7 @@ import java.util.SplittableRandom;
  */
 public interface Content {
     /**
-     * Mobs from the depth's pools.
+     * Mobs, in groups the depth knows.
      */
     Content FIGHT = new Fight();
     /**
@@ -63,7 +63,7 @@ public interface Content {
     /**
      * What this content puts in {@code room}, rolled from {@code rng}, which follows from the room's seed.
      */
-    List<Piece> pieces(RoomId room, SplittableRandom rng);
+    List<Cluster> clusters(RoomId room, SplittableRandom rng);
 
     /**
      * Whether {@code level} holds this content, built or hand-made: it has the markers this content would put there.

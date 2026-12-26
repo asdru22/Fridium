@@ -24,7 +24,7 @@ public final class GeneratedRooms implements RoomSource {
      * Which layout this builds. Raise it with any change that builds another level from the same request, so a saved
      * room's state, kept by marker tile, is dropped rather than applied to other tiles.
      */
-    static final int VERSION = 1;
+    static final int VERSION = 2;
     /**
      * The pin of every room built here.
      */
@@ -100,13 +100,19 @@ public final class GeneratedRooms implements RoomSource {
         var contents = request.contents();
         var pools = new ArrayList<String>();
         for (var content : contents.held())
-            for (var piece : content.pieces(room, rng)) {
-                if (piece.pool() != null && !pools.contains(piece.pool().name())) {
-                    pools.add(piece.pool().name());
-                    b.pool(piece.pool());
+            for (var cluster : content.clusters(room, rng)) {
+                int[] first = null;
+                for (var piece : cluster.pieces()) {
+                    if (piece.pool() != null && !pools.contains(piece.pool().name())) {
+                        pools.add(piece.pool().name());
+                        b.pool(piece.pool());
+                    }
+                    int[] at = first == null
+                        ? plan.place(piece.away(), cluster.pieces().size() - 1, heroF, heroG, rng)
+                        : plan.placeBy(first, piece.away(), heroF, heroG, rng);
+                    if (first == null) first = at;
+                    b.mark(new Marker(piece.kind(), at[0], at[1], piece.ref()));
                 }
-                int[] at = plan.place(piece.away(), heroF, heroG, rng);
-                b.mark(new Marker(piece.kind(), at[0], at[1], piece.ref()));
             }
 
         for (int f = 0; f < width; f++)
@@ -237,12 +243,50 @@ public final class GeneratedRooms implements RoomSource {
         }
 
         /**
-         * A free tile for a marker, now taken; if {@code away}, at least {@link #AWAY_DISTANCE} from where heroes
-         * appear, ({@code heroF}, {@code heroG}), while there is such a tile.
+         * A free tile for a marker, now taken, with at least {@code company} of its eight neighbours fit for the same
+         * marker while there is such a tile, so what joins it ({@link #placeBy}) finds room.
          *
          * @throws IllegalStateException if no tile is free
          */
-        int[] place(boolean away, int heroF, int heroG, SplittableRandom rng) {
+        int[] place(boolean away, int company, int heroF, int heroG, SplittableRandom rng) {
+            var spots = spots(away, heroF, heroG);
+            var roomy = spots.stream()
+                .filter(a -> spots.stream().filter(b -> a != b && distance(a, b) <= 2).count() >= company).toList();
+            return take(roomy.isEmpty() ? spots : roomy, rng);
+        }
+
+        /**
+         * The free tile nearest to {@code first} for a marker, now taken, any of them if several are as near.
+         *
+         * @throws IllegalStateException if no tile is free
+         */
+        int[] placeBy(int[] first, boolean away, int heroF, int heroG, SplittableRandom rng) {
+            var spots = spots(away, heroF, heroG);
+            int nearest = spots.stream().mapToInt(at -> distance(first, at)).min().orElseThrow();
+            return take(spots.stream().filter(at -> distance(first, at) == nearest).toList(), rng);
+        }
+
+        /**
+         * Tiles between {@code a} and {@code b}, squared: 1 for a side, 2 for a corner neighbour.
+         */
+        private static int distance(int[] a, int[] b) {
+            int df = a[0] - b[0], dg = a[1] - b[1];
+            return df * df + dg * dg;
+        }
+
+        private int[] take(List<int[]> spots, SplittableRandom rng) {
+            var at = spots.get(rng.nextInt(spots.size()));
+            taken[at[0]][at[1]] = true;
+            return at;
+        }
+
+        /**
+         * The free tiles a marker may stand on; if {@code away}, those at least {@link #AWAY_DISTANCE} from where heroes
+         * appear, ({@code heroF}, {@code heroG}), while there are any.
+         *
+         * @throws IllegalStateException if no tile is free
+         */
+        private List<int[]> spots(boolean away, int heroF, int heroG) {
             var far = new ArrayList<int[]>();
             var any = new ArrayList<int[]>();
             for (int f = 1; f < width - 1; f++)
@@ -254,9 +298,7 @@ public final class GeneratedRooms implements RoomSource {
                 }
             var from = far.isEmpty() ? any : far;
             if (from.isEmpty()) throw new IllegalStateException("No free tile left in the room");
-            var at = from.get(rng.nextInt(from.size()));
-            taken[at[0]][at[1]] = true;
-            return at;
+            return from;
         }
     }
 }

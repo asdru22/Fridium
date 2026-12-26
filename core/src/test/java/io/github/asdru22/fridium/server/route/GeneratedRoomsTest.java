@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -72,11 +73,60 @@ class GeneratedRoomsTest {
     void deeperFightsHaveMoreMobs() {
         var room = RoomId.spine(1);
         var deep = new RoomId(1 + FIGHTS.depthsPerMob() * 3, 0, 0);
-        int shallow = Content.FIGHT.pieces(room, new SplittableRandom(1)).size();
-        int deeper = Content.FIGHT.pieces(deep, new SplittableRandom(1)).size();
+        int shallow = mobs(room, 1);
+        int deeper = mobs(deep, 1);
         assertEquals(shallow + 3, deeper);
         var deepest = new RoomId(1000, 0, 0);
-        assertEquals(FIGHTS.most(), Content.FIGHT.pieces(deepest, new SplittableRandom(1)).size());
+        assertEquals(FIGHTS.most(), mobs(deepest, 1));
+    }
+
+    private static int mobs(RoomId room, long seed) {
+        return Content.FIGHT.clusters(room, new SplittableRandom(seed)).stream().mapToInt(c -> c.pieces().size()).sum();
+    }
+
+    /**
+     * The mobs of every group {@code depth}'s fights hold over many rolls, by id.
+     */
+    private static Set<List<String>> groups(int depth) {
+        var seen = new HashSet<List<String>>();
+        for (long seed = 0; seed < 300; seed++)
+            for (var cluster : Content.FIGHT.clusters(RoomId.spine(depth), new SplittableRandom(seed)))
+                seen.add(cluster.pieces().stream().map(Piece::ref).toList());
+        return seen;
+    }
+
+    @Test
+    void aKindOfOrcJoinsPerDepthAndEarlierGroupsStay() {
+        assertEquals(Set.of(List.of("orc"), List.of("orc", "orc"), List.of("orc", "orc", "orc")), groups(1));
+        var first = List.of("orc", "orc_brute", "orc_lancer", "orc_scout");
+        for (int depth = 1; depth <= 4; depth++) {
+            var kinds = new HashSet<String>();
+            groups(depth).forEach(kinds::addAll);
+            assertEquals(new HashSet<>(first.subList(0, depth)), kinds, "depth " + depth);
+            if (depth > 1) assertTrue(groups(depth).containsAll(groups(depth - 1)), "depth " + depth);
+        }
+        assertTrue(groups(5).contains(List.of("orc_lancer", "orc_lancer", "orc_scout")));
+    }
+
+    @Test
+    void theMobsOfAGroupStartNextToEachOther() {
+        int[] near = {0}, all = {0};
+        for (long seed = 0; seed < 100; seed++)
+            for (int depth = 1; depth <= 12; depth++)
+                for (var room : Route.of(seed, depth).rooms()) {
+                    var contents = Route.of(seed, depth).contents(room);
+                    if (!contents.has(Content.FIGHT)) continue;
+                    // Lancers only come in pairs.
+                    var lancers = build(seed, room).markers(MarkerKind.MOB).stream()
+                        .filter(m -> m.ref().equals("orc_lancer")).toList();
+                    for (var a : lancers) {
+                        all[0]++;
+                        if (lancers.stream().anyMatch(b -> a != b
+                            && Math.hypot(a.f() - b.f(), a.g() - b.g()) <= 2)) near[0]++;
+                    }
+                }
+        assertTrue(all[0] > 100, "lancers " + all[0]);
+        assertEquals(all[0], near[0], "lancers within reach of another");
     }
 
     @Test
