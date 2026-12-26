@@ -8,10 +8,10 @@ import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
+import io.github.asdru22.fridium.server.save.SavedItem;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -105,8 +105,8 @@ class PartyTest {
         assertEquals(List.of("Bob"), restored.awaited());
     }
 
-    private static List<String> ids(Protocol.ItemData[] items) {
-        return Arrays.stream(items).map(i -> i.id + Arrays.toString(i.enchants) + Arrays.toString(i.levels)).toList();
+    private static List<String> ids(SavedItem[] items) {
+        return Arrays.stream(items).map(i -> i.slot + i.id + Arrays.toString(i.enchants) + Arrays.toString(i.levels)).toList();
     }
 
     @Test
@@ -275,10 +275,13 @@ class PartyTest {
     }
 
     @Test
-    void aSaveFromAnOlderVersionIsRefused() {
+    void aSaveFromAnotherVersionIsRefused() {
         started(new Room(2)).save();
         GameSave save = store.load("game");
         save.version = GameSave.VERSION - 1;
         assertThrows(IllegalArgumentException.class, () -> Party.restore(new Room(2), store, save, () -> now));
+        save.version = GameSave.VERSION + 1;
+        assertThrows(IllegalArgumentException.class, () -> Party.restore(new Room(2), store, save, () -> now),
+            "saving it again would lose what this version does not know");
     }
 }

@@ -6,7 +6,9 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
+import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
@@ -68,7 +70,7 @@ public final class ArrowRainSystem implements GameSystem {
                 float r = radius * (float) Math.pow(rng.nextDouble(), CONVERGENCE);
                 float angle = (float) rng.nextDouble() * MathUtils.PI2;
                 var offset = new Vector2(MathUtils.cos(angle) * r, MathUtils.sin(angle) * r);
-                drops.add(new Drop(rain, at.pos.x + offset.x, at.pos.y + offset.y, offset));
+                drops.add(new Drop(e, rain, at.pos.x + offset.x, at.pos.y + offset.y, offset));
                 rain.remaining--;
                 rain.timer += rain.interval;
             }
@@ -80,11 +82,12 @@ public final class ArrowRainSystem implements GameSystem {
             var vel = new Vector3(DRIFT.x, DRIFT.y, -FALL_SPEED);
             // Push hit targets away from the middle of the area.
             var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();
-            ProjectileSpawner.spawn(world, Projectiles.ARROW, d.rain.shooter, start, vel, away, d.rain.knockback, d.rain.hit);
+            ProjectileSpawner.spawn(world, Projectiles.ARROW, d.rain.shooter, start, vel, away, d.rain.knockback, d.rain.hit)
+                .getComponent(ProjectileComponent.class).ifPresent(arrow -> arrow.source = d.cast);
         }
         drops.clear();
     }
 
-    private record Drop(ArrowRainComponent rain, float f, float g, Vector2 offset) {
+    private record Drop(Entity cast, ArrowRainComponent rain, float f, float g, Vector2 offset) {
     }
 }

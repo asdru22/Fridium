@@ -162,6 +162,16 @@ class RoomTest {
     }
 
     @Test
+    void aNewcomerCannotTakeTheSeatOfAnAwayPlayer() {
+        var room = new Room(2);
+        room.reserve("ann-pc", "Ann", HeroClass.ARCHER);
+        room.reserve("bob-pc", "Bob", HeroClass.PALADIN);
+        assertTrue(room.join(HOST, "ann-pc", "ann").isEmpty());
+        assertEquals(Txt.REFUSED_FULL, room.join(LATE, "carl-pc", "carl").orElseThrow());
+        assertTrue(room.join(GUEST, "bob-pc", "bob").isEmpty());
+    }
+
+    @Test
     void afterTheStartOnlyAPlayerWithAKeptHeroMayJoin() {
         var room = new Room(3);
         room.reserve("ann-pc", "Ann", HeroClass.ARCHER);

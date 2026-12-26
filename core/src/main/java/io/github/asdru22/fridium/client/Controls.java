@@ -55,12 +55,9 @@ public final class Controls {
      * returned and nothing changes.
      */
     public Optional<Action> rebind(Action action, Binding binding) {
-        for (var other : Action.values()) {
-            if (other != action && !action.mayShareWith(other) && settings.binding(other).equals(binding))
-                return Optional.of(other);
-        }
-        settings.bind(action, binding);
-        return Optional.empty();
+        var clash = settings.clash(action, binding);
+        if (clash.isEmpty()) settings.bind(action, binding);
+        return clash;
     }
 
     /**

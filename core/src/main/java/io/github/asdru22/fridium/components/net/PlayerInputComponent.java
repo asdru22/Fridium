@@ -11,6 +11,11 @@ import io.github.asdru22.fridium.net.Protocol;
  */
 public final class PlayerInputComponent implements Component {
     /**
+     * Tiles from the origin past which an aim is brought back: far over any level's edge, yet safe to count tiles at.
+     */
+    private static final float FARTHEST_AIM = 1000;
+
+    /**
      * Movement direction on the f and g axes, unit length or zero.
      */
     public final Vector2 move = new Vector2();
@@ -46,12 +51,15 @@ public final class PlayerInputComponent implements Component {
     public int held = -1;
 
     /**
-     * Adds one message: movement and aim are replaced, presses and combos pile up until the next tick.
+     * Adds one message: movement and aim are replaced, presses and combos pile up until the next tick. A client may
+     * send any numbers, so a movement faster than walking is slowed to it, an aim far off is brought closer, and what
+     * is no number changes nothing.
      */
     public void add(Protocol.Input in) {
         seq = in.seq;
-        move.set(in.moveF, in.moveG);
-        aim.set(in.aimF, in.aimG);
+        if (Float.isFinite(in.moveF) && Float.isFinite(in.moveG)) move.set(in.moveF, in.moveG).limit(1);
+        if (Float.isFinite(in.aimF) && Float.isFinite(in.aimG))
+            aim.set(Math.clamp(in.aimF, -FARTHEST_AIM, FARTHEST_AIM), Math.clamp(in.aimG, -FARTHEST_AIM, FARTHEST_AIM));
         jumps += in.jumps;
         attacks += in.attacks;
         artefacts |= in.artefacts;

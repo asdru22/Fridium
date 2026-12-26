@@ -4,6 +4,8 @@ import com.badlogic.gdx.Preferences;
 import io.github.asdru22.fridium.audio.Volume;
 import io.github.asdru22.fridium.text.Language;
 
+import java.util.EnumSet;
+
 /**
  * {@link SettingsStore} in libGDX {@link Preferences}: one entry per action's binding, one for the attack bar, one for the bar text, one for the zoom, one for the name, one for the language, one for fullscreen, one for the minimap and one per volume.
  */
@@ -32,9 +34,14 @@ public final class PreferencesSettingsStore implements SettingsStore {
     @Override
     public Settings load() {
         var settings = new Settings();
+        var added = EnumSet.noneOf(Action.class);
         for (var action : Action.values()) {
             Binding.parse(preferences.getString(BINDING + action.name(), ""))
-                .ifPresent(binding -> settings.bind(action, binding));
+                .ifPresentOrElse(binding -> settings.bind(action, binding), () -> added.add(action));
+        }
+        // An action newer than what was saved: its default may be a key the player gave to another one, which keeps it.
+        for (var action : added) {
+            if (settings.clash(action, settings.binding(action)).isPresent()) settings.bind(action, Binding.none());
         }
         var bar = preferences.getString(ATTACK_BAR, "");
         for (var style : AttackBarStyle.values()) if (style.name().equals(bar)) settings.attackBar = style;

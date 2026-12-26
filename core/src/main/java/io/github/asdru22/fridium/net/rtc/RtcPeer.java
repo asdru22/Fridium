@@ -78,7 +78,7 @@ final class RtcPeer implements Link {
      */
     private List<RTCIceCandidate> early = new ArrayList<>();
 
-    private final MessageCodec incoming = new MessageCodec();
+    private final MessageCodec incoming;
     private final MessageJoiner joiner = new MessageJoiner(Network.OBJECT_BUFFER);
     private final FleetingGate<Object> gate = new FleetingGate<>(message -> listener.received(message));
 
@@ -86,17 +86,18 @@ final class RtcPeer implements Link {
      * What sending needs, guarded by itself.
      */
     private final Object outgoing = new Object();
-    private final MessageCodec encoder = new MessageCodec();
+    private final MessageCodec encoder = new MessageCodec(Object.class);
     private int fleetingSent, milestonesSent;
 
     /**
      * A connection not made yet. What the other end must be told goes to {@code signals}; once it is open, it goes to
      * {@code opened}, which answers with who hears it, or, if the two ends cannot reach each other, {@code unreached}
-     * runs.
+     * runs. It hangs up on an end that sends anything but {@code accepted} messages.
      */
-    RtcPeer(RtcEngine engine, RTCConfiguration configuration, Consumer<Signal> signals,
+    RtcPeer(RtcEngine engine, RTCConfiguration configuration, Class<?> accepted, Consumer<Signal> signals,
             Function<Link, LinkListener> opened, Runnable unreached) {
         this.engine = engine;
+        this.incoming = new MessageCodec(accepted);
         this.signals = signals;
         this.opened = opened;
         this.unreached = unreached;
@@ -221,7 +222,7 @@ final class RtcPeer implements Link {
         if (listener == null) return;
         try {
             channel.accept(bytes);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | OutOfMemoryError e) {
             Log.error("WebRTC", "Unreadable message, hanging up", e);
             shut();
         }

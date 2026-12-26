@@ -20,6 +20,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
 
 import java.util.ArrayList;
@@ -113,6 +114,7 @@ public final class PlayerInputSystem implements GameSystem {
 
         e.getComponent(AimComponent.class).ifPresent(aim -> {
             aim.target.set(in.aim);
+            aim.ground = Collision.highestGround(level, in.aim.x, in.aim.y);
             t.ifPresent(tr -> aim.pointAt(tr.pos));
         });
 

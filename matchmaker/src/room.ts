@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { iceServers, type TurnKey } from "./ice";
+import { BUDGET } from "./budget";
+import { hasTurn, iceServers, STUN, type IceServer, type TurnKey } from "./ice";
 import { readMessage, readSignal } from "./signals";
 
 export type Environment = Env & TurnKey;
@@ -13,6 +14,8 @@ const BAD_MESSAGE = 1008;
 
 /** Friends that may be connecting to one host at the same time. */
 const MAX_GUESTS = 6;
+/** TURN credentials one room hands out in all, each to a friend and the host: enough for three friends to come back often. */
+export const MAX_CREDENTIALS = 20;
 /** Signals that may pass between a guest and the host, both ways together: two descriptions and their candidates. */
 const MAX_SIGNALS = 100;
 /** Milliseconds a guest may take: once it is connected to the host it needs the matchmaker no more. */
@@ -53,10 +56,11 @@ export class Room extends DurableObject<Environment> {
   private async join(): Promise<Response> {
     if (!this.hostSocket()) return new Response("No such room", { status: 404 });
     if (this.guests().length >= MAX_GUESTS) return new Response("Too many joining", { status: 503 });
-    const servers = await iceServers(this.env);
-    // It may have left meanwhile.
+    const servers = await this.servers();
+    // It may have left meanwhile, and others may have joined.
     const host = this.hostSocket();
     if (!host) return new Response("No such room", { status: 404 });
+    if (this.guests().length >= MAX_GUESTS) return new Response("Too many joining", { status: 503 });
     const guest: Guest = { id: crypto.randomUUID(), since: Date.now(), signals: 0 };
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, ["guest", guest.id]);
@@ -66,6 +70,26 @@ export class Room extends DurableObject<Environment> {
     send(host, { type: "guest", guest: guest.id, iceServers: servers });
     send(server, { type: "welcome", iceServers: servers });
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /**
+   * The servers for one more guest and the host. Without TURN once this room or the whole matchmaker has given its
+   * share, since the owner pays for what goes through it: friends who can connect directly still do.
+   */
+  private async servers(): Promise<IceServer[]> {
+    if (!hasTurn(this.env)) return [STUN];
+    const { kv } = this.ctx.storage;
+    const given = kv.get<number>("credentials") ?? 0;
+    if (given >= MAX_CREDENTIALS) return [STUN];
+    // Before waiting for anything, so guests joining at once are all counted.
+    kv.put("credentials", given + 1);
+    try {
+      if (!(await this.env.BUDGET.getByName(BUDGET).take())) return [STUN];
+    } catch (error) {
+      console.error({ message: "No TURN budget", error: String(error) });
+      return [STUN];
+    }
+    return iceServers(this.env);
   }
 
   async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): Promise<void> {

@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.Route;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
+import io.github.asdru22.fridium.server.save.SavedTotals;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -86,16 +87,17 @@ final class Party {
      * The game {@code save} kept, going on being saved in {@code store}: every saved hero is kept in {@code room} for
      * its player, and the record goes on from the saved totals.
      *
-     * @throws IllegalArgumentException if the save is from an older version, has a hero with no player id, or names a
+     * @throws IllegalArgumentException if the save is from another version, has a hero with no player id, or names a
      *                                  skill, item, enchantment or effect that does not exist
      */
     static Party restore(Room room, SaveStore store, GameSave save, LongSupplier clock) {
-        if (save.version < GameSave.VERSION)
-            throw new IllegalArgumentException("made by an older version of the game");
+        // Newer ones too: what this version does not know of them would be gone with the next save.
+        if (save.version != GameSave.VERSION)
+            throw new IllegalArgumentException("made by another version of the game");
         var totals = new ArrayList<GameRecord.Saved>();
         for (var h : save.heroes) {
             if (h.uid == null || h.uid.isBlank()) throw new IllegalArgumentException("hero " + h.name + " has no id");
-            if (h.totals != null) totals.add(new GameRecord.Saved(h.uid, h.totals));
+            if (h.totals != null) totals.add(new GameRecord.Saved(h.uid, h.totals.toSummary()));
         }
         long seed = save.seed;
         var party = new Party(room, null, GameRecord.restore(save.seconds, totals), store, save.id, save.created, seed,
@@ -342,7 +344,7 @@ final class Party {
         h.uid = player.uid;
         h.name = player.name;
         h.sheet = player.sheet.toData();
-        h.totals = record.totals(player.uid);
+        h.totals = SavedTotals.of(record.totals(player.uid));
         h.vitals = player.vitalsNow();
         h.respawning = player.respawning;
         if (player.grave != null) {

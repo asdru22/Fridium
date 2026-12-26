@@ -113,6 +113,13 @@ public final class EditorMap {
     }
 
     /**
+     * Whether tile (f, g) has a solid block, so nothing can stand on it.
+     */
+    public boolean walled(int f, int g) {
+        return inside(f, g) && column(f, g).stream().anyMatch(BlockDef::solid);
+    }
+
+    /**
      * Height of the top of tile (f, g): 0 for a hole.
      */
     public float top(int f, int g) {
@@ -372,7 +379,7 @@ public final class EditorMap {
      * The level built here: the smallest rectangle holding every block and marker, with every pool that has an
      * enemy.
      *
-     * @throws IllegalArgumentException saying what is wrong, such as a marker over a hole
+     * @throws IllegalArgumentException saying what is wrong, such as a marker over a hole or in a wall
      */
     public Level toLevel() {
         int f0 = width, g0 = height, f1 = -1, g1 = -1;
@@ -401,6 +408,7 @@ public final class EditorMap {
         }
         for (var m : markers.values()) {
             if (column(m.f(), m.g()).isEmpty()) throw new IllegalArgumentException(m.kind().id + " marker over a hole");
+            if (walled(m.f(), m.g())) throw new IllegalArgumentException(m.kind().id + " marker in a wall");
             if (m.kind().ref == MarkerKind.Ref.POOL && pools.get(m.ref()).isEmpty())
                 throw new IllegalArgumentException("Pool " + m.ref() + " has no mob");
             b.mark(m.moved(-f0, -g0));

@@ -13,11 +13,11 @@ import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.sounds.Sounds;
+import io.github.asdru22.fridium.systems.render.CharacterWindow;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
-import io.github.asdru22.fridium.ui.stage.UiStage;
 import io.github.asdru22.fridium.ui.stage.WindowText;
 
 import java.util.Optional;
@@ -101,6 +101,7 @@ public final class SkillsTab implements WindowTab {
     }
 
     private void open(SkillNode node) {
+        back();
         skin.play(Sounds.UI_CLICK);
         popup = new SkillPopup(skin, node, skills, stats, look.notes(node), icon, () -> {
             var request = new Protocol.UnlockSkill();
@@ -108,10 +109,11 @@ public final class SkillsTab implements WindowTab {
             client.send(request);
             skin.play(Sounds.UI_SKILL);
         });
-        var stage = (UiStage) page.getStage();
-        stage.cover(popup);
+        // Part of the character window, so it stays over it whatever else opens, and leaves with it.
+        popup.setFillParent(true);
+        page.firstAscendant(CharacterWindow.class).addActor(popup);
         // The press gave it to the tree, which the wheel must not move under the window.
-        stage.setScrollFocus(null);
+        page.getStage().setScrollFocus(null);
     }
 
     /**

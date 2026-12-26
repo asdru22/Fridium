@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.server.save;
 
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import org.junit.jupiter.api.Test;
 
@@ -48,11 +47,11 @@ class HeroSheetDataTest {
     @Test
     void anUnknownItemIsRefused() {
         var data = paladin();
-        var item = new Protocol.ItemData();
+        var item = new SavedItem();
         item.id = "no_such_item";
         item.enchants = new String[0];
         item.levels = new int[0];
-        data.bag = new Protocol.ItemData[]{item};
+        data.bag = new SavedItem[]{item};
         assertThrows(IllegalArgumentException.class, data::toStart);
     }
 

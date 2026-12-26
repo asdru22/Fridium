@@ -22,6 +22,8 @@ import io.github.asdru22.fridium.ui.stage.MenuStage;
 import io.github.asdru22.fridium.ui.stage.PushButton;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 
+import java.util.Arrays;
+
 /**
  * The room before a game: who has joined, and a {@link HeroCards card} per hero to pick one no one else plays, by its
  * number key or a click; the same again drops it; its i button opens a {@link HeroInfoPopup}. The host starts the game with ENTER or the start button once every
@@ -240,6 +242,8 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
      * What the game waits for, or null when it only takes the host's start button.
      */
     private String waiting() {
+        // Everyone has a hero, so the server holds the start back as none of them lives.
+        if (!state.ready && !Arrays.asList(state.heroes).contains(null)) return Text.get(Txt.ROOM_NONE_ALIVE);
         if (hosting()) return state.ready ? null : Text.get(Txt.ROOM_PICK_FIRST);
         return Text.get(state.ready ? Txt.ROOM_WAITING_HOST : Txt.ROOM_EVERYONE_PICKS);
     }

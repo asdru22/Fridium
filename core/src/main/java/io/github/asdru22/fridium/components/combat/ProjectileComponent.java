@@ -19,6 +19,11 @@ import java.util.Set;
 public final class ProjectileComponent implements Component {
     public final Entity shooter;
     /**
+     * Whose hits the invulnerability frames it grants stop: the shooter, or for one of many from a single cast that
+     * cast's entity, so they do not shield targets from the shooter's other attacks.
+     */
+    public Entity source;
+    /**
      * What kind of projectile it is: its look, splash and whether it sticks.
      */
     public final ProjectileDef type;
@@ -56,6 +61,7 @@ public final class ProjectileComponent implements Component {
 
     public ProjectileComponent(Entity shooter, ProjectileDef type, Vector2 dir, float knockback, Hit hit) {
         this.shooter = shooter;
+        this.source = shooter;
         this.type = type;
         this.dir = dir;
         this.knockback = knockback;

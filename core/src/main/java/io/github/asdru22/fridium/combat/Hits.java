@@ -5,9 +5,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
-import java.util.Optional;
 import java.util.function.BiConsumer;
-import java.util.function.BiPredicate;
 
 /**
  * Finding who an attack can hit, shared by melee swings, dashes and projectiles. A target is any entity with
@@ -23,17 +21,17 @@ public final class Hits {
      */
     public static void eachTarget(World world, HitResolver resolver, Entity attacker,
                                   BiConsumer<Entity, TransformComponent> visit) {
-        world.eachEntity(HealthComponent.class, TransformComponent.class, (target, health, t) -> {
-            if (resolver.canHit(attacker, target)) visit.accept(target, t);
-        });
+        eachTarget(world, resolver, attacker, attacker, visit);
     }
 
     /**
-     * The first entity {@code attacker} may hit now that {@code inShape} accepts.
+     * {@link #eachTarget(World, HitResolver, Entity, BiConsumer)} for hits whose invulnerability frames count for
+     * {@code source} ({@link HitResolver#canHit(Entity, Entity, Entity)}).
      */
-    public static Optional<Entity> first(World world, HitResolver resolver, Entity attacker,
-                                         BiPredicate<Entity, TransformComponent> inShape) {
-        return world.find(HealthComponent.class, TransformComponent.class,
-            (target, health, t) -> resolver.canHit(attacker, target) && inShape.test(target, t));
+    public static void eachTarget(World world, HitResolver resolver, Entity attacker, Entity source,
+                                  BiConsumer<Entity, TransformComponent> visit) {
+        world.eachEntity(HealthComponent.class, TransformComponent.class, (target, health, t) -> {
+            if (resolver.canHit(attacker, source, target)) visit.accept(target, t);
+        });
     }
 }

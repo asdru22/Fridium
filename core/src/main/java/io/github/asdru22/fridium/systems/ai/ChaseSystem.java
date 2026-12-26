@@ -192,7 +192,8 @@ public final class ChaseSystem implements GameSystem {
     private boolean followPath(ChaseAIComponent ai, Vector3 pos, float delta) {
         goal.set(NavGrid.tile(target.x), NavGrid.tile(target.y));
         ai.repathTimer -= delta;
-        if (ai.repathTimer <= 0 || !goal.equals(ai.pathGoal) || ai.next >= ai.path.size) {
+        // Not at once when there was no path: looking for one that does not exist goes over every tile in reach.
+        if (ai.repathTimer <= 0 || !goal.equals(ai.pathGoal)) {
             start.set(NavGrid.tile(pos.x), NavGrid.tile(pos.y));
             grid.findPath(start, goal, climb, ai.path);
             ai.next = 0;

@@ -20,9 +20,10 @@ import io.github.asdru22.fridium.text.Txt;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.SplittableRandom;
@@ -117,7 +118,7 @@ public final class GameServer implements Disposable {
      * The game {@code save} kept, reached through {@code acceptors}, going on in {@code lobby}, kept in {@code saves}:
      * its players join from the same computers to get their heroes back, and the lobby's doors wait for them.
      *
-     * @throws IllegalArgumentException if the save is from an older version, or names a skill, item, enchantment or
+     * @throws IllegalArgumentException if the save is from another version, or names a skill, item, enchantment or
      *                                  effect that does not exist
      */
     public static GameServer restore(List<Acceptor> acceptors, Level lobby, int capacity, RoomCatalog rooms,
@@ -127,7 +128,8 @@ public final class GameServer implements Disposable {
     }
 
     private static String newSaveId() {
-        return new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
+        // Without the computer's language, some of which have digits of their own that no file name may have.
+        return DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT).format(LocalDateTime.now());
     }
 
     /**
@@ -164,7 +166,8 @@ public final class GameServer implements Disposable {
         long next = System.nanoTime();
         try {
             while (running) {
-                for (Runnable r; (r = inbox.poll()) != null; ) r.run();
+                // Stopped while there is more: what it says of players hung up on must not get into the last save.
+                for (Runnable r; (r = inbox.poll()) != null && running; ) r.run();
                 if (matches != null) step();
                 next += TICK_NANOS;
                 long wait = next - System.nanoTime();
@@ -180,6 +183,8 @@ public final class GameServer implements Disposable {
             running = false;
             hangUp();
         }
+        // Here and not where it is stopped, so no other thread ever touches the game or its save.
+        save();
     }
 
     /**
@@ -224,6 +229,8 @@ public final class GameServer implements Disposable {
      * Seats the player; one coming back to a started game from the computer its hero is kept for enters the lobby.
      */
     private void join(int connection, Protocol.Join join) {
+        // Sits already: binding it again would give it a second body.
+        if (room.name(connection) != null) return;
         var refusal = join.version == WireVersion.CURRENT ? room.join(connection, join.device, join.name)
             : Optional.of(Txt.REFUSED_VERSION);
         if (refusal.isPresent()) {
@@ -280,7 +287,11 @@ public final class GameServer implements Disposable {
      * Tells every seated client who sits where with which hero, as each sees it.
      */
     private void sendRoom() {
-        for (int id : room.connections()) clients.toOne(id, room.state(id));
+        for (int id : room.connections()) {
+            var state = room.state(id);
+            state.ready &= party.canStart();
+            clients.toOne(id, state);
+        }
     }
 
     private void leave(int connection) {
@@ -307,22 +318,23 @@ public final class GameServer implements Disposable {
     }
 
     /**
-     * Stops ticking and hangs up on every client. A started game is saved first, unless a tick
-     * failed.
+     * Hangs up on every client and stops ticking, without waiting for it: the tick thread saves a started game as it
+     * ends, unless a tick failed. The program does not end before that is done.
      */
     @Override
     public void dispose() {
         running = false;
-        if (thread != null) {
-            try {
-                thread.join(1000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }
-        // The tick thread has stopped, so the game is this thread's now.
-        save();
+        // The tick thread is a daemon, so that a crashed game does not live on in it; this one is not.
+        if (thread != null) new Thread(this::awaitEnd, "Fridium server end").start();
         hangUp();
+    }
+
+    private void awaitEnd() {
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private void hangUp() {

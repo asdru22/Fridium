@@ -26,7 +26,7 @@ public final class Protocol {
      * Client to server, instead of a {@link Join}: what game is this? Answered with a {@link GameInfo}, or not at all
      * while there is none to join. The client hangs up after it.
      */
-    public static final class Probe {
+    public static final class Probe implements FromClient {
     }
 
     /**
@@ -55,7 +55,7 @@ public final class Protocol {
      * Client to server, once after connecting: take a seat in the room under this name, which the server cleans with
      * {@link PlayerNames#clean}. Answered with a {@link RoomState}, or a {@link Refused}.
      */
-    public static final class Join {
+    public static final class Join implements FromClient {
         /**
          * Id of the player's computer ({@link io.github.asdru22.fridium.client.DeviceId}), by which the host knows its
          * hero. Other players never get it: it would let them take that hero.
@@ -97,7 +97,7 @@ public final class Protocol {
          */
         public int host, you;
         /**
-         * Whether everyone has a hero, so the host may start.
+         * Whether everyone has a hero, and in a saved game one of them lives, so the host may start.
          */
         public boolean ready;
         /**
@@ -114,7 +114,7 @@ public final class Protocol {
     /**
      * Client to server, in the room: play this hero, or none when null. Ignored if another player has it.
      */
-    public static final class PickHero {
+    public static final class PickHero implements FromClient {
         public HeroClass hero;
     }
 
@@ -122,7 +122,7 @@ public final class Protocol {
      * Host's client to server: take an away player's hero out of the game, out of its save too, so the doors stop
      * waiting for it. Ignored from anyone else, or for a player who is not away.
      */
-    public static final class LeaveBehind {
+    public static final class LeaveBehind implements FromClient {
         /**
          * Index, in the list of players the doors wait for, of the away player whose hero is taken out of the game, and
          * its name, which must still be there: names may repeat, and the list may have changed meanwhile.
@@ -134,7 +134,7 @@ public final class Protocol {
     /**
      * Host's client to server: start the game. Ignored from anyone else, or until every player has a hero.
      */
-    public static final class StartMatch {
+    public static final class StartMatch implements FromClient {
     }
 
     /**
@@ -148,7 +148,7 @@ public final class Protocol {
      * Client to server, every frame: what the player is doing. TCP delivers every message in order, so presses are
      * counted per message and none is lost between server ticks.
      */
-    public static final class Input {
+    public static final class Input implements FromClient {
         /**
          * Movement direction on the f and g axes: unit length, or zero when standing still.
          */
@@ -389,7 +389,7 @@ public final class Protocol {
      * Client to server: spend skill points on the skill with this id. The server checks its requirements and cost,
      * and ignores the request if they are not met.
      */
-    public static final class UnlockSkill {
+    public static final class UnlockSkill implements FromClient {
         public String id;
     }
 
@@ -429,7 +429,7 @@ public final class Protocol {
      * {@link io.github.asdru22.fridium.components.inventory.InventoryComponent}. The server checks the move and ignores
      * it if an item would land in a slot it does not fit or its hero cannot use.
      */
-    public static final class MoveItem {
+    public static final class MoveItem implements FromClient {
         public int from, to;
     }
 
@@ -438,7 +438,7 @@ public final class Protocol {
      * a chest to open. The server checks that its hero is close enough (and, for an item, has room) and ignores the click
      * if not.
      */
-    public static final class Interact {
+    public static final class Interact implements FromClient {
         public int id;
     }
 
@@ -465,7 +465,7 @@ public final class Protocol {
      * {@link io.github.asdru22.fridium.content.items.ItemDef#value}. The server ignores it for an empty cell or an
      * equip slot.
      */
-    public static final class SellItem {
+    public static final class SellItem implements FromClient {
         public int cell;
     }
 
@@ -473,7 +473,7 @@ public final class Protocol {
      * Client to server: throw the item in this bag cell on the ground, for any hero to take. The server ignores it for
      * an empty cell, an equip slot or a dying hero.
      */
-    public static final class DropItem {
+    public static final class DropItem implements FromClient {
         public int cell;
     }
 
@@ -547,7 +547,7 @@ public final class Protocol {
      * Host's client to server: run this command line ({@link io.github.asdru22.fridium.command.Syntaxes}). Answered with
      * a {@link CommandReply}, a refusal for anyone else.
      */
-    public static final class Command {
+    public static final class Command implements FromClient {
         public String line;
     }
 

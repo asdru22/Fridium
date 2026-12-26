@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.components.combat;
 import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.combat.StrikeBlow;
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.ecs.Entity;
 
 /**
  * Lets a creature that fights on its own, an enemy or a pet, strike its nearest foe of another team once it is within
@@ -27,6 +28,10 @@ public final class StrikeComponent implements Component {
      * Seconds left in the current wind-up; negative when not winding up.
      */
     public float windupLeft = -1;
+    /**
+     * The foe the current wind-up is against; means nothing when not winding up.
+     */
+    public Entity target;
 
     public StrikeComponent(Strike strike) {
         this.reach = strike.reach();

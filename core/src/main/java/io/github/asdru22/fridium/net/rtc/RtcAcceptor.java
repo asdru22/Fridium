@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.net.rtc;
 import com.badlogic.gdx.utils.JsonValue;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.net.Acceptor;
+import io.github.asdru22.fridium.net.FromClient;
 import io.github.asdru22.fridium.net.Invite;
 import io.github.asdru22.fridium.net.Link;
 import io.github.asdru22.fridium.net.LinkListener;
@@ -134,7 +135,7 @@ public final class RtcAcceptor implements Acceptor {
      */
     private void expect(MatchmakerSocket socket, JsonValue message) {
         var guest = message.getString("guest");
-        var peer = new RtcPeer(engine, IceServers.read(message.get("iceServers")), signal -> {
+        var peer = new RtcPeer(engine, IceServers.read(message.get("iceServers")), FromClient.class, signal -> {
             var envelope = new JsonValue(JsonValue.ValueType.object);
             envelope.addChild("guest", new JsonValue(guest));
             envelope.addChild("signal", signal.write());

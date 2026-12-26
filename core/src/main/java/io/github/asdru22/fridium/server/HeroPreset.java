@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.EnumMap;
 import java.util.List;
 
 /**
@@ -32,16 +32,15 @@ public record HeroPreset(int level, int xp, int coins, SkillPick skills, int ski
      */
     public HeroStart startFor(HeroClass hero) {
         var def = Heroes.of(hero);
-        var worn = new ArrayList<ItemInstance>();
+        var worn = new EnumMap<EquipSlot, ItemInstance>(EquipSlot.class);
         var spare = new ArrayList<>(bag);
-        var taken = EnumSet.noneOf(EquipSlot.class);
         for (var item : wear) {
             if (!def.canUse(item.def().type())) continue;
-            var slot = item.def().type().slots.stream().filter(s -> !taken.contains(s)).findFirst();
-            if (slot.isPresent() && taken.add(slot.get())) worn.add(item);
+            var slot = item.def().type().slots.stream().filter(s -> !worn.containsKey(s)).findFirst();
+            if (slot.isPresent()) worn.put(slot.get(), item);
             else spare.add(item);
         }
-        if (!taken.contains(EquipSlot.WEAPON)) worn.add(HeroStart.basicWeapon(hero));
+        worn.computeIfAbsent(EquipSlot.WEAPON, s -> HeroStart.basicWeapon(hero));
         int left = skills.pointsLeft(SkillTrees.of(hero), skillPoints);
         return new HeroStart(hero, level, xp, coins, skills, left, worn, spare);
     }

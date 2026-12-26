@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.net;
 
 import com.esotericsoftware.kryo.Kryo;
+import io.github.asdru22.fridium.content.ContentFingerprint;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -11,7 +12,7 @@ import java.util.stream.Collectors;
  * A number that changes whenever the messages do: two copies of the game understand each other only if theirs are the
  * same. Kryo writes classes and enum constants as their index and fields by position, so copies that differ would read
  * each other's messages wrong without noticing. Worked out from what {@link Network#register} registers, so nobody has
- * to remember to raise it.
+ * to remember to raise it. The content both know counts too ({@link ContentFingerprint}), as messages name it by id.
  */
 public final class WireVersion {
     public static final int CURRENT = current();
@@ -23,7 +24,7 @@ public final class WireVersion {
     private static int current() {
         var kryo = new Kryo();
         Network.register(kryo);
-        return of(kryo);
+        return 31 * of(kryo) + ContentFingerprint.current();
     }
 
     /**

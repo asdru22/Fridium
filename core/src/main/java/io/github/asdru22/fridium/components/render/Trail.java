@@ -29,6 +29,14 @@ public final class Trail {
         delay = DELAY;
     }
 
+    /**
+     * Forgets the losses so far, for a change that was none: the next fraction shows as it is.
+     */
+    public void reset() {
+        value = 0;
+        delay = 0;
+    }
+
     public void update(float delta, float fraction) {
         if (fraction >= value) {
             value = fraction;

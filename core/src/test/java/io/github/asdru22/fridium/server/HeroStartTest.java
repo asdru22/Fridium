@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(TestItems.class)
 class HeroStartTest {
-    private static HeroStart start(HeroClass hero, List<ItemInstance> worn, SkillPick skills) {
+    private static HeroStart start(HeroClass hero, Map<EquipSlot, ItemInstance> worn, SkillPick skills) {
         return new HeroStart(hero, 5, 0, 0, skills, 0, worn, List.of());
     }
 
@@ -33,7 +33,8 @@ class HeroStartTest {
         var node = SkillTrees.of(HeroClass.PALADIN).nodes().iterator().next();
         var helmet = ItemInstance.plain(TestItems.HELMET);
         var spear = ItemInstance.plain(TestItems.SPEAR);
-        var sheet = HeroSheet.of(new HeroStart(HeroClass.PALADIN, 4, 7, 90, SkillPick.of(node), 3, List.of(helmet),
+        var sheet = HeroSheet.of(new HeroStart(HeroClass.PALADIN, 4, 7, 90, SkillPick.of(node), 3,
+            Map.of(EquipSlot.HELMET, helmet),
             List.of(spear)));
         assertEquals(HeroClass.PALADIN, sheet.kind());
         assertEquals(4, sheet.progress().level());
@@ -49,11 +50,10 @@ class HeroStartTest {
     void anItemThatCannotBeWornIsRefused() {
         var bow = ItemInstance.plain(TestItems.BOW);
         assertThrows(IllegalArgumentException.class,
-            () -> HeroSheet.of(start(HeroClass.PALADIN, List.of(bow), SkillPick.NONE)));
-        // The second helmet has no slot left.
+            () -> HeroSheet.of(start(HeroClass.PALADIN, Map.of(EquipSlot.WEAPON, bow), SkillPick.NONE)));
         var helmet = ItemInstance.plain(TestItems.HELMET);
         assertThrows(IllegalArgumentException.class,
-            () -> HeroSheet.of(start(HeroClass.PALADIN, List.of(helmet, helmet), SkillPick.NONE)));
+            () -> HeroSheet.of(start(HeroClass.PALADIN, Map.of(EquipSlot.BOOTS, helmet), SkillPick.NONE)));
     }
 
     @Test
@@ -62,7 +62,7 @@ class HeroStartTest {
         var foreign = SkillTrees.of(HeroClass.ARCHER).nodes().stream()
             .filter(n -> !own.contains(n)).findFirst().orElseThrow();
         assertThrows(IllegalArgumentException.class,
-            () -> HeroSheet.of(start(HeroClass.PALADIN, List.of(), SkillPick.of(foreign))));
+            () -> HeroSheet.of(start(HeroClass.PALADIN, Map.of(), SkillPick.of(foreign))));
     }
 
     @Test

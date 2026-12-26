@@ -13,10 +13,10 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.progression.Progress;
 import io.github.asdru22.fridium.server.save.HeroSheetData;
+import io.github.asdru22.fridium.server.save.SavedItem;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -78,14 +78,15 @@ final class HeroSheet {
         data.coins = progress.coins();
         data.skillPoints = skills.points();
         data.skills = skills.unlockedIds();
-        var worn = new ArrayList<Protocol.ItemData>();
-        var bag = new ArrayList<Protocol.ItemData>();
+        var worn = new ArrayList<SavedItem>();
+        var bag = new ArrayList<SavedItem>();
         for (int i = 0; i < InventoryComponent.CELLS; i++) {
-            var into = i < InventoryComponent.BAG ? bag : worn;
-            inventory.get(i).ifPresent(item -> into.add(item.toData()));
+            var slot = InventoryComponent.slotOf(i).orElse(null);
+            var into = slot == null ? bag : worn;
+            inventory.get(i).ifPresent(item -> into.add(SavedItem.of(item, slot)));
         }
-        data.worn = worn.toArray(Protocol.ItemData[]::new);
-        data.bag = bag.toArray(Protocol.ItemData[]::new);
+        data.worn = worn.toArray(SavedItem[]::new);
+        data.bag = bag.toArray(SavedItem[]::new);
         return data;
     }
 

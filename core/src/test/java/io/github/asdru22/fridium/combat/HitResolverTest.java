@@ -200,6 +200,14 @@ class HitResolverTest {
     }
 
     @Test
+    void thornsDoNotShieldTheAttackerFromTheNextRealHit() {
+        var hero = withPerks(actor(Team.HEROES, 1, 1), new Thorns(4));
+        var monster = actor(Team.MONSTERS, 2, 1);
+        hits.land(monster, hero, TEN, new Vector2(1, 0), 0);
+        assertTrue(hits.canHit(hero, monster));
+    }
+
+    @Test
     void twoThornyFoesStopAfterOneHitBack() {
         var hero = withPerks(actor(Team.HEROES, 1, 1), new Thorns(4));
         var monster = withPerks(actor(Team.MONSTERS, 2, 1), new Thorns(4));

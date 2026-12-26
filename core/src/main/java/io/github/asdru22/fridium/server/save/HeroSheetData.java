@@ -3,15 +3,17 @@ package io.github.asdru22.fridium.server.save;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
+import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.HeroStart;
 import io.github.asdru22.fridium.server.SkillPick;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One hero's sheet as a save keeps it: ids only, like network messages, so a save outlives code changes that keep the
@@ -28,15 +30,19 @@ public final class HeroSheetData {
      * Ids of the unlocked skills, in unlock order.
      */
     public String[] skills = new String[0];
-    public Protocol.ItemData[] worn = new Protocol.ItemData[0];
-    public Protocol.ItemData[] bag = new Protocol.ItemData[0];
+    /**
+     * What it wears, each with its {@link SavedItem#slot}.
+     */
+    public SavedItem[] worn = new SavedItem[0];
+    public SavedItem[] bag = new SavedItem[0];
 
     /**
      * What a new sheet made from this starts with. Values out of the rules' range are brought into it: level within
      * {@link LevelCurve#MAX_LEVEL}, XP short of the next level, coins and points not below 0, and no more points than
      * the level ever gave.
      *
-     * @throws IllegalArgumentException for a missing hero class, or an id no skill, item or enchantment has
+     * @throws IllegalArgumentException for a missing hero class, or an id no skill, item or enchantment has,
+     *                                  or a worn item with no slot or in the same one as another
      */
     public HeroStart toStart() {
         if (hero == null) throw new IllegalArgumentException("Save names no hero class");
@@ -50,13 +56,22 @@ public final class HeroSheetData {
         int spent = picked.stream().mapToInt(SkillNode::cost).sum();
         int points = Math.clamp(skillPoints, 0, Math.max(0, earned - spent));
         return new HeroStart(hero, lv, x, Math.max(0, coins), SkillPick.of(picked.toArray(SkillNode[]::new)), points,
-            items(worn), items(bag));
+            worn(), items(bag));
     }
 
-    private static List<ItemInstance> items(Protocol.ItemData[] data) {
+    private Map<EquipSlot, ItemInstance> worn() {
+        var items = new EnumMap<EquipSlot, ItemInstance>(EquipSlot.class);
+        for (var d : worn) {
+            if (d != null && (d.slot == null || items.put(d.slot, d.toItem()) != null))
+                throw new IllegalArgumentException("Worn " + d.id + " has no slot of its own");
+        }
+        return items;
+    }
+
+    private static List<ItemInstance> items(SavedItem[] data) {
         var items = new ArrayList<ItemInstance>();
         for (var d : data) {
-            if (d != null) items.add(ItemInstance.of(d));
+            if (d != null) items.add(d.toItem());
         }
         return items;
     }

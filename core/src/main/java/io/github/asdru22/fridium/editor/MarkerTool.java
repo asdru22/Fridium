@@ -67,11 +67,11 @@ final class MarkerTool implements Tool {
     }
 
     /**
-     * Whether a marker can go on the target's tile: it has blocks, and something is chosen to name if its kind names
-     * anything.
+     * Whether a marker can go on the target's tile: it has blocks, none of them solid, as what appears in a wall never
+     * gets out, and something is chosen to name if its kind names anything.
      */
     private boolean fits(EditorMap map, Target target) {
-        return !map.stack(target.f(), target.g()).isEmpty()
+        return !map.stack(target.f(), target.g()).isEmpty() && !map.walled(target.f(), target.g())
             && (kind.ref == MarkerKind.Ref.NONE || target.chosen(kind.ref) != null);
     }
 }

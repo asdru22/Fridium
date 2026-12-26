@@ -24,6 +24,11 @@ public final class HitResolver {
      * {@link Stat#DEFENSE} that halves damage: a hit deals {@code amount * K / (K + defense)}.
      */
     private static final double K = 100;
+    /**
+     * Grants no invulnerability frames.
+     */
+    private static final Runnable NO_FRAMES = () -> {
+    };
 
     /**
      * Rolls the chances a hit meets as it lands, such as a dodge.
@@ -34,6 +39,10 @@ public final class HitResolver {
      */
     private final CombatRecord record;
     private final Healing healing;
+    /**
+     * Whether the hit landing now is a {@link #hitBack}.
+     */
+    private boolean hittingBack;
 
     /**
      * A resolver whose hits count for no statistics.
@@ -70,7 +79,15 @@ public final class HitResolver {
      * {@link Combat#invulnerable} to the attacker and is not on the attacker's {@link Team}. An entity without a team is hostile to all.
      */
     public boolean canHit(Entity attacker, Entity target) {
-        return canFollowUp(attacker, target) && !Combat.invulnerable(target, attacker);
+        return canHit(attacker, attacker, target);
+    }
+
+    /**
+     * {@link #canHit(Entity, Entity)} for a hit whose invulnerability frames count for {@code source} instead of
+     * {@code attacker}, as those of one cast that hits many times.
+     */
+    public boolean canHit(Entity attacker, Entity source, Entity target) {
+        return canFollowUp(attacker, target) && !Combat.invulnerable(target, source);
     }
 
     /**
@@ -111,15 +128,39 @@ public final class HitResolver {
      * rewards when it dies, and told to the {@link CombatRecord}: dealt by that player, taken by the target's if it is
      * a hero. Then the {@link Perk}s answer: the attacker's
      * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a blocked hit
-     * runs only the target's {@link Perk#onBlock}, a dodged one none. The target of a first hit is invulnerable to its attacker by then, and a follow-up's attacker was not hit by it, so a perk that hits
-     * back cannot start an endless exchange.
+     * runs only the target's {@link Perk#onBlock}, a dodged one none. A perk that hits back does so through
+     * {@link #hitBack}, so it cannot start an endless exchange.
      * Whoever landed one on the heroes' team is an {@link AggressorComponent} from then on.
      * A mob with an {@link AggroComponent} gets angry with the attacker's {@link Credit#sourceOf source}, whether the
      * hit lands or not.
      * Callers check {@link #canHit} first.
      */
     public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
-        land(attacker, target, hit, away, knockback, true);
+        land(attacker, attacker, target, hit, away, knockback);
+    }
+
+    /**
+     * {@link #land(Entity, Entity, Hit, Vector2, float)}, but its frames stop only what comes from {@code source}, where
+     * they would stop only {@code attacker}: so they never get in the way of the attacker's other hits. Callers check
+     * {@link #canHit(Entity, Entity, Entity)} with the same source first.
+     */
+    public void land(Entity attacker, Entity source, Entity target, Hit hit, Vector2 away, float knockback) {
+        land(attacker, target, hit, away, knockback, () -> grantFrames(source, target));
+    }
+
+    /**
+     * Lands {@code hit}, without knockback, from {@code self} on {@code attacker}, who just hit it, if it can be hit;
+     * nothing for a hit nobody dealt. It grants no invulnerability frames, or it would shield {@code attacker} from the
+     * next real attack of {@code self}. An answer to a hit back is left out, so no exchange goes on.
+     */
+    public void hitBack(Entity self, Entity attacker, Hit hit) {
+        if (attacker == null || hittingBack || !canHit(self, attacker)) return;
+        hittingBack = true;
+        try {
+            land(self, attacker, hit, new Vector2(), 0, NO_FRAMES);
+        } finally {
+            hittingBack = false;
+        }
     }
 
     /**
@@ -127,21 +168,24 @@ public final class HitResolver {
      * those of the first hit nor protects the target from anyone else. Callers check {@link #canFollowUp} first.
      */
     public void followUp(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
-        land(attacker, target, hit, away, knockback, false);
+        land(attacker, target, hit, away, knockback, NO_FRAMES);
     }
 
-    private void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback, boolean grantsFrames) {
+    /**
+     * {@code frames} grants the target its invulnerability frames.
+     */
+    private void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback, Runnable frames) {
         var source = Credit.sourceOf(attacker);
         if (source != null) target.getComponent(AggroComponent.class).ifPresent(aggro -> aggro.provoke(source));
         for (var perk : perks(attacker)) hit = perk.outgoing(attacker, target, hit);
         if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
-            avoid(attacker, target, hit.dodge(), grantsFrames);
+            avoid(target, hit.dodge(), frames);
             return;
         }
         for (var perk : perks(target)) {
             var changed = perk.incoming(target, attacker, hit, away);
             if (changed.result() == Hit.Result.BLOCKED) {
-                avoid(attacker, target, changed, grantsFrames);
+                avoid(target, changed, frames);
                 for (var p : perks(target)) p.onBlock(this, target, attacker, hit);
                 return;
             }
@@ -166,7 +210,7 @@ public final class HitResolver {
             attacker.getOrAdd(AggressorComponent.class, AggressorComponent::new).ago = 0;
         boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
         if (kill) knockback *= Combat.KILL_KNOCKBACK;
-        if (grantsFrames) grantFrames(attacker, target);
+        frames.run();
         if (knockback > 0 && !target.hasComponent(ImmovableComponent.class))
             target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
         target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
@@ -180,8 +224,8 @@ public final class HitResolver {
      * Ends a hit the target dodged or blocked: no damage and no knockback, but still i-frames, so one swing cannot
      * reach it twice.
      */
-    private static void avoid(Entity attacker, Entity target, Hit avoided, boolean grantsFrames) {
-        if (grantsFrames) grantFrames(attacker, target);
+    private static void avoid(Entity target, Hit avoided, Runnable frames) {
+        frames.run();
         target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(avoided);
         log(avoided, target);
     }
@@ -196,11 +240,11 @@ public final class HitResolver {
         return false;
     }
 
-    private static void grantFrames(Entity attacker, Entity target) {
+    private static void grantFrames(Entity source, Entity target) {
         var frames = target.getOrAdd(InvulnerableComponent.class, InvulnerableComponent::new);
-        boolean perAttacker = attacker != null
+        boolean perAttacker = source != null
             && target.getComponent(TeamComponent.class).filter(t -> t.team().framesPerAttacker).isPresent();
-        if (perAttacker) frames.grantAgainst(attacker, Combat.INVULNERABILITY);
+        if (perAttacker) frames.grantAgainst(source, Combat.INVULNERABILITY);
         else frames.grant(Combat.INVULNERABILITY);
     }
 

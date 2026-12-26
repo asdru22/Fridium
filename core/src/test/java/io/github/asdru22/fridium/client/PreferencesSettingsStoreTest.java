@@ -35,6 +35,26 @@ class PreferencesSettingsStoreTest {
     }
 
     @Test
+    void anActionAddedSinceTheLastSaveLeavesAKeyThePlayerUsesAlone() {
+        var settings = new Settings();
+        settings.bind(Action.JUMP, Action.MINIMAP.defaultBinding());
+        var store = new PreferencesSettingsStore(preferences);
+        store.save(settings);
+        kept.remove("bind." + Action.MINIMAP.name());
+
+        var loaded = store.load();
+        assertEquals(Action.MINIMAP.defaultBinding(), loaded.binding(Action.JUMP));
+        assertEquals(Binding.none(), loaded.binding(Action.MINIMAP));
+        store.save(loaded);
+        assertEquals(Binding.none(), store.load().binding(Action.MINIMAP), "until the player gives it a key");
+
+        settings.bind(Action.JUMP, Action.JUMP.defaultBinding());
+        store.save(settings);
+        kept.remove("bind." + Action.MINIMAP.name());
+        assertEquals(Action.MINIMAP.defaultBinding(), store.load().binding(Action.MINIMAP), "a free key is taken");
+    }
+
+    @Test
     void volumesNeverSavedAreTheDefaults() {
         var loaded = new PreferencesSettingsStore(preferences).load();
         assertEquals(new Settings().effects, loaded.effects);

@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.function.IntFunction;
 
 /**
- * The key or mouse button an {@link Action} is bound to. {@link #save} and {@link #parse} are its stored form.
+ * The key or mouse button an {@link Action} is bound to, if any. {@link #save} and {@link #parse} are its stored form.
  */
 public sealed interface Binding {
     static Binding key(int code) {
@@ -20,10 +20,18 @@ public sealed interface Binding {
     }
 
     /**
+     * No key and no button, for an action that waits for the player to give it one.
+     */
+    static Binding none() {
+        return new None();
+    }
+
+    /**
      * The binding {@link #save} wrote as {@code text}, empty if it is none.
      */
     static Optional<Binding> parse(String text) {
-        Map<String, IntFunction<Binding>> kinds = Map.of(Key.PREFIX, Binding::key, Button.PREFIX, Binding::button);
+        Map<String, IntFunction<Binding>> kinds = Map.of(Key.PREFIX, Binding::key, Button.PREFIX, Binding::button,
+            None.PREFIX, code -> none());
         int colon = text.indexOf(':');
         var kind = kinds.get(text.substring(0, colon + 1));
         if (kind == null) return Optional.empty();
@@ -88,6 +96,33 @@ public sealed interface Binding {
         @Override
         public String save() {
             return PREFIX + code;
+        }
+    }
+
+    /**
+     * Nothing: never pressed.
+     */
+    record None() implements Binding {
+        private static final String PREFIX = "none:";
+
+        @Override
+        public boolean down(RawInput input) {
+            return false;
+        }
+
+        @Override
+        public boolean justPressed(RawInput input) {
+            return false;
+        }
+
+        @Override
+        public String label() {
+            return "-";
+        }
+
+        @Override
+        public String save() {
+            return PREFIX + 0;
         }
     }
 

@@ -8,11 +8,15 @@
     "traces": { "enabled": true }
   },
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "BUDGET", "class_name": "Budget" }
+    ]
   },
   // SQLite is the only storage the free plan allows.
   "exports": {
-    "Room": { "type": "durable-object", "storage": "sqlite" }
+    "Room": { "type": "durable-object", "storage": "sqlite" },
+    "Budget": { "type": "durable-object", "storage": "sqlite" }
   },
   // Per address and Cloudflare location. Joining is what someone guessing codes would do.
   "ratelimits": [

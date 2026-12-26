@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.server.save.GameSave;
+import io.github.asdru22.fridium.server.save.SavedItem;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -82,7 +83,7 @@ record RoomContents(List<Mob> mobs, List<Loot> loot) {
             new Vector3(m.f, m.g, m.h), m.health)).toList();
         var loot = Arrays.stream(saved.loot).map(l -> new Loot(
             l.marker == null ? null : new LevelState.Tile(l.marker.f, l.marker.g), new Vector3(l.f, l.g, l.h),
-            l.item == null ? null : ItemInstance.of(l.item), l.coins, l.owner)).toList();
+            l.item == null ? null : l.item.toItem(), l.coins, l.owner)).toList();
         return new RoomContents(mobs, loot);
     }
 
@@ -103,7 +104,7 @@ record RoomContents(List<Mob> mobs, List<Loot> loot) {
             lying.f = l.at().x;
             lying.g = l.at().y;
             lying.h = l.at().z;
-            lying.item = l.item() == null ? null : l.item().toData();
+            lying.item = l.item() == null ? null : SavedItem.of(l.item(), null);
             lying.coins = l.coins();
             lying.owner = l.owner();
             return lying;

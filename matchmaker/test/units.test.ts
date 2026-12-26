@@ -67,6 +67,6 @@ describe("network", () => {
 
 describe("the entry module", () => {
   it("exports only what the Workers runtime starts with", () => {
-    expect(Object.keys(entry).sort()).toEqual(["Room", "default"]);
+    expect(Object.keys(entry).sort()).toEqual(["Budget", "Room", "default"]);
   });
 });

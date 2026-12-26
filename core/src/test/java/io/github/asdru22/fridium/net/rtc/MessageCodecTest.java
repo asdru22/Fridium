@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.net.rtc;
 
+import com.esotericsoftware.kryo.KryoException;
+import io.github.asdru22.fridium.net.FromClient;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import org.junit.jupiter.api.Test;
@@ -19,12 +21,12 @@ class MessageCodecTest {
         entity.f = 1.5f;
         entity.effects = new String[]{"burn"};
         snapshot.entities = new Protocol.EntityState[]{entity};
-        var codec = new MessageCodec();
+        var codec = new MessageCodec(Object.class);
 
         var bytes = codec.encode(snapshot);
         var stamped = new byte[bytes.length + 8];
         System.arraycopy(bytes, 0, stamped, 8, bytes.length);
-        var read = (Protocol.Snapshot) new MessageCodec().decode(stamped, 8);
+        var read = (Protocol.Snapshot) new MessageCodec(Object.class).decode(stamped, 8);
 
         assertEquals(42, read.tick);
         assertEquals(7, read.entities[0].id);
@@ -38,6 +40,42 @@ class MessageCodecTest {
     void nonsenseIsRefused() {
         var bytes = new byte[40];
         Arrays.fill(bytes, (byte) 0x7F);
-        assertThrows(RuntimeException.class, () -> new MessageCodec().decode(bytes, 0));
+        assertThrows(RuntimeException.class, () -> new MessageCodec(Object.class).decode(bytes, 0));
+    }
+
+    @Test
+    void theHostReadsOnlyWhatClientsSend() {
+        var any = new MessageCodec(Object.class);
+        var host = new MessageCodec(FromClient.class);
+        var input = new Protocol.Input();
+        input.combo = "RLR\u00e8";
+        assertEquals(input.combo, ((Protocol.Input) host.decode(any.encode(input), 0)).combo);
+        assertInstanceOf(Protocol.StartMatch.class, host.decode(any.encode(new Protocol.StartMatch()), 0));
+        var snapshot = any.encode(new Protocol.Snapshot());
+        assertThrows(KryoException.class, () -> host.decode(snapshot, 0));
+    }
+
+    /**
+     * Kryo makes an array as long as the message says before it reads what is in it.
+     */
+    @Test
+    void whatClientsSendHoldsNoArrays() {
+        for (var type : Protocol.class.getDeclaredClasses())
+            if (FromClient.class.isAssignableFrom(type))
+                for (var field : type.getFields()) assertFalse(field.getType().isArray(), type + "." + field.getName());
+    }
+
+    @Test
+    void aTextLongerThanItsMessageIsRefused() {
+        var command = new Protocol.Command();
+        command.line = "\u00e8";
+        var bytes = new MessageCodec(Object.class).encode(command);
+        // The length of a text that is not plain ASCII comes before it: here two bytes from the end.
+        var claimed = Arrays.copyOf(bytes, bytes.length + 2);
+        claimed[bytes.length - 3] = (byte) 0xFF;
+        for (int i = bytes.length - 2; i < claimed.length - 1; i++) claimed[i] = (byte) 0xFF;
+        claimed[claimed.length - 1] = 0x07;
+        var error = assertThrows(KryoException.class, () -> new MessageCodec(Object.class).decode(claimed, 0));
+        assertTrue(error.getMessage().contains("characters"), error.getMessage());
     }
 }

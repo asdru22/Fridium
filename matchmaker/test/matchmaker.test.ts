@@ -2,7 +2,8 @@ import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "c
 import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isCode } from "../src/codes";
-import { GUEST_TIME, HOST_GRACE, HOST_LEFT, TOO_SLOW, type Room } from "../src/room";
+import { MAX_PER_DAY } from "../src/budget";
+import { GUEST_TIME, HOST_GRACE, HOST_LEFT, MAX_CREDENTIALS, TOO_SLOW, type Room } from "../src/room";
 
 const KEY = "k".repeat(40);
 const OFFER = { kind: "description", type: "offer", sdp: "v=0 offer" };
@@ -155,6 +156,13 @@ describe("a room", () => {
     expect((await ask(`/join/${code}`)).status).toBe(503);
   });
 
+  it("takes only so many guests that come at the same moment", async () => {
+    const { code } = await host();
+    const answers = await Promise.all(Array.from({ length: 12 }, () => ask(`/join/${code}`)));
+    for (const { webSocket } of answers) webSocket?.accept();
+    expect(answers.filter(({ status }) => status === 101)).toHaveLength(6);
+  });
+
   it("hangs up on a guest that sends anything but signals, or too many", async () => {
     const { code } = await host();
     const chatty = await join(code);
@@ -186,6 +194,47 @@ describe("the door", () => {
 });
 
 describe("TURN", () => {
+  const TURN = { urls: ["turn:turn.cloudflare.com:3478?transport=udp"], username: "u", credential: "c" };
+
+  /** Gives the room a TURN key, and a Cloudflare that answers with credentials. */
+  async function withKey(code: string): Promise<void> {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ iceServers: [TURN] }, { status: 201 }));
+    await runInDurableObject(room(code), (instance) => {
+      const keyed = { ...env, TURN_KEY_ID: "id", TURN_KEY_API_TOKEN: "secret" };
+      Object.defineProperty(instance, "env", { value: keyed, configurable: true });
+    });
+  }
+
+  /** What a guest who joins and leaves is given. */
+  async function given(code: string): Promise<any[]> {
+    const guest = await join(code);
+    const { iceServers } = await guest.next();
+    guest.socket.close(1000);
+    await vi.waitFor(() =>
+      runInDurableObject(room(code), (_, state) => {
+        expect(state.getWebSockets("guest").filter((socket) => socket.readyState === WebSocket.OPEN)).toHaveLength(0);
+      }),
+    );
+    return iceServers;
+  }
+
+  it("is given only so often by one room, which still lets friends in", async () => {
+    const { code } = await host();
+    await withKey(code);
+    for (let i = 0; i < MAX_CREDENTIALS; i++) expect(await given(code)).toEqual([TURN]);
+    expect(await given(code)).toEqual([{ urls: ["stun:stun.cloudflare.com:3478"] }]);
+  });
+
+  it("is given only so often in a day", async () => {
+    const budget = env.BUDGET.getByName("a test's own");
+    for (let i = 0; i < MAX_PER_DAY; i++) expect(await budget.take()).toBe(true);
+    expect(await budget.take()).toBe(false);
+    await runInDurableObject(budget, (_, state) => {
+      state.storage.kv.put("today", { day: "2020-01-01", given: MAX_PER_DAY });
+    });
+    expect(await budget.take()).toBe(true);
+  });
+
   it("is offered with credentials of its own when there is a key", async () => {
     const turn = { urls: "turn:turn.cloudflare.com:3478?transport=udp", username: "u", credential: "c" };
     const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ iceServers: [turn] }, { status: 201 }));

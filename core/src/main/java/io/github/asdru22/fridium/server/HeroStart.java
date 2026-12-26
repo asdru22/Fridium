@@ -4,11 +4,13 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
+import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.progression.Progress;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * What one new {@link HeroSheet} starts with, bound to one hero class. {@link #basic} is a real game's start;
@@ -20,13 +22,13 @@ import java.util.List;
  * @param coins       coins already owned
  * @param skills      skills already unlocked
  * @param skillPoints points left to spend, on top of what {@code skills} cost
- * @param worn        items worn, each in the first slot of its type still empty
+ * @param worn        items worn, by the slot each is in
  * @param bag         items in the bag, filled from the first cell
  */
 public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick skills, int skillPoints,
-                        List<ItemInstance> worn, List<ItemInstance> bag) {
+                        Map<EquipSlot, ItemInstance> worn, List<ItemInstance> bag) {
     public HeroStart {
-        worn = List.copyOf(worn);
+        worn = Map.copyOf(worn);
         bag = List.copyOf(bag);
     }
 
@@ -34,7 +36,8 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
      * Level 0, no XP, coins or skill points, and only the {@link #basicWeapon} worn, with an empty bag.
      */
     public static HeroStart basic(HeroClass hero) {
-        return new HeroStart(hero, 0, 0, 0, SkillPick.NONE, 0, List.of(basicWeapon(hero)), List.of());
+        return new HeroStart(hero, 0, 0, 0, SkillPick.NONE, 0, Map.of(EquipSlot.WEAPON, basicWeapon(hero)),
+            List.of());
     }
 
     /**
@@ -67,19 +70,17 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
     /**
      * The starting items.
      *
-     * @throws IllegalArgumentException for a worn item the class cannot use or whose slots are all taken, or a bag that
+     * @throws IllegalArgumentException for a worn item the class cannot use or that does not go in its slot, or a bag that
      *                                  overflows
      */
     public InventoryComponent newInventory() {
         var inventory = new InventoryComponent(hero);
-        for (var item : worn) {
+        worn.forEach((slot, item) -> {
             int free = inventory.firstFree();
-            // Through the bag, the inventory's one way in; into the first of its slots still empty.
-            int slot = item.def().type().slots.stream().mapToInt(InventoryComponent::slotCell)
-                .filter(inventory::isEmpty).findFirst().orElse(-1);
-            if (slot < 0 || !inventory.store(item) || !inventory.move(free, slot))
-                throw new IllegalArgumentException(hero + " cannot wear " + item.def().id());
-        }
+            // Through the bag, the inventory's one way in.
+            if (!inventory.store(item) || !inventory.move(free, InventoryComponent.slotCell(slot)))
+                throw new IllegalArgumentException(hero + " cannot wear " + item.def().id() + " as " + slot);
+        });
         for (var item : bag)
             if (!inventory.store(item)) throw new IllegalArgumentException(hero + "'s starting bag is too full");
         return inventory;

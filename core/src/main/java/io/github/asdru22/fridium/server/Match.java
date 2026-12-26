@@ -208,7 +208,7 @@ final class Match {
             .addSystem(new AbsorbSystem())
             .addSystem(new AttackInputSystem(rng, hits))
             .addSystem(new FollowUpSystem(rng, hits))
-            .addSystem(new ShootInputSystem(level, hits))
+            .addSystem(new ShootInputSystem(hits))
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new TotemSystem(hits))
             .addSystem(new AreaFlashSystem())

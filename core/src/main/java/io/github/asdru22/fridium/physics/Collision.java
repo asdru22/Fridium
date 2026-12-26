@@ -31,14 +31,24 @@ public final class Collision {
     }
 
     /**
+     * {@link Level#tile} on an axis of {@code size} tiles. What is outside the level counts as the tile right beside
+     * it, all of them being alike, so no coordinate however far makes a loop over tiles long or endless.
+     */
+    private static int tile(float coordinate, int size) {
+        return Math.clamp(Level.tile(coordinate), -1, size);
+    }
+
+    /**
      * Height an actor at (f, g) with its feet at {@code h} stands at: the highest floor under its footprint, no higher
      * than {@code h} plus a step it walks up, walls left out. Inside blocks, as when it appeared there, the highest top
      * under it instead, so it rises out.
      */
     public static float ground(Level level, float f, float g, float h) {
         float ground = Float.NEGATIVE_INFINITY, highest = Float.NEGATIVE_INFINITY;
-        for (int tf = Level.tile(f - RADIUS); tf <= Level.tile(f + RADIUS); tf++) {
-            for (int tg = Level.tile(g - RADIUS); tg <= Level.tile(g + RADIUS); tg++) {
+        int f0 = tile(f - RADIUS, level.width()), f1 = tile(f + RADIUS, level.width());
+        int g0 = tile(g - RADIUS, level.height()), g1 = tile(g + RADIUS, level.height());
+        for (int tf = f0; tf <= f1; tf++) {
+            for (int tg = g0; tg <= g1; tg++) {
                 if (level.solid(tf, tg)) continue;
                 highest = Math.max(highest, level.top(tf, tg));
                 float floor = level.floor(tf, tg, h + STEP_UP + EPSILON);
@@ -65,8 +75,8 @@ public final class Collision {
      * no higher than {@code stepUp} blocks over its feet, and room for its {@link #HEIGHT} above where it would stand.
      */
     public static boolean fits(Level level, float f, float g, float h, float stepUp) {
-        int f0 = Level.tile(f - RADIUS), f1 = Level.tile(f + RADIUS);
-        int g0 = Level.tile(g - RADIUS), g1 = Level.tile(g + RADIUS);
+        int f0 = tile(f - RADIUS, level.width()), f1 = tile(f + RADIUS, level.width());
+        int g0 = tile(g - RADIUS, level.height()), g1 = tile(g + RADIUS, level.height());
         float stand = h;
         for (int tf = f0; tf <= f1; tf++) {
             for (int tg = g0; tg <= g1; tg++) {
@@ -84,8 +94,10 @@ public final class Collision {
      */
     private static float headroom(Level level, float f, float g, float h) {
         float ceiling = Float.POSITIVE_INFINITY;
-        for (int tf = Level.tile(f - RADIUS); tf <= Level.tile(f + RADIUS); tf++) {
-            for (int tg = Level.tile(g - RADIUS); tg <= Level.tile(g + RADIUS); tg++) {
+        int f0 = tile(f - RADIUS, level.width()), f1 = tile(f + RADIUS, level.width());
+        int g0 = tile(g - RADIUS, level.height()), g1 = tile(g + RADIUS, level.height());
+        for (int tf = f0; tf <= f1; tf++) {
+            for (int tg = g0; tg <= g1; tg++) {
                 ceiling = Math.min(ceiling, level.ceiling(tf, tg, h + EPSILON));
             }
         }

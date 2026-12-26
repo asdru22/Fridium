@@ -66,7 +66,8 @@ public final class StrikeSystem implements GameSystem {
             attack.timer = Math.max(0, attack.timer - delta);
             // A mob walking back home ignores foes until it gets there, as it does when chasing.
             boolean returning = e.getComponent(RoamComponent.class).map(roam -> roam.returning).orElse(false);
-            var foe = returning ? null : targets.foe(e, t.pos);
+            // Once it winds up it stays with that foe, who alone was warned.
+            var foe = returning ? null : attack.windingUp() ? targets.still(e, attack.target) : targets.foe(e, t.pos);
             // Knockback does not cancel or block a wind-up: otherwise steady hits keep an enemy from ever striking back.
             if (e.hasComponent(DyingComponent.class) || foe == null) {
                 attack.windupLeft = -1;
@@ -80,6 +81,7 @@ public final class StrikeSystem implements GameSystem {
                 if (attack.blow.needsSight() && grid != null
                     && !grid.lineOfSight(t.pos.x, t.pos.y, foe.pos().x, foe.pos().y, Movement.climb(e))) return;
                 attack.windupLeft = attack.windup;
+                attack.target = foe.entity();
                 Combat.playAttack(e, offset);
             }
 

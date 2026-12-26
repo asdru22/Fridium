@@ -142,6 +142,15 @@ class EditorMapTest {
     }
 
     @Test
+    void markersInWallsAreRefused() {
+        var map = EditorMap.blank();
+        map.mark(new Marker(MarkerKind.HERO, 10, 10));
+        map.toLevel();
+        map.place(10, 10, Blocks.ROCK);
+        assertThrows(IllegalArgumentException.class, map::toLevel);
+    }
+
+    @Test
     void markersOverHolesAreRefused() {
         var map = EditorMap.blank();
         map.mark(new Marker(MarkerKind.HERO, 10, 10));

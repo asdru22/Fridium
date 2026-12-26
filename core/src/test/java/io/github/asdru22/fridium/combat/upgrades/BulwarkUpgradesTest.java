@@ -277,7 +277,7 @@ class BulwarkUpgradesTest {
         // A follow-up strike grants no such moment.
         hits.followUp(foe, paladin, new Hit(10, false, Hit.Kind.MELEE), new Vector2(-1, 0), 0);
         assertEquals(8, lost(foe), 1e-6);
-        assertEquals(3, lost(paladin), 1e-6);
+        assertEquals(0, lost(paladin), 1e-6, "nothing answers a hit back");
     }
 
     @Test

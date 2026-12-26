@@ -245,7 +245,8 @@ public final class NetSyncSystem implements GameSystem {
             v.set(a.vf, a.vg, a.vh).lerp(to.set(b.vf, b.vg, b.vh), alpha);
             e.getComponent(FacingComponent.class).ifPresent(f -> f.direction = FacingComponent.Direction.of(b.facing));
         }
-        for (var field : StateFields.ALL) field.read(e, a, b, alpha);
+        // The newest state has no later one to blend toward: a and alpha are of the older pair the others are drawn from.
+        for (var field : StateFields.ALL) field.read(e, predicted ? b : a, b, predicted ? 1 : alpha);
         StateSounds.follow(world, e, b, t.pos);
 
         if (b.attackSeq != replica.attackSeq) {

@@ -69,7 +69,9 @@ public final class Room {
         var uid = freeId(device);
         var kept = reserved.get(uid);
         if (locked && kept == null) return Optional.of(Txt.REFUSED_STARTED);
-        if (seats.size() >= capacity) return Optional.of(Txt.REFUSED_FULL);
+        // A newcomer may not take the seat of an away player's hero: no class would be left for it to pick.
+        int taken = kept == null ? seats.size() + awayHeroes().size() : seats.size();
+        if (taken >= capacity) return Optional.of(Txt.REFUSED_FULL);
         var clean = PlayerNames.clean(name);
         if (clean.isEmpty()) return Optional.of(Txt.REFUSED_NAME);
         var seat = new Seat(uid, clean);

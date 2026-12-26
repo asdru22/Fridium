@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.components.control;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
@@ -18,6 +19,10 @@ public final class AimComponent implements Component {
      * The floor point being aimed at, on the f and g axes: under the mouse cursor for {@link MouseAimComponent}.
      */
     public final Vector2 target = new Vector2();
+    /**
+     * Server side: height of the ground at {@link #target}, for shots at something higher or lower than the shooter.
+     */
+    public float ground = Level.FLOOR_H;
 
     /**
      * Points {@link #dir} from {@code from} to {@link #target} on the floor. A target within 0.1 tiles, on the entity's

@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * Places what lies flat on the ground for {@link RenderSystem}: entity shadows, {@link AreaIndicatorComponent} rings,
- * lines between linked mobs and swing previews. A shadow, ring or line over tiles of different heights splits into one piece per tile, each on that
+ * lines between linked mobs and swing previews. A shadow, ring, line or preview over tiles of different heights splits into one piece per tile, each on that
  * tile's top. Those on the floor wait here, drawn in one go after the floor layer and before the rest; those on raised
  * tiles go to the system's sorted queue, to sort with the actors just before what stands there, so the blocks of a hill
  * in front of them still hide them.
@@ -33,6 +33,10 @@ final class ShadowQueue {
      * Depth subtracted from a raised indicator, so it is drawn before shadows there.
      */
     private static final float INDICATOR_BIAS = 0.002f;
+    /**
+     * Depth subtracted from a raised preview, so it is drawn before indicators there.
+     */
+    private static final float PREVIEW_BIAS = 0.003f;
     /**
      * Depth subtracted from a raised line, so it is drawn after indicators and before shadows there.
      */
@@ -77,10 +81,31 @@ final class ShadowQueue {
     }
 
     /**
-     * Queues a weapon's swing preview on the floor.
+     * Queues a weapon's swing preview on the ground around the hero.
      */
     void preview(SwingPreviewComponent preview) {
-        floor.add(new PreviewDraw(preview));
+        var poly = preview.polygon();
+        float h = preview.h();
+        float f0 = poly[0], f1 = f0, g0 = poly[1], g1 = g0;
+        for (int i = 2; i < poly.length; i += 2) {
+            f0 = Math.min(f0, poly[i]);
+            f1 = Math.max(f1, poly[i]);
+            g0 = Math.min(g0, poly[i + 1]);
+            g1 = Math.max(g1, poly[i + 1]);
+        }
+        if (h == Level.FLOOR_H && flat(f0, g0, f1, g1, h)) {
+            floor.add(new PreviewDraw(poly, h, preview.alpha(), 0));
+            return;
+        }
+        eachTile(f0, g0, f1, g1, h, (tf, tg, top) -> {
+            float depth = pieceDepth(tf, tg, top, PREVIEW_BIAS);
+            // Triangle by triangle, as a sweep wider than half a circle is not convex.
+            for (int i = 2; i + 3 < poly.length; i += 2) {
+                var part = TileCut.cut(new float[]{poly[0], poly[1], poly[i], poly[i + 1], poly[i + 2], poly[i + 3]}, tf, tg);
+                if (part.length > 0)
+                    (top > Level.FLOOR_H ? raised : floor).add(new PreviewDraw(part, top, preview.alpha(), depth));
+            }
+        });
     }
 
     /**
@@ -197,25 +222,33 @@ final class ShadowQueue {
      * that tile's top, and returns true.
      */
     private boolean split(float f, float g, float radius, float h, Piece piece) {
-        int f0 = Level.tile(f - radius), f1 = Level.tile(f + radius);
-        int g0 = Level.tile(g - radius), g1 = Level.tile(g + radius);
-        boolean flat = true;
-        for (int tf = f0; tf <= f1 && flat; tf++) {
-            for (int tg = g0; tg <= g1; tg++) {
-                if (level.inside(tf, tg) && tileSurface(tf, tg, h) != h) flat = false;
-            }
-        }
-        if (flat) return false;
-        for (int tf = f0; tf <= f1; tf++) {
-            for (int tg = g0; tg <= g1; tg++) {
-                if (level.inside(tf, tg)) piece.at(tf, tg, tileSurface(tf, tg, h));
-            }
-        }
+        if (flat(f - radius, g - radius, f + radius, g + radius, h)) return false;
+        eachTile(f - radius, g - radius, f + radius, g + radius, h, piece);
         return true;
     }
 
     /**
-     * One piece of a split circle: tile (tf, tg) and the height of its top.
+     * Whether every tile of the grid between (f0, g0) and (f1, g1) has its top at {@code h}.
+     */
+    private boolean flat(float f0, float g0, float f1, float g1, float h) {
+        var flat = new boolean[]{true};
+        eachTile(f0, g0, f1, g1, h, (tf, tg, top) -> flat[0] &= top == h);
+        return flat[0];
+    }
+
+    /**
+     * Calls {@code piece} with each tile of the grid between (f0, g0) and (f1, g1) and its {@link #tileSurface}.
+     */
+    private void eachTile(float f0, float g0, float f1, float g1, float h, Piece piece) {
+        for (int tf = Level.tile(f0); tf <= Level.tile(f1); tf++) {
+            for (int tg = Level.tile(g0); tg <= Level.tile(g1); tg++) {
+                if (level.inside(tf, tg)) piece.at(tf, tg, tileSurface(tf, tg, h));
+            }
+        }
+    }
+
+    /**
+     * One piece of what is split: tile (tf, tg) and the height of its top.
      */
     private interface Piece {
         void at(int tf, int tg, float top);

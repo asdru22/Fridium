@@ -103,7 +103,7 @@ public final class PlayerHudSystem implements GameSystem {
 
         player.flatMap(p -> p.getComponent(HealthComponent.class)).ifPresentOrElse(
             h -> {
-                health.follow(delta, h, health.shown >= 0 && h.fraction() < health.shown);
+                health.follow(delta, h, health.lost(h.current(), h.max()));
                 health.absorb = player.flatMap(p -> p.getComponent(AbsorbComponent.class)).map(a -> a.share(h)).orElse(0f);
             },
             () -> {
@@ -213,6 +213,14 @@ public final class PlayerHudSystem implements GameSystem {
         }
 
         /**
+         * Whether {@code current} of {@code max} is a loss since the last frame. A maximum that changed, as by putting
+         * on armour, moves the fraction without one.
+         */
+        boolean lost(double current, double max) {
+            return shown >= 0 && max == this.max && current < this.current;
+        }
+
+        /**
          * Shows {@code gauge}, shaking the bar if {@code shakeNow}.
          */
         void follow(float delta, Gauge gauge, boolean shakeNow) {
@@ -227,11 +235,12 @@ public final class PlayerHudSystem implements GameSystem {
         }
 
         private void tick(float delta, float fraction, double current, double max, boolean shakeNow) {
+            if (lost(current, max)) trail.hold();
+            else if (max != this.max) trail.reset();
             this.current = current;
             this.max = max;
             shake = Math.max(0, shake - delta);
             if (shakeNow) shake = SHAKE_TIME;
-            if (shown >= 0 && fraction < shown) trail.hold();
             shown = fraction;
             trail.update(delta, fraction);
         }

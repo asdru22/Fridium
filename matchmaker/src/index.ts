@@ -2,7 +2,8 @@ import { isCode, newCode } from "./codes";
 import { network } from "./network";
 import { KEY_HEADER, type Environment } from "./room";
 
-// Only the Room and the handler may be exported here: the Workers runtime does not start with anything else.
+// Only the Durable Objects and the handler may be exported here: the Workers runtime does not start with anything else.
+export { Budget } from "./budget";
 export { Room } from "./room";
 
 /** Header a host asks for its old code with, after losing its connection. */

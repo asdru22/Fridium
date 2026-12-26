@@ -1,6 +1,6 @@
 # The matchmaker
 
-Friends join a hosted game by its room code. The code means nothing by itself: the two computers must first tell each other how they can be reached, and until they are connected they have no way to. The matchmaker passes those few messages on. It is a small Cloudflare Worker, in `matchmaker/`, with one Durable Object per room code.
+Friends join a hosted game by its room code. The code means nothing by itself: the two computers must first tell each other how they can be reached, and until they are connected they have no way to. The matchmaker passes those few messages on. It is a small Cloudflare Worker, in `matchmaker/`, with one Durable Object per room code and one that counts the TURN credentials of the day.
 
 Once two computers are connected, the game runs between them directly, encrypted, and the matchmaker is out of it. It never learns names, device ids or anything about the game. Players in the same game can find out each other's IP address: that is how a direct connection works.
 
@@ -56,7 +56,7 @@ Cloudflare's TURN is free up to 1,000 GB a month for the whole account, and cost
    npx wrangler secret put TURN_KEY_API_TOKEN
    ```
 
-Never put the token in the game, in this repository or in a chat: whoever has it can use TURN at your expense. The Worker uses it to make credentials that last 12 hours, and only those reach players.
+Never put the token in the game, in this repository or in a chat: whoever has it can use TURN at your expense. The Worker uses it to make credentials that last 6 hours, and only those reach players. A room hands them out at most 20 times and the whole matchmaker 300 times a day (`MAX_CREDENTIALS` in `room.ts`, `MAX_PER_DAY` in `budget.ts`), so nobody can collect many at your expense; after that friends still join, but only those who can connect directly.
 
 To see that TURN works, start the game on both computers with `-Dfridium.relay`, which allows only relayed connections. The log then says `Connected as relay to ...`.
 

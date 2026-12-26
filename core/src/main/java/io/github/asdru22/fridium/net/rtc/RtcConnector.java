@@ -121,7 +121,7 @@ public final class RtcConnector implements Connector {
         }
 
         private void welcomed(MatchmakerSocket socket, JsonValue message) {
-            peer = new RtcPeer(engine, IceServers.read(message.get("iceServers")), signal -> {
+            peer = new RtcPeer(engine, IceServers.read(message.get("iceServers")), Object.class, signal -> {
                 var envelope = new JsonValue(JsonValue.ValueType.object);
                 envelope.addChild("signal", signal.write());
                 socket.send(envelope);

@@ -80,7 +80,7 @@ public final class Session implements Disposable {
 
     @Override
     public void dispose() {
-        // The server first, so it saves the game with the host's hero in it: were the client gone before, a tick could
+        // The server first, so it stops and saves the game with the host's hero in it: were the client gone before, a tick could
         // take the host for a player who left, and end the game if everyone else is dead.
         if (server != null) server.dispose();
         client.dispose();

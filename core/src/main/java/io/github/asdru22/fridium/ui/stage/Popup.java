@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.render.Palette;
 
 /**
  * A window in the middle of the stage that takes every click while it shows, also those beside it. It fills the stage
- * ({@link UiStage#cover}); what it says goes in {@link #window}.
+ * ({@link UiStage#cover}) or the window it belongs to; what it says goes in {@link #window}.
  */
 public abstract class Popup extends Table {
     /**

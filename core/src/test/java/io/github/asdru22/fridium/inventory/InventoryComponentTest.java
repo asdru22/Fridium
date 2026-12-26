@@ -11,7 +11,6 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.stats.Stat;
@@ -26,6 +25,7 @@ import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.SkillPick;
 import io.github.asdru22.fridium.server.save.HeroSheetData;
+import io.github.asdru22.fridium.server.save.SavedItem;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -272,12 +272,12 @@ class InventoryComponentTest {
     }
 
     @Test
-    void aSavedWornArtefactLoadsIntoTheFirstSlot() {
+    void aSavedWornArtefactLoadsIntoItsSlot() {
         var data = new HeroSheetData();
         data.hero = HeroClass.PALADIN;
-        data.worn = new Protocol.ItemData[]{ItemInstance.plain(TestItems.AMULET).toData()};
+        data.worn = new SavedItem[]{SavedItem.of(ItemInstance.plain(TestItems.AMULET), EquipSlot.ARTEFACT_2)};
         var inventory = data.toStart().newInventory();
-        assertSame(TestItems.AMULET, inventory.equipped(EquipSlot.ARTEFACT_1).orElseThrow().def());
-        assertTrue(inventory.equipped(EquipSlot.ARTEFACT_2).isEmpty());
+        assertSame(TestItems.AMULET, inventory.equipped(EquipSlot.ARTEFACT_2).orElseThrow().def());
+        assertTrue(inventory.equipped(EquipSlot.ARTEFACT_1).isEmpty());
     }
 }

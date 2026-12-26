@@ -81,6 +81,20 @@ public final class Targeting {
     }
 
     /**
+     * {@code foe}, whom {@code seeker} picked before, if it may still go for it however near others are now: it is alive,
+     * {@code seeker} sees it or is angry with it, and no one else taunts {@code seeker}. Null otherwise.
+     */
+    public Target still(Entity seeker, Entity foe) {
+        var aggro = seeker.getComponent(AggroComponent.class).orElse(null);
+        boolean angry = aggro != null && aggro.target == foe;
+        if (aggro != null && aggro.taunted && !angry) return null;
+        for (var candidate : living) {
+            if (candidate.entity == foe) return candidate.hidden && !angry ? null : candidate;
+        }
+        return null;
+    }
+
+    /**
      * Calls {@code visit} with every living entity on the team of {@code self} within {@code radius} tiles of
      * {@code pos} on the floor, {@code self} included if it has health. Nothing if {@code self} has no team.
      */

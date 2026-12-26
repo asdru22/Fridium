@@ -1,7 +1,5 @@
 package io.github.asdru22.fridium.server.save;
 
-import io.github.asdru22.fridium.net.Protocol;
-
 /**
  * One game as its host keeps it between sessions: every hero of the party, where the party got to, each room of the
  * depth as the party left it (what it did there for good, living mobs, loot on the floor), and the game's statistics
@@ -10,9 +8,9 @@ import io.github.asdru22.fridium.net.Protocol;
  */
 public final class GameSave {
     /**
-     * Format of this class; a save with an older one is refused.
+     * Format of this class; a save with another one is refused.
      */
-    public static final int VERSION = 10;
+    public static final int VERSION = 11;
 
     public int version = VERSION;
     /**
@@ -73,7 +71,7 @@ public final class GameSave {
         /**
          * The player's statistics so far.
          */
-        public Protocol.PlayerSummary totals;
+        public SavedTotals totals;
     }
 
     /**
@@ -130,7 +128,7 @@ public final class GameSave {
         /**
          * The item, or null for coins.
          */
-        public Protocol.ItemData item;
+        public SavedItem item;
         public int coins;
         /**
          * The id of the only player who sees and takes it, or null for anyone.

@@ -3,8 +3,10 @@ package io.github.asdru22.fridium.client;
 import io.github.asdru22.fridium.audio.Volume;
 import io.github.asdru22.fridium.text.Language;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * What the player chose, kept between runs by a {@link SettingsStore}. A new one holds the defaults.
@@ -49,6 +51,14 @@ public final class Settings {
      */
     public void bind(Action action, Binding binding) {
         bindings.put(action, binding);
+    }
+
+    /**
+     * Another action already on {@code binding} that {@code action} may not share it with.
+     */
+    Optional<Action> clash(Action action, Binding binding) {
+        return Arrays.stream(Action.values())
+            .filter(other -> other != action && !action.mayShareWith(other) && binding(other).equals(binding)).findFirst();
     }
 
     public Settings copy() {

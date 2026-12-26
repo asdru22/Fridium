@@ -135,7 +135,8 @@ public final class ConsoleSystem implements GameSystem {
     private int drawLine(int top) {
         var text = "/" + line.text();
         var font = canvas.kit().font();
-        while (font.width(text + "_") > canvas.width() - 2 * PAD) text = text.substring(1);
+        // A minimised window has no room even for the cursor.
+        while (!text.isEmpty() && font.width(text + "_") > canvas.width() - 2 * PAD) text = text.substring(1);
         return row(text + ((int) (time / BLINK) % 2 == 0 ? "_" : ""), top, Color.WHITE);
     }
 

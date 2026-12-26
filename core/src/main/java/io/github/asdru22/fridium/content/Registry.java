@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
 /**
@@ -21,6 +22,11 @@ import java.util.function.Function;
  * @param <T> the definition
  */
 public final class Registry<K, T> {
+    /**
+     * Every registry made, for {@link ContentFingerprint}.
+     */
+    private static final List<Registry<?, ?>> EVERY = new CopyOnWriteArrayList<>();
+
     private final String kind;
     private final Function<T, K> key;
     private final Map<K, T> byKey = new HashMap<>();
@@ -40,6 +46,16 @@ public final class Registry<K, T> {
     public Registry(String kind, Function<T, K> key) {
         this.kind = kind;
         this.key = key;
+        EVERY.add(this);
+    }
+
+    /**
+     * What every definition of the game goes by: its kind and key, in no order to rely on.
+     */
+    static List<String> names() {
+        ContentClasses.loadAll();
+        return EVERY.stream().flatMap(registry -> registry.byKey.keySet().stream().map(k -> registry.kind + " " + k))
+            .toList();
     }
 
     /**

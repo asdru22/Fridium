@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -10,6 +11,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +34,7 @@ public final class SwingPreviewSystem implements GameSystem {
 
     private final Controls controls;
     private final InventoryComponent inventory;
+    private final Level level;
     /**
      * Whether a screen or an item under the cursor takes the click, so it is not an attack.
      */
@@ -39,9 +42,11 @@ public final class SwingPreviewSystem implements GameSystem {
     private final List<SwingPreviewComponent> previews = new ArrayList<>();
     private float held;
 
-    public SwingPreviewSystem(Controls controls, InventoryComponent inventory, BooleanSupplier mouseTaken) {
+    public SwingPreviewSystem(Controls controls, InventoryComponent inventory, Level level,
+                              BooleanSupplier mouseTaken) {
         this.controls = controls;
         this.inventory = inventory;
+        this.level = level;
         this.mouseTaken = mouseTaken;
     }
 
@@ -64,7 +69,8 @@ public final class SwingPreviewSystem implements GameSystem {
                 polygon[i] += t.pos.x;
                 polygon[i + 1] += t.pos.y;
             }
-            previews.add(new SwingPreviewComponent(polygon, t.pos.z, alpha));
+            previews.add(new SwingPreviewComponent(polygon,
+                Collision.ground(level, t.pos.x, t.pos.y, t.pos.z), alpha));
         });
         // Spawned after iterating: World.spawn adds at once.
         for (var p : previews) world.spawn().addComponent(SwingPreviewComponent.class, p);

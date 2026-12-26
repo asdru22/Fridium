@@ -129,6 +129,10 @@ public final class GameScreen extends ScreenAdapter {
      */
     private Level next;
     /**
+     * Why the game cannot go on, once that is so; shown after this frame.
+     */
+    private String failure;
+    /**
      * For what is heard as the screen ends, which must outlast its world.
      */
     private final SoundBoard sounds;
@@ -275,7 +279,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new CameraSystem(viewport, view, rng))
             .addSystem(new SoundSystem(sounds, view))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
-            .addSystem(new SwingPreviewSystem(controls, items, attackBlocked))
+            .addSystem(new SwingPreviewSystem(controls, items, level, attackBlocked))
             .addSystem(new LinkEndsSystem())
             .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))
             .addSystem(new ParticleSystem(kit, viewport, level, view))
@@ -322,14 +326,14 @@ public final class GameScreen extends ScreenAdapter {
 
     /**
      * Reads the level the server moved the party to, to play it after this frame; a level that cannot be read ends
-     * the game as a lost server would.
+     * the game then, as a lost server would.
      */
     private void moved(String json) {
         try {
             next = LevelFormat.read(json);
         } catch (IllegalArgumentException e) {
             Gdx.app.error("Game", "Bad level from host", e);
-            end.leave(Text.get(Txt.ROOM_BAD_LEVEL));
+            failure = Text.get(Txt.ROOM_BAD_LEVEL);
         }
     }
 
@@ -423,6 +427,10 @@ public final class GameScreen extends ScreenAdapter {
         world.update(delta);
         raw.endFrame();
         // Last, as leaving disposes this screen.
+        if (failure != null) {
+            end.leave(failure);
+            return;
+        }
         if (summary != null) {
             var playing = session;
             session = null;
@@ -442,6 +450,8 @@ public final class GameScreen extends ScreenAdapter {
 
     @Override
     public void resize(int width, int height) {
+        // A minimised window has no size, and nothing fits in it: what was laid out waits for it to come back.
+        if (width == 0 || height == 0) return;
         viewport.update(width, height);
         stage.resize(width, height);
     }
