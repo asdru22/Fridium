@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.Level;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.entities.BlockColors;
 import io.github.asdru22.fridium.render.MinimapLayout;
 
@@ -28,7 +27,7 @@ final class MinimapTexture implements Disposable {
         var color = new Color();
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) {
-                var block = highestDrawn(level, f, g);
+                var block = level.highestDrawn(f, g);
                 if (block == null) continue;
                 color.set(colors.of(block));
                 // Trees and walls keep their colour: their height is not one to climb.
@@ -43,11 +42,6 @@ final class MinimapTexture implements Disposable {
         }
         texture = new Texture(pixmap);
         pixmap.dispose();
-    }
-
-    private static BlockDef highestDrawn(Level level, int f, int g) {
-        for (var block : level.column(f, g).reversed()) if (!block.hidden()) return block;
-        return null;
     }
 
     Texture texture() {

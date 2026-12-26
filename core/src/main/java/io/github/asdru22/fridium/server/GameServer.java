@@ -37,7 +37,8 @@ import java.util.function.Function;
  * in the {@link Room} and pick their heroes; once the host starts, the room locks and everyone enters a {@link Match}
  * on the first level. From there the party goes through doors together, so one level is in play at a time
  * ({@link Matches}). The heroes and the game's statistics, kept across matches, and the game's save are
- * the {@link Party}'s. Everything is only touched on the tick
+ * the {@link Party}'s. When the game is over and everyone still there asks to play again, the same room opens for a new
+ * game with a new {@link Party}. Everything is only touched on the tick
  * thread: the network's threads hand each message over through {@link #inbox}.
  */
 public final class GameServer implements Disposable {
@@ -59,7 +60,11 @@ public final class GameServer implements Disposable {
     private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
     private final SplittableRandom rng = new SplittableRandom();
     private final Room room;
-    private final Party party;
+    /**
+     * Makes the party of the next game, played in the same room after this one.
+     */
+    private final Function<Room, Party> nextParty;
+    private Party party;
     /**
      * Builds the level of each room of the run, for doors.
      */
@@ -77,9 +82,10 @@ public final class GameServer implements Disposable {
         .on(Protocol.Join.class, this::join)
         .on(Protocol.PickHero.class, (id, m) -> pick(id, m.hero))
         .on(Protocol.StartMatch.class, (id, m) -> start(id))
-        .on(Protocol.LeaveBehind.class, (id, m) -> leaveBehind(id, m.index, m.name));
+        .on(Protocol.LeaveBehind.class, (id, m) -> leaveBehind(id, m.index, m.name))
+        .on(Protocol.PlayAgain.class, (id, m) -> again(id));
     /**
-     * The levels being played; null until the host starts.
+     * The levels being played; null while the players are in the room.
      */
     private Matches matches;
     private boolean over;
@@ -92,13 +98,14 @@ public final class GameServer implements Disposable {
     private volatile boolean failed;
 
     private GameServer(List<Acceptor> acceptors, Level first, String firstMap, int capacity, RoomCatalog rooms,
-                       Function<Room, Party> party) {
+                       Function<Room, Party> party, Function<Room, Party> nextParty) {
         this.first = first;
         this.firstMap = firstMap;
         this.rooms = rooms;
         this.room = new Room(capacity);
         this.acceptors = acceptors;
         this.party = party.apply(room);
+        this.nextParty = nextParty;
     }
 
     /**
@@ -109,14 +116,22 @@ public final class GameServer implements Disposable {
      */
     public static GameServer fresh(List<Acceptor> acceptors, Level first, String firstMap, int capacity,
                                    HeroPreset preset, RoomCatalog rooms, SaveStore saves) {
-        return new GameServer(acceptors, first, firstMap, capacity, rooms,
-            room -> Party.fresh(room, preset, saves, newSaveId(), new SplittableRandom().nextLong(),
-                System::currentTimeMillis));
+        var party = freshParty(preset, saves);
+        return new GameServer(acceptors, first, firstMap, capacity, rooms, party, party);
+    }
+
+    /**
+     * Makes a new game's party, with a save id and a seed of its own each time.
+     */
+    private static Function<Room, Party> freshParty(HeroPreset preset, SaveStore saves) {
+        return room -> Party.fresh(room, preset, saves, newSaveId(), new SplittableRandom().nextLong(),
+            System::currentTimeMillis);
     }
 
     /**
      * The game {@code save} kept, reached through {@code acceptors}, going on in {@code lobby}, kept in {@code saves}:
-     * its players join from the same computers to get their heroes back, and the lobby's doors wait for them.
+     * its players join from the same computers to get their heroes back, and the lobby's doors wait for them. Playing
+     * again after it is a new game, kept there too.
      *
      * @throws IllegalArgumentException if the save is from another version, or names a skill, item, enchantment or
      *                                  effect that does not exist
@@ -124,7 +139,7 @@ public final class GameServer implements Disposable {
     public static GameServer restore(List<Acceptor> acceptors, Level lobby, int capacity, RoomCatalog rooms,
                                      SaveStore saves, GameSave save) {
         return new GameServer(acceptors, lobby, MapFiles.LOBBY, capacity, rooms,
-            room -> Party.restore(room, saves, save, System::currentTimeMillis));
+            room -> Party.restore(room, saves, save, System::currentTimeMillis), freshParty(null, saves));
     }
 
     private static String newSaveId() {
@@ -197,6 +212,8 @@ public final class GameServer implements Disposable {
         if (matches.over()) {
             over = true;
             room.end();
+            // How many are there to ask for another game.
+            sendRoom();
             try {
                 party.over();
             } catch (UncheckedIOException e) {
@@ -266,6 +283,26 @@ public final class GameServer implements Disposable {
     }
 
     /**
+     * The player wants to play again after the end of the game: a new one, once everyone still there does.
+     */
+    private void again(int connection) {
+        if (!room.again(connection)) return;
+        reopen();
+        sendRoom();
+    }
+
+    /**
+     * Brings everyone back into the room for a new game, if the last one is over and all who are left want it.
+     */
+    private void reopen() {
+        if (!room.reopen()) return;
+        matches = null;
+        over = false;
+        party = nextParty.apply(room);
+        Log.info("Server", "Everyone plays again");
+    }
+
+    /**
      * Makes the lobby's doors wait for every away player whose hero lives.
      */
     private void awaitAway() {
@@ -298,6 +335,8 @@ public final class GameServer implements Disposable {
         clients.remove(connection);
         if (!room.leave(connection)) return;
         if (party.leave(connection).isPresent() && matches != null) matches.leave(connection);
+        // It may have been the only one who did not ask to play again.
+        reopen();
         sendRoom();
         if (matches != null) {
             awaitAway();

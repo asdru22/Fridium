@@ -10,6 +10,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ import java.util.Map;
  * projected through the {@link IsoView} and rasterized by the {@link DomeShader} into frame buffers one texel per game
  * pixel, so the dome keeps the world's pixel grid. Triangles wound clockwise on screen face away from the camera: they
  * make the far half, drawn darker and fainter behind whatever stands inside; the rest make the near half, drawn in
- * front of it. Frame buffers are kept for the next frames, one set per size. Call {@link #begin} once a frame, then
+ * front of it. Both are cut off straight up from where the map ends, as {@link LandMask} has it. Frame buffers are kept for the next frames, one set per size. Call {@link #begin} once a frame, then
  * {@link #queue} before the batch begins: rasterizing binds other frame buffers and the viewport.
  */
 final class DomeRaster implements Disposable {
@@ -41,6 +42,7 @@ final class DomeRaster implements Disposable {
     private static final float BACK_SHADE = 0.7f, BACK_FADE = 0.6f;
 
     private final DomeShader shader = new DomeShader();
+    private final LandMask land;
     /**
      * Frame buffers by size, {@link Buffers#used} of each taken this frame.
      */
@@ -49,10 +51,18 @@ final class DomeRaster implements Disposable {
      * Every corner's place on screen, relative to the frame buffer, two floats each.
      */
     private final float[] screen = new float[DomeMesh.TRIANGLES * 3 * 2];
+    /**
+     * Every corner's place in {@link #land}'s texture, two floats each.
+     */
+    private final float[] ground = new float[DomeMesh.TRIANGLES * 3 * 2];
     private final float[] front = new float[DomeMesh.TRIANGLES * 3 * DomeShader.FLOATS];
     private final float[] back = new float[DomeMesh.TRIANGLES * 3 * DomeShader.FLOATS];
     private final Vector3 world = new Vector3();
     private final Vector2 point = new Vector2();
+
+    DomeRaster(Level level) {
+        land = new LandMask(level);
+    }
 
     /**
      * Starts a frame: every frame buffer may be drawn into again.
@@ -80,8 +90,10 @@ final class DomeRaster implements Disposable {
 
         var corners = DomeMesh.CORNERS;
         for (int c = 0, s = 0; c < corners.length; c += 3, s += 2) {
-            var p = view.toScreen(world.set(f + corners[c] * r, g + corners[c + 1] * r,
-                h + corners[c + 2] * r * HEIGHT), point);
+            world.set(f + corners[c] * r, g + corners[c + 1] * r, h + corners[c + 2] * r * HEIGHT);
+            ground[s] = land.u(world.x);
+            ground[s + 1] = land.v(world.y);
+            var p = view.toScreen(world, point);
             screen[s] = p.x + Iso.SPRITE_CENTER - x;
             screen[s + 1] = p.y + Iso.FEET - y;
         }
@@ -117,6 +129,8 @@ final class DomeRaster implements Disposable {
             into[at + 2] = middle;
             into[at + 3] = corner == 0 ? 1 : 0;
             into[at + 4] = corner == 1 ? 1 : 0;
+            into[at + 5] = ground[s + corner * 2];
+            into[at + 6] = ground[s + corner * 2 + 1];
         }
         return count + 3;
     }
@@ -130,7 +144,7 @@ final class DomeRaster implements Disposable {
         buffer.begin();
         Gdx.gl.glClearColor(0, 0, 0, 0);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-        shader.draw(corners, count, size.width, size.height, dome, shade, fade);
+        shader.draw(corners, count, size.width, size.height, dome, land, shade, fade);
         buffer.end();
         return buffer.getColorBufferTexture();
     }
@@ -142,6 +156,7 @@ final class DomeRaster implements Disposable {
     @Override
     public void dispose() {
         shader.dispose();
+        land.dispose();
         for (var b : buffers.values()) b.all.forEach(FrameBuffer::dispose);
     }
 

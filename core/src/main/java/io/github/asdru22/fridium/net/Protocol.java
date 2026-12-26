@@ -83,8 +83,8 @@ public final class Protocol {
     }
 
     /**
-     * Server to every seated client, whenever someone sits, picks, drops a hero or leaves before the game starts: the
-     * players in join order. Each client gets its own copy, with {@link #you} its index.
+     * Server to every seated client, whenever someone sits, picks, drops a hero or leaves, and when the game is over and
+     * someone asks to play again: the players in join order. Each client gets its own copy, with {@link #you} its index.
      */
     public static final class RoomState {
         public String[] names;
@@ -101,9 +101,14 @@ public final class Protocol {
          */
         public boolean ready;
         /**
-         * Whether the host started: a {@link LevelData} follows.
+         * Whether the host started: a {@link LevelData} follows. False again once everyone asked to play again, which
+         * brings them back to the room.
          */
         public boolean started;
+        /**
+         * How many of the players asked to {@link PlayAgain} since the game is over.
+         */
+        public int again;
         /**
          * Players of a saved game who have not joined yet, and the hero kept for each.
          */
@@ -135,6 +140,13 @@ public final class Protocol {
      * Host's client to server: start the game. Ignored from anyone else, or until every player has a hero.
      */
     public static final class StartMatch implements FromClient {
+    }
+
+    /**
+     * Client to server, after the {@link GameSummary}: play another game with the same players. Answered with a
+     * {@link RoomState}; once every player still there asked, that is the room of the new game.
+     */
+    public static final class PlayAgain implements FromClient {
     }
 
     /**

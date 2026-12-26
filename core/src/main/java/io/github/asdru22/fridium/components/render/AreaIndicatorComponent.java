@@ -15,9 +15,20 @@ public final class AreaIndicatorComponent implements Component {
     /**
      * Its radius, pulse and age.
      */
-    public final AreaReach area = new AreaReach();
+    public final AreaReach area;
     /**
      * Colour of the circle's 1-pixel edge and of its inside, alpha 0 for none; set in place, never shared.
      */
     public final Color outline = new Color(Color.WHITE), fill = new Color(Color.CLEAR);
+
+    public AreaIndicatorComponent() {
+        this(new AreaReach());
+    }
+
+    /**
+     * A circle that reaches, pulses and ages with {@code area}, shared with another shape.
+     */
+    AreaIndicatorComponent(AreaReach area) {
+        this.area = area;
+    }
 }

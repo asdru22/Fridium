@@ -282,13 +282,14 @@ public class Main extends Game {
     /**
      * Plays {@code level} as {@code hero} in {@code session}, which the new screen takes over. Leaving goes back to the
      * editor for a game played from creative mode, otherwise where the launch mode says; a game that ends shows its
-     * {@link SummaryScreen} first; a move to another level plays that level the same way.
+     * {@link SummaryScreen} first, from where everyone playing again goes back to the room; a move to another level plays that level the same way.
      */
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
         switchTo(new GameScreen(kit, skin, sprites, sounds, controls, settings, store, window, session, level, hero,
             launchOptions.commands(), end,
-            (playing, summary) -> switchTo(new SummaryScreen(skin, sprites.characters(), playing, summary, end)),
+            (playing, summary) -> switchTo(new SummaryScreen(skin, sprites.characters(), playing, summary, end,
+                (again, room) -> switchTo(new RoomScreen(this, skin, sprites, again, room)))),
             (playing, next) -> play(playing, next, hero)));
         music.mood(Mood.of(level));
     }
@@ -355,7 +356,7 @@ public class Main extends Game {
             session.client().send(pick);
             session.client().send(new Protocol.StartMatch());
         }
-        switchTo(new RoomScreen(this, skin, sprites, session));
+        switchTo(new RoomScreen(this, skin, sprites, session, null));
     }
 
     /**

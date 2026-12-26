@@ -200,6 +200,19 @@ class StateFieldsTest {
     }
 
     @Test
+    void aDomeStandsOnACircleOfItsOwnRadiusAndColour() {
+        var dome = new DomeIndicatorComponent();
+        var state = new Protocol.EntityState();
+        state.domeRadius = 3;
+        state.domeBottom = 0xFF000080;
+        read(new World().spawn().addComponent(DomeIndicatorComponent.class, dome), state, state, 1);
+
+        assertEquals(3, dome.floor.area.radius);
+        assertEquals(new com.badlogic.gdx.graphics.Color(1, 0, 0, 1), dome.floor.outline);
+        assertTrue(dome.floor.fill.a > 0 && dome.floor.fill.a < 1, "see-through inside");
+    }
+
+    @Test
     void movementSpeedsReachTheOwnHero() {
         var world = new World();
         var server = world.spawn()

@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.render.AreaReach;
  * {@link AreaIndicatorComponent} does with a circle. Its radius, colours and pulse come from the server's
  * {@link io.github.asdru22.fridium.components.ability.DomeComponent} through {@code net.sync.DomeField}. Drawn by
  * {@link io.github.asdru22.fridium.systems.render.RenderSystem} in two halves: the far one behind what stands inside it,
- * the near one in front. Colours are set in place, never shared; their alpha is how see-through that part is.
+ * the near one in front, over the circle it stands on. Colours are set in place, never shared; their alpha is how see-through that part is.
  */
 public final class DomeIndicatorComponent implements Component {
     /**
@@ -25,4 +25,9 @@ public final class DomeIndicatorComponent implements Component {
      * Colour of the lines along each triangle's edges.
      */
     public final Color edge = new Color(Color.BLACK);
+    /**
+     * The circle the dome stands on, sharing its {@link #area}: shows which ground is inside, above all where the map's
+     * end cuts the dome open.
+     */
+    public final AreaIndicatorComponent floor = new AreaIndicatorComponent(area);
 }

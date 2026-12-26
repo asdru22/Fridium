@@ -49,7 +49,7 @@ import java.util.List;
  * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages, and
  * {@link LinkLinesComponent} lines; {@link ShadowQueue} places all three. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
- * around what stands inside them. A {@link GuardWallComponent} wall is drawn in two halves around its entity. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
+ * around what stands inside them, over a circle on the ground. A {@link GuardWallComponent} wall is drawn in two halves around its entity. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
  * queued thing is a {@link WorldDrawable} that draws itself with the frame's {@link WorldPainter}.
  */
 public final class RenderSystem implements GameSystem, Disposable {
@@ -83,7 +83,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final GroundTextures textures = new GroundTextures();
     private final WorldPainter painter;
     private final ShadowQueue flat;
-    private final DomeRaster domes = new DomeRaster();
+    private final DomeRaster domes;
     private final ActorDepth actorDepth;
     /**
      * Shadows floating blocks cast on the blocks under them; the level never changes, so found once.
@@ -102,6 +102,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         this.viewport = viewport;
         this.painter = new WorldPainter(batch, shader, view, textures, kit.pixel());
         this.flat = new ShadowQueue(level, view, queue);
+        this.domes = new DomeRaster(level);
         this.actorDepth = new ActorDepth(level, view);
         this.floatShadows = FloatShadows.of(level.width(), level.height(), level::column);
     }
@@ -128,9 +129,10 @@ public final class RenderSystem implements GameSystem, Disposable {
         world.each(SwingPreviewComponent.class, flat::preview);
         world.each(AreaIndicatorComponent.class, a -> a.area.age += delta);
         world.each(AreaIndicatorComponent.class, TransformComponent.class, flat::indicator);
+        world.each(DomeIndicatorComponent.class, d -> d.area.age += delta);
+        world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> flat.indicator(d.floor, t));
         world.each(LinkLinesComponent.class, TransformComponent.class,
             (lines, t) -> lines.ends.forEach(end -> flat.link(t.pos, end)));
-        world.each(DomeIndicatorComponent.class, d -> d.area.age += delta);
         domes.begin();
         world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> domes.queue(d, t.pos.x, t.pos.y,
             flat.surface(t.pos.x, t.pos.y, t.pos.z + Collision.STEP_UP), view, queue));

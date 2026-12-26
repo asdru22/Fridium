@@ -52,7 +52,7 @@ import java.util.random.RandomGenerator;
  * and dashes played, when the drawn moment reaches the tick they happened on. The client's own hero is the exception:
  * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
  * {@link PredictionComponent}. The {@link Protocol.GameSummary} that ends a game goes to whoever shows it, and a {@link Protocol.LevelData}
- * that moves the party to another level to whoever plays it, leaving the messages after it unread. Add it first.
+ * that moves the party to another level to whoever plays it, leaving the messages after either unread. Add it first.
  */
 public final class NetSyncSystem implements GameSystem {
     /**
@@ -97,7 +97,8 @@ public final class NetSyncSystem implements GameSystem {
      */
     private int heroId = -1;
     /**
-     * Whether the server sent the party to another level: the messages after it wait for that level's screen.
+     * Whether the server ended the game or sent the party to another level: the messages after that wait for the next
+     * screen.
      */
     private boolean leaving;
     /**
@@ -145,7 +146,11 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
             .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id))
             .on(Protocol.CoinsGained.class, this::coinsGained)
-            .on(Protocol.GameSummary.class, (world, m) -> gameOver.accept(m))
+            .on(Protocol.GameSummary.class, (world, m) -> {
+                // What follows is about playing again.
+                leaving = true;
+                gameOver.accept(m);
+            })
             .on(Protocol.LevelData.class, (world, m) -> {
                 // What follows belongs to the next level's screen.
                 leaving = true;

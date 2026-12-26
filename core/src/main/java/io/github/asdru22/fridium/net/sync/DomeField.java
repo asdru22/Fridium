@@ -10,6 +10,12 @@ import io.github.asdru22.fridium.net.Protocol;
  * {@link DomeIndicatorComponent}.
  */
 final class DomeField implements StateField {
+    /**
+     * Opacity of the inside of the circle a dome stands on, faint as in
+     * {@link io.github.asdru22.fridium.content.AreaLook}'s; its outline is solid.
+     */
+    private static final float FLOOR_FILL = 0.22f;
+
     @Override
     public void write(Entity e, Protocol.EntityState s) {
         e.getComponent(DomeComponent.class).ifPresent(dome -> {
@@ -34,6 +40,8 @@ final class DomeField implements StateField {
             dome.middle.set(b.domeMiddle);
             dome.top.set(b.domeTop);
             dome.edge.set(b.domeEdge);
+            dome.floor.outline.set(dome.bottom).a = 1;
+            dome.floor.fill.set(dome.bottom).a = FLOOR_FILL;
         });
     }
 }

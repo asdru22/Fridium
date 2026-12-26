@@ -73,13 +73,18 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
      */
     private long copied;
 
-    public RoomScreen(Main main, UiSkin skin, ClientSprites sprites, Session session) {
+    /**
+     * {@code state} is the room when this player already sits in it, as after playing again; null while the server has yet
+     * to seat it.
+     */
+    public RoomScreen(Main main, UiSkin skin, ClientSprites sprites, Session session, Protocol.RoomState state) {
         super(skin, Txt.ROOM_CHOOSE_HERO, true);
         this.main = main;
         this.sprites = sprites;
         this.session = session;
         page(null).add(text(Text.get(Txt.ROOM_JOINING), skin.dim)).growX();
         key(Keys.ESCAPE, this::leave);
+        if (state != null) report(state);
     }
 
     /**

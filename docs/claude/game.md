@@ -54,6 +54,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   comes back there with 10% of its max health.
 - The game is **over** when no hero of the connected players is alive (players who left count as dead). Everyone sees a summary: awards, totals
   (kills, coins, XP, abilities used, mana spent) per player, and the game's length. Game over deletes the save.
+  From the summary each player may ask to **play again**: once everyone still there has, all go back to the hero pick
+  for a new game (new seed, no hero kept); who leaves is not waited for, and the host leaving ends it for all.
 - **Saves**: a hosted game is saved (heroes' level, XP, coins, skills, items, health, mana, cooldowns,
   effects, graves, totals, last level reached; what was done on each level; the seed) and
   can be resumed from the host menu. A resumed game starts in the lobby; each player gets its hero back by its

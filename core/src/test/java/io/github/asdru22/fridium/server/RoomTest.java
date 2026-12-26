@@ -95,6 +95,42 @@ class RoomTest {
     }
 
     @Test
+    void reopensOnceEveryoneAsksToPlayAgainAfterTheEnd() {
+        var room = new Room(3);
+        room.reserve("ann-pc", "ann", HeroClass.PALADIN);
+        room.reserve("cal-pc", "cal", HeroClass.MAGE);
+        room.join(HOST, "ann-pc", "ann");
+        room.join(GUEST, "bob-pc", "bob");
+        room.pick(GUEST, HeroClass.ARCHER);
+        room.start(HOST);
+        assertFalse(room.again(HOST), "the game goes on");
+        room.end();
+        assertFalse(room.reopen());
+        assertTrue(room.again(HOST));
+        assertFalse(room.again(HOST), "asked already");
+        assertEquals(1, room.state(GUEST).again);
+        assertFalse(room.reopen(), "the guest has not asked");
+        assertTrue(room.again(GUEST));
+        assertTrue(room.reopen());
+
+        assertFalse(room.started());
+        assertEquals(List.of(HOST, GUEST), room.connections());
+        assertEquals(0, room.state(HOST).again);
+        assertNull(room.hero(HOST));
+        assertTrue(room.away().isEmpty(), "no hero of the last game is kept");
+        assertTrue(room.pick(HOST, HeroClass.MAGE), "a kept hero may be swapped now");
+        assertTrue(room.join(LATE, "cal-pc", "cal").isEmpty(), "newcomers may join");
+        assertFalse(room.reopen(), "it is open");
+    }
+
+    @Test
+    void anEmptyRoomDoesNotReopen() {
+        var room = new Room(2);
+        room.end();
+        assertFalse(room.reopen());
+    }
+
+    @Test
     void aFullRoomTurnsNewcomersAway() {
         var room = twoSeats();
         assertEquals(Txt.REFUSED_FULL, room.join(LATE, "cal-pc", "cal").orElseThrow());

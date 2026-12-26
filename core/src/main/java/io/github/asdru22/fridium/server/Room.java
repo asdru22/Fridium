@@ -23,6 +23,9 @@ import java.util.UUID;
  * only shown, and may repeat. A hero of the game whose player is away, such as one from a save or one whose player
  * left, is {@link #reserve reserved} for its id: joining with it takes its seat with that hero, which cannot be dropped,
  * even after the start; nobody else may pick it.
+ * <p>
+ * Once the game is {@link #end over}, everyone still seated may ask to play {@link #again}; when all of them did, the
+ * room {@link #reopen reopens} for a new game.
  */
 public final class Room {
     /**
@@ -89,6 +92,34 @@ public final class Room {
      */
     public void end() {
         ended = true;
+    }
+
+    /**
+     * The player at {@code connection} wants to play again. False, changing nothing, if it has no seat, asked already,
+     * or the game is not over.
+     */
+    public boolean again(int connection) {
+        var seat = seats.get(connection);
+        if (!ended || seat == null || seat.again) return false;
+        seat.again = true;
+        return true;
+    }
+
+    /**
+     * Opens the room for a new game, once the last one is over and every seated player asked to play {@link #again}:
+     * they keep their seats, but no hero is picked or kept, and newcomers may join. False, changing nothing, otherwise.
+     */
+    public boolean reopen() {
+        if (!ended || seats.isEmpty() || !seats.values().stream().allMatch(seat -> seat.again)) return false;
+        ended = false;
+        locked = false;
+        reserved.clear();
+        for (var seat : seats.values()) {
+            seat.hero = null;
+            seat.fixed = false;
+            seat.again = false;
+        }
+        return true;
     }
 
     /**
@@ -233,6 +264,7 @@ public final class Room {
         state.host = 0;
         state.ready = ready();
         state.started = locked;
+        state.again = (int) seats.values().stream().filter(seat -> seat.again).count();
         var away = awayHeroes();
         state.away = away.stream().map(Reservation::name).toArray(String[]::new);
         state.awayHeroes = away.stream().map(Reservation::hero).toArray(HeroClass[]::new);
@@ -270,6 +302,10 @@ public final class Room {
          * Whether the hero was kept for this player, so it cannot be dropped or swapped.
          */
         boolean fixed;
+        /**
+         * Whether the player asked to play again, once the game is over.
+         */
+        boolean again;
 
         Seat(String uid, String name) {
             this.uid = uid;

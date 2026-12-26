@@ -65,6 +65,7 @@ public final class Network {
         kryo.register(Protocol.RoomState.class);
         kryo.register(Protocol.PickHero.class);
         kryo.register(Protocol.StartMatch.class);
+        kryo.register(Protocol.PlayAgain.class);
         kryo.register(Protocol.LeaveBehind.class);
         kryo.register(Protocol.Welcome.class);
         kryo.register(Protocol.Input.class);

@@ -247,6 +247,15 @@ public final class Level {
     }
 
     /**
+     * The highest block of tile (f, g) that players see, or null where the map ends for them: outside the grid, over a
+     * hole, and where every block is {@link BlockDef#hidden hidden}, like the invisible wall around open land.
+     */
+    public BlockDef highestDrawn(int f, int g) {
+        for (var block : column(f, g).reversed()) if (!block.hidden()) return block;
+        return null;
+    }
+
+    /**
      * The decoration on top of tile (f, g), or null for none and outside the grid.
      */
     public DecoDef deco(int f, int g) {

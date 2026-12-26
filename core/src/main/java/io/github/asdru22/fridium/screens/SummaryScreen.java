@@ -10,8 +10,10 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.net.AwardKind;
+import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.HeroPortrait;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.text.Text;
@@ -22,6 +24,7 @@ import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.ToIntFunction;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -29,9 +32,10 @@ import java.util.stream.Stream;
 /**
  * The end of a game, as the server's {@link Protocol.GameSummary} tells it: an award card per {@link AwardKind}
  * (the leader's portrait, name and score), then the game's totals, each split by player in a {@link SplitBar} of their
- * colours under one shared legend, then the depth reached and how long the game lasted. Shows only what it was sent. ENTER, ESC or the button leaves
- * through the game's {@link GameEnd}. Holds the game's {@link Session} until then, so a host's server stays up while
- * its guests read theirs.
+ * colours under one shared legend, then the depth reached and how long the game lasted. Shows only what it was sent. ENTER or its button
+ * asks to play again: once everyone still there did, the server opens the room of a new game, and the game's
+ * {@link Session} goes on to whoever shows it. ESC or the other button leaves through the game's {@link GameEnd}. Holds
+ * the session until then, so a host's server stays up while its guests read theirs.
  */
 public final class SummaryScreen extends MenuStage {
     /**
@@ -63,23 +67,84 @@ public final class SummaryScreen extends MenuStage {
 
     private final CharacterSprites characters;
     private final Protocol.GameSummary summary;
+    private final MessageHandlers<Void> handlers = new MessageHandlers<Void>()
+        .on(Protocol.RoomState.class, (none, m) -> report(m));
+    /**
+     * Shows the room of the new game, taking over the session.
+     */
+    private final BiConsumer<Session, Protocol.RoomState> nextGame;
+    /**
+     * Null once handed to the room of the new game, or disposed.
+     */
     private Session session;
+    /**
+     * Who is still there and how many of them want to play again, as last reported; null until then.
+     */
+    private Protocol.RoomState room;
+    /**
+     * Whether this player asked to play again.
+     */
+    private boolean asked;
 
+    /**
+     * Leaving goes where {@code end} says; once everyone plays again, the session and the room go to {@code nextGame}.
+     */
     public SummaryScreen(UiSkin skin, CharacterSprites characters, Session session, Protocol.GameSummary summary,
-                         GameEnd end) {
+                         GameEnd end, BiConsumer<Session, Protocol.RoomState> nextGame) {
         super(skin, Txt.SUMMARY_TITLE, true);
         this.characters = characters;
         this.session = session;
         this.summary = summary;
+        this.nextGame = nextGame;
         Runnable leave = () -> end.leave(null);
         var page = page(null);
         page.add(awards()).row();
         page.add(totals()).row();
         page.add(legend()).row();
         page.add(length()).row();
-        page.add(button(Txt.SUMMARY_BACK, leave)).expandY().bottom();
-        enter(leave);
+        page.add(text(this::waiting, skin.dim)).growX().expandY().bottom().spaceBottom(LINE_GAP).row();
+        page.add(buttons(button(Txt.SUMMARY_AGAIN, this::mayAsk, this::again), button(Txt.SUMMARY_BACK, leave)));
+        enter(this::again);
         key(Keys.ESCAPE, leave);
+    }
+
+    @Override
+    protected void update() {
+        // Handing the session on switched screens and disposed this one; what follows is for the room.
+        for (Object m; session != null && (m = session.client().poll()) != null; ) handlers.handle(null, m);
+    }
+
+    /**
+     * Follows who wants to play again; a room not started is that of the new game, as everyone does.
+     */
+    private void report(Protocol.RoomState room) {
+        this.room = room;
+        if (room.started) return;
+        var playing = session;
+        session = null;
+        nextGame.accept(playing, room);
+    }
+
+    private boolean mayAsk() {
+        return !asked && session.client().connected();
+    }
+
+    private void again() {
+        if (!mayAsk()) {
+            skin.play(Sounds.UI_REFUSED);
+            return;
+        }
+        asked = true;
+        session.client().send(new Protocol.PlayAgain());
+    }
+
+    /**
+     * How many want to play again, or that the host is gone and nobody can; null for a player alone.
+     */
+    private String waiting() {
+        if (!session.client().connected()) return Text.get(Txt.SUMMARY_HOST_LEFT);
+        if (room == null || room.names.length < 2) return null;
+        return Text.get(Txt.SUMMARY_WANT_AGAIN, room.again, room.names.length);
     }
 
     /**

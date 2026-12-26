@@ -18,7 +18,8 @@ import java.util.List;
  * lines between linked mobs and swing previews. A shadow, ring, line or preview over tiles of different heights splits into one piece per tile, each on that
  * tile's top. Those on the floor wait here, drawn in one go after the floor layer and before the rest; those on raised
  * tiles go to the system's sorted queue, to sort with the actors just before what stands there, so the blocks of a hill
- * in front of them still hide them.
+ * in front of them still hide them. Shadows, rings and previews are cut off where the map ends
+ * ({@link Level#highestDrawn}): there is no ground to lie on.
  */
 final class ShadowQueue {
     /**
@@ -217,9 +218,9 @@ final class ShadowQueue {
     }
 
     /**
-     * For a circle of {@code radius} tiles on the ground around (f, g): returns false when every tile it covers has its
-     * top at {@code h}, so it can be drawn whole. Otherwise calls {@code piece} with each tile in the grid it covers and
-     * that tile's top, and returns true.
+     * For a circle of {@code radius} tiles on the ground around (f, g): returns false when every tile it covers has
+     * ground at {@code h}, so it can be drawn whole. Otherwise calls {@code piece} with each tile with ground it covers
+     * and that tile's top, and returns true.
      */
     private boolean split(float f, float g, float radius, float h, Piece piece) {
         if (flat(f - radius, g - radius, f + radius, g + radius, h)) return false;
@@ -228,21 +229,24 @@ final class ShadowQueue {
     }
 
     /**
-     * Whether every tile of the grid between (f0, g0) and (f1, g1) has its top at {@code h}.
+     * Whether every tile between (f0, g0) and (f1, g1) has ground, its top at {@code h}.
      */
     private boolean flat(float f0, float g0, float f1, float g1, float h) {
-        var flat = new boolean[]{true};
-        eachTile(f0, g0, f1, g1, h, (tf, tg, top) -> flat[0] &= top == h);
-        return flat[0];
+        for (int tf = Level.tile(f0); tf <= Level.tile(f1); tf++) {
+            for (int tg = Level.tile(g0); tg <= Level.tile(g1); tg++) {
+                if (level.highestDrawn(tf, tg) == null || tileSurface(tf, tg, h) != h) return false;
+            }
+        }
+        return true;
     }
 
     /**
-     * Calls {@code piece} with each tile of the grid between (f0, g0) and (f1, g1) and its {@link #tileSurface}.
+     * Calls {@code piece} with each tile with ground between (f0, g0) and (f1, g1) and its {@link #tileSurface}.
      */
     private void eachTile(float f0, float g0, float f1, float g1, float h, Piece piece) {
         for (int tf = Level.tile(f0); tf <= Level.tile(f1); tf++) {
             for (int tg = Level.tile(g0); tg <= Level.tile(g1); tg++) {
-                if (level.inside(tf, tg)) piece.at(tf, tg, tileSurface(tf, tg, h));
+                if (level.highestDrawn(tf, tg) != null) piece.at(tf, tg, tileSurface(tf, tg, h));
             }
         }
     }

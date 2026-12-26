@@ -8,6 +8,9 @@ precision mediump float;
 
 varying float v_height;
 varying vec2 v_bary;
+varying vec2 v_ground;
+// Opaque where the map has ground, clear past its end: the dome is cut off there.
+uniform sampler2D u_land;
 uniform vec4 u_bottom;
 uniform vec4 u_middle;
 uniform vec4 u_top;
@@ -24,5 +27,6 @@ void main() {
 	// Half a pixel from each side of an edge: the triangles on both sides make one line together.
 	vec3 near = step(b, fwidth(b) * 0.5);
 	if (max(near.x, max(near.y, near.z)) > 0.0) c = u_edge;
+	if (texture2D(u_land, v_ground).a < 0.5) discard;
 	gl_FragColor = vec4(c.rgb * u_shade, c.a * u_fade);
 }
