@@ -163,5 +163,5 @@ Keep new gameplay inside these unless the plan changes them:
 - Death matters outside the lobby; the lobby is only a waiting room, where nobody can die.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
-Planned changes to these rules (per-player levels) are in
+Planned changes to these rules (zones, merchants, enchanters, bosses) are in
 `docs/plan.md`; update this file as each lands.
