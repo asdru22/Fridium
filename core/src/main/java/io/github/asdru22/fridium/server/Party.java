@@ -126,10 +126,11 @@ final class Party {
     }
 
     /**
-     * Whether the run began: someone left the lobby for a level, or the game was saved before.
+     * Whether the run began: the party left the lobby for a room. A saved game that never did is still a new one when it
+     * is loaded, as every game is saved from its start.
      */
     boolean begun() {
-        return restored || current != null;
+        return current != null;
     }
 
     /**

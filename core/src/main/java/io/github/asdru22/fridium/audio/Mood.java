@@ -4,24 +4,30 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.MarkerKind;
 
 /**
- * How present the music is.
+ * Which music plays, and how present it is.
  */
 public enum Mood {
     /**
-     * In the background: menus, and levels without a foe, such as the lobby.
+     * Outside a game: menus, the room where heroes are picked, the summary, the editor.
      */
-    CALM(0.5f),
+    MENU(Tune.MENU, 0.6f),
+    /**
+     * In the background: levels without a foe, such as the lobby.
+     */
+    CALM(Tune.GAME, 0.5f),
     /**
      * Where there are foes to fight.
      */
-    FIGHT(1);
+    FIGHT(Tune.GAME, 1);
 
+    final Tune tune;
     /**
      * What to multiply the music's samples by.
      */
     final float gain;
 
-    Mood(float gain) {
+    Mood(Tune tune, float gain) {
+        this.tune = tune;
         this.gain = gain;
     }
 

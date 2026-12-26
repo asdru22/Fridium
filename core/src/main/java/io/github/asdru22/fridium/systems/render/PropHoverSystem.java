@@ -30,9 +30,10 @@ import java.util.function.BooleanSupplier;
  * Client side: finds the thing in the world the cursor is over (a {@link HoverTargetComponent}: item, coins, door, chest,
  * grave) and, if it has an {@link ItemLabelComponent}, shows its name above it. The frontmost one under the cursor wins,
  * but one that a click acts on wins over a name-only one (no reach, such as coins), which is never reported as hovered.
+ * A thing the own hero does not reach is named but not hovered, so a click there attacks.
  * {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.WorldClickSystem} which thing a click takes,
  * and {@link #hovering} tells {@link io.github.asdru22.fridium.systems.input.ClientInputSystem} to leave that click
- * alone instead of attacking; both answer for the last frame, as does {@link #inReach}. Add it after
+ * alone instead of attacking; both answer for the last frame. Add it after
  * {@link RenderSystem}, so the name is drawn on top.
  */
 public final class PropHoverSystem implements GameSystem {
@@ -78,10 +79,6 @@ public final class PropHoverSystem implements GameSystem {
      */
     private AtlasRegion heldCursor;
     /**
-     * Whether a click acts on the hovered thing.
-     */
-    private boolean clickable;
-    /**
      * The own hero's position, or null while there is none.
      */
     private Vector3 hero;
@@ -96,10 +93,11 @@ public final class PropHoverSystem implements GameSystem {
     }
 
     /**
-     * Whether the cursor was over an item last frame, so a click there takes it and does not attack.
+     * Whether the cursor was over a thing in the own hero's reach last frame, so a click there takes or opens it and does
+     * not attack.
      */
     public boolean hovering() {
-        return hovered && clickable;
+        return hovered && inReach;
     }
 
     /**
@@ -107,13 +105,6 @@ public final class PropHoverSystem implements GameSystem {
      */
     public int hoveredId() {
         return hovering() ? id : -1;
-    }
-
-    /**
-     * Whether the own hero is close enough to the hovered thing for a click to take or open it.
-     */
-    public boolean inReach() {
-        return hovering() && inReach;
     }
 
     /**
@@ -128,7 +119,7 @@ public final class PropHoverSystem implements GameSystem {
      * the own hero close enough to hold it; empty otherwise.
      */
     public Optional<AtlasRegion> heldInReach() {
-        return inReach() ? Optional.ofNullable(heldCursor) : Optional.empty();
+        return hovering() ? Optional.ofNullable(heldCursor) : Optional.empty();
     }
 
     @Override
@@ -175,7 +166,6 @@ public final class PropHoverSystem implements GameSystem {
             hovered = true;
             name = label == null ? null : label.name();
             id = replica.get().id;
-            clickable = clickableOnes;
             heldCursor = e.getComponent(HoldToUseComponent.class).map(HoldToUseComponent::cursor).orElse(null);
             inReach = clickableOnes && hero != null && Reach.within(hero, t.pos, target.reach());
             if (label == null) return;

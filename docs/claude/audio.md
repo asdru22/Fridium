@@ -8,7 +8,7 @@ Sound effects, music and their volumes. Client only: the server never plays or s
 - Task `generateSoundRefs` (`core/build.gradle`, part of the build) writes `sounds/Sounds`: one `SoundRef` per name, `combat/hit_0` and `_1` = `Sounds.COMBAT_HIT`. Generated, never edit. A `SoundRef` is only a name, so content and server classes may hold one.
 - Every effect is synthesized by `tools/make_sounds.py` (numpy, ffmpeg on the PATH), run by hand and never by the build: `python tools/make_sounds.py ui/click combat/hit` writes those, no name writes all. A recipe is a function under `@sound("area/name", variants=2, level=0.5)`, placed before `finish`. The same recipe gives the same file. Fewer variants than before: delete the old `_N` files by hand, and also `name.ogg` when going from one to several.
 - Taste settled with the user: a hit on something alive sounds like flesh, on a totem or dummy like a dull knock; no synthesized voices or grunts. Claude cannot hear: after a change send the user the file to judge.
-- Music: `assets/Komiku - Road 4 Fight.ogg` (CC0), stereo, not under `sounds/`.
+- Music: stereo, not under `sounds/`, one file per `audio/Tune`. `GAME` = `assets/Komiku - Road 4 Fight.ogg` (CC0). `MENU` = `assets/music/menu.ogg`, relaxed, synthesized by `tools/make_menu_music.py` (by hand, not by the build) from the chords and melody written in it; echoes wrap round, so it loops without a seam. Master a new track to about -14 LUFS, like these.
 
 ## Playing one
 
@@ -40,7 +40,7 @@ Footsteps, ambience and separate lobby or boss music were left out on purpose fo
 
 ## Music
 
-`audio/MusicPlayer`, one in `Main` and updated in its `render`, loops the one track across screens and fades to the gain of a `Mood`: `CALM` for menus and levels without a foe, `FIGHT` where a mob marker's pool holds an enemy that strikes (`Mood.of(level)`: the lobby's dummy does not count). `Main.switchTo` sets `CALM`, `Main.play` the level's. It pauses while it cannot be heard. `MusicPlayer.LEVEL` = loudness against the effects.
+`audio/MusicPlayer`, one in `Main` and updated in its `render`, loops the `Tune` of a `Mood` across screens and fades to the mood's gain: `MENU` for everything outside a game (menus, the room where heroes are picked, summary, editor), `CALM` for levels without a foe, from the lobby on, `FIGHT` where a mob marker's pool holds an enemy that strikes (`Mood.of(level)`: the lobby's dummy does not count). Another tune starts from its beginning once the last one has faded out. `Main.switchTo` sets `MENU`, `Main.play` the level's. It pauses while it cannot be heard. `MusicPlayer.LEVEL` = loudness against the effects.
 
 ## Volumes
 

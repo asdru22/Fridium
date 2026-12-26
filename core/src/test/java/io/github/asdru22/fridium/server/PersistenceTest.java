@@ -335,6 +335,15 @@ class PersistenceTest {
     }
 
     @Test
+    void aGameReloadedBeforeItsRunBeganStillHasTheDummy() {
+        var back = reloaded(fresh(ANN, BOB), ANN, BOB);
+        assertFalse(back.begun());
+        assertFalse(back.levelState(MapFiles.LOBBY, LevelRules.of(MapFiles.LOBBY, back.begun())).used(MOB));
+        back.reached(CAVE);
+        assertTrue(reloaded(back, ANN, BOB).begun());
+    }
+
+    @Test
     void nothingHealsAHeroInTheLobby() {
         var healing = new Healing(new GameRecord());
         var hero = new World().spawn().addComponent(HealthComponent.class, new HealthComponent(100));

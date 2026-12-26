@@ -73,10 +73,6 @@ public class Main extends Game {
      * Name a playtest plays under.
      */
     private static final String TESTER = "tester";
-    /**
-     * By Komiku, public domain (CC0).
-     */
-    private static final String MUSIC = "Komiku - Road 4 Fight.ogg";
     private SpriteAtlas atlas;
     private ClientSprites sprites;
     private SpriteBatch batch;
@@ -117,7 +113,7 @@ public class Main extends Game {
         speaker = new GdxSpeaker();
         sounds = new SoundBoard(speaker, new SplittableRandom(), () -> System.nanoTime() / 1_000_000,
             () -> focused ? settings.effects.gain() : 0);
-        music = new MusicPlayer(Gdx.audio.newMusic(Gdx.files.internal(MUSIC)),
+        music = new MusicPlayer(tune -> Gdx.audio.newMusic(Gdx.files.internal(tune.file)),
             () -> focused ? settings.music.gain() : 0);
         skin = new UiSkin(kit, sounds::play);
         controls = new Controls(settings, new GdxRawInput());
@@ -363,13 +359,13 @@ public class Main extends Game {
     }
 
     /**
-     * Game.setScreen only hides the old screen; these screens own resources, so dispose it too. The music calms down,
-     * unless the caller then says otherwise.
+     * Game.setScreen only hides the old screen; these screens own resources, so dispose it too. The music is the
+     * menu's, unless the caller then says otherwise.
      */
     public void switchTo(Screen next) {
         var old = getScreen();
         setScreen(next);
-        music.mood(Mood.CALM);
+        music.mood(Mood.MENU);
         // The creative screen waits for its game to end, and is still the current one when that game never started.
         if (old != null && old != next && old != editing) old.dispose();
     }

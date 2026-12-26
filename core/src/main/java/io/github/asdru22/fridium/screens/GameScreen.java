@@ -305,7 +305,7 @@ public final class GameScreen extends ScreenAdapter {
             // Over a window or a thing in reach, the grab cursor shows; over a door or a grave in reach, its own cursor.
             .addSystem(cursor = new CursorSystem(kit, viewport, view, pointer, sprites.ui().cursor(heroDef),
                 sprites.ui().grabCursor(),
-                () -> mouseTaken.getAsBoolean() || itemHover.inReach(),
+                () -> mouseTaken.getAsBoolean() || itemHover.hovering(),
                 () -> mouseTaken.getAsBoolean() ? Optional.empty() : itemHover.heldInReach(), attack,
                 () -> settings.attackBar));
 

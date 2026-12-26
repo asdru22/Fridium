@@ -399,10 +399,7 @@ public final class NetSyncSystem implements GameSystem {
     private void denied(World world, Protocol.Denied d) {
         if (d.reason == null) return;
         refused(world);
-        ownCombo().ifPresent(c -> {
-            c.denials++;
-            c.show(Text.get(d.reason), true);
-        });
+        ownCombo().ifPresent(c -> c.show(Text.get(d.reason), true));
     }
 
     /**
