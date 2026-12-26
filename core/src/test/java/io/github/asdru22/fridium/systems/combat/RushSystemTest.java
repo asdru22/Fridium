@@ -34,6 +34,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.enemies.BullRush;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -104,7 +105,7 @@ class RushSystemTest {
     }
 
     private Entity brute(float f, float g) {
-        return EnemySpawner.spawn(world, Enemies.ORC_BRUTE, f, g, MobGrowth.NONE.tougher(100), true);
+        return EnemySpawner.spawn(world, Enemies.ORC_BRUTE, f, g, MobGrowth.NONE.tougher(100), LootTiers.FIRST, true);
     }
 
     /**
@@ -187,7 +188,7 @@ class RushSystemTest {
     @Test
     void itsDamageGrowsWithTheMob() {
         open();
-        EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 3, 5, new MobGrowth(1, 1.5, 1), true);
+        EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 3, 5, new MobGrowth(1, 1.5, 1), LootTiers.FIRST, true);
         var hero = hero(7, 5);
         ticks(WINDUP + 40);
         assertEquals(DAMAGE * 1.5, lost(hero), 1e-6);

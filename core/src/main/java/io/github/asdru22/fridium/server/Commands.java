@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.loot.LootTier;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -48,14 +49,19 @@ final class Commands {
      * What the mobs of this match spawn with, summoned ones too.
      */
     private final MobGrowth growth;
+    /**
+     * The loot of this level's depth, which every mob drops.
+     */
+    private final LootTier tier;
     private final SplittableRandom rng;
     private final Map<Syntax, Action> actions = new HashMap<>();
 
-    Commands(World world, Level level, PartySize size, MobGrowth growth, SplittableRandom rng) {
+    Commands(World world, Level level, PartySize size, MobGrowth growth, LootTier tier, SplittableRandom rng) {
         this.world = world;
         this.level = level;
         this.size = size;
         this.growth = growth.tougher(size.mobHealth());
+        this.tier = tier;
         this.rng = rng;
         actions.put(Syntaxes.SUMMON, this::summon);
         actions.put(Syntaxes.GIVE, this::give);
@@ -109,7 +115,7 @@ final class Commands {
         for (int i = 0; i < count; i++) {
             float sf = f + scatter(count), sg = g + scatter(count);
             boolean fits = standable(sf, sg);
-            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g, growth,
+            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g, growth, tier,
                 size.mobAbilities());
             if (aimed || fits) Grounding.ground(level, spawned);
             else Grounding.ground(level, spawned, pos.z);

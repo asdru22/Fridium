@@ -5,8 +5,11 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.loot.LootTable;
+import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -25,7 +28,7 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Mobs of a deep room are tougher, hit harder and give more XP: placed, summoned and after a reload alike.
+ * Mobs of a deep room are tougher, hit harder, give more XP and drop the loot of its tier: placed, summoned and after a reload alike.
  */
 class MobGrowthInMatchTest {
     private static final int ANN = 1;
@@ -120,11 +123,32 @@ class MobGrowthInMatchTest {
     }
 
     @Test
+    void mobsDropTheLootOfTheirDepthPlacedSummonedAndAfterAReload() {
+        for (int depth : new int[]{1, 4, DEPTH}) {
+            var party = fresh();
+            var match = match(party, depth, PartySize.SOLO);
+            party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(new Vector2(2, 1));
+            var command = new Protocol.Command();
+            command.line = "summon orc_scout";
+            match.handle(ANN, command);
+            assertEquals(2, mobs(match).size());
+            for (var mob : mobs(match)) assertSame(LootTiers.of(depth).mobs(), drops(mob));
+            match.capture();
+            assertSame(LootTiers.of(depth).mobs(), drops(mobs(match(reloaded(party), depth, PartySize.SOLO)).getFirst()));
+        }
+    }
+
+    private static LootTable drops(Entity mob) {
+        return mob.getComponent(LootComponent.class).orElseThrow().table;
+    }
+
+    @Test
     void theLevelTheGameStartsOnHasNoDepth() {
         var party = fresh();
         var place = new Place(null, Level.parse(ROOM), new LinkedHashMap<>());
         var match = new Match(place, new LevelState(7), PartySize.SOLO, outbox, new SplittableRandom(1),
             party.record());
         assertGrown(mobs(match).getFirst(), MobGrowth.NONE);
+        assertSame(LootTiers.FIRST.mobs(), drops(mobs(match).getFirst()));
     }
 }

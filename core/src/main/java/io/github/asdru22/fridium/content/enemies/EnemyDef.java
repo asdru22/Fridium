@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
-import io.github.asdru22.fridium.content.loot.LootTable;
+import io.github.asdru22.fridium.content.loot.MobDrops;
 import io.github.asdru22.fridium.content.progression.XpDrop;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
@@ -26,7 +26,8 @@ import java.util.Map;
  * @param chase      how it walks after players; null for one that stays put, which no hit knocks back
  * @param strike     how it attacks them; null for one that never does
  * @param hop        how it gets up steps; heroes must jump. Null for one that cannot
- * @param loot       what it drops for every player when it dies, rolled for each separately; null for nothing
+ * @param loot       what it drops for every player when it dies, by the tier of its depth, rolled for each separately; null for
+ *                   nothing
  * @param xp         XP it gives when it dies, rolled once and split evenly among the players who hit it
  * @param coins      coins it drops for every player when it dies, rolled for each separately
  * @param effects    timed effects it spawns with, and seconds each lasts
@@ -43,7 +44,7 @@ public record EnemyDef(String id,
                        Chase chase,
                        Strike strike,
                        Hop hop,
-                       LootTable loot,
+                       MobDrops loot,
                        XpDrop xp,
                        CoinDrop coins,
                        Map<EffectDef, Float> effects,

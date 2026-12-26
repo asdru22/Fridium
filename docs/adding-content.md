@@ -132,7 +132,7 @@ EnemyDef.builder(id)
     .chase(chase)                   // unset = stands still (gets ImmovableComponent)
     .strike(strike)                 // unset = never strikes
     .hop(hop)                       // unset = cannot climb blocks
-    .loot(table).xp(xpDrop).coins(coinDrop) // default nothing
+    .loot(MobDrops.OF_TIER).xp(xpDrop).coins(coinDrop) // default nothing; a tier -> table lambda for its own drops
     .effect(EffectDef, seconds)     // per timed effect it spawns with
     .facing(direction)              // default DOWN_LEFT
     .refill(seconds)                // unkillable, refills after that many seconds

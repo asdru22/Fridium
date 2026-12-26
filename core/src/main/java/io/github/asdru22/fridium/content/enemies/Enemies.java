@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
-import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.loot.MobDrops;
 import io.github.asdru22.fridium.content.progression.XpDrop;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.sounds.Sounds;
@@ -45,7 +45,7 @@ public final class Enemies {
         .chase(new EnemyDef.Chase(2.5f, 7, 9, 0.8f).roaming(3))
         .strike(new Strike(1.4f, 0.3f, 1.2f, 0.3f))
         .hop(new EnemyDef.Hop(9, 1))
-        .loot(LootTables.ORC)
+        .loot(MobDrops.OF_TIER)
         .xp(new XpDrop(5, 10))
         .coins(new CoinDrop(1, 4))
         .facing(FacingComponent.Direction.DOWN_LEFT)
@@ -66,7 +66,7 @@ public final class Enemies {
         .chase(new EnemyDef.Chase(2.4f, 7, 9, 1.5f).roaming(3))
         .strike(new Strike(2.0f, 0.45f, 1.5f, 0.4f))
         .hop(new EnemyDef.Hop(9, 1))
-        .loot(LootTables.ORC)
+        .loot(MobDrops.OF_TIER)
         .xp(new XpDrop(6, 12))
         .coins(new CoinDrop(1, 5))
         .facing(FacingComponent.Direction.DOWN_LEFT)
@@ -89,7 +89,7 @@ public final class Enemies {
         .chase(new EnemyDef.Chase(1.7f, 6, 8, 0.8f).roaming(2))
         .strike(new Strike(1.5f, 0.65f, 2.0f, 1.0f))
         .hop(new EnemyDef.Hop(9, 1))
-        .loot(LootTables.ORC)
+        .loot(MobDrops.OF_TIER)
         .xp(new XpDrop(10, 18))
         .coins(new CoinDrop(2, 7))
         .facing(FacingComponent.Direction.DOWN_LEFT)
@@ -111,7 +111,7 @@ public final class Enemies {
         .chase(new EnemyDef.Chase(3.0f, 8, 10, 4).roaming(4))
         .strike(new Strike(5, 0.5f, 2.0f, 0.2f, new ShotBlow(Projectiles.STONE, 9)))
         .hop(new EnemyDef.Hop(9, 1))
-        .loot(LootTables.ORC)
+        .loot(MobDrops.OF_TIER)
         .xp(new XpDrop(5, 10))
         .coins(new CoinDrop(1, 4))
         .facing(FacingComponent.Direction.DOWN_LEFT)

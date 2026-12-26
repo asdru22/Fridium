@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.loot.LootTier;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.loot.LootTables;
@@ -35,19 +36,21 @@ final class MarkerSpawner {
     private final PlayerIds ids;
     private final PartySize size;
     private final MobGrowth growth;
+    private final LootTier tier;
 
     /**
      * Spawns into {@code world} what {@code level} places, private loot belonging to players as {@code ids} says, with
-     * mobs grown by {@code growth}, and as tough and able as {@code size} makes them.
+     * mobs grown by {@code growth} that drop what {@code tier} says, and as tough and able as {@code size} makes them.
      */
     MarkerSpawner(World world, Level level, LevelRecorder recorder, PlayerIds ids, PartySize size,
-                  MobGrowth growth) {
+                  MobGrowth growth, LootTier tier) {
         this.world = world;
         this.level = level;
         this.recorder = recorder;
         this.ids = ids;
         this.size = size;
         this.growth = growth.tougher(size.mobHealth());
+        this.tier = tier;
     }
 
     /**
@@ -80,7 +83,7 @@ final class MarkerSpawner {
      */
     private Entity spawnMob(Marker at) {
         var mob = EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g(),
-            growth, size.mobAbilities());
+            growth, tier, size.mobAbilities());
         placed(at, mob);
         return mob;
     }

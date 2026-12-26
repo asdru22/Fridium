@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -54,7 +55,7 @@ class RushWarningTest {
             .addSystem(new RushSystem(new SplittableRandom(1), level, hits))
             .addSystem(new PhysicsSystem(level))
             .addSystem(new SnapshotSystem(outbox));
-        var brute = EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 1, 0, MobGrowth.NONE, true);
+        var brute = EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 1, 0, MobGrowth.NONE, LootTiers.FIRST, true);
         var timeline = new SnapshotTimeline(Network.REMOTE_DELAY);
         int seen = -1;
         boolean lost = !lose;

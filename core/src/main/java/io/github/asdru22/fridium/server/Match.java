@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.content.loot.LootTier;
 import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
@@ -268,10 +269,10 @@ final class Match {
             .addSystem(snapshots);
         // The level the game starts on is no room of the run, so it has no depth.
         var growth = place.room() == null ? MobGrowth.NONE : MobGrowth.atDepth(place.room().depth());
-        commands = new Commands(world, level, size, growth, rng);
+        commands = new Commands(world, level, size, growth, tier(), rng);
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
-        var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth);
+        var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth, tier());
         spawner.spawn(place.doors());
         // What an NPC sells or did is kept in the room's state, which a level that counts for nothing does not save.
         if (place.rules().recorded()) spawner.spawnNpcs();
@@ -280,12 +281,17 @@ final class Match {
     }
 
     /**
-     * The merchants, selling items of this level's depth; the level the game starts on, which has none, counts as the
-     * first.
+     * The loot of this level's depth; the level the game starts on, which has none, counts as the first.
+     */
+    private LootTier tier() {
+        return LootTiers.of(place.room() == null ? 1 : place.room().depth());
+    }
+
+    /**
+     * The merchants, selling items of this level's {@link #tier}.
      */
     private TradeService trade() {
-        int depth = place.room() == null ? 1 : place.room().depth();
-        return new TradeService(world, outbox, recorder, LootTiers.of(depth).items(), new TradeService.Customers() {
+        return new TradeService(world, outbox, recorder, tier().items(), new TradeService.Customers() {
             @Override
             public Optional<Player> living(int connection) {
                 return livingPlayer(connection).filter(player -> !player.hero.hasComponent(DyingComponent.class));
