@@ -40,7 +40,8 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Line on the floor between two points | `systems/render/ShadowQueue.link`, `LinkDraw`. |
 | New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/Match`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |
-| NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `server/Match` makes, an actor for `systems/render/NpcWindowSystem` in `screens/GameScreen`. Who is in reach: `entities/Npc.visited`. |
+| NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`; players through `server/Customers`), an actor for `systems/render/NpcWindowSystem` in `screens/GameScreen`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs`, and raise `BigAreas.VERSION`. |
+| Enchantments, what an enchanter offers | `content/enchantments/Enchantments`, `items/OfferRoll`, `server/EnchantService`. |
 | New kind of entity | `net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
 | Sprite transparency or tint | `systems/render/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes from `DyingComponent` and `HiddenComponent` (synced by `HiddenField`). Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
 | Sound | `docs/claude/audio.md`, table "Who plays what": worked out by the client on the kind it belongs to, never sent by the server. |

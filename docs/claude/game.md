@@ -150,6 +150,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   per player plus 1, of the depth's tier, at least one for each hero class in the party, each for 4 times what it sells
   for. The stock is one for the whole party, first come first served, and never comes back: it is rolled as the party
   first arrives, and neither coming back nor resuming the game with more players changes it. What players sell is gone.
+- The **enchanter** stands beside the way in every 3rd big area, so every 6th has both. It sells enchantments for the
+  items a hero wears or carries (offers, see Items below), each player for their own.
 
 ## Items
 
@@ -169,7 +171,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - Each item has up to 3 **offers** of its own, enchantments it can take or higher levels of those it has, high levels
   rarer. They are made when an enchanter first sees the item and stay with it, in any hands; only buying one makes new
   ones. A level costs the enchantment's base price (30 to 60 coins) times 1, 3, 6 or 10, in full also as an upgrade.
-  The rules are built; no enchanter offers them in play yet.
+  A higher level replaces the lower one. Once an item holds 3, only higher levels of those are offered.
 - **Armor sets**: wearing all three pieces of one set (helmet, chestplate, boots) adds the set's bonuses and perks.
 - **Artefacts**: active ones are used with their slot's key (Ctrl for slot 1, Shift for slot 2 by default), may cost
   mana, and then cool down; passive ones (amulets) just give stats. Abilities may have cooldowns too; cooldown
@@ -195,5 +197,5 @@ Keep new gameplay inside these unless the plan changes them:
 - Death matters outside the lobby; the lobby is only a waiting room, where nobody can die.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
-Planned changes to these rules (enchanters, campfires, bosses) are in
+Planned changes to these rules (campfires, bosses) are in
 `docs/plan.md`; update this file as each lands.
