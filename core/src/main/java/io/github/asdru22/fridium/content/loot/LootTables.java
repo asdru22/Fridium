@@ -23,7 +23,6 @@ public final class LootTables {
 
     public static final LootTable WEAPONS = LootTable.builder()
         .item(2, PaladinWeapons.DULL_SWORD)
-        .item(1, PaladinWeapons.SPEAR)
         .item(2, ArcherWeapons.BOW)
         .item(2, MageWeapons.CROOKED_STAFF)
         .item(2, RougeWeapons.DAGGERS)
@@ -37,32 +36,108 @@ public final class LootTables {
         .build();
 
     /**
-     * Usually nothing; otherwise a weapon or a piece of armor, armor twice as often.
+     * A first-tier mob. Usually nothing; otherwise a weapon or a piece of armor, armor twice as often.
      */
-    public static final LootTable ORC = LootTable.builder()
-        .nothing(7)
-        .table(1, WEAPONS)
-        .table(2, ARMOR)
-        .build();
+    public static final LootTable ORC = mob(WEAPONS, ARMOR);
 
     /**
-     * Two rolls: gear, or sometimes an artefact.
+     * A first-tier chest, and the chest of a marker that names no table. Two rolls: gear, or sometimes an artefact.
      */
     public static final LootTable CHEST = LootTable.builder()
         .rolls(2)
         .table(3, WEAPONS)
         .table(3, ARMOR)
-        .item(1, Artefacts.AMULET)
         .item(1, Artefacts.STORM_ORB)
         .item(1, Artefacts.MENDING_CHARM)
         .item(1, Artefacts.SHIELD_AMULET)
         .build();
 
+    public static final LootTable WEAPONS_2 = LootTable.builder()
+        .item(1, PaladinWeapons.SPEAR)
+        .item(1, ArcherWeapons.LONGBOW)
+        .item(1, MageWeapons.EMBER_STAFF)
+        .item(1, RougeWeapons.FANGS)
+        .build();
+
+    public static final LootTable ARMOR_2 = LootTable.builder()
+        .item(1, Helmets.CHAIN_COIF)
+        .item(1, Chestplates.CHAIN_MAIL)
+        .item(1, Boots.CHAIN_BOOTS)
+        .build();
+
+    public static final LootTable ORC_2 = mob(WEAPONS_2, ARMOR_2);
+
+    public static final LootTable CHEST_2 = LootTable.builder()
+        .rolls(2)
+        .table(3, WEAPONS_2)
+        .table(3, ARMOR_2)
+        .item(1, Artefacts.SENTRY_IDOL)
+        .item(1, Artefacts.LIFE_SEED)
+        .item(1, Artefacts.SHADOW_CLOAK)
+        .build();
+
+    /**
+     * The third tier's weapons: each hero's legendary one, and its rare one twice as often.
+     */
+    public static final LootTable WEAPONS_3 = LootTable.builder()
+        .item(1, PaladinWeapons.WAR_AXE)
+        .item(2, PaladinWeapons.HALBERD)
+        .item(1, ArcherWeapons.COOL_BOW)
+        .item(2, ArcherWeapons.RICOCHET_BOW)
+        .item(1, MageWeapons.STORM_STAFF)
+        .item(2, MageWeapons.SPARK_WAND)
+        .item(1, RougeWeapons.WHIRL_BLADES)
+        .item(2, RougeWeapons.STILETTO)
+        .build();
+
+    public static final LootTable ARMOR_3 = LootTable.builder()
+        .item(1, Helmets.OBSIDIAN_HELM)
+        .item(1, Chestplates.OBSIDIAN_PLATE)
+        .item(1, Boots.OBSIDIAN_BOOTS)
+        .build();
+
+    public static final LootTable ORC_3 = mob(WEAPONS_3, ARMOR_3);
+
+    public static final LootTable CHEST_3 = LootTable.builder()
+        .rolls(2)
+        .table(3, WEAPONS_3)
+        .table(3, ARMOR_3)
+        .item(1, Artefacts.AMULET)
+        .item(1, Artefacts.WAR_HORN)
+        .item(1, Artefacts.METEOR_SHARD)
+        .build();
+
+    /**
+     * The prize past the last tier: {@link #CHEST_3}'s items with one more roll, its legendaries as likely as its rare
+     * weapons.
+     */
+    public static final LootTable CHEST_PRIZE = LootTable.builder()
+        .rolls(3)
+        .table(3, LootTable.builder()
+            .item(1, PaladinWeapons.WAR_AXE)
+            .item(1, PaladinWeapons.HALBERD)
+            .item(1, ArcherWeapons.COOL_BOW)
+            .item(1, ArcherWeapons.RICOCHET_BOW)
+            .item(1, MageWeapons.STORM_STAFF)
+            .item(1, MageWeapons.SPARK_WAND)
+            .item(1, RougeWeapons.WHIRL_BLADES)
+            .item(1, RougeWeapons.STILETTO)
+            .build())
+        .table(3, ARMOR_3)
+        .item(2, Artefacts.AMULET)
+        .item(1, Artefacts.WAR_HORN)
+        .item(1, Artefacts.METEOR_SHARD)
+        .build();
+
     /**
      * Every table by the id maps name it with.
      */
-    private static final Map<String, LootTable> BY_ID =
-        Map.of("weapons", WEAPONS, "armor", ARMOR, "orc", ORC, CHEST_ID, CHEST);
+    private static final Map<String, LootTable> BY_ID = Map.ofEntries(
+        Map.entry("weapons", WEAPONS), Map.entry("armor", ARMOR), Map.entry("orc", ORC), Map.entry(CHEST_ID, CHEST),
+        Map.entry("weapons_2", WEAPONS_2), Map.entry("armor_2", ARMOR_2), Map.entry("orc_2", ORC_2),
+        Map.entry("chest_2", CHEST_2),
+        Map.entry("weapons_3", WEAPONS_3), Map.entry("armor_3", ARMOR_3), Map.entry("orc_3", ORC_3),
+        Map.entry("chest_3", CHEST_3), Map.entry("chest_prize", CHEST_PRIZE));
 
     /**
      * The table maps call {@code id}.
@@ -90,6 +165,10 @@ public final class LootTables {
      */
     public static List<String> ids() {
         return BY_ID.keySet().stream().sorted().toList();
+    }
+
+    private static LootTable mob(LootTable weapons, LootTable armor) {
+        return LootTable.builder().nothing(7).table(1, weapons).table(2, armor).build();
     }
 
     private LootTables() {

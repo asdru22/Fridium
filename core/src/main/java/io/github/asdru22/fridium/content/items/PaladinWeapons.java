@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.AttackShape;
+import io.github.asdru22.fridium.combat.Combo;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
@@ -39,6 +40,39 @@ public final class PaladinWeapons {
             Bonus.flat(Stat.DAMAGE, 6),
             Bonus.flat(Stat.KNOCKBACK, 0.4),
             Bonus.flat(Stat.ATTACK_SPEED, 2.6))
+        .register();
+
+    /**
+     * A slow cleave more than half way around the wielder that shoves hard: for wading into a crowd.
+     */
+    public static final ItemDef WAR_AXE = ItemDef.builder("war_axe")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.SWORD)
+        .rarity(Rarity.LEGENDARY)
+        .level(5)
+        .melee(new AttackShape.Arc(200))
+        .lore()
+        .bonuses(
+            Bonus.flat(Stat.DAMAGE, 32),
+            Bonus.flat(Stat.RANGE, 1.7),
+            Bonus.flat(Stat.KNOCKBACK, 0.9),
+            Bonus.flat(Stat.ATTACK_SPEED, 0.7))
+        .register();
+    /**
+     * A long, narrow swing that strikes, then strikes again for less: reach without giving up a second blow.
+     */
+    public static final ItemDef HALBERD = ItemDef.builder("halberd")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.SPEAR)
+        .rarity(Rarity.RARE)
+        .level(5)
+        .melee(new AttackShape.Arc(50), Combo.of(0.25f, 100, 60))
+        .lore()
+        .bonuses(
+            Bonus.flat(Stat.DAMAGE, 11),
+            Bonus.flat(Stat.RANGE, 2.6),
+            Bonus.flat(Stat.KNOCKBACK, 0.3),
+            Bonus.flat(Stat.ATTACK_SPEED, 1.2))
         .register();
 
     private PaladinWeapons() {
