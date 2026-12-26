@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.GamePixels;
@@ -100,10 +101,12 @@ public final class SkillsTab implements WindowTab {
     }
 
     private void open(SkillNode node) {
+        skin.play(Sounds.UI_CLICK);
         popup = new SkillPopup(skin, node, skills, stats, look.notes(node), icon, () -> {
             var request = new Protocol.UnlockSkill();
             request.id = node.id();
             client.send(request);
+            skin.play(Sounds.UI_SKILL);
         });
         var stage = (UiStage) page.getStage();
         stage.cover(popup);

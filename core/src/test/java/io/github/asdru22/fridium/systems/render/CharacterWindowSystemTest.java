@@ -7,10 +7,13 @@ import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.ScriptedRawInput;
 import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.window.WindowTab;
 import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -59,8 +62,9 @@ class CharacterWindowSystemTest {
     private final FakeTab first = new FakeTab(Action.INVENTORY), keyless = new FakeTab(null),
         last = new FakeTab(Action.SKILLS);
     private boolean covered;
+    private final List<SoundRef> heard = new ArrayList<>();
     private final CharacterWindowSystem window =
-        new CharacterWindowSystem(new Controls(new Settings(), raw), () -> covered, List.of(first, keyless, last));
+        new CharacterWindowSystem(new Controls(new Settings(), raw), () -> covered, List.of(first, keyless, last), heard::add);
     private final World world = new World().addSystem(window);
 
     private void press(int key) {
@@ -111,6 +115,18 @@ class CharacterWindowSystemTest {
         last.busy = true;
         window.show(first);
         assertFalse(last.busy);
+    }
+
+    @Test
+    void openingTurningAndClosingAreHeard() {
+        window.close();
+        assertEquals(List.of(), heard, "it was closed already");
+        press(Keys.I);
+        window.show(first);
+        assertEquals(List.of(Sounds.UI_OPEN), heard, "the tab shown already");
+        press(Keys.K);
+        press(Keys.K);
+        assertEquals(List.of(Sounds.UI_OPEN, Sounds.UI_TAB, Sounds.UI_CLOSE), heard);
     }
 
     @Test

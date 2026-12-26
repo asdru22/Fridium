@@ -13,6 +13,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 
 import java.util.List;
@@ -25,6 +26,7 @@ import java.util.function.Supplier;
  * the highlighted row where its owner takes them ({@link #adjusted}). A row too wide goes on in lines under it. When not all rows fit they scroll,
  * by the highlight and the wheel, and dots above and below tell there are more. Takes the wheel as it comes on a stage,
  * and the keyboard if nothing there has it. A pick acts once the frame is drawn ({@link UiStage#later}).
+ * Another row highlighted and a pick are heard.
  */
 public final class ChoiceList extends WidgetGroup {
     private static final int LINE = PixelFont.LINE;
@@ -62,7 +64,7 @@ public final class ChoiceList extends WidgetGroup {
         pane.addListener(new InputListener() {
             @Override
             public boolean scrolled(InputEvent event, float x, float y, float amountX, float amountY) {
-                keepInView();
+                heard(ChoiceList.this::keepInView);
                 return true;
             }
         });
@@ -113,12 +115,22 @@ public final class ChoiceList extends WidgetGroup {
     }
 
     private void pick(int row) {
+        skin.play(Sounds.UI_CLICK);
         UiStage.later(this, () -> picked.accept(row));
     }
 
     private void step(int by) {
-        highlight.step(by);
+        heard(() -> highlight.step(by));
         follow();
+    }
+
+    /**
+     * Does {@code move}, with a sound if it leaves another row highlighted.
+     */
+    private void heard(Runnable move) {
+        int before = selected();
+        move.run();
+        if (selected() != before) skin.play(Sounds.UI_MOVE);
     }
 
     /**
@@ -245,14 +257,14 @@ public final class ChoiceList extends WidgetGroup {
             var click = new ClickListener() {
                 @Override
                 public boolean mouseMoved(InputEvent event, float x, float y) {
-                    highlight.point(index);
+                    heard(() -> highlight.point(index));
                     return true;
                 }
 
                 @Override
                 public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
                     if (!super.touchDown(event, x, y, pointer, button)) return false;
-                    highlight.point(index);
+                    heard(() -> highlight.point(index));
                     return true;
                 }
 

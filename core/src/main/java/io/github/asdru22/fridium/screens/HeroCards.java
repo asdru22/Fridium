@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.HeroPortrait;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
@@ -105,6 +106,7 @@ final class HeroCards extends Table {
             click = new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
+                    skin.play(Sounds.UI_CLICK);
                     picked.accept(hero);
                 }
             };

@@ -25,7 +25,7 @@ final class PitchSpread {
             Sounds.PROJECTILE_FIREBALL_IMPACT, Sounds.PROJECTILE_STONE_IMPACT)) SPREADS.put(often, 0.12f);
         // They carry a tune, or tell the player something.
         for (var cue : List.of(Sounds.COMBAT_HERO_DEATH, Sounds.LIFE_REVIVE, Sounds.LOOT_LEVEL_UP, Sounds.WORLD_DOOR,
-            Sounds.WORLD_GAME_OVER)) SPREADS.put(cue, 0f);
+            Sounds.WORLD_GAME_OVER, Sounds.UI_REFUSED, Sounds.UI_SKILL)) SPREADS.put(cue, 0f);
     }
 
     private PitchSpread() {

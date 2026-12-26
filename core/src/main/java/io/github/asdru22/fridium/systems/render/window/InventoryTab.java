@@ -31,6 +31,7 @@ import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.HeroPortrait;
 import io.github.asdru22.fridium.systems.render.ItemTooltip;
 import io.github.asdru22.fridium.text.Text;
@@ -149,7 +150,9 @@ public final class InventoryTab implements WindowTab {
      */
     @Override
     public boolean back() {
-        return held.drop();
+        boolean dropped = held.drop();
+        if (dropped) skin.play(Sounds.UI_ITEM);
+        return dropped;
     }
 
     @Override
@@ -163,15 +166,26 @@ public final class InventoryTab implements WindowTab {
      */
     @Override
     public void clickedBeside() {
-        held.drop();
+        back();
     }
 
     private void clicked(int cell, int button) {
-        if (button == Buttons.LEFT) held.click(cell).ifPresent(move -> send(move.from(), move.to()));
+        if (button == Buttons.LEFT) hold(cell);
         else if (button == Buttons.RIGHT && held.cell() < 0 && !inventory.isEmpty(cell)) {
             if (controls.down(Action.SELL_MODIFIER)) sell(cell);
             else wear(cell);
         }
+    }
+
+    /**
+     * Picks up what is in {@code cell}, or puts the held item there.
+     */
+    private void hold(int cell) {
+        int before = held.cell();
+        var move = held.click(cell);
+        if (move.isPresent()) send(move.get().from(), move.get().to());
+        else if (held.cell() != before) skin.play(Sounds.UI_ITEM);
+        else if (before >= 0) skin.play(Sounds.UI_REFUSED);
     }
 
     /**
@@ -180,9 +194,12 @@ public final class InventoryTab implements WindowTab {
     private void wear(int cell) {
         int to = InventoryComponent.isSlot(cell) ? inventory.firstFree() : inventory.wearCell(cell, progress.level);
         if (to >= 0 && held.canMove(cell, to)) send(cell, to);
+        else skin.play(Sounds.UI_REFUSED);
     }
 
     private void send(int from, int to) {
+        boolean worn = InventoryComponent.isSlot(from) || InventoryComponent.isSlot(to);
+        skin.play(worn ? Sounds.UI_EQUIP : Sounds.UI_ITEM);
         var move = new Protocol.MoveItem();
         move.from = from;
         move.to = to;
@@ -190,7 +207,11 @@ public final class InventoryTab implements WindowTab {
     }
 
     private void sell(int cell) {
-        if (InventoryComponent.isSlot(cell)) return;
+        if (InventoryComponent.isSlot(cell)) {
+            skin.play(Sounds.UI_REFUSED);
+            return;
+        }
+        skin.play(Sounds.UI_SELL);
         var sell = new Protocol.SellItem();
         sell.cell = cell;
         client.send(sell);

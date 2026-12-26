@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.stage.MenuStage;
@@ -56,6 +57,7 @@ public final class HostScreen extends MenuStage {
         var list = list(rows, selected, row -> main.host(name, row == 0 ? null : saves.get(row - 1)));
         Runnable delete = () -> {
             if (list.selected() > 0) confirm(saves.get(list.selected() - 1), list.selected());
+            else skin.play(Sounds.UI_REFUSED);
         };
         Runnable back = () -> main.showMenu(null);
         var page = page(Txt.HOST_HINT);

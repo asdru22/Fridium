@@ -483,6 +483,84 @@ def game_over(rng):
     return tune + 0.5 * sine(sweep(t, 90, 36, 0.05)) * decay(np.maximum(t - 1.2, 0), 0.2) * (t >= 1.2)
 
 
+def tick(t, freq, half=0.006):
+    """A tiny dry click, the voice of the menus."""
+    return triangle(sweep(t, 1.6 * freq, freq, 0.004)) * decay(t, half) * np.minimum(t / 0.0008, 1)
+
+
+@sound("ui/move", level=0.2)
+def ui_move(rng):
+    """Another row highlighted. Heard on every row the mouse crosses, so barely there."""
+    return tick(times(0.05), 880)
+
+
+@sound("ui/click", level=0.4)
+def ui_click(rng):
+    """A button pressed or a row picked."""
+    t = times(0.1)
+    return tick(t, 520, 0.01) + 0.7 * after(tick(t, 780, 0.012), 0.03, len(t))
+
+
+@sound("ui/refused", level=0.45)
+def ui_refused(rng):
+    """What the player tried cannot be done: two dull notes, the second lower."""
+    t = times(0.26)
+    low = lambda f: loudest(band(triangle(f * t), 500, 1.0)) * decay(t, 0.03) * np.minimum(t / 0.002, 1)
+    return low(196) + after(low(155.6), 0.09, len(t))
+
+
+@sound("ui/open", level=0.35)
+def ui_open(rng):
+    """A window unfolding."""
+    t = times(0.2)
+    return 0.7 * swoosh(rng, t, 0.07, 0.04, 500, 1700, 0.7) + 0.5 * after(tick(t, 660, 0.015), 0.07, len(t))
+
+
+@sound("ui/close", level=0.35)
+def ui_close(rng):
+    """A window folding up."""
+    t = times(0.18)
+    return 0.7 * swoosh(rng, t, 0.04, 0.035, 350, 1200, 0.7) + 0.5 * after(tick(t, 440, 0.015), 0.08, len(t))
+
+
+@sound("ui/tab", level=0.35)
+def ui_tab(rng):
+    """A page turned."""
+    t = times(0.14)
+    return 0.6 * swoosh(rng, t, 0.035, 0.025, 900, 2400, 0.7) + 0.5 * tick(t, 600, 0.01)
+
+
+@sound("ui/item", variants=2, level=0.35)
+def ui_item(rng):
+    """An item lifted or put down in the bag."""
+    t = times(0.12)
+    return 0.7 * knock_on(t) + 0.4 * loudest(band(hiss(rng, t), 1300, 0.8) * decay(t, 0.01))
+
+
+@sound("ui/equip", variants=2, level=0.5)
+def ui_equip(rng):
+    """An item worn or taken off: a buckle and leather."""
+    t = times(0.3)
+    buckle = ring(t, [1180, 1870, 2790], 0.03) * np.minimum(t / 0.001, 1)
+    return 0.7 * knock_on(t) + 0.35 * after(buckle, 0.05, len(t)) + 0.35 * swoosh(rng, t, 0.05, 0.03, 500, 1400, 0.7)
+
+
+@sound("ui/sell", level=0.5)
+def ui_sell(rng):
+    """An item turned into coins."""
+    t = times(0.5)
+    return 0.4 * knock_on(t) + sum(g * after(clink(t, f), at, len(t))
+                                   for g, f, at in ((0.8, 2350, 0.03), (0.7, 2800, 0.08), (0.9, 3150, 0.15)))
+
+
+@sound("ui/skill", level=0.6)
+def ui_skill(rng):
+    """A skill learnt: notes climbing to one that rings."""
+    t = times(1.0)
+    return sum(note(t, f, 0.07, 0.06 * i) for i, f in enumerate((392, 493.9, 587.3))) + note(t, 784, 0.22, 0.18) \
+        + 0.5 * note(t, 1174.7, 0.2, 0.18)
+
+
 def finish(x, level):
     """Fades both ends so none clicks, and sets the loudness."""
     x = x - x.mean()

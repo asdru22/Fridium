@@ -9,6 +9,8 @@ import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,8 +22,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class DoorWindowSystemTest {
     private final ScriptedRawInput raw = new ScriptedRawInput();
     private final List<Protocol.LeaveBehind> sent = new ArrayList<>();
+    private final List<SoundRef> heard = new ArrayList<>();
     private final DoorWindowSystem window =
-        new DoorWindowSystem(new Controls(new Settings(), raw), sent::add, () -> 7, () -> false);
+        new DoorWindowSystem(new Controls(new Settings(), raw), sent::add, () -> 7, () -> false, heard::add);
     private final World world = new World().addSystem(window);
     private final DoorStateComponent door = new DoorStateComponent();
 
@@ -65,6 +68,13 @@ class DoorWindowSystemTest {
         assertFalse(window.isOpen());
         assertFalse(window.back());
         assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    void openingAndClosingAreHeardOnce() {
+        window.close();
+        window.close();
+        assertEquals(List.of(Sounds.UI_OPEN, Sounds.UI_CLOSE), heard);
     }
 
     @Test

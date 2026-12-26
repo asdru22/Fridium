@@ -29,6 +29,8 @@ Where to look, and which functions to call, to add each kind of content. Rules b
 | Need | Where | Functions |
 |---|---|---|
 | Sprite | `sprites/<folder>/<name>.png` | Build generates `sprites/Sprites` constant (`items/storm_orb` = `Sprites.ITEMS_STORM_ORB`). Undrawn: `Sprites.MISSING_ITEM` / `Sprites.MISSING_ENTITY`. |
+| Sound | `assets/sounds/<area>/<name>.ogg` | Build generates `sounds/Sounds` constant (`attack/orc_0` = `Sounds.ATTACK_ORC`). New ones are recipes in `tools/make_sounds.py`. Rules: `docs/claude/audio.md`. |
+| Actor sounds (heroes, enemies, pets) | `content/ActorSounds` | `ActorSounds.creature(attack)`, `ActorSounds.hero(attack)` (null attack = heard from its projectile, or never attacks), `ActorSounds.OBJECT` (not alive), `.hurtBy(sound)`. |
 | Character strip | `sprites/characters/<look>.png` | 8 frames 16x17 (front idle 0-1, front attack 2-3, rear idle 4-5, rear attack 6-7), or 4 frames hit-only. Sliced by `entities/CharacterSprites`. |
 | Display text | `assets/i18n/strings.properties` | `item.<id>.name`, `item.<id>.description`, `effect.<id>.name/.description`, `skill.<id>.name/.description`, `enchantment.<id>.name/.description`, `set.<id>.name/.description`, `hero.<class>`. Read via `text/Text.item/effect/skill/enchantment`. UI strings get a `text/Txt` constant (generated). |
 | Description numbers | `content/DescriptionArgs` | `args(StatsComponent)` returns `{placeholder -> value}`. Helpers: `DescriptionArgs.of(key, value)`, `DescriptionArgs.of(StatNode)` (stat names lower case, e.g. `{max_health}`), `all(parts)`, `and(more)`. Rendered only by `ui/Descriptions.of`. |
@@ -114,7 +116,7 @@ Holder `content/effects/Effects`. `EffectDef.builder(id, sprite).bonus(...).regi
 `EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/EffectAbility`), with a fourth argument `power` to
 scale its bonuses (1.2 = 20% more); enemies can spawn with effects via `EnemyDef.effects`. Behaviour beyond stats:
 `.rule(EffectRule)` (`start`, `tick`, `end`; its `args` can be named by the text of an `EffectAbility` giving the effect);
-`.endedByAttack()` ends it when its hero attacks. Text `effect.<id>.name/.description`.
+`.endedByAttack()` ends it when its hero attacks; `.sound(Sounds.X)` is heard when it starts. Text `effect.<id>.name/.description`.
 
 ## Enemies
 
@@ -123,6 +125,7 @@ Holder `content/enemies/Enemies`.
 ```java
 EnemyDef.builder(id)
     .look(Sprites.CHARACTERS_X)     // required
+    .sounds(ActorSounds.creature(Sounds.ATTACK_X)) // required; same for all that share a look
     .stat(Stat.MAX_HEALTH, 50)      // one call per stat; unnamed = 0
     .level(n)                       // default 1
     .attackKind(Hit.Kind.MELEE)     // default MELEE
@@ -232,7 +235,7 @@ plus `args` for its description, and `args(stats, power)` if it uses the power, 
 
 ## Pets
 
-Holder `content/pets/Pets`. `PetDef.builder(id).look(..).stat(Stat.X, v)....speed(v).strike(Strike)
+Holder `content/pets/Pets`. `PetDef.builder(id).look(..).sounds(ActorSounds).stat(Stat.X, v)....speed(v).strike(Strike)
 .aggroRange(tiles).leash(tiles).register()` (`leash` > `aggroRange`). Text `pet.<id>.name`. Granted through `new SummonAbility(...)` in `Abilities`, then a skill. Spawned by
 `entities/PetSpawner`. Look = `sprites/characters/<look>.png`.
 
@@ -243,13 +246,13 @@ Holder `content/projectiles/Projectiles` (plain constants, no registry):
 with `.scaled(s)`, `.falling(gravity)`, `.sticking()`, `.piercing(n)`, `.bouncing(n)`, `.splash(r)`. Spawn with `entities/ProjectileSpawner.spawn(...)`.
 
 New look: add a constant to `content/projectiles/ProjectileStyle`, implement `entities/ProjectileLook` (examples
-`ArrowLook`, `LightBeamLook`), and map it in the `Map` in `entities/ProjectileSprites` (it refuses to load if one
+`ArrowLook`, `LightBeamLook`; `launched` and `impact` also play its sounds), and map it in the `Map` in `entities/ProjectileSprites` (it refuses to load if one
 style is missing).
 
 ## Heroes
 
 1. Add the class to `net/HeroClass`.
-2. Add `HeroDef.builder(heroClass).look(..).cursor(..).weapons(ItemType...).weaponSlot(..).starterWeapon(..)
+2. Add `HeroDef.builder(heroClass).look(..).sounds(ActorSounds.hero(..)).cursor(..).weapons(ItemType...).weaponSlot(..).starterWeapon(..)
    .stat(Stat.X, v)....attackKind(Hit.Kind.X).attack((hero, inventory) -> /* add attack component */).register()` to
    `content/heroes/Heroes` (registry requires every `HeroClass`; coin reach, move speed and jump come preset).
 3. Add a `XxxSkills` class with a `TREE` in `content/skills/` (found on its own; a tree is required for every
@@ -268,8 +271,9 @@ style is missing).
 ## Checklist
 
 1. Sprite PNG under `sprites/...` (or `Sprites.MISSING_*`).
-2. Constant via the def's builder (`.register()`) or factory in the holder class.
-3. Behaviour class if new (ability, artefact action, totem action, perk, projectile look).
-4. Hook it up: loot table, skill node, hero tree, map, ability.
-5. Strings in `assets/i18n/strings.properties`, placeholders matching `args`.
-6. `./gradlew core:test`.
+2. Sounds for a hero, enemy or pet (`.sounds(...)`, required).
+3. Constant via the def's builder (`.register()`) or factory in the holder class.
+4. Behaviour class if new (ability, artefact action, totem action, perk, projectile look).
+5. Hook it up: loot table, skill node, hero tree, map, ability.
+6. Strings in `assets/i18n/strings.properties`, placeholders matching `args`.
+7. `./gradlew core:test`.

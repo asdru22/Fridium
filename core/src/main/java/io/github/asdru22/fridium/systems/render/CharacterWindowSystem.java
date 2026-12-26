@@ -4,10 +4,13 @@ import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.window.WindowTab;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * Client side: when the character window is open and which {@link WindowTab} it shows (inventory, stats, level, skills);
@@ -22,17 +25,20 @@ public final class CharacterWindowSystem implements GameSystem {
      * Whether something over the window, the options, has the keys.
      */
     private final BooleanSupplier covered;
+    private final Consumer<SoundRef> speaker;
     private boolean open;
     private WindowTab current;
 
     /**
-     * {@code tabs} in the order the bar shows them.
+     * {@code tabs} in the order the bar shows them; {@code speaker} plays the window opening, turning and closing.
      */
-    public CharacterWindowSystem(Controls controls, BooleanSupplier covered, List<WindowTab> tabs) {
+    public CharacterWindowSystem(Controls controls, BooleanSupplier covered, List<WindowTab> tabs,
+                                 Consumer<SoundRef> speaker) {
         if (tabs.isEmpty()) throw new IllegalArgumentException("a window needs a tab");
         this.controls = controls;
         this.covered = covered;
         this.tabs = List.copyOf(tabs);
+        this.speaker = speaker;
         current = this.tabs.getFirst();
     }
 
@@ -65,12 +71,17 @@ public final class CharacterWindowSystem implements GameSystem {
      * Opens the window on {@code tab}, or goes to it.
      */
     public void show(WindowTab tab) {
-        if (open && tab != current) current.reset();
+        if (!open) speaker.accept(Sounds.UI_OPEN);
+        else if (tab != current) {
+            current.reset();
+            speaker.accept(Sounds.UI_TAB);
+        }
         current = tab;
         open = true;
     }
 
     public void close() {
+        if (open) speaker.accept(Sounds.UI_CLOSE);
         current.reset();
         open = false;
     }

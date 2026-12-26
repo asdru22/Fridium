@@ -8,6 +8,8 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.sounds.SoundRef;
+import io.github.asdru22.fridium.sounds.Sounds;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -31,6 +33,7 @@ public final class DoorWindowSystem implements GameSystem {
      * Whether something else over the game takes the mouse.
      */
     private final BooleanSupplier covered;
+    private final Consumer<SoundRef> speaker;
     /**
      * The door shown, or null while closed.
      */
@@ -45,11 +48,12 @@ public final class DoorWindowSystem implements GameSystem {
     private int leavingIndex;
 
     public DoorWindowSystem(Controls controls, Consumer<Protocol.LeaveBehind> send, IntSupplier hovered,
-                            BooleanSupplier covered) {
+                            BooleanSupplier covered, Consumer<SoundRef> speaker) {
         this.controls = controls;
         this.send = send;
         this.hovered = hovered;
         this.covered = covered;
+        this.speaker = speaker;
     }
 
     public boolean isOpen() {
@@ -67,6 +71,7 @@ public final class DoorWindowSystem implements GameSystem {
     }
 
     public void close() {
+        if (door != null) speaker.accept(Sounds.UI_CLOSE);
         door = null;
         leaving = null;
     }
@@ -112,6 +117,7 @@ public final class DoorWindowSystem implements GameSystem {
     public void update(World world, float delta) {
         if (door == null) {
             if (!covered.getAsBoolean() && controls.justPressed(Action.ATTACK)) door = lockedDoor(world);
+            if (door != null) speaker.accept(Sounds.UI_OPEN);
             return;
         }
         var state = door.getComponent(DoorStateComponent.class).orElse(null);

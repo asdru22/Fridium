@@ -11,14 +11,16 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.systems.render.PixelKit;
 
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The look of every Scene2D widget, made once by {@link io.github.asdru22.fridium.Main}: styles built from the
+ * The look and sound of every Scene2D widget, made once by {@link io.github.asdru22.fridium.Main}: styles built from the
  * {@link Palette}, the white pixel and the font of a {@link PixelKit}. All sizes are font pixels, the unit of a
- * {@link UiStage}. Never change a style in place.
+ * {@link UiStage}. Never change a style in place. What a widget sounds like goes through {@link #play}.
  */
 public final class UiSkin {
     /**
@@ -36,9 +38,14 @@ public final class UiSkin {
     public final TextFieldStyle field;
     public final ScrollPaneStyle scroll;
     private final PixelKit kit;
+    private final Consumer<SoundRef> speaker;
 
-    public UiSkin(PixelKit kit) {
+    /**
+     * {@code speaker} plays the sounds of the interface.
+     */
+    public UiSkin(PixelKit kit, Consumer<SoundRef> speaker) {
         this.kit = kit;
+        this.speaker = speaker;
         var font = kit.font().bitmap();
         plain = new LabelStyle(font, Color.WHITE);
         dim = new LabelStyle(font, Palette.DIM);
@@ -98,6 +105,13 @@ public final class UiSkin {
         knob.setMinWidth(SCROLL_WIDTH);
         knob.setMinHeight(SCROLL_ROOM);
         return new ScrollPaneStyle(null, null, null, room, knob);
+    }
+
+    /**
+     * Plays {@code sound} once, at full volume in the middle.
+     */
+    public void play(SoundRef sound) {
+        speaker.accept(sound);
     }
 
     /**

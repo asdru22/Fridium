@@ -5,6 +5,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import io.github.asdru22.fridium.audio.GdxSpeaker;
+import io.github.asdru22.fridium.audio.Mood;
+import io.github.asdru22.fridium.audio.MusicPlayer;
 import io.github.asdru22.fridium.audio.SoundBoard;
 import io.github.asdru22.fridium.editor.EditorMap;
 import io.github.asdru22.fridium.entities.ClientSprites;
@@ -71,6 +73,10 @@ public class Main extends Game {
      * Name a playtest plays under.
      */
     private static final String TESTER = "tester";
+    /**
+     * By Komiku, public domain (CC0).
+     */
+    private static final String MUSIC = "Komiku - Road 4 Fight.ogg";
     private SpriteAtlas atlas;
     private ClientSprites sprites;
     private SpriteBatch batch;
@@ -78,6 +84,7 @@ public class Main extends Game {
     private UiSkin skin;
     private GdxSpeaker speaker;
     private SoundBoard sounds;
+    private MusicPlayer music;
     /**
      * Whether the player is at this window: it makes no sound while not, so two copies on one computer do not play over
      * each other.
@@ -107,10 +114,12 @@ public class Main extends Game {
         sprites = ClientSprites.load(atlas);
         batch = new SpriteBatch();
         kit = new PixelKit(batch);
-        skin = new UiSkin(kit);
         speaker = new GdxSpeaker();
         sounds = new SoundBoard(speaker, new SplittableRandom(), () -> System.nanoTime() / 1_000_000,
             () -> focused ? settings.effects.gain() : 0);
+        music = new MusicPlayer(Gdx.audio.newMusic(Gdx.files.internal(MUSIC)),
+            () -> focused ? settings.music.gain() : 0);
+        skin = new UiSkin(kit, sounds::play);
         controls = new Controls(settings, new GdxRawInput());
         mode.start(this);
     }
@@ -154,7 +163,7 @@ public class Main extends Game {
      * Shows the options, which go back to the menu. Only these, not the options over a game, change the name.
      */
     public void options() {
-        switchTo(new OptionsScreen(this, skin, sounds, settings, store, controls, window));
+        switchTo(new OptionsScreen(this, skin, settings, store, controls, window));
     }
 
     /**
@@ -285,6 +294,7 @@ public class Main extends Game {
             launchOptions.commands(), end,
             (playing, summary) -> switchTo(new SummaryScreen(skin, sprites.characters(), playing, summary, end)),
             (playing, next) -> play(playing, next, hero)));
+        music.mood(Mood.of(level));
     }
 
     /**
@@ -353,13 +363,21 @@ public class Main extends Game {
     }
 
     /**
-     * Game.setScreen only hides the old screen; these screens own resources, so dispose it too.
+     * Game.setScreen only hides the old screen; these screens own resources, so dispose it too. The music calms down,
+     * unless the caller then says otherwise.
      */
     public void switchTo(Screen next) {
         var old = getScreen();
         setScreen(next);
+        music.mood(Mood.CALM);
         // The creative screen waits for its game to end, and is still the current one when that game never started.
         if (old != null && old != next && old != editing) old.dispose();
+    }
+
+    @Override
+    public void render() {
+        super.render();
+        music.update(Gdx.graphics.getDeltaTime());
     }
 
     /**
@@ -368,6 +386,8 @@ public class Main extends Game {
     @Override
     public void pause() {
         focused = false;
+        // Minimized, no frame may follow.
+        music.update(0);
         super.pause();
     }
 
@@ -382,6 +402,7 @@ public class Main extends Game {
         if (getScreen() != null) getScreen().dispose();
         if (editing != null) editing.dispose();
         speaker.dispose();
+        music.dispose();
         sprites.dispose();
         kit.dispose();
         batch.dispose();

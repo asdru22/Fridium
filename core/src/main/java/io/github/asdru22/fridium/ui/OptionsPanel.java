@@ -4,7 +4,6 @@ import com.badlogic.gdx.scenes.scene2d.Event;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
-import io.github.asdru22.fridium.audio.SoundBoard;
 import io.github.asdru22.fridium.audio.Volume;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.AttackBarStyle;
@@ -73,7 +72,6 @@ public final class OptionsPanel extends Table {
     }
 
     private final UiSkin skin;
-    private final SoundBoard sounds;
     private final Settings settings;
     private final SettingsStore store;
     private final Controls controls;
@@ -94,10 +92,9 @@ public final class OptionsPanel extends Table {
     private boolean open, leaveAsked;
     private Page page = Page.OPTIONS;
 
-    public OptionsPanel(UiSkin skin, SoundBoard sounds, Settings settings, SettingsStore store, Controls controls,
+    public OptionsPanel(UiSkin skin, Settings settings, SettingsStore store, Controls controls,
                         GameWindow window, boolean inGame, Runnable rename, Runnable closed) {
         this.skin = skin;
-        this.sounds = sounds;
         this.settings = settings;
         this.store = store;
         this.controls = controls;
@@ -126,12 +123,15 @@ public final class OptionsPanel extends Table {
     }
 
     public void open() {
+        // In the menu it is a page like the others, and the row picked was heard.
+        if (inGame) skin.play(Sounds.UI_OPEN);
         open = true;
         leaveAsked = false;
         show(inGame ? Page.PAUSE : Page.OPTIONS);
     }
 
     private void close() {
+        if (inGame) skin.play(Sounds.UI_CLOSE);
         open = false;
         rebind.reset();
         clearChildren();
@@ -263,7 +263,7 @@ public final class OptionsPanel extends Table {
     private void effects(Volume volume) {
         settings.effects = volume;
         save();
-        sounds.play(Sounds.COMBAT_HIT);
+        skin.play(Sounds.COMBAT_HIT);
     }
 
     private void music(Volume volume) {

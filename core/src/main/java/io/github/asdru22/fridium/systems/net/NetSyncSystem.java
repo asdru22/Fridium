@@ -136,8 +136,8 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.HitEvent.class, (world, m) -> pendingHits.add(m))
             .on(Protocol.HealEvent.class, (world, m) -> pendingHeals.add(m))
             .on(Protocol.Impact.class, (world, m) -> pendingImpacts.add(m))
-            .on(Protocol.CastResult.class, (world, m) -> castResult(m))
-            .on(Protocol.Denied.class, (world, m) -> denied(m))
+            .on(Protocol.CastResult.class, this::castResult)
+            .on(Protocol.Denied.class, this::denied)
             .on(Protocol.CommandReply.class, (world, m) -> commandReply.accept(m))
             .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
             .on(Protocol.ProgressState.class, (world, m) -> progress.sync(m))
@@ -385,7 +385,8 @@ public final class NetSyncSystem implements GameSystem {
         pile.addComponent(FlightComponent.class, flight);
     }
 
-    private void castResult(Protocol.CastResult r) {
+    private void castResult(World world, Protocol.CastResult r) {
+        if (r.outcome.failed) refused(world);
         ownCombo().ifPresent(c -> {
             if (r.outcome.failed) c.denials++;
             c.show(CastResultText.of(r), r.outcome.failed);
@@ -395,12 +396,20 @@ public final class NetSyncSystem implements GameSystem {
     /**
      * Shows why the server refused what the player tried, where a refused cast shows.
      */
-    private void denied(Protocol.Denied d) {
+    private void denied(World world, Protocol.Denied d) {
         if (d.reason == null) return;
+        refused(world);
         ownCombo().ifPresent(c -> {
             c.denials++;
             c.show(Text.get(d.reason), true);
         });
+    }
+
+    /**
+     * The sound of something the player tried and may not do.
+     */
+    private void refused(World world) {
+        ownHero().ifPresent(hero -> playAt(world, Sounds.UI_REFUSED, hero));
     }
 
     /**

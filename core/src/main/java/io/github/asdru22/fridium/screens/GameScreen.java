@@ -194,7 +194,7 @@ public final class GameScreen extends ScreenAdapter {
         // At least 240x210 pixels, shown at 3x in the default 720x630 window. A wider or taller window shows more of
         // the world instead of black bars.
         viewport = new ExtendViewport(240, 210, new OrthographicCamera());
-        options = new OptionsPanel(skin, sounds, settings, store, controls, gameWindow, true, null, () -> {
+        options = new OptionsPanel(skin, settings, store, controls, gameWindow, true, null, () -> {
         });
         stage = new UiStage(skin, () -> Iso.uiScale(viewport));
         var pause = new Table().background(skin.backdrop(Palette.PANEL)).padTop(OPTIONS_MARGIN).padBottom(OPTIONS_MARGIN);
@@ -225,13 +225,14 @@ public final class GameScreen extends ScreenAdapter {
                 sprites.characters(), sprites.effects(), sprites.ui().coin(), this::ownEffects),
             new StatsTab(skin, skills, items),
             new LevelTab(skin, progress, skills),
-            new SkillsTab(onStage, skin, client, skills, ownStats, sprites.ui().skillPoint(), sprites.ui()::skill)));
+            new SkillsTab(onStage, skin, client, skills, ownStats, sprites.ui().skillPoint(), sprites.ui()::skill)),
+            sounds::play);
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
         var itemHover = new PropHoverSystem(kit, viewport, pointer,
             () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen(), view);
         boolean hosting = session.hosting();
         doors = new DoorWindowSystem(controls, client::send, itemHover::hoveredId,
-            () -> !hosting || window.isOpen() || keysTaken.getAsBoolean());
+            () -> !hosting || window.isOpen() || keysTaken.getAsBoolean(), sounds::play);
         var console = new ConsoleSystem(canvas, controls, command,
             () -> !commands || window.isOpen() || options.isOpen() || doors.isOpen(), line -> {
             var message = new Protocol.Command();
@@ -388,8 +389,11 @@ public final class GameScreen extends ScreenAdapter {
         // The console closes by itself, later this frame.
         boolean typing = command.isOpen();
         if (!typing && controls.justPressed(Action.BACK) && !options.capturing()) {
-            if (options.isOpen()) options.back();
-            else if (!doors.back() && !window.back()) options.open();
+            if (options.isOpen()) {
+                options.back();
+                // Closing has a sound of its own.
+                if (options.isOpen()) sounds.play(Sounds.UI_CLICK);
+            } else if (!doors.back() && !window.back()) options.open();
         }
         if (!typing && !options.isOpen() && end.asked()) {
             end.leave(null);

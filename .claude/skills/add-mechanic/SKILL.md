@@ -30,13 +30,14 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Movement: slow, root, dash, knockback | Speed and jump are stats (`systems/physics/MovementStatsSystem`). Anything else in `physics/Movement`, shared with `systems/net/PredictionSystem`. |
 | Projectile behaviour | Data in `content/projectiles/ProjectileDef` (`gravity`, `pierce`, `splash`, `sticks`, `bounces`), flight and landing in `systems/combat/ProjectileSystem`, spawn in `entities/ProjectileSpawner`. |
 | Explosion | `splash` already exists, but only when a target is hit: ground and wall hits (`reachBlock`) do not splash. |
-| Projectile look | `content/projectiles/ProjectileStyle`, an `entities/ProjectileLook` class (`draw`, `launched`, `impact`), entry in `entities/ProjectileSprites`. |
+| Projectile look | `content/projectiles/ProjectileStyle`, an `entities/ProjectileLook` class (`draw`, `launched`, `impact`; the last two also play its sounds), entry in `entities/ProjectileSprites`. |
 | Area on the floor, one-off flash | `components/ability/AreaComponent` with `content/AreaLook`, `entities/AreaFlash`. |
 | Enemy or pet attack that is not a plain melee hit | A `combat/StrikeBlow` class in `combat/strikes/` (e.g. `ShotBlow`), passed to `combat/Strike`; run by `systems/combat/StrikeSystem`. |
 | New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/Match`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |
 | New kind of entity | `net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
 | Sprite transparency or tint | `systems/render/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes from `DyingComponent` and `HiddenComponent` (synced by `HiddenField`). Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
+| Sound | `docs/claude/audio.md`, table "Who plays what": worked out by the client on the kind it belongs to, never sent by the server. |
 | Outline, flash | `assets/shaders/sprite.frag`, `systems/render/SpriteShader`. |
 | Survives level change or save | `server/save/VitalsData` (effects), `server/save/HeroSheetData`. |
 | Dies with the hero | Implement `components/control/ControlComponent`; `DeathSystem` strips it. |

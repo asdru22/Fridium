@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.net.Invite;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RoomCode;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.stage.MenuStage;
@@ -174,12 +175,16 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
         var pick = new Protocol.PickHero();
         if (hero == mine()) pick.hero = null;
         else if (owner(hero) == null) pick.hero = hero;
-        else return;
+        else {
+            skin.play(Sounds.UI_REFUSED);
+            return;
+        }
         session.client().send(pick);
     }
 
     private void start() {
         if (hosting() && state.ready) session.client().send(new Protocol.StartMatch());
+        else skin.play(Sounds.UI_REFUSED);
     }
 
     private void report(Protocol.RoomState room) {

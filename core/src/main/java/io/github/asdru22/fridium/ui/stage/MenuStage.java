@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 
@@ -56,6 +57,10 @@ public abstract class MenuStage extends ScreenAdapter {
     private final Map<Integer, Runnable> keys = new HashMap<>();
     private Supplier<String> message = () -> null;
     /**
+     * The message as last shown, or null.
+     */
+    private String said;
+    /**
      * Window pixels per font pixel, and what the page needed when they were last chosen, in font pixels.
      */
     private int size = MIN_SIZE;
@@ -86,8 +91,10 @@ public abstract class MenuStage extends ScreenAdapter {
             @Override
             public boolean keyDown(InputEvent event, int key) {
                 var action = keys.get(key);
-                if (action != null) stage.later(action);
-                return action != null;
+                if (action == null) return false;
+                skin.play(Sounds.UI_CLICK);
+                stage.later(action);
+                return true;
             }
         });
     }
@@ -236,10 +243,20 @@ public abstract class MenuStage extends ScreenAdapter {
         // What the page shows has changed, or how long its texts are.
         if (neededWidth != table.getMinWidth() || neededHeight != table.getMinHeight())
             fit(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        complain();
         // Nothing when a listener asked for something before.
         stage.later(this::update);
         // Last, as it may dispose this screen.
         stage.render(delta);
+    }
+
+    /**
+     * Makes a new message heard: it says something went wrong.
+     */
+    private void complain() {
+        var now = message.get();
+        if (now != null && !now.equals(said)) skin.play(Sounds.UI_REFUSED);
+        said = now;
     }
 
     @Override
