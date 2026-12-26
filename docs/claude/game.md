@@ -90,6 +90,11 @@ next game starts a new one from the beginning. Judge new work against this, even
   floor between them. A linked one takes 60% less damage from the half circle it faces, however many it is linked to, and
   full damage from behind. It is always on while they are close, and they do not seek each other out: get behind one, or
   pull them apart.
+- **Bull rush** (brutes' ability): a brute chasing a hero 2 to 6 tiles away, with a clear way, stands still for a second
+  while a red lane on the floor fills up, then rushes 6 tiles along it in half a second. It hits everyone in the lane once,
+  pets and totems too, for twice its damage, and throws them out of the way. The lane is fixed once it shows, and cut short
+  where something stops the brute: step aside. A hero's own hit from behind while the lane fills up ends it. At most every
+  10 s, interrupted ones included.
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
   strays too far from home walks back, ignoring heroes on the way. Today's mobs are four orcs (plain, lancer with a long reach, slow tough brute, frail scout

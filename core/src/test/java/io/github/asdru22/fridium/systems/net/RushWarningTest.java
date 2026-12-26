@@ -38,8 +38,8 @@ class RushWarningTest {
     }
 
     @Test
-    void aLostSnapshotOnlyDelaysTheLine() {
-        assertTrue(seenFor(0, true) >= Network.TICK_RATE - Network.SNAPSHOT_EVERY);
+    void alsoWhenTheFirstSnapshotWithTheLineIsLost() {
+        assertTrue(seenFor(0, true) >= Network.TICK_RATE);
     }
 
     /**

@@ -3,7 +3,8 @@
 Agreed on 2026-12-26. It applies [principles.md](principles.md) to today's orcs: three of them get one ability each, used
 only in games with 2 or more players. `docs/claude/game.md` holds the rules as built; each part moves there once it
 lands. Steps 1 to 3 of the build order have: counting players, mob health by party size, invulnerability per attacker,
-the even XP split, designed groups (`content/route/MobGroups`) and the lancer's spear wall.
+the even XP split, designed groups (`content/route/MobGroups`) and the lancer's spear wall. So has step 5, the brute's
+bull rush.
 
 Every number is a starting value to tune in playtests. "Default" marks a detail filled in while writing this down, not
 one that was discussed: change it freely.
@@ -87,10 +88,13 @@ Defaults:
 
 Defaults:
 
-- It rushes at the hero it is chasing, when that one is 2 to 6 tiles away and in sight.
+- It rushes at the hero it is chasing, when that one is 2 to 6 tiles away and nothing is in the way to it.
 - The line is fixed as the charge starts, and the brute does not turn until the rush is over. So a hit from behind stays
   possible, and there is a full second to step aside.
-- It hits each hero once per rush, also pets and totems, and stops at a wall.
+- It hits each hero once per rush, also pets and totems, and stops at a wall. It hops ledges other orcs hop.
+- Nothing pushes it from the moment the line shows until it stops, or the line would be wrong.
+- The server winds up 0.13 s longer, as other players' games draw mobs that much late: they see the line a full second.
+- Jumping does not avoid it.
 - "Behind" is the same half circle as for the lancer.
 - Once it runs, only its death stops it.
 
@@ -105,18 +109,18 @@ Defaults:
 - **Player count:** each `Match` is given its `PartySize`; ask it whether abilities are on (`mobAbilities`). An ability
   is a `content/enemies/MobAbility` on `EnemyDef`, given to the mob as it spawns. The count must not change how a room
   is generated, as rooms come from their seed alone.
-- **Charged abilities are new.** `StrikeSystem` runs one basic attack per mob. An ability needs its own charge, cooldown
-  and interrupt rule, as data on `EnemyDef` with one implementation per kind.
+- **Charged abilities.** `StrikeSystem` runs one basic attack per mob. An ability has its own charge, cooldown and
+  interrupt rule: the bull rush keeps them in `combat/Rush`, and `CommittedComponent` holds off chasing and strikes.
 - **Interrupting:** `StrikeSystem` deliberately lets hits and knockback pass without cancelling a wind-up. Keep that. A
   projectile lands with its shooter as attacker, so "a hero's own hit" means the attacker itself is a hero, not only its
-  `Credit`.
+  `Credit`. The rush does it in the perk `combat/perks/RushBreak`.
 - **Aimed shot:** the projectile exists (`ShotBlow`, `Projectiles.STONE`). `STONE` vanishes after 8 tiles, so the aimed
   one needs a longer range.
-- **Bull rush:** heroes' dashes (`DashComponent`, `combat/DashHits`) already move someone fast and hit whom they pass. See
-  whether a mob can use them.
+- **Bull rush:** `systems/combat/RushSystem`, not a hero's dash (`DashComponent`): a dash slides along walls, so it would
+  leave its line.
 - **Behind:** `combat/perks/HitArc` tells which side a hit comes from, as `WalledFront` uses it for the lancer.
-- **Lines on the floor:** the aim and the rush each need a `net/sync/StateField`; `ShadowQueue.link` already draws a line
-  between two points, as for linked lancers. Clients only learn of a wind-up through the attack animation today.
+- **Lines on the floor:** the rush has its `net/sync/RushField` and `ShadowQueue.lane`; the aim still needs a
+  `StateField`. `ShadowQueue.link` draws a thin line between two points, as for linked lancers.
 - **Trying it out:** a playtest has one player, so abilities need a hosted game with two copies running.
 
 ## Build order
@@ -127,7 +131,7 @@ Each step can be played by itself.
 2. **Done.** Designed groups.
 3. **Done.** Lancer's spear wall.
 4. Scout's aimed shot, with the rules for charging and interrupting.
-5. Brute's bull rush.
+5. **Done.** Brute's bull rush.
 
 Play every step alone and with two clients.
 
