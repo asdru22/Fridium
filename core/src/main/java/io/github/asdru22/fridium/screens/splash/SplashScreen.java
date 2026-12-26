@@ -14,9 +14,9 @@ import io.github.asdru22.fridium.text.Txt;
 import java.util.List;
 
 /**
- * Who made the game, shown once before the first menu: an asanoha star that fills up triangle by triangle and jumps off
- * the name below it, then the same pattern fading in in two corners of the window. {@link SplashTimeline} says when. Goes on to {@code done} at its
- * end, or at any key or click.
+ * Who made the game, shown once before the first menu: an asanoha star that fills up triangle by triangle and jumps,
+ * the name showing below it as it lands, then the same pattern fading in in two corners of the window.
+ * {@link SplashTimeline} says when. Goes on to {@code done} at its end, or at any key or click.
  */
 public final class SplashScreen extends ScreenAdapter {
     private static final Color STAR = new Color(0.85f, 0.75f, 0.63f, 1f);
@@ -115,11 +115,8 @@ public final class SplashScreen extends ScreenAdapter {
         int baseline = height / 2 - (NAME_HEIGHT + GAP + 2 * RADIUS) / 2 * size;
         int start = baseline + (RADIUS - DESCENT) * size;
         int middle = start + Math.round(timeline.height(time) * size);
-        if (time > SplashTimeline.JUMP_START) {
+        if (timeline.hasLanded(time)) {
             kit.centered(Text.get(Txt.SPLASH_STUDIO), blend(color.set(Color.WHITE), timeline.visible(time)), width, baseline, size * NAME_SIZE);
-            // The star uncovers the name as it rises: what is higher than its lowest tip is still hidden.
-            int tip = middle - RADIUS * size, top = baseline + (NAME_HEIGHT + DESCENT) * size;
-            kit.rect(Palette.BACKDROP, 1, 0, tip, width, top - tip);
         }
         blend(color.set(STAR), timeline.visible(time));
         for (int i = 0; i < timeline.cells(time); i++) {

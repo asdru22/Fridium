@@ -50,6 +50,17 @@ class SplashTimelineTest {
     }
 
     @Test
+    void hasLandedOnlyOnceTheJumpIsOver() {
+        float lastInAir = 0;
+        for (float t = 0; t < timeline.end(); t += STEP) {
+            if (timeline.hasLanded(t)) assertEquals(LANDING, timeline.height(t));
+            else lastInAir = t;
+        }
+        assertTrue(timeline.height(lastInAir) > LANDING, "still falling just before");
+        assertTrue(timeline.hasLanded(lastInAir + STEP));
+    }
+
+    @Test
     void fallsWithoutAJerkAtTheLanding() {
         for (float t = 0; t < timeline.end(); t += STEP)
             assertTrue(Math.abs(timeline.height(t + STEP) - timeline.height(t)) < 8, "at " + t);

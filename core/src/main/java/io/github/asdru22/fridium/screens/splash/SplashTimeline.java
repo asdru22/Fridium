@@ -3,7 +3,8 @@ package io.github.asdru22.fridium.screens.splash;
 /**
  * When everything on the {@link SplashScreen} happens, in seconds since it opened: the star starts as one of its cells
  * and gets the others one at a time, each popping out and easing back in. It crouches, jumps and lands higher than it
- * started, which uncovers the name; then the pattern behind fades in, everything rests a moment and fades out.
+ * started, and the name shows below it at that moment; then the pattern behind fades in, everything rests a moment and
+ * fades out.
  */
 final class SplashTimeline {
     /**
@@ -20,7 +21,7 @@ final class SplashTimeline {
     private static final float POP = 12;
     private static final float CROUCH_START = (Asanoha.CELLS - 1) * CELL + POP_OUT + POP_BACK + 0.05f;
     private static final float CROUCH = 0.14f;
-    static final float JUMP_START = CROUCH_START + CROUCH;
+    private static final float JUMP_START = CROUCH_START + CROUCH;
     /**
      * How long the star rises.
      */
@@ -82,6 +83,13 @@ final class SplashTimeline {
         if (time >= landed) return landing;
         float fromTop = (time - JUMP_START) / RISE - 1;
         return top * (1 - fromTop * fromTop);
+    }
+
+    /**
+     * Whether the star is back down from its jump, which is when the name shows.
+     */
+    boolean hasLanded(float time) {
+        return time >= landed;
     }
 
     /**
