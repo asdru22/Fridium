@@ -1,11 +1,13 @@
 package io.github.asdru22.fridium.net.sync;
 
+import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.GuardComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.RushComponent;
 import io.github.asdru22.fridium.components.combat.SpearWallComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.FaceAimComponent;
@@ -17,6 +19,7 @@ import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.GuardWallComponent;
 import io.github.asdru22.fridium.components.render.LinkLinesComponent;
+import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.World;
@@ -146,6 +149,38 @@ class StateFieldsTest {
         assertArrayEquals(new int[]{9}, replica.getComponent(LinkLinesComponent.class).orElseThrow().to);
         read(replica, s, new Protocol.EntityState(), 1);
         assertFalse(replica.hasComponent(LinkLinesComponent.class));
+    }
+
+    @Test
+    void aRushShowsItsLaneInEveryStateUntilItIsOver() {
+        var world = new World();
+        var rush = new RushComponent(new Rush(2, 6, 1, 12, 2, 2, 10));
+        var server = world.spawn().addComponent(RushComponent.class, rush);
+        assertEquals(0, write(server).rushWidth);
+
+        rush.phase = RushComponent.Phase.WINDUP;
+        rush.end.set(7, 3, 2);
+        rush.windup = 1;
+        rush.windupLeft = 0.75f;
+        var before = write(server);
+        rush.windupLeft = 0.25f;
+        var after = write(server);
+        var replica = world.spawn();
+        read(replica, before, after, 0.5f);
+        var lane = replica.getComponent(RushLaneComponent.class).orElseThrow();
+        assertEquals(new com.badlogic.gdx.math.Vector3(7, 3, 2), lane.end);
+        assertEquals(rush.rush.halfWidth(), lane.halfWidth);
+        assertEquals(0.5f, lane.charge, 1e-6f);
+
+        rush.phase = RushComponent.Phase.RUNNING;
+        rush.dust = true;
+        var running = write(server);
+        assertEquals(1, running.rushCharge);
+        assertTrue(running.dashDust);
+
+        rush.phase = RushComponent.Phase.BROKEN;
+        read(replica, running, write(server), 1);
+        assertFalse(replica.hasComponent(RushLaneComponent.class));
     }
 
     @Test

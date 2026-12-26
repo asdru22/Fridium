@@ -24,6 +24,7 @@ public final class StateFields {
         new FaceAimField(),
         new GuardField(),
         new LinksField(),
+        new RushField(),
         new AreaField(),
         new DomeField());
 

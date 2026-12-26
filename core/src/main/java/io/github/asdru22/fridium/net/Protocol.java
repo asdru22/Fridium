@@ -343,6 +343,12 @@ public final class Protocol {
          * those with a higher id than its own, so each pair is sent once. Null when there are none.
          */
         public int[] links;
+        /**
+         * For a mob that announced a rush ({@link io.github.asdru22.fridium.components.combat.RushComponent}): where it
+         * will stop, how far to each side of its line it hits, in tiles, and how far it is wound up, from 0 to 1 once it
+         * runs. 0 width otherwise.
+         */
+        public float rushF, rushG, rushH, rushWidth, rushCharge;
     }
 
     /**

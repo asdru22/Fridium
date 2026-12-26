@@ -2,12 +2,28 @@ package io.github.asdru22.fridium.combat.perks;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 
 /**
  * Tells which side a hit comes from, for perks that only cover one.
  */
 final class HitArc {
+    /**
+     * Degrees of the front of a mob that covers the half circle it faces.
+     */
+    private static final double FRONT = 180;
+
     private HitArc() {
+    }
+
+    /**
+     * Whether a hit on {@code self} pushing along {@code away} comes from the half circle it faces. One that pushes
+     * nowhere, and one on an entity that faces nowhere, does not.
+     */
+    static boolean fromFront(Entity self, Vector2 away) {
+        return self.getComponent(FacingComponent.class).map(f -> f.direction)
+            .map(d -> covers(new Vector2(d.worldF, d.worldG), FRONT, away)).orElse(false);
     }
 
     /**

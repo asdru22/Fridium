@@ -59,6 +59,10 @@ public final class Palette {
      */
     public static final Color LINK = new Color(1f, 0.45f, 0.2f, 0.8f);
     /**
+     * The lane on the floor a mob is about to rush along, before opacity.
+     */
+    public static final Color RUSH_LANE = new Color(0.95f, 0.15f, 0.15f, 1f);
+    /**
      * Dark empty part of a health bar.
      */
     public static final Color BAR_BACK = new Color(0.12f, 0.1f, 0.2f, 1f);
