@@ -13,7 +13,7 @@ import java.util.SplittableRandom;
 /**
  * Server side: when a mob with {@link XpDropComponent} starts dying, rolls its XP once and splits it evenly among the
  * players who landed at least one hit on it ({@link DamageLedgerComponent}), whatever damage they did: {@code round(xp /
- * players)}. So whoever draws a mob's attention or gets behind it loses nothing by it. A player who landed none gets
+ * players)}, {@code xp} being the roll times {@link XpDropComponent#factor}, rounded. So whoever draws a mob's attention or gets behind it loses nothing by it. A player who landed none gets
  * none; a mob nobody hit gives nothing. One who left meanwhile ({@link Listener#playing}) takes no share from the
  * others. Each grant goes to {@link Listener}, which gives it
  * to the player whether its hero is alive or not. The kill goes to the player who dealt the largest share. Add it after
@@ -36,7 +36,8 @@ public final class XpRewardSystem implements GameSystem {
             var ledger = mob.getComponent(DamageLedgerComponent.class);
             if (ledger.isEmpty()) return;
             ledger.get().top().ifPresent(listener::kill);
-            int amount = xp.drop.roll(rng);
+            // Scaled before the split, so a share is never smaller than the unscaled one.
+            int amount = (int) Math.min(Integer.MAX_VALUE, Math.round(xp.drop.roll(rng) * xp.factor));
             var players = ledger.get().players().stream().filter(listener::playing).toList();
             if (players.isEmpty()) return;
             int share = Math.round((float) amount / players.size());

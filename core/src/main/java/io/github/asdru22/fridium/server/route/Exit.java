@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.entities.DoorLook;
+import io.github.asdru22.fridium.server.lock.DoorLock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,28 +55,28 @@ public record Exit(Way way, RoomId to) {
         /**
          * From the spine room to the next depth's: one-way, as the depth left behind is forgotten.
          */
-        MAIN("main", DoorLook.WOODEN, true),
+        MAIN("main", DoorLook.WOODEN, true, DoorLock.GUARDS),
         /**
          * Of a spine room, where the party arrives: it leads back to the depth before (null, the lobby, at depth 1)
          * but never opens, as that depth is forgotten.
          */
-        ENTRANCE("entrance", DoorLook.GATE, false),
+        ENTRANCE("entrance", DoorLook.GATE, false, DoorLock.NONE),
         /**
          * From the spine room into the first room of a side branch.
          */
-        BRANCH("branch", DoorLook.TUNNEL, true),
+        BRANCH("branch", DoorLook.TUNNEL, true, DoorLock.NONE),
         /**
          * From a branch room one room back toward the spine.
          */
-        BACK("back", DoorLook.TUNNEL, true),
+        BACK("back", DoorLook.TUNNEL, true, DoorLock.ROOM_MOBS),
         /**
          * From a branch room one room on, deeper into the branch.
          */
-        ON("on", DoorLook.TUNNEL, true),
+        ON("on", DoorLook.TUNNEL, true, DoorLock.ROOM_MOBS),
         /**
          * From the last room of a branch longer than one room straight back to the spine room.
          */
-        SHORTCUT("shortcut", DoorLook.TUNNEL, true);
+        SHORTCUT("shortcut", DoorLook.TUNNEL, true, DoorLock.ROOM_MOBS);
 
         /**
          * Name in a door marker.
@@ -89,11 +90,17 @@ public record Exit(Way way, RoomId to) {
          * Whether holding the door takes the party through; false for a door that only marks where it arrives.
          */
         public final boolean opens;
+        /**
+         * Which mobs keep the door of this way shut: the way decides, never a check on the way or the room where doors
+         * are locked.
+         */
+        public final DoorLock lock;
 
-        Way(String id, DoorLook look, boolean opens) {
+        Way(String id, DoorLook look, boolean opens, DoorLock lock) {
             this.id = id;
             this.look = look;
             this.opens = opens;
+            this.lock = lock;
         }
     }
 }

@@ -97,4 +97,17 @@ class XpRewardSystemTest {
         world.update(0.1f);
         assertEquals(Map.of(1, 10), earned);
     }
+
+    @Test
+    void theFactorScalesTheRollBeforeTheSplit() {
+        var orc = world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(1, 1, 0))
+            .addComponent(XpDropComponent.class, new XpDropComponent(new XpDrop(1, 1), 3.4));
+        hurtBy(orc, 1, 1);
+        hurtBy(orc, 2, 1);
+        kill(orc);
+        world.update(0.1f);
+        // 1 times 3.4 rounds to 3, split in two 1.5, rounded up. Unscaled, each would get 1.
+        assertEquals(Map.of(1, 2, 2, 2), earned);
+    }
 }

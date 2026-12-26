@@ -1,25 +1,31 @@
 package io.github.asdru22.fridium.items;
 
+import com.esotericsoftware.kryo.Kryo;
+import com.esotericsoftware.kryo.io.Input;
+import com.esotericsoftware.kryo.io.Output;
 import io.github.asdru22.fridium.content.items.TestItems;
+import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(TestItems.class)
 class ItemInstanceTest {
     private static final EnchantmentDef FOURTH = new EnchantmentDef("test_fourth", 2,
-        level -> List.of(), level -> List.of());
+        Set.of(ItemType.CHESTPLATE), 30, level -> List.of(), level -> List.of());
 
     private static ItemInstance threeEnchants() {
         return ItemInstance.plain(TestItems.CHESTPLATE)
             .withEnchant(new Enchant(Enchantments.PROTECTION, 1))
             .withEnchant(new Enchant(Enchantments.GROWTH, 1))
-            .withEnchant(new Enchant(Enchantments.LEECH, 1));
+            .withEnchant(new Enchant(Enchantments.LAST_STAND, 1));
     }
 
     @Test
@@ -32,9 +38,9 @@ class ItemInstanceTest {
     @Test
     void withEnchantReturnsANewInstance() {
         var plain = ItemInstance.plain(TestItems.SWORD);
-        var enchanted = plain.withEnchant(new Enchant(Enchantments.PROTECTION, 2));
+        var enchanted = plain.withEnchant(new Enchant(Enchantments.FINISHER, 2));
         assertTrue(plain.enchants().isEmpty());
-        assertEquals(2, enchanted.level(Enchantments.PROTECTION));
+        assertEquals(2, enchanted.level(Enchantments.FINISHER));
         assertNotEquals(plain, enchanted);
     }
 
@@ -65,7 +71,7 @@ class ItemInstanceTest {
     @Test
     void itemDataRoundTrips() {
         var item = ItemInstance.plain(TestItems.SWORD)
-            .withEnchant(new Enchant(Enchantments.PROTECTION, 2))
+            .withEnchant(new Enchant(Enchantments.FINISHER, 2))
             .withEnchant(new Enchant(Enchantments.LEECH, 1));
         assertEquals(item, ItemInstance.of(item.toData()));
         var plain = ItemInstance.plain(TestItems.SPEAR);
@@ -76,7 +82,7 @@ class ItemInstanceTest {
     @Test
     void enchantmentsKeepTheOrderTheyWereApplied() {
         var item = threeEnchants();
-        assertEquals(List.of(Enchantments.PROTECTION, Enchantments.GROWTH, Enchantments.LEECH),
+        assertEquals(List.of(Enchantments.PROTECTION, Enchantments.GROWTH, Enchantments.LAST_STAND),
             item.enchants().stream().map(Enchant::def).toList());
     }
 
@@ -95,5 +101,82 @@ class ItemInstanceTest {
         var item = ItemInstance.plain(TestItems.CHESTPLATE).withEnchant(new Enchant(Enchantments.THORNS, 1));
         assertTrue(item.canEnchant(Enchantments.THORNS));
         assertEquals(2, item.withEnchant(new Enchant(Enchantments.THORNS, 2)).level(Enchantments.THORNS));
+    }
+
+    @Test
+    void anEnchantmentOfAnotherKindOfItemIsRefused() {
+        var sword = ItemInstance.plain(TestItems.SWORD);
+        assertFalse(sword.canEnchant(Enchantments.PROTECTION));
+        assertThrows(IllegalStateException.class, () -> sword.withEnchant(new Enchant(Enchantments.PROTECTION, 1)));
+    }
+
+    @Test
+    void offersTellTwoItemsApartButNotWhatTheyAre() {
+        var plain = ItemInstance.plain(TestItems.SWORD);
+        var seen = plain.seen(1);
+        assertNull(plain.offers());
+        assertNotEquals(plain, seen);
+        assertEquals(seen, plain.seen(1));
+        assertNotEquals(seen, plain.seen(2));
+        assertSame(plain.def(), seen.def());
+    }
+
+    @Test
+    void anItemIsSeenOnlyOnce() {
+        var seen = ItemInstance.plain(TestItems.SWORD).seen(1);
+        assertSame(seen, seen.seen(2));
+    }
+
+    @Test
+    void enchantingRollsNewOffersOnlyForAnItemThatHadSome() {
+        var plain = ItemInstance.plain(TestItems.SWORD);
+        var enchant = new Enchant(Enchantments.LEECH, 1);
+        assertNull(plain.withEnchant(enchant).offers());
+        var seen = plain.seen(1);
+        var bought = seen.withEnchant(enchant);
+        assertNotEquals(seen.offers(), bought.offers());
+        assertNotEquals(seen.offers().ticket(), bought.offers().ticket());
+        assertEquals(bought, seen.withEnchant(enchant), "the next offers are decided with the first");
+    }
+
+    @Test
+    void anOfferNeedsItsTicketAndAPlaceInTheList() {
+        var item = ItemInstance.plain(TestItems.SWORD).seen(1);
+        int ticket = item.offers().ticket();
+        for (int i = 0; i < 3; i++) assertEquals(item.offers().list().get(i), item.offer(i, ticket).orElseThrow());
+        assertTrue(item.offer(-1, ticket).isEmpty());
+        assertTrue(item.offer(3, ticket).isEmpty());
+        assertTrue(item.offer(0, ticket + 1).isEmpty());
+        assertTrue(ItemInstance.plain(TestItems.SWORD).offer(0, 0).isEmpty(), "never seen");
+    }
+
+    @Test
+    void aClientGetsTheOffersButNotWhatComesAfterThem() {
+        var item = ItemInstance.plain(TestItems.SWORD).seen(1);
+        var copy = ItemInstance.of(item.toData());
+        assertEquals(item.offers().list(), copy.offers().list());
+        assertEquals(item.offers().ticket(), copy.offers().ticket());
+        assertEquals(0, copy.offers().next());
+        assertNotEquals(0, item.offers().next());
+
+        assertNull(ItemInstance.of(ItemInstance.plain(TestItems.SWORD).toData()).offers(), "never seen");
+        var done = new ItemInstance(TestItems.SWORD, List.of(), Offers.of(List.of(), 3));
+        assertEquals(List.of(), ItemInstance.of(done.toData()).offers().list(), "nothing left");
+    }
+
+    /**
+     * A client must tell an item no enchanter saw from one with nothing left, so null and empty stay apart on the wire.
+     */
+    @Test
+    void offersSurviveTheWire() {
+        var kryo = new Kryo();
+        Network.register(kryo);
+        var done = new ItemInstance(TestItems.SWORD, List.of(), Offers.of(List.of(), 3));
+        for (var item : List.of(ItemInstance.plain(TestItems.SWORD), ItemInstance.plain(TestItems.SWORD).seen(1), done)) {
+            var out = new Output(256, -1);
+            kryo.writeObject(out, item.toData());
+            var back = kryo.readObject(new Input(out.toBytes()), Protocol.ItemData.class);
+            assertEquals(ItemInstance.of(item.toData()), ItemInstance.of(back));
+        }
     }
 }

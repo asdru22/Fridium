@@ -36,7 +36,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   for heroes there: cooldowns and effects do not run, mana does not refill and nothing heals, so
   going back there gains nothing.
 - A **door** leads to another room; holding the button on it for a second opens it, but only while every living hero
-  of the party is near it. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
+  of the party is near it. A fight shuts doors: every door of a side branch room while a mob of the room lives, and a
+  spine room's main exit until its guards, the group of mobs nearest it, are dead (the rest of the room is optional); a
+  shut door looks like a gate. A guard or side room mob that nobody can hit, and that hits nobody, goes back to where
+  it started after 20 s, as hurt as it was. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
   door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
   exit leads to the next depth's, and 1 to 3 **side branches** off it of 1 to 3 rooms each (per depth, from `content/route/RouteTunings`): every branch room has a
   door back and, the last of a branch longer than one room, a shortcut to the spine room (`docs/plan.md`). Every room,
@@ -83,6 +86,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   (`server/PartySize`); their number and damage stay the same. Players are counted as the party leaves the lobby, the
   dead too, and the number holds until the session ends, whoever dies or leaves. From 2 players on, mobs also use their
   **abilities**; alone, the same mobs only strike.
+- **Growth by depth**: each depth multiplies a mob's health by 1.1, its damage by 1.06 and the XP it gives by 1.15
+  (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. Heroes
+  stop growing at level 30 and mobs never do. The training dummy does not grow.
 - **Spear wall** (lancers' ability): lancers within 2 tiles of each other are linked, shown by an orange line on the
   floor between them. A linked one takes 60% less damage from the half circle it faces, however many it is linked to, and
   full damage from behind. It is always on while they are close, and they do not seek each other out: get behind one, or
@@ -137,8 +143,19 @@ next game starts a new one from the beginning. Judge new work against this, even
   worn twice). Bag of 40 cells (`InventoryComponent`). Items may need a
   hero level to wear.
 - Items give stat bonuses. Rarity: common, rare, epic, legendary, mythic.
-- An item holds up to 3 **enchantments** (e.g. protection, growth, leech, thorns), some of which cannot share an item.
-  Enchantments add stats or perks (effects on hit, on kill, on being hurt).
+- Items have no level: there are three **tiers**, from depths 1, 4 and 8 (`content/loot/LootTiers`), and every item is in
+  one. Deeper means other, stronger items. Each tier holds a weapon for every class, an armor set and 3 artefacts. Past
+  the last tier, a prize chest has better odds. Weapons of one class differ in how they play: reach, shape, strikes,
+  piercing, splash or bounces. (Mobs and chests of the run do not ask the tiers yet: they give the first one.)
+- An item holds up to 3 **enchantments**, some of which cannot share an item. They add stats or perks (effects on hit,
+  on kill, on being hurt), at up to 3 or 4 levels. Weapons: leech, ambush (more damage to unhurt foes), finisher (more to
+  badly hurt ones), siphon (mana on kill). Armor: protection or thorns, growth, and siphon on helmets, last stand (survives
+  a killing hit, then recharges for minutes) on chestplates, getaway (faster for a moment when hurt) on boots. Artefacts:
+  growth, siphon, getaway.
+- Each item has up to 3 **offers** of its own, enchantments it can take or higher levels of those it has, high levels
+  rarer. They are made when an enchanter first sees the item and stay with it, in any hands; only buying one makes new
+  ones. A level costs the enchantment's base price (30 to 60 coins) times 1, 3, 6 or 10, in full also as an upgrade.
+  The rules are built; no enchanter offers them in play yet.
 - **Armor sets**: wearing all three pieces of one set (helmet, chestplate, boots) adds the set's bonuses and perks.
 - **Artefacts**: active ones are used with their slot's key (Ctrl for slot 1, Shift for slot 2 by default), may cost
   mana, and then cool down; passive ones (amulets) just give stats. Abilities may have cooldowns too; cooldown

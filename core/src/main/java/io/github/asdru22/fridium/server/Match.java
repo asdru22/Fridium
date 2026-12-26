@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.systems.ability.BastionSystem;
 import io.github.asdru22.fridium.text.Txt;
@@ -24,14 +25,16 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.entities.Tombstone;
-import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.server.lock.DoorLocks;
 import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.systems.level.DoorLockSystem;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
+import io.github.asdru22.fridium.systems.level.StuckKeeperSystem;
 import io.github.asdru22.fridium.systems.hold.HoldSystem;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
@@ -216,6 +219,8 @@ final class Match {
             .addSystem(new JudgementSystem())
             .addSystem(new DeathSystem(this::died))
             .addSystem(new MobClearSystem(recorder::killed))
+            .addSystem(new DoorLockSystem())
+            .addSystem(new StuckKeeperSystem(level, nav))
             .addSystem(new MobLootSystem(rng, this.outbox::connections, ids))
             .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
                 @Override
@@ -236,10 +241,14 @@ final class Match {
             .addSystem(chests)
             .addSystem(holds)
             .addSystem(snapshots);
-        commands = new Commands(world, level, size, rng);
+        // The level the game starts on is no room of the run, so it has no depth.
+        var growth = place.room() == null ? MobGrowth.NONE : MobGrowth.atDepth(place.room().depth());
+        commands = new Commands(world, level, size, growth, rng);
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
-        new MarkerSpawner(world, level, recorder, ids, size).spawn(place.doors());
+        new MarkerSpawner(world, level, recorder, ids, size, growth).spawn(place.doors());
+        // The level the game starts on is no room of the run, and is never locked.
+        if (place.room() != null) DoorLocks.apply(world, level, place.doors());
     }
 
     /**
@@ -535,8 +544,9 @@ final class Match {
     }
 
     /**
-     * Whether the game must be saved now, as a hero died for good or came back, or a chest was opened since the last
-     * call: closing the game must not undo a death or a revive, nor let a chest be opened twice. Forgets it.
+     * Whether the game must be saved now, as a hero died for good or came back, a chest was opened, or enchantment
+     * offers were rolled or bought since the last call: closing the game must not undo any of it, nor let a chest be
+     * opened twice. Forgets it.
      */
     boolean takeSaveDue() {
         return graves.takeChanged() | recorder.takeChanged();
@@ -585,20 +595,39 @@ final class Match {
     }
 
     /**
-     * Applies {@code enchant} to the item in inventory cell {@code cell} of the player of {@code connection}, as
-     * {@link HeroSheet#enchant} does, and tells its client. On a worn item the hero's stats and perks change at once. The one way enchanting happens during play, whatever
-     * offers it. Returns false and changes nothing if the cell is empty or its item cannot take {@code enchant}.
+     * An enchanter sees every item of the living hero of {@code connection}, worn or in the bag: those none saw before
+     * get their offers, which are the item's from then on, and the client is told. To be called as an enchanter's window
+     * opens and whenever items were added to the bag while it is open; it never changes offers already made. Whether an
+     * enchanter is in reach is for the caller to say.
      */
-    boolean enchant(int connection, int cell, Enchant enchant) {
-        var found = player(connection);
-        if (found.isEmpty()) return false;
+    void showOffers(int connection) {
+        livingPlayer(connection).ifPresent(player -> {
+            var changed = player.sheet.showOffers((item, twins) -> recorder.offerSeed(player.uid, item.id(), twins));
+            if (changed.isEmpty()) return;
+            recorder.offersRolled();
+            send(connection, player, changed);
+        });
+    }
+
+    /**
+     * Buys offer number {@code offer}, from 0, of the item in inventory cell {@code cell} of the living hero of
+     * {@code connection}, as {@link HeroSheet#buyOffer} does, and tells its client; on a worn item the hero's stats and
+     * perks change at once. {@code ticket} names the offers the client saw
+     * ({@link io.github.asdru22.fridium.items.Offers#ticket}), so a late or double click, or one on an item since moved,
+     * buys nothing. The one way enchanting happens during play. Whether an enchanter is in reach is for the caller to
+     * say.
+     */
+    OfferAnswer buyOffer(int connection, int cell, int offer, int ticket) {
+        var found = livingPlayer(connection).filter(player -> !player.hero.hasComponent(DyingComponent.class));
+        if (found.isEmpty()) return OfferAnswer.GONE;
         var player = found.get();
-        var changed = player.sheet.enchant(cell, enchant);
-        if (changed.isEmpty()) return false;
-        update(connection, player, changed);
-        Log.info("Server", player.name + " enchanted cell " + cell + " with " + enchant.def().id() + " "
-            + enchant.level());
-        return true;
+        var answer = player.sheet.buyOffer(cell, offer, ticket);
+        if (answer != OfferAnswer.BOUGHT) return answer;
+        recorder.offerBought();
+        update(connection, player, HeroSheet.BOUGHT_PARTS);
+        Log.info("Server", player.name + " enchanted cell " + cell + ": "
+            + player.sheet.inventory().get(cell).orElseThrow().enchants());
+        return answer;
     }
 
     /**

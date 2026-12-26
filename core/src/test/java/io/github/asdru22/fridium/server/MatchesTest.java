@@ -2,12 +2,14 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
+import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -189,6 +191,15 @@ class MatchesTest {
         return matches.match().world().first(XpDropComponent.class).orElseThrow();
     }
 
+    /**
+     * Kills every mob of the map in the party's room, as a fight shuts doors until then ({@link LockedDoorsTest}).
+     */
+    private static void clear(Matches matches) {
+        matches.match().world().each(SpawnMarkerComponent.class, HealthComponent.class,
+            (mob, health) -> health.hurt(Double.MAX_VALUE));
+        matches.tick(Network.TICK);
+    }
+
     private void tickSnapshots(Matches matches) {
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) matches.tick(Network.TICK);
@@ -250,6 +261,7 @@ class MatchesTest {
         kill(player(BOB));
         for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
         assertTrue(player(BOB).dead());
+        clear(matches);
         holdDoorAt(matches, ANN, 2);
         assertEquals(RoomId.spine(2), matches.match().room());
         assertFalse(player(BOB).dead());
@@ -266,6 +278,7 @@ class MatchesTest {
         for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
         party.leave(BOB);
         matches.leave(BOB);
+        clear(matches);
         holdDoorAt(matches, ANN, 2);
         assertEquals(RoomId.spine(2), matches.match().room());
 
@@ -335,9 +348,11 @@ class MatchesTest {
         holdDoor(matches, ANN);
         party.leave(BOB);
         matches.leave(BOB);
+        clear(matches);
         holdDoorAt(matches, ANN, 1);
         assertEquals(RoomId.spine(2), matches.match().room());
-        assertEquals(1.2, toughness(matches), 1e-9);
+        // The room's depth makes it tougher too.
+        assertEquals(1.2 * MobGrowth.atDepth(2).health(), toughness(matches), 1e-9);
     }
 
     @Test
@@ -357,6 +372,7 @@ class MatchesTest {
         var left = orc.getComponent(TransformComponent.class).orElseThrow().pos.cpy();
         double hurt = health.current();
 
+        clear(matches);
         holdDoorAt(matches, ANN, 2);
         assertSame(spine, matches.match(), "the room the party left");
         assertSame(orc, mob(matches), "the same orc");
@@ -368,6 +384,7 @@ class MatchesTest {
         assertEquals(1, mobs[0], "nothing spawned again");
         assertTrue(matches.keeps(branch));
 
+        clear(matches);
         holdDoorAt(matches, ANN, 1);
         assertEquals(RoomId.spine(2), matches.match().room());
         assertFalse(matches.keeps(FIRST) || matches.keeps(branch), "the depth left behind is forgotten");
@@ -382,6 +399,7 @@ class MatchesTest {
         Item.spawnFor(spine.world(), ItemInstance.plain(PaladinWeapons.DULL_SWORD), 10, 1, Level.FLOOR_H,
             player(BOB).uid, spine.ids());
         holdDoorAt(matches, ANN, 3);
+        clear(matches);
         holdDoorAt(matches, ANN, 2);
         assertSame(spine, matches.match());
         tickSnapshots(matches);

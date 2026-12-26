@@ -92,6 +92,10 @@ public final class GameSave {
         public SavedTile[] used = new SavedTile[0];
         public SavedChest[] chests = new SavedChest[0];
         /**
+         * Times enchantment offers were rolled here ({@link io.github.asdru22.fridium.server.save.SavedItem#offers}).
+         */
+        public int offerRolls;
+        /**
          * What lived and lay in the room when it was saved, or null for a room the party never entered: its markers
          * say what is there.
          */

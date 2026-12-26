@@ -310,6 +310,10 @@ public final class Protocol {
          */
         public String[] waiting;
         /**
+         * For a door: a fight keeps it shut ({@link io.github.asdru22.fridium.components.level.DoorComponent#shut}).
+         */
+        public boolean shut;
+        /**
          * For a pile of coins: how many it is worth; 0 for anything else.
          */
         public int amount;
@@ -503,11 +507,21 @@ public final class Protocol {
          */
         public String[] enchants;
         public int[] levels;
+        /**
+         * Enchantment ids an enchanter offers for it, and the level of each at the same index; null if none saw it yet,
+         * empty if nothing is left to offer.
+         */
+        public String[] offers;
+        public int[] offerLevels;
+        /**
+         * Names these offers: sent back with a purchase, so one made of offers no longer there is refused.
+         */
+        public int ticket;
     }
 
     /**
      * Server to one client: the item in every inventory cell, null for empty ones. Sent with each {@link Welcome}
-     * and after every move.
+     * and after every move. Only to the player whose items they are, offers included.
      */
     public static final class InventoryState {
         public ItemData[] cells;

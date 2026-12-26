@@ -11,6 +11,11 @@ import java.util.List;
 public final class DoorStateComponent implements Component {
     public List<String> waiting = List.of();
 
+    /**
+     * Whether a fight keeps it shut.
+     */
+    public boolean shut;
+
     public boolean open() {
         return waiting.isEmpty();
     }

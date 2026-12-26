@@ -68,10 +68,10 @@ class PickupSystemTest {
     }
 
     @Test
-    void pickedUpItemKeepsItsEnchantments() {
+    void pickedUpItemKeepsItsEnchantmentsAndOffers() {
         var inventory = empty();
         var hero = hero(0, 0, inventory);
-        var enchanted = ItemInstance.plain(TestItems.BOW).withEnchant(new Enchant(Enchantments.PROTECTION, 2));
+        var enchanted = ItemInstance.plain(TestItems.BOW).withEnchant(new Enchant(Enchantments.LEECH, 2)).seen(5);
         Item.spawn(world, enchanted, 0, 0).addComponent(NetIdComponent.class, new NetIdComponent(ITEM_ID));
         world.update(1f);
         pickups.request(hero, ITEM_ID);

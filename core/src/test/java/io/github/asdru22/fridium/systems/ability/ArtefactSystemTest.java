@@ -5,12 +5,14 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.combat.artefacts.GrantEffect;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
 import io.github.asdru22.fridium.combat.artefacts.Taunt;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.AreaFlashComponent;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.combat.Cooldowns;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
@@ -108,6 +110,35 @@ class ArtefactSystemTest {
 
     private static final String ID = "test", OTHER_ID = "other";
     private static final String FIRST = Cooldowns.artefact(ID), SECOND = Cooldowns.artefact(OTHER_ID);
+
+    @Test
+    void aGrantedEffectReachesItsWearerAloneOrTheAlliesInReach() {
+        var alone = effectable(hero(artefact(new GrantEffect(Effects.STRENGTH, 5, 0), 1, false), 2, 2));
+        var near = effectable(hero(3, 2));
+
+        press(alone, 3, 3);
+        world.update(0.1f);
+        assertTrue(has(alone, Effects.STRENGTH));
+        assertFalse(has(near, Effects.STRENGTH));
+
+        var horn = effectable(hero(artefact(new GrantEffect(Effects.STRENGTH, 5, 2), 1, false), 8, 8));
+        var beside = effectable(hero(9, 8));
+        press(horn, 9, 9);
+        world.update(0.1f);
+        assertTrue(has(horn, Effects.STRENGTH));
+        assertTrue(has(beside, Effects.STRENGTH));
+        assertFalse(has(near, Effects.STRENGTH), "out of reach");
+    }
+
+    private static Entity effectable(Entity entity) {
+        return entity.addComponent(StatsComponent.class, new StatsComponent())
+            .addComponent(EffectsComponent.class, new EffectsComponent());
+    }
+
+    private static boolean has(Entity entity, EffectDef effect) {
+        return entity.getComponent(EffectsComponent.class).orElseThrow().active().stream()
+            .anyMatch(active -> active.def == effect);
+    }
 
     @Test
     void anActiveArtefactActsOnceAndNotAgainUntilItsCooldownIsOver() {

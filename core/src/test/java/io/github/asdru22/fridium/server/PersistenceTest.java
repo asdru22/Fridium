@@ -7,7 +7,10 @@ import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.items.Offers;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import java.util.ArrayList;
 import java.util.Comparator;
 import io.github.asdru22.fridium.combat.Healing;
@@ -279,6 +282,81 @@ class PersistenceTest {
             assertEquals(1.2f, effect.power());
             assertEquals(damage * 1.3, of(p, StatsComponent.class).value(Stat.DAMAGE), 1e-5);
         }
+    }
+
+    /**
+     * The weapon Ann wears in {@code party}.
+     */
+    private static ItemInstance weapon(Party party) {
+        return party.players().get(ANN).sheet.inventory().equipped(EquipSlot.WEAPON).orElseThrow();
+    }
+
+    @Test
+    void offersAreTheSameWhereverTheyAreAfterTheSave() {
+        String[] rows = {"######", "#P...#", "######"};
+        var party = fresh(ANN);
+        party.reached(CAVE);
+        var match = entered(party, ANN, rows);
+        var inventory = party.players().get(ANN).sheet.inventory();
+        var unseen = ItemInstance.plain(PaladinWeapons.SPEAR);
+        var done = new ItemInstance(PaladinWeapons.SPEAR, List.of(), Offers.of(List.of(), 5));
+        var lying = ItemInstance.plain(PaladinWeapons.SPEAR).seen(9);
+        match.showOffers(ANN);
+        inventory.store(unseen);
+        inventory.store(done);
+        inventory.store(lying);
+        Item.spawn(match.world(), lying, 3, 1);
+        match.capture();
+
+        var back = reloaded(party);
+        var bag = back.players().get(ANN).sheet.inventory();
+        assertEquals(weapon(party), weapon(back));
+        assertNotNull(weapon(back).offers());
+        assertNull(bag.get(0).orElseThrow().offers(), "an enchanter still has to see it");
+        assertEquals(done, bag.get(1).orElseThrow(), "nothing left is not the same as not seen");
+        assertEquals(lying, bag.get(2).orElseThrow());
+        var floor = back.levelState(CAVE).contents().orElseThrow().loot();
+        assertEquals(List.of(lying), floor.stream().map(RoomContents.Loot::item).toList());
+    }
+
+    /**
+     * Going back to a save from before the visit, or from before a purchase, never gives other offers.
+     */
+    @Test
+    void loadingAnOlderSaveRollsTheSameOffers() {
+        String[] rows = {"#####", "#.P.#", "#####"};
+        var party = fresh(ANN);
+        party.reached(CAVE);
+        var before = reloaded(party);
+        var match = entered(party, ANN, rows);
+        match.showOffers(ANN);
+        var again = entered(before, ANN, rows);
+        again.showOffers(ANN);
+        assertEquals(weapon(party), weapon(before));
+
+        var older = reloaded(party);
+        int cell = InventoryComponent.slotCell(EquipSlot.WEAPON), ticket = weapon(party).offers().ticket();
+        for (var p : new Party[]{party, older}) p.players().get(ANN).sheet.setCoins(1000);
+        assertEquals(OfferAnswer.BOUGHT, match.buyOffer(ANN, cell, 2, ticket));
+        assertEquals(OfferAnswer.BOUGHT, entered(older, ANN, rows).buyOffer(ANN, cell, 2, ticket));
+        assertEquals(weapon(party), weapon(older));
+    }
+
+    /**
+     * Once offers were rolled in a room, a reload goes on from there: another of the same item gets no known ones.
+     */
+    @Test
+    void aRoomNeverRollsTheSameOffersTwice() {
+        var party = fresh(ANN);
+        party.reached(CAVE);
+        var match = entered(party, ANN, "#####", "#.P.#", "#####");
+        match.showOffers(ANN);
+        var first = weapon(party);
+        var back = reloaded(party);
+        var inventory = back.players().get(ANN).sheet.inventory();
+        inventory.store(ItemInstance.plain(first.def()));
+        entered(back, ANN, "#####", "#.P.#", "#####").showOffers(ANN);
+        assertNotEquals(first.offers(), inventory.get(0).orElseThrow().offers());
     }
 
     @Test

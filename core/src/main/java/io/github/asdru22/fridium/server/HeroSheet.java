@@ -10,7 +10,6 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
-import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
@@ -22,6 +21,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.ToLongBiFunction;
 
 /**
  * Everything a hero keeps beyond one body: its class, skills, items and progress (level, XP, coins). Each body,
@@ -40,6 +40,11 @@ final class HeroSheet {
     enum Part {
         SKILLS, INVENTORY, PROGRESS
     }
+
+    /**
+     * What a purchase of {@link #buyOffer} changes.
+     */
+    static final Set<Part> BOUGHT_PARTS = Set.of(Part.INVENTORY, Part.PROGRESS);
 
     private final HeroClass kind;
     private final SkillsComponent skills;
@@ -98,14 +103,15 @@ final class HeroSheet {
     }
 
     /**
-     * Read only, for state messages: change items through {@link #moveItem} and {@link #enchant}.
+     * Read only, for state messages: change items through {@link #moveItem} and {@link #buyOffer}.
      */
     InventoryComponent inventory() {
         return inventory;
     }
 
     /**
-     * Read only, for state messages: change it through {@link #gainXp}, {@link #addCoins} and {@link #sell}.
+     * Read only, for state messages: change it through {@link #gainXp}, {@link #addCoins}, {@link #sell} and
+     * {@link #buyOffer}.
      */
     Progress progress() {
         return progress;
@@ -231,12 +237,25 @@ final class HeroSheet {
     }
 
     /**
-     * Applies {@code enchant} to the item in inventory cell {@code cell}, as {@link InventoryComponent#enchant} does;
-     * on a worn item {@link #refresh} changes the body's stats and perks. Nothing changes if the cell is empty or its
-     * item cannot take {@code enchant}.
+     * An enchanter sees every item of the hero, worn or in the bag: those none saw before get offers, rolled from
+     * {@code seeds} ({@link InventoryComponent#showOffers}).
      */
-    Set<Part> enchant(int cell, Enchant enchant) {
-        if (!inventory.enchant(cell, enchant)) return EnumSet.noneOf(Part.class);
-        return EnumSet.of(Part.INVENTORY);
+    Set<Part> showOffers(ToLongBiFunction<ItemDef, Integer> seeds) {
+        return inventory.showOffers(seeds) ? EnumSet.of(Part.INVENTORY) : EnumSet.noneOf(Part.class);
+    }
+
+    /**
+     * Buys offer number {@code offer}, from 0, of the item in inventory cell {@code cell}, whose offers must still be
+     * those named {@code ticket}: takes its price and enchants the item, which gets new offers, or changes nothing at
+     * all. Once {@link OfferAnswer#BOUGHT}, {@link #BOUGHT_PARTS} changed; on a worn item {@link #refresh} changes the
+     * body's stats and perks.
+     */
+    OfferAnswer buyOffer(int cell, int offer, int ticket) {
+        var enchant = inventory.get(cell).flatMap(item -> item.offer(offer, ticket));
+        if (enchant.isEmpty()) return OfferAnswer.GONE;
+        // An offer is only given out while the item can take it, so nothing can fail once it is paid.
+        if (!progress.spend(enchant.get().price())) return OfferAnswer.TOO_POOR;
+        inventory.enchant(cell, enchant.get());
+        return OfferAnswer.BOUGHT;
     }
 }
