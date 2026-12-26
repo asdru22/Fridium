@@ -83,6 +83,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   (`server/PartySize`); their number and damage stay the same. Players are counted as the party leaves the lobby, the
   dead too, and the number holds until the session ends, whoever dies or leaves. From 2 players on, mobs also use their
   **abilities**; alone, the same mobs only strike.
+- **Growth by depth**: each depth multiplies a mob's health by 1.1, its damage by 1.06 and the XP it gives by 1.15
+  (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. Heroes
+  stop growing at level 30 and mobs never do. The training dummy does not grow.
 - **Spear wall** (lancers' ability): lancers within 2 tiles of each other are linked, shown by an orange line on the
   floor between them. A linked one takes 60% less damage from the half circle it faces, however many it is linked to, and
   full damage from behind. It is always on while they are close, and they do not seek each other out: get behind one, or

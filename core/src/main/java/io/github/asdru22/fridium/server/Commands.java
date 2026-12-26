@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -43,13 +44,18 @@ final class Commands {
     private final World world;
     private final Level level;
     private final PartySize size;
+    /**
+     * What the mobs of this match spawn with, summoned ones too.
+     */
+    private final MobGrowth growth;
     private final SplittableRandom rng;
     private final Map<Syntax, Action> actions = new HashMap<>();
 
-    Commands(World world, Level level, PartySize size, SplittableRandom rng) {
+    Commands(World world, Level level, PartySize size, MobGrowth growth, SplittableRandom rng) {
         this.world = world;
         this.level = level;
         this.size = size;
+        this.growth = growth.tougher(size.mobHealth());
         this.rng = rng;
         actions.put(Syntaxes.SUMMON, this::summon);
         actions.put(Syntaxes.GIVE, this::give);
@@ -103,7 +109,7 @@ final class Commands {
         for (int i = 0; i < count; i++) {
             float sf = f + scatter(count), sg = g + scatter(count);
             boolean fits = standable(sf, sg);
-            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g, size.mobHealth(),
+            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g, growth,
                 size.mobAbilities());
             if (aimed || fits) Grounding.ground(level, spawned);
             else Grounding.ground(level, spawned, pos.z);
