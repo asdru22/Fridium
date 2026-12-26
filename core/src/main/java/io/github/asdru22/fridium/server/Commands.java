@@ -103,7 +103,8 @@ final class Commands {
         for (int i = 0; i < count; i++) {
             float sf = f + scatter(count), sg = g + scatter(count);
             boolean fits = standable(sf, sg);
-            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g, size.mobHealth());
+            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g, size.mobHealth(),
+                size.mobAbilities());
             if (aimed || fits) Grounding.ground(level, spawned);
             else Grounding.ground(level, spawned, pos.z);
         }

@@ -69,6 +69,7 @@ public final class Enemies {
         .xp(new XpDrop(6, 12))
         .coins(new CoinDrop(1, 5))
         .facing(FacingComponent.Direction.DOWN_LEFT)
+        .ability(new SpearWall(2, 0.4))
         .register();
 
     /**

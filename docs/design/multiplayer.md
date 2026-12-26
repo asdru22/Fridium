@@ -2,8 +2,8 @@
 
 Agreed on 2026-12-26. It applies [principles.md](principles.md) to today's orcs: three of them get one ability each, used
 only in games with 2 or more players. `docs/claude/game.md` holds the rules as built; each part moves there once it
-lands. Steps 1 and 2 of the build order have: counting players, mob health by party size, invulnerability per attacker,
-the even XP split and designed groups (`content/route/MobGroups`).
+lands. Steps 1 to 3 of the build order have: counting players, mob health by party size, invulnerability per attacker,
+the even XP split, designed groups (`content/route/MobGroups`) and the lancer's spear wall.
 
 Every number is a starting value to tune in playtests. "Default" marks a detail filled in while writing this down, not
 one that was discussed: change it freely.
@@ -102,21 +102,21 @@ Defaults:
 
 ## Where it touches the code
 
-- **Player count:** each `Match` is given its `PartySize`; ask it whether abilities are on. The count must not change how a
-  room is generated, as rooms come from their seed alone.
+- **Player count:** each `Match` is given its `PartySize`; ask it whether abilities are on (`mobAbilities`). An ability
+  is a `content/enemies/MobAbility` on `EnemyDef`, given to the mob as it spawns. The count must not change how a room
+  is generated, as rooms come from their seed alone.
 - **Charged abilities are new.** `StrikeSystem` runs one basic attack per mob. An ability needs its own charge, cooldown
   and interrupt rule, as data on `EnemyDef` with one implementation per kind.
 - **Interrupting:** `StrikeSystem` deliberately lets hits and knockback pass without cancelling a wind-up. Keep that. A
   projectile lands with its shooter as attacker, so "a hero's own hit" means the attacker itself is a hero, not only its
   `Credit`.
-- **Spear wall:** the paladin's Guard already blocks by direction (`combat/perks/FrontBlock`), but by aim, which mobs do
-  not have. Use `FacingComponent`, and reduce the hit instead of blocking it.
 - **Aimed shot:** the projectile exists (`ShotBlow`, `Projectiles.STONE`). `STONE` vanishes after 8 tiles, so the aimed
   one needs a longer range.
 - **Bull rush:** heroes' dashes (`DashComponent`, `combat/DashHits`) already move someone fast and hit whom they pass. See
   whether a mob can use them.
-- **Lines on the floor:** the lancers' link, the aim and the rush each need a `net/sync/StateField`. Clients only learn
-  of a wind-up through the attack animation today.
+- **Behind:** `combat/perks/HitArc` tells which side a hit comes from, as `WalledFront` uses it for the lancer.
+- **Lines on the floor:** the aim and the rush each need a `net/sync/StateField`; `ShadowQueue.link` already draws a line
+  between two points, as for linked lancers. Clients only learn of a wind-up through the attack animation today.
 - **Trying it out:** a playtest has one player, so abilities need a hosted game with two copies running.
 
 ## Build order
@@ -125,7 +125,7 @@ Each step can be played by itself.
 
 1. **Done.** Player count, health scaling, invulnerability per attacker, even XP split.
 2. **Done.** Designed groups.
-3. Lancer's spear wall.
+3. **Done.** Lancer's spear wall.
 4. Scout's aimed shot, with the rules for charging and interrupting.
 5. Brute's bull rush.
 

@@ -20,7 +20,7 @@ import java.util.Objects;
 /**
  * Builds an {@link EnemyDef}, started by {@link EnemyDef#builder}. {@link #look} and {@link #sounds} must be set; the
  * rest default to an enemy of level 1 with melee hits that stays put, never strikes, cannot hop, drops nothing, gives no XP, starts with
- * no effects, faces down-left and can be killed. Stats it names none of start at 0.
+ * no effects, faces down-left, has no ability and can be killed. Stats it names none of start at 0.
  */
 final class EnemyBuilder {
     private final String id;
@@ -37,6 +37,7 @@ final class EnemyBuilder {
     private CoinDrop coins = CoinDrop.NONE;
     private final Map<EffectDef, Float> effects = new LinkedHashMap<>();
     private FacingComponent.Direction facing = FacingComponent.Direction.DOWN_LEFT;
+    private MobAbility ability;
     private Float refill;
 
     EnemyBuilder(String id) {
@@ -114,6 +115,11 @@ final class EnemyBuilder {
         return this;
     }
 
+    EnemyBuilder ability(MobAbility ability) {
+        this.ability = ability;
+        return this;
+    }
+
     /**
      * Makes it unkillable: its health refills after {@code seconds} without a hit.
      */
@@ -131,6 +137,6 @@ final class EnemyBuilder {
         Objects.requireNonNull(look, id + ": no look");
         Objects.requireNonNull(sounds, id + ": no sounds");
         return Enemies.REGISTRY.register(new EnemyDef(id, look, new BaseStats(stats), level, attackKind, sounds, chase,
-            strike, hop, loot, xp, coins, Map.copyOf(effects), facing, refill));
+            strike, hop, loot, xp, coins, Map.copyOf(effects), facing, ability, refill));
     }
 }

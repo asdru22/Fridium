@@ -30,13 +30,15 @@ public final class EnemySpawner {
     }
 
     public static Entity spawn(World world, EnemyDef def, float f, float g) {
-        return spawn(world, def, f, g, 1);
+        return spawn(world, def, f, g, 1, false);
     }
 
     /**
-     * Spawns {@code def} with {@code health} times its {@link Stat#MAX_HEALTH}.
+     * Spawns {@code def} with {@code health} times its {@link Stat#MAX_HEALTH}, and with its
+     * {@link EnemyDef#ability}, if it has one, when {@code abilities} are on.
      */
-    public static Entity spawn(World world, EnemyDef def, float f, float g, double health) {
+    public static Entity spawn(World world, EnemyDef def, float f, float g, double health,
+                               boolean abilities) {
         var stats = def.stats().newStats();
         stats.with(Stat.MAX_HEALTH, stats.value(Stat.MAX_HEALTH) * health);
         var chase = def.chase();
@@ -63,6 +65,7 @@ public final class EnemySpawner {
         if (def.loot() != null) enemy.addComponent(LootComponent.class, new LootComponent(def.loot(), def.coins()));
         if (def.refill() != null)
             enemy.addComponent(UnkillableComponent.class, new UnkillableComponent(def.refill()));
+        if (abilities && def.ability() != null) def.ability().give(enemy);
         return enemy;
     }
 }

@@ -326,6 +326,11 @@ public final class Protocol {
          */
         public float guardArc;
         public float guardF, guardG;
+        /**
+         * For a mob linked to others ({@link io.github.asdru22.fridium.components.combat.SpearWallComponent}): ids of
+         * those with a higher id than its own, so each pair is sent once. Null when there are none.
+         */
+        public int[] links;
     }
 
     /**

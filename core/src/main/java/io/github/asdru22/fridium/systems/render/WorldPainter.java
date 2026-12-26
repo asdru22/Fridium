@@ -104,6 +104,14 @@ final class WorldPainter {
     }
 
     /**
+     * A plain rectangle with its lower left corner at (x, y). Leaves the batch in {@code color}.
+     */
+    void fill(float x, float y, float width, float height, Color color) {
+        batch.setColor(color);
+        batch.draw(pixel, x, y, width, height);
+    }
+
+    /**
      * The pixels of a flat texture, placed at (x, y) like the whole one, whose ground point at height {@code h} is on
      * tile ({@code tileF}, {@code tileG}). {@code mask} gives each pixel's opacity as the texture has it, so the pieces
      * on each tile add up to the whole texture. {@code lift} and {@code shift} are the y and x offsets the texture was

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.combat.perks;
 
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -18,16 +17,8 @@ import io.github.asdru22.fridium.ecs.Entity;
 public record FrontBlock(double arc) implements Perk {
     @Override
     public Hit incoming(Entity self, Entity attacker, Hit hit, Vector2 away) {
-        boolean front = self.getComponent(AimComponent.class).map(aim -> covers(aim.dir, away)).orElse(false);
+        boolean front = self.getComponent(AimComponent.class).map(aim -> HitArc.covers(aim.dir, arc, away)).orElse(false);
         return front ? hit.block() : hit;
-    }
-
-    private boolean covers(Vector2 aim, Vector2 away) {
-        if (away.isZero()) return false;
-        if (arc >= 360) return true;
-        // The hit comes from the side opposite to where it pushes.
-        double cos = -aim.dot(away) / (aim.len() * away.len());
-        return Math.acos(Math.clamp(cos, -1, 1)) * MathUtils.radiansToDegrees <= arc / 2;
     }
 
     @Override

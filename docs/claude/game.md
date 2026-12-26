@@ -79,7 +79,12 @@ next game starts a new one from the beginning. Judge new work against this, even
   shows in its own colour on the health bar (the paladin's Overflow skill gives one; its Guard blocks).
 - **Party size**: mobs have more health the more players there are, x1, x1.2, x1.35 and x1.5 for 1 to 4
   (`server/PartySize`); their number and damage stay the same. Players are counted as the party leaves the lobby, the
-  dead too, and the number holds until the session ends, whoever dies or leaves.
+  dead too, and the number holds until the session ends, whoever dies or leaves. From 2 players on, mobs also use their
+  **abilities**; alone, the same mobs only strike.
+- **Spear wall** (lancers' ability): lancers within 2 tiles of each other are linked, shown by an orange line on the
+  floor between them. A linked one takes 60% less damage from the half circle it faces, however many it is linked to, and
+  full damage from behind. It is always on while they are close, and they do not seek each other out: get behind one, or
+  pull them apart.
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
   strays too far from home walks back, ignoring heroes on the way. Today's mobs are four orcs (plain, lancer with a long reach, slow tough brute, frail scout

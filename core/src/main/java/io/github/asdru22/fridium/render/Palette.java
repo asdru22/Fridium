@@ -55,6 +55,10 @@ public final class Palette {
      */
     public static final Color GUARD_WALL = new Color(1f, 0.85f, 0.2f, 1f);
     /**
+     * The line on the floor between two linked mobs.
+     */
+    public static final Color LINK = new Color(1f, 0.45f, 0.2f, 0.8f);
+    /**
      * Dark empty part of a health bar.
      */
     public static final Color BAR_BACK = new Color(0.12f, 0.1f, 0.2f, 1f);

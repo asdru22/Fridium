@@ -33,6 +33,8 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Projectile look | `content/projectiles/ProjectileStyle`, an `entities/ProjectileLook` class (`draw`, `launched`, `impact`; the last two also play its sounds), entry in `entities/ProjectileSprites`. |
 | Area on the floor, one-off flash | `components/ability/AreaComponent` with `content/AreaLook`, `entities/AreaFlash`. |
 | Enemy or pet attack that is not a plain melee hit | A `combat/StrikeBlow` class in `combat/strikes/` (e.g. `ShotBlow`), passed to `combat/Strike`; run by `systems/combat/StrikeSystem`. |
+| Mob ability, only against 2 or more players | A `content/enemies/MobAbility` class (e.g. `SpearWall`) set with `EnemyBuilder.ability`; its `give` adds the components and perks. |
+| Line on the floor between two points | `systems/render/ShadowQueue.link`, `LinkDraw`. |
 | New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/Match`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |
 | New kind of entity | `net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |

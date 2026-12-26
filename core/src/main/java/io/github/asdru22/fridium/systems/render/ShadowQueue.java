@@ -14,8 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Places what lies flat on the ground for {@link RenderSystem}: entity shadows, {@link AreaIndicatorComponent} rings
- * and swing previews. A shadow or ring over tiles of different heights splits into one piece per tile, each on that
+ * Places what lies flat on the ground for {@link RenderSystem}: entity shadows, {@link AreaIndicatorComponent} rings,
+ * lines between linked mobs and swing previews. A shadow, ring or line over tiles of different heights splits into one piece per tile, each on that
  * tile's top. Those on the floor wait here, drawn in one go after the floor layer and before the rest; those on raised
  * tiles go to the system's sorted queue, to sort with the actors just before what stands there, so the blocks of a hill
  * in front of them still hide them.
@@ -33,6 +33,10 @@ final class ShadowQueue {
      * Depth subtracted from a raised indicator, so it is drawn before shadows there.
      */
     private static final float INDICATOR_BIAS = 0.002f;
+    /**
+     * Depth subtracted from a raised line, so it is drawn after indicators and before shadows there.
+     */
+    private static final float LINK_BIAS = 0.0015f;
     /**
      * Depth added to a piece over its tile's top block, more than any bias, so the piece is drawn after the block.
      */
@@ -54,7 +58,7 @@ final class ShadowQueue {
      */
     private final List<WorldDrawable> raised;
     /**
-     * What lies on the floor, in drawing order: previews, then indicators, then shadows.
+     * What lies on the floor, in drawing order: previews, then indicators, then lines, then shadows.
      */
     private final List<WorldDrawable> floor = new ArrayList<>();
 
@@ -65,7 +69,8 @@ final class ShadowQueue {
     }
 
     /**
-     * Forgets last frame's floor. Queue previews, then indicators, then shadows, so they are drawn in that order.
+     * Forgets last frame's floor. Queue previews, then indicators, then lines, then shadows, so they are
+     * drawn in that order.
      */
     void clear() {
         floor.clear();
@@ -86,6 +91,27 @@ final class ShadowQueue {
         boolean split = split(f, g, a.area.radius, h, (tf, tg, top) ->
             queue(new IndicatorDraw(f, g, top, a, pieceDepth(tf, tg, top, INDICATOR_BIAS), tf, tg)));
         if (!split) queue(new IndicatorDraw(f, g, h, a, raisedDepth(f, g, h, INDICATOR_BIAS), NO_TILE, NO_TILE));
+    }
+
+    /**
+     * Queues a line on the ground between {@code from} and {@code to}. Tiles too high to step on from the higher end,
+     * such as a wall between them, get no piece.
+     */
+    void link(Vector3 from, Vector3 to) {
+        float h = Math.max(from.z, to.z) + Collision.STEP_UP;
+        var pieces = TileLine.split(from.x, from.y, to.x, to.y);
+        if (pieces.stream().allMatch(p -> level.inside(p.tileF(), p.tileG())
+            && tileSurface(p.tileF(), p.tileG(), h) == Level.FLOOR_H)) {
+            floor.add(new LinkDraw(from.x, from.y, to.x, to.y, Level.FLOOR_H, 0));
+            return;
+        }
+        for (var p : pieces) {
+            if (!level.inside(p.tileF(), p.tileG())) continue;
+            float top = tileSurface(p.tileF(), p.tileG(), h);
+            if (top > h) continue;
+            (top > Level.FLOOR_H ? raised : floor).add(new LinkDraw(p.f0(), p.g0(), p.f1(), p.g1(), top,
+                pieceDepth(p.tileF(), p.tileG(), top, LINK_BIAS)));
+        }
     }
 
     /**

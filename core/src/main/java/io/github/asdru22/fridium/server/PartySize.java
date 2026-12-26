@@ -24,4 +24,11 @@ record PartySize(int players) {
     double mobHealth() {
         return MOB_HEALTH[players - 1];
     }
+
+    /**
+     * Whether mobs use their {@link io.github.asdru22.fridium.content.enemies.MobAbility}: they take two to answer.
+     */
+    boolean mobAbilities() {
+        return players >= 2;
+    }
 }

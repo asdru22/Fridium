@@ -197,6 +197,7 @@ final class Match {
             .addSystem(new LeapChainSystem())
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))
+            .addSystem(new SpearWallSystem())
             .addSystem(pickups)
             .addSystem(new CoinPickupSystem(level, this::coinsTaken))
             .addSystem(new ProjectileSystem(rng, level, hits))

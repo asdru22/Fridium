@@ -31,6 +31,7 @@ import java.util.Map;
  * @param coins      coins it drops for every player when it dies, rolled for each separately
  * @param effects    timed effects it spawns with, and seconds each lasts
  * @param facing     way it looks as it spawns, kept by one that stays put
+ * @param ability    what it also does against a party of two or more; null for nothing
  * @param refill     if not null it cannot be killed: seconds without a hit after which its health refills
  */
 public record EnemyDef(String id,
@@ -47,6 +48,7 @@ public record EnemyDef(String id,
                        CoinDrop coins,
                        Map<EffectDef, Float> effects,
                        FacingComponent.Direction facing,
+                       MobAbility ability,
                        Float refill
 ) {
     /**

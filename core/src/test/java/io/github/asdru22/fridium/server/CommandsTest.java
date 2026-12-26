@@ -11,9 +11,11 @@ import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.LevelRewards;
@@ -24,6 +26,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
@@ -100,6 +104,23 @@ class CommandsTest {
         ok("summon orc 5");
         assertEquals(7, mobs().size());
         for (var at : mobs()) assertFalse(at.x < 0.5f || at.y < 0.5f, "in a wall: " + at);
+    }
+
+    /**
+     * The whole way of a mob ability: the party's size, the spawned mob, the server's system and the snapshot.
+     */
+    @Test
+    void lancersSummonedCloseTogetherAreSentLinkedOncePerPair() {
+        body(AimComponent.class).target.set(4, 1);
+        ok("summon orc_lancer");
+        ok("summon orc_lancer");
+        outbox.clear();
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) matches.tick(Network.TICK);
+        var lancers = Arrays.stream(outbox.to(HOST, Protocol.Snapshot.class).getLast().entities)
+            .filter(s -> Enemies.ORC_LANCER.look().name().equals(s.look)).sorted(Comparator.comparingInt(s -> s.id)).toList();
+        assertEquals(2, lancers.size());
+        assertArrayEquals(new int[]{lancers.get(1).id}, lancers.get(0).links);
+        assertNull(lancers.get(1).links);
     }
 
     @Test

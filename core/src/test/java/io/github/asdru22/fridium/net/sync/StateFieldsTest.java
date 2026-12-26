@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.GuardComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.SpearWallComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.FaceAimComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
@@ -15,6 +16,8 @@ import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.GuardWallComponent;
+import io.github.asdru22.fridium.components.render.LinkLinesComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -122,6 +126,26 @@ class StateFieldsTest {
 
         read(replica, after, new Protocol.EntityState(), 1);
         assertFalse(replica.hasComponent(GuardWallComponent.class));
+    }
+
+    @Test
+    void linksShowTheirLinesUntilTheyEnd() {
+        var world = new World();
+        var wall = new SpearWallComponent(2);
+        wall.linked.add(world.spawn().addComponent(NetIdComponent.class, new NetIdComponent(3)));
+        wall.linked.add(world.spawn().addComponent(NetIdComponent.class, new NetIdComponent(9)));
+        var server = world.spawn().addComponent(SpearWallComponent.class, wall);
+        var s = new Protocol.EntityState();
+        s.id = 5;
+        for (var field : StateFields.ALL) field.write(server, s);
+        // 3 names this one in its own state.
+        assertArrayEquals(new int[]{9}, s.links);
+
+        var replica = world.spawn();
+        read(replica, s, s, 1);
+        assertArrayEquals(new int[]{9}, replica.getComponent(LinkLinesComponent.class).orElseThrow().to);
+        read(replica, s, new Protocol.EntityState(), 1);
+        assertFalse(replica.hasComponent(LinkLinesComponent.class));
     }
 
     @Test

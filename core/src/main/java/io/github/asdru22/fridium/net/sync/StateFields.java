@@ -23,6 +23,7 @@ public final class StateFields {
         new HiddenField(),
         new FaceAimField(),
         new GuardField(),
+        new LinksField(),
         new AreaField(),
         new DomeField());
 
