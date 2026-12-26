@@ -20,6 +20,7 @@ import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.HeroPreset;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -176,17 +178,16 @@ class InventoryComponentTest {
     void enchantingABagItemCountsOnlyOnceWorn() {
         var inventory = kit(HeroClass.PALADIN);
         var hero = paladin(new World(), inventory);
-        var stats = hero.getComponent(StatsComponent.class).orElseThrow();
+        var perks = hero.getComponent(PerksComponent.class).orElseThrow();
         int spear = bagCellOf(inventory, TestItems.SPEAR);
-        double before = stats.value(Stat.MAX_HEALTH);
 
-        assertTrue(inventory.enchant(spear, new Enchant(Enchantments.GROWTH, 1)));
+        assertTrue(inventory.enchant(spear, new Enchant(Enchantments.LEECH, 1)));
         Hero.equipmentChanged(hero);
-        assertEquals(before, stats.value(Stat.MAX_HEALTH), 1e-9);
+        assertTrue(perks.all().isEmpty());
 
         assertTrue(inventory.move(spear, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         Hero.equipmentChanged(hero);
-        assertEquals(before + 10, stats.value(Stat.MAX_HEALTH), 1e-9);
+        assertEquals(1, perks.all().size());
     }
 
     @Test
@@ -213,9 +214,10 @@ class InventoryComponentTest {
         assertSame(before, inventory.get(chest).orElseThrow());
 
         assertTrue(inventory.enchant(chest, new Enchant(Enchantments.GROWTH, 1)));
-        assertTrue(inventory.enchant(chest, new Enchant(Enchantments.LEECH, 1)));
+        assertFalse(inventory.enchant(chest, new Enchant(Enchantments.LEECH, 1)), "weapons only");
+        assertTrue(inventory.enchant(chest, new Enchant(Enchantments.LAST_STAND, 1)));
         assertFalse(inventory.enchant(chest, new Enchant(new EnchantmentDef("test_fourth", 1,
-            level -> List.of(), level -> List.of()), 1)));
+            Set.of(ItemType.CHESTPLATE), 30, level -> List.of(), level -> List.of()), 1)));
         assertEquals(3, inventory.get(chest).orElseThrow().enchants().size());
     }
 

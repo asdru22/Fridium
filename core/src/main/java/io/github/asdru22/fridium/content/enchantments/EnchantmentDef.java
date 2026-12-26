@@ -4,10 +4,12 @@ import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntFunction;
 
 /**
@@ -16,33 +18,62 @@ import java.util.function.IntFunction;
  * with its level. Which enchantments cannot share an item is said in {@link Enchantments#compatible}.
  *
  * @param id          unique key in {@link Enchantments}, the only thing sent over the network
- * @param maxLevel    highest level it can reach, at least 1; enchanting higher stops here
+ * @param maxLevel    highest level it can reach, from 1 to {@link #LEVELS}; enchanting higher stops here
+ * @param kinds       the kinds of item that can hold it
+ * @param basePrice   coins its first level costs, 30 to 60 by how strong it is; {@link #price} gives the others
  * @param bonusesAt   its stat modifiers at a level from 1 to {@code maxLevel}
  * @param perksAt     its perks at a level from 1 to {@code maxLevel}
  */
-public record EnchantmentDef(String id, int maxLevel,
+public record EnchantmentDef(String id, int maxLevel, Set<ItemType> kinds, int basePrice,
                              IntFunction<List<Bonus>> bonusesAt, IntFunction<List<Perk>> perksAt) {
+    /**
+     * What each level costs, from the first on, as a multiple of the base price.
+     */
+    private static final int[] PRICES = {1, 3, 6, 10};
+    /**
+     * The highest level any enchantment can have.
+     */
+    public static final int LEVELS = PRICES.length;
+
     public EnchantmentDef {
-        if (maxLevel < 1) throw new IllegalArgumentException(id + ": maxLevel must be at least 1");
+        if (maxLevel < 1 || maxLevel > LEVELS)
+            throw new IllegalArgumentException(id + ": maxLevel must be from 1 to " + LEVELS);
+        if (basePrice <= 0) throw new IllegalArgumentException(id + ": price must be positive");
+        kinds = Set.copyOf(kinds);
     }
 
     /**
      * An enchantment that only changes stats. Registers itself in {@link Enchantments}, so only call it for a constant
      * there.
      */
-    static EnchantmentDef ofBonuses(String id, int maxLevel,
+    static EnchantmentDef ofBonuses(String id, int maxLevel, Set<ItemType> kinds, int basePrice,
                                     IntFunction<List<Bonus>> bonusesAt) {
         return Enchantments.REGISTRY.register(
-            new EnchantmentDef(id, maxLevel, bonusesAt, level -> List.of()));
+            new EnchantmentDef(id, maxLevel, kinds, basePrice, bonusesAt, level -> List.of()));
     }
 
     /**
      * An enchantment that only does things when hits land; registers itself like {@link #ofBonuses}.
      */
-    static EnchantmentDef ofPerks(String id, int maxLevel,
+    static EnchantmentDef ofPerks(String id, int maxLevel, Set<ItemType> kinds, int basePrice,
                                   IntFunction<List<Perk>> perksAt) {
         return Enchantments.REGISTRY.register(
-            new EnchantmentDef(id, maxLevel, level -> List.of(), perksAt));
+            new EnchantmentDef(id, maxLevel, kinds, basePrice, level -> List.of(), perksAt));
+    }
+
+    /**
+     * Whether an item of {@code type} can hold it.
+     */
+    public boolean fits(ItemType type) {
+        return kinds.contains(type);
+    }
+
+    /**
+     * Coins an enchanter asks for it at {@code level}, from 1 to {@link #maxLevel}: all of it, also when it replaces a
+     * lower level.
+     */
+    public int price(int level) {
+        return basePrice * PRICES[checked(level) - 1];
     }
 
     /**

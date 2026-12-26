@@ -94,6 +94,13 @@ public final class Effects {
         .bonus(Bonus.percent(Stat.ABILITY_DAMAGE, 25))
         .register();
     /**
+     * Just hurt while wearing the {@link io.github.asdru22.fridium.content.enchantments.Enchantments#GETAWAY}
+     * enchantment: walks 15% faster at a power of 1.
+     */
+    public static final EffectDef GETAWAY = EffectDef.builder("getaway", Sprites.MISSING_ITEM)
+        .bonus(Bonus.percent(Stat.MOVE_SPEED, 15))
+        .register();
+    /**
      * Foes do not notice whoever has it, as long as it lasts: mobs stop chasing and striking it unless it hit them first,
      * and enemy totems pass it by. Hits still land on it, splash included, and allies' effects still reach it.
      */

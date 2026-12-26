@@ -36,6 +36,10 @@ final class LevelState {
      */
     private final Map<Tile, Set<String>> opened = new LinkedHashMap<>();
     /**
+     * Times enchantment offers were rolled here, so that no two rolls come out alike.
+     */
+    private int offerRolls;
+    /**
      * What lived and lay in the room when it was last kept, or null for one never kept: its markers then say what is
      * in it.
      */
@@ -78,6 +82,7 @@ final class LevelState {
             for (var uid : chest.openedBy) state.open(new Tile(chest.f, chest.g), uid);
         if (saved.contents != null) state.contents = RoomContents.restore(saved.contents);
         state.pin = saved.source;
+        state.offerRolls = saved.offerRolls;
         return state;
     }
 
@@ -88,6 +93,22 @@ final class LevelState {
      */
     SplittableRandom rng(Marker marker, String roll) {
         return new SplittableRandom(Seeds.of(Seeds.of(seed, marker.f(), marker.g()), roll));
+    }
+
+    /**
+     * The seed of the first offers of the item with id {@code item} that the player with id {@code uid} shows an
+     * enchanter here now, {@code twins} others of the same item shown with it getting theirs first. The same until
+     * {@link #offersRolled}, so loading the game from before the visit gives the same offers.
+     */
+    long offerSeed(String uid, String item, int twins) {
+        return Seeds.of(Seeds.of(Seeds.of(seed, "offers", offerRolls), uid), item, twins);
+    }
+
+    /**
+     * Offers were rolled from {@link #offerSeed}: the next ones come from other seeds.
+     */
+    void offersRolled() {
+        offerRolls++;
     }
 
     /**
@@ -161,6 +182,7 @@ final class LevelState {
         }).toArray(GameSave.SavedChest[]::new);
         saved.contents = contents == null ? null : contents.toSave();
         saved.source = pin;
+        saved.offerRolls = offerRolls;
         return saved;
     }
 

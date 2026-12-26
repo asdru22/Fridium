@@ -11,7 +11,9 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.stats.Loadout;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Optional;
+import java.util.function.ToLongBiFunction;
 
 /**
  * A player's items: a bag of {@link #ROWS} by {@link #COLUMNS} cells holding anything, then one cell per
@@ -211,6 +213,24 @@ public final class InventoryComponent implements Component {
         var item = get(index).filter(i -> i.canEnchant(enchant.def()));
         item.ifPresent(i -> cells[index] = i.withEnchant(enchant));
         return item.isPresent();
+    }
+
+    /**
+     * Gives every item no enchanter saw yet its offers ({@link ItemInstance#seen}), bag and slots alike, and returns
+     * whether there was any. Those that had offers keep them.
+     *
+     * @param seeds the seed for an item's offers, by what it is and how many of the same got theirs just before it, so
+     *              where items lie in the bag decides nothing
+     */
+    public boolean showOffers(ToLongBiFunction<ItemDef, Integer> seeds) {
+        var rolled = new HashMap<ItemDef, Integer>();
+        for (int i = 0; i < CELLS; i++) {
+            var item = cells[i];
+            if (item == null || item.offers() != null) continue;
+            int twins = rolled.merge(item.def(), 1, Integer::sum) - 1;
+            cells[i] = item.seen(seeds.applyAsLong(item.def(), twins));
+        }
+        return !rolled.isEmpty();
     }
 
     /**

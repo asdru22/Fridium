@@ -83,6 +83,18 @@ class ContentTest {
     }
 
     @Test
+    void enchantmentsCostMoreWithEachLevel() {
+        for (var e : Enchantments.all()) {
+            assertTrue(e.basePrice() >= 30 && e.basePrice() <= 60, e.id());
+            assertFalse(e.kinds().isEmpty(), e.id());
+            var times = List.of(1, 3, 6, 10);
+            for (int level = 1; level <= e.maxLevel(); level++)
+                assertEquals(e.basePrice() * times.get(level - 1), e.price(level), e.id());
+            assertThrows(IllegalArgumentException.class, () -> e.price(e.maxLevel() + 1));
+        }
+    }
+
+    @Test
     void enchantmentCompatibilityIsSymmetricAndNeverExcludesItself() {
         for (var a : Enchantments.all()) {
             assertTrue(Enchantments.compatible(a, a), a.id());
