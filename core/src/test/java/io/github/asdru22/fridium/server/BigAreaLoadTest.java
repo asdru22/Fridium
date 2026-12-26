@@ -29,6 +29,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class BigAreaLoadTest {
     private static final int MOBS = 50, FULL_SIZE = 10;
+    /**
+     * Areas built for each depth measured; raise it for better numbers.
+     */
+    private static final int BUILDS = 20;
     private static final RoomCatalog CATALOG = RoomCatalog.ofRun(Map.of());
 
     /**
@@ -105,34 +109,34 @@ class BigAreaLoadTest {
     }
 
     /**
-     * The whole of what crossing the door costs the tick it happens in.
+     * Measures what crossing the door costs the tick it happens in.
      */
     @Test
-    void measuresBuilding() {
-        for (int round = 0; round < 2; round++)
-            for (int depth : new int[]{1, 5, 10}) {
-                double worst = 0, sum = 0, worstMatch = 0, sumMatch = 0;
-                String of = "";
-                int n = 40, data = 0;
-                for (long seed = 100; seed < 100 + n; seed++) {
-                    var route = Route.of(seed, depth);
-                    var request = RoomRequest.of(route.spine(), route, seed);
-                    long start = System.nanoTime();
-                    var level = CATALOG.build(request, null).level();
-                    double ms = (System.nanoTime() - start) / 1e6;
-                    sum += ms;
-                    if (ms > worst) of = request.zone().terrain().id() + " " + seed;
-                    worst = Math.max(worst, ms);
-                    start = System.nanoTime();
-                    new Match(Place.room(route.spine(), level, route), new LevelState(seed), new PartySize(2),
-                        new RecordingOutbox(1, 2), new SplittableRandom(seed), new GameRecord());
-                    data = Math.max(data, LevelFormat.writeCompact(level).length());
-                    ms = (System.nanoTime() - start) / 1e6;
-                    sumMatch += ms;
-                    worstMatch = Math.max(worstMatch, ms);
-                }
-                System.out.printf("round %d depth %d: build %.1f ms on average, %.1f worst (%s); match and JSON %.1f, %.1f; level %d KB%n",
-                    round, depth, sum / n, worst, of, sumMatch / n, worstMatch, data / 1024);
+    void aLevelFitsInOneMessage() {
+        for (int depth : new int[]{1, FULL_SIZE}) {
+            double worst = 0, sum = 0, worstMatch = 0, sumMatch = 0;
+            String of = "";
+            int data = 0;
+            for (long seed = 0; seed < BUILDS; seed++) {
+                var route = Route.of(seed, depth);
+                var request = RoomRequest.of(route.spine(), route, seed);
+                long start = System.nanoTime();
+                var level = CATALOG.build(request, null).level();
+                double ms = (System.nanoTime() - start) / 1e6;
+                sum += ms;
+                if (ms > worst) of = request.zone().terrain().id() + " of seed " + seed;
+                worst = Math.max(worst, ms);
+                start = System.nanoTime();
+                new Match(Place.room(route.spine(), level, route), new LevelState(seed), new PartySize(2),
+                    new RecordingOutbox(1, 2), new SplittableRandom(seed), new GameRecord());
+                data = Math.max(data, LevelFormat.writeCompact(level).length());
+                ms = (System.nanoTime() - start) / 1e6;
+                sumMatch += ms;
+                worstMatch = Math.max(worstMatch, ms);
             }
+            System.out.printf("depth %d: build %.1f ms on average, %.1f worst (%s); match and JSON %.1f, %.1f; level %d KB%n",
+                depth, sum / BUILDS, worst, of, sumMatch / BUILDS, worstMatch, data / 1024);
+            assertTrue(data < Network.OBJECT_BUFFER / 2, "level of " + data);
+        }
     }
 }

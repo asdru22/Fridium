@@ -14,7 +14,7 @@ public record AreaSize(double growth) {
     /**
      * Share of a terrain's own size at depth 1: each way for open land, of the halls and side rooms for a castle.
      */
-    private static final double LAND = 0.6, CASTLE = 0.5;
+    private static final double LAND = 0.6, CASTLE = 0.4;
     /**
      * Mobs on open land and its chests, at depth 1 and at full size.
      */

@@ -1,7 +1,5 @@
 package io.github.asdru22.fridium.content.route;
 
-import io.github.asdru22.fridium.content.loot.LootTables;
-
 import java.util.List;
 
 import static io.github.asdru22.fridium.content.route.ContentKind.FIGHT;
@@ -28,7 +26,6 @@ public final class RouteTunings {
         .branch(RoomOdds.of(1), RoomOdds.of(3, FIGHT),
             RoomOdds.of(2, LOOT), RoomOdds.of(3, FIGHT, LOOT))
         .fight(FIGHTS)
-        .chest(LootTables.CHEST)
         .build();
 
     public static final RouteTuning MIDDLE = RouteTuning.from(3)
@@ -38,7 +35,6 @@ public final class RouteTunings {
         .branch(RoomOdds.of(1), RoomOdds.of(3, FIGHT),
             RoomOdds.of(2, LOOT), RoomOdds.of(3, FIGHT, LOOT))
         .fight(FIGHTS)
-        .chest(LootTables.CHEST)
         .build();
 
     public static final RouteTuning DEEP = RouteTuning.from(6)
@@ -48,7 +44,6 @@ public final class RouteTunings {
         .branch(RoomOdds.of(1), RoomOdds.of(2, FIGHT),
             RoomOdds.of(2, LOOT), RoomOdds.of(4, FIGHT, LOOT))
         .fight(FIGHTS)
-        .chest(LootTables.CHEST)
         .build();
 
     /**

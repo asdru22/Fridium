@@ -57,6 +57,7 @@ final class CastleHoldings {
         this.muster = muster;
         this.rng = rng;
         camps.add(plan.start);
+        plan.doorOf(layout.start()).ifPresent(entrance -> camps.add(Tile.of(entrance.at())));
         for (int i = 0; i < layout.rooms.size(); i++) taken.addAll(plan.ways(i));
         chest(layout.end());
         for (int i : layout.deadEnds()) chest(i);

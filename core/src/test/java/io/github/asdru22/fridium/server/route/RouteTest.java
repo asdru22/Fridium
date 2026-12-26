@@ -90,7 +90,7 @@ class RouteTest {
     private static Route withBranchesOf(int length) {
         var tuning = RouteTunings.of(2);
         return Route.of(SEED, 2, new RouteTuning(1, 1, 1, length, length, tuning.spine(), tuning.branch(),
-            tuning.fight(), tuning.chest()));
+            tuning.fight()));
     }
 
     @Test

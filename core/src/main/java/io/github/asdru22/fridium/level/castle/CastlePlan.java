@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.SplittableRandom;
 
@@ -122,8 +123,15 @@ final class CastlePlan {
     List<Tile> ways(int room) {
         var ways = new ArrayList<Tile>();
         for (var passage : layout.passagesOf(room)) ways.add(passage.mouth(room));
-        if (doors.containsKey(room)) ways.add(Tile.of(doors.get(room).at()));
+        doorOf(room).ifPresent(door -> ways.add(Tile.of(door.at())));
         return ways;
+    }
+
+    /**
+     * The door in room {@code room}, if it has one.
+     */
+    Optional<DoorSpot> doorOf(int room) {
+        return Optional.ofNullable(doors.get(room));
     }
 
     /**

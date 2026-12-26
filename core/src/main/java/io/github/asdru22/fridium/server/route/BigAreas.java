@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.content.route.RouteTunings;
+import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.BigArea;
 
@@ -51,7 +51,7 @@ public final class BigAreas implements RoomSource {
         int depth = request.room().depth();
         var sides = request.exits().stream().filter(exit -> exit.way() == Exit.Way.BRANCH).map(Exit::name).toList();
         var order = new AreaOrder(depth, name(request, Exit.Way.ENTRANCE), name(request, Exit.Way.MAIN), sides,
-            RouteTunings.of(depth).chest());
+            LootTiers.of(depth).chest());
         return request.zone().terrain().area(order, request.seed());
     }
 

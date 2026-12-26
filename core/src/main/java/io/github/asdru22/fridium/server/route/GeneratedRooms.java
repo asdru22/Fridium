@@ -14,17 +14,17 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
- * Builds a room of the run from its seed alone, spine and branch rooms alike: a walled grass room of a rolled size,
- * where heroes appear in the middle, a door per exit on the two back walls (+g and +f), named for its exit, a few
- * pillars, and the markers of what the room holds ({@link Route#contents}). Pillars never touch each other or a wall,
- * so every floor tile stays reachable. Answers every request. Pure.
+ * Builds a room of the run from its seed alone, a side room or, should its big area fail, a spine room: a walled grass
+ * room of a rolled size, where heroes appear in the middle, a door per exit on the two back walls (+g and +f), named
+ * for its exit, a few pillars, and the markers of what the room holds ({@link Route#contents}). Pillars never touch
+ * each other or a wall, so every floor tile stays reachable. Answers every request. Pure.
  */
 public final class GeneratedRooms implements RoomSource {
     /**
      * Which layout this builds. Raise it with any change that builds another level from the same request, so a saved
      * room's state, kept by marker tile, is dropped rather than applied to other tiles.
      */
-    static final int VERSION = 2;
+    static final int VERSION = 3;
     /**
      * The pin of every room built here.
      */

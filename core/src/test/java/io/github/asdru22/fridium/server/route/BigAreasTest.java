@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
 import io.github.asdru22.fridium.content.terrain.TerrainDef;
@@ -10,12 +12,11 @@ import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.RoomPlacement;
 import io.github.asdru22.fridium.level.RoomTemplate;
 import io.github.asdru22.fridium.level.area.Spot;
+import io.github.asdru22.fridium.server.lock.Guards;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -186,23 +187,18 @@ class BigAreasTest {
     }
 
     /**
-     * Who guards the exit is told from the mob markers alone: the mob nearest its door and those chained to it.
+     * Who guards the exit is told from the mob markers alone ({@link Guards}).
      */
     @Test
     void oneCampGuardsTheExitClearlyApartFromTheOthers() {
         everywhere(area -> {
-            var door = at(area.door(Exit.Way.MAIN));
-            var mobs = area.level.markers(MarkerKind.MOB).stream().map(BigAreasTest::at)
-                .sorted(Comparator.comparingDouble(m -> distance(m, door))).toList();
-            var guards = new ArrayList<>(List.of(mobs.getFirst()));
-            for (int i = 0; i < guards.size(); i++) {
-                var guard = guards.get(i);
-                mobs.stream().filter(m -> !guards.contains(m) && distance(m, guard) <= 4).forEach(guards::add);
-            }
+            var exit = area.door(Exit.Way.MAIN);
+            var mobs = area.level.markers(MarkerKind.MOB);
+            var guards = Guards.of(mobs, exit);
             assertTrue(guards.size() >= 4 && guards.size() <= 5, guards.size() + " guards in " + area);
             for (var mob : mobs) {
-                if (guards.contains(mob)) assertTrue(distance(mob, door) < 9, "guard far from the exit of " + area);
-                else for (var guard : guards) assertTrue(distance(mob, guard) > 9, mob + " near the guards of " + area);
+                if (guards.contains(mob)) assertTrue(distance(at(mob), at(exit)) < 9, "guard far from the exit of " + area);
+                else for (var guard : guards) assertTrue(distance(at(mob), at(guard)) > 9, mob + " near the guards of " + area);
             }
         });
     }
@@ -256,6 +252,16 @@ class BigAreasTest {
         assertEquals(0.6, AreaSize.at(1).landShare());
         assertEquals(new AreaSize(1), AreaSize.at(AreaSize.FULL_FROM));
         assertEquals(new AreaSize(1), AreaSize.at(1000));
+    }
+
+    @Test
+    void chestsAreOfTheDepthsTier() {
+        everywhere(area -> {
+            var table = LootTables.id(LootTiers.of(area.request.room().depth()).chest());
+            var chests = area.level.markers(MarkerKind.CHEST);
+            assertTrue(chests.size() >= 2, chests.size() + " chests in " + area);
+            for (var chest : chests) assertEquals(table, chest.ref(), area.toString());
+        });
     }
 
     private static Spot at(Marker marker) {
