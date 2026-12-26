@@ -24,7 +24,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - Built: cleared rooms stay cleared, hero vitals carry over, each game has a saved seed, the game ends when all die.
 - Built: the route of each depth (a big area, the spine room, whose main exit leads one-way down, and side rooms off
   it), from the seed, and every room generated from its own seed: its layout, doors, and what it holds. A generated room comes only from the seed and which room it is, so it is the same after loading the
-  save, and the save need not hold its layout. A hand-made map may be a side room instead, where its `room` block allows; never a spine room.
+  save, and the save need not hold its layout. Only the two rooms of a zone's last depth, the campfire room and the boss's, are hand-made maps, filled with the mobs and loot of their depth.
 
 ## A run
 
@@ -36,7 +36,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   going back there gains nothing.
 - A **door** leads to another room; holding the button on it for a second opens it, but only while every living hero
   of the party is near it. A fight shuts doors: every door of a side branch room while a mob of the room lives, and a
-  spine room's main exit until its guards, the group of mobs nearest it, are dead (the rest of the room is optional); a
+  spine room's main exit until its guards, the group of mobs nearest it, are dead (the rest of the room is optional); the
+  way on from the boss's room until every mob in it is dead; a
   shut door looks like a gate. A guard or side room mob that nobody can hit, and that hits nobody, goes back to where
   it started after 20 s, as hurt as it was. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
   door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
@@ -44,13 +45,18 @@ next game starts a new one from the beginning. Judge new work against this, even
   The spine room is a **big area**, open land or a castle, with camps of mobs, chests, and the main exit across it from
   where the party arrives: about 60x60 tiles with 15 to 20 mobs at depth 1, growing to about 100x100 with 24 to 34 (a
   castle: 38 on average) from depth 10 on. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
-  the same twice in a row, then a castle in each of the last two depths; the last is to become the campfire room and the boss.
+  the same twice in a row, then a castle, then a last depth with no big area and no side rooms: the **campfire room**,
+  whose main exit leads one-way to the **boss's room**, whose exit leads to the next depth. Until there are bosses that is
+  a big fight (7 to 12 mobs) and a chest in an arena with four pillars.
+- A **campfire** heals a hero that holds the button on it for 2 s by 50% of its own max health, once per hero, for the
+  whole game. At full health it refuses, and the use is kept. Each player sees whether it still burns for them. It
+  brings nobody back to life, and neither does the way to the boss's room: only the next depth does.
   A side room is small and holds a **fight** (groups of mobs that start side by side, more mobs the deeper, a new kind of orc at each of depths 2 to 4, mixed from 5 on: `content/route/MobGroups`), **loot** (a chest), **both**, or
   **nothing**, a breather. What the party does to a level lasts for the whole game, saves included: killed mobs
   stay dead, taken items stay taken, and an opened chest stays gone for who opened it. A room of the depth being played
   stays as the party left it until the party comes back: mobs where they stood with the health they had, loot on the
   floor; pets and totems leave with their heroes, and no time passes there. Through the main exit the depth is
-  forgotten. Quitting and resuming the game changes none of it: every room of the depth comes back as it was, only
+  forgotten, and so is the campfire room on the way to the boss's. Quitting and resuming the game changes none of it: every room of the depth comes back as it was, only
   calm (mobs forget whom they chased).
 - A hero keeps its health, mana, cooldowns and timed effects through doors and through leaving and resuming the game:
   neither heals, and no time passes while away.
@@ -66,7 +72,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   can be resumed from the host menu. A resumed game starts in the lobby; each player gets its hero back by its
   computer's id, whatever the player is called now (copies of the game on one computer, for testing only: in the order they join).
   Up to 60 s of play may be lost when the game is killed, but all of it together, so a mob killed again gives its
-  loot only once; a death and an opened chest are saved at once. A save from an older version of the game is refused.
+  loot only once; a death, an opened chest and a used campfire are saved at once. A save from an older version of the game is refused.
   Playtests, creative mode and preset starts are never saved.
 - A player who leaves keeps their hero reserved for their id; rejoining takes it back. The name is chosen once, on
   first launch, and changed only from the main menu's options; it is only for show and may repeat. A player who rejoins a game in progress joins the
