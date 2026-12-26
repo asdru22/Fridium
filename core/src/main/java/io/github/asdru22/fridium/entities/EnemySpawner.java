@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.physics.HopComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
@@ -30,17 +31,21 @@ public final class EnemySpawner {
     }
 
     public static Entity spawn(World world, EnemyDef def, float f, float g) {
-        return spawn(world, def, f, g, 1, false);
+        return spawn(world, def, f, g, MobGrowth.NONE, false);
     }
 
     /**
-     * Spawns {@code def} with {@code health} times its {@link Stat#MAX_HEALTH}, and with its
-     * {@link EnemyDef#ability}, if it has one, when {@code abilities} are on.
+     * Spawns {@code def} grown by {@code growth}: its {@link Stat#MAX_HEALTH}, its {@link Stat#DAMAGE} and the XP it
+     * gives, and with its {@link EnemyDef#ability}, if it has one, when {@code abilities} are on. One that cannot be
+     * killed ({@link EnemyDef#refill}) is target practice and stays as defined.
      */
-    public static Entity spawn(World world, EnemyDef def, float f, float g, double health,
+    public static Entity spawn(World world, EnemyDef def, float f, float g, MobGrowth growth,
                                boolean abilities) {
+        if (def.refill() != null) growth = MobGrowth.NONE;
         var stats = def.stats().newStats();
-        stats.with(Stat.MAX_HEALTH, stats.value(Stat.MAX_HEALTH) * health);
+        // Bases, before any effect: percent bonuses on them then keep their share at every depth.
+        stats.with(Stat.MAX_HEALTH, stats.value(Stat.MAX_HEALTH) * growth.health());
+        stats.with(Stat.DAMAGE, stats.value(Stat.DAMAGE) * growth.damage());
         var chase = def.chase();
         var hop = def.hop();
         var effects = new EffectsComponent();
@@ -49,7 +54,7 @@ public final class EnemySpawner {
                 f, g, Level.FLOOR_H)
             .addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS))
             .addComponent(LevelComponent.class, new LevelComponent(def.level()))
-            .addComponent(XpDropComponent.class, new XpDropComponent(def.xp()));
+            .addComponent(XpDropComponent.class, new XpDropComponent(def.xp(), growth.xp()));
         if (hop != null) enemy.addComponent(HopComponent.class, new HopComponent(hop.speed(), hop.maxStep()));
         if (chase != null) {
             var ai = new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance());
