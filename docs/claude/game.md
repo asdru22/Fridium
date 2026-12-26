@@ -140,6 +140,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   worn twice). Bag of 40 cells (`InventoryComponent`). Items may need a
   hero level to wear.
 - Items give stat bonuses. Rarity: common, rare, epic, legendary, mythic.
+- Items have no level: there are three **tiers**, from depths 1, 4 and 8 (`content/loot/LootTiers`), and every item is in
+  one. Deeper means other, stronger items. Each tier holds a weapon for every class, an armor set and 3 artefacts. Past
+  the last tier, a prize chest has better odds. Weapons of one class differ in how they play: reach, shape, strikes,
+  piercing, splash or bounces. (Mobs and chests of the run do not ask the tiers yet: they give the first one.)
 - An item holds up to 3 **enchantments** (e.g. protection, growth, leech, thorns), some of which cannot share an item.
   Enchantments add stats or perks (effects on hit, on kill, on being hurt).
 - **Armor sets**: wearing all three pieces of one set (helmet, chestplate, boots) adds the set's bonuses and perks.

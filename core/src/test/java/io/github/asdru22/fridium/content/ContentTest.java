@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content;
 
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
@@ -104,17 +105,21 @@ class ContentTest {
     }
 
     /**
-     * Else a set's bonus could never be had, nor a hero find a weapon it can use.
+     * Else a set's bonus could never be had, nor a hero find a weapon it can use at some depth.
      */
     @Test
-    void chestsDropEverySetPieceAndAWeaponForEveryHero() {
-        var found = new java.util.HashSet<ItemDef>();
+    void chestsDropEverySetPieceAndAWeaponForEveryHeroInEveryTier() {
         var rng = new java.util.SplittableRandom(1);
-        for (int i = 0; i < 20_000; i++) found.addAll(LootTables.CHEST.roll(rng, 0));
-        for (var item : Items.all()) if (item.set() != null) assertTrue(found.contains(item), item.id());
-        for (var heroClass : HeroClass.values())
-            assertTrue(found.stream().anyMatch(item -> Heroes.of(heroClass).weapons().contains(item.type())),
-                heroClass.name());
+        var found = new java.util.HashSet<ItemDef>();
+        for (var tier : LootTiers.ALL) {
+            var ofTier = new java.util.HashSet<ItemDef>();
+            for (int i = 0; i < 5_000; i++) ofTier.addAll(tier.chest().roll(rng, 0));
+            for (var heroClass : HeroClass.values())
+                assertTrue(ofTier.stream().anyMatch(item -> Heroes.of(heroClass).weapons().contains(item.type())),
+                    tier.fromDepth() + " " + heroClass);
+            found.addAll(ofTier);
+        }
+        for (var item : Items.all()) assertTrue(found.contains(item), item.id());
     }
 
     @Test
@@ -186,6 +191,7 @@ class ContentTest {
         Text.load(new FileHandle(new File("../assets/i18n/strings")), language);
         for (var item : Items.all()) assertFalse(Text.item(item).isBlank(), item.id());
         for (var item : Items.all()) if (item.lore()) assertFalse(Text.itemLore(item).isBlank(), item.id());
+        for (var set : ArmorSets.all()) assertFalse(Text.set(set).isBlank(), set.id());
         for (var effect : Effects.all()) {
             assertFalse(Text.effect(effect).isBlank(), effect.id());
             assertFalse(Text.effectDescription(effect).isBlank(), effect.id());
@@ -210,7 +216,11 @@ class ContentTest {
      */
     @Test
     void everyDescriptionFillsIn() {
-        Text.load(new FileHandle(new File("../assets/i18n/strings")));
+        for (var language : Language.values()) assertEveryDescriptionFillsIn(language);
+    }
+
+    private static void assertEveryDescriptionFillsIn(Language language) {
+        Text.load(new FileHandle(new File("../assets/i18n/strings")), language);
         var stats = new StatsComponent();
         for (var item : Items.all())
             if (item.type() == ItemType.ARTEFACT) assertFalse(Descriptions.of(item.description(), stats).contains("{"), item.id());

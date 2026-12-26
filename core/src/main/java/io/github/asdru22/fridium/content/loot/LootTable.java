@@ -4,7 +4,9 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.random.Weighted;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Consumer;
 
@@ -40,6 +42,20 @@ public final class LootTable {
 
     public List<Entry> entries() {
         return entries.entries();
+    }
+
+    /**
+     * Every item it can give, through nested tables too, each once, in the order its entries name them: the same on
+     * every run, so a draw from it can be repeated from a seed.
+     */
+    public List<ItemDef> items() {
+        var items = new LinkedHashSet<ItemDef>();
+        collect(items);
+        return List.copyOf(items);
+    }
+
+    private void collect(Set<ItemDef> out) {
+        for (var entry : entries()) entry.collect(out);
     }
 
     /**
@@ -81,6 +97,11 @@ public final class LootTable {
         double quality();
 
         void give(SplittableRandom rng, double luck, Consumer<ItemDef> out);
+
+        /**
+         * Adds every item it can give to {@code out}.
+         */
+        void collect(Set<ItemDef> out);
     }
 
     /**
@@ -90,6 +111,11 @@ public final class LootTable {
         @Override
         public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
             out.accept(item);
+        }
+
+        @Override
+        public void collect(Set<ItemDef> out) {
+            out.add(item);
         }
     }
 
@@ -101,6 +127,11 @@ public final class LootTable {
         public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
             table.rollInto(rng, luck, out);
         }
+
+        @Override
+        public void collect(Set<ItemDef> out) {
+            table.collect(out);
+        }
     }
 
     /**
@@ -109,6 +140,10 @@ public final class LootTable {
     public record NothingEntry(int weight, double quality) implements Entry {
         @Override
         public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
+        }
+
+        @Override
+        public void collect(Set<ItemDef> out) {
         }
     }
 
