@@ -62,13 +62,20 @@ public final class NavGrid {
     public static NavGrid of(Level level) {
         var nav = new NavGrid(level.width(), level.height());
         for (int f = 0; f < level.width(); f++) {
-            for (int g = 0; g < level.height(); g++) {
-                nav.setBlocked(f, g, level.solid(f, g));
-                // Under a floating block with room, walkers go along the floor beneath it.
-                nav.setTop(f, g, level.walkTop(f, g, Collision.HEIGHT));
-            }
+            for (int g = 0; g < level.height(); g++) nav.update(level, f, g);
         }
         return nav;
+    }
+
+    /**
+     * Reads tile (f, g) of {@code level}, the one this was made {@link #of}, again after it changed. Paths found before
+     * are not: who follows one looks for another soon anyway
+     * ({@link io.github.asdru22.fridium.systems.ai.ChaseSystem}).
+     */
+    public void update(Level level, int f, int g) {
+        setBlocked(f, g, level.solid(f, g));
+        // Under a floating block with room, walkers go along the floor beneath it.
+        setTop(f, g, level.walkTop(f, g, Collision.HEIGHT));
     }
 
     public static int tile(float coordinate) {

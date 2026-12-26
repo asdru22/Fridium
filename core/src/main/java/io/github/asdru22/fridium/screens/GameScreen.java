@@ -10,18 +10,15 @@ import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Cursor.SystemCursor;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.audio.SoundBoard;
 import io.github.asdru22.fridium.client.Action;
@@ -45,14 +42,10 @@ import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.progression.XpCounterComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.FlightTarget;
-import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
-import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.entities.ClientSprites;
-import io.github.asdru22.fridium.entities.DecoOffsets;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
@@ -68,6 +61,7 @@ import io.github.asdru22.fridium.systems.input.AimSystem;
 import io.github.asdru22.fridium.systems.input.ClientInputSystem;
 import io.github.asdru22.fridium.systems.input.PointerSystem;
 import io.github.asdru22.fridium.systems.input.WorldClickSystem;
+import io.github.asdru22.fridium.systems.net.LevelSync;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
@@ -81,8 +75,6 @@ import io.github.asdru22.fridium.ui.Pointer;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 import io.github.asdru22.fridium.ui.stage.UiStage;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
@@ -147,6 +139,7 @@ public final class GameScreen extends ScreenAdapter {
     private final ExtendViewport viewport;
     private final World world;
     private final RenderSystem renderSystem;
+    private final LevelScenery scenery;
     /**
      * The character window: inventory, stats and skill tree.
      */
@@ -206,6 +199,8 @@ public final class GameScreen extends ScreenAdapter {
         pause.setTouchable(Touchable.enabled);
         pause.add(options).grow();
         view = IsoView.of(level);
+        // What players see: some ticks behind level, which is the server's as it last said, for prediction (LevelSync).
+        var drawn = level.copy();
         var rng = new SplittableRandom();
         // Read once a frame by PointerSystem; aiming, hovering and the windows all use it.
         var pointer = new Pointer();
@@ -255,10 +250,11 @@ public final class GameScreen extends ScreenAdapter {
         var xp = new XpCounterComponent();
         var levelUp = new LevelUpPopupSystem(new LevelWatch(progress, xp));
         world = new World()
-            .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
+            .addSystem(new NetSyncSystem(client, new LevelSync(level, drawn, this::tileShown), sprites, rng, skills,
+                items, progress, coins,
                 FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved, console::reply))
             .addSystem(new PointerSystem(viewport, pointer, tooltips))
-            .addSystem(new AimSystem(pointer, level, view))
+            .addSystem(new AimSystem(pointer, drawn, view))
             .addSystem(new WorldClickSystem(controls, client, itemHover::hoveredId, mouseTaken))
             .addSystem(new ClientInputSystem(controls, client, keysTaken, attackBlocked,
                 () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen(), view, attack,
@@ -266,7 +262,7 @@ public final class GameScreen extends ScreenAdapter {
                 () -> mouseTaken.getAsBoolean() ? -1 : itemHover.hoveredHeld()))
             .addSystem(new PredictionSystem(level))
             // After both have placed this frame's heights.
-            .addSystem(new SquishSystem(level))
+            .addSystem(new SquishSystem(drawn))
             .addSystem(new MovementSoundSystem())
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
@@ -279,10 +275,10 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new CameraSystem(viewport, view, rng))
             .addSystem(new SoundSystem(sounds, view))
             .addSystem(new ProjectilePointingSystem(sprites.projectiles(), view))
-            .addSystem(new SwingPreviewSystem(controls, items, level, attackBlocked))
+            .addSystem(new SwingPreviewSystem(controls, items, drawn, attackBlocked))
             .addSystem(new LinkEndsSystem())
-            .addSystem(renderSystem = new RenderSystem(kit, viewport, level, view))
-            .addSystem(new ParticleSystem(kit, viewport, level, view))
+            .addSystem(renderSystem = new RenderSystem(kit, viewport, drawn, view))
+            .addSystem(new ParticleSystem(kit, viewport, drawn, view))
             .addSystem(new SpeckSystem(kit, viewport, view))
             .addSystem(new OverheadBarSystem(kit, viewport, pointer, view))
             .addSystem(new TauntMarkSystem(kit, viewport, view))
@@ -294,7 +290,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
             .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, ownStats, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
-            .addSystem(minimap = new MinimapSystem(canvas, level, view, sprites.blockColors(),
+            .addSystem(minimap = new MinimapSystem(canvas, drawn, view, sprites.blockColors(),
                 () -> settings.minimap))
             .addSystem(window)
             .addSystem(doors)
@@ -314,7 +310,7 @@ public final class GameScreen extends ScreenAdapter {
                 () -> mouseTaken.getAsBoolean() ? Optional.empty() : itemHover.heldInReach(), attack,
                 () -> settings.attackBar));
 
-        addScenery(sprites, level);
+        scenery = new LevelScenery(sprites, drawn, renderSystem);
     }
 
     /**
@@ -352,45 +348,13 @@ public final class GameScreen extends ScreenAdapter {
     }
 
     /**
-     * Gives {@link RenderSystem} one sprite per block of every tile: the bottom block in the floor layer, those above
-     * it among the actors, so a hill hides what stands behind it. A tile's decoration goes among the actors too, drawn
-     * as a block on top of the stack would be, moved a little off the tile's center by {@link DecoOffsets}. Hidden
-     * blocks, such as barriers, are left out: only creative mode draws them.
+     * A tile of the level just changed on screen, at the tick being drawn: its picture and the minimap follow. The place
+     * for what a collapse looks and sounds like, such as {@link io.github.asdru22.fridium.entities.Dust} and
+     * {@link io.github.asdru22.fridium.entities.WorldSound} at the tile: it may spawn into {@code world}.
      */
-    private void addScenery(ClientSprites sprites, Level level) {
-        var offset = new Vector2();
-        // Blocks of a kind share their sprites: a big level has tens of thousands of blocks.
-        var looks = new HashMap<BlockDef, List<Animation<AtlasSprite>>>();
-        for (int f = 0; f < level.width(); f++) {
-            for (int g = 0; g < level.height(); g++) {
-                float h = 0;
-                for (var block : level.column(f, g)) {
-                    int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-                    if (!block.hidden())
-                        renderSystem.addScenery(f, g, h, looks.computeIfAbsent(block, b -> looks(sprites, b)), layer);
-                    h += block.height();
-                }
-                var deco = level.deco(f, g);
-                if (deco == null) continue;
-                DecoOffsets.of(f, g, offset);
-                var sprite = new AtlasSprite(sprites.decos().sprite(deco));
-                renderSystem.addScenery(f + offset.x, g + offset.y, h, List.of(still(sprite)), VisualComponent.ACTOR);
-            }
-        }
-    }
-
-    /**
-     * One look of {@code block} per view quarter, so a path or a bridge keeps its direction in the world as the view
-     * turns.
-     */
-    private static List<Animation<AtlasSprite>> looks(ClientSprites sprites, BlockDef block) {
-        var looks = new ArrayList<Animation<AtlasSprite>>(4);
-        for (int q = 0; q < 4; q++) looks.add(still(new AtlasSprite(sprites.tiles().sprite(Blocks.inView(block, q)))));
-        return looks;
-    }
-
-    private static Animation<AtlasSprite> still(AtlasSprite sprite) {
-        return new Animation<>(1f, Array.with(sprite));
+    private void tileShown(World world, TileChange change) {
+        scenery.levelChanged(change.f(), change.g());
+        minimap.levelChanged();
     }
 
     @Override

@@ -46,6 +46,10 @@ public final class MinimapSystem implements GameSystem, Disposable {
      */
     private MinimapLayout layout;
     private MinimapTexture ground;
+    /**
+     * Whether a tile changed since {@link #ground} was made.
+     */
+    private boolean stale;
 
     /**
      * Draws only while {@code visible} says so, asked every frame.
@@ -65,7 +69,7 @@ public final class MinimapSystem implements GameSystem, Disposable {
         world.firstWith(CameraTargetComponent.class, TransformComponent.class)
             .ifPresent(t -> middle.set(t.pos.x, t.pos.y));
         if (!visible.getAsBoolean()) return;
-        turn();
+        refresh();
 
         int cell = layout.cell();
         int columns = layout.shownColumns(), rows = layout.shownRows();
@@ -96,10 +100,18 @@ public final class MinimapSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Makes the map anew if the view turned to another quarter.
+     * A tile of the level changed: the map is made anew when it is next drawn.
      */
-    private void turn() {
-        if (layout != null && layout.quarters() == view.quarters()) return;
+    public void levelChanged() {
+        stale = true;
+    }
+
+    /**
+     * Makes the map anew if the view turned to another quarter or the level changed.
+     */
+    private void refresh() {
+        if (!stale && layout != null && layout.quarters() == view.quarters()) return;
+        stale = false;
         dispose();
         layout = new MinimapLayout(level.width(), level.height(), view.quarters());
         ground = new MinimapTexture(level, colors, layout);

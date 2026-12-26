@@ -42,7 +42,7 @@ final class DomeRaster implements Disposable {
     private static final float BACK_SHADE = 0.7f, BACK_FADE = 0.6f;
 
     private final DomeShader shader = new DomeShader();
-    private final LandMask land;
+    private LandMask land;
     /**
      * Frame buffers by size, {@link Buffers#used} of each taken this frame.
      */
@@ -61,6 +61,14 @@ final class DomeRaster implements Disposable {
     private final Vector2 point = new Vector2();
 
     DomeRaster(Level level) {
+        land = new LandMask(level);
+    }
+
+    /**
+     * A tile of {@code level} changed, so there may be ground where there was none.
+     */
+    void levelChanged(Level level) {
+        land.dispose();
         land = new LandMask(level);
     }
 

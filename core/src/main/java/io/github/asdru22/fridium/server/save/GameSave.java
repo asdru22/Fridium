@@ -10,7 +10,7 @@ public final class GameSave {
     /**
      * Format of this class; a save with another one is refused.
      */
-    public static final int VERSION = 11;
+    public static final int VERSION = 12;
 
     public int version = VERSION;
     /**
@@ -92,6 +92,10 @@ public final class GameSave {
         public SavedTile[] used = new SavedTile[0];
         public SavedChest[] chests = new SavedChest[0];
         /**
+         * Tiles of the level that changed while it was played, each once, as it was last.
+         */
+        public SavedTileChange[] changes = new SavedTileChange[0];
+        /**
          * What lived and lay in the room when it was saved, or null for a room the party never entered: its markers
          * say what is there.
          */
@@ -145,6 +149,21 @@ public final class GameSave {
 
     public static final class SavedTile {
         public int f, g;
+    }
+
+    /**
+     * A {@link io.github.asdru22.fridium.level.TileChange}.
+     */
+    public static final class SavedTileChange {
+        public int f, g;
+        /**
+         * Ids of its blocks, bottom first, separated by spaces; "" for a hole.
+         */
+        public String blocks;
+        /**
+         * Id of its decoration, or null.
+         */
+        public String deco;
     }
 
     /**

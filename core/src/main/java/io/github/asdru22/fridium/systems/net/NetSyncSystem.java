@@ -52,7 +52,8 @@ import java.util.random.RandomGenerator;
  * and dashes played, when the drawn moment reaches the tick they happened on. The client's own hero is the exception:
  * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
  * {@link PredictionComponent}. The {@link Protocol.GameSummary} that ends a game goes to whoever shows it, and a {@link Protocol.LevelData}
- * that moves the party to another level to whoever plays it, leaving the messages after either unread. Add it first.
+ * that moves the party to another level to whoever plays it, leaving the messages after either unread. Tiles of the level
+ * that change go to {@link LevelSync}. Add it first.
  */
 public final class NetSyncSystem implements GameSystem {
     /**
@@ -71,6 +72,7 @@ public final class NetSyncSystem implements GameSystem {
     private final RandomGenerator rng;
     private final IntMap<Entity> replicas = new IntMap<>();
     private final SnapshotTimeline timeline;
+    private final LevelSync levels;
     private final Array<Protocol.HitEvent> pendingHits = new Array<>();
     private final Array<Protocol.HealEvent> pendingHeals = new Array<>();
     private final Array<Protocol.Impact> pendingImpacts = new Array<>();
@@ -118,11 +120,12 @@ public final class NetSyncSystem implements GameSystem {
     private final FlightTarget coinCounter;
     private final XpCounterComponent xp;
 
-    public NetSyncSystem(GameClient client, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
+    public NetSyncSystem(GameClient client, LevelSync levels, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
                          InventoryComponent inventory, ProgressViewComponent progress, CoinCounterComponent coins,
                          FlightTarget coinCounter, XpCounterComponent xp, Consumer<Protocol.GameSummary> gameOver,
                          Consumer<String> nextLevel, Consumer<Protocol.CommandReply> commandReply) {
         this.client = client;
+        this.levels = levels;
         timeline = new SnapshotTimeline(client.interpolationDelay());
         this.coins = coins;
         this.coinCounter = coinCounter;
@@ -134,6 +137,7 @@ public final class NetSyncSystem implements GameSystem {
         handlers = new MessageHandlers<World>()
             .on(Protocol.Welcome.class, (world, m) -> heroId = m.heroId)
             .on(Protocol.Snapshot.class, (world, m) -> timeline.add(m))
+            .on(Protocol.TileChanged.class, (world, m) -> levels.received(m))
             .on(Protocol.HitEvent.class, (world, m) -> pendingHits.add(m))
             .on(Protocol.HealEvent.class, (world, m) -> pendingHeals.add(m))
             .on(Protocol.Impact.class, (world, m) -> pendingImpacts.add(m))
@@ -171,6 +175,7 @@ public final class NetSyncSystem implements GameSystem {
         predictedTick = newest.tick;
 
         float drawn = timeline.renderTick();
+        levels.show(world, drawn);
         while (!pendingHits.isEmpty() && pendingHits.first().tick <= drawn) showHit(world, pendingHits.removeIndex(0));
         while (!pendingHeals.isEmpty() && pendingHeals.first().tick <= drawn)
             showHeal(world, pendingHeals.removeIndex(0));
