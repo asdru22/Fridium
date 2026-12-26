@@ -10,6 +10,13 @@ public record Span(int min, int max) {
         if (min < 0 || max < min) throw new IllegalArgumentException("span of " + min + ".." + max);
     }
 
+    /**
+     * This span with both ends {@code by} times as high, rounded.
+     */
+    Span scaled(double by) {
+        return new Span((int) Math.round(min * by), (int) Math.round(max * by));
+    }
+
     public int roll(SplittableRandom rng) {
         return rng.nextInt(min, max + 1);
     }

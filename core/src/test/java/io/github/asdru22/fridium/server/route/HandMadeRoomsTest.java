@@ -98,7 +98,8 @@ class HandMadeRoomsTest {
         var rooms = new HandMadeRooms(maps);
         int rarely = 0;
         for (long seed = 0; seed < 200; seed++) {
-            var request = new RoomRequest(route.spine(), route.exits(route.spine()), route.contents(route.spine()), seed);
+            var request = new RoomRequest(route.spine(), route.exits(route.spine()), route.contents(route.spine()),
+                spine(route).zone(), seed);
             var level = rooms.answer(request).orElseThrow().level();
             assertSame(level, rooms.answer(request).orElseThrow().level(), "the same every visit");
             if (level == rare) rarely++;

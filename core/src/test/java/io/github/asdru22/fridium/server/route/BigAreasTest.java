@@ -1,0 +1,291 @@
+package io.github.asdru22.fridium.server.route;
+
+import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.terrain.AreaSize;
+import io.github.asdru22.fridium.content.terrain.CastleDef;
+import io.github.asdru22.fridium.content.terrain.TerrainDef;
+import io.github.asdru22.fridium.level.LevelFormat;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.RoomPlacement;
+import io.github.asdru22.fridium.level.RoomTemplate;
+import io.github.asdru22.fridium.level.area.Spot;
+import io.github.asdru22.fridium.server.lock.Guards;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Every big area a run may meet, open land and castles alike.
+ */
+class BigAreasTest {
+    private static final int SEEDS = 25;
+    /**
+     * Depths looked at with each seed: small ones, growing ones and full-size ones.
+     */
+    private static final int DEPTHS = 16;
+    private static final BigAreas AREAS = new BigAreas();
+    private static final RoomCatalog CATALOG = RoomCatalog.ofRun(Map.of());
+
+    /**
+     * A spine room, as the catalog of the run builds it, and the place for an NPC in it.
+     */
+    private record Built(RoomRequest request, Level level, String pin, Spot npc) {
+        Marker door(Exit.Way way) {
+            return level.markers(MarkerKind.DOOR).stream().filter(d -> d.ref().equals(way.id)).findFirst().orElseThrow();
+        }
+
+        boolean castle() {
+            return request.zone().terrain() instanceof CastleDef;
+        }
+
+        @Override
+        public String toString() {
+            return request.zone().terrain().id() + " of " + request.room() + " with seed " + request.seed();
+        }
+    }
+
+    private static List<Built> built;
+
+    @BeforeAll
+    static void build() {
+        built = LongStream.range(0, SEEDS).boxed().flatMap(seed -> IntStream.rangeClosed(1, DEPTHS)
+            .mapToObj(depth -> request(seed, depth))).toList().parallelStream().map(request -> {
+            var room = CATALOG.build(request, null);
+            return new Built(request, room.level(), room.pin(), AREAS.area(request).npc());
+        }).toList();
+    }
+
+    private static RoomRequest request(long seed, int depth) {
+        return RoomRequest.of(RoomId.spine(depth), Route.of(seed, depth), seed);
+    }
+
+    private static void everywhere(Consumer<Built> check) {
+        built.forEach(check);
+    }
+
+    @Test
+    void theCatalogAnswersEverySpineRoomWithABigAreaNeverTheFallback() {
+        everywhere(area -> assertEquals(BigAreas.PIN + area.request.zone().terrain().id(), area.pin, area.toString()));
+        assertTrue(built.stream().anyMatch(Built::castle) && !built.stream().allMatch(Built::castle));
+    }
+
+    @Test
+    void aHandMadeSpineMapNeverReplacesABigArea() {
+        var route = Route.of(7, 1);
+        var request = RoomRequest.of(route.spine(), route, 7);
+        var map = HandMadeRoomsTest.fitting(route, 4);
+        var maps = Map.of("saved", new RoomTemplate(map,
+            new RoomPlacement(RoomPlacement.Slot.ANY, 1, RoomPlacement.NO_LIMIT, 1)));
+        assertTrue(new HandMadeRooms(maps).answer(request).isPresent(), "the map would fit");
+        assertTrue(RoomCatalog.ofRun(maps).build(request, null).pin().startsWith(BigAreas.PIN));
+    }
+
+    @Test
+    void sideRoomsAreLeftToOtherSources() {
+        var route = Route.of(7, 1);
+        var request = RoomRequest.of(route.branch(1).room(1), route, 7);
+        assertTrue(AREAS.answer(request).isEmpty());
+        assertEquals(GeneratedRooms.PIN, CATALOG.build(request, null).pin());
+    }
+
+    @Test
+    void theSameRequestBuildsTheSameLevelAndItsPinRebuildsIt() {
+        for (var area : built.subList(0, 2 * DEPTHS)) {
+            var tiles = LevelFormat.writeCompact(area.level);
+            assertEquals(tiles, LevelFormat.writeCompact(CATALOG.build(request(area), null).level()), area.toString());
+            var again = CATALOG.build(request(area), area.pin);
+            assertEquals(area.pin, again.pin());
+            assertEquals(tiles, LevelFormat.writeCompact(again.level()), area.toString());
+            assertTrue(AREAS.rebuild(request(area), "area:0:meadow").isEmpty(), "another version's");
+            assertTrue(AREAS.rebuild(request(area), GeneratedRooms.PIN).isEmpty(), "not its pin");
+        }
+    }
+
+    private static RoomRequest request(Built area) {
+        var asked = area.request;
+        return new RoomRequest(asked.room(), asked.exits(), asked.contents(), asked.zone(), asked.seed());
+    }
+
+    @Test
+    void everyExitHasADoorOfItsNameLeaningOnAWall() {
+        everywhere(area -> {
+            var level = area.level;
+            var doors = level.markers(MarkerKind.DOOR);
+            assertEquals(area.request.exits().stream().map(Exit::name).toList(), doors.stream().map(Marker::ref).toList());
+            assertEquals("", misfit(area), area.toString());
+            for (var door : doors) {
+                boolean back = door.turn() == 0;
+                assertTrue(back || door.turn() == 3, door.toString());
+                assertTrue(level.solid(door.f() + (back ? 0 : 1), door.g() + (back ? 1 : 0)), "no wall behind " + door);
+                assertFalse(level.solid(door.f() - (back ? 0 : 1), door.g() - (back ? 1 : 0)), "no way to " + door);
+                assertEquals(Level.FLOOR_H, level.top(door.f(), door.g()), door.toString());
+            }
+        });
+    }
+
+    /**
+     * Why the area does not fit its room, or nothing.
+     */
+    private static String misfit(Built area) {
+        return RoomFit.misfit(area.request, area.level).orElse("");
+    }
+
+    @Test
+    void heroesReachEveryDoorMobChestAndTheNpcFromTheEntrance() {
+        everywhere(area -> {
+            var steps = walk(area.level, area.door(Exit.Way.ENTRANCE));
+            var spots = new HashSet<Spot>();
+            for (var marker : area.level.markers()) {
+                assertTrue(steps.containsKey(at(marker)), marker + " cut off in " + area);
+                assertTrue(spots.add(at(marker)), "two markers at " + marker + " in " + area);
+            }
+            assertTrue(steps.containsKey(area.npc), "the NPC cut off in " + area);
+            for (var spot : spots)
+                assertTrue(Math.max(Math.abs(spot.f() - area.npc.f()), Math.abs(spot.g() - area.npc.g())) > 1,
+                    spot + " beside the NPC of " + area);
+            assertEquals(1, area.level.markers(MarkerKind.HERO).size());
+        });
+    }
+
+    /**
+     * Near the shortest walk from the entrance to the exit: the walk over the NPC is little longer.
+     */
+    @Test
+    void theNpcStandsNearTheWay() {
+        everywhere(area -> {
+            var from = walk(area.level, area.door(Exit.Way.ENTRANCE));
+            var to = walk(area.level, area.door(Exit.Way.MAIN));
+            int way = from.get(at(area.door(Exit.Way.MAIN)));
+            int over = from.get(area.npc) + to.get(area.npc);
+            assertTrue(over <= way * 1.5 + 8, "NPC " + (over - way) + " tiles off a way of " + way + " in " + area);
+        });
+    }
+
+    @Test
+    void theExitIsAcrossTheAreaFromTheEntrance() {
+        everywhere(area -> {
+            var entrance = area.door(Exit.Way.ENTRANCE);
+            var exit = area.door(Exit.Way.MAIN);
+            int steps = walk(area.level, entrance).get(at(exit));
+            assertTrue(steps >= 35, steps + " steps in " + area);
+            if (!area.castle()) assertTrue(Math.max(Math.abs(entrance.f() - exit.f()), Math.abs(entrance.g() - exit.g()))
+                >= area.level.width() * 0.5, area.toString());
+        });
+    }
+
+    /**
+     * Who guards the exit is told from the mob markers alone ({@link Guards}).
+     */
+    @Test
+    void oneCampGuardsTheExitClearlyApartFromTheOthers() {
+        everywhere(area -> {
+            var exit = area.door(Exit.Way.MAIN);
+            var mobs = area.level.markers(MarkerKind.MOB);
+            var guards = Guards.of(mobs, exit);
+            assertTrue(guards.size() >= 4 && guards.size() <= 5, guards.size() + " guards in " + area);
+            for (var mob : mobs) {
+                if (guards.contains(mob)) assertTrue(distance(at(mob), at(exit)) < 9, "guard far from the exit of " + area);
+                else for (var guard : guards) assertTrue(distance(at(mob), at(guard)) > 9, mob + " near the guards of " + area);
+            }
+        });
+    }
+
+    @Test
+    void campsAreApartFromEachOtherAndFromWhereHeroesArrive() {
+        everywhere(area -> {
+            var mobs = area.level.markers(MarkerKind.MOB);
+            var entrance = at(area.door(Exit.Way.ENTRANCE));
+            for (var a : mobs) {
+                assertTrue(distance(at(a), entrance) > 9, a + " by the entrance of " + area);
+                for (var b : mobs) {
+                    double apart = distance(at(a), at(b));
+                    assertTrue(apart < 3 || apart > 9, a + " and " + b + " are " + apart + " apart in " + area);
+                }
+            }
+        });
+    }
+
+    /**
+     * Lancers only come in pairs, whose spear wall needs them side by side.
+     */
+    @Test
+    void theMobsOfAGroupStandTogetherAndAreOfTheDepth() {
+        int[] lancers = {0};
+        everywhere(area -> {
+            var mobs = area.level.markers(MarkerKind.MOB);
+            for (var a : mobs) if (a.ref().equals("orc_lancer")) {
+                lancers[0]++;
+                assertTrue(mobs.stream().anyMatch(b -> a != b && b.ref().equals("orc_lancer")
+                    && distance(at(a), at(b)) <= 2), a + " alone in " + area);
+            }
+            int depth = area.request.room().depth();
+            if (depth == 1) assertTrue(mobs.stream().allMatch(m -> m.ref().equals("orc")));
+            if (depth < 4) assertTrue(mobs.stream().noneMatch(m -> m.ref().equals("orc_scout")));
+        });
+        assertTrue(lancers[0] > 100, "lancers " + lancers[0]);
+    }
+
+    @Test
+    void areasGrowWithTheDepthUntilFullSize() {
+        everywhere(area -> {
+            if (area.castle()) return;
+            var size = AreaSize.at(area.request.room().depth());
+            var land = (TerrainDef) area.request.zone().terrain();
+            assertEquals(Math.round(land.width() * size.landShare()), area.level.width());
+            int mobs = area.level.markers(MarkerKind.MOB).size();
+            assertTrue(mobs >= size.mobs().min() && mobs <= size.mobs().max(), mobs + " mobs in " + area);
+            assertEquals(size.chests(), area.level.markers(MarkerKind.CHEST).size(), area.toString());
+        });
+        assertEquals(0.6, AreaSize.at(1).landShare());
+        assertEquals(new AreaSize(1), AreaSize.at(AreaSize.FULL_FROM));
+        assertEquals(new AreaSize(1), AreaSize.at(1000));
+    }
+
+    @Test
+    void chestsAreOfTheDepthsTier() {
+        everywhere(area -> {
+            var table = LootTables.id(LootTiers.of(area.request.room().depth()).chest());
+            var chests = area.level.markers(MarkerKind.CHEST);
+            assertTrue(chests.size() >= 2, chests.size() + " chests in " + area);
+            for (var chest : chests) assertEquals(table, chest.ref(), area.toString());
+        });
+    }
+
+    private static Spot at(Marker marker) {
+        return new Spot(marker.f(), marker.g());
+    }
+
+    private static double distance(Spot a, Spot b) {
+        return Math.hypot(a.f() - b.f(), a.g() - b.g());
+    }
+
+    /**
+     * Steps from {@code from} to each tile a hero gets to and back from: straight ones, up or down a block at most.
+     */
+    private static Map<Spot, Integer> walk(Level level, Marker from) {
+        var steps = new HashMap<Spot, Integer>();
+        steps.put(at(from), 0);
+        var next = new ArrayDeque<>(List.of(at(from)));
+        while (!next.isEmpty()) {
+            var at = next.poll();
+            for (var to : List.of(new Spot(at.f() + 1, at.g()), new Spot(at.f() - 1, at.g()),
+                new Spot(at.f(), at.g() + 1), new Spot(at.f(), at.g() - 1)))
+                if (!level.solid(to.f(), to.g()) && Math.abs(level.top(to.f(), to.g()) - level.top(at.f(), at.g())) <= 1
+                    && steps.putIfAbsent(to, steps.get(at) + 1) == null) next.add(to);
+        }
+        return steps;
+    }
+}

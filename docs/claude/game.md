@@ -22,10 +22,9 @@ game's seed, and what it did to each room lasts for the whole game. When every h
 next game starts a new one from the beginning. Judge new work against this, even where today's rules are simpler.
 
 - Built: cleared rooms stay cleared, hero vitals carry over, each game has a saved seed, the game ends when all die.
-- Built: the route of each depth (a spine room, whose main exit leads one-way down, and side branches off it), from
-  the seed, and every room generated from its own seed: size, pillars, doors, and what it holds (a fight, loot, both,
-  or nothing). A generated room comes only from the seed and which room it is, so it is the same after loading the
-  save, and the save need not hold its layout. A hand-made map may be a spine or branch room instead, where its `room` block allows.
+- Built: the route of each depth (a big area, the spine room, whose main exit leads one-way down, and side rooms off
+  it), from the seed, and every room generated from its own seed: its layout, doors, and what it holds. A generated room comes only from the seed and which room it is, so it is the same after loading the
+  save, and the save need not hold its layout. A hand-made map may be a side room instead, where its `room` block allows; never a spine room.
 
 ## A run
 
@@ -41,10 +40,13 @@ next game starts a new one from the beginning. Judge new work against this, even
   shut door looks like a gate. A guard or side room mob that nobody can hit, and that hits nobody, goes back to where
   it started after 20 s, as hurt as it was. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
   door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
-  exit leads to the next depth's, and 1 to 3 **side branches** off it of 1 to 3 rooms each (per depth, from `content/route/RouteTunings`): every branch room has a
-  door back and, the last of a branch longer than one room, a shortcut to the spine room (`docs/plan.md`). Every room,
-  spine or branch, holds a **fight** (groups of mobs that start side by side, more mobs the deeper, a new kind of orc at each of depths 2 to 4, mixed from 5 on: `content/route/MobGroups`), **loot** (a chest), **both**, or
-  **nothing**, a breather; spine rooms mostly fight, branch rooms hold loot more often. What the party does to a level lasts for the whole game, saves included: killed mobs
+  exit leads to the next depth's, and 1 to 3 **side rooms** off it, each a branch of a single room with a door back (per depth, from `content/route/RouteTunings`).
+  The spine room is a **big area**, open land or a castle, with camps of mobs, chests, and the main exit across it from
+  where the party arrives: about 60x60 tiles with 15 to 20 mobs at depth 1, growing to about 100x100 with 24 to 34 (a
+  castle: 38 on average) from depth 10 on. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
+  the same twice in a row, then a castle in each of the last two depths; the last is to become the campfire room and the boss.
+  A side room is small and holds a **fight** (groups of mobs that start side by side, more mobs the deeper, a new kind of orc at each of depths 2 to 4, mixed from 5 on: `content/route/MobGroups`), **loot** (a chest), **both**, or
+  **nothing**, a breather. What the party does to a level lasts for the whole game, saves included: killed mobs
   stay dead, taken items stay taken, and an opened chest stays gone for who opened it. A room of the depth being played
   stays as the party left it until the party comes back: mobs where they stood with the health they had, loot on the
   floor; pets and totems leave with their heroes, and no time passes there. Through the main exit the depth is

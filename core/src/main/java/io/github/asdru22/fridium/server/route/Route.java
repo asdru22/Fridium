@@ -45,8 +45,14 @@ public final class Route {
      * The route of {@code depth} (from 1) in the game of {@code seed}.
      */
     public static Route of(long seed, int depth) {
+        return of(seed, depth, RouteTunings.of(depth));
+    }
+
+    /**
+     * As {@link #of(long, int)}, shaped and filled as {@code tuning} says instead of the depth's own.
+     */
+    static Route of(long seed, int depth, RouteTuning tuning) {
         RoomId.spine(depth);
-        var tuning = RouteTunings.of(depth);
         if (tuning.maxBranches() > MAX_BRANCHES)
             throw new IllegalStateException("tuning of depth " + depth + " over " + MAX_BRANCHES + " branches");
         var rng = new SplittableRandom(Seeds.of(seed, SEED, depth));

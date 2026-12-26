@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.SplittableRandom;
+import java.util.stream.IntStream;
 
 /**
  * Where a castle's rooms and passages are. The way is a chain of rooms, each beyond a passage off the one before: it
@@ -54,22 +55,28 @@ final class CastleLayout {
      */
     private int way;
     private final CastleDef castle;
+    /**
+     * Side rooms that must lead nowhere else, at least.
+     */
+    private final int fewestDeadEnds;
     private final SplittableRandom rng;
 
-    private CastleLayout(CastleDef castle, SplittableRandom rng) {
+    private CastleLayout(CastleDef castle, int fewestDeadEnds, SplittableRandom rng) {
         this.castle = castle;
+        this.fewestDeadEnds = fewestDeadEnds;
         this.rng = rng;
     }
 
     /**
      * A layout of {@code castle}, its lowest walls on f = 0 and g = 0.
      *
+     * @param deadEnds side rooms that lead nowhere else, at least
      * @throws IllegalStateException if the castle's rooms do not fit around each other
      */
-    static CastleLayout roll(CastleDef castle, SplittableRandom rng) {
+    static CastleLayout roll(CastleDef castle, int deadEnds, SplittableRandom rng) {
         for (int i = 0; i < TRIES; i++) {
-            var layout = new CastleLayout(castle, rng);
-            if (!layout.growWay() || !layout.growSides()) continue;
+            var layout = new CastleLayout(castle, deadEnds, rng);
+            if (!layout.growWay() || !layout.growSides() || layout.deadEnds().size() < deadEnds) continue;
             layout.growLoops();
             layout.settle();
             return layout;
@@ -94,6 +101,17 @@ final class CastleLayout {
 
     List<Passage> passagesOf(int room) {
         return passages.stream().filter(p -> p.joins(room)).toList();
+    }
+
+    /**
+     * The side rooms that lead nowhere else.
+     */
+    List<Integer> deadEnds() {
+        return IntStream.range(way, rooms.size()).filter(this::deadEnd).boxed().toList();
+    }
+
+    private boolean deadEnd(int room) {
+        return room >= way && passagesOf(room).size() == 1;
     }
 
     private boolean growWay() {
@@ -160,6 +178,8 @@ final class CastleLayout {
         int loops = 0;
         for (var pair : pairs) {
             if (loops == castle.loops()) return;
+            int opened = (deadEnd(pair[0]) ? 1 : 0) + (deadEnd(pair[1]) ? 1 : 0);
+            if (deadEnds().size() - opened < fewestDeadEnds) continue;
             if (join(pair[0], pair[1])) loops++;
         }
     }

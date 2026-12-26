@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.content.terrain;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.loot.LootTable;
+import io.github.asdru22.fridium.level.area.AreaOrder;
+import io.github.asdru22.fridium.level.area.BigArea;
 import io.github.asdru22.fridium.level.castle.CastleGenerator;
 
 /**
@@ -45,5 +47,18 @@ public record CastleDef(String id, Span halls, Span hallLength, Span hallWidth, 
     @Override
     public Level level(long seed) {
         return CastleGenerator.level(this, seed);
+    }
+
+    @Override
+    public BigArea area(AreaOrder order, long seed) {
+        return CastleGenerator.area(this, order, seed);
+    }
+
+    /**
+     * This castle with {@code share} of the halls and side rooms, each as big as before.
+     */
+    public CastleDef scaled(double share) {
+        return new CastleDef(id, halls.scaled(share), hallLength, hallWidth, end, sides.scaled(share), sideSize, deeper,
+            loops, passage, garrison, chest);
     }
 }

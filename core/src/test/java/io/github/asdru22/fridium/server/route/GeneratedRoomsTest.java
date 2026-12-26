@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.route.FightSize;
 import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.Level;
@@ -67,6 +69,15 @@ class GeneratedRoomsTest {
                 if (mobs > 0) assertTrue(mobs >= FIGHTS.min() && mobs <= FIGHTS.most(), "mobs " + mobs);
             }
         }
+    }
+
+    @Test
+    void chestsAreOfTheDepthsTier() {
+        for (int depth = 1; depth <= 12; depth++)
+            for (long seed = 0; seed < 5; seed++)
+                for (var room : Route.of(seed, depth).rooms())
+                    for (var chest : build(seed, room).markers(MarkerKind.CHEST))
+                        assertEquals(LootTables.id(LootTiers.of(depth).chest()), chest.ref(), room.toString());
     }
 
     @Test

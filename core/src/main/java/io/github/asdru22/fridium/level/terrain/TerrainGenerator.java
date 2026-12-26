@@ -8,6 +8,9 @@ import io.github.asdru22.fridium.content.terrain.Sites;
 import io.github.asdru22.fridium.content.terrain.TerrainDef;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.area.AreaOrder;
+import io.github.asdru22.fridium.level.area.AreaPlaces;
+import io.github.asdru22.fridium.level.area.BigArea;
 import io.github.asdru22.fridium.random.Seeds;
 
 import java.util.ArrayList;
@@ -28,22 +31,59 @@ public final class TerrainGenerator {
      * The level {@code seed} makes of {@code terrain}: always the same one.
      */
     public static Level level(TerrainDef terrain, long seed) {
+        var plan = land(terrain, seed);
+        var placed = SitesStep.run(plan, terrain.sites(), new SplittableRandom(Seeds.of(seed, "sites")));
+        PathsStep.from(plan, placed.start(), terrain.pathWander(), Seeds.of(seed, "paths")).reach(placed.sites());
+        var b = grown(plan, terrain, placed.start(), seed);
+        mark(b, plan, placed, terrain.sites(), new SplittableRandom(Seeds.of(seed, "camps")));
+        return b.build();
+    }
+
+    /**
+     * The big area {@code seed} makes of {@code terrain} as {@code order} asks: always the same one. Its doors lean on
+     * pieces of wall on the land, and a path leads from the entrance to the exit, off which the others fork.
+     *
+     * @throws IllegalStateException if not everything ordered finds a place
+     */
+    public static BigArea area(TerrainDef terrain, AreaOrder order, long seed) {
+        var sized = terrain.scaled(order.size().landShare());
+        var plan = land(sized, seed);
+        var placed = new AreaStep(plan, order, new SplittableRandom(Seeds.of(seed, "area")));
+        int start = placed.index(placed.entrance.at());
+        var paths = PathsStep.from(plan, start, sized.pathWander(), Seeds.of(seed, "paths"));
+        paths.reach(List.of(placed.index(placed.exit.at())));
+        var way = new boolean[plan.size()];
+        for (int i = 0; i < way.length; i++) way[i] = plan.path[i] != 0;
+        paths.reach(placed.sites());
+        var npc = placed.npc(way);
+        return new AreaPlaces(placed.entrance, placed.exit, placed.sides, placed.mobs, placed.chests(), npc)
+            .build(grown(plan, sized, start, seed), order);
+    }
+
+    /**
+     * The bare land of {@code terrain}, with its hills.
+     */
+    private static TerrainPlan land(TerrainDef terrain, long seed) {
         var plan = new TerrainPlan(terrain.width(), terrain.height());
         OutlineStep.run(plan, terrain.outline(), Seeds.of(seed, "outline"));
         HillsStep.raise(plan, terrain.hills(), Seeds.of(seed, "hills"));
-        var placed = SitesStep.run(plan, terrain.sites(), new SplittableRandom(Seeds.of(seed, "sites")));
-        PathsStep.run(plan, placed.start(), placed.sites(), terrain.pathWander(), Seeds.of(seed, "paths"));
-        HillsStep.settle(plan);
-        ScatterStep.obstacles(plan, terrain, placed.start(), Seeds.of(seed, "obstacles"));
-        ScatterStep.decos(plan, terrain, Seeds.of(seed, "decos"));
+        return plan;
+    }
 
+    /**
+     * The tiles of {@code plan}, whose paths are laid, once what grows on {@code terrain} has: every open one is
+     * reached from {@code start}.
+     */
+    private static Level.Builder grown(TerrainPlan plan, TerrainDef terrain, int start, long seed) {
+        HillsStep.settle(plan);
+        ScatterStep.obstacles(plan, terrain, start, Seeds.of(seed, "obstacles"));
+        ScatterStep.decos(plan, terrain, Seeds.of(seed, "decos"));
         var b = Level.builder(plan.width, plan.height);
         for (int i = 0; i < plan.size(); i++) {
             b.column(plan.f(i), plan.g(i), column(plan, i));
             b.deco(plan.f(i), plan.g(i), plan.decos[i]);
         }
-        mark(b, plan, placed, terrain.sites(), new SplittableRandom(Seeds.of(seed, "camps")));
-        return b.build();
+        return b;
     }
 
     /**
@@ -52,6 +92,7 @@ public final class TerrainGenerator {
      */
     private static List<BlockDef> column(TerrainPlan plan, int tile) {
         if (!plan.land[tile]) return besideLand(plan, tile) ? List.of(Blocks.BARRIER) : List.of();
+        if (plan.wall[tile]) return List.of(Blocks.CASTLE_WALL, Blocks.CASTLE_WALL);
         if (plan.path[tile] != 0) return List.of(PathBlocks.of(plan.path[tile]));
         var stack = new ArrayList<BlockDef>();
         float rise = plan.rise[tile];
