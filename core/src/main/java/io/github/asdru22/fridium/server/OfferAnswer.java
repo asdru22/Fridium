@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 /**
- * What became of a player's click on an enchanter's offer ({@link HeroSheet#buyOffer}).
+ * What became of a player's click on an enchanter's offer ({@link EnchantService}).
  */
 enum OfferAnswer {
     /**

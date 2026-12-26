@@ -108,5 +108,6 @@ public final class Network {
         kryo.register(Protocol.LeaveNpc.class);
         kryo.register(Protocol.StockState.class);
         kryo.register(Protocol.BuyItem.class);
+        kryo.register(Protocol.BuyOffer.class);
     }
 }

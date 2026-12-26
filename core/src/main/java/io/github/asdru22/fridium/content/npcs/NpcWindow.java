@@ -8,5 +8,9 @@ public enum NpcWindow {
     /**
      * Goods for coins, one stock for the whole party.
      */
-    TRADE
+    TRADE,
+    /**
+     * Enchantments for coins, each item's offers its own.
+     */
+    ENCHANT
 }

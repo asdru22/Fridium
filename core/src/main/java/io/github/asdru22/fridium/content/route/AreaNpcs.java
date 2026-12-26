@@ -14,7 +14,8 @@ public final class AreaNpcs {
     private record Every(ContentKind kind, int every) {
     }
 
-    private static final List<Every> ALL = List.of(new Every(ContentKind.MERCHANT, 2));
+    private static final List<Every> ALL = List.of(new Every(ContentKind.MERCHANT, 2),
+        new Every(ContentKind.ENCHANTER, 3));
 
     private AreaNpcs() {
     }

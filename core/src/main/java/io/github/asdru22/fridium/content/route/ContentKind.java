@@ -8,5 +8,6 @@ public enum ContentKind {
     FIGHT,
     LOOT,
     MERCHANT,
+    ENCHANTER,
     CAMPFIRE
 }

@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
+import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.combat.Combo;
@@ -75,7 +76,7 @@ public final class ItemTooltip {
         addSection(lines, modifiers);
         var enchants = new ArrayList<Line>();
         for (var e : item.enchants()) {
-            enchants.add(new Line(Text.enchantment(e.def()) + " " + roman(e.level()), Palette.ENCHANT));
+            enchants.add(new Line(name(e), Palette.ENCHANT));
             if (detailed) enchants.add(new Line(INDENT + Descriptions.of(e.def().description(e.level()), stats),
                 Palette.DETAIL));
         }
@@ -127,6 +128,13 @@ public final class ItemTooltip {
      */
     private static boolean worn(ItemDef piece, InventoryComponent inventory) {
         return inventory.equipped(piece.type().slot()).filter(item -> item.def() == piece).isPresent();
+    }
+
+    /**
+     * Such as "Protection II".
+     */
+    public static String name(Enchant enchant) {
+        return Text.enchantment(enchant.def()) + " " + roman(enchant.level());
     }
 
     /**

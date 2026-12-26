@@ -200,19 +200,28 @@ class BigAreasTest {
         }
     }
 
+    /**
+     * Every sixth area has both, each with a place of its own.
+     */
     @Test
-    void aMerchantStandsInEverySecondBigAreaOfTheRunAndNowhereElse() {
+    void aMerchantStandsInEverySecondBigAreaOfTheRunAndAnEnchanterInEveryThird() {
         everywhere(area -> {
-            var number = area.request.zone().area();
-            boolean due = number.isPresent() && number.getAsInt() % 2 == 0;
-            assertEquals(due ? List.of(Npcs.MERCHANT.id()) : List.of(),
-                area.level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList(), area.toString());
+            int number = area.request.zone().area().orElse(0);
+            var due = new HashSet<String>();
+            if (number > 0 && number % 2 == 0) due.add(Npcs.MERCHANT.id());
+            if (number > 0 && number % 3 == 0) due.add(Npcs.ENCHANTER.id());
+            var there = area.level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList();
+            assertEquals(due, new HashSet<>(there), area.toString());
+            assertEquals(due.size(), there.size(), area.toString());
+            if (due.size() == 2) assertTrue(distance(area.npcs().get(0), area.npcs().get(1)) >= 4, area.toString());
         });
-        assertTrue(built.stream().anyMatch(area -> area.castle() && !area.npcs().isEmpty()), "castles too");
+        for (var npc : Npcs.all()) assertTrue(built.stream().filter(Built::castle).flatMap(area ->
+            area.level.markers(MarkerKind.NPC).stream()).anyMatch(at -> at.ref().equals(npc.id())), npc + " in castles too");
+        assertTrue(built.stream().anyMatch(area -> area.npcs().size() == 2));
     }
 
     /**
-     * As every sixth area has once a second NPC comes every third: here in any area, small ones too.
+     * As every sixth area has: here in any area, small ones too.
      */
     @Test
     void twoNpcsFitInAnyAreaApartFromEachOther() {
@@ -220,7 +229,7 @@ class BigAreasTest {
             var request = area.request;
             var sides = request.exits().stream().filter(exit -> exit.way() == Exit.Way.BRANCH).map(Exit::name).toList();
             var order = new AreaOrder(request.room().depth(), Exit.Way.ENTRANCE.id, Exit.Way.MAIN.id, sides,
-                LootTiers.of(request.room().depth()).chest(), List.of(Npcs.MERCHANT, Npcs.MERCHANT));
+                LootTiers.of(request.room().depth()).chest(), List.of(Npcs.MERCHANT, Npcs.ENCHANTER));
             return new Built(request, request.zone().terrain().area(order, request.seed()), null);
         }).forEach(area -> {
             var npcs = area.npcs();

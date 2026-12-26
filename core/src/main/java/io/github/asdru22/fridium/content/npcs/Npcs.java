@@ -18,6 +18,10 @@ public final class Npcs {
      * Sells items of the depth's tier.
      */
     public static final NpcDef MERCHANT = NpcDef.of("merchant", Sprites.MISSING_ENTITY, NpcWindow.TRADE);
+    /**
+     * Sells enchantments for the items heroes carry.
+     */
+    public static final NpcDef ENCHANTER = NpcDef.of("enchanter", Sprites.MISSING_ENTITY, NpcWindow.ENCHANT);
 
     private Npcs() {
     }

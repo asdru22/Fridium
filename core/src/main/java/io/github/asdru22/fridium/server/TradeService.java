@@ -18,8 +18,6 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 /**
  * Server side: {@link NpcWindow#TRADE}, the merchants of one {@link Match}. Each sells one {@link Stock} to the whole
@@ -83,7 +81,7 @@ final class TradeService implements NpcService {
             }
             recorder.stockSold();
             Log.info("Server", player.name + " bought " + stock.item(entry).id() + " for " + stock.price(entry));
-            customers.bought(connection, player, HeroSheet.BOUGHT_PARTS);
+            customers.changed(connection, player, HeroSheet.BOUGHT_PARTS);
             var message = message(npc);
             world.each(VisitComponent.class, ClientConnectionComponent.class, (visit, c) -> {
                 if (visit.npc() == npc) outbox.toOne(c.connectionId(), message);
@@ -102,20 +100,5 @@ final class TradeService implements NpcService {
             message.prices[i] = stock.price(i);
         }
         return message;
-    }
-
-    /**
-     * The players a merchant deals with, as the match knows them.
-     */
-    interface Customers {
-        /**
-         * The player of {@code connection}, if its hero is in the world and not dying.
-         */
-        Optional<Player> living(int connection);
-
-        /**
-         * The {@code changed} parts of the player's sheet, its bag among them, did so by a purchase.
-         */
-        void bought(int connection, Player player, Set<HeroSheet.Part> changed);
     }
 }

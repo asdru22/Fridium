@@ -55,7 +55,7 @@ public final class TradeWindow extends Popup {
     private final InventorySprites sprites;
     private final Supplier<StatsComponent> stats;
     private final InventoryTooltip tooltip;
-    private final List<GoodsCell> cells = new ArrayList<>();
+    private final List<PickCell> cells = new ArrayList<>();
     private final Table shelf = new Table();
 
     /**
@@ -118,7 +118,8 @@ public final class TradeWindow extends Popup {
         shelf.defaults().width(COLUMN_WIDTH).spaceBottom(GAP);
         for (int i = 0; i < goods.entries().size(); i++) {
             int entry = i;
-            var cell = new GoodsCell(canvas, sprites, goods, entry, () -> choose(entry));
+            var cell = new PickCell(canvas, sprites, entry, null, () -> goods.entries().get(entry).item(),
+                () -> goods.chosen() == entry, () -> choose(entry));
             cells.add(cell);
             var column = new Table();
             column.add(cell).size(CELL).row();
@@ -162,15 +163,14 @@ public final class TradeWindow extends Popup {
             : Optional.of(goods.entries().get(goods.chosen()));
     }
 
-    private Optional<GoodsCell> hovered() {
-        return cells.stream().filter(GoodsCell::hovered)
-            .filter(cell -> !goods.entries().get(cell.entry()).sold()).findFirst();
+    private Optional<PickCell> hovered() {
+        return cells.stream().filter(PickCell::hovered).findFirst();
     }
 
-    private void explain(GoodsCell cell) {
+    private void explain(PickCell cell) {
         boolean detailed = controls.down(Action.DETAILS_MODIFIER);
-        var item = goods.entries().get(cell.entry()).item();
-        tooltip.item(cell.entry(), detailed, item,
+        var item = cell.item();
+        tooltip.item(cell.index(), detailed, item,
             ItemTooltip.of(item, inventory, stats.get(), progress.level, detailed));
     }
 
