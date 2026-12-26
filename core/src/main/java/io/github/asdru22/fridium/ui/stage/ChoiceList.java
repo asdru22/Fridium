@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.ui.stage;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -16,6 +17,7 @@ import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.PixelFont;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -26,10 +28,15 @@ import java.util.function.Supplier;
  * the highlighted row where its owner takes them ({@link #adjusted}). A row too wide goes on in lines under it. When not all rows fit they scroll,
  * by the highlight and the wheel, and dots above and below tell there are more. Takes the wheel as it comes on a stage,
  * and the keyboard if nothing there has it. A pick acts once the frame is drawn ({@link UiStage#later}).
- * Another row highlighted and a pick are heard.
+ * Another row highlighted and a pick are heard. Rows may stand in {@link #columns} of headed {@link Section}s, where left
+ * and right go from one column to the other, the rows left over side by side under them.
  */
 public final class ChoiceList extends WidgetGroup {
     private static final int LINE = PixelFont.LINE;
+    /**
+     * Font pixels between columns.
+     */
+    private static final int COLUMN_GAP = 6;
     private static final String LEFT = "> ", RIGHT = " <", MORE = "...";
 
     private final UiSkin skin;
@@ -39,6 +46,12 @@ public final class ChoiceList extends WidgetGroup {
      * Null while left and right do nothing.
      */
     private Adjuster adjuster;
+    /**
+     * Every row, by index.
+     */
+    private final List<Row> items = new ArrayList<>();
+    private RowGroups groups;
+    private int columnCount = 1;
     private final Table rows = new Table();
     private final ScrollPane pane = new ScrollPane(rows) {
         @Override
@@ -55,7 +68,9 @@ public final class ChoiceList extends WidgetGroup {
         this.skin = skin;
         this.picked = picked;
         highlight = new Highlight(labels.size(), selected);
-        for (int i = 0; i < labels.size(); i++) rows.add(new Row(labels.get(i), i)).growX().row();
+        for (int i = 0; i < labels.size(); i++) items.add(new Row(labels.get(i), i));
+        for (var item : items) rows.add(item).growX().row();
+        groups = new RowGroups(items.size());
         pane.setFlickScroll(false);
         pane.setSmoothScrolling(false);
         pane.setOverscroll(false, false);
@@ -75,10 +90,10 @@ public final class ChoiceList extends WidgetGroup {
                     case Keys.UP -> step(-1);
                     case Keys.DOWN -> step(1);
                     case Keys.LEFT -> {
-                        return adjust(-1);
+                        return sideways(-1);
                     }
                     case Keys.RIGHT -> {
-                        return adjust(1);
+                        return sideways(1);
                     }
                     case Keys.ENTER, Keys.NUMPAD_ENTER -> pick(selected());
                     default -> {
@@ -98,6 +113,49 @@ public final class ChoiceList extends WidgetGroup {
     public ChoiceList adjusted(Adjuster adjuster) {
         this.adjuster = adjuster;
         return this;
+    }
+
+    /**
+     * Stands the first rows in {@code columns} side by side, each a list of sections which take the rows in order; rows
+     * left over go under them, side by side. Returns this.
+     */
+    public ChoiceList columns(List<List<Section>> columns) {
+        rows.clearChildren();
+        var side = new Table();
+        var sizes = new int[columns.size()];
+        int next = 0;
+        for (int i = 0; i < sizes.length; i++) {
+            var column = new Table();
+            var sections = columns.get(i);
+            for (int j = 0; j < sections.size(); j++) {
+                var section = sections.get(j);
+                var heading = new LiveLabel(section.title(), skin.title);
+                heading.setAlignment(Align.center);
+                heading.setEllipsis(true);
+                column.add(heading).growX().minWidth(0).height(LINE).row();
+                for (int k = 0; k < section.rows(); k++) column.add(items.get(next++)).growX().row();
+                sizes[i] += section.rows();
+            }
+            side.add(column).growX().uniformX().top().padLeft(i == 0 ? 0 : COLUMN_GAP);
+        }
+        columnCount = sizes.length;
+        groups = new RowGroups(items.size(), sizes);
+        rows.add(side).growX().row();
+        var under = new Table();
+        while (next < items.size()) under.add(items.get(next++)).growX().uniformX();
+        rows.add(under).growX().row();
+        return this;
+    }
+
+    /**
+     * Left or right: between columns, or between the rows under them, else to the adjuster. Returns whether it did anything.
+     */
+    private boolean sideways(int by) {
+        int to = groups.across(selected(), by);
+        if (to == selected()) return adjust(by);
+        heard(() -> highlight.point(to));
+        follow();
+        return true;
     }
 
     private boolean adjust(int by) {
@@ -137,9 +195,12 @@ public final class ChoiceList extends WidgetGroup {
      * Scrolls as far as showing the highlighted row takes.
      */
     private void follow() {
-        var row = rows.getChild(selected());
+        var row = items.get(selected());
+        // The top row of a column brings its heading along.
+        boolean headed = groups.inColumn(selected()) && selected() == groups.first(selected());
+        float height = row.getHeight() + (headed ? LINE : 0);
         // It takes the top edge for y, whatever its documentation says.
-        pane.scrollTo(0, row.getTop(), row.getWidth(), row.getHeight());
+        pane.scrollTo(0, bottomOf(row) + height, row.getWidth(), height);
     }
 
     /**
@@ -147,10 +208,32 @@ public final class ChoiceList extends WidgetGroup {
      */
     private void keepInView() {
         float top = rows.getHeight() - pane.getScrollY(), bottom = top - pane.getHeight();
-        int first = 0, last = rows.getChildren().size - 1;
-        while (first < last && rows.getChild(first).getTop() > top) first++;
-        while (last > 0 && rows.getChild(last).getY() < bottom) last--;
+        int first = groups.first(selected()), last = groups.last(selected());
+        // None of the highlighted row's column may show, such as the rows under the columns once scrolled off.
+        if (!anyShows(first, last, bottom, top)) {
+            first = 0;
+            last = items.size() - 1;
+        }
+        while (first < last && bottomOf(items.get(first)) + items.get(first).getHeight() > top) first++;
+        while (last > 0 && bottomOf(items.get(last)) < bottom) last--;
         highlight.keepWithin(first, last);
+    }
+
+    private boolean anyShows(int first, int last, float bottom, float top) {
+        for (int i = first; i <= last; i++) {
+            float y = bottomOf(items.get(i));
+            if (y >= bottom && y + items.get(i).getHeight() <= top) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Height of {@code row}'s lower edge above that of all the rows.
+     */
+    private float bottomOf(Actor row) {
+        float y = 0;
+        for (var actor = row; actor != rows; actor = actor.getParent()) y += actor.getY();
+        return y;
     }
 
     @Override
@@ -210,9 +293,9 @@ public final class ChoiceList extends WidgetGroup {
     @Override
     public float getPrefWidth() {
         int widest = 0;
-        for (var row : rows.getChildren()) widest = Math.max(widest, textWidth(((Row) row).getText().toString()));
+        for (var row : items) widest = Math.max(widest, textWidth(row.getText().toString()));
         // One more, as libGDX may count the space after the last letter.
-        return widest + 1 + 2 * markWidth();
+        return columnCount * (widest + 1 + 2 * markWidth()) + (columnCount - 1) * COLUMN_GAP;
     }
 
     @Override
@@ -231,6 +314,12 @@ public final class ChoiceList extends WidgetGroup {
     @Override
     public float getMinHeight() {
         return Math.min(getPrefHeight(), 3 * LINE);
+    }
+
+    /**
+     * The next {@code rows} rows under the heading {@code title}, asked every frame.
+     */
+    public record Section(Supplier<String> title, int rows) {
     }
 
     /**

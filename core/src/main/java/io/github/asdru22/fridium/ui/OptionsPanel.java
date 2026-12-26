@@ -23,6 +23,7 @@ import io.github.asdru22.fridium.ui.stage.LiveLabel;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -31,7 +32,8 @@ import java.util.function.Supplier;
  * Client side: the options, one {@link Page} at a time, a title over a {@link ChoiceList}: over a game a pause page
  * (resume, options, quit game), then the options page (language, fullscreen, sound, UI, keybinds), then
  * the sound page (volume of effects and music, reset; left and right change them, a click only makes them louder), the UI page (attack bar style, bar
- * text style, reset) or the keybinds page (a row per {@link Action} with its key, reset). Picking an action's row starts a
+ * text style, reset) or the keybinds page (a row per {@link Action} with its key, in two columns by
+ * {@link Action.Category}, reset and back under them). Picking an action's row starts a
  * {@link Rebind}, during which no key or click means anything else. Every change is saved at once. The menu shows it
  * through {@link io.github.asdru22.fridium.screens.OptionsScreen}, starting at the options page; a game over itself,
  * starting at the pause page. Only the menu's options page has a row to change the player's name, which hands over to its
@@ -43,6 +45,12 @@ public final class OptionsPanel extends Table {
      * Font pixels between the title, the list and why a rebind was refused, and left free on either side of the latter.
      */
     private static final int GAP = 4, MARGIN = 6;
+    /**
+     * The categories of actions in each column of the keybinds page, top to bottom.
+     */
+    private static final List<List<Action.Category>> KEY_COLUMNS = List.of(
+        List.of(Action.Category.MOVEMENT, Action.Category.COMBAT),
+        List.of(Action.Category.ITEMS, Action.Category.OTHER));
 
     /**
      * {@code adjust} gets -1 for left and 1 for right.
@@ -159,12 +167,14 @@ public final class OptionsPanel extends Table {
         clearChildren();
         var rows = rows();
         add(skin.heading(() -> Text.get(next.title))).spaceBottom(GAP).row();
-        add(new ChoiceList(skin, rows.stream().map(Row::label).toList(), 0, row -> {
+        var list = new ChoiceList(skin, rows.stream().map(Row::label).toList(), 0, row -> {
             // A row pressed before the wait and let go during it.
             if (!capturing()) rows.get(row).pick().run();
         }).adjusted((row, by) -> {
             if (!capturing()) rows.get(row).adjust().accept(by);
-        })).growX().row();
+        });
+        if (page == Page.KEYBINDS) list.columns(keyColumns());
+        add(list).growX().row();
         var clash = new LiveLabel(this::clash, skin.error);
         clash.setWrap(true);
         clash.setAlignment(Align.center);
@@ -293,7 +303,11 @@ public final class OptionsPanel extends Table {
 
     private List<Row> keybindRows() {
         var rows = new ArrayList<Row>();
-        for (var action : Action.values()) rows.add(new Row(() -> binding(action), () -> rebind.start(action)));
+        // In the order the columns show them.
+        for (var column : KEY_COLUMNS)
+            for (var category : column)
+                for (var action : actions(category))
+                    rows.add(new Row(() -> binding(action), () -> rebind.start(action)));
         rows.add(new Row(() -> Text.get(Txt.OPTIONS_RESET), () -> {
             controls.reset();
             rebind.reset();
@@ -301,6 +315,16 @@ public final class OptionsPanel extends Table {
         }));
         rows.add(backRow());
         return rows;
+    }
+
+    private List<List<ChoiceList.Section>> keyColumns() {
+        return KEY_COLUMNS.stream().map(column -> column.stream()
+            .map(category -> new ChoiceList.Section(() -> Text.get(category.title()), actions(category).size()))
+            .toList()).toList();
+    }
+
+    private static List<Action> actions(Action.Category category) {
+        return Arrays.stream(Action.values()).filter(action -> action.category() == category).toList();
     }
 
     /**
