@@ -22,9 +22,9 @@ public interface HoldRule {
     Step step(World world, Entity hero, Entity held);
 
     /**
-     * The text a player is told, once each time, when {@link #step} refuses its hold; only read then.
+     * The text a player is told, once each time, when {@link #step} refuses its hold of {@code held}; only read then.
      */
-    default Txt refusal() {
+    default Txt refusal(Entity held) {
         throw new UnsupportedOperationException(getClass().getSimpleName() + " never refuses");
     }
 
@@ -38,7 +38,7 @@ public interface HoldRule {
          */
         RESTART,
         /**
-         * As {@link #RESTART}, and the player is told {@link #refusal()} once until a tick counts again.
+         * As {@link #RESTART}, and the player is told {@link #refusal} once until a tick counts again.
          */
         REFUSE
     }

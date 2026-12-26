@@ -175,6 +175,22 @@ class HoldSystemTest {
         }
 
         @Test
+        void aDoorShutDuringAHoldStartsItOverAndSaysWhy() {
+            var component = door.getComponent(DoorComponent.class).orElseThrow();
+            hold(DOOR, 6);
+            component.shut = true;
+            hold(DOOR, 20);
+            assertTrue(done.isEmpty());
+            assertEquals(0, holding().seconds);
+            assertEquals(List.of(Txt.DOOR_SHUT), refused);
+            component.shut = false;
+            hold(DOOR, 7);
+            assertTrue(done.isEmpty());
+            hold(DOOR, 1);
+            assertEquals(List.of(door), done);
+        }
+
+        @Test
         void aDyingHeroIsNotWaitedFor() {
             world.spawn()
                 .addComponent(PlayerInputComponent.class, new PlayerInputComponent())

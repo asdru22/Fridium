@@ -46,7 +46,7 @@ public final class HoldSystem implements GameSystem {
                     return;
                 }
                 case REFUSE -> {
-                    if (!hold.refused) listener.refused(hero, holdable.rule().refusal());
+                    if (!hold.refused) listener.refused(hero, holdable.rule().refusal(held));
                     hold.refused = true;
                     hold.seconds = 0;
                     return;

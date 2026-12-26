@@ -310,6 +310,10 @@ public final class Protocol {
          */
         public String[] waiting;
         /**
+         * For a door: a fight keeps it shut ({@link io.github.asdru22.fridium.components.level.DoorComponent#shut}).
+         */
+        public boolean shut;
+        /**
          * For a pile of coins: how many it is worth; 0 for anything else.
          */
         public int amount;
