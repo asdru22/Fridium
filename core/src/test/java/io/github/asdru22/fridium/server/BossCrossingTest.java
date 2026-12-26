@@ -1,13 +1,21 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.ai.CalledComponent;
+import io.github.asdru22.fridium.components.ai.ReinforcementsComponent;
+import io.github.asdru22.fridium.components.combat.BossComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Network;
@@ -184,14 +192,12 @@ class BossCrossingTest {
     }
 
     @Test
-    void theWayOnwardIsShutUntilEveryMobIsDead() {
+    void theWayOnwardIsShutUntilTheBossIsDead() {
         atTheCampfire();
         cross(BOSS);
         matches.tick(Network.TICK);
-        int mobs = living().size();
-        assertTrue(mobs >= 7, "a big fight: " + mobs);
-        killMobs(mobs - 1);
-        assertTrue(shut(NEXT), "one lives");
+        assertEquals(1, living().size(), "he waits alone");
+        assertTrue(shut(NEXT));
         hold(NEXT);
         assertEquals(BOSS, matches.match().room());
         killMobs(1);
@@ -204,13 +210,10 @@ class BossCrossingTest {
     }
 
     @Test
-    void aReloadedGameIsBackInTheBosssRoomWithTheSameMobsDead() {
+    void aReloadedGameIsBackInTheBosssRoomAndHeStaysDeadOnceHeIs() {
         atTheCampfire();
         cross(BOSS);
-        var all = living();
-        killMobs(3);
         var left = living();
-        assertEquals(all.size() - 3, left.size());
         for (int i = 0; i < 2; i++) {
             reload();
             assertEquals(BOSS, matches.match().room());
@@ -246,6 +249,85 @@ class BossCrossingTest {
         assertFalse(bob.dead());
         var health = bob.hero.getComponent(HealthComponent.class).orElseThrow();
         assertEquals(health.max() * 0.3, health.current(), 1e-6);
+    }
+
+    private Entity boss() {
+        return matches.match().world().first(BossComponent.class).orElseThrow();
+    }
+
+    private double share() {
+        return boss().getComponent(HealthComponent.class).orElseThrow().fraction();
+    }
+
+    private boolean has(EffectDef effect) {
+        return boss().getComponent(EffectsComponent.class).orElseThrow().active().stream().anyMatch(a -> a.def == effect);
+    }
+
+    private void topple(int count) {
+        var match = matches.match();
+        for (var at : Pillars.standing(match.level()).subList(0, count))
+            assertTrue(match.changer().change(match.world(), Pillars.fall(match.level(), at.x, at.y)));
+        assertTrue(matches.tick(Network.TICK), "saved as it falls, his health with it");
+    }
+
+    private boolean chestShut() {
+        return matches.match().world().first(ChestComponent.class).orElseThrow()
+            .getComponent(ChestComponent.class).orElseThrow().shut;
+    }
+
+    /**
+     * Closing the game in the middle of the fight gives nothing back: neither pillars nor his health, and what he is
+     * follows from the pillars.
+     */
+    @Test
+    void aReloadInTheFightKeepsHisHealthAndThePillars() {
+        atTheCampfire();
+        cross(BOSS);
+        var health = boss().getComponent(HealthComponent.class).orElseThrow();
+        health.hurt(health.max() * 0.4);
+        topple(3);
+        for (int i = 0; i < 3; i++) {
+            reload();
+            assertEquals(0.6, share(), 1e-6, "reload " + (i + 1));
+            assertEquals(1, Pillars.standing(matches.match().level()).size());
+            assertTrue(has(Effects.ARMORED));
+            assertFalse(has(Effects.ENRAGED));
+            assertTrue(chestShut());
+        }
+        topple(1);
+        reload();
+        assertTrue(Pillars.standing(matches.match().level()).isEmpty());
+        assertTrue(has(Effects.ENRAGED), "still angry");
+        assertFalse(has(Effects.ARMORED));
+        assertEquals(0.6, share(), 1e-6);
+        killMobs(1);
+        matches.tick(Network.TICK);
+        assertFalse(chestShut());
+        reload();
+        assertFalse(chestShut(), "nor shut again");
+        assertTrue(matches.match().world().first(BossComponent.class).isEmpty());
+    }
+
+    /**
+     * Whom he called is not kept: they are gone, and he calls anew after his first wait.
+     */
+    @Test
+    void whomHeCalledIsGoneAfterAReload() {
+        atTheCampfire();
+        cross(BOSS);
+        var match = matches.match();
+        for (var player : party.players().values())
+            player.hero.getComponent(TransformComponent.class).orElseThrow().pos.set(12, 4, 1);
+        for (int i = 0; i < 30 * Network.TICK_RATE && match.world().first(CalledComponent.class).isEmpty(); i++) {
+            match.world().each(HealthComponent.class, h -> h.set(h.max()));
+            matches.tick(Network.TICK);
+        }
+        assertTrue(match.world().first(CalledComponent.class).isPresent());
+        reload();
+        assertTrue(matches.match().world().first(CalledComponent.class).isEmpty());
+        assertEquals(1, living().size());
+        var call = boss().getComponent(ReinforcementsComponent.class).orElseThrow();
+        assertEquals(call.call.first(), call.cooldown, 1);
     }
 
     @Test

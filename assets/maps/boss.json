@@ -2,7 +2,7 @@
 "width": 25,
 "height": 25,
 "room": { "slot": "boss", "from": 1, "to": 0, "weight": 1 },
-"tiles": [ "", "castle_wall castle_wall", "castle_floor", "castle_carpet", "castle_floor castle_wall castle_wall" ],
+"tiles": [ "", "castle_wall castle_wall", "castle_floor", "castle_carpet", "castle_floor pillar pillar" ],
 "rows": [
 	"1111111111111111111111111",
 	"1222222222223222222222221",
@@ -34,9 +34,9 @@
 "decoRows": null,
 "pools": [
 	{
-		"name": "groups",
+		"name": "boss",
 		"mobs": [
-			{ "enemy": "orc", "weight": 1 }
+			{ "enemy": "orc_warlord", "weight": 1 }
 		]
 	}
 ],
@@ -47,30 +47,7 @@
 	{ "kind": "hero", "f": 21, "g": 4 },
 	{ "kind": "door", "f": 23, "g": 4, "to": "entrance", "turn": 3 },
 	{ "kind": "door", "f": 12, "g": 23, "to": "onward" },
-	{ "kind": "mob", "f": 11, "g": 12, "pool": "groups" },
-	{ "kind": "mob", "f": 12, "g": 12, "pool": "groups" },
-	{ "kind": "mob", "f": 13, "g": 12, "pool": "groups" },
-	{ "kind": "mob", "f": 11, "g": 13, "pool": "groups" },
-	{ "kind": "mob", "f": 12, "g": 13, "pool": "groups" },
-	{ "kind": "mob", "f": 13, "g": 13, "pool": "groups" },
-	{ "kind": "mob", "f": 4, "g": 11, "pool": "groups" },
-	{ "kind": "mob", "f": 5, "g": 11, "pool": "groups" },
-	{ "kind": "mob", "f": 4, "g": 12, "pool": "groups" },
-	{ "kind": "mob", "f": 5, "g": 12, "pool": "groups" },
-	{ "kind": "mob", "f": 4, "g": 13, "pool": "groups" },
-	{ "kind": "mob", "f": 5, "g": 13, "pool": "groups" },
-	{ "kind": "mob", "f": 11, "g": 19, "pool": "groups" },
-	{ "kind": "mob", "f": 12, "g": 19, "pool": "groups" },
-	{ "kind": "mob", "f": 13, "g": 19, "pool": "groups" },
-	{ "kind": "mob", "f": 11, "g": 20, "pool": "groups" },
-	{ "kind": "mob", "f": 12, "g": 20, "pool": "groups" },
-	{ "kind": "mob", "f": 13, "g": 20, "pool": "groups" },
-	{ "kind": "mob", "f": 19, "g": 17, "pool": "groups" },
-	{ "kind": "mob", "f": 20, "g": 17, "pool": "groups" },
-	{ "kind": "mob", "f": 21, "g": 17, "pool": "groups" },
-	{ "kind": "mob", "f": 19, "g": 18, "pool": "groups" },
-	{ "kind": "mob", "f": 20, "g": 18, "pool": "groups" },
-	{ "kind": "mob", "f": 21, "g": 18, "pool": "groups" },
+	{ "kind": "mob", "f": 12, "g": 12, "pool": "boss" },
 	{ "kind": "chest", "f": 3, "g": 21 }
 ]
 }

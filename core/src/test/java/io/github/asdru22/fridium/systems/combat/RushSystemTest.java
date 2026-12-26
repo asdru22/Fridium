@@ -39,6 +39,7 @@ import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.stats.Stat;
@@ -64,7 +65,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RushSystemTest {
     private static final float TICK = Network.TICK;
     private static final Rush RUSH = ((BullRush) Enemies.ORC_BRUTE.ability()).rush();
-    private static final int WINDUP = Math.round((RUSH.warning() + RushSystem.DRAWN_LATE) / TICK);
+    private static final int WINDUP = Math.round((RUSH.warning() + Network.DRAWN_LATE) / TICK);
     private static final String OPEN = ".".repeat(20);
     /**
      * What a rush of a brute as defined deals to someone without defense.
@@ -96,7 +97,8 @@ class RushSystemTest {
             .addSystem(new ChaseSystem(nav))
             .addSystem(new StrikeSystem(rng, hits, nav))
             .addSystem(new HopSystem(level))
-            .addSystem(new RushSystem(rng, level, hits))
+            .addSystem(new RushSystem(rng, level, hits, new LevelChanger(level, nav, change -> {
+            })))
             .addSystem(new PhysicsSystem(level))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())

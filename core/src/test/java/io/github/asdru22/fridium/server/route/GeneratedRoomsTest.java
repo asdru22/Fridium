@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.route.FightSize;
 import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -72,12 +73,14 @@ class GeneratedRoomsTest {
     }
 
     @Test
-    void chestsAreOfTheDepthsTier() {
+    void chestsAreOfTheDepthsTierAndABosssOfTheNext() {
         for (int depth = 1; depth <= 12; depth++)
             for (long seed = 0; seed < 5; seed++)
-                for (var room : Route.of(seed, depth).rooms())
+                for (var room : Route.of(seed, depth).rooms()) {
+                    var tier = room.boss() ? LootTiers.above(depth) : LootTiers.of(depth);
                     for (var chest : build(seed, room).markers(MarkerKind.CHEST))
-                        assertEquals(LootTables.id(LootTiers.of(depth).chest()), chest.ref(), room.toString());
+                        assertEquals(LootTables.id(tier.chest()), chest.ref(), room.toString());
+                }
     }
 
     @Test
@@ -92,7 +95,14 @@ class GeneratedRoomsTest {
     }
 
     private static int mobs(RoomId room, long seed) {
-        return Content.FIGHT.clusters(room, new SplittableRandom(seed)).stream().mapToInt(c -> c.pieces().size()).sum();
+        return Content.FIGHT.clusters(fight(room), new SplittableRandom(seed)).stream().mapToInt(c -> c.pieces().size()).sum();
+    }
+
+    /**
+     * A request for {@code room} holding a fight, whatever its route says.
+     */
+    private static RoomRequest fight(RoomId room) {
+        return new RoomRequest(room, List.of(), Contents.of(Content.FIGHT), Zones.of(1, room.depth()), 1);
     }
 
     /**
@@ -101,7 +111,7 @@ class GeneratedRoomsTest {
     private static Set<List<String>> groups(int depth) {
         var seen = new HashSet<List<String>>();
         for (long seed = 0; seed < 300; seed++)
-            for (var cluster : Content.FIGHT.clusters(RoomId.spine(depth), new SplittableRandom(seed)))
+            for (var cluster : Content.FIGHT.clusters(fight(RoomId.spine(depth)), new SplittableRandom(seed)))
                 seen.add(cluster.pieces().stream().map(Piece::ref).toList());
         return seen;
     }

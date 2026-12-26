@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
@@ -10,6 +11,8 @@ import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.NetKind;
+
+import java.util.Set;
 
 /**
  * Server side: a chest on the floor that every player opens once, for their own {@code table} roll, by pressing the
@@ -24,12 +27,19 @@ public final class Chest {
     }
 
     public static Entity spawn(World world, LootTable table, float f, float g) {
-        var chest = new ChestComponent(table);
+        return spawn(world, table, Set.of(), f, g);
+    }
+
+    /**
+     * A chest nobody sees or opens while a mob from one of the markers {@code keepers} lives.
+     */
+    public static Entity spawn(World world, LootTable table, Set<Marker> keepers, float f, float g) {
+        var chest = new ChestComponent(table, keepers);
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(ChestComponent.class, chest)
             // A chest a player opened is gone for them only.
-            .addComponent(VisibilityComponent.class, new VisibilityComponent(id -> !chest.openedBy.contains(id)))
+            .addComponent(VisibilityComponent.class, new VisibilityComponent(id -> !chest.shut && !chest.openedBy.contains(id)))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.CHEST, null));
     }
 }

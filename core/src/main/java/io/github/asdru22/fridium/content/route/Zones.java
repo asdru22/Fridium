@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content.route;
 
+import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.terrain.Span;
 import io.github.asdru22.fridium.content.terrain.Terrain;
 import io.github.asdru22.fridium.content.terrain.Terrains;
@@ -25,11 +26,12 @@ public final class Zones {
     }
 
     /**
-     * What zone {@code number}, from 1, is made of: always grass and castles, until there is another kind. Not a
+     * What zone {@code number}, from 1, is made of: always grass and castles and the same boss, until there is another kind. Not a
      * constant: this class may load while the {@link Terrains} are still being made.
      */
     private static ZoneDef def(int number) {
-        return new ZoneDef(List.of(Terrains.MEADOW, Terrains.FOREST, Terrains.HILLS, Terrains.ROCKY), Terrains.CASTLE);
+        return new ZoneDef(List.of(Terrains.MEADOW, Terrains.FOREST, Terrains.HILLS, Terrains.ROCKY), Terrains.CASTLE,
+            Enemies.ORC_WARLORD);
     }
 
     /**
@@ -51,7 +53,7 @@ public final class Zones {
                 // Every zone before this one had one depth that is no big area.
                 if (at == depth) return new ZoneDepth(zone, place, length,
                     place == length ? OptionalInt.empty() : OptionalInt.of(at - (zone - 1)),
-                    open ? land : def.stronghold());
+                    open ? land : def.stronghold(), def.boss());
             }
             before += length;
         }

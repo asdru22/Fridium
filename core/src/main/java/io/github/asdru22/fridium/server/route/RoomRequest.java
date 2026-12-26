@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.route.ZoneDepth;
 import io.github.asdru22.fridium.content.route.Zones;
 
@@ -33,5 +34,12 @@ public record RoomRequest(RoomId room, List<Exit> exits, Contents contents, Zone
      */
     public RoomKind kind() {
         return RoomKind.of(room, zone);
+    }
+
+    /**
+     * What a chest of the room gives, unless its map names a table of its own.
+     */
+    LootTable chest() {
+        return kind().chests(room.depth()).chest();
     }
 }

@@ -17,7 +17,7 @@ import java.util.SplittableRandom;
  */
 record Trader(ContentKind kind, NpcDef who) implements Content {
     @Override
-    public List<Cluster> clusters(RoomId room, SplittableRandom rng) {
+    public List<Cluster> clusters(RoomRequest request, SplittableRandom rng) {
         return List.of(Cluster.of(Piece.npc(who)));
     }
 

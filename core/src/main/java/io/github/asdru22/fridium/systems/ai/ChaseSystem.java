@@ -15,9 +15,11 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Movement;
+import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -150,9 +152,19 @@ public final class ChaseSystem implements GameSystem {
             float strength = steer.len();
             if (strength < DEAD_ZONE) return;
             if (strength > 1) steer.scl(1 / strength);
-            vel.v.x = steer.x * ai.speed;
-            vel.v.y = steer.y * ai.speed;
+            float speed = speed(e, ai);
+            vel.v.x = steer.x * speed;
+            vel.v.y = steer.y * speed;
         }));
+    }
+
+    /**
+     * Tiles per second it walks at: its {@link Stat#MOVE_SPEED}, which effects change, or its chase's speed for one
+     * without that stat, such as a pet.
+     */
+    private static float speed(Entity e, ChaseAIComponent ai) {
+        float stat = Combat.stat(e, Stat.MOVE_SPEED);
+        return stat > 0 ? stat : ai.speed;
     }
 
     private void updateChasing(ChaseAIComponent ai, Vector3 pos) {

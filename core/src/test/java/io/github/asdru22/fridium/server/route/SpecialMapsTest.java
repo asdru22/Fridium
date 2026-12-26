@@ -1,10 +1,15 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.Pillars;
+import io.github.asdru22.fridium.level.SpawnPool;
 import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.level.area.Spot;
 import org.junit.jupiter.api.Test;
@@ -124,29 +129,29 @@ class SpecialMapsTest {
     }
 
     @Test
-    void theArenaIsFilledWithTheFightOfItsDepthInGroups() {
-        var places = BOSS.markers(MarkerKind.MOB).stream().map(SpecialMapsTest::at).toList();
-        var entrance = BOSS.markers(MarkerKind.DOOR).stream().filter(d -> d.ref().equals("entrance")).findFirst()
-            .orElseThrow();
-        var kinds = new HashSet<String>();
-        int lancers = 0;
-        for (long seed = 0; seed < 60; seed++) {
-            var filled = MapFill.fill(BOSS, boss(seed, Depths.last(seed)));
+    void theArenaIsFilledWithTheZonesBossAndAChestOfTheNextTier() {
+        var middle = new Spot(12, 12);
+        for (long seed = 0; seed < 20; seed++) {
+            int depth = Depths.last(seed);
+            var filled = MapFill.fill(BOSS, boss(seed, depth));
             var mobs = filled.markers(MarkerKind.MOB);
-            for (var mob : mobs) {
-                kinds.add(mob.ref());
-                assertTrue(places.contains(at(mob)), mob.toString());
-                assertTrue(Math.hypot(mob.f() - entrance.f(), mob.g() - entrance.g()) > 9, mob + " by the entrance");
-                assertNotNull(filled.pool(mob.ref()));
-                if (!mob.ref().equals("orc_lancer")) continue;
-                lancers++;
-                assertTrue(mobs.stream().anyMatch(b -> b != mob && b.ref().equals("orc_lancer")
-                    && Math.hypot(b.f() - mob.f(), b.g() - mob.g()) <= 2), "a lancer alone: seed " + seed);
-            }
-            assertNull(filled.pools().stream().filter(p -> p.name().equals(MapFill.GROUPS)).findFirst().orElse(null));
+            assertEquals(1, mobs.size());
+            assertEquals(middle, at(mobs.getFirst()));
+            var pool = filled.pool(mobs.getFirst().ref());
+            assertEquals(List.of(Zones.of(seed, depth).boss()), pool.entries().stream().map(SpawnPool.Entry::enemy).toList());
+            assertEquals(LootTables.id(LootTiers.above(depth).chest()), filled.markers(MarkerKind.CHEST).getFirst().ref());
+            assertEquals(1, filled.pools().size(), "the map's own pool is gone");
         }
-        assertEquals(Set.of("orc", "orc_brute", "orc_lancer", "orc_scout"), kinds, "not only the map's own orc");
-        assertTrue(lancers > 20, "lancers " + lancers);
+    }
+
+    @Test
+    void theArenasPillarsAreThoseABossBringsDown() {
+        var standing = Pillars.standing(BOSS).stream().map(at -> new Spot(at.x, at.y)).toList();
+        assertEquals(new HashSet<>(pillars()), new HashSet<>(standing));
+        var level = Depths.map("boss");
+        for (var at : standing) level.change(Pillars.fall(level, at.f(), at.g()));
+        assertTrue(Pillars.standing(level).isEmpty());
+        assertTrue(pillars().stream().allMatch(at -> level.column(at.f(), at.g()).equals(List.of(Blocks.CASTLE_FLOOR))));
     }
 
     @Test

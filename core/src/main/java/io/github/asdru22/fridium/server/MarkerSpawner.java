@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.level.BossMarkers;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.PlayerIds;
@@ -65,8 +66,9 @@ final class MarkerSpawner {
             for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at))
                 placed(at, Item.spawn(world, ItemInstance.plain(Items.get(at.ref())), at.f(), at.g()));
         }
+        var bosses = BossMarkers.of(level);
         for (var at : level.markers(MarkerKind.CHEST))
-            placed(at, Chest.spawn(world, LootTables.get(at.ref()), at.f(), at.g()));
+            placed(at, Chest.spawn(world, LootTables.get(at.ref()), bosses, at.f(), at.g()));
         spawnCampfires();
         doors.forEach((at, exit) -> Grounding.ground(level, Door.spawn(world, exit.to(), exit.way().look,
             exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));

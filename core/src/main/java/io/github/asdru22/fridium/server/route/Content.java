@@ -23,6 +23,10 @@ public interface Content {
      */
     Content FIGHT = new Fight();
     /**
+     * The zone's boss, alone in its room.
+     */
+    Content BOSS = new Boss();
+    /**
      * A chest.
      */
     Content LOOT = new Loot();
@@ -42,7 +46,7 @@ public interface Content {
     /**
      * Every kind, to be found by {@link #named}.
      */
-    List<Content> ALL = List.of(FIGHT, LOOT, MERCHANT, ENCHANTER, CAMPFIRE);
+    List<Content> ALL = List.of(FIGHT, BOSS, LOOT, MERCHANT, ENCHANTER, CAMPFIRE);
 
     /**
      * The kind called {@code id}.
@@ -77,9 +81,9 @@ public interface Content {
     }
 
     /**
-     * What this content puts in {@code room}, rolled from {@code rng}, which follows from the room's seed.
+     * What this content puts in the room of {@code request}, rolled from {@code rng}, which follows from the room's seed.
      */
-    List<Cluster> clusters(RoomId room, SplittableRandom rng);
+    List<Cluster> clusters(RoomRequest request, SplittableRandom rng);
 
     /**
      * The NPC this content is, if it is one: a big area finds it a place of its own beside the way.

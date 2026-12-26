@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.function.BiConsumer;
 
 /**
  * Builds a room of the run from its seed alone, a side room or, should its big area or its hand-made map fail, any
@@ -28,7 +29,7 @@ public final class GeneratedRooms implements RoomSource {
      * Which layout this builds. Raise it with any change that builds another level from the same request, so a saved
      * room's state, kept by marker tile, is dropped rather than applied to other tiles.
      */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
     /**
      * The pin of every room built here.
      */
@@ -42,13 +43,14 @@ public final class GeneratedRooms implements RoomSource {
      */
     static final int BRANCH_MIN = 7, BRANCH_MAX = 11;
     /**
-     * Floor tiles across a room of each kind inside its walls, each way. The boss's has room to run in a big fight.
+     * Floor tiles across a room of each kind inside its walls, each way, and its walls and pillars. The boss's has room
+     * to charge around four pillars he brings down, and walls nobody climbs.
      */
-    private static final Map<RoomKind, Span> SIZES = new EnumMap<>(Map.of(
-        RoomKind.AREA, new Span(SPINE_MIN, SPINE_MAX),
-        RoomKind.CAMPFIRE, new Span(SPINE_MIN, SPINE_MAX),
-        RoomKind.SIDE, new Span(BRANCH_MIN, BRANCH_MAX),
-        RoomKind.BOSS, new Span(17, 21)));
+    private static final Map<RoomKind, Shape> SHAPES = new EnumMap<>(Map.of(
+        RoomKind.AREA, new Shape(new Span(SPINE_MIN, SPINE_MAX), Blocks.WALL, Plan::scatter),
+        RoomKind.CAMPFIRE, new Shape(new Span(SPINE_MIN, SPINE_MAX), Blocks.WALL, Plan::scatter),
+        RoomKind.SIDE, new Shape(new Span(BRANCH_MIN, BRANCH_MAX), Blocks.WALL, Plan::scatter),
+        RoomKind.BOSS, new Shape(new Span(17, 21), Blocks.CASTLE_WALL, Plan::arena)));
     /**
      * Tiles from one door to the next along a wall, at least.
      */
@@ -62,6 +64,10 @@ public final class GeneratedRooms implements RoomSource {
      * Floor tiles per pillar, about.
      */
     private static final int TILES_PER_PILLAR = 30;
+    /**
+     * Tiles, along each axis, from the middle of a boss's room to each of its pillars.
+     */
+    private static final int ARENA_REACH = 4;
     /**
      * Chance a free floor tile gets a tuft of grass.
      */
@@ -85,8 +91,8 @@ public final class GeneratedRooms implements RoomSource {
         var room = request.room();
         var rng = new SplittableRandom(request.seed());
         var exits = request.exits();
-        var size = SIZES.get(request.kind());
-        int width = size.roll(rng) + 2, height = size.roll(rng) + 2;
+        var shape = SHAPES.get(request.kind());
+        int width = shape.size.roll(rng) + 2, height = shape.size.roll(rng) + 2;
         var plan = new Plan(width, height);
         var b = Level.builder(width, height);
 
@@ -105,14 +111,12 @@ public final class GeneratedRooms implements RoomSource {
         b.mark(new Marker(MarkerKind.HERO, heroF, heroG));
         for (int df = -1; df <= 1; df++) for (int dg = -1; dg <= 1; dg++) plan.keep(heroF + df, heroG + dg);
 
-        int floor = (width - 2) * (height - 2);
-        int pillars = rng.nextInt(floor / TILES_PER_PILLAR + 1);
-        for (int i = 0; i < pillars; i++) plan.pillar(rng);
+        shape.pillars.accept(plan, rng);
 
         var contents = request.contents();
         var pools = new ArrayList<String>();
         for (var content : contents.held())
-            for (var cluster : content.clusters(room, rng)) {
+            for (var cluster : content.clusters(request, rng)) {
                 int[] first = null;
                 for (var piece : cluster.pieces()) {
                     if (piece.pool() != null && !pools.contains(piece.pool().name())) {
@@ -129,8 +133,12 @@ public final class GeneratedRooms implements RoomSource {
 
         for (int f = 0; f < width; f++)
             for (int g = 0; g < height; g++) {
+                if (plan.brittle[f][g]) {
+                    b.column(f, g, List.of(Blocks.GRASS, Blocks.PILLAR));
+                    continue;
+                }
                 if (plan.wall(f, g)) {
-                    b.column(f, g, wall());
+                    b.column(f, g, wall(shape.wall));
                     continue;
                 }
                 b.column(f, g, List.of(Blocks.GRASS));
@@ -195,10 +203,20 @@ public final class GeneratedRooms implements RoomSource {
         }
     }
 
-    private static List<BlockDef> wall() {
+    private static List<BlockDef> wall(BlockDef block) {
         var stack = new ArrayList<BlockDef>();
-        for (int h = 0; h <= Level.WALL_BLOCKS; h++) stack.add(Blocks.WALL);
+        for (int h = 0; h <= Level.WALL_BLOCKS; h++) stack.add(block);
         return stack;
+    }
+
+    /**
+     * What a kind of room is built like.
+     *
+     * @param size    floor tiles across inside its walls, each way
+     * @param wall    what its walls are stacks of
+     * @param pillars raises its pillars, before anything but its doors has a place
+     */
+    private record Shape(Span size, BlockDef wall, BiConsumer<Plan, SplittableRandom> pillars) {
     }
 
     /**
@@ -214,6 +232,10 @@ public final class GeneratedRooms implements RoomSource {
     private static final class Plan {
         private final int width, height;
         private final boolean[][] walls, kept, taken;
+        /**
+         * Which of the walls are pillars a boss brings down.
+         */
+        private final boolean[][] brittle;
 
         Plan(int width, int height) {
             this.width = width;
@@ -221,6 +243,7 @@ public final class GeneratedRooms implements RoomSource {
             walls = new boolean[width][height];
             kept = new boolean[width][height];
             taken = new boolean[width][height];
+            brittle = new boolean[width][height];
             for (int f = 0; f < width; f++)
                 for (int g = 0; g < height; g++) walls[f][g] = f == 0 || g == 0 || f == width - 1 || g == height - 1;
         }
@@ -235,6 +258,24 @@ public final class GeneratedRooms implements RoomSource {
 
         void keep(int f, int g) {
             kept[f][g] = true;
+        }
+
+        /**
+         * Raises a few pillars anywhere.
+         */
+        void scatter(SplittableRandom rng) {
+            int floor = (width - 2) * (height - 2);
+            int pillars = rng.nextInt(floor / TILES_PER_PILLAR + 1);
+            for (int i = 0; i < pillars; i++) pillar(rng);
+        }
+
+        /**
+         * Raises four pillars that may fall, one in each quarter of the room, with room to charge between them.
+         */
+        void arena(SplittableRandom rng) {
+            for (int f : new int[]{width / 2 - ARENA_REACH, width / 2 + ARENA_REACH})
+                for (int g : new int[]{height / 2 - ARENA_REACH, height / 2 + ARENA_REACH})
+                    walls[f][g] = brittle[f][g] = true;
         }
 
         /**

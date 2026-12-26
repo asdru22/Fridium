@@ -22,7 +22,8 @@ import java.util.Queue;
  * {@link io.github.asdru22.fridium.net.Protocol.Interact} that {@link #request} queues) and the hero is in reach. It
  * opens once per player: that player's own roll of the chest's table pops out of it, for them only, and the chest
  * disappears from their view ({@link Chest}). Other players still see it and open it
- * for their own roll. Add it after physics, so the drops land.
+ * for their own roll. A shut chest, whose boss lives, opens for nobody. Add it after physics, so the drops land, and after
+ * {@link io.github.asdru22.fridium.systems.level.DoorLockSystem}.
  */
 public final class ChestSystem implements GameSystem {
     private final LootRolls rolls;
@@ -72,7 +73,7 @@ public final class ChestSystem implements GameSystem {
         var contents = found.get().getComponent(ChestComponent.class).orElseThrow();
         var at = found.get().getComponent(TransformComponent.class);
         int id = connection.get().connectionId();
-        if (at.isEmpty() || contents.openedBy.contains(id)) return;
+        if (at.isEmpty() || contents.shut || contents.openedBy.contains(id)) return;
         if (!Reach.within(from.get().pos, at.get().pos, Chest.REACH)) return;
         var owner = ids.of(id);
         if (owner == null) return;

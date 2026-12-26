@@ -17,9 +17,10 @@ import java.util.List;
  *               flying over its top
  * @param air    whether it is an empty place in a stack, a gap under a floating block: nobody draws or picks it, and
  *               it never tops a stack
+ * @param brittle whether what charges into it brings it down ({@link io.github.asdru22.fridium.level.Pillars})
  */
 public record BlockDef(String id, SpriteRef sprite, float height, boolean solid, boolean hidden, boolean sealed,
-                       boolean air) {
+                       boolean air, boolean brittle) {
     public BlockDef {
         if (height != 1 && height != 0.5f) throw new IllegalArgumentException("Block height must be 1 or 0.5: " + id);
         if (air && !hidden) throw new IllegalArgumentException("Air must be hidden: " + id);
@@ -36,7 +37,9 @@ public record BlockDef(String id, SpriteRef sprite, float height, boolean solid,
         /** Projectiles never enter its tile, at any height. */
         SEALED,
         /** An empty place in a stack; implies {@link #HIDDEN}. */
-        AIR
+        AIR,
+        /** A boss that charges into it brings it down, with all that stands on it. */
+        BRITTLE
     }
 
     /**
@@ -46,7 +49,7 @@ public record BlockDef(String id, SpriteRef sprite, float height, boolean solid,
         var set = List.of(traits);
         boolean air = set.contains(Trait.AIR);
         return Blocks.REGISTRY.register(new BlockDef(id, sprite, height, set.contains(Trait.SOLID),
-            air || set.contains(Trait.HIDDEN), set.contains(Trait.SEALED), air));
+            air || set.contains(Trait.HIDDEN), set.contains(Trait.SEALED), air, set.contains(Trait.BRITTLE)));
     }
 
     /**
