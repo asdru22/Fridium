@@ -10,4 +10,11 @@ public record Enchant(EnchantmentDef def, int level) {
         if (def == null) throw new IllegalArgumentException("No enchantment");
         if (level < 1) throw new IllegalArgumentException(def.id() + ": level must be at least 1");
     }
+
+    /**
+     * Coins an enchanter asks for it ({@link EnchantmentDef#price}).
+     */
+    public int price() {
+        return def.price(level);
+    }
 }

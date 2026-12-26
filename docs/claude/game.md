@@ -137,8 +137,15 @@ next game starts a new one from the beginning. Judge new work against this, even
   worn twice). Bag of 40 cells (`InventoryComponent`). Items may need a
   hero level to wear.
 - Items give stat bonuses. Rarity: common, rare, epic, legendary, mythic.
-- An item holds up to 3 **enchantments** (e.g. protection, growth, leech, thorns), some of which cannot share an item.
-  Enchantments add stats or perks (effects on hit, on kill, on being hurt).
+- An item holds up to 3 **enchantments**, some of which cannot share an item. They add stats or perks (effects on hit,
+  on kill, on being hurt), at up to 3 or 4 levels. Weapons: leech, ambush (more damage to unhurt foes), finisher (more to
+  badly hurt ones), siphon (mana on kill). Armor: protection or thorns, growth, and siphon on helmets, last stand (survives
+  a killing hit, then recharges for minutes) on chestplates, getaway (faster for a moment when hurt) on boots. Artefacts:
+  growth, siphon, getaway.
+- Each item has up to 3 **offers** of its own, enchantments it can take or higher levels of those it has, high levels
+  rarer. They are made when an enchanter first sees the item and stay with it, in any hands; only buying one makes new
+  ones. A level costs the enchantment's base price (30 to 60 coins) times 1, 3, 6 or 10, in full also as an upgrade.
+  The rules are built; no enchanter offers them in play yet.
 - **Armor sets**: wearing all three pieces of one set (helmet, chestplate, boots) adds the set's bonuses and perks.
 - **Artefacts**: active ones are used with their slot's key (Ctrl for slot 1, Shift for slot 2 by default), may cost
   mana, and then cool down; passive ones (amulets) just give stats. Abilities may have cooldowns too; cooldown

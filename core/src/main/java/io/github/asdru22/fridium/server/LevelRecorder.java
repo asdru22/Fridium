@@ -23,7 +23,7 @@ final class LevelRecorder {
      */
     private final SplittableRandom rng;
     /**
-     * Whether a chest was opened since {@link #takeChanged} last asked.
+     * Whether a chest was opened, or enchantment offers rolled or bought, since {@link #takeChanged} last asked.
      */
     private boolean changed;
 
@@ -112,8 +112,30 @@ final class LevelRecorder {
     }
 
     /**
-     * Whether a chest was opened since the last call, so the game is saved now: closing the game must never let a
-     * chest be opened twice. Forgets it.
+     * The seed of an item's first enchantment offers ({@link LevelState#offerSeed}).
+     */
+    long offerSeed(String uid, String item, int twins) {
+        return state.offerSeed(uid, item, twins);
+    }
+
+    /**
+     * A player's items got their first offers.
+     */
+    void offersRolled() {
+        state.offersRolled();
+        changed = true;
+    }
+
+    /**
+     * A player bought an offer.
+     */
+    void offerBought() {
+        changed = true;
+    }
+
+    /**
+     * Whether a chest was opened, or enchantment offers rolled or bought, since the last call, so the game is saved
+     * now: closing the game must never let a chest be opened twice, nor undo a purchase. Forgets it.
      */
     boolean takeChanged() {
         boolean taken = changed;

@@ -11,16 +11,21 @@ import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * One item a player holds or that lies in the world: what it is, and what was done to it since, such as its
- * enchantments. Immutable: changing it means a new instance in its place. Two plain items of the same {@link ItemDef}
- * are equal.
+ * enchantments and what an enchanter offers for it. Immutable: changing it means a new instance in its place, which is
+ * how its offers go with it wherever it goes. Two items are equal if nothing tells them apart: plain ones of the same
+ * {@link ItemDef} are, until an enchanter saw one, as its offers are its own. What only asks which item it is, such as
+ * wearing one twice or a set, compares {@link #def}.
  *
  * @param def      what item it is
  * @param enchants at most {@link #MAX_ENCHANTS}, each a different enchantment, in the order they were applied
+ * @param offers   what an enchanter sells for it, or null while none saw it: unlike {@link Offers} with nothing left,
+ *                 it will get some
  */
-public record ItemInstance(ItemDef def, List<Enchant> enchants) implements StatGiver {
+public record ItemInstance(ItemDef def, List<Enchant> enchants, Offers offers) implements StatGiver {
     /**
      * Different enchantments one item can hold.
      */
@@ -33,19 +38,45 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants) implements StatG
     }
 
     /**
-     * {@code def} as loot, chests and starting kits give it: no enchantment.
+     * {@code def} as loot, chests and starting kits give it: no enchantment, and never seen by an enchanter.
      */
     public static ItemInstance plain(ItemDef def) {
-        return new ItemInstance(def, List.of());
+        return new ItemInstance(def, List.of(), null);
     }
 
     /**
-     * Whether {@link #withEnchant} accepts {@code enchantment}: the item already has it, or has room for another and
-     * holds none it is incompatible with ({@link Enchantments#compatible}).
+     * Whether {@link #withEnchant} accepts {@code enchantment}: the item already has it, or is of a kind that can hold
+     * it ({@link EnchantmentDef#fits}), has room for another and holds none it is incompatible with
+     * ({@link Enchantments#compatible}).
      */
     public boolean canEnchant(EnchantmentDef enchantment) {
         if (level(enchantment) > 0) return true;
-        return enchants.size() < MAX_ENCHANTS && conflict(enchantment) == null;
+        return enchantment.fits(def.type()) && enchants.size() < MAX_ENCHANTS && conflict(enchantment) == null;
+    }
+
+    /**
+     * Whether {@code enchant} would make this item better: it can take it, and has none of it or a lower level.
+     */
+    private boolean improvedBy(Enchant enchant) {
+        return canEnchant(enchant.def()) && enchant.level() > level(enchant.def());
+    }
+
+    /**
+     * This item as an enchanter saw it: with offers rolled from {@code seed}, or as it is if it has had offers since an
+     * earlier visit, even with nothing left among them.
+     */
+    public ItemInstance seen(long seed) {
+        return offers != null ? this : new ItemInstance(def, enchants, OfferRoll.of(this, seed));
+    }
+
+    /**
+     * Its offer number {@code index}, from 0, if {@code ticket} is that of its offers now ({@link Offers#ticket}):
+     * empty for one made to another item or before the last purchase.
+     */
+    public Optional<Enchant> offer(int index, int ticket) {
+        if (offers == null || offers.ticket() != ticket || index < 0 || index >= offers.list().size())
+            return Optional.empty();
+        return Optional.of(offers.list().get(index)).filter(this::improvedBy);
     }
 
     /**
@@ -67,10 +98,11 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants) implements StatG
 
     /**
      * This item with {@code enchant} added, or in place of the same enchantment at another level. The level is capped at
-     * the enchantment's {@link EnchantmentDef#maxLevel}.
+     * the enchantment's {@link EnchantmentDef#maxLevel}. An item an enchanter saw gets new offers, as the old ones
+     * were for the item as it was.
      *
-     * @throws IllegalStateException if the item already holds {@link #MAX_ENCHANTS} others, or one incompatible with it:
-     *                               check {@link #canEnchant}
+     * @throws IllegalStateException if the item is of a kind that cannot hold it, already holds {@link #MAX_ENCHANTS}
+     *                               others, or one incompatible with it: check {@link #canEnchant}
      */
     public ItemInstance withEnchant(Enchant enchant) {
         if (!canEnchant(enchant.def())) throw new IllegalStateException(def.id() + " cannot take " + enchant.def().id());
@@ -84,7 +116,8 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants) implements StatG
             } else next.add(e);
         }
         if (!replaced) next.add(capped);
-        return new ItemInstance(def, next);
+        var enchanted = new ItemInstance(def, next, null);
+        return offers == null ? enchanted : enchanted.seen(offers.next());
     }
 
     /**
@@ -101,7 +134,8 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants) implements StatG
     }
 
     /**
-     * What is sent over the network for it.
+     * What is sent over the network for it: everything but {@link Offers#next}, which would tell its owner what comes
+     * after a purchase. A save keeps that too ({@link io.github.asdru22.fridium.server.save.SavedItem}).
      */
     public Protocol.ItemData toData() {
         var data = new Protocol.ItemData();
@@ -112,21 +146,34 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants) implements StatG
             data.enchants[i] = enchants.get(i).def().id();
             data.levels[i] = enchants.get(i).level();
         }
+        if (offers == null) return data;
+        data.offers = offers.list().stream().map(e -> e.def().id()).toArray(String[]::new);
+        data.offerLevels = offers.list().stream().mapToInt(Enchant::level).toArray();
+        data.ticket = offers.ticket();
         return data;
     }
 
     /**
-     * The item {@code data} describes, or null for null (an empty cell).
+     * The item {@code data} describes, or null for null (an empty cell): a client's copy, which can show offers but not
+     * roll the next.
      *
      * @throws IllegalArgumentException for an unknown item or enchantment id
      */
     public static ItemInstance of(Protocol.ItemData data) {
         if (data == null) return null;
+        var offers = data.offers == null ? null : new Offers(enchants(data.offers, data.offerLevels), data.ticket, 0);
+        return new ItemInstance(Items.get(data.id), enchants(data.enchants, data.levels), offers);
+    }
+
+    /**
+     * The enchantment of each of {@code ids}, at the level at the same index; none for null.
+     *
+     * @throws IllegalArgumentException for an unknown id
+     */
+    public static List<Enchant> enchants(String[] ids, int[] levels) {
         var enchants = new ArrayList<Enchant>();
-        if (data.enchants != null) {
-            for (int i = 0; i < data.enchants.length; i++)
-                enchants.add(new Enchant(Enchantments.get(data.enchants[i]), data.levels[i]));
-        }
-        return new ItemInstance(Items.get(data.id), enchants);
+        if (ids != null)
+            for (int i = 0; i < ids.length; i++) enchants.add(new Enchant(Enchantments.get(ids[i]), levels[i]));
+        return enchants;
     }
 }
