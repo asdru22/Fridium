@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Item;
@@ -350,7 +351,8 @@ class MatchesTest {
         clear(matches);
         holdDoorAt(matches, ANN, 1);
         assertEquals(RoomId.spine(2), matches.match().room());
-        assertEquals(1.2, toughness(matches), 1e-9);
+        // The room's depth makes it tougher too.
+        assertEquals(1.2 * MobGrowth.atDepth(2).health(), toughness(matches), 1e-9);
     }
 
     @Test

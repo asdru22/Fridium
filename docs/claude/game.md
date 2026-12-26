@@ -86,6 +86,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   (`server/PartySize`); their number and damage stay the same. Players are counted as the party leaves the lobby, the
   dead too, and the number holds until the session ends, whoever dies or leaves. From 2 players on, mobs also use their
   **abilities**; alone, the same mobs only strike.
+- **Growth by depth**: each depth multiplies a mob's health by 1.1, its damage by 1.06 and the XP it gives by 1.15
+  (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. Heroes
+  stop growing at level 30 and mobs never do. The training dummy does not grow.
 - **Spear wall** (lancers' ability): lancers within 2 tiles of each other are linked, shown by an orange line on the
   floor between them. A linked one takes 60% less damage from the half circle it faces, however many it is linked to, and
   full damage from behind. It is always on while they are close, and they do not seek each other out: get behind one, or
@@ -140,6 +143,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   worn twice). Bag of 40 cells (`InventoryComponent`). Items may need a
   hero level to wear.
 - Items give stat bonuses. Rarity: common, rare, epic, legendary, mythic.
+- Items have no level: there are three **tiers**, from depths 1, 4 and 8 (`content/loot/LootTiers`), and every item is in
+  one. Deeper means other, stronger items. Each tier holds a weapon for every class, an armor set and 3 artefacts. Past
+  the last tier, a prize chest has better odds. Weapons of one class differ in how they play: reach, shape, strikes,
+  piercing, splash or bounces. (Mobs and chests of the run do not ask the tiers yet: they give the first one.)
 - An item holds up to 3 **enchantments** (e.g. protection, growth, leech, thorns), some of which cannot share an item.
   Enchantments add stats or perks (effects on hit, on kill, on being hurt).
 - **Armor sets**: wearing all three pieces of one set (helmet, chestplate, boots) adds the set's bonuses and perks.

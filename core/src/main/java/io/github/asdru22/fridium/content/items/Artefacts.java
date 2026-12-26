@@ -1,9 +1,11 @@
 package io.github.asdru22.fridium.content.items;
 
+import io.github.asdru22.fridium.combat.artefacts.GrantEffect;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
 import io.github.asdru22.fridium.combat.artefacts.PlantTotem;
 import io.github.asdru22.fridium.combat.artefacts.ShootBolt;
 import io.github.asdru22.fridium.combat.artefacts.Taunt;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.content.totems.Totems;
@@ -62,6 +64,67 @@ public final class Artefacts {
         .level(1)
         .activation(new ItemDef.Activation(new PlantTotem(Totems.SHIELD), 25, false))
         .bonuses(Bonus.flat(Stat.MAX_HEALTH, 15))
+        .register();
+
+    /**
+     * Self-cast: plants a totem that shoots the nearest foe.
+     */
+    public static final ItemDef SENTRY_IDOL = ItemDef.builder("sentry_idol")
+        .sprite(Sprites.ITEMS_AMULET)
+        .type(ItemType.ARTEFACT)
+        .rarity(Rarity.RARE)
+        .level(3)
+        .activation(new ItemDef.Activation(new PlantTotem(Totems.SENTRY), 18, false, 30))
+        .bonuses(
+            Bonus.flat(Stat.MAX_MANA, 15))
+        .register();
+    /**
+     * Self-cast: plants a totem that heals allies around it.
+     */
+    public static final ItemDef LIFE_SEED = ItemDef.builder("life_seed")
+        .sprite(Sprites.ITEMS_AMULET)
+        .type(ItemType.ARTEFACT)
+        .rarity(Rarity.RARE)
+        .level(3)
+        .activation(new ItemDef.Activation(new PlantTotem(Totems.HEALING), 20, false, 35))
+        .bonuses(
+            Bonus.flat(Stat.MAX_HEALTH, 20))
+        .register();
+    /**
+     * Self-cast: hides its wearer from foes it has not hit.
+     */
+    public static final ItemDef SHADOW_CLOAK = ItemDef.builder("shadow_cloak")
+        .sprite(Sprites.ITEMS_AMULET)
+        .type(ItemType.ARTEFACT)
+        .rarity(Rarity.RARE)
+        .level(3)
+        .activation(new ItemDef.Activation(new GrantEffect(Effects.INVISIBLE, 4, 0), 20, false, 20))
+        .bonuses(
+            Bonus.flat(Stat.MOVE_SPEED, 0.2))
+        .register();
+    /**
+     * Self-cast: rallies its wearer and allies nearby, who hit harder for a while.
+     */
+    public static final ItemDef WAR_HORN = ItemDef.builder("war_horn")
+        .sprite(Sprites.ITEMS_AMULET)
+        .type(ItemType.ARTEFACT)
+        .rarity(Rarity.EPIC)
+        .level(5)
+        .activation(new ItemDef.Activation(new GrantEffect(Effects.STRENGTH, 6, 5), 20, false, 30))
+        .bonuses(
+            Bonus.flat(Stat.MAX_HEALTH, 25))
+        .register();
+    /**
+     * Aimed: hurls a great fireball that bursts over everyone near whom it hits.
+     */
+    public static final ItemDef METEOR_SHARD = ItemDef.builder("meteor_shard")
+        .sprite(Sprites.ITEMS_AMULET)
+        .type(ItemType.ARTEFACT)
+        .rarity(Rarity.EPIC)
+        .level(5)
+        .activation(new ItemDef.Activation(new ShootBolt(Projectiles.FIREBALL.scaled(1.5f).splash(2), 11, 45, 0.8f), 9, true, 30))
+        .bonuses(
+            Bonus.flat(Stat.ABILITY_DAMAGE, 8))
         .register();
 
     private Artefacts() {

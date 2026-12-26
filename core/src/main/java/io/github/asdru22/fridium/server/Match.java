@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.systems.ability.BastionSystem;
 import io.github.asdru22.fridium.text.Txt;
@@ -241,10 +242,12 @@ final class Match {
             .addSystem(chests)
             .addSystem(holds)
             .addSystem(snapshots);
-        commands = new Commands(world, level, size, rng);
+        // The level the game starts on is no room of the run, so it has no depth.
+        var growth = place.room() == null ? MobGrowth.NONE : MobGrowth.atDepth(place.room().depth());
+        commands = new Commands(world, level, size, growth, rng);
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
-        new MarkerSpawner(world, level, recorder, ids, size).spawn(place.doors());
+        new MarkerSpawner(world, level, recorder, ids, size, growth).spawn(place.doors());
         // The level the game starts on is no room of the run, and is never locked.
         if (place.room() != null) DoorLocks.apply(world, level, place.doors());
     }
