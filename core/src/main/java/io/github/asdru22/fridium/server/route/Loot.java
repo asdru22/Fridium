@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Loot: one chest, of the depth's tier ({@link LootTiers}). Later, a shop.
+ * Loot: one chest, of the depth's tier ({@link LootTiers}).
  */
 final class Loot implements Content {
     @Override

@@ -1,17 +1,21 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.npcs.NpcDef;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.route.ContentKind;
 
 import io.github.asdru22.fridium.Level;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
  * One kind of thing a room may hold, such as a fight or loot: it says which markers it puts in the room's map, and the
  * room's builder finds them a place. A new kind of content is a {@link ContentKind}, a new implementation and a constant
- * here, plus its odds in the tunings; no builder changes.
+ * here, plus its odds in the tunings, or for an NPC its areas in
+ * {@link io.github.asdru22.fridium.content.route.AreaNpcs}; no builder changes.
  */
 public interface Content {
     /**
@@ -22,11 +26,15 @@ public interface Content {
      * A chest.
      */
     Content LOOT = new Loot();
+    /**
+     * The merchant.
+     */
+    Content MERCHANT = new Trader(ContentKind.MERCHANT, Npcs.MERCHANT);
 
     /**
      * Every kind, to be found by {@link #named}.
      */
-    List<Content> ALL = List.of(FIGHT, LOOT);
+    List<Content> ALL = List.of(FIGHT, LOOT, MERCHANT);
 
     /**
      * The kind called {@code id}.
@@ -64,6 +72,13 @@ public interface Content {
      * What this content puts in {@code room}, rolled from {@code rng}, which follows from the room's seed.
      */
     List<Cluster> clusters(RoomId room, SplittableRandom rng);
+
+    /**
+     * The NPC this content is, if it is one: a big area finds it a place of its own beside the way.
+     */
+    default Optional<NpcDef> npc() {
+        return Optional.empty();
+    }
 
     /**
      * Whether {@code level} holds this content, built or hand-made: it has the markers this content would put there.

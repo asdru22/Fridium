@@ -104,5 +104,9 @@ public final class Network {
         kryo.register(Protocol.Denied.class);
         kryo.register(Protocol.Command.class);
         kryo.register(Protocol.CommandReply.class);
+        kryo.register(Protocol.NpcVisit.class);
+        kryo.register(Protocol.LeaveNpc.class);
+        kryo.register(Protocol.StockState.class);
+        kryo.register(Protocol.BuyItem.class);
     }
 }

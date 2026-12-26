@@ -14,15 +14,18 @@ import java.util.List;
  * Where everything in a big area is, whatever it is built of.
  *
  * @param sides the doors into side rooms, one per name of the {@link AreaOrder}
+ * @param npcs  free tiles near the way from the entrance to the exit, one per NPC of the order
  */
 public record AreaPlaces(DoorSpot entrance, DoorSpot exit, List<DoorSpot> sides, List<Camp.Mob> mobs,
-                         List<Spot> chests, Spot npc) {
+                         List<Spot> chests, List<Spot> npcs) {
     /**
      * Builds {@code b}, whose tiles are laid, with a marker for everything, the doors named as {@code order} says.
      */
-    public BigArea build(Level.Builder b, AreaOrder order) {
+    public Level build(Level.Builder b, AreaOrder order) {
         if (sides.size() != order.sides().size())
             throw new IllegalStateException(sides.size() + " side doors for " + order.sides());
+        if (npcs.size() != order.npcs().size())
+            throw new IllegalStateException(npcs.size() + " places for " + order.npcs());
         // The door's own tile is taken, and heroes who come in other than through it start beside it.
         b.mark(new Marker(MarkerKind.HERO, entrance.front().f(), entrance.front().g()));
         b.mark(entrance.marker(order.entrance()));
@@ -30,7 +33,9 @@ public record AreaPlaces(DoorSpot entrance, DoorSpot exit, List<DoorSpot> sides,
         for (int i = 0; i < sides.size(); i++) b.mark(sides.get(i).marker(order.sides().get(i)));
         mark(b, mobs);
         mark(b, chests, order.chest());
-        return new BigArea(b.build(), npc);
+        for (int i = 0; i < npcs.size(); i++)
+            b.mark(new Marker(MarkerKind.NPC, npcs.get(i).f(), npcs.get(i).g(), order.npcs().get(i).id()));
+        return b.build();
     }
 
     /**

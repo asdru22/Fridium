@@ -622,6 +622,59 @@ public final class Protocol {
     }
 
     /**
+     * Server to one client: the window of an NPC opens for its player, as it clicked one in reach, or closes, as its
+     * hero died or walked away. What the window shows is sent before it opens.
+     */
+    public static final class NpcVisit {
+        /**
+         * What {@link #npc} is when the window closes.
+         */
+        public static final int NONE = -1;
+        /**
+         * Network id of the NPC, or {@link #NONE}.
+         */
+        public int npc;
+        /**
+         * The NPC's id in {@link io.github.asdru22.fridium.content.npcs.Npcs}, or null when the window closes.
+         */
+        public String kind;
+    }
+
+    /**
+     * Client to server: the player closed the NPC's window.
+     */
+    public static final class LeaveNpc implements FromClient {
+    }
+
+    /**
+     * Server to one client whose player has a merchant's window open: all the merchant sells, as the window opens and
+     * whenever anyone buys. Whole each time, so nothing has to be put together from several messages.
+     */
+    public static final class StockState {
+        /**
+         * Network id of the merchant.
+         */
+        public int npc;
+        /**
+         * The id of the item in each entry, or null where it was sold. An entry keeps its index for good.
+         */
+        public String[] items;
+        /**
+         * What each entry costs in coins.
+         */
+        public int[] prices;
+    }
+
+    /**
+     * Client to server: buy what is in entry {@link #entry} of the stock of the merchant with network id {@link #npc}.
+     * It never names an item or a price, which are for the server to say. A {@link StockState} answers it, or a
+     * {@link Denied}.
+     */
+    public static final class BuyItem implements FromClient {
+        public int npc, entry;
+    }
+
+    /**
      * Server to every client, once, when the last living hero of a game outside the lobby has died: what each player
      * did in the game. The client shows it instead of the level, which the server stops.
      */

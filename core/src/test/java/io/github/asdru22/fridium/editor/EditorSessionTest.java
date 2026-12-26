@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.editor;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
+import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.text.Text;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,6 +38,15 @@ class EditorSessionTest {
 
         assertTrue(session.undo());
         assertEquals(first, session.pool());
+    }
+
+    @Test
+    void everyKindOfMarkerThatMustNameSomethingFromAListHasItChosen() {
+        var session = new EditorSession(EditorMap.blank(), List.of(), null);
+        for (var kind : MarkerKind.values())
+            if (kind.ref != MarkerKind.Ref.NONE && kind.ref != MarkerKind.Ref.POOL)
+                assertNotNull(session.chosen(kind.ref), kind.id);
+        assertEquals(Npcs.MERCHANT.id(), session.chosen(MarkerKind.Ref.NPC));
     }
 
     @Test

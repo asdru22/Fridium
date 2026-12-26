@@ -63,7 +63,8 @@ on it.
 23. **Death stays harsh:** permanent unless revived, and the game ends when everyone is dead. More ways to aid and
     revive teammates will come.
 24. **Good play pays in the moment** (faster kills, revive chances). Better loot comes from optional risk, such as harder
-    side branches. Loot never depends on individual performance such as top damage.
+    side branches. Loot never depends on individual performance such as top damage. Drops are never shared; only a
+    merchant's stock is, which costs coins and always has something for every hero class in the party.
 
 ## Checks for new content
 

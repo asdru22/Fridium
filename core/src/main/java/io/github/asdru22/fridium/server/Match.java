@@ -16,6 +16,8 @@ import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.systems.ability.BastionSystem;
@@ -60,6 +62,7 @@ import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.progression.XpRewardSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
+import io.github.asdru22.fridium.systems.npc.VisitSystem;
 import io.github.asdru22.fridium.systems.physics.FacingSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.MovementStatsSystem;
@@ -68,6 +71,7 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -126,6 +130,7 @@ final class Match {
         .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
         .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
         .on(Protocol.Interact.class, (id, m) -> interact(id, m.id))
+        .on(Protocol.LeaveNpc.class, (id, m) -> leaveNpc(id))
         .on(Protocol.SellItem.class, (id, m) -> sell(id, m.cell))
         .on(Protocol.DropItem.class, (id, m) -> drop(id, m.cell))
         .on(Protocol.Command.class, (id, m) -> command(id, m.line));
@@ -138,6 +143,11 @@ final class Match {
     private final LevelChanger changer;
     private final PickupSystem pickups;
     private final ChestSystem chests;
+    /**
+     * The NPCs' windows and who has one open.
+     */
+    private final NpcServices npcs;
+    private final VisitSystem visits;
     /**
      * Players who opened a door this tick, until {@link Matches} moves them.
      */
@@ -193,7 +203,10 @@ final class Match {
             }
         });
         var hits = new HitResolver(rng, this.record);
-        world = new World()
+        world = new World();
+        npcs = new NpcServices(this.outbox, Map.of(NpcWindow.TRADE, trade()), handlers);
+        visits = new VisitSystem(npcs);
+        world
             .addSystem(new MovementStatsSystem())
             .addSystem(new CooldownSystem())
             .addSystem(new PlayerInputSystem(level, this.record::abilityUsed))
@@ -250,6 +263,7 @@ final class Match {
                 }
             }))
             .addSystem(chests)
+            .addSystem(visits)
             .addSystem(holds)
             .addSystem(snapshots);
         // The level the game starts on is no room of the run, so it has no depth.
@@ -257,9 +271,32 @@ final class Match {
         commands = new Commands(world, level, size, growth, rng);
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
-        new MarkerSpawner(world, level, recorder, ids, size, growth).spawn(place.doors());
+        var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth);
+        spawner.spawn(place.doors());
+        // What an NPC sells or did is kept in the room's state, which a level that counts for nothing does not save.
+        if (place.rules().recorded()) spawner.spawnNpcs();
         // The level the game starts on is no room of the run, and is never locked.
         if (place.room() != null) DoorLocks.apply(world, level, place.doors());
+    }
+
+    /**
+     * The merchants, selling items of this level's depth; the level the game starts on, which has none, counts as the
+     * first.
+     */
+    private TradeService trade() {
+        int depth = place.room() == null ? 1 : place.room().depth();
+        return new TradeService(world, outbox, recorder, LootTiers.of(depth).items(), new TradeService.Customers() {
+            @Override
+            public Optional<Player> living(int connection) {
+                return livingPlayer(connection).filter(player -> !player.hero.hasComponent(DyingComponent.class));
+            }
+
+            @Override
+            public void bought(int connection, Player player, Set<HeroSheet.Part> changed) {
+                update(connection, player, changed);
+                npcs.bagGrew(connection, player.hero);
+            }
+        });
     }
 
     /**
@@ -429,6 +466,9 @@ final class Match {
      */
     void tick(float delta) {
         boolean respawns = place.rules().respawns();
+        var party = new ArrayList<Player>();
+        for (var player : players.values()) party.add(player);
+        npcs.meet(world, party);
         if (!respawns) graves.place();
         world.update(delta);
         if (respawns) respawnDead();
@@ -510,7 +550,10 @@ final class Match {
         var message = new Protocol.PickedUp();
         message.id = drop.getComponent(NetIdComponent.class).orElseThrow().id();
         outbox.toOne(connection, message);
-        player(connection).ifPresent(player -> send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY)));
+        player(connection).ifPresent(player -> {
+            send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
+            body(player).ifPresent(hero -> npcs.bagGrew(connection, hero));
+        });
     }
 
     /**
@@ -569,8 +612,8 @@ final class Match {
     }
 
     /**
-     * Whether the game must be saved now, as a hero died for good or came back, a chest was opened, or enchantment
-     * offers were rolled or bought since the last call: closing the game must not undo any of it, nor let a chest be
+     * Whether the game must be saved now, as a hero died for good or came back, a chest was opened, enchantment
+     * offers were rolled or bought, or a merchant's stock was rolled or bought from since the last call: closing the game must not undo any of it, nor let a chest be
      * opened twice. Forgets it.
      */
     boolean takeSaveDue() {
@@ -676,6 +719,8 @@ final class Match {
                 @Override
                 public void changed(Set<HeroSheet.Part> parts) {
                     update(connection, player, parts);
+                    if (parts.contains(HeroSheet.Part.INVENTORY))
+                        Match.this.body(player).ifPresent(hero -> npcs.bagGrew(connection, hero));
                     if (parts.contains(HeroSheet.Part.PROGRESS))
                         record.level(connection, player.sheet.progress().level());
                 }
@@ -684,13 +729,21 @@ final class Match {
     }
 
     /**
-     * Queues the player's click on a thing in the world for {@link PickupSystem} and {@link ChestSystem}: each acts
-     * only on its own kind of thing, and checks reach. Doors and graves work by holding instead ({@link Protocol.Input#held}).
+     * The player of {@code connection} closed the window of the NPC it dealt with.
+     */
+    private void leaveNpc(int connection) {
+        livingPlayer(connection).ifPresent(player -> visits.leave(player.hero));
+    }
+
+    /**
+     * Queues the player's click on a thing in the world for {@link PickupSystem}, {@link ChestSystem} and
+     * {@link VisitSystem}: each acts only on its own kind of thing, and checks reach. Doors and graves work by holding instead ({@link Protocol.Input#held}).
      */
     private void interact(int connection, int id) {
         livingPlayer(connection).ifPresent(player -> {
             pickups.request(player.hero, id);
             chests.request(player.hero, id);
+            visits.request(player.hero, id);
         });
     }
 

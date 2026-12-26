@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.DoorLook;
@@ -36,6 +37,7 @@ final class MarkerLooks {
         });
         looks.put(MarkerKind.CHEST, (map, ref, inView) -> chest);
         looks.put(MarkerKind.ITEM, (map, item, inView) -> sprites.inventory().item(Items.get(item)));
+        looks.put(MarkerKind.NPC, (map, npc, inView) -> sprites.characters().still(Npcs.get(npc).sprite()));
         // A drawing for each side, as the game shows it; seen from behind, the side it would have from the front. The
         // look of the exit the marker names, else a wooden door.
         looks.put(MarkerKind.DOOR, (map, ref, inView) -> sprites.props()

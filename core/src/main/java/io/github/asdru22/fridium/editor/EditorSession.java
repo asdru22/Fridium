@@ -6,6 +6,8 @@ import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.npcs.NpcDef;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.RoomPlacement;
@@ -78,10 +80,12 @@ final class EditorSession {
         this.name = name;
         firstPool();
         chosen.put(MarkerKind.Ref.EXIT, Exit.names().getFirst());
+        chosen.put(MarkerKind.Ref.NPC, Npcs.all().getFirst().id());
         for (var kind : MarkerKind.values()) if (kind.fallback != null) chosen.put(kind.ref, kind.fallback);
         choices.put(MarkerKind.Ref.EXIT, Exit.names());
         choices.put(MarkerKind.Ref.TABLE, LootTables.ids());
         choices.put(MarkerKind.Ref.ITEM, Items.all().stream().map(ItemDef::id).toList());
+        choices.put(MarkerKind.Ref.NPC, Npcs.all().stream().map(NpcDef::id).toList());
     }
 
     void update(float delta) {

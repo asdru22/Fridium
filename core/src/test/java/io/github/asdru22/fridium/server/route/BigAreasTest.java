@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server.route;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
 import io.github.asdru22.fridium.content.terrain.TerrainDef;
@@ -11,6 +12,7 @@ import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.RoomPlacement;
 import io.github.asdru22.fridium.level.RoomTemplate;
+import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.Spot;
 import io.github.asdru22.fridium.server.lock.Guards;
 import org.junit.jupiter.api.BeforeAll;
@@ -40,9 +42,16 @@ class BigAreasTest {
     private static final RoomCatalog CATALOG = RoomCatalog.ofRun(Map.of());
 
     /**
-     * A spine room, as the catalog of the run builds it, and the place for an NPC in it.
+     * A spine room, as the catalog of the run builds it.
      */
-    private record Built(RoomRequest request, Level level, String pin, Spot npc) {
+    private record Built(RoomRequest request, Level level, String pin) {
+        /**
+         * Where NPCs stand.
+         */
+        List<Spot> npcs() {
+            return level.markers(MarkerKind.NPC).stream().map(BigAreasTest::at).toList();
+        }
+
         Marker door(Exit.Way way) {
             return level.markers(MarkerKind.DOOR).stream().filter(d -> d.ref().equals(way.id)).findFirst().orElseThrow();
         }
@@ -64,7 +73,7 @@ class BigAreasTest {
         built = LongStream.range(0, SEEDS).boxed().flatMap(seed -> IntStream.rangeClosed(1, DEPTHS)
             .mapToObj(depth -> request(seed, depth))).toList().parallelStream().map(request -> {
             var room = CATALOG.build(request, null);
-            return new Built(request, room.level(), room.pin(), AREAS.area(request).npc());
+            return new Built(request, room.level(), room.pin());
         }).toList();
     }
 
@@ -144,33 +153,74 @@ class BigAreasTest {
     }
 
     @Test
-    void heroesReachEveryDoorMobChestAndTheNpcFromTheEntrance() {
-        everywhere(area -> {
-            var steps = walk(area.level, area.door(Exit.Way.ENTRANCE));
-            var spots = new HashSet<Spot>();
-            for (var marker : area.level.markers()) {
-                assertTrue(steps.containsKey(at(marker)), marker + " cut off in " + area);
-                assertTrue(spots.add(at(marker)), "two markers at " + marker + " in " + area);
-            }
-            assertTrue(steps.containsKey(area.npc), "the NPC cut off in " + area);
-            for (var spot : spots)
-                assertTrue(Math.max(Math.abs(spot.f() - area.npc.f()), Math.abs(spot.g() - area.npc.g())) > 1,
-                    spot + " beside the NPC of " + area);
-            assertEquals(1, area.level.markers(MarkerKind.HERO).size());
-        });
+    void heroesReachEveryDoorMobChestAndNpcFromTheEntrance() {
+        everywhere(BigAreasTest::reachable);
+    }
+
+    private static void reachable(Built area) {
+        var steps = walk(area.level, area.door(Exit.Way.ENTRANCE));
+        var spots = new HashSet<Spot>();
+        for (var marker : area.level.markers()) {
+            assertTrue(steps.containsKey(at(marker)), marker + " cut off in " + area);
+            assertTrue(spots.add(at(marker)), "two markers at " + marker + " in " + area);
+        }
+        for (var npc : area.npcs()) for (var spot : spots) if (!spot.equals(npc))
+            assertTrue(Math.max(Math.abs(spot.f() - npc.f()), Math.abs(spot.g() - npc.g())) > 1,
+                spot + " beside the NPC of " + area);
+        assertEquals(1, area.level.markers(MarkerKind.HERO).size());
     }
 
     /**
      * Near the shortest walk from the entrance to the exit: the walk over the NPC is little longer.
      */
     @Test
-    void theNpcStandsNearTheWay() {
-        everywhere(area -> {
-            var from = walk(area.level, area.door(Exit.Way.ENTRANCE));
-            var to = walk(area.level, area.door(Exit.Way.MAIN));
-            int way = from.get(at(area.door(Exit.Way.MAIN)));
-            int over = from.get(area.npc) + to.get(area.npc);
+    void npcsStandNearTheWay() {
+        everywhere(BigAreasTest::npcsNearTheWay);
+    }
+
+    private static void npcsNearTheWay(Built area) {
+        var from = walk(area.level, area.door(Exit.Way.ENTRANCE));
+        var to = walk(area.level, area.door(Exit.Way.MAIN));
+        int way = from.get(at(area.door(Exit.Way.MAIN)));
+        for (var npc : area.npcs()) {
+            int over = from.get(npc) + to.get(npc);
             assertTrue(over <= way * 1.5 + 8, "NPC " + (over - way) + " tiles off a way of " + way + " in " + area);
+        }
+    }
+
+    @Test
+    void aMerchantStandsInEverySecondBigAreaOfTheRunAndNowhereElse() {
+        everywhere(area -> {
+            var number = area.request.zone().area();
+            boolean due = number.isPresent() && number.getAsInt() % 2 == 0;
+            assertEquals(due ? List.of(Npcs.MERCHANT.id()) : List.of(),
+                area.level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList(), area.toString());
+        });
+        assertTrue(built.stream().anyMatch(area -> area.castle() && !area.npcs().isEmpty()), "castles too");
+    }
+
+    /**
+     * As every sixth area has once a second NPC comes every third: here in any area, small ones too.
+     */
+    @Test
+    void twoNpcsFitInAnyAreaApartFromEachOther() {
+        built.parallelStream().map(area -> {
+            var request = area.request;
+            var sides = request.exits().stream().filter(exit -> exit.way() == Exit.Way.BRANCH).map(Exit::name).toList();
+            var order = new AreaOrder(request.room().depth(), Exit.Way.ENTRANCE.id, Exit.Way.MAIN.id, sides,
+                LootTiers.of(request.room().depth()).chest(), List.of(Npcs.MERCHANT, Npcs.MERCHANT));
+            return new Built(request, request.zone().terrain().area(order, request.seed()), null);
+        }).forEach(area -> {
+            var npcs = area.npcs();
+            assertEquals(2, npcs.size());
+            double apart = distance(npcs.get(0), npcs.get(1));
+            assertTrue(apart >= 4, "NPCs " + apart + " apart in " + area);
+            reachable(area);
+            int depth = area.request.room().depth();
+            // On the smallest land the second may end up well off the way; the sixth area comes later than that.
+            if (depth >= 6) npcsNearTheWay(area);
+            int mobs = area.level.markers(MarkerKind.MOB).size();
+            if (!area.castle()) assertTrue(mobs >= AreaSize.at(depth).mobs().min(), mobs + " mobs in " + area);
         });
     }
 

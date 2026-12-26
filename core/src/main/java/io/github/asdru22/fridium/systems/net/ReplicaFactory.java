@@ -34,6 +34,7 @@ final class ReplicaFactory {
         visuals.put(NetKind.TOTEM, new TotemVisuals(sprites.props()));
         visuals.put(NetKind.COIN, new CoinVisuals(sprites.props()));
         visuals.put(NetKind.GRAVE, new GraveVisuals(sprites.props(), sprites.ui()));
+        visuals.put(NetKind.NPC, new NpcVisuals(sprites.characters()));
         for (var kind : NetKind.values())
             if (!visuals.containsKey(kind)) throw new IllegalStateException("No replica visuals for " + kind);
     }

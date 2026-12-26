@@ -4,6 +4,7 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.I18NBundle;
 import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.pets.PetDef;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
@@ -126,6 +127,10 @@ public final class Text {
 
     public static String totem(TotemDef totem) {
         return name("totem", totem.id());
+    }
+
+    public static String npc(NpcDef npc) {
+        return name("npc", npc.id());
     }
 
     public static String enchantment(EnchantmentDef enchantment) {

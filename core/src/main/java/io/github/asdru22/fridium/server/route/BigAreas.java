@@ -1,15 +1,15 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.level.area.AreaOrder;
-import io.github.asdru22.fridium.level.area.BigArea;
 
 import java.util.Optional;
 
 /**
  * Builds every spine room of the run as a big area, from its seed alone: open land or a castle, as its depth's place in
  * its zone says ({@link io.github.asdru22.fridium.content.route.Zones}), as big and with such mobs as the depth asks
- * for. It has a door per exit, named for it. Answers no branch room. Pure.
+ * for. It has a door per exit, named for it, and the NPCs the route says it holds. Answers no branch room. Pure.
  */
 public final class BigAreas implements RoomSource {
     /**
@@ -17,7 +17,7 @@ public final class BigAreas implements RoomSource {
      * the numbers in {@code content/terrain} included, so a saved room's state, kept by marker tile, is dropped rather
      * than applied to other tiles.
      */
-    static final int VERSION = 1;
+    static final int VERSION = 2;
     /**
      * How the pin of every room built here starts; the id of its terrain follows.
      */
@@ -26,7 +26,7 @@ public final class BigAreas implements RoomSource {
     @Override
     public Optional<BuiltRoom> answer(RoomRequest request) {
         if (!request.room().spine()) return Optional.empty();
-        return Optional.of(new BuiltRoom(area(request).level(), pin(request)));
+        return Optional.of(new BuiltRoom(area(request), pin(request)));
     }
 
     /**
@@ -47,11 +47,11 @@ public final class BigAreas implements RoomSource {
      * @throws IllegalArgumentException if it has no entrance or no main exit
      * @throws IllegalStateException    if not everything finds a place
      */
-    public BigArea area(RoomRequest request) {
+    private static Level area(RoomRequest request) {
         int depth = request.room().depth();
         var sides = request.exits().stream().filter(exit -> exit.way() == Exit.Way.BRANCH).map(Exit::name).toList();
         var order = new AreaOrder(depth, name(request, Exit.Way.ENTRANCE), name(request, Exit.Way.MAIN), sides,
-            LootTiers.of(depth).chest());
+            LootTiers.of(depth).chest(), request.contents().npcs());
         return request.zone().terrain().area(order, request.seed());
     }
 

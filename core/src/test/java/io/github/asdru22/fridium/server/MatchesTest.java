@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -12,6 +13,8 @@ import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.level.MapFiles;
+import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Network;
@@ -112,7 +115,7 @@ class MatchesTest {
     /**
      * The room laid out as {@code row}, between walls, made to fit {@code request}: its doors go to the exits that open
      * in order (main, then each branch; back, then on), and the doors, orc and chest the room still lacks are added
-     * {@link #FAR} tiles to the right; an orc the room should not hold is taken out.
+     * {@link #FAR} tiles to the right, a merchant on the first free tile; an orc the room should not hold is taken out.
      */
     private static Level fitting(RoomRequest request, String row) {
         boolean fight = request.contents().has(Content.FIGHT), loot = request.contents().has(Content.LOOT);
@@ -125,7 +128,25 @@ class MatchesTest {
         if (!extra.isEmpty()) extra.insert(0, ".".repeat(FAR));
         var middle = row.substring(0, row.length() - 1) + extra + "#";
         var wall = "#".repeat(middle.length());
-        return Level.parse(wall, middle, wall);
+        var level = Level.parse(wall, middle, wall);
+        return request.contents().has(Content.MERCHANT) ? withMerchant(level) : level;
+    }
+
+    /**
+     * {@code level}, floor on row 1 alone, with a merchant on its first free tile.
+     */
+    private static Level withMerchant(Level level) {
+        var b = Level.builder(level.width(), level.height());
+        for (int f = 0; f < level.width(); f++) for (int g = 0; g < level.height(); g++) b.column(f, g, level.column(f, g));
+        level.pools().forEach(b::pool);
+        level.markers().forEach(b::mark);
+        int f = 1;
+        while (taken(level, f)) f++;
+        return b.mark(new Marker(MarkerKind.NPC, f, 1, Npcs.MERCHANT.id())).build();
+    }
+
+    private static boolean taken(Level level, int f) {
+        return level.markers().stream().anyMatch(marker -> marker.f() == f);
     }
 
     private Player player(int connection) {
@@ -268,6 +289,42 @@ class MatchesTest {
         var health = player(BOB).hero.getComponent(HealthComponent.class).orElseThrow();
         assertEquals(health.max() * 0.3, health.current(), 1e-6);
         assertNull(player(BOB).grave);
+    }
+
+    @Test
+    void aDoorClosesTheMerchantsWindowForGood() {
+        var matches = withBranch();
+        holdDoor(matches, ANN);
+        clear(matches);
+        holdDoorAt(matches, ANN, 1);
+        assertEquals(RoomId.spine(2), matches.match().room(), "the second big area, with a merchant");
+        clear(matches);
+        standAt(ANN, 4);
+        tickSnapshots(matches);
+        var click = new Protocol.Interact();
+        click.id = seenBy(ANN).stream().filter(e -> e.kind == NetKind.NPC).findFirst().orElseThrow().id;
+        matches.handle(ANN, click);
+        matches.tick(Network.TICK);
+        assertEquals(click.id, outbox.to(ANN, Protocol.NpcVisit.class).getLast().npc);
+        assertEquals(5, outbox.to(ANN, Protocol.StockState.class).getLast().items.length, "for a party of two");
+
+        player(ANN).sheet.setCoins(1_000_000);
+        holdDoorAt(matches, ANN, 3);
+        assertEquals(new RoomId(2, 1, 1), matches.match().room());
+        outbox.clear();
+        var buy = new Protocol.BuyItem();
+        buy.npc = click.id;
+        matches.handle(ANN, buy);
+        matches.handle(ANN, new Protocol.LeaveNpc());
+        matches.tick(Network.TICK);
+        assertEquals(1_000_000, player(ANN).sheet.progress().coins());
+        clear(matches);
+        holdDoorAt(matches, ANN, 2);
+        assertEquals(RoomId.spine(2), matches.match().room());
+        matches.handle(ANN, buy);
+        matches.tick(Network.TICK);
+        assertEquals(1_000_000, player(ANN).sheet.progress().coins(), "back beside the merchant, its window is shut");
+        assertTrue(outbox.to(ANN, Protocol.NpcVisit.class).isEmpty());
     }
 
     @Test

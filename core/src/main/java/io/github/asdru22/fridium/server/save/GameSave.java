@@ -96,6 +96,10 @@ public final class GameSave {
          */
         public int offerRolls;
         /**
+         * What each merchant of the room sells, once the party reached the room.
+         */
+        public SavedStock[] stocks = new SavedStock[0];
+        /**
          * Tiles of the level that changed while it was played, each once, as it was last.
          */
         public SavedTileChange[] changes = new SavedTileChange[0];
@@ -176,6 +180,15 @@ public final class GameSave {
     public static final class SavedChest {
         public int f, g;
         public String[] openedBy = new String[0];
+    }
+
+    /**
+     * What a merchant sells: the tile of its marker, the id of the item in each entry, and whether that was sold.
+     */
+    public static final class SavedStock {
+        public int f, g;
+        public String[] items = new String[0];
+        public boolean[] sold = new boolean[0];
     }
 
     /**

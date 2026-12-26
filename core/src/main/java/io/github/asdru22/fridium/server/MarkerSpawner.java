@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Chest;
@@ -13,6 +14,7 @@ import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -63,6 +65,14 @@ final class MarkerSpawner {
             placed(at, Chest.spawn(world, LootTables.get(at.ref()), at.f(), at.g()));
         doors.forEach((at, exit) -> Grounding.ground(level, Door.spawn(world, exit.to(), exit.way().look,
             exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));
+    }
+
+    /**
+     * Spawns the level's NPCs. Always as the map says, as chests: nothing ever happens to one.
+     */
+    void spawnNpcs() {
+        for (var at : level.markers(MarkerKind.NPC))
+            placed(at, Npc.spawn(world, Npcs.get(at.ref()), at.f(), at.g()));
     }
 
     /**

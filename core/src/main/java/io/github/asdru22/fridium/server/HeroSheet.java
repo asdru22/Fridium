@@ -42,7 +42,7 @@ final class HeroSheet {
     }
 
     /**
-     * What a purchase of {@link #buyOffer} changes.
+     * What a purchase of {@link #buyOffer} or {@link #buy} changes.
      */
     static final Set<Part> BOUGHT_PARTS = Set.of(Part.INVENTORY, Part.PROGRESS);
 
@@ -103,15 +103,15 @@ final class HeroSheet {
     }
 
     /**
-     * Read only, for state messages: change items through {@link #moveItem} and {@link #buyOffer}.
+     * Read only, for state messages: change items through {@link #moveItem}, {@link #buy} and {@link #buyOffer}.
      */
     InventoryComponent inventory() {
         return inventory;
     }
 
     /**
-     * Read only, for state messages: change it through {@link #gainXp}, {@link #addCoins}, {@link #sell} and
-     * {@link #buyOffer}.
+     * Read only, for state messages: change it through {@link #gainXp}, {@link #addCoins}, {@link #sell},
+     * {@link #buy} and {@link #buyOffer}.
      */
     Progress progress() {
         return progress;
@@ -204,6 +204,18 @@ final class HeroSheet {
             progress.addCoins(item.def().value());
             return (Set<Part>) EnumSet.of(Part.INVENTORY, Part.PROGRESS);
         }).orElse(EnumSet.noneOf(Part.class));
+    }
+
+    /**
+     * Buys a plain {@code item} for {@code price} coins: it goes in the bag and the coins go, or nothing changes at all.
+     * Once {@link TradeAnswer#BOUGHT}, {@link #BOUGHT_PARTS} changed.
+     */
+    TradeAnswer buy(ItemDef item, int price) {
+        if (inventory.firstFree() < 0) return TradeAnswer.BAG_FULL;
+        // There is room, so nothing can fail once it is paid.
+        if (!progress.spend(price)) return TradeAnswer.TOO_POOR;
+        inventory.store(ItemInstance.plain(item));
+        return TradeAnswer.BOUGHT;
     }
 
     /**

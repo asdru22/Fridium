@@ -18,6 +18,8 @@ import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.*;
+import io.github.asdru22.fridium.content.npcs.NpcDef;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.pets.PetDef;
 import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
@@ -162,6 +164,7 @@ class ContentTest {
         assertConstantsFound(LootTable.class, LootTables::get, LootTables::id);
         assertConstantsFound(HeroDef.class, Heroes::of, HeroDef::heroClass);
         assertConstantsFound(TotemDef.class, Totems::get, TotemDef::id);
+        assertConstantsFound(NpcDef.class, Npcs::get, NpcDef::id);
         assertConstantsFound(TerrainDef.class, Terrains::byId, TerrainDef::id);
         assertConstantsFound(CastleDef.class, Terrains::byId, CastleDef::id);
         assertConstantsFound(PetDef.class, Pets::get, PetDef::id);
@@ -214,6 +217,7 @@ class ContentTest {
             assertFalse(Text.heroDescription(heroClass).isBlank(), heroClass.name());
         for (var ability : Abilities.all()) assertFalse(Text.ability(ability).isBlank(), ability.id());
         for (var pet : Pets.all()) assertFalse(Text.pet(pet).isBlank(), pet.id());
+        for (var npc : Npcs.all()) assertFalse(Text.npc(npc).isBlank(), npc.id());
         for (var totem : Totems.all()) assertFalse(Text.totem(totem).isBlank(), totem.id());
         for (var heroClass : HeroClass.values())
             for (var skill : SkillTrees.of(heroClass).nodes()) assertFalse(Text.skill(skill).isBlank(), skill.id());

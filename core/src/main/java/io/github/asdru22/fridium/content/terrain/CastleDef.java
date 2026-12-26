@@ -3,7 +3,6 @@ package io.github.asdru22.fridium.content.terrain;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.level.area.AreaOrder;
-import io.github.asdru22.fridium.level.area.BigArea;
 import io.github.asdru22.fridium.level.castle.CastleGenerator;
 
 /**
@@ -50,7 +49,7 @@ public record CastleDef(String id, Span halls, Span hallLength, Span hallWidth, 
     }
 
     @Override
-    public BigArea area(AreaOrder order, long seed) {
+    public Level area(AreaOrder order, long seed) {
         return CastleGenerator.area(this, order, seed);
     }
 
