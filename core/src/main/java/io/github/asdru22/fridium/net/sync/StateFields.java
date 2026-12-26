@@ -25,7 +25,8 @@ public final class StateFields {
         new GuardField(),
         new LinksField(),
         new AreaField(),
-        new DomeField());
+        new DomeField(),
+        new ShutField());
 
     private StateFields() {
     }

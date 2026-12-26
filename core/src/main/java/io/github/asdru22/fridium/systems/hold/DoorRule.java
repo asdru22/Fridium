@@ -12,8 +12,9 @@ import io.github.asdru22.fridium.text.Txt;
 
 /**
  * A door: held only while it {@link DoorComponent#open opens} (it awaits nobody and is no entrance), and counting only
- * while every living hero of the world is within {@link Door#GATHER} of it, as the party goes through together. The
- * hero holding is refused once each time the party is not all there.
+ * while no mob keeps it {@link DoorComponent#shut shut} and every living hero of the world is within
+ * {@link Door#GATHER} of it, as the party goes through together. The hero holding is refused once each time either is
+ * not so; a shut door says it is shut, wherever the party stands.
  */
 public final class DoorRule implements HoldRule {
     public static final DoorRule RULE = new DoorRule();
@@ -28,12 +29,16 @@ public final class DoorRule implements HoldRule {
 
     @Override
     public Step step(World world, Entity hero, Entity held) {
-        return gathered(world, held) ? Step.COUNT : Step.REFUSE;
+        return !shut(held) && gathered(world, held) ? Step.COUNT : Step.REFUSE;
     }
 
     @Override
-    public Txt refusal() {
-        return Txt.DOOR_GATHER;
+    public Txt refusal(Entity held) {
+        return shut(held) ? Txt.DOOR_SHUT : Txt.DOOR_GATHER;
+    }
+
+    private static boolean shut(Entity door) {
+        return door.getComponent(DoorComponent.class).map(d -> d.shut).orElse(false);
     }
 
     /**

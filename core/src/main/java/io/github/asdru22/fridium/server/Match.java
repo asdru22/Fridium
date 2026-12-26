@@ -30,8 +30,11 @@ import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.server.lock.DoorLocks;
 import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.systems.level.DoorLockSystem;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
+import io.github.asdru22.fridium.systems.level.StuckKeeperSystem;
 import io.github.asdru22.fridium.systems.hold.HoldSystem;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
@@ -216,6 +219,8 @@ final class Match {
             .addSystem(new JudgementSystem())
             .addSystem(new DeathSystem(this::died))
             .addSystem(new MobClearSystem(recorder::killed))
+            .addSystem(new DoorLockSystem())
+            .addSystem(new StuckKeeperSystem(level, nav))
             .addSystem(new MobLootSystem(rng, this.outbox::connections, ids))
             .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
                 @Override
@@ -240,6 +245,8 @@ final class Match {
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
         new MarkerSpawner(world, level, recorder, ids, size).spawn(place.doors());
+        // The level the game starts on is no room of the run, and is never locked.
+        if (place.room() != null) DoorLocks.apply(world, level, place.doors());
     }
 
     /**

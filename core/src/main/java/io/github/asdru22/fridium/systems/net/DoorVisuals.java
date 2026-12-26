@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
 import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.components.level.DoorStateComponent;
@@ -22,8 +21,9 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.MapMark;
 
 /**
- * {@link NetKind#DOOR}: a door standing on the floor, hovered for the hold cursor, with who it waits for
- * ({@link io.github.asdru22.fridium.net.sync.StateFields} keeps that up to date). It has no name: its look says the way.
+ * {@link NetKind#DOOR}: a door standing on the floor, hovered for the hold cursor, with who it waits for and whether a
+ * fight shuts it ({@link io.github.asdru22.fridium.net.sync.StateFields} keeps both up to date). It has no name: its
+ * look says the way. While shut it is drawn as a {@link DoorLook#GATE}, barred.
  */
 final class DoorVisuals implements ReplicaVisuals {
     /**
@@ -43,19 +43,20 @@ final class DoorVisuals implements ReplicaVisuals {
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         var look = DoorLook.named(s.look);
+        var state = new DoorStateComponent();
         e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(Door.REACH))
-            .addComponent(DoorStateComponent.class, new DoorStateComponent())
+            .addComponent(DoorStateComponent.class, state)
             .addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.doorCursor()))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent(BACK))
             // Leans on its wall: a sprite for each side, and not drawn from behind, where its wall hides it.
             .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
             .addComponent(MapMarkComponent.class, new MapMarkComponent(MapMark.DOOR))
             .addComponent(VisualComponent.class,
-                VisualComponent.againstWall(still(props.door(look, true)), still(props.door(look, false)),
-                    VisualComponent.ACTOR));
+                VisualComponent.againstWall(side(look, true, state), side(look, false, state), VisualComponent.ACTOR));
     }
 
-    private static Animation<AtlasSprite> still(TextureAtlas.AtlasRegion region) {
-        return new Animation<>(1f, Array.with(new AtlasSprite(region)));
+    private Animation<AtlasSprite> side(DoorLook look, boolean right, DoorStateComponent state) {
+        return new DoorFrames<>(state, Array.with(new AtlasSprite(props.door(look, right)),
+            new AtlasSprite(props.door(DoorLook.GATE, right))));
     }
 }
