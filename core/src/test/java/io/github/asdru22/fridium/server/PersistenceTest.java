@@ -88,7 +88,7 @@ class PersistenceTest {
     }
 
     private Match match(Party party, String... rows) {
-        return new Match(Place.room(CAVE, Level.parse(rows), party.route(CAVE.depth())), party.levelState(CAVE), outbox,
+        return new Match(Place.room(CAVE, Level.parse(rows), party.route(CAVE.depth())), party.levelState(CAVE), PartySize.SOLO, outbox,
             new SplittableRandom(1), party.record());
     }
 

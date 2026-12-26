@@ -27,7 +27,7 @@ import java.util.Map;
  * @param strike     how it attacks them; null for one that never does
  * @param hop        how it gets up steps; heroes must jump. Null for one that cannot
  * @param loot       what it drops for every player when it dies, rolled for each separately; null for nothing
- * @param xp         XP it gives when it dies, rolled once and split among players by the share of its health each took
+ * @param xp         XP it gives when it dies, rolled once and split evenly among the players who hit it
  * @param coins      coins it drops for every player when it dies, rolled for each separately
  * @param effects    timed effects it spawns with, and seconds each lasts
  * @param facing     way it looks as it spawns, kept by one that stays put

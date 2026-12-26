@@ -74,8 +74,12 @@ next game starts a new one from the beginning. Judge new work against this, even
   each one is a skill in its class's skill tree.
 - **No friendly fire**: heroes, their pets and totems never hurt each other; projectiles fly through allies.
 - Hits can crit (chance and multiplier are stats) and can be dodged or blocked; defense reduces damage; hits push targets back
-  (knockback) and grant brief invulnerability. Ability damage never crits. A shield over health takes damage first and
+  (knockback) and grant brief invulnerability (0.15 s): a mob only from whoever hit it, so teammates never cancel each
+  other's hits; a hero, pet or totem from everyone, so a pack striking at once lands one blow. Ability damage never crits. A shield over health takes damage first and
   shows in its own colour on the health bar (the paladin's Overflow skill gives one; its Guard blocks).
+- **Party size**: mobs have more health the more players there are, x1, x1.2, x1.35 and x1.5 for 1 to 4
+  (`server/PartySize`); their number and damage stay the same. Players are counted as the party leaves the lobby, the
+  dead too, and the number holds until the session ends, whoever dies or leaves.
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
   strays too far from home walks back, ignoring heroes on the way. Today's mobs are four orcs (plain, lancer with a long reach, slow tough brute, frail scout
@@ -94,8 +98,9 @@ next game starts a new one from the beginning. Judge new work against this, even
 
 ## Progression
 
-- **XP** comes from mobs a player damaged: each mob's XP is split by share of damage dealt (pets and totems count for
-  their owner), and reaches the hero even if it died meanwhile. Level cap 30; each level needs more XP
+- **XP** comes from mobs a player hit: each mob's XP is split evenly among the players who landed at least one hit on it,
+  whatever damage they did (pets and totems count for their owner; dodged and blocked hits do not count; a player who
+  left takes no share), and reaches the hero even if it died meanwhile. Level cap 30; each level needs more XP
   (`content/progression/LevelCurve`).
 - Each level gives **skill points** (1 per level, `progression/LevelRewards`), and some levels a one-off reward
   (level 5: second artefact slot), listed on the Level tab to spend in the class's **skill tree**. A skill needs its parent

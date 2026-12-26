@@ -42,12 +42,14 @@ final class Commands {
 
     private final World world;
     private final Level level;
+    private final PartySize size;
     private final SplittableRandom rng;
     private final Map<Syntax, Action> actions = new HashMap<>();
 
-    Commands(World world, Level level, SplittableRandom rng) {
+    Commands(World world, Level level, PartySize size, SplittableRandom rng) {
         this.world = world;
         this.level = level;
+        this.size = size;
         this.rng = rng;
         actions.put(Syntaxes.SUMMON, this::summon);
         actions.put(Syntaxes.GIVE, this::give);
@@ -101,7 +103,7 @@ final class Commands {
         for (int i = 0; i < count; i++) {
             float sf = f + scatter(count), sg = g + scatter(count);
             boolean fits = standable(sf, sg);
-            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g);
+            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g, size.mobHealth());
             if (aimed || fits) Grounding.ground(level, spawned);
             else Grounding.ground(level, spawned, pos.z);
         }

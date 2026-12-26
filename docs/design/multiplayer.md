@@ -1,78 +1,179 @@
 # Mobs that invite coordination
 
-Agreed on 2026-12-26, not built yet. It applies [principles.md](principles.md) to three new mobs, and says how fights
-and rewards change with the party. `docs/claude/game.md` holds the rules as built; each part moves there once it lands.
+Agreed on 2026-12-26. It applies [principles.md](principles.md) to today's orcs: three of them get one ability each, used
+only in games with 2 or more players, and fights are made of designed groups. `docs/claude/game.md` holds the rules as
+built; each part moves there once it lands. Step 1 of the build order has: counting players, mob health by party size,
+invulnerability per attacker and the even XP split.
 
 Every number is a starting value to tune in playtests. "Default" marks a detail filled in while writing this down, not
 one that was discussed: change it freely.
 
 ## Goals
 
-- Each mob asks one clear question that a second player answers better: flank, dive or rescue.
-- Every answer works with movement and basic attacks. Only the paladin can taunt or block, and the other classes share
-  the archer's skills for now, so no mob may need a particular class.
-- Every mob has a solo answer.
+- Each ability asks one clear question that a second player answers better.
+- Every answer works with movement and basic attacks, so no mob needs a particular class.
+- One hero can still handle every ability, as the others may be dead.
 - What to do is readable on screen, without voice chat. There is no ping system.
+- Keep it simple: no new timed effects, and no state that players set up for each other.
 
 ## Shared rules
 
-### Dazed
+### When abilities are on
 
-The common reward for a correct answer, and the opening anyone can cash in. This brings the "dazed" of principle 18
-forward; "airborne" still waits.
+- Players are counted each time the party leaves the lobby: everyone connected, alive or dead (`server/PartySize`). With
+  2 or more, abilities are on.
+- The number stays the same until the session ends. A death or a player leaving changes nothing.
+- A resumed game starts in the lobby, so it counts again. The lobby's door already waits for missing players unless the
+  host leaves them behind.
+- In a solo game the same orcs appear, and fight as they do today.
 
-- Lasts 1.5 s. The mob cannot move or strike, a wind-up it had started is lost, and it takes 30% more damage.
-- For 4 s after it ends, that mob cannot be dazed again, so a party cannot lock one down.
-- Only the answers below daze. Plain hits never fill towards it: attacking without pause is neither punished nor needed.
-- Shown by its effect icon under the mob, like any other effect.
+### Interrupting
 
-### Invulnerability per attacker
+- A **charged ability** (the scout's aimed shot, the brute's bull rush) can be interrupted while it charges. The ability
+  is lost, its full cooldown starts, and the mob goes back to its normal attacks. There is no other reward.
+- **Basic attacks can never be interrupted**, as today. Otherwise steady hits would keep a mob from ever striking.
+- Only hits that a hero lands itself count, with a basic attack or an ability. Hits by pets and totems do not, nor do
+  dodged or blocked ones.
+- Killing the mob ends its ability too.
 
-After a hit, a target ignores further hits for 0.15 s from **that attacker** only. Today it ignores everyone's, so
-teammates striking the same dazed mob cancel each other's hits.
+## The orcs
 
-The frames must stay, per attacker, because they also stop two perks that hit back from answering each other forever,
-splash from hitting its direct target twice, and one attack from rolling a dodge twice.
+The plain orc stays as it is: a simple body that fills fights and makes the others stand out.
 
-### XP
+### Lancer, spear wall: flank it
 
-A mob's XP is split evenly among all players who landed at least one hit on it, whatever damage they did. Hits by a pet
-or totem count for its owner. A player who landed none gets nothing. A hero that died after landing one still gets its
-share.
+- While within 2 tiles of another lancer, both are linked, shown by a line on the floor between them.
+- A linked lancer takes 60% less damage from the front. Hits from behind deal full damage.
+- Always on while they are close: no charge, no cooldown, nothing to interrupt.
+- Lancers do not seek each other out. They start next to each other and usually chase the same hero, so the wall forms by
+  itself.
 
-Default: dodged and blocked hits do not count as landed.
+**Together:** one player holds their attention, another gets behind them.
+**Alone:** step around one during its wind-up, or pull the pair apart. A hit makes a mob chase whoever dealt it.
 
-## The mobs
+Defaults:
 
-### Phalanx orc: flank it
+- "Front" is the half circle it faces, everything else is behind. There are only four facings, so a narrower arc would
+  feel unfair.
+- Three or more lancers link in the same way. More links do not reduce damage further.
 
-- While within 2 tiles of another phalanx orc, both are linked, shown by a line on the floor between them.
-- A linked orc takes 60% less damage from the front.
-- A hit from behind dazes it and breaks its link until it recovers.
-- Its wind-up is about 0.7 s. A mob turns to its target as the wind-up starts and then stands still.
+### Scout, aimed shot: reach it first
 
-**Together:** one player holds its attention, another gets behind it.
-**Alone:** step around it during the wind-up, or separate the orcs.
+- Aims for 2 s at the farthest hero it can see within 8 tiles, shown by a line that follows the target. The line locks
+  for the last 0.4 s, then the shot flies along it.
+- Deals 3 times its normal damage (18 before defense) and flies twice as fast as its normal stone.
+- At most every 8 s, with normal stones in between.
+- Any hero's hit interrupts it.
 
-Default: "front" is the half circle it faces, everything else is behind. There are only four facings, so a narrower arc
-would feel unfair.
+**Together:** the target keeps out of the way while whoever is closest goes for the scout.
+**Alone:** sidestep once the line locks, step behind a pillar, or hit it first. A room may have no pillars.
+
+It never aims at pets or totems. A taunted scout aims at its taunter.
+
+Defaults:
+
+- It stands still while aiming. Losing sight of the target does not stop it: the shot hits the wall.
+- It does not aim at an invisible hero.
+
+### Brute, bull rush: get behind it
+
+- Lowers its head for 1 s and shows a line on the floor, then rushes 6 tiles along it. It hits every hero in the way and
+  knocks them aside.
+- Deals twice its normal damage (32 before defense), with a strong push. At most every 10 s.
+- A hero's hit **from behind** while it charges interrupts it. Hits from the front do not.
+
+**Together:** the one it aims at gets ready to sidestep, another hits it from behind.
+**Alone:** sidestep.
+
+Defaults:
+
+- It rushes at the hero it is chasing, when that one is 2 to 6 tiles away and in sight.
+- The line is fixed as the charge starts, and the brute does not turn until the rush is over. So a hit from behind stays
+  possible, and there is a full second to step aside.
+- It hits each hero once per rush, also pets and totems, and stops at a wall.
+- "Behind" is the same half circle as for the lancer.
+- Once it runs, only its death stops it.
+
+## Fights
+
+### Designed groups
+
+A fight is made of designed groups. Today each mob is rolled separately from one pool and gets its own random tile, so
+two lancers side by side only appear by chance. Members of a group start next to each other.
+
+| Depth | New groups |
+|---|---|
+| 1 | 2 to 3 plain orcs |
+| 2 | Brute + plain orc |
+| 3 | 2 lancers, sometimes + plain orc |
+| 4 | Scout + 2 plain orcs |
+| 5 and on | 2 lancers + scout, brute + 2 lancers, brute + scout |
+
+- Groups of earlier depths keep appearing.
+- Fights stay as big as today: 2 to 3 mobs at depth 1, one more every 2 depths, 8 at most. Bigger fights combine groups.
+- Solo games use the same groups.
+- Default: plain orcs fill what is left when no group fits any more.
+
+## Where this departs from the principles
+
+- Principle 5 wants a correct answer to leave a monster open to extra damage. Here it only prevents the attack, to keep
+  the rules few.
+- Principle 20 wants more monsters for more players. Here only health rises. Add monsters if playtests feel empty.
+
+## Where it touches the code
+
+- **Player count:** each `Match` is given its `PartySize`; ask it whether abilities are on. The count must not change how a
+  room is generated, as rooms come from their seed alone.
+- **Charged abilities are new.** `StrikeSystem` runs one basic attack per mob. An ability needs its own charge, cooldown
+  and interrupt rule, as data on `EnemyDef` with one implementation per kind.
+- **Interrupting:** `StrikeSystem` deliberately lets hits and knockback pass without cancelling a wind-up. Keep that. A
+  projectile lands with its shooter as attacker, so "a hero's own hit" means the attacker itself is a hero, not only its
+  `Credit`.
+- **Spear wall:** the paladin's Guard already blocks by direction (`combat/perks/FrontBlock`), but by aim, which mobs do
+  not have. Use `FacingComponent`, and reduce the hit instead of blocking it.
+- **Aimed shot:** the projectile exists (`ShotBlow`, `Projectiles.STONE`). `STONE` vanishes after 8 tiles, so the aimed
+  one needs a longer range.
+- **Bull rush:** heroes' dashes (`DashComponent`, `combat/DashHits`) already move someone fast and hit whom they pass. See
+  whether a mob can use them.
+- **Lines on the floor:** the lancers' link, the aim and the rush each need a `net/sync/StateField`. Clients only learn
+  of a wind-up through the attack animation today.
+- **Groups:** `server/route/Fight` rolls each mob and `GeneratedRooms` places each on a random tile. Changing either
+  raises `GeneratedRooms.VERSION`.
+- **Depths:** `RouteTunings` starts new tunings at depths 1, 3 and 6. The table above needs 1 to 5.
+- **Trying it out:** a playtest has one player, so abilities need a hosted game with two copies running.
+
+## Build order
+
+Each step can be played by itself.
+
+1. **Done.** Player count, health scaling, invulnerability per attacker, even XP split.
+2. Designed groups.
+3. Lancer's spear wall.
+4. Scout's aimed shot, with the rules for charging and interrupting.
+5. Brute's bull rush.
+
+Play every step alone and with two clients.
+
+## Later
+
+None of this is part of the build order. The healer and the possessor were designed when a correct answer still "dazed" a
+mob, leaving it helpless and open to extra damage. That is dropped, so both need another look before they are built.
 
 ### Healer: reach it first
 
 - Stays behind the others and channels a visible beam into its most hurt ally for 2 s.
 - A full beam restores 20% of the target's maximum health. Then it pauses for 3 s.
-- Any hit on the healer breaks the beam, which then heals nothing, and dazes it.
+- Any hit on the healer breaks the beam, which then heals nothing.
 - Never heals itself or another healer, and does not run away.
+- At most one per fight.
 
 **Together:** some hold the front, someone dives or shoots the healer.
 **Alone:** shoot it, or run past the front. Ignoring it still wins, only slower.
 
-Default: a hit during the 4 s in which it cannot be dazed still breaks the beam.
-
 ### Possessor: rescue a friend
 
 - Fires a slow, visible bolt at a hero from about 5 tiles away.
-- **Miss:** the possessor is dazed, and waits 4 s before the next bolt.
+- **Miss:** the possessor waits 4 s before the next bolt.
 - **Hit:** the hero is possessed for up to 8 s. Meanwhile the possessor stands still, does nothing else and has a visible
   line to its victim. It has low health.
 - It waits 10 s after a possession ends before the next bolt. Victims get no immunity, so this is the only thing that
@@ -99,83 +200,20 @@ Defaults:
 - Possession also ends when the victim leaves the room or the game, and is never saved.
 - Damage the victim deals to teammates counts for nobody's statistics.
 
-This is the one exception to "no friendly fire". Change that rule in `game.md` when it is built.
+It would be the one exception to "no friendly fire" in `game.md`. In the code:
 
-## Fights
+- `Targeting` and `HitResolver` decide friend and foe from `TeamComponent` alone. Do not just switch the victim's team:
+  teammates, pets and totems would then attack it.
+- The victim's client must stop predicting its own hero and follow the server.
+- A hero's timed effects go through doors and into saves, so possession has to be left out of both.
+- Whether the bolt hit or missed must be reported back to the possessor, which no projectile does today.
+- To settle: whether 8 s without control is too long for the victim's player.
 
-### Designed groups
+### Other ideas
 
-A fight is made of designed groups, such as three phalanx orcs, or a healer behind two brutes. Today each mob is rolled
-separately from one pool, so a mix that needs teamwork only appears by chance.
-
-At most one healer and one possessor per fight.
-
-| Depth | Fights |
-|---|---|
-| 1 to 2 | Today's orcs |
-| 3 | Phalanx added |
-| 4 | Healer added |
-| 5 | Possessor added |
-| 6 and on | Groups that mix the new mobs |
-
-Before depth 6 a fight holds at most one of the three new kinds.
-
-### Party size
-
-| Players | Enemy health | Extra mobs |
-|---|---|---|
-| 1 | x1.0 | 0 |
-| 2 | x1.2 | 1 |
-| 3 | x1.35 | 2 |
-| 4 | x1.5 | 3 |
-
-- Enemy damage never changes with the party.
-- Count the players in the session, not the living heroes, and fix the number when the room is first built. A death, a
-  disconnect or a reload then never makes a fight easier.
-- Default: the extra mobs come on top of the most a fight may have (8 today). A hand-made room keeps its own mobs, and
-  only their health changes.
-
-## Where it touches the code
-
-- **Dazed and possessed** are `EffectDef`s in `content/effects/Effects`, with an `EffectRule` for what goes beyond stats.
-  Dazed adds to `Stat.DAMAGE_TAKEN`. Half damage must be a multiplier, as a percent bonus would only be added to the
-  hero's other ones.
-- **Interrupting is new.** `StrikeSystem` deliberately lets hits and knockback pass without cancelling a wind-up. Keep
-  that, and let only dazed cancel one.
-- **Invulnerability:** `InvulnerableComponent` holds one timer for everyone, and `HitResolver` and `StrikeSystem` ask it.
-- **XP:** `XpRewardSystem` splits by the shares in `DamageLedgerComponent`.
-- **Phalanx front:** the paladin's Guard already blocks by direction (`combat/perks/FrontBlock`); reducing damage by
-  direction can work the same way.
-- **Possessor's bolt:** a `StrikeBlow` like the scout's `ShotBlow`. Whether it hit or missed must be reported back to the
-  possessor, which no projectile does today.
-- **Victim:** `Targeting` and `HitResolver` decide friend and foe from `TeamComponent` alone. Do not just switch the
-  victim's team: teammates, pets and totems would then attack it.
-- **Prediction:** the victim's client must stop predicting its own hero and follow the server.
-- **Saved effects:** a hero's timed effects go through doors and into saves, so possession has to be left out of both.
-- **Party size:** a room is built from its seed alone. The number of players must be saved with the room, which raises
-  `GameSave.VERSION`; changing how fights are rolled raises `GeneratedRooms.VERSION`.
-- **Depths:** `RouteTunings` starts new tunings at depths 1, 3 and 6. Depths 4 and 5 need their own.
-
-## Build order
-
-Each step can be played by itself.
-
-1. Dazed, invulnerability per attacker, even XP split.
-2. Designed groups and party size.
-3. Phalanx orc.
-4. Healer.
-5. Possessor. Last, because it is the riskiest.
-
-Use recolored orc sprites until the mobs prove fun. Play every step alone and with two clients.
-
-## To settle while building
-
-- Health, damage and speed of the three mobs, the healer's beam range and the speed of the bolt.
-- The exact groups and how often each appears.
-- Whether 8 s without control is too long for the victim's player.
-
-## Later
-
+- **Ground slam** for the brute: it raises its blade while a circle grows around it, and two different heroes must hit it
+  to stop it.
+- **Orc toss** for the brute: it throws a plain orc next to it at the farthest hero.
 - **Disruptor:** slows or knocks heroes back from range, so the party keeps moving.
 - **Shielded construct:** makes one ally invulnerable through a visible tether. Break line of sight, or hit the construct
   during its charge.

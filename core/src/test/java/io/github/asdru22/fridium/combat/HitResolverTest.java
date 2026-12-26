@@ -132,7 +132,7 @@ class HitResolverTest {
         hits.land(hero, monster, new Hit(20, true, Hit.Kind.MELEE), new Vector2(1, 0), 0);
 
         assertEquals(90, health(monster), 1e-9);
-        assertTrue(monster.getComponent(InvulnerableComponent.class).orElseThrow().active());
+        assertTrue(Combat.invulnerable(monster, hero));
         assertFalse(hits.canHit(hero, monster), "invulnerable right after a hit");
         var recorded = monster.getComponent(HitsTakenComponent.class).orElseThrow().hits.first();
         assertEquals(10, recorded.amount(), 1e-9);
@@ -147,11 +147,34 @@ class HitResolverTest {
         hits.land(hero, monster, TEN, new Vector2(1, 0), 1);
 
         assertEquals(100, health(monster), 1e-9);
-        assertTrue(monster.getComponent(InvulnerableComponent.class).orElseThrow().active());
+        assertTrue(Combat.invulnerable(monster, hero));
         assertFalse(monster.hasComponent(io.github.asdru22.fridium.components.physics.KnockbackComponent.class));
         var recorded = monster.getComponent(HitsTakenComponent.class).orElseThrow().hits.first();
         assertEquals(Hit.Result.DODGED, recorded.result());
         assertEquals(0, recorded.amount(), 1e-9);
+    }
+
+    @Test
+    void aMobHitByOneHeroCanStillBeHitByAnother() {
+        var hero = actor(Team.HEROES, 1, 1);
+        var friend = actor(Team.HEROES, 1, 2);
+        var monster = actor(Team.MONSTERS, 2, 1);
+        hits.land(hero, monster, TEN, new Vector2(1, 0), 0);
+        assertFalse(hits.canHit(hero, monster));
+        assertTrue(hits.canHit(friend, monster));
+
+        monster.getComponent(InvulnerableComponent.class).orElseThrow().tick(Combat.INVULNERABILITY);
+        assertTrue(hits.canHit(hero, monster), "its frames are over");
+    }
+
+    @Test
+    void aHeroHitByOneMobIsSafeFromEveryOther() {
+        var hero = actor(Team.HEROES, 1, 1);
+        var monster = actor(Team.MONSTERS, 2, 1);
+        var other = actor(Team.MONSTERS, 1, 2);
+        hits.land(monster, hero, TEN, new Vector2(1, 0), 0);
+        assertFalse(hits.canHit(monster, hero));
+        assertFalse(hits.canHit(other, hero));
     }
 
     private static Entity withPerks(Entity e, Perk... perks) {
@@ -183,6 +206,15 @@ class HitResolverTest {
         hits.land(monster, hero, TEN, new Vector2(1, 0), 0);
         assertEquals(90, health(hero), 1e-9);
         assertEquals(96, health(monster), 1e-9);
+    }
+
+    @Test
+    void twoThornyFoesStopAfterOneHitBackWhenTheHeroHitsFirst() {
+        var hero = withPerks(actor(Team.HEROES, 1, 1), new Thorns(4));
+        var monster = withPerks(actor(Team.MONSTERS, 2, 1), new Thorns(4));
+        hits.land(hero, monster, TEN, new Vector2(1, 0), 0);
+        assertEquals(90, health(monster), 1e-9);
+        assertEquals(96, health(hero), 1e-9);
     }
 
     @Test
@@ -300,7 +332,7 @@ class HitResolverTest {
         var health = target.getComponent(HealthComponent.class).orElseThrow();
         double before = health.current();
         hits.followUp(attacker, target, TEN, new Vector2(1, 0), 0);
-        assertFalse(Combat.invulnerable(target), "a follow-up grants no frames");
+        assertFalse(Combat.invulnerable(target, attacker), "a follow-up grants no frames");
 
         hits.land(attacker, target, TEN, new Vector2(1, 0), 0);
         assertFalse(hits.canHit(attacker, target));
@@ -330,7 +362,7 @@ class HitResolverTest {
 
         world.update(0.01f);
         assertEquals(90, health(monster), 1e-9);
-        assertTrue(Combat.invulnerable(monster), "the first strike grants frames");
+        assertTrue(Combat.invulnerable(monster, attacker), "the first strike grants frames");
         world.update(0.05f);
         assertEquals(90, health(monster), 1e-9, "the next strike waits for the interval");
         world.update(0.05f);

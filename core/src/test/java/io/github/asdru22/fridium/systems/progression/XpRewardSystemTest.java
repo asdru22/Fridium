@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.progression;
 
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.combat.DamageLedgerComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -36,17 +37,41 @@ class XpRewardSystemTest {
     }
 
     @Test
-    void xpIsSplitByShareOfDamage() {
-        var orc = mob(100);
+    void xpIsSplitEvenlyWhateverDamageEachDealt() {
+        var orc = mob(90);
         hurtBy(orc, 1, 55);
-        hurtBy(orc, 2, 45);
+        hurtBy(orc, 2, 1);
+        hurtBy(orc, 3, 0);
         kill(orc);
         world.update(0.1f);
-        assertEquals(Map.of(1, 55, 2, 45), earned);
+        assertEquals(Map.of(1, 30, 2, 30, 3, 30), earned);
     }
 
     @Test
-    void playersWhoDealtNoDamageGetNothing() {
+    void aPlayerWhoLeftTakesNoShareFromTheOthers() {
+        var world = new World().addSystem(new XpRewardSystem(new SplittableRandom(1), new XpRewardSystem.Listener() {
+            @Override
+            public void gainXp(int connection, int amount, Vector3 at) {
+                earned.merge(connection, amount, Integer::sum);
+            }
+
+            @Override
+            public boolean playing(int connection) {
+                return connection != 2;
+            }
+        }));
+        var orc = world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(1, 1, 0))
+            .addComponent(XpDropComponent.class, new XpDropComponent(new XpDrop(10, 10)));
+        hurtBy(orc, 1, 5);
+        hurtBy(orc, 2, 5);
+        kill(orc);
+        world.update(0.1f);
+        assertEquals(Map.of(1, 10), earned);
+    }
+
+    @Test
+    void playersWhoLandedNoHitGetNothing() {
         var orc = mob(10);
         hurtBy(orc, 1, 30);
         kill(orc);

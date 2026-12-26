@@ -79,7 +79,7 @@ class MatchTest {
             players.put(connections[i], new Player("pc" + connections[i], "p" + connections[i], sheet));
             record.join(connections[i], "pc" + connections[i], "p" + connections[i], heroes[i % heroes.length], 0);
         }
-        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), lobby), new LevelState(7), outbox,
+        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), lobby), new LevelState(7), PartySize.SOLO, outbox,
             new SplittableRandom(1), record);
         for (int connection : connections) match.enter(connection, players.get(connection));
         return match;
@@ -96,7 +96,7 @@ class MatchTest {
 
     private Match entered(boolean lobby, String... rows) {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match(place(Level.parse(rows), lobby), new LevelState(7), outbox, new SplittableRandom(1),
+        var match = new Match(place(Level.parse(rows), lobby), new LevelState(7), PartySize.SOLO, outbox, new SplittableRandom(1),
             record);
         match.enter(ME, me());
         return match;
@@ -223,7 +223,7 @@ class MatchTest {
     @Test
     void aSkillWithManaRaisesTheLivingHerosPool() {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.ARCHER))));
-        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), false), new LevelState(7), outbox,
+        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), false), new LevelState(7), PartySize.SOLO, outbox,
             new SplittableRandom(1), record);
         match.enter(ME, me());
         match.gainXp(ME, 1_000_000);
@@ -399,7 +399,7 @@ class MatchTest {
     @Test
     void aGuardRaisedByItsComboReachesClientsUntilTheHeroAttacks() {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(Presets.MAXED.startFor(HeroClass.PALADIN))));
-        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), false), new LevelState(7), outbox,
+        var match = new Match(place(Level.parse("#####", "#.P.#", "#####"), false), new LevelState(7), PartySize.SOLO, outbox,
             new SplittableRandom(1), record);
         match.enter(ME, me());
         var idle = heroAfter(match, new Protocol.Input());
@@ -424,7 +424,7 @@ class MatchTest {
     @Test
     void anInterceptCastByItsComboLandsThenGivesTwoFreeOnesForAKill() {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(Presets.MAXED.startFor(HeroClass.PALADIN))));
-        var match = new Match(place(Level.parse("#########", "#.P....O#", "#########"), false), new LevelState(7),
+        var match = new Match(place(Level.parse("#########", "#.P....O#", "#########"), false), new LevelState(7), PartySize.SOLO,
             outbox, new SplittableRandom(1), record);
         match.enter(ME, me());
         match.tick(Network.TICK);
@@ -564,7 +564,7 @@ class MatchTest {
         players.put(ME, new Player("me-pc", "me", HeroSheet.of(HeroStart.basic(HeroClass.values()[0])),
             new Grave(ROOM, 1, 1, 1)));
         var match = new Match(Place.start(Level.parse("#####", "#.P.#", "#####"), ROOM, LevelRules.LOBBY),
-            new LevelState(7), outbox, new SplittableRandom(1), record);
+            new LevelState(7), PartySize.SOLO, outbox, new SplittableRandom(1), record);
         match.enter(ME, me());
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "never spawned, never respawned");
@@ -621,7 +621,7 @@ class MatchTest {
             .mark(new Marker(MarkerKind.HERO, 0, 0)).build();
         for (int id : new int[]{ME, FRIEND})
             players.put(id, new Player("pc" + id, "p" + id, HeroSheet.of(HeroStart.basic(HeroClass.values()[0]))));
-        var match = new Match(place(level, false), new LevelState(7), outbox, new SplittableRandom(1), record);
+        var match = new Match(place(level, false), new LevelState(7), PartySize.SOLO, outbox, new SplittableRandom(1), record);
         match.enter(ME, me());
         var friend = players.get(FRIEND);
         match.enter(FRIEND, friend);

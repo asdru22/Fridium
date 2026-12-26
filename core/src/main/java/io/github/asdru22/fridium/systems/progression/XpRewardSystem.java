@@ -11,9 +11,11 @@ import io.github.asdru22.fridium.ecs.World;
 import java.util.SplittableRandom;
 
 /**
- * Server side: when a mob with {@link XpDropComponent} starts dying, rolls its XP once and splits it among the players
- * who hurt it, by the share of its damage each dealt ({@link DamageLedgerComponent}): {@code round(xp * share)}. A
- * player who dealt none gets none; a mob nobody hurt gives nothing. Each grant goes to {@link Listener}, which gives it
+ * Server side: when a mob with {@link XpDropComponent} starts dying, rolls its XP once and splits it evenly among the
+ * players who landed at least one hit on it ({@link DamageLedgerComponent}), whatever damage they did: {@code round(xp /
+ * players)}. So whoever draws a mob's attention or gets behind it loses nothing by it. A player who landed none gets
+ * none; a mob nobody hit gives nothing. One who left meanwhile ({@link Listener#playing}) takes no share from the
+ * others. Each grant goes to {@link Listener}, which gives it
  * to the player whether its hero is alive or not. The kill goes to the player who dealt the largest share. Add it after
  * {@link io.github.asdru22.fridium.systems.combat.DeathSystem}, which marks the mob dying.
  */
@@ -33,14 +35,12 @@ public final class XpRewardSystem implements GameSystem {
             xp.given = true;
             var ledger = mob.getComponent(DamageLedgerComponent.class);
             if (ledger.isEmpty()) return;
-            double total = ledger.get().total();
-            if (!(total > 0)) return;
             ledger.get().top().ifPresent(listener::kill);
             int amount = xp.drop.roll(rng);
-            ledger.get().forEach((connection, damage) -> {
-                int share = (int) Math.round(amount * damage / total);
-                if (share > 0) listener.gainXp(connection, share, at.pos);
-            });
+            var players = ledger.get().players().stream().filter(listener::playing).toList();
+            if (players.isEmpty()) return;
+            int share = Math.round((float) amount / players.size());
+            if (share > 0) for (int connection : players) listener.gainXp(connection, share, at.pos);
         });
     }
 
@@ -50,6 +50,13 @@ public final class XpRewardSystem implements GameSystem {
          * iterating the world, and {@code at} is the mob's own position: copy it to keep it.
          */
         void gainXp(int connectionId, int amount, Vector3 at);
+
+        /**
+         * Whether the player with {@code connectionId} is still there to get XP, its hero alive or not.
+         */
+        default boolean playing(int connectionId) {
+            return true;
+        }
 
         /**
          * The player with {@code connectionId} dealt the largest share of a mob that started dying: the kill is its.

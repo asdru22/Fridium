@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Item;
@@ -22,6 +23,7 @@ import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.RoomSource;
 import io.github.asdru22.fridium.server.save.GameSave;
+import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
@@ -292,6 +294,50 @@ class MatchesTest {
         matches.enter(BOB);
         assertEquals(FIRST, matches.match().room());
         assertTrue(matches.match().has(BOB));
+    }
+
+    /**
+     * How many times its own health the mob of the party's room has.
+     */
+    private static double toughness(Matches matches) {
+        return mob(matches).getComponent(HealthComponent.class).orElseThrow().max()
+            / Enemies.ORC.stats().newStats().value(Stat.MAX_HEALTH);
+    }
+
+    @Test
+    void mobsAreAsToughAsThePartyThatLeftTheLobbyIsLarge() {
+        var matches = withBranch();
+        holdDoor(matches, ANN);
+        assertEquals(1.2, toughness(matches), 1e-9);
+    }
+
+    @Test
+    void theDeadCountForHowToughMobsAre() {
+        var matches = withBranch();
+        kill(player(BOB));
+        for (int i = 0; i < DEATH_TICKS; i++) matches.tick(Network.TICK);
+        holdDoor(matches, ANN);
+        assertEquals(1.2, toughness(matches), 1e-9);
+    }
+
+    @Test
+    void whoLeftBeforeThePartyLeftTheLobbyDoesNotCount() {
+        var matches = withBranch();
+        party.leave(BOB);
+        matches.leave(BOB);
+        holdDoor(matches, ANN);
+        assertEquals(1, toughness(matches), 1e-9);
+    }
+
+    @Test
+    void whoLeavesLaterStillCountsInTheRoomsAhead() {
+        var matches = withBranch();
+        holdDoor(matches, ANN);
+        party.leave(BOB);
+        matches.leave(BOB);
+        holdDoorAt(matches, ANN, 1);
+        assertEquals(RoomId.spine(2), matches.match().room());
+        assertEquals(1.2, toughness(matches), 1e-9);
     }
 
     @Test

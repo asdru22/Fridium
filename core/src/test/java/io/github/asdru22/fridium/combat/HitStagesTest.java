@@ -152,7 +152,7 @@ class HitStagesTest {
         assertEquals(100, health(hero), 1e-9);
         assertEquals(5, hero.getComponent(AbsorbComponent.class).orElseThrow().amount, 1e-9);
         assertFalse(hero.hasComponent(KnockbackComponent.class));
-        assertTrue(Combat.invulnerable(hero), "one swing cannot reach it twice");
+        assertTrue(Combat.invulnerable(hero, monster), "one swing cannot reach it twice");
         assertEquals(new Hit(0, false, Hit.Kind.MELEE, Hit.Result.BLOCKED), lastTaken(hero));
     }
 
@@ -161,7 +161,7 @@ class HitStagesTest {
         give(hero, blocker());
         hits.followUp(monster, hero, TEN, AWAY, 0);
         assertEquals(100, health(hero), 1e-9);
-        assertFalse(Combat.invulnerable(hero));
+        assertFalse(Combat.invulnerable(hero, monster));
     }
 
     @Test

@@ -30,15 +30,18 @@ final class MarkerSpawner {
     private final Level level;
     private final LevelRecorder recorder;
     private final PlayerIds ids;
+    private final PartySize size;
 
     /**
-     * Spawns into {@code world} what {@code level} places, private loot belonging to players as {@code ids} says.
+     * Spawns into {@code world} what {@code level} places, private loot belonging to players as {@code ids} says, with
+     * mobs as tough as {@code size} makes them.
      */
-    MarkerSpawner(World world, Level level, LevelRecorder recorder, PlayerIds ids) {
+    MarkerSpawner(World world, Level level, LevelRecorder recorder, PlayerIds ids, PartySize size) {
         this.world = world;
         this.level = level;
         this.recorder = recorder;
         this.ids = ids;
+        this.size = size;
     }
 
     /**
@@ -62,7 +65,8 @@ final class MarkerSpawner {
      * The mob {@code at} rolls, on its marker.
      */
     private Entity spawnMob(Marker at) {
-        var mob = EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g());
+        var mob = EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g(),
+            size.mobHealth());
         placed(at, mob);
         return mob;
     }

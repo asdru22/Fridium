@@ -138,7 +138,10 @@ public final class Combat {
             && e.getComponent(HealthComponent.class).map(h -> !h.isDead()).orElse(true);
     }
 
-    public static boolean invulnerable(Entity e) {
-        return e.getComponent(InvulnerableComponent.class).filter(InvulnerableComponent::active).isPresent();
+    /**
+     * Whether invulnerability frames keep {@code attacker} from hitting {@code e} now.
+     */
+    public static boolean invulnerable(Entity e, Entity attacker) {
+        return e.getComponent(InvulnerableComponent.class).filter(i -> i.against(attacker)).isPresent();
     }
 }

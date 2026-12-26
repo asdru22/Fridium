@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * Hurts back whoever hits its holder, by {@code amount} damage with no knockback, wherever they stand. The hit back
  * goes through {@link HitResolver} like any other, so it can be dodged and never lands on an ally. Two holders cannot
- * hurt each other back forever: the first hit's target is invulnerable by the time the hit back would answer it.
+ * hurt each other back forever: the first hit's target is invulnerable to its attacker by the time the hit back would answer it.
  */
 public record Thorns(double amount) implements Perk {
     @Override

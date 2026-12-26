@@ -145,11 +145,11 @@ final class Match {
     private int joined;
 
     /**
-     * A match at {@code place}, as {@code state} left it, sending through {@code outbox} to its players only,
-     * reporting to {@code record} unless the level's {@link LevelRules} say it counts for nothing. A door opens only with every living hero near it
+     * A match at {@code place}, as {@code state} left it, its fights made for {@code size}, sending through
+     * {@code outbox} to its players only, reporting to {@code record} unless the level's {@link LevelRules} say it counts for nothing. A door opens only with every living hero near it
      * ({@link io.github.asdru22.fridium.systems.hold.DoorRule}).
      */
-    Match(Place place, LevelState state, Outbox outbox, SplittableRandom rng, GameRecord record) {
+    Match(Place place, LevelState state, PartySize size, Outbox outbox, SplittableRandom rng, GameRecord record) {
         this.place = place;
         this.level = place.level();
         this.rng = rng;
@@ -223,6 +223,11 @@ final class Match {
                 }
 
                 @Override
+                public boolean playing(int connection) {
+                    return players.containsKey(connection);
+                }
+
+                @Override
                 public void kill(int connection) {
                     Match.this.record.kill(connection);
                 }
@@ -230,10 +235,10 @@ final class Match {
             .addSystem(chests)
             .addSystem(holds)
             .addSystem(snapshots);
-        commands = new Commands(world, level, rng);
+        commands = new Commands(world, level, size, rng);
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
-        new MarkerSpawner(world, level, recorder, ids).spawn(place.doors());
+        new MarkerSpawner(world, level, recorder, ids, size).spawn(place.doors());
     }
 
     /**

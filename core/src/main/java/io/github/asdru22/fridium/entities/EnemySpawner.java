@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.stats.Stat;
 
 /**
  * Server side: turns an {@link EnemyDef} into a {@link Team#MONSTERS} enemy on a {@link Creature} body, which chases
@@ -29,7 +30,15 @@ public final class EnemySpawner {
     }
 
     public static Entity spawn(World world, EnemyDef def, float f, float g) {
+        return spawn(world, def, f, g, 1);
+    }
+
+    /**
+     * Spawns {@code def} with {@code health} times its {@link Stat#MAX_HEALTH}.
+     */
+    public static Entity spawn(World world, EnemyDef def, float f, float g, double health) {
         var stats = def.stats().newStats();
+        stats.with(Stat.MAX_HEALTH, stats.value(Stat.MAX_HEALTH) * health);
         var chase = def.chase();
         var hop = def.hop();
         var effects = new EffectsComponent();

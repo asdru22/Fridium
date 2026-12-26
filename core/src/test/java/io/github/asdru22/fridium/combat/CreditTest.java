@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.ecs.World;
 import org.junit.jupiter.api.Test;
 
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -68,7 +69,7 @@ class CreditTest {
         var ledger = orc.getComponent(DamageLedgerComponent.class).orElseThrow();
         assertEquals(10, ledger.damageBy(1), 1e-9);
         assertEquals(20, ledger.damageBy(2), 1e-9, "only the health that was left");
-        assertEquals(30, ledger.total(), 1e-9);
+        assertEquals(Set.of(1, 2), ledger.players());
     }
 
     @Test

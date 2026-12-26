@@ -52,6 +52,11 @@ final class Matches {
      * the game starts on, which no door leads back to.
      */
     private final Map<RoomId, Match> kept = new HashMap<>();
+    /**
+     * Whom fights are made for: every player connected as the party left the first level, dead ones too. The same until
+     * the session ends, as no door leads back there.
+     */
+    private PartySize size;
     private boolean over;
 
     Matches(Outbox outbox, Party party, Level first, String firstMap, RoomCatalog rooms, SplittableRandom rng) {
@@ -67,8 +72,9 @@ final class Matches {
      * Brings every connected player into the first level.
      */
     void start() {
+        size = new PartySize(party.players().size);
         var place = Place.start(first, party.entry(), LevelRules.of(firstMap, party.begun()));
-        match = new Match(place, party.levelState(firstMap, place.rules()), outbox, rng, party.record());
+        match = new Match(place, party.levelState(firstMap, place.rules()), size, outbox, rng, party.record());
         for (var entry : party.players()) match.enter(entry.key, entry.value);
         awaitAway();
     }
@@ -173,6 +179,7 @@ final class Matches {
         if (!from.has(crossing.connection())) return false;
         var to = crossing.to();
         if (to.equals(from.room())) return false;
+        if (from.room() == null) size = new PartySize(party.players().size);
         var target = kept.get(to);
         if (target == null) {
             try {
@@ -213,6 +220,6 @@ final class Matches {
         var built = rooms.build(party.request(room), party.pin(room));
         party.built(room, built.pin());
         var place = Place.room(room, built.level(), party.route(room.depth()));
-        return new Match(place, party.levelState(room), outbox, rng, party.record());
+        return new Match(place, party.levelState(room), size, outbox, rng, party.record());
     }
 }
