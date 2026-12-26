@@ -20,13 +20,16 @@ public final class Zones {
      * Depths in a zone.
      */
     public static final Span LENGTH = new Span(4, 6);
-    /**
-     * Grass and castles, held by orcs.
-     */
-    public static final ZoneDef ORCS = new ZoneDef(
-        List.of(Terrains.MEADOW, Terrains.FOREST, Terrains.HILLS, Terrains.ROCKY), Terrains.CASTLE);
 
     private Zones() {
+    }
+
+    /**
+     * What zone {@code number}, from 1, is made of: always grass and castles, until there is another kind. Not a
+     * constant: this class may load while the {@link Terrains} are still being made.
+     */
+    private static ZoneDef def(int number) {
+        return new ZoneDef(List.of(Terrains.MEADOW, Terrains.FOREST, Terrains.HILLS, Terrains.ROCKY), Terrains.CASTLE);
     }
 
     /**
@@ -39,7 +42,7 @@ public final class Zones {
         Terrain land = null;
         // From the first zone on, as where one starts and which land is not next follow from those before.
         for (int zone = 1, before = 0; ; zone++) {
-            var def = ORCS;
+            var def = def(zone);
             int length = LENGTH.roll(new SplittableRandom(Seeds.of(seed, "zone", zone)));
             for (int place = 1; place <= length; place++) {
                 int at = before + place;

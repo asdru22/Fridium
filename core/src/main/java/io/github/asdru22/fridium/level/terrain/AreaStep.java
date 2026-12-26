@@ -52,10 +52,10 @@ final class AreaStep {
      */
     private static final double SIDE_FROM_DOOR = 16, SIDE_FROM_GUARDS = 14, CHESTS_APART = 14, CHEST_APART = 6;
     /**
-     * Tiles from the NPC to the way, at most, to the nearest camp, out of its sight, and to any door or chest, at least,
+     * Tiles between the NPC and the way, at most, and from it to the nearest camp, out of its sight, and to any door or chest, at least,
      * while there is room.
      */
-    private static final int NPC_ASIDE = 3;
+    private static final int NPC_ASIDE = 2;
     private static final double NPC_FROM_CAMP = 10, NPC_APART = 6;
     /**
      * What distances shrink to at each try to place what must be there, and how often.
@@ -198,7 +198,7 @@ final class AreaStep {
             && sides.stream().allMatch(side -> plan.distance(tile, index(side.at())) >= apart);
     }
 
-    private static boolean apart(TerrainPlan plan, int tile, List<Integer> others, double apart) {
+    private boolean apart(int tile, List<Integer> others, double apart) {
         for (int other : others) if (plan.distance(tile, other) < apart) return false;
         return true;
     }
@@ -212,7 +212,7 @@ final class AreaStep {
         int wanted = Math.max(1, Math.round(left / (float) CAMP_MOBS));
         for (int tile : tiles) {
             if (camps.size() == wanted) break;
-            if (plan.distance(tile, guards) < CAMPS_APART || !apart(plan, tile, camps, CAMPS_APART)
+            if (plan.distance(tile, guards) < CAMPS_APART || !apart(tile, camps, CAMPS_APART)
                 || plan.distance(tile, index(entrance.at())) < CAMP_FROM_ENTRANCE
                 || plan.distance(tile, index(exit.at())) < CAMP_FROM_EXIT
                 || sides.stream().anyMatch(side -> plan.distance(tile, index(side.at())) < CAMP_FROM_SIDE)) continue;
@@ -240,8 +240,8 @@ final class AreaStep {
     }
 
     private void chest() {
-        int tile = pick(tiles, (at, near) -> apart(plan, at, chests, CHESTS_APART * near)
-            && apart(plan, at, camps, CHEST_APART * near) && plan.distance(at, guards) >= CHEST_APART * near
+        int tile = pick(tiles, (at, near) -> !plan.clear[at] && apart(at, chests, CHESTS_APART * near)
+            && apart(at, camps, CHEST_APART * near) && plan.distance(at, guards) >= CHEST_APART * near
             && doorsApart(at, CHEST_APART * near));
         chests.add(tile);
         plan.keepClear(tile, CLEAR);
@@ -253,23 +253,35 @@ final class AreaStep {
      */
     Spot npc(boolean[] way) {
         int from = index(entrance.at()), to = index(exit.at());
-        int tile = pick(tiles, (at, near) -> plan.path[at] == 0 && !plan.clear[at] && beside(at, way)
-            && apart(plan, at, camps, NPC_FROM_CAMP * near) && plan.distance(at, guards) >= NPC_FROM_CAMP * near
-            && apart(plan, at, chests, NPC_APART * near) && doorsApart(at, NPC_APART * near)
+        int tile = pick(tiles, (at, near) -> plan.path[at] == 0 && !plan.clear[at] && !link(at, way).isEmpty()
+            && apart(at, camps, NPC_FROM_CAMP * near) && plan.distance(at, guards) >= NPC_FROM_CAMP * near
+            && apart(at, chests, NPC_APART * near) && doorsApart(at, NPC_APART * near)
             // Halfway: about as far from the entrance as from the exit.
             && Math.abs(plan.distance(at, from) - plan.distance(at, to)) * near <= plan.distance(from, to) / 3);
         plan.keepClear(tile, CLEAR);
         plan.flatten(tile, CLEAR);
+        for (int step : link(tile, way)) {
+            plan.keepClear(step, 0);
+            plan.flatten(step, 0);
+        }
         return spot(tile);
     }
 
-    private boolean beside(int tile, boolean[] way) {
-        for (int df = -NPC_ASIDE; df <= NPC_ASIDE; df++)
-            for (int dg = -NPC_ASIDE; dg <= NPC_ASIDE; dg++) {
-                int f = plan.f(tile) + df, g = plan.g(tile) + dg;
-                if (plan.isLand(f, g) && way[plan.index(f, g)]) return true;
+    /**
+     * The tiles straight from {@code tile} to the nearest of the {@code way}, without either, if there are 1 to
+     * {@link #NPC_ASIDE} of them, all open ground; else none.
+     */
+    private List<Integer> link(int tile, boolean[] way) {
+        for (int d = 0; d < 4; d++) {
+            var link = new ArrayList<Integer>();
+            int at = plan.neighbor(tile, d);
+            while (at >= 0 && !plan.wall[at] && !way[at] && link.size() < NPC_ASIDE) {
+                link.add(at);
+                at = plan.neighbor(at, d);
             }
-        return false;
+            if (at >= 0 && way[at] && !link.isEmpty()) return link;
+        }
+        return List.of();
     }
 
     /**

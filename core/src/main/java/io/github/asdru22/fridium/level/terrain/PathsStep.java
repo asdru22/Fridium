@@ -32,13 +32,22 @@ final class PathsStep {
      * What stepping onto each tile costs.
      */
     private final double[] cost;
-
-    private final int start;
+    /**
+     * What the cheapest path found so far from the network costs, and the state before its last, by state: a tile and
+     * the way the path came onto it. Kept from path to path, as a longer network only makes some of them cheaper.
+     */
+    private final double[] best;
+    private final int[] from;
+    private final PriorityQueue<Step> open =
+        new PriorityQueue<>(Comparator.comparingDouble(Step::cost).thenComparingInt(Step::state));
 
     private PathsStep(TerrainPlan plan, int start, double[] cost) {
         this.plan = plan;
-        this.start = start;
         this.cost = cost;
+        best = new double[plan.size() * WAYS];
+        from = new int[best.length];
+        Arrays.fill(best, Double.POSITIVE_INFINITY);
+        join(start);
     }
 
     /**
@@ -61,31 +70,34 @@ final class PathsStep {
      */
     void reach(Collection<Integer> sites) {
         var left = new HashSet<>(sites);
+        // The search may have passed them by, on the way to sites asked for before.
+        for (int site : left)
+            for (int state = site * WAYS; state < (site + 1) * WAYS; state++)
+                if (best[state] < Double.POSITIVE_INFINITY) open.add(new Step(best[state], state));
         while (!left.isEmpty()) left.remove(extend(left));
     }
 
     /**
-     * Lays the cheapest path from the network, which {@link #start} is on, to one of {@code goals}, and returns which.
+     * Makes {@code tile} part of the network, where paths may start.
+     */
+    private void join(int tile) {
+        int state = tile * WAYS + STANDING;
+        if (best[state] == 0) return;
+        best[state] = 0;
+        from[state] = -1;
+        open.add(new Step(0, state));
+    }
+
+    /**
+     * Lays the cheapest path from the network to one of {@code goals}, and returns which.
      */
     private int extend(HashSet<Integer> goals) {
-        // A state is a tile and the way the path came onto it.
-        var best = new double[plan.size() * WAYS];
-        var from = new int[best.length];
-        Arrays.fill(best, Double.POSITIVE_INFINITY);
-        var open = new PriorityQueue<Step>(Comparator.comparingDouble(Step::cost).thenComparingInt(Step::state));
-        for (int i = 0; i < plan.size(); i++) {
-            if (i != start && plan.path[i] == 0) continue;
-            int state = i * WAYS + STANDING;
-            best[state] = 0;
-            from[state] = -1;
-            open.add(new Step(0, state));
-        }
         while (!open.isEmpty()) {
             var step = open.poll();
             int state = step.state, tile = state / WAYS, way = state % WAYS;
             if (step.cost > best[state]) continue;
             if (goals.contains(tile)) {
-                lay(state, from);
+                lay(state);
                 return tile;
             }
             for (int d = 0; d < 4; d++) {
@@ -105,12 +117,13 @@ final class PathsStep {
     /**
      * Joins the tiles of the path that ends in {@code state}, each to the one before, and levels them.
      */
-    private void lay(int state, int[] from) {
+    private void lay(int state) {
         for (; from[state] >= 0; state = from[state]) {
             int tile = state / WAYS, way = state % WAYS, before = from[state] / WAYS;
             plan.path[before] |= 1 << way;
             plan.path[tile] |= 1 << (way + 2) % 4;
             plan.rise[tile] = 0;
+            join(tile);
         }
     }
 
