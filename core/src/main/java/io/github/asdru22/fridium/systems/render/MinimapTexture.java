@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.render.MinimapLayout;
 
 /**
  * The ground of the minimap: a picture of a whole {@link Level}, one pixel per tile, placed as a {@link MinimapLayout}
- * says, so it is made anew when the view turns. A tile has the colour of its highest drawn block, lighter the higher
+ * says, so it is made anew when the view turns, and when a tile changes. A tile has the colour of its highest drawn block, lighter the higher
  * one stands on it, so hills show; a hole, or an invisible wall over nothing, is empty.
  */
 final class MinimapTexture implements Disposable {

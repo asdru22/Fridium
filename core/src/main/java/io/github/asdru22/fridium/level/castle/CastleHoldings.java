@@ -3,30 +3,46 @@ package io.github.asdru22.fridium.level.castle;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
 import io.github.asdru22.fridium.content.terrain.Garrison;
 import io.github.asdru22.fridium.content.terrain.Span;
+import io.github.asdru22.fridium.level.area.Camp;
+import io.github.asdru22.fridium.level.area.Muster;
+import io.github.asdru22.fridium.level.area.Spot;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.Predicate;
 
 /**
  * Where a castle's chests and mobs are. A chest is in the last room and in each side room that leads nowhere else, as
  * far from the ways in as it gets. Every room but the first has a camp of mobs, unless one is too near already: the
- * last room picks first, then the halls, then the side rooms.
+ * last room picks first, whose camp guards the door out, then the halls, then the side rooms. In a hall a place is kept
+ * free beside the way.
  */
 final class CastleHoldings {
-    final List<Tile> chests = new ArrayList<>();
-    final List<Tile> mobs = new ArrayList<>();
+    /**
+     * Tiles from the door out to the middle of its guards' camp, at least and at most.
+     */
+    private static final double GUARD_MIN = 3.5, GUARD_MAX = 6;
+    /**
+     * Tiles from {@link #npc} to the carpet, at most, and to the middle of a camp, at least.
+     */
+    private static final double NPC_ASIDE = 2, NPC_APART = 6;
+    final List<Spot> chests = new ArrayList<>();
+    final List<Camp.Mob> mobs = new ArrayList<>();
+    /**
+     * A free tile beside the way, or null if no hall has room for one.
+     */
+    final Tile npc;
     private final CastleLayout layout;
     private final CastlePlan plan;
     private final Garrison garrison;
+    private final Muster muster;
     private final SplittableRandom rng;
     /**
-     * The middle of every camp, and where heroes appear.
+     * What camps keep their distance from: the middle of every camp, and where heroes appear.
      */
     private final List<Tile> camps = new ArrayList<>();
     /**
@@ -34,51 +50,78 @@ final class CastleHoldings {
      */
     private final Set<Tile> taken = new HashSet<>();
 
-    CastleHoldings(CastleDef castle, CastleLayout layout, CastlePlan plan, SplittableRandom rng) {
+    CastleHoldings(CastleDef castle, CastleLayout layout, CastlePlan plan, Muster muster, SplittableRandom rng) {
         this.layout = layout;
         this.plan = plan;
         this.garrison = castle.garrison();
+        this.muster = muster;
         this.rng = rng;
         camps.add(plan.start);
-        taken.add(plan.door);
-
+        plan.doorOf(layout.start()).ifPresent(entrance -> camps.add(Tile.of(entrance.at())));
+        for (int i = 0; i < layout.rooms.size(); i++) taken.addAll(plan.ways(i));
         chest(layout.end());
-        for (int i = layout.way(); i < layout.rooms.size(); i++) if (layout.passagesOf(i).size() == 1) chest(i);
+        for (int i : layout.deadEnds()) chest(i);
+        var door = Tile.of(plan.door.at());
+        camp(layout.end(), garrison.end(), t -> t.distance(door) >= GUARD_MIN && t.distance(door) <= GUARD_MAX);
+        // Every other camp is further from the door than its guards.
+        camps.add(door);
+        npc = beside();
+        for (int i = layout.start() + 1; i < layout.end(); i++) camp(i, garrison.hall(), this::clearOfNpc);
+        for (int i = layout.way(); i < layout.rooms.size(); i++) camp(i, garrison.side(), this::clearOfNpc);
+    }
 
-        camp(layout.end(), garrison.end());
-        for (int i = layout.start() + 1; i < layout.end(); i++) camp(i, garrison.hall());
-        for (int i = layout.way(); i < layout.rooms.size(); i++) camp(i, garrison.side());
+    private boolean clearOfNpc(Tile tile) {
+        return npc == null || tile.distance(npc) >= NPC_APART;
     }
 
     private void chest(int room) {
         var ways = plan.ways(room);
         tiles(layout.rooms.get(room).area().grown(-1)).stream()
-            .filter(t -> plan.open(t) && !plan.carpet(t))
+            .filter(t -> plan.open(t) && !plan.carpet(t) && !taken.contains(t))
             .max(Comparator.comparingDouble(t -> ways.stream().mapToDouble(t::distance).min().orElse(0)))
             .ifPresent(t -> {
-                chests.add(t);
+                chests.add(t.spot());
                 taken.add(t);
             });
     }
 
-    private void camp(int room, Span size) {
+    /**
+     * Picks {@link #npc}: a tile of a hall beside the carpet, off the ways in, out of the guards' sight.
+     */
+    private Tile beside() {
+        var spots = new ArrayList<Tile>();
+        for (int i = layout.start() + 1; i < layout.end(); i++) {
+            var ways = plan.ways(i);
+            for (var t : tiles(layout.rooms.get(i).area().grown(-1)))
+                if (plan.open(t) && !plan.carpet(t) && ways.stream().allMatch(way -> way.distance(t) > 2)
+                    && camps.stream().allMatch(c -> c.distance(t) >= NPC_APART)
+                    && tiles(new Area(t.f(), t.g(), t.f(), t.g()).grown((int) NPC_ASIDE)).stream().anyMatch(plan::carpet))
+                    spots.add(t);
+        }
+        return spots.isEmpty() ? null : spots.get(rng.nextInt(spots.size()));
+    }
+
+    /**
+     * Puts a camp in room {@code room}, its middle on a tile that {@code fit}s, if there is one.
+     */
+    private void camp(int room, Span size, Predicate<Tile> fit) {
         int count = size.roll(rng);
         var middles = tiles(layout.rooms.get(room).area().grown(-1));
-        middles.removeIf(t -> camps.stream().anyMatch(c -> c.distance(t) < garrison.spacing()) || spots(t).size() < count);
+        middles.removeIf(t -> !fit.test(t) || camps.stream().anyMatch(c -> c.distance(t) < garrison.spacing())
+            || spots(t).size() < count);
         if (count == 0 || middles.isEmpty()) return;
         var middle = middles.get(rng.nextInt(middles.size()));
         camps.add(middle);
-        var spots = spots(middle);
-        Collections.shuffle(spots, Random.from(rng));
-        mobs.addAll(spots.subList(0, count));
-        taken.addAll(spots.subList(0, count));
+        var camp = Camp.set(muster.groups(count, rng), spots(middle).stream().map(Tile::spot).toList(), rng);
+        mobs.addAll(camp);
+        for (var mob : camp) taken.add(Tile.of(mob.at()));
     }
 
     /**
      * The free ones of the 3 by 3 tiles around {@code middle}.
      */
     private List<Tile> spots(Tile middle) {
-        var spots = tiles(new Area(middle.f() - 1, middle.g() - 1, middle.f() + 1, middle.g() + 1));
+        var spots = tiles(new Area(middle.f(), middle.g(), middle.f(), middle.g()).grown(1));
         spots.removeIf(t -> !plan.open(t) || taken.contains(t));
         return spots;
     }

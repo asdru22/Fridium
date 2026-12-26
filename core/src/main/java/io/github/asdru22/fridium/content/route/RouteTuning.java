@@ -1,7 +1,5 @@
 package io.github.asdru22.fridium.content.route;
 
-import io.github.asdru22.fridium.content.loot.LootTable;
-
 import java.util.List;
 
 /**
@@ -17,11 +15,10 @@ import java.util.List;
  * @param spine       what a spine room may hold, with the odds of each
  * @param branch      what a branch room may hold, with the odds of each
  * @param fight       how many mobs a fight has; which ones is up to {@link MobGroups}
- * @param chest       what a generated room's chest gives
  */
 public record RouteTuning(int fromDepth, int minBranches, int maxBranches, int minLength, int maxLength,
                           List<RoomOdds> spine, List<RoomOdds> branch,
-                          FightSize fight, LootTable chest) {
+                          FightSize fight) {
     public RouteTuning {
         if (fromDepth < 1) throw new IllegalArgumentException("depth from " + fromDepth);
         if (minBranches < 1 || maxBranches < minBranches)

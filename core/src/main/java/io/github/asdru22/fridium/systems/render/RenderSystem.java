@@ -27,6 +27,7 @@ import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.HoverBobComponent;
 import io.github.asdru22.fridium.components.render.LinkLinesComponent;
+import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
@@ -48,7 +49,7 @@ import java.util.List;
  * and fade out; a {@link HiddenComponent} entity is drawn faint. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
  * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages, and
- * {@link LinkLinesComponent} lines; {@link ShadowQueue} places all three. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
+ * {@link LinkLinesComponent} lines and {@link RushLaneComponent} lanes; {@link ShadowQueue} places them all. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
  * around what stands inside them, over a circle on the ground. A {@link GuardWallComponent} wall is drawn in two halves around its entity. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
  * queued thing is a {@link WorldDrawable} that draws itself with the frame's {@link WorldPainter}.
  */
@@ -69,12 +70,14 @@ public final class RenderSystem implements GameSystem, Disposable {
      * How the player sees the world, turned or not.
      */
     private final IsoView view;
+    private final Level level;
     private final SpriteBatch batch;
     private final Viewport viewport;
     private final List<WorldDrawable> queue = new ArrayList<>();
     /**
      * The level's blocks and decorations, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
-     * every query down. They never move or animate; only their depth changes, when the view turns.
+     * every query down. They never move or animate; only their depth changes, when the view turns. Those of a tile that
+     * changes are replaced ({@link #levelChanged}).
      */
     private final List<Scenery> scenery = new ArrayList<>();
     private final Vector3 ground = new Vector3();
@@ -86,9 +89,9 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final DomeRaster domes;
     private final ActorDepth actorDepth;
     /**
-     * Shadows floating blocks cast on the blocks under them; the level never changes, so found once.
+     * Shadows floating blocks cast on the blocks under them; found again when a tile changes.
      */
-    private final FloatShadows floatShadows;
+    private FloatShadows floatShadows;
     private final FloatShadowMasks floatMasks = new FloatShadowMasks();
     /**
      * Shared clock for entities without an {@link AnimatorComponent}.
@@ -97,6 +100,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 
     public RenderSystem(PixelKit kit, Viewport viewport, Level level, IsoView view) {
         this.view = view;
+        this.level = level;
         this.batch = kit.batch();
         this.shader = new SpriteShader(batch);
         this.viewport = viewport;
@@ -104,7 +108,22 @@ public final class RenderSystem implements GameSystem, Disposable {
         this.flat = new ShadowQueue(level, view, queue);
         this.domes = new DomeRaster(level);
         this.actorDepth = new ActorDepth(level, view);
-        this.floatShadows = FloatShadows.of(level.width(), level.height(), level::column);
+        this.floatShadows = floatShadows();
+    }
+
+    private FloatShadows floatShadows() {
+        return FloatShadows.of(level.width(), level.height(), level::column);
+    }
+
+    /**
+     * Tile (f, g) of the level changed: forgets the scenery on it, for its new one to be {@link #addScenery added}, and
+     * what was worked out from the level.
+     */
+    public void levelChanged(int f, int g) {
+        // A decoration stands off its tile's center, but never off the tile (DecoOffsets).
+        scenery.removeIf(s -> Level.tile(s.transform.pos.x) == f && Level.tile(s.transform.pos.y) == g);
+        floatShadows = floatShadows();
+        domes.levelChanged(level);
     }
 
     /**
@@ -127,6 +146,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         flat.clear();
         queueLevel();
         world.each(SwingPreviewComponent.class, flat::preview);
+        world.each(RushLaneComponent.class, TransformComponent.class, (lane, t) -> flat.lane(t.pos, lane));
         world.each(AreaIndicatorComponent.class, a -> a.area.age += delta);
         world.each(AreaIndicatorComponent.class, TransformComponent.class, flat::indicator);
         world.each(DomeIndicatorComponent.class, d -> d.area.age += delta);

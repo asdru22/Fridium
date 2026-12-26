@@ -1,9 +1,11 @@
 package io.github.asdru22.fridium.systems.render;
 
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import org.junit.jupiter.api.Test;
@@ -41,6 +43,45 @@ class ShadowQueueTest {
         assertEquals(7, tiles.size());
         assertFalse(tiles.contains(List.of(4, 3)), "hole");
         assertFalse(tiles.contains(List.of(2, 3)), "invisible wall");
+    }
+
+    @Test
+    void aRushsLaneCoversWhatItHitsAndNoWall() {
+        // On the row g = 3, a wall at its end and a hole beside it.
+        var level = land().column(5, 3, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.ROCK))
+            .column(3, 4, List.of()).build();
+        var tiles = lane(level, 1);
+        for (int f = 1; f <= 4; f++) assertTrue(tiles.contains(List.of(f, 3)), "tile " + f);
+        // Half a tile to each side reaches the next rows.
+        assertTrue(tiles.contains(List.of(2, 2)));
+        assertTrue(tiles.contains(List.of(2, 4)));
+        assertFalse(tiles.contains(List.of(3, 4)), "hole");
+        assertFalse(tiles.contains(List.of(5, 3)), "wall");
+        assertFalse(tiles.contains(List.of(0, 3)), "behind the mob");
+        assertEquals(tiles, lane(level, 0), "all of it shows before the mob is wound up");
+    }
+
+    /**
+     * The tiles the lane of a mob at (1, 3) that stops at (4.25, 3) is drawn on, wound up by {@code charge}.
+     */
+    private static Set<List<Integer>> lane(Level level, float charge) {
+        var raised = new ArrayList<WorldDrawable>();
+        var lane = new RushLaneComponent();
+        lane.end.set(4.25f, 3, 2);
+        lane.halfWidth = 0.6f;
+        lane.charge = charge;
+        new ShadowQueue(level, IsoView.of(level), raised).lane(new Vector3(1, 3, 2), lane);
+        var tiles = new HashSet<List<Integer>>();
+        for (var d : raised) {
+            var poly = ((PreviewDraw) d).polygon();
+            float f = 0, g = 0;
+            for (int i = 0; i < poly.length; i += 2) {
+                f += poly[i] * 2 / poly.length;
+                g += poly[i + 1] * 2 / poly.length;
+            }
+            tiles.add(List.of(Level.tile(f), Level.tile(g)));
+        }
+        return tiles;
     }
 
     private static Level.Builder land() {

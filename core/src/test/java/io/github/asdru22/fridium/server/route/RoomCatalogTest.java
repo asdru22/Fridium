@@ -67,7 +67,7 @@ class RoomCatalogTest {
             var level = new GeneratedRooms().level(request);
             assertTrue(RoomFit.misfit(request, level).isEmpty(), room.toString());
             var other = request.contents().empty() ? Contents.of(Content.LOOT) : Contents.NONE;
-            var asked = new RoomRequest(room, request.exits(), other, request.seed());
+            var asked = new RoomRequest(room, request.exits(), other, request.zone(), request.seed());
             assertTrue(RoomFit.misfit(asked, level).isPresent(), room + " asked for " + other);
         }
     }
@@ -82,7 +82,7 @@ class RoomCatalogTest {
             var way = exits.get(i).way();
             b.mark(new Marker(MarkerKind.DOOR, i, 0, way == Exit.Way.BRANCH ? exits.get(i).name() : Level.PARSED_DOOR));
         }
-        var request = new RoomRequest(ROUTE.spine(), exits, Contents.NONE, SEED);
+        var request = new RoomRequest(ROUTE.spine(), exits, Contents.NONE, SPINE.zone(), SEED);
         assertEquals(Optional.of("its doors name exits, but none main"), RoomFit.misfit(request, b.build()));
     }
 }

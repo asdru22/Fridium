@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.enemies;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.combat.strikes.ShotBlow;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
@@ -74,7 +75,8 @@ public final class Enemies {
 
     /**
      * A big orc with a heavy blade: slow and tough, its blow hurts and throws far but is long to wind up. Worth about
-     * twice an {@link #ORC}.
+     * twice an {@link #ORC}. Against two or more players it also rushes 6 tiles in half a second at a hero 2 to 6 tiles
+     * away, a second after its line showed, for twice its damage, at most every 10 s.
      */
     public static final EnemyDef ORC_BRUTE = EnemyDef.builder("orc_brute")
         .look(Sprites.CHARACTERS_ORC_BRUTE)
@@ -91,6 +93,7 @@ public final class Enemies {
         .xp(new XpDrop(10, 18))
         .coins(new CoinDrop(2, 7))
         .facing(FacingComponent.Direction.DOWN_LEFT)
+        .ability(new BullRush(new Rush(2, 6, 1, 12, 2, 2.5f, 10)))
         .register();
 
     /**

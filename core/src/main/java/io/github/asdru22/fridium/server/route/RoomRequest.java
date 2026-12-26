@@ -1,5 +1,8 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.ZoneDepth;
+import io.github.asdru22.fridium.content.route.Zones;
+
 import java.util.List;
 
 /**
@@ -9,9 +12,10 @@ import java.util.List;
  *
  * @param exits    the room's ways out, as {@link Route#exits} gives them
  * @param contents what the room holds, as {@link Route#contents} rolls it
+ * @param zone     where in its zone the room's depth is, which decides what a spine room is made of
  * @param seed     the room's own seed ({@link RoomId#seed}), which every roll of its build follows from
  */
-public record RoomRequest(RoomId room, List<Exit> exits, Contents contents, long seed) {
+public record RoomRequest(RoomId room, List<Exit> exits, Contents contents, ZoneDepth zone, long seed) {
     public RoomRequest {
         exits = List.copyOf(exits);
     }
@@ -20,6 +24,7 @@ public record RoomRequest(RoomId room, List<Exit> exits, Contents contents, long
      * The request for {@code room} of {@code route} in the game of {@code gameSeed}.
      */
     public static RoomRequest of(RoomId room, Route route, long gameSeed) {
-        return new RoomRequest(room, route.exits(room), route.contents(room), room.seed(gameSeed));
+        return new RoomRequest(room, route.exits(room), route.contents(room),
+            Zones.of(gameSeed, room.depth()), room.seed(gameSeed));
     }
 }

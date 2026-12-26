@@ -58,7 +58,7 @@ final class ScatterStep {
         // Patches are the tiles where the noise is highest, as many as it takes for the cover asked for.
         double wanted = scatter.cover() * plan.landTiles();
         var tiles = IntStream.range(0, plan.size())
-            .filter(i -> plan.land[i] && plan.path[i] == 0 && free.test(i)).boxed()
+            .filter(i -> plan.land[i] && plan.path[i] == 0 && !plan.wall[i] && free.test(i)).boxed()
             .sorted(Comparator.comparingDouble((Integer i) -> -values[i]).thenComparingInt(i -> i))
             .limit(Math.round(wanted / scatter.density())).toList();
         for (int tile : tiles) if (rng.nextDouble() < wanted / tiles.size()) put.accept(tile);
@@ -79,7 +79,7 @@ final class ScatterStep {
             int tile = next.poll();
             for (int d = 0; d < 4; d++) {
                 int n = plan.neighbor(tile, d);
-                if (n < 0) continue;
+                if (n < 0 || plan.wall[n]) continue;
                 int cost = through[tile] + (blocked(plan.obstacles[n]) ? 1 : 0);
                 if (cost >= through[n]) continue;
                 through[n] = cost;
@@ -90,7 +90,7 @@ final class ScatterStep {
         }
         var opened = new boolean[plan.size()];
         for (int i = 0; i < plan.size(); i++) {
-            if (!plan.land[i] || blocked(plan.obstacles[i])) continue;
+            if (!plan.land[i] || plan.wall[i] || blocked(plan.obstacles[i])) continue;
             for (int tile = i; tile >= 0 && !opened[tile]; tile = from[tile]) {
                 opened[tile] = true;
                 plan.obstacles[tile] = null;

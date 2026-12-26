@@ -41,7 +41,7 @@ class CastleGeneratorTest {
     static void generate() {
         levels = LongStream.range(0, SEEDS).parallel().mapToObj(CASTLE::level).toList();
         layouts = LongStream.range(0, SEEDS).parallel()
-            .mapToObj(seed -> CastleLayout.roll(CASTLE, new SplittableRandom(seed))).toList();
+            .mapToObj(seed -> CastleLayout.roll(CASTLE, 0, new SplittableRandom(seed))).toList();
     }
 
     @Test

@@ -1,7 +1,5 @@
 package io.github.asdru22.fridium.content.route;
 
-import io.github.asdru22.fridium.content.loot.LootTable;
-
 import java.util.List;
 import java.util.Objects;
 
@@ -17,7 +15,6 @@ final class RouteTuningBuilder {
     private List<RoomOdds> spine;
     private List<RoomOdds> branch;
     private FightSize fight;
-    private LootTable chest;
 
     RouteTuningBuilder(int fromDepth) {
         this.fromDepth = fromDepth;
@@ -62,20 +59,14 @@ final class RouteTuningBuilder {
         return this;
     }
 
-    RouteTuningBuilder chest(LootTable chest) {
-        this.chest = chest;
-        return this;
-    }
-
     /**
-     * @throws NullPointerException     if the room odds, fight size or chest are missing
+     * @throws NullPointerException     if the room odds or fight size are missing
      * @throws IllegalArgumentException for counts out of range, as {@link RouteTuning} checks
      */
     RouteTuning build() {
         Objects.requireNonNull(spine, "depth " + fromDepth + ": no spine odds");
         Objects.requireNonNull(branch, "depth " + fromDepth + ": no branch odds");
         Objects.requireNonNull(fight, "depth " + fromDepth + ": no fight size");
-        Objects.requireNonNull(chest, "depth " + fromDepth + ": no chest");
-        return new RouteTuning(fromDepth, minBranches, maxBranches, minLength, maxLength, spine, branch, fight, chest);
+        return new RouteTuning(fromDepth, minBranches, maxBranches, minLength, maxLength, spine, branch, fight);
     }
 }

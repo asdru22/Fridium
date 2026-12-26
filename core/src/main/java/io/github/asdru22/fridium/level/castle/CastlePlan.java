@@ -2,9 +2,15 @@ package io.github.asdru22.fridium.level.castle;
 
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.level.area.DoorSpot;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
 import java.util.SplittableRandom;
 
 /**
@@ -21,17 +27,22 @@ final class CastlePlan {
     /**
      * What a door leans on, by the wall behind it: only ways up f and g, whose walls face the unturned view.
      */
-    private static final List<DoorSide> DOOR_SIDES = List.of(new DoorSide(Heading.G_UP, 0), new DoorSide(Heading.F_UP, 3));
+    private static final List<DoorSide> DOOR_SIDES = List.of(new DoorSide(Heading.G_UP, DoorSpot.BACK),
+        new DoorSide(Heading.F_UP, DoorSpot.SIDE));
 
     final int width, height;
     /**
-     * Where heroes appear, and where the door out stands.
+     * The middle of the first room, where heroes appear if no door leads in.
      */
-    final Tile start, door;
+    final Tile start;
     /**
-     * Quarter turns of the door out, as its marker keeps them.
+     * The door out.
      */
-    final int doorTurn;
+    final DoorSpot door;
+    /**
+     * Every door by its room: the door out, and what {@link #enter} and {@link #branch} put.
+     */
+    private final Map<Integer, DoorSpot> doors = new HashMap<>();
     private final CastleLayout layout;
     private final boolean[][] floor, carpet, pillar;
 
@@ -47,14 +58,44 @@ final class CastlePlan {
         for (var passage : layout.passages) fill(floor, passage.area());
 
         start = layout.rooms.get(layout.start()).area().middle();
-        var last = layout.rooms.get(layout.end());
-        var side = doorSide(last.heading(), rng);
-        var wall = side.wall();
-        door = last.area().edge(wall, (last.area().firstLine(wall) + last.area().lastLine(wall)) / 2);
-        doorTurn = side.turn();
+        door = putDoor(layout.end(), layout.rooms.get(layout.end()).heading(), rng);
 
-        layCarpet(wall);
+        layCarpet(door.turn() == DoorSpot.BACK ? Heading.G_UP : Heading.F_UP);
         for (int i = layout.start() + 1; i <= layout.end(); i++) raisePillars(i);
+    }
+
+    /**
+     * Puts the door heroes come in by in the first room, with carpet from it to {@link #start}.
+     */
+    DoorSpot enter(SplittableRandom rng) {
+        var out = layout.passagesOf(layout.start()).getFirst().heading();
+        var entrance = putDoor(layout.start(), out.opposite(), rng);
+        line(Tile.of(entrance.at()), start);
+        return entrance;
+    }
+
+    /**
+     * Puts a door in each of {@code count} side rooms that lead nowhere else, of which there must be as many.
+     */
+    List<DoorSpot> branch(int count, SplittableRandom rng) {
+        var rooms = new ArrayList<>(layout.deadEnds());
+        Collections.shuffle(rooms, Random.from(rng));
+        return rooms.subList(0, count).stream()
+            .map(room -> putDoor(room, layout.rooms.get(room).heading(), rng)).toList();
+    }
+
+    /**
+     * Puts a door in room {@code room}, which has one way in and is entered going {@code entered}: in the middle of a
+     * wall.
+     */
+    private DoorSpot putDoor(int room, Heading entered, SplittableRandom rng) {
+        var side = doorSide(entered, rng);
+        var area = layout.rooms.get(room).area();
+        var wall = side.wall();
+        var at = area.edge(wall, (area.firstLine(wall) + area.lastLine(wall)) / 2);
+        var spot = new DoorSpot(at.spot(), side.turn());
+        doors.put(room, spot);
+        return spot;
     }
 
     /**
@@ -77,13 +118,20 @@ final class CastlePlan {
     }
 
     /**
-     * Where room {@code room} is entered and left: the tiles in front of its passages, and the door out.
+     * Where room {@code room} is entered and left: the tiles in front of its passages, and its door.
      */
     List<Tile> ways(int room) {
         var ways = new ArrayList<Tile>();
         for (var passage : layout.passagesOf(room)) ways.add(passage.mouth(room));
-        if (room == layout.end()) ways.add(door);
+        doorOf(room).ifPresent(door -> ways.add(Tile.of(door.at())));
         return ways;
+    }
+
+    /**
+     * The door in room {@code room}, if it has one.
+     */
+    Optional<DoorSpot> doorOf(int room) {
+        return Optional.ofNullable(doors.get(room));
     }
 
     /**
@@ -105,7 +153,7 @@ final class CastlePlan {
         for (int i = layout.start(); i <= layout.end(); i++) {
             var room = layout.rooms.get(i);
             if (i == layout.end()) {
-                lay(at, room.heading(), door, doorWall);
+                lay(at, room.heading(), Tile.of(door.at()), doorWall);
                 return;
             }
             var on = layout.passages.get(i);
