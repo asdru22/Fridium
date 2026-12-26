@@ -32,7 +32,11 @@ public enum MarkerKind {
      * where it leads: on the level a game starts on, into the run; in a room, to the exit the marker names
      * ({@code io.github.asdru22.fridium.server.route.Exit#name}), else to the next exit in marker order.
      */
-    DOOR("door", Ref.EXIT, true);
+    DOOR("door", Ref.EXIT, true),
+    /**
+     * Where a campfire burns, healing each hero once.
+     */
+    CAMPFIRE("campfire", Ref.NONE, false);
 
     /**
      * Name in saved maps.

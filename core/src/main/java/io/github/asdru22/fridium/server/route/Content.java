@@ -22,11 +22,15 @@ public interface Content {
      * A chest.
      */
     Content LOOT = new Loot();
+    /**
+     * A campfire, only ever in a campfire room.
+     */
+    Content CAMPFIRE = new Rest();
 
     /**
      * Every kind, to be found by {@link #named}.
      */
-    List<Content> ALL = List.of(FIGHT, LOOT);
+    List<Content> ALL = List.of(FIGHT, LOOT, CAMPFIRE);
 
     /**
      * The kind called {@code id}.

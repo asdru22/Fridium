@@ -26,6 +26,10 @@ public record AreaLook(int outline, int fill, boolean pulse) implements AreaShap
      * Green, filled: where allies get healed.
      */
     public static final AreaLook HEALING = new AreaLook(0x59E673FF, 0x59E67338, true);
+    /**
+     * Yellow, filled: the glow of a campfire that still heals.
+     */
+    public static final AreaLook WARMTH = new AreaLook(0xFFC04DFF, 0xFFC04D48, true);
 
     @Override
     public void mark(Entity e, float radius) {

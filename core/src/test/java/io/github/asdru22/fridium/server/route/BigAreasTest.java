@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server.route;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
 import io.github.asdru22.fridium.content.terrain.TerrainDef;
@@ -40,7 +41,7 @@ class BigAreasTest {
     private static final RoomCatalog CATALOG = RoomCatalog.ofRun(Map.of());
 
     /**
-     * A spine room, as the catalog of the run builds it, and the place for an NPC in it.
+     * A big area, as the catalog of the run builds it, and the place for an NPC in it.
      */
     private record Built(RoomRequest request, Level level, String pin, Spot npc) {
         Marker door(Exit.Way way) {
@@ -62,6 +63,7 @@ class BigAreasTest {
     @BeforeAll
     static void build() {
         built = LongStream.range(0, SEEDS).boxed().flatMap(seed -> IntStream.rangeClosed(1, DEPTHS)
+            .filter(depth -> !Zones.of(seed, depth).last())
             .mapToObj(depth -> request(seed, depth))).toList().parallelStream().map(request -> {
             var room = CATALOG.build(request, null);
             return new Built(request, room.level(), room.pin(), AREAS.area(request).npc());
@@ -77,7 +79,7 @@ class BigAreasTest {
     }
 
     @Test
-    void theCatalogAnswersEverySpineRoomWithABigAreaNeverTheFallback() {
+    void theCatalogAnswersEverySpineRoomButAZonesLastWithABigAreaNeverTheFallback() {
         everywhere(area -> assertEquals(BigAreas.PIN + area.request.zone().terrain().id(), area.pin, area.toString()));
         assertTrue(built.stream().anyMatch(Built::castle) && !built.stream().allMatch(Built::castle));
     }
@@ -87,9 +89,9 @@ class BigAreasTest {
         var route = Route.of(7, 1);
         var request = RoomRequest.of(route.spine(), route, 7);
         var map = HandMadeRoomsTest.fitting(route, 4);
+        assertTrue(RoomFit.misfit(request, map).isEmpty(), "the map would fit");
         var maps = Map.of("saved", new RoomTemplate(map,
-            new RoomPlacement(RoomPlacement.Slot.ANY, 1, RoomPlacement.NO_LIMIT, 1)));
-        assertTrue(new HandMadeRooms(maps).answer(request).isPresent(), "the map would fit");
+            new RoomPlacement(RoomPlacement.Slot.CAMPFIRE, 1, RoomPlacement.NO_LIMIT, 1)));
         assertTrue(RoomCatalog.ofRun(maps).build(request, null).pin().startsWith(BigAreas.PIN));
     }
 
@@ -99,6 +101,16 @@ class BigAreasTest {
         var request = RoomRequest.of(route.branch(1).room(1), route, 7);
         assertTrue(AREAS.answer(request).isEmpty());
         assertEquals(GeneratedRooms.PIN, CATALOG.build(request, null).pin());
+    }
+
+    @Test
+    void theRoomsOfAZonesLastDepthAreLeftToOtherSources() {
+        var route = Route.of(7, Depths.last(7));
+        for (var room : route.rooms()) {
+            var request = RoomRequest.of(room, route, 7);
+            assertTrue(AREAS.answer(request).isEmpty(), room.toString());
+            assertTrue(AREAS.rebuild(request, BigAreas.PIN + "castle").isEmpty(), room.toString());
+        }
     }
 
     @Test

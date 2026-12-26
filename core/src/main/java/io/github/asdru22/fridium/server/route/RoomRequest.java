@@ -27,4 +27,11 @@ public record RoomRequest(RoomId room, List<Exit> exits, Contents contents, Zone
         return new RoomRequest(room, route.exits(room), route.contents(room),
             Zones.of(gameSeed, room.depth()), room.seed(gameSeed));
     }
+
+    /**
+     * What the room is.
+     */
+    public RoomKind kind() {
+        return RoomKind.of(room, zone);
+    }
 }

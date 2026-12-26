@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.Campfire;
 import io.github.asdru22.fridium.entities.Chest;
 import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Door;
@@ -61,8 +62,17 @@ final class MarkerSpawner {
         }
         for (var at : level.markers(MarkerKind.CHEST))
             placed(at, Chest.spawn(world, LootTables.get(at.ref()), at.f(), at.g()));
+        spawnCampfires();
         doors.forEach((at, exit) -> Grounding.ground(level, Door.spawn(world, exit.to(), exit.way().look,
             exit.way().opens, at.f(), at.g(), Door.facing(at.turn()))));
+    }
+
+    /**
+     * A campfire on each of its markers, out for those it healed.
+     */
+    private void spawnCampfires() {
+        for (var at : level.markers(MarkerKind.CAMPFIRE))
+            for (var e : Campfire.spawn(world, recorder.warmedAt(at), ids, at.f(), at.g())) placed(at, e);
     }
 
     /**

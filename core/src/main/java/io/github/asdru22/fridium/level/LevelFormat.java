@@ -43,9 +43,10 @@ import java.util.stream.Collectors;
  * </pre>
  * A marker that names something writes it under its kind's {@link MarkerKind.Ref#key}: a mob its pool, a door the
  * exit it is, {@code { "kind": "door", "f": 0, "g": 0, "to": "main" }}. A map that may be a room of the run says
- * where ({@link RoomPlacement}) as {@code "room": { "slot": "spine", "from": 1, "to": 3, "weight": 1 }}; nothing, or
- * null, is nowhere. It is no part of the {@link Level}: {@link #placement} reads it. Older maps wrote
- * {@code "depth": 3} instead, which reads as a spine slot at that depth alone.
+ * where ({@link RoomPlacement}) as {@code "room": { "slot": "boss", "from": 1, "to": 0, "weight": 1 }}; nothing, or
+ * null, is nowhere. It is no part of the {@link Level}: {@link #placement} reads it. Older maps named slots
+ * of rooms that are always generated now ({@link RoomPlacement.Slot#retired}), or wrote {@code "depth": 3} instead: they
+ * read as going nowhere, and lose the block when saved again.
  */
 public final class LevelFormat {
     /**
@@ -200,13 +201,11 @@ public final class LevelFormat {
             var root = new JsonReader().parse(text);
             if (root == null) throw new IllegalArgumentException("Not a level: empty");
             var room = root.get("room");
-            if (room != null && !room.isNull())
-                return Optional.of(new RoomPlacement(RoomPlacement.Slot.byId(room.getString("slot", null)),
-                    room.getInt("from", 1), room.getInt("to", RoomPlacement.NO_LIMIT), room.getInt("weight", 1)));
-            int depth = root.getInt("depth", 0);
-            if (depth < 0) throw new IllegalArgumentException("Level depth " + depth + " below 0");
-            return depth == 0 ? Optional.empty()
-                : Optional.of(new RoomPlacement(RoomPlacement.Slot.SPINE, depth, depth, 1));
+            if (room == null || room.isNull()) return Optional.empty();
+            var slot = room.getString("slot", null);
+            if (RoomPlacement.Slot.retired(slot)) return Optional.empty();
+            return Optional.of(new RoomPlacement(RoomPlacement.Slot.byId(slot), room.getInt("from", 1),
+                room.getInt("to", RoomPlacement.NO_LIMIT), room.getInt("weight", 1)));
         } catch (SerializationException e) {
             throw new IllegalArgumentException("Not a level: " + e.getMessage(), e);
         }

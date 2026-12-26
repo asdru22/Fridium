@@ -1,7 +1,10 @@
 package io.github.asdru22.fridium.level;
 
+import java.util.Set;
+
 /**
- * Where in a run a hand-made map may go: its {@code room} block ({@link LevelFormat}). It is data about the run, not
+ * Where in a run a hand-made map may go: its {@code room} block ({@link LevelFormat}). Only a zone's special rooms are
+ * hand-made ({@link Slot}); every other one is generated. It is data about the run, not
  * about the map's tiles, so it sits beside the {@link io.github.asdru22.fridium.Level} rather than in it. What the map
  * holds is not said here: its markers say it.
  *
@@ -24,35 +27,44 @@ public record RoomPlacement(Slot slot, int from, int to, int weight) {
     }
 
     /**
-     * Whether the map may be a room of {@code depth}: the spine room if {@code spine}, else a side branch's.
+     * Whether the map may be the room {@code slot} of {@code depth}.
      */
-    public boolean allows(int depth, boolean spine) {
-        return slot.allows(spine) && depth >= from && (to == NO_LIMIT || depth <= to);
+    public boolean allows(int depth, Slot slot) {
+        return this.slot == slot && depth >= from && (to == NO_LIMIT || depth <= to);
     }
 
     /**
-     * Which rooms of a depth a map may be.
+     * Which room of a zone's last depth a map may be.
      */
     public enum Slot {
-        SPINE("spine", true, false),
-        BRANCH("branch", false, true),
-        ANY("any", true, true);
+        /**
+         * The room with the campfire, before the boss's.
+         */
+        CAMPFIRE("campfire"),
+        /**
+         * The boss's room.
+         */
+        BOSS("boss");
+
+        /**
+         * What older maps name: rooms that are always generated now.
+         */
+        private static final Set<String> RETIRED = Set.of("spine", "branch", "any");
 
         /**
          * Name in map files and the editor.
          */
         public final String id;
-        private final boolean spine;
-        private final boolean branch;
 
-        Slot(String id, boolean spine, boolean branch) {
+        Slot(String id) {
             this.id = id;
-            this.spine = spine;
-            this.branch = branch;
         }
 
-        public boolean allows(boolean spineRoom) {
-            return spineRoom ? spine : branch;
+        /**
+         * Whether {@code id} is a slot of older maps that no room of the run has any more.
+         */
+        public static boolean retired(String id) {
+            return id != null && RETIRED.contains(id);
         }
 
         /**

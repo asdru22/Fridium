@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.level.CampfireComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
@@ -174,6 +175,8 @@ final class Match {
         pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(this::chestRolls, ids, (connection, chest) ->
             player(connection).ifPresent(player -> recorder.opened(chest, player.uid)));
+        var hits = new HitResolver(rng, this.record);
+        var campfires = new Campfires(hits.healing(), recorder, ids);
         var holds = new HoldSystem(new HoldSystem.Listener() {
             @Override
             public void done(Entity hero, Entity held) {
@@ -181,6 +184,7 @@ final class Match {
                     .getComponent(ClientConnectionComponent.class)
                     .ifPresent(c -> crossings.add(new Crossing(c.connectionId(), door.to))));
                 if (held.hasComponent(TombstoneComponent.class)) graves.held(held);
+                if (held.hasComponent(CampfireComponent.class)) campfires.held(hero, held);
             }
 
             @Override
@@ -192,7 +196,6 @@ final class Match {
                 });
             }
         });
-        var hits = new HitResolver(rng, this.record);
         world = new World()
             .addSystem(new MovementStatsSystem())
             .addSystem(new CooldownSystem())
@@ -568,9 +571,9 @@ final class Match {
     }
 
     /**
-     * Whether the game must be saved now, as a hero died for good or came back, a chest was opened, or enchantment
-     * offers were rolled or bought since the last call: closing the game must not undo any of it, nor let a chest be
-     * opened twice. Forgets it.
+     * Whether the game must be saved now, as a hero died for good or came back, a chest was opened, a campfire
+     * used, or enchantment offers were rolled or bought since the last call: closing the game must not undo any of it,
+     * nor let a chest be opened twice. Forgets it.
      */
     boolean takeSaveDue() {
         return graves.takeChanged() | recorder.takeChanged();

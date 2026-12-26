@@ -18,10 +18,10 @@ import java.util.SplittableRandom;
  * being played keeps its match while the party is elsewhere, untouched and not ticked, so the party finds it as it left
  * it: mobs where they stood with the health they had, loot on the floor. A room not entered yet is built from the
  * party's {@link LevelState} for it, so it goes on from what was done there for good and, after a reload, from what
- * lived and lay there when the game was saved ({@link #capture}). Crossing the main exit drops
- * the kept matches with the depth, as the party forgets its rooms ({@link Party#reached}). A door opens only with every
- * living hero near it, and takes every player along, the dead watchers too; reaching the next depth, through a main
- * exit, brings the dead back ({@link Party#reached}). The doors of the level the game starts on
+ * lived and lay there when the game was saved ({@link #capture}). Crossing a main exit drops the kept matches of the
+ * rooms left behind for good, as the party forgets them ({@link Party#reached}). A door opens only with every living
+ * hero near it, and takes every player along, the dead watchers too; reaching the next depth, not the boss's room
+ * behind a campfire room, brings the dead back ({@link Party#reached}). The doors of the level the game starts on
  * (the lobby) lead to the room the party last reached ({@link Party#entry}). A player who joins a started game enters
  * the party's match.
  * <p>
@@ -191,8 +191,8 @@ final class Matches {
             kept.put(to, target);
         }
         party.reached(to);
-        // The depths left behind are forgotten, their rooms with them.
-        kept.keySet().removeIf(r -> r.depth() < to.depth());
+        // The rooms the party can never come back to are forgotten.
+        kept.keySet().removeIf(r -> r.behind(to));
         for (int connection : from.connections())
             target.arrive(connection, from.leave(connection).orElseThrow(), from.room());
         // Nothing of the party stays behind: the room left is as the party left it.

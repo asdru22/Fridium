@@ -11,6 +11,7 @@ public enum MapMark {
     DOOR(new Color(0.36f, 0.78f, 1f, 1f), 2),
     CHEST(new Color(1f, 0.88f, 0.25f, 1f), 2),
     GRAVE(new Color(0.93f, 0.93f, 0.98f, 1f), 2),
+    CAMPFIRE(new Color(1f, 0.6f, 0.2f, 1f), 2),
     PET(new Color(0.2f, 0.55f, 0.3f, 1f), 1),
     MONSTER(new Color(0.95f, 0.55f, 0.13f, 1f), 1),
     TEAMMATE(new Color(0.2f, 0.62f, 0.32f, 1f), 2),

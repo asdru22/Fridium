@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.net.rtc.WireSize;
+import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.route.RoomRequest;
@@ -39,7 +40,7 @@ class BigAreaLoadTest {
      * A match for two in a full-size area of {@code seed}, with {@link #MOBS} mobs, all of them after a hero.
      */
     private static Match crowded(RecordingOutbox outbox, long seed) {
-        var route = Route.of(seed, FULL_SIZE);
+        var route = Route.of(seed, Depths.areaFrom(seed, FULL_SIZE));
         var level = CATALOG.build(RoomRequest.of(route.spine(), route, seed), null).level();
         var players = new IntMap<Player>();
         var record = new GameRecord();
@@ -49,7 +50,7 @@ class BigAreaLoadTest {
             var kind = HeroClass.values()[connection];
             players.put(connection, new Player("pc" + connection, "p" + connection, HeroSheet.of(HeroStart.basic(kind))));
             record.join(connection, "pc" + connection, "p" + connection, kind, 0);
-            match.arrive(connection, players.get(connection), RoomId.spine(FULL_SIZE - 1));
+            match.arrive(connection, players.get(connection), RoomId.spine(route.depth() - 1));
         }
         var markers = level.markers(MarkerKind.MOB);
         for (int i = markers.size(); i < MOBS; i++) {
@@ -118,7 +119,7 @@ class BigAreaLoadTest {
             String of = "";
             int data = 0;
             for (long seed = 0; seed < BUILDS; seed++) {
-                var route = Route.of(seed, depth);
+                var route = Route.of(seed, Depths.areaFrom(seed, depth));
                 var request = RoomRequest.of(route.spine(), route, seed);
                 long start = System.nanoTime();
                 var level = CATALOG.build(request, null).level();

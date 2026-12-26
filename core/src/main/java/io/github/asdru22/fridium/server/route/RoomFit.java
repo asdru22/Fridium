@@ -6,8 +6,9 @@ import io.github.asdru22.fridium.level.MarkerKind;
 import java.util.Optional;
 
 /**
- * Whether a level fits the room it was built for: every exit that opens gets a door ({@link DoorPlan}), a spine room
- * whose doors name exits names its main exit, and the level holds exactly what the route says the room holds
+ * Whether a level fits the room it was built for: every exit that opens gets a door ({@link DoorPlan}), a room
+ * whose doors name exits names its one-way exit on, if it has one, and the level holds exactly what the route says the
+ * room holds
  * ({@link Content#in}). The entrance needs no door: a map made before it existed still fits, and heroes arrive as the
  * map says. Pure.
  */
@@ -21,8 +22,10 @@ public final class RoomFit {
     public static Optional<String> misfit(RoomRequest request, Level level) {
         var doors = level.markers(MarkerKind.DOOR);
         boolean naming = doors.stream().anyMatch(door -> Exit.wayNamed(door.ref()).isPresent());
-        if (request.room().spine() && naming && doors.stream().noneMatch(door -> Exit.Way.MAIN.id.equals(door.ref())))
-            return Optional.of("its doors name exits, but none " + Exit.Way.MAIN.id);
+        for (var exit : request.exits())
+            if (naming && exit.way().opens && request.room().behind(exit.to())
+                && doors.stream().noneMatch(door -> exit.name().equals(door.ref())))
+                return Optional.of("its doors name exits, but none " + exit.name());
         var placed = DoorPlan.of(request.exits(), doors).values();
         for (var exit : request.exits())
             if (exit.way().opens && !placed.contains(exit)) return Optional.of("no door for " + exit.name());

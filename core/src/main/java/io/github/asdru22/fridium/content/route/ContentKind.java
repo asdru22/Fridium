@@ -6,5 +6,6 @@ package io.github.asdru22.fridium.content.route;
  */
 public enum ContentKind {
     FIGHT,
-    LOOT
+    LOOT,
+    CAMPFIRE
 }

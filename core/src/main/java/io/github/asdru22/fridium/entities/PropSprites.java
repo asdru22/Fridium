@@ -43,6 +43,13 @@ public final class PropSprites {
         return grave;
     }
 
+    /**
+     * The logs of a campfire, burning or not: a tree's trunk until someone draws {@code sprites/props/campfire.png}.
+     */
+    public AtlasRegion campfire() {
+        return atlas.region(Sprites.BLOCKS_TRUNK);
+    }
+
     private AtlasRegion drawn(SpriteRef ref) {
         return atlas.find(ref).orElseThrow(() -> new IllegalStateException("No sprite " + ref.name() + " for a door look"));
     }
