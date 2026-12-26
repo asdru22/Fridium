@@ -37,6 +37,10 @@ final class TerrainPlan {
      * Tiles where nothing may grow: around where heroes appear and around sites.
      */
     final boolean[] clear;
+    /**
+     * Tiles with a piece of wall, for a door to lean on.
+     */
+    final boolean[] wall;
     final ObstacleDef[] obstacles;
     final DecoDef[] decos;
 
@@ -49,6 +53,7 @@ final class TerrainPlan {
         ledge = new boolean[n];
         path = new int[n];
         clear = new boolean[n];
+        wall = new boolean[n];
         obstacles = new ObstacleDef[n];
         decos = new DecoDef[n];
     }
@@ -102,6 +107,24 @@ final class TerrainPlan {
                 int f = f(tile) + df, g = g(tile) + dg;
                 if (isLand(f, g)) clear[index(f, g)] = true;
             }
+    }
+
+    /**
+     * Lowers every tile up to {@code reach} king moves from {@code tile} to floor height.
+     */
+    void flatten(int tile, int reach) {
+        for (int df = -reach; df <= reach; df++)
+            for (int dg = -reach; dg <= reach; dg++) {
+                int f = f(tile) + df, g = g(tile) + dg;
+                if (isLand(f, g)) rise[index(f, g)] = 0;
+            }
+    }
+
+    /**
+     * Tiles from {@code a} to {@code b} as the crow flies.
+     */
+    double distance(int a, int b) {
+        return Math.hypot(f(a) - f(b), g(a) - g(b));
     }
 
     int landTiles() {

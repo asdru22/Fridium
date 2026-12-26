@@ -1,8 +1,10 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.Log;
+import io.github.asdru22.fridium.level.RoomTemplate;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -20,6 +22,14 @@ public final class RoomCatalog {
     public RoomCatalog(List<RoomSource> sources) {
         if (sources.isEmpty()) throw new IllegalArgumentException("A catalog needs a source");
         this.sources = List.copyOf(sources);
+    }
+
+    /**
+     * The catalog of the run: every spine room is a big area, whatever {@code maps} there are; a side room is one of
+     * those where one fits, else generated. Should a big area ever fail to build, a room of the other sources stands in.
+     */
+    public static RoomCatalog ofRun(Map<String, RoomTemplate> maps) {
+        return new RoomCatalog(List.of(new BigAreas(), new HandMadeRooms(maps), new GeneratedRooms()));
     }
 
     /**

@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.content.terrain;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.decos.DecoDef;
+import io.github.asdru22.fridium.level.area.AreaOrder;
+import io.github.asdru22.fridium.level.area.BigArea;
 import io.github.asdru22.fridium.level.terrain.TerrainGenerator;
 
 import java.util.List;
@@ -45,5 +47,19 @@ public record TerrainDef(String id, int width, int height, Outline outline, Hill
     @Override
     public Level level(long seed) {
         return TerrainGenerator.level(this, seed);
+    }
+
+    @Override
+    public BigArea area(AreaOrder order, long seed) {
+        return TerrainGenerator.area(this, order, seed);
+    }
+
+    /**
+     * This land {@code share} as wide and as high, its edge as much less uneven. Hills and patches stay as big.
+     */
+    public TerrainDef scaled(double share) {
+        return new TerrainDef(id, (int) Math.round(width * share), (int) Math.round(height * share),
+            new Outline((int) Math.round(outline.inset() * share), outline.size()), hills, sites, pathWander, obstacles,
+            decos);
     }
 }

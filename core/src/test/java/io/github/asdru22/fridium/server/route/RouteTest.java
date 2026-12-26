@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.content.route.RouteTunings;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +28,7 @@ class RouteTest {
         assertTrue(seen.size() > 1, "seeds decide the route");
         var shapes = new HashSet<List<Integer>>();
         for (int depth = 1; depth <= 20; depth++)
-            shapes.add(Route.of(SEED, depth).branches().stream().map(Branch::length).toList());
+            shapes.add(Route.of(SEED, depth).branches().stream().map(Branch::number).toList());
         assertTrue(shapes.size() > 1, "each depth has its own");
     }
 
@@ -76,19 +77,26 @@ class RouteTest {
         for (var way : Exit.Way.values()) if (way != Exit.Way.ENTRANCE) assertTrue(way.opens, way.id);
     }
 
+    @Test
+    void everySideBranchIsASingleRoom() {
+        for (long seed = 0; seed < 20; seed++)
+            for (int depth = 1; depth <= 20; depth++)
+                for (var branch : Route.of(seed, depth).branches()) assertEquals(1, branch.length());
+    }
+
     /**
-     * A branch of {@code length} rooms at some depth with seed {@link #SEED}.
+     * A route whose branches are {@code length} rooms long, which no depth's own tuning makes longer than one.
      */
-    private static Branch branchOf(int length) {
-        for (int depth = 1; depth < 100; depth++)
-            for (var branch : Route.of(SEED, depth).branches()) if (branch.length() == length) return branch;
-        throw new AssertionError("no branch of " + length);
+    private static Route withBranchesOf(int length) {
+        var tuning = RouteTunings.of(2);
+        return Route.of(SEED, 2, new RouteTuning(1, 1, 1, length, length, tuning.spine(), tuning.branch(),
+            tuning.fight(), tuning.chest()));
     }
 
     @Test
     void aBranchRoomLeadsBackThenOnAndItsLastRoomHasAShortcut() {
-        var branch = branchOf(3);
-        var route = Route.of(SEED, branch.depth());
+        var route = withBranchesOf(3);
+        var branch = route.branch(1);
         var spine = route.spine();
         assertEquals(List.of(new Exit(Exit.Way.BACK, spine), new Exit(Exit.Way.ON, branch.room(2))),
             route.exits(branch.room(1)));
@@ -100,8 +108,8 @@ class RouteTest {
 
     @Test
     void aBranchOfOneRoomHasOnlyItsWayBack() {
-        var branch = branchOf(1);
-        var route = Route.of(SEED, branch.depth());
+        var route = Route.of(SEED, 2);
+        var branch = route.branch(1);
         assertEquals(List.of(new Exit(Exit.Way.BACK, route.spine())), route.exits(branch.last()));
     }
 
@@ -160,7 +168,7 @@ class RouteTest {
             }
         var all = Set.of(Contents.NONE, Contents.of(Content.FIGHT), Contents.of(Content.LOOT),
             Contents.of(Content.FIGHT, Content.LOOT));
-        assertEquals(all, spine, "spine rooms hold each");
+        assertEquals(Set.of(Contents.of(Content.FIGHT, Content.LOOT)), spine, "a big area always holds both");
         assertEquals(all, branch, "branch rooms hold each");
     }
 

@@ -46,8 +46,6 @@ import io.github.asdru22.fridium.screens.SummaryScreen;
 import io.github.asdru22.fridium.server.GameServer;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.Room;
-import io.github.asdru22.fridium.server.route.GeneratedRooms;
-import io.github.asdru22.fridium.server.route.HandMadeRooms;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.FileSaveStore;
 import io.github.asdru22.fridium.server.save.GameSave;
@@ -218,11 +216,10 @@ public class Main extends Game {
     }
 
     /**
-     * How the rooms of the run are built: hand-made maps naming a depth for its spine room where one fits, generated
-     * otherwise.
+     * How the rooms of the run are built, side rooms from the hand-made maps where one fits.
      */
     private static RoomCatalog rooms() {
-        return new RoomCatalog(List.of(new HandMadeRooms(MapFiles.rooms()), new GeneratedRooms()));
+        return RoomCatalog.ofRun(MapFiles.rooms());
     }
 
     /**

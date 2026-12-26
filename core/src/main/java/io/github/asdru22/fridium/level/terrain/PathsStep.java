@@ -3,9 +3,9 @@ package io.github.asdru22.fridium.level.terrain;
 import io.github.asdru22.fridium.random.Noise;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.List;
 import java.util.PriorityQueue;
 
 /**
@@ -33,30 +33,41 @@ final class PathsStep {
      */
     private final double[] cost;
 
-    private PathsStep(TerrainPlan plan, double[] cost) {
+    private final int start;
+
+    private PathsStep(TerrainPlan plan, int start, double[] cost) {
         this.plan = plan;
+        this.start = start;
         this.cost = cost;
     }
 
     /**
+     * Starts a network of paths at {@code start}.
+     *
      * @param wander how much noise adds to the cost of a tile at most, so paths bend around it
      */
-    static void run(TerrainPlan plan, int start, List<Integer> sites, double wander, long seed) {
+    static PathsStep from(TerrainPlan plan, int start, double wander, long seed) {
         var noise = new Noise(seed);
         var cost = new double[plan.size()];
         for (int i = 0; i < cost.length; i++)
-            cost[i] = 1 + RISE_COST * plan.rise[i]
+            cost[i] = plan.wall[i] ? Double.POSITIVE_INFINITY : 1 + RISE_COST * plan.rise[i]
                 + wander * (0.5 + 0.5 * noise.at(plan.f(i) / WANDER_SIZE, plan.g(i) / WANDER_SIZE, 1));
-        var paths = new PathsStep(plan, cost);
-        var left = new HashSet<>(sites);
         plan.rise[start] = 0;
-        while (!left.isEmpty()) left.remove(paths.extend(start, left));
+        return new PathsStep(plan, start, cost);
     }
 
     /**
-     * Lays the cheapest path from the network, which {@code start} is on, to one of {@code goals}, and returns which.
+     * Leads the network to each of {@code sites}, the nearest first.
      */
-    private int extend(int start, HashSet<Integer> goals) {
+    void reach(Collection<Integer> sites) {
+        var left = new HashSet<>(sites);
+        while (!left.isEmpty()) left.remove(extend(left));
+    }
+
+    /**
+     * Lays the cheapest path from the network, which {@link #start} is on, to one of {@code goals}, and returns which.
+     */
+    private int extend(HashSet<Integer> goals) {
         // A state is a tile and the way the path came onto it.
         var best = new double[plan.size() * WAYS];
         var from = new int[best.length];

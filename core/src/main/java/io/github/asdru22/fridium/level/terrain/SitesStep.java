@@ -51,7 +51,7 @@ final class SitesStep {
             boolean camp = camps.size() < sites.camps()
                 && (chests.size() == sites.chests() || camps.size() * sites.chests() <= chests.size() * sites.camps());
             if (!camp && chests.size() == sites.chests()) break;
-            if (taken.stream().anyMatch(other -> distance(plan, tile, other) < sites.spacing())) continue;
+            if (taken.stream().anyMatch(other -> plan.distance(tile, other) < sites.spacing())) continue;
             taken.add(tile);
             (camp ? camps : chests).add(tile);
             plan.keepClear(tile, SITE_CLEAR);
@@ -66,12 +66,8 @@ final class SitesStep {
         int middle = plan.index(plan.width / 2, plan.height / 2), best = -1;
         for (int i = 0; i < plan.size(); i++)
             if (plan.land[i] && plan.landAround(i, 1)
-                && (best < 0 || distance(plan, i, middle) < distance(plan, best, middle))) best = i;
+                && (best < 0 || plan.distance(i, middle) < plan.distance(best, middle))) best = i;
         if (best < 0) throw new IllegalStateException("No land for heroes to appear on");
         return best;
-    }
-
-    private static double distance(TerrainPlan plan, int a, int b) {
-        return Math.hypot(plan.f(a) - plan.f(b), plan.g(a) - plan.g(b));
     }
 }

@@ -1,6 +1,10 @@
 package io.github.asdru22.fridium.content.route;
 
+import io.github.asdru22.fridium.random.Weighted;
+
+import java.util.ArrayList;
 import java.util.List;
+import java.util.SplittableRandom;
 
 import static io.github.asdru22.fridium.content.enemies.Enemies.ORC;
 import static io.github.asdru22.fridium.content.enemies.Enemies.ORC_BRUTE;
@@ -29,6 +33,18 @@ public final class MobGroups {
     public static final MobGroup FILLER = MobGroup.from(1, 1, ORC);
 
     private MobGroups() {
+    }
+
+    /**
+     * Groups that appear at {@code depth}, picked by weight, of {@code count} mobs in all.
+     */
+    public static List<MobGroup> fill(int depth, int count, SplittableRandom rng) {
+        var groups = new ArrayList<MobGroup>();
+        for (int left = count; left > 0; left -= groups.getLast().size()) {
+            var fitting = fitting(depth, left);
+            groups.add(fitting.isEmpty() ? FILLER : new Weighted<>(fitting, MobGroup::weight).pick(rng));
+        }
+        return groups;
     }
 
     /**

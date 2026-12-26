@@ -12,13 +12,19 @@ import static io.github.asdru22.fridium.content.route.ContentKind.LOOT;
  * depth 1; each depth uses the last one starting at or before it.
  */
 public final class RouteTunings {
+    /**
+     * Fights of side rooms. A big area counts its own mobs ({@code content/terrain/AreaSize}).
+     */
     private static final FightSize FIGHTS = new FightSize(2, 3, 2, 8);
+    /**
+     * What every spine room holds, as each is a big area, which has mobs and chests.
+     */
+    private static final RoomOdds AREA = RoomOdds.of(1, FIGHT, LOOT);
 
     public static final RouteTuning EARLY = RouteTuning.from(1)
         .branches(1, 2)
-        .lengths(1, 2)
-        .spine(RoomOdds.of(1), RoomOdds.of(6, FIGHT),
-            RoomOdds.of(1, LOOT), RoomOdds.of(2, FIGHT, LOOT))
+        .lengths(1, 1)
+        .spine(AREA)
         .branch(RoomOdds.of(1), RoomOdds.of(3, FIGHT),
             RoomOdds.of(2, LOOT), RoomOdds.of(3, FIGHT, LOOT))
         .fight(FIGHTS)
@@ -27,9 +33,8 @@ public final class RouteTunings {
 
     public static final RouteTuning MIDDLE = RouteTuning.from(3)
         .branches(1, 3)
-        .lengths(1, 3)
-        .spine(RoomOdds.of(2), RoomOdds.of(5, FIGHT),
-            RoomOdds.of(1, LOOT), RoomOdds.of(2, FIGHT, LOOT))
+        .lengths(1, 1)
+        .spine(AREA)
         .branch(RoomOdds.of(1), RoomOdds.of(3, FIGHT),
             RoomOdds.of(2, LOOT), RoomOdds.of(3, FIGHT, LOOT))
         .fight(FIGHTS)
@@ -38,9 +43,8 @@ public final class RouteTunings {
 
     public static final RouteTuning DEEP = RouteTuning.from(6)
         .branches(2, 3)
-        .lengths(2, 3)
-        .spine(RoomOdds.of(1), RoomOdds.of(4, FIGHT),
-            RoomOdds.of(1, LOOT), RoomOdds.of(3, FIGHT, LOOT))
+        .lengths(1, 1)
+        .spine(AREA)
         .branch(RoomOdds.of(1), RoomOdds.of(2, FIGHT),
             RoomOdds.of(2, LOOT), RoomOdds.of(4, FIGHT, LOOT))
         .fight(FIGHTS)
