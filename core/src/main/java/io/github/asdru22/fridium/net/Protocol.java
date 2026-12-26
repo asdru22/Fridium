@@ -675,6 +675,17 @@ public final class Protocol {
     }
 
     /**
+     * Client to server: buy offer number {@link #offer}, from 0, for the item in inventory cell {@link #cell}, of the
+     * enchanter with network id {@link #npc}. It never names an enchantment or a price, which are for the server to say,
+     * but the offers its player saw ({@link ItemData#ticket}): if they are not that cell's any more, as after a move or a
+     * purchase, the server ignores it. Else an {@link InventoryState} and a {@link ProgressState} answer it, or a
+     * {@link Denied}.
+     */
+    public static final class BuyOffer implements FromClient {
+        public int npc, cell, offer, ticket;
+    }
+
+    /**
      * Server to every client, once, when the last living hero of a game outside the lobby has died: what each player
      * did in the game. The client shows it instead of the level, which the server stops.
      */

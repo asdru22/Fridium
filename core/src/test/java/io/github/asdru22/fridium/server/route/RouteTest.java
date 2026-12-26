@@ -158,7 +158,7 @@ class RouteTest {
         var spine = new HashSet<Contents>();
         var branch = new HashSet<Contents>();
         for (long seed = 0; seed < 50; seed++)
-            for (int depth = 1; depth <= 5; depth++) {
+            for (int depth = 1; depth <= 9; depth++) {
                 var route = Route.of(seed, depth);
                 for (var room : route.rooms()) {
                     var contents = route.contents(room);
@@ -169,7 +169,9 @@ class RouteTest {
         var all = Set.of(Contents.NONE, Contents.of(Content.FIGHT), Contents.of(Content.LOOT),
             Contents.of(Content.FIGHT, Content.LOOT));
         assertEquals(Set.of(Contents.of(Content.FIGHT, Content.LOOT),
-            Contents.of(Content.FIGHT, Content.LOOT, Content.MERCHANT)), spine, "a big area always holds both");
+            Contents.of(Content.FIGHT, Content.LOOT, Content.MERCHANT),
+            Contents.of(Content.FIGHT, Content.LOOT, Content.ENCHANTER),
+            Contents.of(Content.FIGHT, Content.LOOT, Content.MERCHANT, Content.ENCHANTER)), spine, "a big area always holds both");
         assertEquals(all, branch, "branch rooms hold each");
     }
 

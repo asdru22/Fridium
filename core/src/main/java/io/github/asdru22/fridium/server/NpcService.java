@@ -29,7 +29,8 @@ interface NpcService {
     void opened(int connection, Entity npc);
 
     /**
-     * Items were added to the bag of the player of {@code connection}, which has the window open.
+     * Items were added to the bag of the player of {@code connection}, which has the window open, other than by this
+     * service.
      */
     default void bagGrew(int connection) {
     }

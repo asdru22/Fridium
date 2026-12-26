@@ -72,6 +72,21 @@ class MessageCodecTest {
     }
 
     @Test
+    void aClickOnAnOfferReachesTheHostWhole() {
+        var buy = new Protocol.BuyOffer();
+        buy.npc = 300;
+        buy.cell = 45;
+        buy.offer = 2;
+        buy.ticket = Integer.MIN_VALUE + 1;
+        var read = (Protocol.BuyOffer) new MessageCodec(FromClient.class)
+            .decode(new MessageCodec(Object.class).encode(buy), 0);
+        assertEquals(300, read.npc);
+        assertEquals(45, read.cell);
+        assertEquals(2, read.offer);
+        assertEquals(buy.ticket, read.ticket);
+    }
+
+    @Test
     void nonsenseIsRefused() {
         var bytes = new byte[40];
         Arrays.fill(bytes, (byte) 0x7F);

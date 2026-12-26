@@ -45,12 +45,32 @@ class NpcServicesTest {
         }
     };
 
+    /**
+     * Another window's, which is open for nobody.
+     */
+    private final NpcService other = new NpcService() {
+        @Override
+        public void listen(MessageHandlers<Integer> handlers) {
+        }
+
+        @Override
+        public void opened(int connection, Entity npc) {
+            told.add("other");
+        }
+
+        @Override
+        public void bagGrew(int connection) {
+            told.add("other");
+        }
+    };
+
     @Test
     void theOpenWindowHearsOfNewItemsAndAnNpcMeetsThePartyOnce() {
         var world = new World();
         var npc = Npc.spawn(world, Npcs.MERCHANT, 1, 1);
         var hero = world.spawn();
-        var npcs = new NpcServices(new RecordingOutbox(1), Map.of(NpcWindow.TRADE, service), new MessageHandlers<>());
+        var npcs = new NpcServices(new RecordingOutbox(1), Map.of(NpcWindow.TRADE, service, NpcWindow.ENCHANT, other),
+            new MessageHandlers<>());
         npcs.meet(world, List.of());
         var player = new Player("a", "a", HeroSheet.of(HeroStart.basic(HeroClass.MAGE)));
         npcs.meet(world, List.of(player));
@@ -64,6 +84,6 @@ class NpcServicesTest {
     @Test
     void aWindowNobodyServesIsNoticedAtOnce() {
         assertThrows(IllegalArgumentException.class,
-            () -> new NpcServices(new RecordingOutbox(), Map.of(), new MessageHandlers<>()));
+            () -> new NpcServices(new RecordingOutbox(), Map.of(NpcWindow.TRADE, service), new MessageHandlers<>()));
     }
 }

@@ -30,11 +30,15 @@ public interface Content {
      * The merchant.
      */
     Content MERCHANT = new Trader(ContentKind.MERCHANT, Npcs.MERCHANT);
+    /**
+     * The enchanter.
+     */
+    Content ENCHANTER = new Trader(ContentKind.ENCHANTER, Npcs.ENCHANTER);
 
     /**
      * Every kind, to be found by {@link #named}.
      */
-    List<Content> ALL = List.of(FIGHT, LOOT, MERCHANT);
+    List<Content> ALL = List.of(FIGHT, LOOT, MERCHANT, ENCHANTER);
 
     /**
      * The kind called {@code id}.

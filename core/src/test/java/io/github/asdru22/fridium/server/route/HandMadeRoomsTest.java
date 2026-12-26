@@ -19,7 +19,7 @@ class HandMadeRoomsTest {
 
     /**
      * A map that fits the spine room of {@code route}: a door per exit that opens, named for it,
-     * a mob for a fight and a chest for loot; {@code width} tiles wide, so two such maps differ.
+     * a mob for a fight, a chest for loot and whoever stands there; {@code width} tiles wide, so two such maps differ.
      */
     static Level fitting(Route route, int width) {
         var room = route.spine();
@@ -31,6 +31,8 @@ class HandMadeRoomsTest {
         if (contents.has(Content.FIGHT)) b.pool(Level.parse("O").pool(Level.PARSED_POOL))
             .mark(new Marker(MarkerKind.MOB, exits.size(), 0, Level.PARSED_POOL));
         if (contents.has(Content.LOOT)) b.mark(new Marker(MarkerKind.CHEST, exits.size() + 1, 0));
+        int free = exits.size() + 2;
+        for (var npc : contents.npcs()) b.mark(new Marker(MarkerKind.NPC, free++, 0, npc.id()));
         return b.build();
     }
 

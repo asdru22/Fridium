@@ -204,7 +204,7 @@ final class Match {
         });
         var hits = new HitResolver(rng, this.record);
         world = new World();
-        npcs = new NpcServices(this.outbox, Map.of(NpcWindow.TRADE, trade()), handlers);
+        npcs = new NpcServices(this.outbox, services(), handlers);
         visits = new VisitSystem(npcs);
         world
             .addSystem(new MovementStatsSystem())
@@ -280,23 +280,25 @@ final class Match {
     }
 
     /**
-     * The merchants, selling items of this level's depth; the level the game starts on, which has none, counts as the
-     * first.
+     * What each kind of NPC does. A merchant sells items of this level's depth; the level the game starts on, which has
+     * none, counts as the first.
      */
-    private TradeService trade() {
+    private Map<NpcWindow, NpcService> services() {
         int depth = place.room() == null ? 1 : place.room().depth();
-        return new TradeService(world, outbox, recorder, LootTiers.of(depth).items(), new TradeService.Customers() {
+        var customers = new Customers() {
             @Override
             public Optional<Player> living(int connection) {
                 return livingPlayer(connection).filter(player -> !player.hero.hasComponent(DyingComponent.class));
             }
 
             @Override
-            public void bought(int connection, Player player, Set<HeroSheet.Part> changed) {
+            public void changed(int connection, Player player, Set<HeroSheet.Part> changed) {
                 update(connection, player, changed);
-                npcs.bagGrew(connection, player.hero);
             }
-        });
+        };
+        return Map.of(
+            NpcWindow.TRADE, new TradeService(world, outbox, recorder, LootTiers.of(depth).items(), customers),
+            NpcWindow.ENCHANT, new EnchantService(outbox, recorder, customers));
     }
 
     /**
@@ -660,42 +662,6 @@ final class Match {
      */
     private void moveItem(int connection, int from, int to) {
         livingPlayer(connection).ifPresent(player -> update(connection, player, player.sheet.moveItem(from, to)));
-    }
-
-    /**
-     * An enchanter sees every item of the living hero of {@code connection}, worn or in the bag: those none saw before
-     * get their offers, which are the item's from then on, and the client is told. To be called as an enchanter's window
-     * opens and whenever items were added to the bag while it is open; it never changes offers already made. Whether an
-     * enchanter is in reach is for the caller to say.
-     */
-    void showOffers(int connection) {
-        livingPlayer(connection).ifPresent(player -> {
-            var changed = player.sheet.showOffers((item, twins) -> recorder.offerSeed(player.uid, item.id(), twins));
-            if (changed.isEmpty()) return;
-            recorder.offersRolled();
-            send(connection, player, changed);
-        });
-    }
-
-    /**
-     * Buys offer number {@code offer}, from 0, of the item in inventory cell {@code cell} of the living hero of
-     * {@code connection}, as {@link HeroSheet#buyOffer} does, and tells its client; on a worn item the hero's stats and
-     * perks change at once. {@code ticket} names the offers the client saw
-     * ({@link io.github.asdru22.fridium.items.Offers#ticket}), so a late or double click, or one on an item since moved,
-     * buys nothing. The one way enchanting happens during play. Whether an enchanter is in reach is for the caller to
-     * say.
-     */
-    OfferAnswer buyOffer(int connection, int cell, int offer, int ticket) {
-        var found = livingPlayer(connection).filter(player -> !player.hero.hasComponent(DyingComponent.class));
-        if (found.isEmpty()) return OfferAnswer.GONE;
-        var player = found.get();
-        var answer = player.sheet.buyOffer(cell, offer, ticket);
-        if (answer != OfferAnswer.BOUGHT) return answer;
-        recorder.offerBought();
-        update(connection, player, HeroSheet.BOUGHT_PARTS);
-        Log.info("Server", player.name + " enchanted cell " + cell + ": "
-            + player.sheet.inventory().get(cell).orElseThrow().enchants());
-        return answer;
     }
 
     /**

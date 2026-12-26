@@ -23,11 +23,15 @@ import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
+import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -99,6 +103,29 @@ class PersistenceTest {
         var match = match(party, rows);
         match.enter(connection, party.players().get(connection));
         return match;
+    }
+
+    /**
+     * The player of {@code connection}, the first in {@code match}, has the window of an enchanter beside its hero open:
+     * its network id.
+     */
+    private static int enchanter(Match match, int connection) {
+        var hero = match.world().firstWith(PlayerInputComponent.class, TransformComponent.class).orElseThrow().pos;
+        var npc = Npc.spawn(match.world(), Npcs.ENCHANTER, hero.x, hero.y);
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
+        int id = npc.getComponent(NetIdComponent.class).orElseThrow().id();
+        interact(match, connection, id);
+        match.tick(Network.TICK);
+        return id;
+    }
+
+    private static void buyOffer(Match match, int connection, int npc, int cell, int offer, int ticket) {
+        var buy = new Protocol.BuyOffer();
+        buy.npc = npc;
+        buy.cell = cell;
+        buy.offer = offer;
+        buy.ticket = ticket;
+        match.handle(connection, buy);
     }
 
     private Protocol.EntityState seen(Match match, int connection, NetKind kind) {
@@ -301,7 +328,7 @@ class PersistenceTest {
         var unseen = ItemInstance.plain(PaladinWeapons.SPEAR);
         var done = new ItemInstance(PaladinWeapons.SPEAR, List.of(), Offers.of(List.of(), 5));
         var lying = ItemInstance.plain(PaladinWeapons.SPEAR).seen(9);
-        match.showOffers(ANN);
+        enchanter(match, ANN);
         inventory.store(unseen);
         inventory.store(done);
         inventory.store(lying);
@@ -329,16 +356,17 @@ class PersistenceTest {
         party.reached(CAVE);
         var before = reloaded(party);
         var match = entered(party, ANN, rows);
-        match.showOffers(ANN);
-        var again = entered(before, ANN, rows);
-        again.showOffers(ANN);
+        int npc = enchanter(match, ANN);
+        enchanter(entered(before, ANN, rows), ANN);
         assertEquals(weapon(party), weapon(before));
 
         var older = reloaded(party);
         int cell = InventoryComponent.slotCell(EquipSlot.WEAPON), ticket = weapon(party).offers().ticket();
         for (var p : new Party[]{party, older}) p.players().get(ANN).sheet.setCoins(1000);
-        assertEquals(OfferAnswer.BOUGHT, match.buyOffer(ANN, cell, 2, ticket));
-        assertEquals(OfferAnswer.BOUGHT, entered(older, ANN, rows).buyOffer(ANN, cell, 2, ticket));
+        buyOffer(match, ANN, npc, cell, 2, ticket);
+        var resumed = entered(older, ANN, rows);
+        buyOffer(resumed, ANN, enchanter(resumed, ANN), cell, 2, ticket);
+        for (var p : new Party[]{party, older}) assertEquals(1, weapon(p).enchants().size());
         assertEquals(weapon(party), weapon(older));
     }
 
@@ -350,12 +378,12 @@ class PersistenceTest {
         var party = fresh(ANN);
         party.reached(CAVE);
         var match = entered(party, ANN, "#####", "#.P.#", "#####");
-        match.showOffers(ANN);
+        enchanter(match, ANN);
         var first = weapon(party);
         var back = reloaded(party);
         var inventory = back.players().get(ANN).sheet.inventory();
         inventory.store(ItemInstance.plain(first.def()));
-        entered(back, ANN, "#####", "#.P.#", "#####").showOffers(ANN);
+        enchanter(entered(back, ANN, "#####", "#.P.#", "#####"), ANN);
         assertNotEquals(first.offers(), inventory.get(0).orElseThrow().offers());
     }
 
