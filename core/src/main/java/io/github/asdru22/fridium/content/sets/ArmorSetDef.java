@@ -45,6 +45,13 @@ public record ArmorSetDef(String id, List<Bonus> bonuses, List<Perk> perks) {
      * there.
      */
     static ArmorSetDef of(String id, Bonus... bonuses) {
-        return ArmorSets.REGISTRY.register(new ArmorSetDef(id, List.of(bonuses), List.of()));
+        return of(id, List.of(bonuses), List.of());
+    }
+
+    /**
+     * A set that also gives perks; registers itself like {@link #of(String, Bonus...)}.
+     */
+    static ArmorSetDef of(String id, List<Bonus> bonuses, List<Perk> perks) {
+        return ArmorSets.REGISTRY.register(new ArmorSetDef(id, bonuses, perks));
     }
 }

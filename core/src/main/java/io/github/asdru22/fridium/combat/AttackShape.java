@@ -19,8 +19,8 @@ public sealed interface AttackShape permits AttackShape.Arc, AttackShape.Line {
     boolean hits(Vector2 offset, Vector2 aim, float range, float radius);
 
     /**
-     * The area this shape covers as a convex polygon, for clients to show a swing. Pure math, so the server can link
-     * to it. Vertex 0 is the attacker's own spot, so a triangle fan from it fills the polygon.
+     * The area this shape covers as a polygon, for clients to show a swing. Pure math, so the server can link
+     * to it. A triangle fan from vertex 0 fills it, also for an arc wider than 180 degrees.
      *
      * @param aim   unit vector of the attack direction
      * @param range how far the attack reaches, in tiles

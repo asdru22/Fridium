@@ -29,20 +29,59 @@ public final class ArcherWeapons {
         .register();
 
 
+    /**
+     * Shoots bolts of light that fly straight through a line of foes. Its Light Beam bounces off a wall once.
+     */
     public static final ItemDef COOL_BOW = ItemDef.builder("cool_bow")
         .sprite(Sprites.ITEMS_BOW)
         .type(ItemType.BOW)
-        .rarity(Rarity.MYTHIC)
-        .ranged(Projectiles.ARROW)
+        .rarity(Rarity.LEGENDARY)
+        .level(5)
+        .ranged(Projectiles.LIGHT_BEAM)
+        .lore()
         .bonuses(
-            Bonus.flat(Stat.DAMAGE, 8),
+            Bonus.flat(Stat.DAMAGE, 17),
+            Bonus.flat(Stat.RANGE, 8),
+            Bonus.flat(Stat.PROJECTILE_SPEED, 18),
+            Bonus.flat(Stat.KNOCKBACK, 0.2),
+            Bonus.flat(Stat.ATTACK_SPEED, 1.3),
+            Bonus.flat(Stat.MANA_REGEN, 3),
+            Bonus.flat(Stat.ABILITY_DAMAGE, 8),
+            Bonus.flat(Stat.LIGHT_BEAM_BOUNCES, 1))
+        .register();
+    /**
+     * Slow, far-flying arrows that go through two foes and stop in the third: line them up.
+     */
+    public static final ItemDef LONGBOW = ItemDef.builder("longbow")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.BOW)
+        .rarity(Rarity.RARE)
+        .level(3)
+        .ranged(Projectiles.ARROW.piercing(2))
+        .lore()
+        .bonuses(
+            Bonus.flat(Stat.DAMAGE, 17),
+            Bonus.flat(Stat.RANGE, 10),
+            Bonus.flat(Stat.PROJECTILE_SPEED, 20),
+            Bonus.flat(Stat.KNOCKBACK, 0.4),
+            Bonus.flat(Stat.ATTACK_SPEED, 0.9))
+        .register();
+    /**
+     * Arrows that glance off walls twice, to reach what hides behind a corner.
+     */
+    public static final ItemDef RICOCHET_BOW = ItemDef.builder("ricochet_bow")
+        .sprite(Sprites.MISSING_ITEM)
+        .type(ItemType.BOW)
+        .rarity(Rarity.RARE)
+        .level(5)
+        .ranged(Projectiles.ARROW.bouncing(2))
+        .lore()
+        .bonuses(
+            Bonus.flat(Stat.DAMAGE, 18),
             Bonus.flat(Stat.RANGE, 7),
             Bonus.flat(Stat.PROJECTILE_SPEED, 16),
             Bonus.flat(Stat.KNOCKBACK, 0.2),
-            Bonus.flat(Stat.ATTACK_SPEED, 1.2),
-            Bonus.flat(Stat.MANA_REGEN, 100),
-            Bonus.flat(Stat.ABILITY_DAMAGE, 100),
-            Bonus.flat(Stat.LIGHT_BEAM_BOUNCES, 40))
+            Bonus.flat(Stat.ATTACK_SPEED, 1.1))
         .register();
 
     private ArcherWeapons() {
