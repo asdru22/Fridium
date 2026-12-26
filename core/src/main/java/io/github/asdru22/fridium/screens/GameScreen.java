@@ -66,6 +66,8 @@ import io.github.asdru22.fridium.systems.net.LevelSync;
 import io.github.asdru22.fridium.systems.net.NetSyncSystem;
 import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
+import io.github.asdru22.fridium.systems.render.window.EnchantChoice;
+import io.github.asdru22.fridium.systems.render.window.EnchantWindow;
 import io.github.asdru22.fridium.systems.render.window.InventoryTab;
 import io.github.asdru22.fridium.systems.render.window.LevelTab;
 import io.github.asdru22.fridium.systems.render.window.SkillsTab;
@@ -242,6 +244,7 @@ public final class GameScreen extends ScreenAdapter {
             () -> !hosting || window.isOpen() || keysTaken.getAsBoolean() || npcs.isOpen(), sounds::play);
         npcs = new NpcWindowSystem(client::send, sounds::play);
         var goods = new TradeGoods(client::send);
+        var enchants = new EnchantChoice(items, client::send);
         var console = new ConsoleSystem(canvas, controls, command,
             () -> !commands || window.isOpen() || options.isOpen() || doors.isOpen() || npcs.isOpen(), line -> {
             var message = new Protocol.Command();
@@ -264,11 +267,14 @@ public final class GameScreen extends ScreenAdapter {
                 FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved, console::reply)
                 .hear(Protocol.NpcVisit.class, m -> {
                     goods.forget();
+                    enchants.visit(m.npc);
                     npcs.visit(m);
                 })
                 .hear(Protocol.StockState.class, goods::sync)
+                .hear(Protocol.InventoryState.class, m -> enchants.inventoryChanged())
                 .hear(Protocol.Denied.class, m -> {
                     goods.refused();
+                    enchants.refused();
                     npcs.denied(m);
                 }))
             .addSystem(new PointerSystem(viewport, pointer, tooltips))
@@ -316,8 +322,10 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new StageSystem(stage)
                 // Under every window, where it would hide what the player reads.
                 .window(levelUp::showing, new LevelUpPopup(kit, levelUp))
-                // Under the character window, so a player can look into the bag, and sell from it, while trading.
+                // Under the character window, so a player can look into the bag, and sell from it, while dealing.
                 .window(() -> npcs.shows(NpcWindow.TRADE), new TradeWindow(onStage, skin, controls, npcs, goods,
+                    progress, items, sprites.inventory(), ownStats))
+                .window(() -> npcs.shows(NpcWindow.ENCHANT), new EnchantWindow(onStage, skin, controls, npcs, enchants,
                     progress, items, sprites.inventory(), ownStats))
                 .window(window::isOpen, new CharacterWindow(skin, window))
                 .window(doors::isOpen, new DoorWindow(skin, doors))
