@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.random.Seeds;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.GameSave;
@@ -14,7 +16,7 @@ import java.util.SplittableRandom;
 
 /**
  * One room's whole state: what the party did for good on its map (mobs killed, items taken, chests opened, and by
- * whom), and, once the room was {@link #keep kept}, what lived and lay in it ({@link RoomContents}). It outlives each
+ * whom, tiles that changed), and, once the room was {@link #keep kept}, what lived and lay in it ({@link RoomContents}). It outlives each
  * {@link Match} on the map and goes into the save, so a cleared level stays cleared and a reload finds every room as
  * the party left it. What the map placed is kept by marker tile: the map says the rest, a tile has one marker at most,
  * and a tile still names the same thing after other markers were added to the map. While the party plays the room's
@@ -39,6 +41,10 @@ final class LevelState {
      * Times enchantment offers were rolled here, so that no two rolls come out alike.
      */
     private int offerRolls;
+    /**
+     * What each tile of the level that changed while it was played is now.
+     */
+    private final Map<Tile, TileChange> changes = new LinkedHashMap<>();
     /**
      * What lived and lay in the room when it was last kept, or null for one never kept: its markers then say what is
      * in it.
@@ -73,13 +79,14 @@ final class LevelState {
     /**
      * The room {@code saved} kept, with the {@code seed} it had.
      *
-     * @throws IllegalArgumentException if it names an item that does not exist
+     * @throws IllegalArgumentException if it names an item, block or decoration that does not exist
      */
     static LevelState restore(long seed, GameSave.SavedRoom saved) {
         var state = new LevelState(seed);
         for (var at : saved.used) state.used.add(new Tile(at.f, at.g));
         for (var chest : saved.chests)
             for (var uid : chest.openedBy) state.open(new Tile(chest.f, chest.g), uid);
+        for (var at : saved.changes) state.change(TileChange.of(at.f, at.g, at.blocks, at.deco));
         if (saved.contents != null) state.contents = RoomContents.restore(saved.contents);
         state.pin = saved.source;
         state.offerRolls = saved.offerRolls;
@@ -138,6 +145,21 @@ final class LevelState {
     }
 
     /**
+     * A tile of the level is what {@code change} says from now on, in every match built on this.
+     */
+    void change(TileChange change) {
+        changes.put(new Tile(change.f(), change.g()), change);
+    }
+
+    /**
+     * Brings {@code level}, just built from the room's source, to what the party made of it. Once per level: a match
+     * that is kept has its own, already changed.
+     */
+    void applyChanges(Level level) {
+        changes.values().forEach(level::change);
+    }
+
+    /**
      * What lives and lies in the room now is {@code contents}: a match built from this spawns that in place of the
      * mobs and items of its markers.
      */
@@ -180,14 +202,24 @@ final class LevelState {
             chest.openedBy = entry.getValue().toArray(String[]::new);
             return chest;
         }).toArray(GameSave.SavedChest[]::new);
+        saved.changes = changes.values().stream().map(LevelState::toSave).toArray(GameSave.SavedTileChange[]::new);
         saved.contents = contents == null ? null : contents.toSave();
         saved.source = pin;
         saved.offerRolls = offerRolls;
         return saved;
     }
 
+    private static GameSave.SavedTileChange toSave(TileChange change) {
+        var saved = new GameSave.SavedTileChange();
+        saved.f = change.f();
+        saved.g = change.g();
+        saved.blocks = change.blockIds();
+        saved.deco = change.decoId();
+        return saved;
+    }
+
     /**
-     * The tile of a marker, which names it on its map.
+     * A tile of the level; that of a marker names it on its map.
      */
     record Tile(int f, int g) {
         static Tile of(Marker marker) {

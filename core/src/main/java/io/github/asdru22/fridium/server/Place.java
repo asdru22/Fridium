@@ -54,6 +54,13 @@ record Place(RoomId room, Level level, Map<Marker, Exit> doors, Route route, Lev
     }
 
     /**
+     * This place on a {@link Level#copy} of its level, for a match to change: the map may be played again.
+     */
+    Place onOwnLevel() {
+        return new Place(room, level.copy(), doors, route, rules);
+    }
+
+    /**
      * Where heroes coming from {@code from} (null for the level the game starts on) appear: on the doors leading back
      * there, else on the entrance (a spine room's, where the party comes from the depth before or the lobby), else as
      * {@link Level#arrivals} says.

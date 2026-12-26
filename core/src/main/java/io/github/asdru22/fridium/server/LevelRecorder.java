@@ -1,10 +1,12 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.level.TileChange;
 
 import java.util.Optional;
 import java.util.SplittableRandom;
@@ -30,6 +32,21 @@ final class LevelRecorder {
     LevelRecorder(LevelState state, SplittableRandom rng) {
         this.state = state;
         this.rng = rng;
+    }
+
+    /**
+     * Makes the tiles of {@code level}, just built, what they became before.
+     */
+    void applyChanges(Level level) {
+        state.applyChanges(level);
+    }
+
+    /**
+     * A tile of the level changed for good. Not saved at once: a game killed before the next save goes back whole, the
+     * fight that did it included.
+     */
+    void changed(TileChange change) {
+        state.change(change);
     }
 
     /**

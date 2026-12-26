@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.entities.Tombstone;
+import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
@@ -131,6 +132,10 @@ final class Match {
     private final World world;
     private final Commands commands;
     private final SnapshotSystem snapshots;
+    /**
+     * Changes {@link #level} for the systems that may.
+     */
+    private final LevelChanger changer;
     private final PickupSystem pickups;
     private final ChestSystem chests;
     /**
@@ -153,14 +158,19 @@ final class Match {
      * ({@link io.github.asdru22.fridium.systems.hold.DoorRule}).
      */
     Match(Place place, LevelState state, PartySize size, Outbox outbox, SplittableRandom rng, GameRecord record) {
-        this.place = place;
-        this.level = place.level();
+        this.place = place.onOwnLevel();
+        this.level = this.place.level();
         this.rng = rng;
         recorder = new LevelRecorder(state, rng);
+        recorder.applyChanges(level);
         this.outbox = new MatchOutbox(outbox, players);
         this.record = place.rules().recorded() ? record : new GameRecord();
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(this.outbox);
+        changer = new LevelChanger(level, nav, change -> {
+            recorder.changed(change);
+            this.outbox.toAll(change.toMessage(snapshots.tick()));
+        });
         pickups = new PickupSystem(this::pickedUp);
         chests = new ChestSystem(this::chestRolls, ids, (connection, chest) ->
             player(connection).ifPresent(player -> recorder.opened(chest, player.uid)));
@@ -325,6 +335,20 @@ final class Match {
         for (var player : players.values())
             if (place.rules().respawns() ? !player.dead() : body(player).isPresent()) return true;
         return false;
+    }
+
+    /**
+     * What changes the match's level; for tests, and for systems of the match.
+     */
+    LevelChanger changer() {
+        return changer;
+    }
+
+    /**
+     * The match's own level, as it is now; for tests.
+     */
+    Level level() {
+        return level;
     }
 
     /**

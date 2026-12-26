@@ -6,13 +6,16 @@ import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.level.Column;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.SpawnPool;
+import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -29,7 +32,8 @@ import java.util.Map;
  * collides or blocks. Tile (f, g) covers world positions within half a tile of (f, g). Everything outside the grid counts as
  * solid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
  * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
- * {@link LevelFormat JSON}, which is also how maps are saved.
+ * {@link LevelFormat JSON}, which is also how maps are saved. Its size, markers and pools never change; a tile may, while
+ * it is played ({@link #change}).
  */
 public final class Level {
     /**
@@ -54,78 +58,38 @@ public final class Level {
     private final int width;
     private final int height;
     /**
-     * Each tile's blocks, bottom first, by {@link #index}.
+     * Each tile's blocks, by {@link #index}.
      */
-    private final List<List<BlockDef>> columns;
-    private final float[] tops;
-    /**
-     * Per tile, its runs of blocks with no air between, bottom first: where each starts and ends, in height.
-     */
-    private final float[][] bottoms, runTops;
-    private final boolean[] solid;
-    /**
-     * Per tile: whether projectiles stop at its edge at any height, see {@link BlockDef#sealed}.
-     */
-    private final boolean[] sealed;
+    private final Column[] columns;
     /**
      * Each tile's decoration by {@link #index}, null for none.
      */
     private final DecoDef[] decos;
     private final List<Marker> markers;
-    private final Map<MarkerKind, List<Marker>> byKind = new EnumMap<>(MarkerKind.class);
+    private final Map<MarkerKind, List<Marker>> byKind;
     private final Map<String, SpawnPool> pools;
-    private final Array<Vector2> heroSpawns = new Array<>();
+    private final Array<Vector2> heroSpawns;
     /**
      * Every door's tile, in marker order.
      */
-    private final Array<Vector2> doors = new Array<>();
+    private final Array<Vector2> doors;
     /**
      * The first tile one can stand on, only for a level with no hero spawn and no door; else empty.
      */
     private Array<Vector2> standable = new Array<>();
-    private final float maxBlocks;
+    private float maxBlocks;
 
     private Level(Builder b) {
         width = b.width;
         height = b.height;
-        columns = new ArrayList<>(b.columns.size());
-        tops = new float[width * height];
-        solid = new boolean[width * height];
-        sealed = new boolean[width * height];
-        bottoms = new float[width * height][];
-        runTops = new float[width * height][];
+        columns = b.columns.clone();
         decos = b.decos.clone();
-        float highest = 0;
-        for (int i = 0; i < b.columns.size(); i++) {
-            var stack = List.copyOf(b.columns.get(i));
-            columns.add(stack);
-            float top = 0;
-            boolean wall = stack.isEmpty();
-            var runs = new ArrayList<float[]>();
-            for (var block : stack) {
-                if (!block.air()) {
-                    if (runs.isEmpty() || runs.getLast()[1] != top) runs.add(new float[]{top, top});
-                    runs.getLast()[1] = top + block.height();
-                }
-                top += block.height();
-                wall |= block.solid();
-                sealed[i] |= block.sealed();
-            }
-            bottoms[i] = new float[runs.size()];
-            runTops[i] = new float[runs.size()];
-            for (int r = 0; r < runs.size(); r++) {
-                bottoms[i][r] = runs.get(r)[0];
-                runTops[i][r] = runs.get(r)[1];
-            }
-            if (decos[i] != null && stack.isEmpty())
-                throw new IllegalArgumentException("Deco " + decos[i].id() + " over a hole at " + i % width + ", " + i / width);
-            tops[i] = top;
-            solid[i] = wall;
-            highest = Math.max(highest, top - FLOOR_H);
-        }
-        maxBlocks = highest;
+        for (int i = 0; i < columns.length; i++)
+            if (decos[i] != null) checkDeco(columns[i], decos[i], i % width, i / width);
+        maxBlocks = highest() - FLOOR_H;
         pools = Collections.unmodifiableMap(new LinkedHashMap<>(b.pools));
         markers = List.copyOf(b.markers);
+        byKind = new EnumMap<>(MarkerKind.class);
         for (var kind : MarkerKind.values()) byKind.put(kind, new ArrayList<>());
         for (var marker : markers) {
             if (!inside(marker.f(), marker.g()))
@@ -135,10 +99,111 @@ public final class Level {
             byKind.get(marker.kind()).add(marker);
         }
         byKind.replaceAll((kind, list) -> List.copyOf(list));
+        heroSpawns = new Array<>();
         for (var spawn : byKind.get(MarkerKind.HERO)) heroSpawns.add(new Vector2(spawn.f(), spawn.g()));
+        doors = new Array<>();
         for (var door : byKind.get(MarkerKind.DOOR)) doors.add(new Vector2(door.f(), door.g()));
         // A level with neither hero spawns nor doors still has somewhere to stand.
         if (heroSpawns.isEmpty() && doors.isEmpty()) standable = firstFloor();
+    }
+
+    /**
+     * See {@link #copy}.
+     */
+    private Level(Level other) {
+        width = other.width;
+        height = other.height;
+        columns = other.columns.clone();
+        decos = other.decos.clone();
+        maxBlocks = other.maxBlocks;
+        standable = other.standable;
+        // What never changes is shared.
+        pools = other.pools;
+        markers = other.markers;
+        byKind = other.byKind;
+        heroSpawns = other.heroSpawns;
+        doors = other.doors;
+    }
+
+    /**
+     * This level as it is now, which a {@link #change} of either leaves alone in the other. A match plays on its own, so
+     * the map, which the next match may start from, stays as it was read.
+     */
+    public Level copy() {
+        return new Level(this);
+    }
+
+    /**
+     * Makes one tile what {@code change} says. Whoever asks this level finds it so from then on; what was made of it
+     * must be told, which is what the server's {@link io.github.asdru22.fridium.level.LevelChanger} and the client's
+     * {@link io.github.asdru22.fridium.systems.net.LevelSync} do: change a level in play through them. Only on the
+     * thread that plays the level.
+     *
+     * @throws IllegalArgumentException if the tile is outside the grid, its blocks do not stack ({@link Column}), its
+     *                                  decoration is over a hole, or it leaves a level with no hero spawn and no door
+     *                                  without a tile to stand on; the level is then as it was
+     */
+    public void change(TileChange change) {
+        int f = change.f(), g = change.g();
+        if (!inside(f, g)) throw new IllegalArgumentException("Tile outside the level at " + f + ", " + g);
+        var column = column(f, g, change.blocks());
+        if (change.deco() != null) checkDeco(column, change.deco(), f, g);
+        int i = index(f, g);
+        var was = columns[i];
+        columns[i] = column;
+        if (heroSpawns.isEmpty() && doors.isEmpty()) {
+            try {
+                standable = firstFloor();
+            } catch (IllegalArgumentException e) {
+                columns[i] = was;
+                throw e;
+            }
+        }
+        decos[i] = change.deco();
+        maxBlocks = highest() - FLOOR_H;
+    }
+
+    /**
+     * Whether {@code change} would make its tile other than it is.
+     */
+    public boolean differs(TileChange change) {
+        return !column(change.f(), change.g()).equals(change.blocks()) || deco(change.f(), change.g()) != change.deco();
+    }
+
+    /**
+     * Whether everyone on the tile of {@code change} would still have room ({@link Column#opens}); false outside the
+     * grid.
+     */
+    public boolean opens(TileChange change) {
+        int f = change.f(), g = change.g();
+        return inside(f, g) && column(f, g, change.blocks()).opens(columns[index(f, g)]);
+    }
+
+    /**
+     * Height of the highest tile, at least {@link #FLOOR_H}.
+     */
+    private float highest() {
+        float highest = FLOOR_H;
+        for (var column : columns) highest = Math.max(highest, column.top());
+        return highest;
+    }
+
+    /**
+     * {@code stack} as the column of tile (f, g).
+     *
+     * @throws IllegalArgumentException if it does not stack
+     */
+    private static Column column(int f, int g, List<BlockDef> stack) {
+        try {
+            return new Column(stack);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(e.getMessage() + " at " + f + ", " + g, e);
+        }
+    }
+
+    private static void checkDeco(Column column, DecoDef deco, int f, int g) {
+        if (column.blocks().isEmpty())
+            throw new IllegalArgumentException("Deco " + deco.id() + " over a hole at " + f + ", " + g);
     }
 
     public static Builder builder(int width, int height) {
@@ -243,7 +308,7 @@ public final class Level {
      * The blocks of tile (f, g), bottom first; empty outside the grid and for a hole.
      */
     public List<BlockDef> column(int f, int g) {
-        return inside(f, g) ? columns.get(index(f, g)) : List.of();
+        return inside(f, g) ? columns[index(f, g)].blocks() : List.of();
     }
 
     /**
@@ -277,14 +342,14 @@ public final class Level {
     }
 
     public boolean solid(int f, int g) {
-        return !inside(f, g) || solid[index(f, g)];
+        return !inside(f, g) || columns[index(f, g)].solid();
     }
 
     /**
      * Height of the top of tile (f, g), where an actor on it stands: {@link #FLOOR_H} outside the grid, 0 for a hole.
      */
     public float top(int f, int g) {
-        return inside(f, g) ? tops[index(f, g)] : FLOOR_H;
+        return inside(f, g) ? columns[index(f, g)].top() : FLOOR_H;
     }
 
     /**
@@ -292,11 +357,7 @@ public final class Level {
      * height stands on. NaN for none, as under a block floating over a hole; {@link #FLOOR_H} outside the grid.
      */
     public float floor(int f, int g, float h) {
-        if (!inside(f, g)) return FLOOR_H;
-        int i = index(f, g);
-        float floor = Float.NaN;
-        for (int r = 0; r < runTops[i].length && runTops[i][r] <= h; r++) floor = runTops[i][r];
-        return floor;
+        return inside(f, g) ? columns[index(f, g)].floor(h) : FLOOR_H;
     }
 
     /**
@@ -305,10 +366,7 @@ public final class Level {
      * nothing above, and outside the grid.
      */
     public float ceiling(int f, int g, float h) {
-        if (!inside(f, g)) return Float.POSITIVE_INFINITY;
-        int i = index(f, g);
-        for (int r = 0; r < runTops[i].length; r++) if (runTops[i][r] > h) return bottoms[i][r];
-        return Float.POSITIVE_INFINITY;
+        return inside(f, g) ? columns[index(f, g)].ceiling(h) : Float.POSITIVE_INFINITY;
     }
 
     /**
@@ -318,10 +376,7 @@ public final class Level {
      */
     public float blockTop(int f, int g, float h) {
         if (!inside(f, g)) return h <= FLOOR_H ? FLOOR_H : Float.NaN;
-        if (h <= 0) return 0;
-        int i = index(f, g);
-        for (int r = 0; r < runTops[i].length; r++) if (bottoms[i][r] < h && h <= runTops[i][r]) return runTops[i][r];
-        return Float.NaN;
+        return h <= 0 ? 0 : columns[index(f, g)].blockTop(h);
     }
 
     /**
@@ -336,11 +391,7 @@ public final class Level {
      * {@code clearance} tall above it, else its top.
      */
     public float walkTop(int f, int g, float clearance) {
-        if (!inside(f, g)) return FLOOR_H;
-        int i = index(f, g);
-        for (int r = 0; r < runTops[i].length - 1; r++)
-            if (bottoms[i][r + 1] - runTops[i][r] >= clearance) return runTops[i][r];
-        return tops[i];
+        return inside(f, g) ? columns[index(f, g)].walkTop(clearance) : FLOOR_H;
     }
 
     /**
@@ -374,7 +425,8 @@ public final class Level {
      */
     private Array<Vector2> firstFloor() {
         int best = -1;
-        for (int i = 0; i < solid.length; i++) if (!solid[i] && (best < 0 || tops[i] < tops[best])) best = i;
+        for (int i = 0; i < columns.length; i++)
+            if (!columns[i].solid() && (best < 0 || columns[i].top() < columns[best].top())) best = i;
         if (best < 0) throw new IllegalArgumentException("Level has no tile to stand on");
         var found = new Array<Vector2>();
         found.add(new Vector2(best % width, best / width));
@@ -417,7 +469,7 @@ public final class Level {
      */
     public boolean sealedAt(float f, float g) {
         int tf = tile(f), tg = tile(g);
-        return inside(tf, tg) && sealed[index(tf, tg)];
+        return inside(tf, tg) && columns[index(tf, tg)].sealed();
     }
 
     public boolean solidAt(float f, float g) {
@@ -438,7 +490,7 @@ public final class Level {
     public static final class Builder {
         private final int width;
         private final int height;
-        private final List<List<BlockDef>> columns;
+        private final Column[] columns;
         private final DecoDef[] decos;
         private final List<Marker> markers = new ArrayList<>();
         private final Map<String, SpawnPool> pools = new LinkedHashMap<>();
@@ -447,8 +499,8 @@ public final class Level {
             if (width < 1 || height < 1) throw new IllegalArgumentException("Level must be at least 1x1");
             this.width = width;
             this.height = height;
-            columns = new ArrayList<>(width * height);
-            for (int i = 0; i < width * height; i++) columns.add(List.of());
+            columns = new Column[width * height];
+            Arrays.fill(columns, Column.HOLE);
             decos = new DecoDef[width * height];
         }
 
@@ -459,13 +511,7 @@ public final class Level {
         public Builder column(int f, int g, List<BlockDef> stack) {
             if (f < 0 || g < 0 || f >= width || g >= height)
                 throw new IllegalArgumentException("Tile outside the level at " + f + ", " + g);
-            if (!stack.isEmpty() && stack.getLast().air())
-                throw new IllegalArgumentException("Stack topped by air at " + f + ", " + g);
-            for (int i = 0; i < stack.size() - 1; i++) {
-                if (stack.get(i).capsStack())
-                    throw new IllegalArgumentException("Block " + stack.get(i).id() + " must top its stack at " + f + ", " + g);
-            }
-            columns.set(g * width + f, List.copyOf(stack));
+            columns[g * width + f] = Level.column(f, g, stack);
             return this;
         }
 

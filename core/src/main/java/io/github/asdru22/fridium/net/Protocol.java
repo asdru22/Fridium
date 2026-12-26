@@ -23,6 +23,32 @@ public final class Protocol {
     }
 
     /**
+     * Server to every client on a level: one of its tiles changed
+     * ({@link io.github.asdru22.fridium.level.TileChange}), such as a pillar that fell. Only changes made since the
+     * client's {@link LevelData}, which has all earlier ones in it. Sent before the {@link Snapshot} of its tick.
+     * <p>
+     * A milestone: a snapshot after it may have the client's own hero where the pillar stood. Over WebRTC it could come
+     * first, and prediction would go on from inside a wall: it would hold the hero there until this arrives, up to a
+     * resend later. So those wait for it, and older ones arriving after it are dropped, which costs nothing, as a newer
+     * one follows within {@link Network#SNAPSHOT_EVERY} ticks.
+     */
+    public static final class TileChanged implements Milestone {
+        /**
+         * Server tick it changed on, so clients show it when they draw that tick.
+         */
+        public int tick;
+        public int f, g;
+        /**
+         * Ids of all blocks now on the tile, bottom first, separated by spaces; "" for a hole.
+         */
+        public String blocks;
+        /**
+         * Id of its decoration, or null.
+         */
+        public String deco;
+    }
+
+    /**
      * Client to server, instead of a {@link Join}: what game is this? Answered with a {@link GameInfo}, or not at all
      * while there is none to join. The client hangs up after it.
      */

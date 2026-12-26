@@ -21,6 +21,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * A {@link Level} as JSON: how maps are saved and how the host sends its level to clients. Each grid cell is one
@@ -100,12 +101,7 @@ public final class LevelFormat {
         for (int g = 0; g < level.height(); g++) {
             int row = level.height() - 1 - g;
             for (int f = 0; f < level.width(); f++) {
-                var ids = new StringBuilder();
-                for (var block : level.column(f, g)) {
-                    if (!ids.isEmpty()) ids.append(' ');
-                    ids.append(block.id());
-                }
-                cells[row][f] = tiles.index(ids.toString());
+                cells[row][f] = tiles.index(ids(level.column(f, g)));
                 var deco = level.deco(f, g);
                 if (deco != null) {
                     decoCells[row][f] = decos.index(deco.id());
@@ -239,7 +235,19 @@ public final class LevelFormat {
         return palette.get(index);
     }
 
-    private static List<BlockDef> stack(String ids) {
+    /**
+     * Ids of {@code stack}, bottom first, separated by spaces; "" for a hole.
+     */
+    static String ids(List<BlockDef> stack) {
+        return stack.stream().map(BlockDef::id).collect(Collectors.joining(" "));
+    }
+
+    /**
+     * The blocks {@link #ids} wrote.
+     *
+     * @throws IllegalArgumentException for an unknown id
+     */
+    static List<BlockDef> stack(String ids) {
         var stack = new ArrayList<BlockDef>();
         if (ids == null || ids.isBlank()) return stack;
         for (var id : ids.trim().split("\\s+")) stack.add(Blocks.byId(id));

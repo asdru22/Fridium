@@ -1,12 +1,16 @@
 package io.github.asdru22.fridium.net.rtc;
 
 import com.esotericsoftware.kryo.KryoException;
+import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.net.FromClient;
+import io.github.asdru22.fridium.net.Milestone;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,6 +38,19 @@ class MessageCodecTest {
         assertEquals(1.5f, read.entities[0].f);
         assertArrayEquals(entity.effects, read.entities[0].effects);
         assertNull(read.entities[0].look);
+    }
+
+    /**
+     * Snapshots wait for it over the internet, so it must be a milestone on both ends.
+     */
+    @Test
+    void aChangedTileComesBackAsAMilestoneAndTheHostTakesNone() {
+        var changed = new TileChange(3, 4, List.of(Blocks.DIRT, Blocks.HALF_GRASS), null).toMessage(9);
+        var bytes = new MessageCodec(Object.class).encode(changed);
+        var read = new MessageCodec(Object.class).decode(bytes, 0);
+        assertInstanceOf(Milestone.class, read);
+        assertEquals(TileChange.of(changed), TileChange.of((Protocol.TileChanged) read));
+        assertThrows(KryoException.class, () -> new MessageCodec(FromClient.class).decode(bytes, 0));
     }
 
     @Test

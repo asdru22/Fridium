@@ -69,12 +69,14 @@ public final class RenderSystem implements GameSystem, Disposable {
      * How the player sees the world, turned or not.
      */
     private final IsoView view;
+    private final Level level;
     private final SpriteBatch batch;
     private final Viewport viewport;
     private final List<WorldDrawable> queue = new ArrayList<>();
     /**
      * The level's blocks and decorations, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
-     * every query down. They never move or animate; only their depth changes, when the view turns.
+     * every query down. They never move or animate; only their depth changes, when the view turns. Those of a tile that
+     * changes are replaced ({@link #levelChanged}).
      */
     private final List<Scenery> scenery = new ArrayList<>();
     private final Vector3 ground = new Vector3();
@@ -86,9 +88,9 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final DomeRaster domes;
     private final ActorDepth actorDepth;
     /**
-     * Shadows floating blocks cast on the blocks under them; the level never changes, so found once.
+     * Shadows floating blocks cast on the blocks under them; found again when a tile changes.
      */
-    private final FloatShadows floatShadows;
+    private FloatShadows floatShadows;
     private final FloatShadowMasks floatMasks = new FloatShadowMasks();
     /**
      * Shared clock for entities without an {@link AnimatorComponent}.
@@ -97,6 +99,7 @@ public final class RenderSystem implements GameSystem, Disposable {
 
     public RenderSystem(PixelKit kit, Viewport viewport, Level level, IsoView view) {
         this.view = view;
+        this.level = level;
         this.batch = kit.batch();
         this.shader = new SpriteShader(batch);
         this.viewport = viewport;
@@ -104,7 +107,22 @@ public final class RenderSystem implements GameSystem, Disposable {
         this.flat = new ShadowQueue(level, view, queue);
         this.domes = new DomeRaster(level);
         this.actorDepth = new ActorDepth(level, view);
-        this.floatShadows = FloatShadows.of(level.width(), level.height(), level::column);
+        this.floatShadows = floatShadows();
+    }
+
+    private FloatShadows floatShadows() {
+        return FloatShadows.of(level.width(), level.height(), level::column);
+    }
+
+    /**
+     * Tile (f, g) of the level changed: forgets the scenery on it, for its new one to be {@link #addScenery added}, and
+     * what was worked out from the level.
+     */
+    public void levelChanged(int f, int g) {
+        // A decoration stands off its tile's center, but never off the tile (DecoOffsets).
+        scenery.removeIf(s -> Level.tile(s.transform.pos.x) == f && Level.tile(s.transform.pos.y) == g);
+        floatShadows = floatShadows();
+        domes.levelChanged(level);
     }
 
     /**

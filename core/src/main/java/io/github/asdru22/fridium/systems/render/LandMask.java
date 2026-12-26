@@ -9,8 +9,8 @@ import io.github.asdru22.fridium.Level;
 /**
  * Where a {@link Level} has ground to see ({@link Level#highestDrawn}), as a texture for shaders that cut things off
  * where the map ends: one texel per tile, opaque over ground and clear elsewhere. A ring of clear texels surrounds the
- * grid and the texture repeats its edge, so everywhere past the grid reads as clear too. Made once: the level never
- * changes.
+ * grid and the texture repeats its edge, so everywhere past the grid reads as clear too. Made anew when
+ * a tile changes.
  */
 final class LandMask implements Disposable {
     /**
