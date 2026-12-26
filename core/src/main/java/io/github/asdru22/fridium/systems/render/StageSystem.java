@@ -26,7 +26,7 @@ public final class StageSystem implements GameSystem {
     }
 
     /**
-     * Shows {@code actor} over the whole game while {@code open} says so. Later ones lie on top.
+     * Shows {@code actor} over the whole game while {@code open} says so. Later ones lie on top, whichever opened first.
      */
     public StageSystem window(BooleanSupplier open, Actor actor) {
         windows.add(new Window(open, actor));
@@ -35,11 +35,16 @@ public final class StageSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
+        boolean opened = false;
         for (var window : windows) {
             boolean open = window.open.getAsBoolean(), shown = window.actor.hasParent();
-            if (open && !shown) stage.cover(window.actor);
-            else if (!open && shown) window.actor.remove();
+            if (open && !shown) {
+                stage.cover(window.actor);
+                opened = true;
+            } else if (!open && shown) window.actor.remove();
         }
+        // What just opened lies over all: put those above it back on top, in order.
+        if (opened) for (var window : windows) if (window.actor.hasParent()) window.actor.toFront();
         stage.render(delta);
     }
 }

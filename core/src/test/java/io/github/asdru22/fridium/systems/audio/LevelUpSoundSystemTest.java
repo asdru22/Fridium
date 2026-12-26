@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.audio;
 
+import io.github.asdru22.fridium.client.LevelWatch;
 import io.github.asdru22.fridium.components.audio.SoundComponent;
 import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -13,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class LevelUpSoundSystemTest {
     private final ProgressViewComponent progress = new ProgressViewComponent();
     private final XpCounterComponent xp = new XpCounterComponent();
-    private final World world = new World().addSystem(new LevelUpSoundSystem(progress, xp));
+    private final World world = new World().addSystem(new LevelUpSoundSystem(new LevelWatch(progress, xp)));
 
     LevelUpSoundSystemTest() {
         world.spawn().addComponent(CameraTargetComponent.class, new CameraTargetComponent())

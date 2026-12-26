@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * What reaching a level brings a hero: skill points on every level, and the one-off {@link Reward}s, each at its own
  * level. The one place these levels live, so the rules that apply them (a level-up's skill points, a locked
- * equipment slot) and the level page that lists them read the same numbers.
+ * equipment slot) and those that show them (the level page, the level up) read the same numbers.
  */
 public final class LevelRewards {
     /**
@@ -57,9 +57,10 @@ public final class LevelRewards {
     }
 
     /**
-     * Every reward, from the lowest level up.
+     * The rewards a hero gets going up from level {@code before} to {@code after}, from the lowest level up.
      */
-    public static List<Reward> all() {
-        return Arrays.stream(Reward.values()).sorted(Comparator.comparingInt(r -> r.level)).toList();
+    public static List<Reward> between(int before, int after) {
+        return Arrays.stream(Reward.values()).filter(r -> r.level > before && r.level <= after)
+            .sorted(Comparator.comparingInt(r -> r.level)).toList();
     }
 }

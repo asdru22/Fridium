@@ -30,6 +30,7 @@ import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.GameWindow;
 import io.github.asdru22.fridium.client.GdxRawInput;
+import io.github.asdru22.fridium.client.LevelWatch;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.client.SettingsStore;
@@ -224,7 +225,7 @@ public final class GameScreen extends ScreenAdapter {
             new InventoryTab(onStage, skin, controls, client, items, progress, skills, sprites.inventory(),
                 sprites.characters(), sprites.effects(), sprites.ui().coin(), this::ownEffects),
             new StatsTab(skin, skills, items),
-            new LevelTab(skin, progress, skills),
+            new LevelTab(skin, progress),
             new SkillsTab(onStage, skin, client, skills, ownStats, sprites.ui().skillPoint(), sprites.ui()::skill)),
             sounds::play);
         // A window over the game takes the mouse, so the world under it is neither hovered nor clicked.
@@ -248,6 +249,7 @@ public final class GameScreen extends ScreenAdapter {
         var attack = new AttackMirror();
         // XP the specks have yet to carry to the hero.
         var xp = new XpCounterComponent();
+        var levelUp = new LevelUpPopupSystem(new LevelWatch(progress, xp));
         world = new World()
             .addSystem(new NetSyncSystem(client, sprites, rng, skills, items, progress, coins,
                 FlightTarget.screen(coins.icon, viewport, view), xp, m -> summary = m, this::moved, console::reply))
@@ -265,7 +267,8 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new FlightSystem())
-            .addSystem(new LevelUpSoundSystem(progress, xp))
+            .addSystem(new LevelUpSoundSystem(new LevelWatch(progress, xp)))
+            .addSystem(levelUp)
             .addSystem(new SpectateSystem())
             .addSystem(new CameraWheelSystem(viewport, view, raw, settings, () -> store.save(settings),
                 () -> mouseTaken.getAsBoolean() || window.isOpen() || doors.isOpen()))
@@ -291,6 +294,8 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(window)
             .addSystem(doors)
             .addSystem(new StageSystem(stage)
+                // Under every window, where it would hide what the player reads.
+                .window(levelUp::showing, new LevelUpPopup(kit, levelUp))
                 .window(window::isOpen, new CharacterWindow(skin, window))
                 .window(doors::isOpen, new DoorWindow(skin, doors))
                 .window(options::isOpen, pause))

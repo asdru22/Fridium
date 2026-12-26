@@ -16,6 +16,8 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.stats.Stat;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.MissingResourceException;
 
@@ -161,6 +163,18 @@ public final class Text {
      */
     public static String levelReward(LevelRewards.Reward reward) {
         return bundle.get(key("level.reward", reward));
+    }
+
+    /**
+     * What going up from level {@code before} to {@code after} gives, a line each: the skill points, then the one-off
+     * rewards.
+     */
+    public static List<String> levelGains(int before, int after) {
+        int points = LevelRewards.skillPoints(after - before);
+        var lines = new ArrayList<String>();
+        lines.add(get(points == 1 ? Txt.LEVEL_POINTS_ONE : Txt.LEVEL_POINTS, Integer.toString(points)));
+        for (var reward : LevelRewards.between(before, after)) lines.add(levelReward(reward));
+        return lines;
     }
 
     /**

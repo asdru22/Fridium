@@ -1,13 +1,15 @@
 package io.github.asdru22.fridium.systems.render.window;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 import io.github.asdru22.fridium.client.Action;
-import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
+import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.progression.LevelRewards;
+import io.github.asdru22.fridium.render.LevelRoad;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
@@ -20,9 +22,9 @@ import java.util.function.Supplier;
 
 /**
  * Client side: the character window's level page. The hero's level, drawn large, an {@link XpBar} with its XP written
- * under it, then skill points per level and those left to spend, then every one-off {@link LevelRewards.Reward} with its
- * level, bright once reached. All as the server last reported them. Scrolls when it does not fit; sizes are in font
- * pixels.
+ * under it, then the road of all levels from the top down: a {@link LevelNodeActor} each, with what the level gives
+ * beside it. All as the server last reported it. Only the road scrolls, and it starts at the next level every time the
+ * page shows. Sizes are in font pixels.
  */
 public final class LevelTab implements WindowTab {
     /**
@@ -30,38 +32,83 @@ public final class LevelTab implements WindowTab {
      */
     private static final int TITLE_SCALE = 2;
     /**
-     * Between groups of lines, and between the bar and what stands above and below it.
+     * Between the bar and what stands above and below it, between that and the road, and from a node to its texts.
      */
-    private static final int SECTION_GAP = 8, BAR_GAP = 4;
+    private static final int BAR_GAP = 4, SECTION_GAP = 4, TEXT_GAP = 6;
 
     private final UiSkin skin;
     private final ProgressViewComponent progress;
-    private final Actor page;
+    private final WheelPane pane;
+    private final Table page;
+    /**
+     * Whether the road was moved to the next level since the page last came up.
+     */
+    private boolean placed;
 
-    public LevelTab(UiSkin skin, ProgressViewComponent progress, SkillsComponent skills) {
+    public LevelTab(UiSkin skin, ProgressViewComponent progress) {
         this.skin = skin;
         this.progress = progress;
-        var lines = new Table() {
+        pane = new WheelPane(skin, road(), LevelNodeActor.HEIGHT);
+        page = new Table() {
             @Override
             public void act(float delta) {
                 setVisible(progress.known);
                 super.act(delta);
             }
-        }.top();
-        lines.defaults().growX();
+
+            @Override
+            public void draw(Batch batch, float parentAlpha) {
+                // Only here is the room for the road known.
+                place();
+                super.draw(batch, parentAlpha);
+            }
+        };
+        page.top();
         var level = text(() -> Palette.XP_FILL, () -> Text.get(Txt.WINDOW_LEVEL, Integer.toString(progress.level)));
         level.setFontScale(TITLE_SCALE);
-        lines.add(level).row();
-        lines.add(new XpBar(skin, progress)).fill(false, false).padTop(BAR_GAP).padBottom(BAR_GAP - 1).row();
-        lines.add(text(() -> Palette.DETAIL, this::xp)).padBottom(SECTION_GAP).row();
-        lines.add(text(() -> Palette.READY,
-            () -> Text.get(Txt.WINDOW_POINTS_PER_LEVEL, Integer.toString(LevelRewards.skillPoints(1))))).row();
-        lines.add(text(() -> Palette.GOLD, () -> Text.get(Txt.WINDOW_POINTS_UNSPENT, Integer.toString(skills.points()))))
-            .padBottom(SECTION_GAP).row();
-        for (var reward : LevelRewards.all())
-            lines.add(text(() -> LevelRewards.reached(reward, progress.level) ? Palette.READY : Palette.LOCKED,
-                () -> Text.get(Txt.WINDOW_LEVEL_REWARD, Integer.toString(reward.level), Text.levelReward(reward)))).row();
-        page = new WheelPane(skin, lines);
+        page.add(level).growX().row();
+        page.add(new XpBar(skin, progress)).padTop(BAR_GAP).padBottom(BAR_GAP - 1).row();
+        page.add(text(() -> Palette.DETAIL, this::xp)).growX().padBottom(SECTION_GAP).row();
+        page.add(pane).grow().minSize(0);
+    }
+
+    private Table road() {
+        var road = new Table().top();
+        for (int node = 0; node <= LevelCurve.MAX_LEVEL; node++) {
+            road.add(new LevelNodeActor(skin.kit(), this::progressed, node));
+            road.add(gains(node)).left().padLeft(TEXT_GAP).row();
+        }
+        return road;
+    }
+
+    /**
+     * What reaching {@code level} gives, a line each; nothing for level 0, which every hero starts at.
+     */
+    private Table gains(int level) {
+        var lines = new Table();
+        if (level == 0) return lines;
+        // The skill points, then the one-off rewards.
+        int count = 1 + LevelRewards.between(level - 1, level).size();
+        for (int i = 0; i < count; i++) {
+            int line = i;
+            lines.add(new WindowText(skin, () -> progressed().state(level).text,
+                () -> Text.levelGains(level - 1, level).get(line))).left().row();
+        }
+        return lines;
+    }
+
+    private LevelRoad progressed() {
+        return new LevelRoad(progress.level, progress.fraction());
+    }
+
+    private void place() {
+        if (placed) return;
+        placed = true;
+        page.validate();
+        pane.validate();
+        int middle = progressed().focus() * LevelNodeActor.HEIGHT + LevelNodeActor.HEIGHT / 2;
+        pane.setScrollY(middle - (int) pane.getHeight() / 2);
+        pane.updateVisualScroll();
     }
 
     /**
@@ -92,5 +139,10 @@ public final class LevelTab implements WindowTab {
     @Override
     public Actor actor() {
         return page;
+    }
+
+    @Override
+    public void reset() {
+        placed = false;
     }
 }

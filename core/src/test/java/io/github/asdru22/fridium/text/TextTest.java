@@ -12,6 +12,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Properties;
 import java.util.TreeSet;
 
@@ -35,6 +36,13 @@ class TextTest {
     @Test
     void argumentsFillTheirPlaces() {
         assertEquals("Name: Asdru", Text.get(Txt.MENU_NAME, "Asdru"));
+    }
+
+    @Test
+    void levelsGainedTogetherGiveTheirPointsInOneLine() {
+        assertEquals(List.of("+1 skill point"), Text.levelGains(0, 1));
+        assertEquals(List.of("+1 skill point", "Second artefact slot"), Text.levelGains(4, 5));
+        assertEquals(List.of("+3 skill points", "Second artefact slot"), Text.levelGains(3, 6));
     }
 
     @Test
