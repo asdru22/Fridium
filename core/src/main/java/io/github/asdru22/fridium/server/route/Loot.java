@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.route.ContentKind;
 
 import io.github.asdru22.fridium.Level;
@@ -10,7 +9,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Loot: one chest, of the depth's tier ({@link LootTiers}).
+ * Loot: one chest, as good as the room's kind and depth make it ({@link RoomRequest#chest}).
  */
 final class Loot implements Content {
     @Override
@@ -19,8 +18,8 @@ final class Loot implements Content {
     }
 
     @Override
-    public List<Cluster> clusters(RoomId room, SplittableRandom rng) {
-        return List.of(Cluster.of(Piece.chest(LootTiers.of(room.depth()).chest())));
+    public List<Cluster> clusters(RoomRequest request, SplittableRandom rng) {
+        return List.of(Cluster.of(Piece.chest(request.chest())));
     }
 
     @Override

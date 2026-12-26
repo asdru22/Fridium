@@ -39,6 +39,17 @@ public final class Reach {
     }
 
     /**
+     * How far one gets from {@code from} along the unit vector ({@code dirF}, {@code dirG}) before {@link #clear} says
+     * something is in the way, in tiles and at most {@code length}.
+     */
+    public static float clearFor(Level level, Vector3 from, float dirF, float dirG, float length) {
+        float h = from.z + Collision.STEP_UP + Collision.EPSILON;
+        for (float d = 0; d < length; d += STEP)
+            if (blocked(level, from.x + dirF * d, from.y + dirG * d, h)) return Math.max(0, d - STEP);
+        return length;
+    }
+
+    /**
      * Whether nothing in {@code level} stands between {@code a} and {@code b}, both at foot height: no wall, and no
      * block rising more than a step ({@link Collision#STEP_UP}) above the straight line between them, so nothing is
      * reached through a wall.
@@ -48,11 +59,18 @@ public final class Reach {
         int steps = Math.max(1, (int) Math.ceil(Math.sqrt(df * df + dg * dg) / STEP));
         for (int i = 0; i <= steps; i++) {
             float t = (float) i / steps;
-            int tf = Level.tile(a.x + df * t), tg = Level.tile(a.y + dg * t);
-            float h = a.z + dh * t + Collision.STEP_UP + Collision.EPSILON;
-            // A ceiling at or under the height means the point is inside a block.
-            if (level.solid(tf, tg) || level.ceiling(tf, tg, h) <= h) return false;
+            if (blocked(level, a.x + df * t, a.y + dg * t, a.z + dh * t + Collision.STEP_UP + Collision.EPSILON))
+                return false;
         }
         return true;
+    }
+
+    /**
+     * Whether the point (f, g) at height {@code h} is in a wall or a block.
+     */
+    private static boolean blocked(Level level, float f, float g, float h) {
+        int tf = Level.tile(f), tg = Level.tile(g);
+        // A ceiling at or under the height means the point is inside a block.
+        return level.solid(tf, tg) || level.ceiling(tf, tg, h) <= h;
     }
 }

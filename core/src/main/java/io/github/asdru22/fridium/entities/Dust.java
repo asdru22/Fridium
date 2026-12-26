@@ -40,6 +40,15 @@ public final class Dust {
     }
 
     /**
+     * Dust all over the tile at {@code pos}, as high as the pillar that fell there stood.
+     */
+    public static void collapse(World world, Vector3 pos, RandomGenerator rng) {
+        for (int i = 0; i < 4; i++)
+            deathBurst(world, new Vector3(pos.x + (rng.nextFloat() - 0.5f) * 0.8f, pos.y + (rng.nextFloat() - 0.5f) * 0.8f,
+                pos.z + i * 0.5f), rng);
+    }
+
+    /**
      * A few specks of dust kicked up behind a dashing entity's feet at {@code pos}, flying against {@code dir}, the
      * dash's unit vector on the f and g axes.
      */

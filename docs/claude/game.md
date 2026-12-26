@@ -24,7 +24,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - Built: cleared rooms stay cleared, hero vitals carry over, each game has a saved seed, the game ends when all die.
 - Built: the route of each depth (a big area, the spine room, whose main exit leads one-way down, and side rooms off
   it), from the seed, and every room generated from its own seed: its layout, doors, and what it holds. A generated room comes only from the seed and which room it is, so it is the same after loading the
-  save, and the save need not hold its layout. Only the two rooms of a zone's last depth, the campfire room and the boss's, are hand-made maps, filled with the mobs and loot of their depth.
+  save, and the save need not hold its layout. Only the two rooms of a zone's last depth, the campfire room and the boss's, are hand-made maps, given the zone's boss and the loot of their depth.
 
 ## A run
 
@@ -37,7 +37,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - A **door** leads to another room; holding the button on it for a second opens it, but only while every living hero
   of the party is near it. A fight shuts doors: every door of a side branch room while a mob of the room lives, and a
   spine room's main exit until its guards, the group of mobs nearest it, are dead (the rest of the room is optional); the
-  way on from the boss's room until every mob in it is dead; a
+  way on from the boss's room until the boss is dead; a
   shut door looks like a gate. A guard or side room mob that nobody can hit, and that hits nobody, goes back to where
   it started after 20 s, as hurt as it was. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
   door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
@@ -46,8 +46,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   where the party arrives: about 60x60 tiles with 15 to 20 mobs at depth 1, growing to about 100x100 with 24 to 34 (a
   castle: 38 on average) from depth 10 on. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
   the same twice in a row, then a castle, then a last depth with no big area and no side rooms: the **campfire room**,
-  whose main exit leads one-way to the **boss's room**, whose exit leads to the next depth. Until there are bosses that is
-  a big fight (7 to 12 mobs) and a chest in an arena with four pillars.
+  whose main exit leads one-way to the **boss's room**, whose exit leads to the next depth. It holds the zone's boss
+  (`ZoneDef.boss`), an arena with four pillars and a chest that appears once he is dead, with loot of the next tier up.
 - A **campfire** heals a hero that holds the button on it for 2 s by 50% of its own max health, once per hero, for the
   whole game. At full health it refuses, and the use is kept. Each player sees whether it still burns for them. It
   brings nobody back to life, and neither does the way to the boss's room: only the next depth does.
@@ -72,7 +72,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   can be resumed from the host menu. A resumed game starts in the lobby; each player gets its hero back by its
   computer's id, whatever the player is called now (copies of the game on one computer, for testing only: in the order they join).
   Up to 60 s of play may be lost when the game is killed, but all of it together, so a mob killed again gives its
-  loot only once; a death, an opened chest and a used campfire are saved at once. A save from an older version of the game is refused.
+  loot only once; a death, an opened chest, a used campfire and a fallen pillar are saved at once. A save from an older version of the game is refused.
   Playtests, creative mode and preset starts are never saved.
 - A player who leaves keeps their hero reserved for their id; rejoining takes it back. The name is chosen once, on
   first launch, and changed only from the main menu's options; it is only for show and may repeat. A player who rejoins a game in progress joins the
@@ -93,7 +93,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - **Party size**: mobs have more health the more players there are, x1, x1.2, x1.35 and x1.5 for 1 to 4
   (`server/PartySize`); their number and damage stay the same. Players are counted as the party leaves the lobby, the
   dead too, and the number holds until the session ends, whoever dies or leaves. From 2 players on, mobs also use their
-  **abilities**; alone, the same mobs only strike.
+  **abilities**; alone, the same mobs only strike. A boss uses all it has against one player too.
 - **Growth by depth**: each depth multiplies a mob's health by 1.1, its damage by 1.06 and the XP it gives by 1.15
   (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. Heroes
   stop growing at level 30 and mobs never do. The training dummy does not grow.
@@ -106,6 +106,21 @@ next game starts a new one from the beginning. Judge new work against this, even
   pets and totems too, for twice its damage, and throws them out of the way. The lane is fixed once it shows, and cut short
   where something stops the brute: step aside. A hero's own hit from behind while the lane fills up ends it. At most every
   10 s, interrupted ones included.
+- **The Orc Warlord** (`Enemies.ORC_WARLORD`, the boss of every zone so far; drawn as a large brute for now) shows his
+  name, health and effects at the top of the window. Nothing pushes him. While a pillar stands he is **armored**: hits from
+  the half circle he faces do 35%, those from behind everything. He does one thing at a time, each shown first:
+  - **Charge**, at heroes 2 to 12 tiles away, behind cover or not, at most every 9 s: a lane as the brute's, which no hit
+    interrupts. Into a pillar, the pillar falls and he is **stunned** for 5 s: he stands still, takes 50% more damage and
+    his armor does not help. Into a wall, nothing.
+  - **Slam**, with a hero within 3 tiles in sight, at most every 11 s: the floor 4.5 tiles around him turns red for over a
+    second, then everyone on it is hit. A pillar is cover, and what it covers stays clear.
+  - **Call**, 12 s into the fight and at most every 25 s: orcs come to his side, up to 2 at once and 1 more for each
+    further living hero. They give no XP, coins or items, keep no door shut, die with him, and are gone after a reload.
+
+  With no pillar left his armor is off for good, and he is **enraged**: 25% more damage, 35% faster, shorter waits. All of
+  that follows from the pillars that stand, so a reload changes nothing: it keeps them and his share of health. Where there
+  are no pillars, as when summoned elsewhere, he is enraged from the start. A fight lasts about 2 to 3 minutes alone and 1
+  for four players with second-tier items and no skills (`WarlordBalanceTest`).
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
   strays too far from home walks back, ignoring heroes on the way. Today's mobs are four orcs (plain, lancer with a long reach, slow tough brute, frail scout
@@ -188,7 +203,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 
 - Every mob and chest rolls loot separately for each connected player, whoever did the damage. Each player sees and
   picks up only their own drops, so there is nothing to fight teammates over. Items dropped from a bag are public.
-- A chest opens when a hero walks up to it and is then hidden from that player.
+- A chest opens when a hero walks up to it and is then hidden from that player. A boss's is not there until he is dead.
 
 ## Design rules
 
@@ -204,5 +219,5 @@ Keep new gameplay inside these unless the plan changes them:
 - Death matters outside the lobby; the lobby is only a waiting room, where nobody can die.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
-Planned changes to these rules (campfires, bosses) are in
+Planned changes to these rules are in
 `docs/plan.md`; update this file as each lands.

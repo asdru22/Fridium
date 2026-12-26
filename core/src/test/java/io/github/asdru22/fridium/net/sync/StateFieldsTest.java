@@ -1,6 +1,9 @@
 package io.github.asdru22.fridium.net.sync;
 
+import com.badlogic.gdx.graphics.Color;
+
 import io.github.asdru22.fridium.combat.Rush;
+import io.github.asdru22.fridium.combat.Slam;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.AbsorbComponent;
@@ -8,6 +11,7 @@ import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.GuardComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.RushComponent;
+import io.github.asdru22.fridium.components.combat.SlamComponent;
 import io.github.asdru22.fridium.components.combat.SpearWallComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.FaceAimComponent;
@@ -15,14 +19,19 @@ import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.BossBarComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.GuardWallComponent;
 import io.github.asdru22.fridium.components.render.LinkLinesComponent;
+import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
+import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.net.Protocol;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +40,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StateFieldsTest {
@@ -149,6 +160,44 @@ class StateFieldsTest {
         assertArrayEquals(new int[]{9}, replica.getComponent(LinkLinesComponent.class).orElseThrow().to);
         read(replica, s, new Protocol.EntityState(), 1);
         assertFalse(replica.hasComponent(LinkLinesComponent.class));
+    }
+
+    @Test
+    void aSlamShowsItsAreaInEveryStateUntilItIsOver() {
+        var world = new World();
+        var slam = new SlamComponent(new Slam(3, 4.5f, 1, 1, 1, 5));
+        var server = world.spawn().addComponent(SlamComponent.class, slam);
+        assertEquals(0, write(server).slamRadius);
+        slam.windup = 2;
+        slam.windupLeft = 1.5f;
+        var before = write(server);
+        slam.windupLeft = 1;
+        var after = write(server);
+
+        // As if every state before this one was lost.
+        var replica = world.spawn();
+        read(replica, before, after, 0.5f);
+        var area = replica.getComponent(SlamAreaComponent.class).orElseThrow();
+        assertEquals(4.5f, area.radius);
+        assertEquals(0.375f, area.charge, 1e-6f);
+        read(replica, after, new Protocol.EntityState(), 1);
+        assertFalse(replica.hasComponent(SlamAreaComponent.class));
+    }
+
+    @Test
+    void aBossShowsItsHealthAtTheTopInPlaceOfOverItsHead() {
+        var world = new World();
+        var s = write(EnemySpawner.spawn(world, Enemies.ORC_WARLORD, 0, 0));
+        var replica = world.spawn()
+            .addComponent(HealthComponent.class, new HealthComponent(1))
+            .addComponent(OverheadBarComponent.class, new OverheadBarComponent(Color.RED));
+        read(replica, s, s, 1);
+        var bar = replica.getComponent(BossBarComponent.class).orElseThrow();
+        assertSame(Enemies.ORC_WARLORD, bar.boss);
+        assertFalse(replica.hasComponent(OverheadBarComponent.class));
+        read(replica, s, s, 1);
+        assertSame(bar, replica.getComponent(BossBarComponent.class).orElseThrow(), "its trail goes on");
+        assertNull(write(EnemySpawner.spawn(world, Enemies.ORC, 0, 0)).boss);
     }
 
     @Test

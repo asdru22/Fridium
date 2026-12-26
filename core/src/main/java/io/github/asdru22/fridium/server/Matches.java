@@ -108,7 +108,7 @@ final class Matches {
 
     /**
      * One tick of the match, then what it asked for: the party moved through a door, and the end of the game. Returns
-     * whether anyone changed level, died or opened a chest, so the game is saved now: closing the game must never undo
+     * whether anyone changed level, died or opened a chest, or a pillar fell, so the game is saved now: closing the game must never undo
      * a death or let a chest be opened twice. Nothing once over.
      */
     boolean tick(float delta) {

@@ -35,6 +35,12 @@ public final class Network {
      */
     public static final float LOCAL_DELAY = SNAPSHOT_EVERY + 1, REMOTE_DELAY = 6;
     /**
+     * Seconds a mob's announced attack is wound up for longer than players are meant to see it: clients of a friend's
+     * game draw mobs this far behind the newest snapshot, which may itself be one late, while heroes are hit where the
+     * server has them now.
+     */
+    public static final float DRAWN_LATE = (REMOTE_DELAY + SNAPSHOT_EVERY) * TICK;
+    /**
      * KryoNet buffer sizes in bytes. A whole snapshot, and the level's JSON, must fit in the object buffer: a
      * generated level of 200 by 200 tiles takes up to about 170 KB.
      */

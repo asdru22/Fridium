@@ -32,8 +32,11 @@ import java.util.Map;
  * @param coins      coins it drops for every player when it dies, rolled for each separately
  * @param effects    timed effects it spawns with, and seconds each lasts
  * @param facing     way it looks as it spawns, kept by one that stays put
- * @param ability    what it also does against a party of two or more; null for nothing
+ * @param ability    what it also does, against a party of two or more unless it is a boss; null for nothing
  * @param refill     if not null it cannot be killed: seconds without a hit after which its health refills
+ * @param boss       whether it is a boss: it uses its ability against one player too, nothing pushes it, everyone sees its
+ *                   health at the top of the window, and the chests of its room stay shut while it lives
+ * @param scale      times the size of its strip it is drawn at; how it moves and is hit does not change with it
  */
 public record EnemyDef(String id,
                        SpriteRef look,
@@ -50,7 +53,9 @@ public record EnemyDef(String id,
                        Map<EffectDef, Float> effects,
                        FacingComponent.Direction facing,
                        MobAbility ability,
-                       Float refill
+                       Float refill,
+                       boolean boss,
+                       float scale
 ) {
     /**
      * Starts an enemy with {@code id}; it registers itself in {@link Enemies} when its builder's

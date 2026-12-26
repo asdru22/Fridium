@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.text;
 
+import io.github.asdru22.fridium.content.enemies.Enemies;
+
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData;
 import org.junit.jupiter.api.AfterEach;
@@ -77,6 +79,14 @@ class TextTest {
                 for (char c : bundle.getProperty(key).toCharArray())
                     assertNotNull(font.getGlyph(c), file.getFileName() + " " + key + ": no glyph for '" + c + "'");
             }
+        }
+    }
+
+    @Test
+    void everyBossHasAName() {
+        for (var language : Language.values()) {
+            Text.use(language);
+            for (var enemy : Enemies.all()) if (enemy.boss()) assertFalse(Text.enemy(enemy).startsWith("enemy."), enemy.id());
         }
     }
 

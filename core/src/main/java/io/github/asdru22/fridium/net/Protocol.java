@@ -379,6 +379,16 @@ public final class Protocol {
          * runs. 0 width otherwise.
          */
         public float rushF, rushG, rushH, rushWidth, rushCharge;
+        /**
+         * For a mob that announced a slam ({@link io.github.asdru22.fridium.components.combat.SlamComponent}): how far
+         * around it reaches, in tiles, and how far it is wound up, from 0 to 1. 0 radius otherwise.
+         */
+        public float slamRadius, slamCharge;
+        /**
+         * For a boss ({@link io.github.asdru22.fridium.components.combat.BossComponent}): its id among
+         * {@link io.github.asdru22.fridium.content.enemies.Enemies}; null for anyone else.
+         */
+        public String boss;
     }
 
     /**

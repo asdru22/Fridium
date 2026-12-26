@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.RushLaneComponent;
+import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,28 @@ class ShadowQueueTest {
         assertEquals(tiles, lane(level, 0), "all of it shows before the mob is wound up");
     }
 
+    @Test
+    void aSlamsAreaLeavesFreeWhatHasCover() {
+        // The mob in the middle, a pillar next to it, a hole on the other side.
+        var level = land().column(4, 3, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR))
+            .column(1, 3, List.of()).build();
+        for (float charge : new float[]{0, 0.5f, 1}) {
+            var raised = new ArrayList<WorldDrawable>();
+            var area = new SlamAreaComponent();
+            area.radius = 3;
+            area.charge = charge;
+            new ShadowQueue(level, IsoView.of(level), raised).slam(new Vector3(3, 3, 2), area);
+            var tiles = tiles(raised);
+            for (var at : List.of(List.of(3, 3), List.of(3, 5), List.of(3, 1), List.of(2, 3), List.of(4, 4)))
+                assertTrue(tiles.contains(at), at + "");
+            assertFalse(tiles.contains(List.of(4, 3)), "the pillar");
+            assertFalse(tiles.contains(List.of(5, 3)), "behind it");
+            assertFalse(tiles.contains(List.of(6, 3)), "far behind it");
+            assertFalse(tiles.contains(List.of(1, 3)), "hole");
+            assertFalse(tiles.contains(List.of(6, 6)), "too far");
+        }
+    }
+
     /**
      * The tiles the lane of a mob at (1, 3) that stops at (4.25, 3) is drawn on, wound up by {@code charge}.
      */
@@ -71,6 +94,13 @@ class ShadowQueueTest {
         lane.halfWidth = 0.6f;
         lane.charge = charge;
         new ShadowQueue(level, IsoView.of(level), raised).lane(new Vector3(1, 3, 2), lane);
+        return tiles(raised);
+    }
+
+    /**
+     * The tiles the middle of each piece of {@code raised} is on.
+     */
+    private static Set<List<Integer>> tiles(List<WorldDrawable> raised) {
         var tiles = new HashSet<List<Integer>>();
         for (var d : raised) {
             var poly = ((PreviewDraw) d).polygon();

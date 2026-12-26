@@ -30,6 +30,10 @@ public final class VisualComponent implements Component {
      * How stretched the sprite is drawn, around its feet; 1 is its own size. Set by effects such as a landing squish.
      */
     public float scaleX = 1, scaleY = 1;
+    /**
+     * Times its own size it is drawn at, around its feet, on top of the stretch; for a mob larger than its strip.
+     */
+    public float size = 1;
 
     public VisualComponent(Map<Action, Clip> clips, int layer, boolean outlined) {
         if (!clips.containsKey(Action.IDLE)) throw new IllegalArgumentException("Visual needs an IDLE clip");

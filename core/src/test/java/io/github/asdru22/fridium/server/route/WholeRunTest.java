@@ -3,11 +3,11 @@ package io.github.asdru22.fridium.server.route;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.loot.LootTiers;
-import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.level.RoomTemplate;
 import org.junit.jupiter.api.Test;
 
@@ -113,11 +113,12 @@ class WholeRunTest {
             assertTrue(Content.MERCHANT.in(level), "no merchant in " + name);
         } else assertTrue(level.markers(MarkerKind.CAMPFIRE).isEmpty(), name);
         if (request.kind() != RoomKind.BOSS) return;
-        var fight = RouteTunings.BOSS_FIGHT;
-        int mobs = level.markers(MarkerKind.MOB).size();
-        assertTrue(mobs >= fight.min() && mobs <= fight.most(), mobs + " mobs in " + name);
+        var mobs = level.markers(MarkerKind.MOB);
+        assertEquals(1, mobs.size(), name);
+        assertEquals(request.zone().boss(), level.pool(mobs.getFirst().ref()).entries().getFirst().enemy(), name);
+        assertEquals(4, Pillars.standing(level).size(), name);
         assertEquals(1, level.markers(MarkerKind.CHEST).size(), name);
         for (Marker chest : level.markers(MarkerKind.CHEST))
-            assertEquals(LootTables.id(LootTiers.of(request.room().depth()).chest()), chest.ref(), name);
+            assertEquals(LootTables.id(LootTiers.above(request.room().depth()).chest()), chest.ref(), name);
     }
 }

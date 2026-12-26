@@ -27,8 +27,8 @@ final class LevelRecorder {
      */
     private final SplittableRandom rng;
     /**
-     * Whether a chest was opened, enchantment offers rolled or bought, or a merchant's stock rolled or bought from,
-     * since {@link #takeChanged} last asked.
+     * Whether a tile of the level changed, a chest was opened, enchantment offers rolled or bought, or a merchant's stock
+     * rolled or bought from, since {@link #takeChanged} last asked.
      */
     private boolean changed;
 
@@ -45,11 +45,12 @@ final class LevelRecorder {
     }
 
     /**
-     * A tile of the level changed for good. Not saved at once: a game killed before the next save goes back whole, the
-     * fight that did it included.
+     * A tile of the level changed for good, saved at once with the fight that did it: closing the game must not bring a
+     * boss's pillar and health back.
      */
     void changed(TileChange change) {
         state.change(change);
+        changed = true;
     }
 
     /**
@@ -193,8 +194,8 @@ final class LevelRecorder {
     }
 
     /**
-     * Whether a chest was opened, enchantment offers rolled or bought, or a merchant's stock rolled or bought from,
-     * since the last call, so the game is saved now: closing the game must never let a chest be opened twice, nor undo a purchase. Forgets it.
+     * Whether a tile changed, a chest was opened, enchantment offers rolled or bought, or a merchant's stock rolled or
+     * bought from, since the last call, so the game is saved now: closing the game must never let a chest be opened twice, nor undo a purchase. Forgets it.
      */
     boolean takeChanged() {
         boolean taken = changed;

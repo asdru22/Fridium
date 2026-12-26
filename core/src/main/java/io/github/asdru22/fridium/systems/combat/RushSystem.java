@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.ai.AttackChance;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -11,22 +12,18 @@ import io.github.asdru22.fridium.combat.Hits;
 import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.combat.RushEnd;
 import io.github.asdru22.fridium.combat.TimeStop;
-import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.CommittedComponent;
-import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.RushComponent;
-import io.github.asdru22.fridium.components.combat.StrikeComponent;
-import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
-import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
@@ -50,11 +47,6 @@ import java.util.random.RandomGenerator;
  */
 public final class RushSystem implements GameSystem {
     /**
-     * Seconds the server winds up for longer than {@link Rush#warning}: clients of a friend's game draw mobs this far
-     * behind the newest snapshot, which may itself be one late, while heroes are hit where the server has them now.
-     */
-    public static final float DRAWN_LATE = (Network.REMOTE_DELAY + Network.SNAPSHOT_EVERY) * Network.TICK;
-    /**
      * Tiles short of its target a way may end and still count as clear, for one with its back to a wall.
      */
     private static final float SHORT = 0.15f;
@@ -75,6 +67,10 @@ public final class RushSystem implements GameSystem {
     private final RandomGenerator rng;
     private final Level level;
     private final HitResolver hits;
+    /**
+     * For what a rush does when it stops.
+     */
+    private final LevelChanger changer;
     private final Targeting targets = new Targeting();
     /**
      * This tick's steps and stops, dealt with after iterating: a stop may spawn entities.
@@ -82,10 +78,11 @@ public final class RushSystem implements GameSystem {
     private final List<Step> steps = new ArrayList<>();
     private final List<Stopped> stops = new ArrayList<>();
 
-    public RushSystem(RandomGenerator rng, Level level, HitResolver hits) {
+    public RushSystem(RandomGenerator rng, Level level, HitResolver hits, LevelChanger changer) {
         this.rng = rng;
         this.level = level;
         this.hits = hits;
+        this.changer = changer;
     }
 
     @Override
@@ -95,7 +92,7 @@ public final class RushSystem implements GameSystem {
         world.eachEntity(RushComponent.class, TransformComponent.class, (mob, rush, t) ->
             mob.getComponent(VelocityComponent.class).ifPresent(v -> advance(mob, rush, t.pos, v.v, delta)));
         for (var step : steps) strike(world, step);
-        for (var stop : stops) stop.end.ended(stop.at(world, level, hits));
+        for (var stop : stops) stop.end.ended(stop.at(world, level, changer, hits));
         steps.clear();
         stops.clear();
     }
@@ -126,8 +123,8 @@ public final class RushSystem implements GameSystem {
      * Starts the wind-up if the mob is free to and chases a hero it can rush at.
      */
     private void begin(Entity mob, RushComponent rush, Vector3 pos, Vector3 vel, float delta) {
-        if (!free(mob, pos)) return;
-        var target = chased(mob, pos);
+        if (!AttackChance.free(level, mob, pos)) return;
+        var target = AttackChance.hero(targets, mob, pos);
         if (target == null) return;
         var def = rush.rush;
         float distance = Vector2.dst(pos.x, pos.y, target.x, target.y);
@@ -140,7 +137,7 @@ public final class RushSystem implements GameSystem {
         if (path.length() < SHORTEST || def.needsSight() && path.length() < distance - SHORT) return;
 
         rush.phase = RushComponent.Phase.WINDUP;
-        rush.windup = rush.windupLeft = def.warning() + DRAWN_LATE;
+        rush.windup = rush.windupLeft = def.warning() + Network.DRAWN_LATE;
         rush.dir.set(dir);
         rush.end.set(path.end());
         rush.length = rush.left = path.length();
@@ -151,37 +148,6 @@ public final class RushSystem implements GameSystem {
         mob.getComponent(FacingComponent.class).ifPresent(facing -> facing.faceWorld(dir));
         vel.x = 0;
         vel.y = 0;
-    }
-
-    /**
-     * Whether nothing else keeps the mob busy: it stands on the ground, is not pushed, does not wind up a strike and
-     * does not walk back home.
-     */
-    private boolean free(Entity mob, Vector3 pos) {
-        return Combat.alive(mob)
-            && !mob.hasComponent(CommittedComponent.class)
-            && mob.getComponent(KnockbackComponent.class).filter(KnockbackComponent::active).isEmpty()
-            && mob.getComponent(StrikeComponent.class).filter(StrikeComponent::windingUp).isEmpty()
-            && mob.getComponent(RoamComponent.class).filter(roam -> roam.returning).isEmpty()
-            && mob.getComponent(ChaseAIComponent.class).map(ai -> ai.chasing).orElse(true)
-            && Collision.onGround(level, pos);
-    }
-
-    /**
-     * Where the hero the mob chases stands, picked as {@link io.github.asdru22.fridium.systems.ai.ChaseSystem} does;
-     * null when it chases nobody, or a pet or a totem.
-     */
-    private Vector3 chased(Entity mob, Vector3 pos) {
-        var aggro = mob.getComponent(AggroComponent.class).orElse(null);
-        Entity target;
-        if (aggro != null && !aggro.taunted && aggro.target != null) {
-            target = aggro.target;
-        } else {
-            var foe = targets.foe(mob, pos);
-            target = foe == null ? null : foe.entity();
-        }
-        if (target == null || !target.hasComponent(PlayerComponent.class) || !Combat.alive(target)) return null;
-        return target.getComponent(TransformComponent.class).map(t -> t.pos).orElse(null);
     }
 
     /**
@@ -211,7 +177,7 @@ public final class RushSystem implements GameSystem {
      */
     private static void release(Entity mob, RushComponent rush) {
         rush.phase = RushComponent.Phase.READY;
-        rush.cooldown = rush.rush.cooldown();
+        rush.cooldown = Combat.cooldown(mob, rush.rush.cooldown());
         mob.removeComponent(CommittedComponent.class);
         if (rush.braced) mob.removeComponent(ImmovableComponent.class);
         // It stands somewhere else now.
@@ -247,8 +213,8 @@ public final class RushSystem implements GameSystem {
     }
 
     private record Stopped(RushEnd end, Entity mob, GridPoint2 ranInto) {
-        RushEnd.Stop at(World world, Level level, HitResolver hits) {
-            return new RushEnd.Stop(world, level, hits, mob, ranInto);
+        RushEnd.Stop at(World world, Level level, LevelChanger changer, HitResolver hits) {
+            return new RushEnd.Stop(world, level, changer, hits, mob, ranInto);
         }
     }
 }

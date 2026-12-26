@@ -1,7 +1,10 @@
 package io.github.asdru22.fridium.content.enemies;
 
+import io.github.asdru22.fridium.combat.Crash;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.Reinforcements;
 import io.github.asdru22.fridium.combat.Rush;
+import io.github.asdru22.fridium.combat.Slam;
 import io.github.asdru22.fridium.combat.Strike;
 import io.github.asdru22.fridium.combat.strikes.ShotBlow;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
@@ -115,6 +118,38 @@ public final class Enemies {
         .xp(new XpDrop(5, 10))
         .coins(new CoinDrop(1, 4))
         .facing(FacingComponent.Direction.DOWN_LEFT)
+        .register();
+
+    /**
+     * The boss of the grass and castle zones: slow, strong and armored from the front while a pillar of his arena stands.
+     * He charges heroes 2 to 12 tiles away, through cover too: into a pillar, and it falls and leaves him stunned for 5 s.
+     * He slams the floor around him, from which only a pillar or distance saves, and calls up to 2 orcs, one more per
+     * further player. With no pillar left his armor is off, and he is faster and stronger. How long that takes is worked
+     * out in {@code WarlordBalanceTest}. Drawn as a large brute until he has a sprite of his own.
+     */
+    public static final EnemyDef ORC_WARLORD = EnemyDef.builder("orc_warlord")
+        .look(Sprites.CHARACTERS_ORC_BRUTE)
+        .sounds(ActorSounds.creature(Sounds.ATTACK_BRUTE))
+        .stat(Stat.MAX_HEALTH, 650)
+        .stat(Stat.DAMAGE, 14)
+        .stat(Stat.DEFENSE, 10)
+        .level(5)
+        .attackKind(Hit.Kind.MELEE)
+        .chase(new EnemyDef.Chase(2.2f, 10, 40, 1))
+        .strike(new Strike(1.9f, 0.65f, 2.0f, 1.0f))
+        .hop(new EnemyDef.Hop(9, 1))
+        .loot(MobDrops.OF_TIER)
+        .xp(new XpDrop(90, 110))
+        .coins(new CoinDrop(30, 45))
+        .facing(FacingComponent.Direction.DOWN_LEFT)
+        .ability(Arsenal.of(
+            new PillarBound(Effects.ARMORED, Effects.ENRAGED),
+            new BullRush(new Rush(2, 12, 1, 11, 1.6, 2.5f, 9).unstoppable().throughCover().reaching(0.8f)
+                .endingWith(new Crash(Effects.STUNNED, 5))),
+            new GroundSlam(new Slam(3, 4.5f, 1.2f, 1.4, 2, 11)),
+            new CallToArms(new Reinforcements(ORC, 2, 1, 12, 25, 1.2f, Effects.CALLING))))
+        .boss()
+        .scale(1.7f)
         .register();
 
     /**

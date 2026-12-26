@@ -1,8 +1,11 @@
 package io.github.asdru22.fridium.screens;
 
+import io.github.asdru22.fridium.entities.Dust;
+import io.github.asdru22.fridium.entities.WorldSound;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.audio.LevelUpSoundSystem;
 import io.github.asdru22.fridium.systems.audio.MovementSoundSystem;
+import io.github.asdru22.fridium.systems.render.BossBarSystem;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.Gdx;
@@ -10,6 +13,7 @@ import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Cursor.SystemCursor;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -164,6 +168,14 @@ public final class GameScreen extends ScreenAdapter {
      */
     private final IsoView view;
     /**
+     * The level as it is drawn.
+     */
+    private final Level drawn;
+    /**
+     * For what looks a little different every time, such as dust.
+     */
+    private final SplittableRandom rng = new SplittableRandom();
+    /**
      * The wheel for {@link CameraWheelSystem}: what no window over the game used of it. It hears input events while this
      * screen shows.
      */
@@ -209,8 +221,7 @@ public final class GameScreen extends ScreenAdapter {
         pause.add(options).grow();
         view = IsoView.of(level);
         // What players see: some ticks behind level, which is the server's as it last said, for prediction (LevelSync).
-        var drawn = level.copy();
-        var rng = new SplittableRandom();
+        drawn = level.copy();
         // Read once a frame by PointerSystem; aiming, hovering and the windows all use it.
         var pointer = new Pointer();
         var canvas = new GamePixels(kit, pointer);
@@ -314,6 +325,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new EffectHudSystem(kit, viewport, sprites.effects(), tooltips))
             .addSystem(new ArtefactHudSystem(kit, viewport, controls, items, ownStats, sprites.inventory(), tooltips))
             .addSystem(new CoinHudSystem(kit, viewport, progress, coins, sprites.ui().coin(), window::isOpen))
+            .addSystem(new BossBarSystem(kit, viewport, sprites.effects()))
             .addSystem(minimap = new MinimapSystem(canvas, drawn, view, sprites.blockColors(),
                 () -> settings.minimap))
             .addSystem(window)
@@ -378,13 +390,15 @@ public final class GameScreen extends ScreenAdapter {
     }
 
     /**
-     * A tile of the level just changed on screen, at the tick being drawn: its picture and the minimap follow. The place
-     * for what a collapse looks and sounds like, such as {@link io.github.asdru22.fridium.entities.Dust} and
-     * {@link io.github.asdru22.fridium.entities.WorldSound} at the tile: it may spawn into {@code world}.
+     * A tile of the level just changed on screen, at the tick being drawn: its picture and the minimap follow, and what
+     * stood there comes down in dust.
      */
     private void tileShown(World world, TileChange change) {
         scenery.levelChanged(change.f(), change.g());
         minimap.levelChanged();
+        var at = new Vector3(change.f(), change.g(), drawn.top(change.f(), change.g()));
+        Dust.collapse(world, at, rng);
+        WorldSound.play(world, Sounds.COMBAT_BREAK, at);
     }
 
     @Override

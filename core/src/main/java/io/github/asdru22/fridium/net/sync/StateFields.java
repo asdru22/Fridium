@@ -25,6 +25,8 @@ public final class StateFields {
         new GuardField(),
         new LinksField(),
         new RushField(),
+        new SlamField(),
+        new BossField(),
         new AreaField(),
         new DomeField(),
         new ShutField());

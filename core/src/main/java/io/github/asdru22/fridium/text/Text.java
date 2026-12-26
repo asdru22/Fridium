@@ -4,6 +4,7 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.I18NBundle;
 import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.pets.PetDef;
 import io.github.asdru22.fridium.content.totems.TotemDef;
@@ -123,6 +124,13 @@ public final class Text {
 
     public static String pet(PetDef pet) {
         return name("pet", pet.id());
+    }
+
+    /**
+     * The name of {@code enemy}; only bosses have one.
+     */
+    public static String enemy(EnemyDef enemy) {
+        return name("enemy", enemy.id());
     }
 
     public static String totem(TotemDef totem) {

@@ -119,6 +119,11 @@ public final class Blocks {
     public static final BlockDef CASTLE_WALL = BlockDef.of("castle_wall", Sprites.BLOCKS_WALL, 1,
         Trait.SOLID, Trait.SEALED);
     /**
+     * A stone pillar on a floor: a {@link #CASTLE_WALL} a boss brings down by charging into it.
+     */
+    public static final BlockDef PILLAR = BlockDef.of("pillar", Sprites.BLOCKS_WALL, 1,
+        Trait.SOLID, Trait.SEALED, Trait.BRITTLE);
+    /**
      * Dark flagstones, the floor of a castle.
      */
     public static final BlockDef CASTLE_FLOOR = BlockDef.of("castle_floor", Sprites.BLOCKS_CASTLE_FLOOR, 1);

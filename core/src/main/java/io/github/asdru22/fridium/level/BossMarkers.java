@@ -1,0 +1,21 @@
+package io.github.asdru22.fridium.level;
+
+import io.github.asdru22.fridium.Level;
+
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Where a level's bosses start: the mob markers whose pool holds one. The chests of the level are theirs and stay shut
+ * while one lives ({@link io.github.asdru22.fridium.components.inventory.ChestComponent#keepers}).
+ */
+public final class BossMarkers {
+    private BossMarkers() {
+    }
+
+    public static Set<Marker> of(Level level) {
+        return level.markers(MarkerKind.MOB).stream()
+            .filter(at -> level.pool(at.ref()).entries().stream().anyMatch(entry -> entry.enemy().boss()))
+            .collect(Collectors.toUnmodifiableSet());
+    }
+}

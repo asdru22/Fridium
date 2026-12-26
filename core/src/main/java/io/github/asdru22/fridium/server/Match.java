@@ -23,6 +23,9 @@ import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.systems.ability.BastionSystem;
+import io.github.asdru22.fridium.systems.ai.ReinforcementSystem;
+import io.github.asdru22.fridium.systems.combat.PillarBoundSystem;
+import io.github.asdru22.fridium.systems.combat.SlamSystem;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -217,6 +220,7 @@ final class Match {
             .addSystem(new ArtefactSystem(hits))
             .addSystem(new SanctuarySystem())
             .addSystem(new LeashSystem())
+            .addSystem(new PillarBoundSystem(level))
             .addSystem(new EffectRuleSystem())
             .addSystem(new BastionSystem(hits))
             .addSystem(new AggroSystem())
@@ -226,7 +230,9 @@ final class Match {
             .addSystem(new DashSystem(level, hits))
             .addSystem(new LeapChainSystem())
             .addSystem(new HopSystem(level))
-            .addSystem(new RushSystem(rng, level, hits))
+            .addSystem(new RushSystem(rng, level, hits, changer))
+            .addSystem(new SlamSystem(rng, level, hits))
+            .addSystem(new ReinforcementSystem(level, nav, rng))
             .addSystem(new PhysicsSystem(level))
             .addSystem(new SpearWallSystem())
             .addSystem(pickups)
@@ -623,7 +629,7 @@ final class Match {
     }
 
     /**
-     * Whether the game must be saved now, as a hero died for good or came back, a chest was opened, a campfire used,
+     * Whether the game must be saved now, as a hero died for good or came back, a tile of the level changed, a chest was opened, a campfire used,
      * enchantment offers were rolled or bought, or a merchant's stock was rolled or bought from since the last call:
      * closing the game must not undo any of it, nor let a chest be opened twice. Forgets it.
      */

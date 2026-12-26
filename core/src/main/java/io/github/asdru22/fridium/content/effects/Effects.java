@@ -3,6 +3,8 @@ package io.github.asdru22.fridium.content.effects;
 import io.github.asdru22.fridium.combat.effects.Hide;
 import io.github.asdru22.fridium.combat.effects.RaiseGuard;
 import io.github.asdru22.fridium.combat.effects.RunBraceUpgrades;
+import io.github.asdru22.fridium.combat.effects.Stun;
+import io.github.asdru22.fridium.combat.effects.WearArmor;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.sounds.Sounds;
@@ -107,6 +109,36 @@ public final class Effects {
     public static final EffectDef INVISIBLE = EffectDef.builder("invisible", Sprites.EFFECTS_INVISIBLE)
         .rule(new Hide())
         .sound(Sounds.ABILITY_VANISH)
+        .register();
+
+    /**
+     * On a boss while a pillar of its arena stands: hits from the front do 35% of their damage. Renewed all the time.
+     */
+    public static final EffectDef ARMORED = EffectDef.builder("armored", Sprites.EFFECTS_BRACE)
+        .rule(new WearArmor(0.35))
+        .register();
+    /**
+     * On a boss with no pillar left: deals 25% more damage, walks 35% faster and waits 30% less between its attacks.
+     * Renewed all the time.
+     */
+    public static final EffectDef ENRAGED = EffectDef.builder("enraged", Sprites.EFFECTS_STRENGTH)
+        .bonus(Bonus.percent(Stat.DAMAGE, 25))
+        .bonus(Bonus.percent(Stat.MOVE_SPEED, 35))
+        .bonus(Bonus.flat(Stat.COOLDOWN_REDUCTION, 30))
+        .sound(Sounds.ABILITY_STRENGTH)
+        .register();
+    /**
+     * On a boss that ran into a pillar: stands still, its guard down, and takes 50% more damage.
+     */
+    public static final EffectDef STUNNED = EffectDef.builder("stunned", Sprites.MISSING_ITEM)
+        .bonus(Bonus.flat(Stat.DAMAGE_TAKEN, 50))
+        .rule(new Stun())
+        .register();
+    /**
+     * On a mob that calls others to its side, until they come.
+     */
+    public static final EffectDef CALLING = EffectDef.builder("calling", Sprites.EFFECTS_TAUNTED)
+        .sound(Sounds.ABILITY_TAUNT)
         .register();
 
     private Effects() {

@@ -56,7 +56,7 @@ on it.
 ## Bosses
 
 21. A boss mostly combines behaviors the party has already met and adds one new twist per phase.
-22. Arena height is part of the fight. Terrain does not move for now.
+22. Arena height is part of the fight. Terrain changes only by opening up: a pillar a boss breaks falls for good.
 
 ## Challenge and reward
 

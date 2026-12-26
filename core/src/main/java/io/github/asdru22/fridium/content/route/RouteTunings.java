@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.route;
 
 import java.util.List;
 
+import static io.github.asdru22.fridium.content.route.ContentKind.BOSS;
 import static io.github.asdru22.fridium.content.route.ContentKind.CAMPFIRE;
 import static io.github.asdru22.fridium.content.route.ContentKind.FIGHT;
 import static io.github.asdru22.fridium.content.route.ContentKind.LOOT;
@@ -27,11 +28,7 @@ public final class RouteTunings {
     /**
      * What the boss's room holds, whatever the depth.
      */
-    public static final List<RoomOdds> BOSS_ROOM = List.of(RoomOdds.of(1, FIGHT, LOOT));
-    /**
-     * The big fight of the boss's room, until there is a boss: about twice that of a side room as deep.
-     */
-    public static final FightSize BOSS_FIGHT = new FightSize(7, 9, 3, 12);
+    public static final List<RoomOdds> BOSS_ROOM = List.of(RoomOdds.of(1, BOSS, LOOT));
 
     public static final RouteTuning EARLY = RouteTuning.from(1)
         .branches(1, 2)

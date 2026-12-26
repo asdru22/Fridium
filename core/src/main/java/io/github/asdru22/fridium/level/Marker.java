@@ -42,6 +42,13 @@ public record Marker(MarkerKind kind, int f, int g, String ref, int turn) {
     }
 
     /**
+     * This marker naming {@code ref}, keeping everything else.
+     */
+    public Marker naming(String ref) {
+        return new Marker(kind, f, g, ref, turn);
+    }
+
+    /**
      * Whether this marker names {@code ref} as a {@code what}.
      */
     public boolean names(MarkerKind.Ref what, String ref) {

@@ -37,7 +37,7 @@ Paths below are relative to `core/src/main/java/io/github/asdru22/fridium/conten
 2. Sounds: `.sounds(ActorSounds.creature(Sounds.ATTACK_X))`; `creature(null)` when it only shoots, as its projectile is heard; `ActorSounds.OBJECT` for something not alive that never attacks. Enemies and pets sharing a look must have equal sounds.
 3. Sprite: `sprites/characters/<id>.png`, a strip of 16x17 frames: 8 (front idle 2, front attack 2, rear idle 2, rear attack 2), or 4 if hit-only (front hit 2, rear hit 2).
 4. Spawn: add a group with it in `route/MobGroups.java` (first depth, weight, members), otherwise it never appears.
-5. No name key in the bundle.
+5. No name key in the bundle, except for a boss (`EnemyBuilder.boss()`): `enemy.<id>.name`, shown over its health bar.
 
 ## Pet
 
