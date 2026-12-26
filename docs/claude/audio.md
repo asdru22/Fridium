@@ -33,7 +33,7 @@ Sound effects, music and their volumes. Client only: the server never plays or s
 | Door, game over | `GameScreen`, as it hands over to the next screen. |
 | Row highlighted or picked, button | `ChoiceList`, `PushButton`: nothing to do in a new screen. |
 | Menu keys, menu errors | `MenuStage`: every `key`, and a new `message` as refused. |
-| Window opened, closed, tab | `CharacterWindowSystem`, `DoorWindowSystem`, `OptionsPanel` (over a game). |
+| Window opened, closed, tab | `CharacterWindowSystem`, `DoorWindowSystem`, `NpcWindowSystem`, `OptionsPanel` (over a game). |
 | Items moved, worn, sold; skill bought | `InventoryTab`, `SkillsTab`, as the player asks: the client checks the same rules as the server. |
 
 Footsteps, ambience and separate lobby or boss music were left out on purpose for now.

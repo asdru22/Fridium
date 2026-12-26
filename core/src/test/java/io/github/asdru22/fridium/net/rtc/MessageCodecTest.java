@@ -54,6 +54,24 @@ class MessageCodecTest {
     }
 
     @Test
+    void aStockKeepsTheGapsOfWhatWasSold() {
+        var stock = new Protocol.StockState();
+        stock.npc = 300;
+        stock.items = new String[]{"dull_sword", null, "bow"};
+        stock.prices = new int[]{20, 40, 60};
+        var codec = new MessageCodec(Object.class);
+        var read = (Protocol.StockState) codec.decode(codec.encode(stock), 0);
+        assertEquals(300, read.npc);
+        assertArrayEquals(stock.items, read.items);
+        assertArrayEquals(stock.prices, read.prices);
+        var closed = new Protocol.NpcVisit();
+        closed.npc = Protocol.NpcVisit.NONE;
+        var back = (Protocol.NpcVisit) codec.decode(codec.encode(closed), 0);
+        assertEquals(Protocol.NpcVisit.NONE, back.npc);
+        assertNull(back.kind);
+    }
+
+    @Test
     void nonsenseIsRefused() {
         var bytes = new byte[40];
         Arrays.fill(bytes, (byte) 0x7F);

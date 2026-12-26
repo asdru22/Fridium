@@ -143,6 +143,13 @@ next game starts a new one from the beginning. Judge new work against this, even
   A side skill makes the marked foe deal less damage. The big ones open only with enough skills of their archetype owned.
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
   items. Items sell for coins (Shift + right click in the bag); rarity sets the price (`items/Rarity`).
+- **NPCs** stand in some rooms. Clicking one near by opens its window, at any time, mid-fight too; the game goes on
+  meanwhile, and walking away or dying closes it. Nothing hurts an NPC, mobs ignore it, and it blocks nobody. The lobby
+  has none.
+- The **merchant** stands beside the way in every 2nd big area of the run (`content/route/AreaNpcs`). It sells 2 items
+  per player plus 1, of the depth's tier, at least one for each hero class in the party, each for 4 times what it sells
+  for. The stock is one for the whole party, first come first served, and never comes back: it is rolled as the party
+  first arrives, and neither coming back nor resuming the game with more players changes it. What players sell is gone.
 
 ## Items
 
@@ -178,14 +185,15 @@ next game starts a new one from the beginning. Judge new work against this, even
 
 Keep new gameplay inside these unless the plan changes them:
 
-- Co-op, never competitive: no friendly fire, no shared loot to race for, awards on the summary are for fun.
+- Co-op, never competitive: no friendly fire, no shared loot to race for, awards on the summary are for fun. The one
+  exception is a merchant's stock, which the party shares: it is paid for, and there is something for everyone.
 - The server decides every outcome; clients only show it. Feedback (flashes, numbers, shake, particles) is client side.
-- What is done stays done: no reward (mob, chest, item) can be had twice by leaving a level or reloading the save.
+- What is done stays done: no reward (mob, chest, item, a merchant's goods) can be had twice by leaving a level or reloading the save.
 - Leaving the game and coming back must never pay: no healing, no waiting out, no second roll, nothing undone. What a
   hero brought (pets, totems, projectiles) goes when it leaves; when the whole party leaves, so does everything in flight.
 - Anything random that must be the same after loading comes from the game's seed, never from a fresh roll.
 - Death matters outside the lobby; the lobby is only a waiting room, where nobody can die.
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
-Planned changes to these rules (zones, merchants, enchanters, bosses) are in
+Planned changes to these rules (enchanters, campfires, bosses) are in
 `docs/plan.md`; update this file as each lands.
