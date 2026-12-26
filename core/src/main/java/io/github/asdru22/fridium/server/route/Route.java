@@ -1,7 +1,9 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.AreaNpcs;
 import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.content.route.RouteTunings;
+import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.random.Seeds;
 
 import java.util.ArrayList;
@@ -134,12 +136,17 @@ public final class Route {
     }
 
     /**
-     * What {@code room} holds, rolled from its own seed: the same on every visit.
+     * What {@code room} holds, rolled from its own seed: the same on every visit. The spine room also holds the NPCs
+     * whose turn it is ({@link AreaNpcs}).
      *
      * @throws IllegalArgumentException if {@code room} is no room of this depth
      */
     public Contents contents(RoomId room) {
         if (!has(room)) throw new IllegalArgumentException("no room " + room + " at depth " + depth);
-        return ContentOdds.roll(room, tuning, new SplittableRandom(Seeds.of(room.seed(seed), CONTENTS)));
+        var rolled = ContentOdds.roll(room, tuning, new SplittableRandom(Seeds.of(room.seed(seed), CONTENTS)));
+        if (!room.spine()) return rolled;
+        var held = new ArrayList<>(rolled.held());
+        for (var kind : AreaNpcs.in(Zones.of(seed, depth))) held.add(Content.of(kind));
+        return new Contents(held);
     }
 }

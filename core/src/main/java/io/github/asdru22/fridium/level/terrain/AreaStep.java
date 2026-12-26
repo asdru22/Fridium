@@ -31,7 +31,7 @@ final class AreaStep {
      */
     private static final int DOOR_CLEAR = 2;
     /**
-     * King moves around a camp, a chest and the NPC that stay free of obstacles.
+     * King moves around a camp, a chest and an NPC that stay free of obstacles.
      */
     private static final int CLEAR = 1;
     /**
@@ -52,8 +52,8 @@ final class AreaStep {
      */
     private static final double SIDE_FROM_DOOR = 16, SIDE_FROM_GUARDS = 14, CHESTS_APART = 14, CHEST_APART = 6;
     /**
-     * Tiles between the NPC and the way, at most, and from it to the nearest camp, out of its sight, and to any door or chest, at least,
-     * while there is room.
+     * Tiles between an NPC and the way, at most, and from it to the nearest camp, out of its sight, and to any door,
+     * chest or other NPC, at least, while there is room.
      */
     private static final int NPC_ASIDE = 2;
     private static final double NPC_FROM_CAMP = 10, NPC_APART = 6;
@@ -248,14 +248,21 @@ final class AreaStep {
     }
 
     /**
-     * Picks a tile for someone to stand beside the way ({@code way} tiles), about halfway along it, once every path is
-     * laid, and keeps it free.
+     * Picks tiles for {@code count} NPCs to stand beside the way ({@code way} tiles), about halfway along it, once every
+     * path is laid, and keeps them free.
      */
-    Spot npc(boolean[] way) {
+    List<Spot> npcs(boolean[] way, int count) {
+        var npcs = new ArrayList<Integer>();
+        for (int i = 0; i < count; i++) npcs.add(npc(way, npcs));
+        return npcs.stream().map(this::spot).toList();
+    }
+
+    private int npc(boolean[] way, List<Integer> others) {
         int from = index(entrance.at()), to = index(exit.at());
         int tile = pick(tiles, (at, near) -> plan.path[at] == 0 && !plan.clear[at] && !link(at, way).isEmpty()
             && apart(at, camps, NPC_FROM_CAMP * near) && plan.distance(at, guards) >= NPC_FROM_CAMP * near
             && apart(at, chests, NPC_APART * near) && doorsApart(at, NPC_APART * near)
+            && apart(at, others, NPC_APART * near)
             // Halfway: about as far from the entrance as from the exit.
             && Math.abs(plan.distance(at, from) - plan.distance(at, to)) * near <= plan.distance(from, to) / 3);
         plan.keepClear(tile, CLEAR);
@@ -264,7 +271,7 @@ final class AreaStep {
             plan.keepClear(step, 0);
             plan.flatten(step, 0);
         }
-        return spot(tile);
+        return tile;
     }
 
     /**

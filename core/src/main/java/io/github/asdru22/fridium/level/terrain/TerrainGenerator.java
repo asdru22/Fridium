@@ -10,7 +10,6 @@ import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.AreaPlaces;
-import io.github.asdru22.fridium.level.area.BigArea;
 import io.github.asdru22.fridium.random.Seeds;
 
 import java.util.ArrayList;
@@ -45,7 +44,7 @@ public final class TerrainGenerator {
      *
      * @throws IllegalStateException if not everything ordered finds a place
      */
-    public static BigArea area(TerrainDef terrain, AreaOrder order, long seed) {
+    public static Level area(TerrainDef terrain, AreaOrder order, long seed) {
         var sized = terrain.scaled(order.size().landShare());
         var plan = land(sized, seed);
         var placed = new AreaStep(plan, order, new SplittableRandom(Seeds.of(seed, "area")));
@@ -55,8 +54,8 @@ public final class TerrainGenerator {
         var way = new boolean[plan.size()];
         for (int i = 0; i < way.length; i++) way[i] = plan.path[i] != 0;
         paths.reach(placed.sites());
-        var npc = placed.npc(way);
-        return new AreaPlaces(placed.entrance, placed.exit, placed.sides, placed.mobs, placed.chests(), npc)
+        var npcs = placed.npcs(way, order.npcs().size());
+        return new AreaPlaces(placed.entrance, placed.exit, placed.sides, placed.mobs, placed.chests(), npcs)
             .build(grown(plan, sized, start, seed), order);
     }
 

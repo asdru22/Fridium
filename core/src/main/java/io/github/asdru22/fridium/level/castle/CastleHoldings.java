@@ -18,8 +18,8 @@ import java.util.function.Predicate;
 /**
  * Where a castle's chests and mobs are. A chest is in the last room and in each side room that leads nowhere else, as
  * far from the ways in as it gets. Every room but the first has a camp of mobs, unless one is too near already: the
- * last room picks first, whose camp guards the door out, then the halls, then the side rooms. In a hall a place is kept
- * free beside the way.
+ * last room picks first, whose camp guards the door out, then the halls, then the side rooms. NPCs
+ * stand in a hall beside the way.
  */
 final class CastleHoldings {
     /**
@@ -27,15 +27,15 @@ final class CastleHoldings {
      */
     private static final double GUARD_MIN = 3.5, GUARD_MAX = 6;
     /**
-     * Tiles from {@link #npc} to the carpet, at most, and to the middle of a camp, at least.
+     * Tiles from an NPC to the carpet, at most, and to the middle of a camp and to another NPC, at least.
      */
-    private static final double NPC_ASIDE = 2, NPC_APART = 6;
+    private static final double NPC_ASIDE = 2, NPC_APART = 6, NPCS_APART = 4;
     final List<Spot> chests = new ArrayList<>();
     final List<Camp.Mob> mobs = new ArrayList<>();
     /**
-     * A free tile beside the way, or null if no hall has room for one.
+     * Free tiles beside the way, one per NPC asked for, or fewer if the halls have no room.
      */
-    final Tile npc;
+    final List<Tile> npcs;
     private final CastleLayout layout;
     private final CastlePlan plan;
     private final Garrison garrison;
@@ -50,7 +50,8 @@ final class CastleHoldings {
      */
     private final Set<Tile> taken = new HashSet<>();
 
-    CastleHoldings(CastleDef castle, CastleLayout layout, CastlePlan plan, Muster muster, SplittableRandom rng) {
+    CastleHoldings(CastleDef castle, CastleLayout layout, CastlePlan plan, Muster muster, int npcs,
+                   SplittableRandom rng) {
         this.layout = layout;
         this.plan = plan;
         this.garrison = castle.garrison();
@@ -65,13 +66,13 @@ final class CastleHoldings {
         camp(layout.end(), garrison.end(), t -> t.distance(door) >= GUARD_MIN && t.distance(door) <= GUARD_MAX);
         // Every other camp is further from the door than its guards.
         camps.add(door);
-        npc = beside();
+        this.npcs = beside(npcs);
         for (int i = layout.start() + 1; i < layout.end(); i++) camp(i, garrison.hall(), this::clearOfNpc);
         for (int i = layout.way(); i < layout.rooms.size(); i++) camp(i, garrison.side(), this::clearOfNpc);
     }
 
     private boolean clearOfNpc(Tile tile) {
-        return npc == null || tile.distance(npc) >= NPC_APART;
+        return npcs.stream().allMatch(npc -> tile.distance(npc) >= NPC_APART);
     }
 
     private void chest(int room) {
@@ -86,9 +87,10 @@ final class CastleHoldings {
     }
 
     /**
-     * Picks {@link #npc}: a tile of a hall beside the carpet, off the ways in, out of the guards' sight.
+     * Picks {@code count} tiles of halls beside the carpet, off the ways in, out of the guards' sight: after the first,
+     * the nearest that is far enough from the others, so they leave the camps as much room as they can.
      */
-    private Tile beside() {
+    private List<Tile> beside(int count) {
         var spots = new ArrayList<Tile>();
         for (int i = layout.start() + 1; i < layout.end(); i++) {
             var ways = plan.ways(i);
@@ -98,7 +100,15 @@ final class CastleHoldings {
                     && tiles(new Area(t.f(), t.g(), t.f(), t.g()).grown((int) NPC_ASIDE)).stream().anyMatch(plan::carpet))
                     spots.add(t);
         }
-        return spots.isEmpty() ? null : spots.get(rng.nextInt(spots.size()));
+        var picked = new ArrayList<Tile>();
+        if (count > 0 && !spots.isEmpty()) picked.add(spots.get(rng.nextInt(spots.size())));
+        while (!picked.isEmpty() && picked.size() < count) {
+            var next = spots.stream().filter(t -> picked.stream().allMatch(npc -> npc.distance(t) >= NPCS_APART))
+                .min(Comparator.comparingDouble(t -> t.distance(picked.getFirst())));
+            if (next.isEmpty()) break;
+            picked.add(next.get());
+        }
+        return picked;
     }
 
     /**

@@ -8,7 +8,6 @@ import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.AreaPlaces;
-import io.github.asdru22.fridium.level.area.BigArea;
 import io.github.asdru22.fridium.level.area.Muster;
 import io.github.asdru22.fridium.random.Seeds;
 
@@ -33,7 +32,7 @@ public final class CastleGenerator {
         var plan = new CastlePlan(layout, rng(seed, "plan"));
         var pool = castle.garrison().mobs();
         Muster any = (count, rng) -> Stream.generate(() -> new MobGroup(1, 1, List.of(pool.roll(rng)))).limit(count).toList();
-        var held = new CastleHoldings(castle, layout, plan, any, rng(seed, "holdings"));
+        var held = new CastleHoldings(castle, layout, plan, any, 0, rng(seed, "holdings"));
         var b = tiles(plan);
         b.mark(new Marker(MarkerKind.HERO, plan.start.f(), plan.start.g()));
         b.mark(new Marker(MarkerKind.DOOR, plan.door.at().f(), plan.door.at().g(), Level.PARSED_DOOR, plan.door.turn()));
@@ -46,9 +45,9 @@ public final class CastleGenerator {
      * The big area {@code seed} makes of {@code castle} as {@code order} asks: always the same one. Heroes come in by a
      * door in the first room, and the doors into side rooms are in side rooms of the castle that lead nowhere else.
      *
-     * @throws IllegalStateException if its rooms do not fit around each other, or no hall has room for an NPC
+     * @throws IllegalStateException if its rooms do not fit around each other, or no hall has room for its NPCs
      */
-    public static BigArea area(CastleDef castle, AreaOrder order, long seed) {
+    public static Level area(CastleDef castle, AreaOrder order, long seed) {
         var sized = castle.scaled(order.size().castleShare());
         int sides = order.sides().size();
         var layout = CastleLayout.roll(sized, sides, rng(seed, "layout"));
@@ -57,9 +56,11 @@ public final class CastleGenerator {
         var entrance = plan.enter(doors);
         var branches = plan.branch(sides, doors);
         var held = new CastleHoldings(sized, layout, plan, (count, rng) -> MobGroups.fill(order.depth(), count, rng),
-            rng(seed, "holdings"));
-        if (held.npc == null) throw new IllegalStateException("No room beside the way of castle " + castle.id());
-        return new AreaPlaces(entrance, plan.door, branches, held.mobs, held.chests, held.npc.spot())
+            order.npcs().size(), rng(seed, "holdings"));
+        if (held.npcs.size() < order.npcs().size())
+            throw new IllegalStateException("No room beside the way of castle " + castle.id());
+        return new AreaPlaces(entrance, plan.door, branches, held.mobs, held.chests,
+            held.npcs.stream().map(Tile::spot).toList())
             .build(tiles(plan), order);
     }
 

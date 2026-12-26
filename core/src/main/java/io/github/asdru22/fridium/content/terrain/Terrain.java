@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.content.terrain;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.area.AreaOrder;
-import io.github.asdru22.fridium.level.area.BigArea;
 
 /**
  * A kind of place levels are generated of: a constant in {@link Terrains}, whose class knows how to build its levels.
@@ -23,5 +22,5 @@ public interface Terrain {
      *
      * @throws IllegalStateException if not everything ordered finds a place
      */
-    BigArea area(AreaOrder order, long seed);
+    Level area(AreaOrder order, long seed);
 }

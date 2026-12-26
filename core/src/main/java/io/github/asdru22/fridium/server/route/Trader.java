@@ -6,22 +6,28 @@ import io.github.asdru22.fridium.content.route.ContentKind;
 import io.github.asdru22.fridium.level.MarkerKind;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
  * An NPC, such as the merchant.
  *
  * @param kind what tuning calls it
- * @param npc  who stands there
+ * @param who  who stands there
  */
-record Trader(ContentKind kind, NpcDef npc) implements Content {
+record Trader(ContentKind kind, NpcDef who) implements Content {
     @Override
     public List<Cluster> clusters(RoomId room, SplittableRandom rng) {
-        return List.of(Cluster.of(Piece.npc(npc)));
+        return List.of(Cluster.of(Piece.npc(who)));
+    }
+
+    @Override
+    public Optional<NpcDef> npc() {
+        return Optional.of(who);
     }
 
     @Override
     public boolean in(Level level) {
-        return level.markers(MarkerKind.NPC).stream().anyMatch(at -> npc.id().equals(at.ref()));
+        return level.markers(MarkerKind.NPC).stream().anyMatch(at -> who.id().equals(at.ref()));
     }
 }

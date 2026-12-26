@@ -3,7 +3,6 @@ package io.github.asdru22.fridium.content.terrain;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.level.area.AreaOrder;
-import io.github.asdru22.fridium.level.area.BigArea;
 import io.github.asdru22.fridium.level.terrain.TerrainGenerator;
 
 import java.util.List;
@@ -50,7 +49,7 @@ public record TerrainDef(String id, int width, int height, Outline outline, Hill
     }
 
     @Override
-    public BigArea area(AreaOrder order, long seed) {
+    public Level area(AreaOrder order, long seed) {
         return TerrainGenerator.area(this, order, seed);
     }
 
