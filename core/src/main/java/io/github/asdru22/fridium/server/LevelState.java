@@ -40,6 +40,11 @@ final class LevelState {
      */
     private int offerRolls;
     /**
+     * What the merchant on each tile sells, once the party reached the room: what was bought stays bought, however many
+     * players come back.
+     */
+    private final Map<Tile, Stock> stocks = new LinkedHashMap<>();
+    /**
      * What lived and lay in the room when it was last kept, or null for one never kept: its markers then say what is
      * in it.
      */
@@ -83,6 +88,7 @@ final class LevelState {
         if (saved.contents != null) state.contents = RoomContents.restore(saved.contents);
         state.pin = saved.source;
         state.offerRolls = saved.offerRolls;
+        for (var stock : saved.stocks) state.stocks.put(new Tile(stock.f, stock.g), Stock.restore(stock));
         return state;
     }
 
@@ -138,6 +144,20 @@ final class LevelState {
     }
 
     /**
+     * What the merchant of {@code marker} sells, or empty before its first {@link #stock(Marker, Stock) stock}.
+     */
+    Optional<Stock> stock(Marker marker) {
+        return Optional.ofNullable(stocks.get(Tile.of(marker)));
+    }
+
+    /**
+     * The merchant of {@code marker} sells {@code stock} from now on.
+     */
+    void stock(Marker marker, Stock stock) {
+        stocks.put(Tile.of(marker), stock);
+    }
+
+    /**
      * What lives and lies in the room now is {@code contents}: a match built from this spawns that in place of the
      * mobs and items of its markers.
      */
@@ -183,6 +203,9 @@ final class LevelState {
         saved.contents = contents == null ? null : contents.toSave();
         saved.source = pin;
         saved.offerRolls = offerRolls;
+        saved.stocks = stocks.entrySet().stream()
+            .map(entry -> entry.getValue().toSave(entry.getKey().f, entry.getKey().g))
+            .toArray(GameSave.SavedStock[]::new);
         return saved;
     }
 

@@ -48,5 +48,9 @@ public enum NetKind {
      * A dead hero's grave standing on the floor, which a living teammate holds to bring the hero back;
      * {@link Protocol.EntityState#look} is the name of the dead hero's player.
      */
-    GRAVE
+    GRAVE,
+    /**
+     * An NPC standing on the floor, clicked to open its window; {@link Protocol.EntityState#look} is its npc id.
+     */
+    NPC
 }

@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.route.ContentKind;
 
 import io.github.asdru22.fridium.Level;
@@ -22,11 +23,15 @@ public interface Content {
      * A chest.
      */
     Content LOOT = new Loot();
+    /**
+     * The merchant.
+     */
+    Content MERCHANT = new Trader(ContentKind.MERCHANT, Npcs.MERCHANT);
 
     /**
      * Every kind, to be found by {@link #named}.
      */
-    List<Content> ALL = List.of(FIGHT, LOOT);
+    List<Content> ALL = List.of(FIGHT, LOOT, MERCHANT);
 
     /**
      * The kind called {@code id}.

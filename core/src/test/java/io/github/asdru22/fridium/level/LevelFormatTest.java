@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -84,6 +85,17 @@ class LevelFormatTest {
             {"width": 1, "height": 1, "tiles": ["", "grass"], "rows": [[1]],
              "markers": [{"kind": "hero", "f": 0, "g": 0, "pool": null, "to": "cave"}]}""");
         assertEquals(List.of(new Marker(MarkerKind.HERO, 0, 0)), read.markers());
+    }
+
+    @Test
+    void npcsNameWhoTheyAreAndMustBeKnown() {
+        var level = Level.builder(1, 1).column(0, 0, List.of(Blocks.GRASS))
+            .mark(new Marker(MarkerKind.NPC, 0, 0, Npcs.MERCHANT.id()))
+            .build();
+        var text = LevelFormat.writeCompact(level);
+        assertTrue(text.contains("\"npc\":\"merchant\""), text);
+        assertEquals(level.markers(), LevelFormat.read(text).markers());
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read(text.replace("merchant", "nobody")));
     }
 
     @Test

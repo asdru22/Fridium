@@ -28,7 +28,7 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Client side: finds the thing in the world the cursor is over (a {@link HoverTargetComponent}: item, coins, door, chest,
- * grave) and, if it has an {@link ItemLabelComponent}, shows its name above it. The frontmost one under the cursor wins,
+ * grave, NPC) and, if it has an {@link ItemLabelComponent}, shows its name above it. The frontmost one under the cursor wins,
  * but one that a click acts on wins over a name-only one (no reach, such as coins), which is never reported as hovered.
  * A thing the own hero does not reach is named but not hovered, so a click there attacks.
  * {@link #hoveredId} tells {@link io.github.asdru22.fridium.systems.input.WorldClickSystem} which thing a click takes,

@@ -38,7 +38,8 @@ final class EditorHud {
      * The refs chosen from a fixed list of names, each with its heading in the panel.
      */
     private static final List<Named> NAMED = List.of(new Named(MarkerKind.Ref.EXIT, Txt.EDITOR_DOOR_TO),
-        new Named(MarkerKind.Ref.TABLE, Txt.EDITOR_CHEST_LOOT), new Named(MarkerKind.Ref.ITEM, Txt.EDITOR_ITEM));
+        new Named(MarkerKind.Ref.TABLE, Txt.EDITOR_CHEST_LOOT), new Named(MarkerKind.Ref.ITEM, Txt.EDITOR_ITEM),
+        new Named(MarkerKind.Ref.NPC, Txt.EDITOR_NPC));
 
     private final PixelKit kit;
     private final SpriteBatch batch;
@@ -184,7 +185,7 @@ final class EditorHud {
         var enemies = List.copyOf(Enemies.all());
         int width = 96 * size, line = LINE * size;
         var placement = session.map.placement();
-        int height = (12 + (placement == null ? 0 : 3) + enemies.size()) * line + 4 * size;
+        int height = (14 + (placement == null ? 0 : 3) + enemies.size()) * line + 4 * size;
         int left = w - width - 3 * size, top = h - 3 * size;
         panels.add(new Rectangle(left, top - height, width, height));
         kit.rect(Palette.PANEL, 1, left, top - height, width, height);

@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server.route;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.npcs.NpcDef;
 
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.SpawnPool;
@@ -27,6 +28,13 @@ public record Piece(MarkerKind kind, String ref, SpawnPool pool, boolean away) {
      */
     public static Piece chest(LootTable table) {
         return new Piece(MarkerKind.CHEST, LootTables.id(table), null, false);
+    }
+
+    /**
+     * The NPC {@code npc}, standing anywhere.
+     */
+    public static Piece npc(NpcDef npc) {
+        return new Piece(MarkerKind.NPC, npc.id(), null, false);
     }
 
     /**

@@ -1,0 +1,12 @@
+package io.github.asdru22.fridium.content.npcs;
+
+/**
+ * What an NPC opens for a hero who clicks it, named by its {@link NpcDef}. For each the server has one
+ * {@code server/NpcService}, which says what happens in it, and the client one actor, which draws it.
+ */
+public enum NpcWindow {
+    /**
+     * Goods for coins, one stock for the whole party.
+     */
+    TRADE
+}

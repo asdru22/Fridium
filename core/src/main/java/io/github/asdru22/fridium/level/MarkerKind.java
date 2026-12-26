@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.level;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 
 import java.util.function.Consumer;
 
@@ -32,7 +33,11 @@ public enum MarkerKind {
      * where it leads: on the level a game starts on, into the run; in a room, to the exit the marker names
      * ({@code io.github.asdru22.fridium.server.route.Exit#name}), else to the next exit in marker order.
      */
-    DOOR("door", Ref.EXIT, true);
+    DOOR("door", Ref.EXIT, true),
+    /**
+     * Where the NPC the marker names stands. It blocks nothing, so it may stand anywhere there is floor.
+     */
+    NPC("npc", Ref.NPC, false);
 
     /**
      * Name in saved maps.
@@ -98,7 +103,11 @@ public enum MarkerKind {
         /**
          * One of {@link Items}, by id.
          */
-        ITEM("item", Items::get);
+        ITEM("item", Items::get),
+        /**
+         * One of {@link Npcs}, by id.
+         */
+        NPC("npc", Npcs::get);
 
         /**
          * Key a saved map writes the ref under, next to the marker's kind; null for {@link #NONE}.

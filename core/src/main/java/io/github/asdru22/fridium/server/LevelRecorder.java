@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.level.Marker;
 
 import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.function.Function;
 
 /**
  * Server side, one per {@link Match}: ties what the match spawns from its map's markers to the map's
@@ -23,7 +24,8 @@ final class LevelRecorder {
      */
     private final SplittableRandom rng;
     /**
-     * Whether a chest was opened, or enchantment offers rolled or bought, since {@link #takeChanged} last asked.
+     * Whether a chest was opened, enchantment offers rolled or bought, or a merchant's stock rolled or bought from,
+     * since {@link #takeChanged} last asked.
      */
     private boolean changed;
 
@@ -134,8 +136,29 @@ final class LevelRecorder {
     }
 
     /**
-     * Whether a chest was opened, or enchantment offers rolled or bought, since the last call, so the game is saved
-     * now: closing the game must never let a chest be opened twice, nor undo a purchase. Forgets it.
+     * What {@code merchant}, which came from a marker, sells: rolled by {@code roll} the first time, with random
+     * numbers of its own, and kept from then on.
+     */
+    Stock stock(Entity merchant, Function<SplittableRandom, Stock> roll) {
+        var marker = marker(merchant).orElseThrow(() -> new IllegalArgumentException("A merchant without a marker"));
+        return state.stock(marker).orElseGet(() -> {
+            var stock = roll.apply(state.rng(marker, "stock"));
+            state.stock(marker, stock);
+            changed = true;
+            return stock;
+        });
+    }
+
+    /**
+     * A player bought from a merchant's stock.
+     */
+    void stockSold() {
+        changed = true;
+    }
+
+    /**
+     * Whether a chest was opened, enchantment offers rolled or bought, or a merchant's stock rolled or bought from,
+     * since the last call, so the game is saved now: closing the game must never let a chest be opened twice, nor undo a purchase. Forgets it.
      */
     boolean takeChanged() {
         boolean taken = changed;
