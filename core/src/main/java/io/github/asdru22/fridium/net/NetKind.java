@@ -52,5 +52,9 @@ public enum NetKind {
     /**
      * An NPC standing on the floor, clicked to open its window; {@link Protocol.EntityState#look} is its npc id.
      */
-    NPC
+    NPC,
+    /**
+     * A campfire on the floor; {@link Protocol.EntityState#look} says whether it still burns for the client's player.
+     */
+    CAMPFIRE
 }

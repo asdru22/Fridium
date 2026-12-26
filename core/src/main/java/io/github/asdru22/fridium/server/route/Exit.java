@@ -53,12 +53,17 @@ public record Exit(Way way, RoomId to) {
      */
     public enum Way {
         /**
-         * From the spine room to the next depth's: one-way, as the depth left behind is forgotten.
+         * From the spine room to the next depth's, or from the campfire room to the boss's: one-way, as the rooms left
+         * behind are forgotten.
          */
         MAIN("main", DoorLook.WOODEN, true, DoorLock.GUARDS),
         /**
-         * Of a spine room, where the party arrives: it leads back to the depth before (null, the lobby, at depth 1)
-         * but never opens, as that depth is forgotten.
+         * The main exit of the boss's room, to the next depth: one-way too, but nothing of the fight is optional.
+         */
+        ONWARD("onward", DoorLook.WOODEN, true, DoorLock.ROOM_MOBS),
+        /**
+         * Of a spine room or the boss's, where the party arrives: it leads back to the room before (null, the lobby, at
+         * depth 1) but never opens, as that room is forgotten.
          */
         ENTRANCE("entrance", DoorLook.GATE, false, DoorLock.NONE),
         /**

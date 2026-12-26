@@ -91,6 +91,7 @@ public final class GameSave {
          */
         public SavedTile[] used = new SavedTile[0];
         public SavedChest[] chests = new SavedChest[0];
+        public SavedCampfire[] campfires = new SavedCampfire[0];
         /**
          * Times enchantment offers were rolled here ({@link io.github.asdru22.fridium.server.save.SavedItem#offers}).
          */
@@ -189,6 +190,14 @@ public final class GameSave {
         public int f, g;
         public String[] items = new String[0];
         public boolean[] sold = new boolean[0];
+    }
+
+    /**
+     * A used campfire: the tile of its marker, and the ids of the players whose heroes it healed.
+     */
+    public static final class SavedCampfire {
+        public int f, g;
+        public String[] usedBy = new String[0];
     }
 
     /**

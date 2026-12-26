@@ -40,20 +40,34 @@ class LevelFormatTest {
     @Test
     void aMapKeepsWhereItMayGoInARun() {
         var level = Level.builder(1, 1).column(0, 0, List.of(Blocks.GRASS)).build();
-        var placed = new RoomPlacement(RoomPlacement.Slot.ANY, 2, RoomPlacement.NO_LIMIT, 3);
+        var placed = new RoomPlacement(RoomPlacement.Slot.BOSS, 2, RoomPlacement.NO_LIMIT, 3);
         assertEquals(Optional.of(placed), LevelFormat.placement(LevelFormat.write(level, placed)));
         assertEquals(Optional.empty(), LevelFormat.placement(LevelFormat.write(level)));
         assertEquals(1, LevelFormat.read(LevelFormat.write(level, placed)).width());
     }
 
     @Test
-    void anOlderDepthReadsAsASpineSlotAtThatDepth() {
-        assertEquals(Optional.of(new RoomPlacement(RoomPlacement.Slot.SPINE, 4, 4, 1)),
-            LevelFormat.placement("{\"depth\": 4}"));
-        assertEquals(Optional.empty(), LevelFormat.placement("{\"depth\": 0}"));
-        assertThrows(IllegalArgumentException.class, () -> LevelFormat.placement("{\"depth\": -1}"));
+    void anOlderMapForARoomThatIsGeneratedNowReadsAsGoingNowhere() {
+        for (var old : List.of("{\"depth\": 4}", "{\"depth\": 0}",
+            "{\"room\": {\"slot\": \"spine\", \"from\": 1, \"to\": 3, \"weight\": 1}}",
+            "{\"room\": {\"slot\": \"branch\", \"from\": 2, \"to\": 0, \"weight\": 5}}",
+            "{\"room\": {\"slot\": \"any\"}}"))
+            assertEquals(Optional.empty(), LevelFormat.placement(old), old);
         assertThrows(IllegalArgumentException.class,
             () -> LevelFormat.placement("{\"room\": {\"slot\": \"attic\"}}"));
+    }
+
+    @Test
+    void anOlderMapStillOpensAndLosesItsBlockWhenSavedAgain() {
+        var level = Level.testRoom();
+        var old = LevelFormat.write(level, new RoomPlacement(RoomPlacement.Slot.BOSS, 1, 3, 1))
+            .replace("\"boss\"", "\"any\"");
+        assertTrue(old.contains("\"any\""), old);
+        var opened = LevelFormat.read(old);
+        assertEquals(LevelFormat.writeCompact(level), LevelFormat.writeCompact(opened));
+        var saved = LevelFormat.write(opened, LevelFormat.placement(old).orElse(null));
+        assertFalse(saved.contains("slot"), saved);
+        assertEquals(LevelFormat.write(level), saved);
     }
 
     @Test

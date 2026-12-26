@@ -2,8 +2,10 @@ package io.github.asdru22.fridium.content.route;
 
 import java.util.List;
 
+import static io.github.asdru22.fridium.content.route.ContentKind.CAMPFIRE;
 import static io.github.asdru22.fridium.content.route.ContentKind.FIGHT;
 import static io.github.asdru22.fridium.content.route.ContentKind.LOOT;
+import static io.github.asdru22.fridium.content.route.ContentKind.MERCHANT;
 
 /**
  * Every route tuning in the game, one constant each, in order of {@link RouteTuning#fromDepth}. The first starts at
@@ -18,6 +20,18 @@ public final class RouteTunings {
      * What every spine room holds, as each is a big area, which has mobs and chests.
      */
     private static final RoomOdds AREA = RoomOdds.of(1, FIGHT, LOOT);
+    /**
+     * What the campfire room of a zone's last depth holds, whatever the depth.
+     */
+    public static final List<RoomOdds> CAMPFIRE_ROOM = List.of(RoomOdds.of(1, CAMPFIRE, MERCHANT));
+    /**
+     * What the boss's room holds, whatever the depth.
+     */
+    public static final List<RoomOdds> BOSS_ROOM = List.of(RoomOdds.of(1, FIGHT, LOOT));
+    /**
+     * The big fight of the boss's room, until there is a boss: about twice that of a side room as deep.
+     */
+    public static final FightSize BOSS_FIGHT = new FightSize(7, 9, 3, 12);
 
     public static final RouteTuning EARLY = RouteTuning.from(1)
         .branches(1, 2)

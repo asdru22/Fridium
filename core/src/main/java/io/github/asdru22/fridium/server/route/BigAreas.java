@@ -7,9 +7,10 @@ import io.github.asdru22.fridium.level.area.AreaOrder;
 import java.util.Optional;
 
 /**
- * Builds every spine room of the run as a big area, from its seed alone: open land or a castle, as its depth's place in
- * its zone says ({@link io.github.asdru22.fridium.content.route.Zones}), as big and with such mobs as the depth asks
- * for. It has a door per exit, named for it, and the NPCs the route says it holds. Answers no branch room. Pure.
+ * Builds every spine room of the run but those of a zone's last depth ({@link RoomKind#AREA}) as a big area, from its
+ * seed alone: open land or a castle, as its depth's place in its zone says
+ * ({@link io.github.asdru22.fridium.content.route.Zones}), as big and with such mobs as the depth asks for. It has a
+ * door per exit, named for it, and the NPCs the route says it holds. Answers no other room. Pure.
  */
 public final class BigAreas implements RoomSource {
     /**
@@ -25,7 +26,7 @@ public final class BigAreas implements RoomSource {
 
     @Override
     public Optional<BuiltRoom> answer(RoomRequest request) {
-        if (!request.room().spine()) return Optional.empty();
+        if (request.kind() != RoomKind.AREA) return Optional.empty();
         return Optional.of(new BuiltRoom(area(request), pin(request)));
     }
 

@@ -38,6 +38,10 @@ final class LevelState {
      */
     private final Map<Tile, Set<String>> opened = new LinkedHashMap<>();
     /**
+     * Ids of the players whose heroes the campfire on each tile healed.
+     */
+    private final Map<Tile, Set<String>> warmed = new LinkedHashMap<>();
+    /**
      * Times enchantment offers were rolled here, so that no two rolls come out alike.
      */
     private int offerRolls;
@@ -91,6 +95,8 @@ final class LevelState {
         for (var at : saved.used) state.used.add(new Tile(at.f, at.g));
         for (var chest : saved.chests)
             for (var uid : chest.openedBy) state.open(new Tile(chest.f, chest.g), uid);
+        for (var fire : saved.campfires)
+            for (var uid : fire.usedBy) state.warm(new Tile(fire.f, fire.g), uid);
         for (var at : saved.changes) state.change(TileChange.of(at.f, at.g, at.blocks, at.deco));
         if (saved.contents != null) state.contents = RoomContents.restore(saved.contents);
         state.pin = saved.source;
@@ -165,6 +171,24 @@ final class LevelState {
     }
 
     /**
+     * The campfire of {@code marker} healed the hero of the player with id {@code uid}.
+     */
+    void warm(Marker marker, String uid) {
+        warm(Tile.of(marker), uid);
+    }
+
+    private void warm(Tile tile, String uid) {
+        warmed.computeIfAbsent(tile, t -> new LinkedHashSet<>()).add(uid);
+    }
+
+    /**
+     * Ids of the players whose heroes the campfire of {@code marker} healed.
+     */
+    Set<String> warmed(Marker marker) {
+        return Set.copyOf(warmed.getOrDefault(Tile.of(marker), Set.of()));
+    }
+
+    /**
      * A tile of the level is what {@code change} says from now on, in every match built on this.
      */
     void change(TileChange change) {
@@ -222,6 +246,13 @@ final class LevelState {
             chest.openedBy = entry.getValue().toArray(String[]::new);
             return chest;
         }).toArray(GameSave.SavedChest[]::new);
+        saved.campfires = warmed.entrySet().stream().map(entry -> {
+            var fire = new GameSave.SavedCampfire();
+            fire.f = entry.getKey().f;
+            fire.g = entry.getKey().g;
+            fire.usedBy = entry.getValue().toArray(String[]::new);
+            return fire;
+        }).toArray(GameSave.SavedCampfire[]::new);
         saved.changes = changes.values().stream().map(LevelState::toSave).toArray(GameSave.SavedTileChange[]::new);
         saved.contents = contents == null ? null : contents.toSave();
         saved.source = pin;

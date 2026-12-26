@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.TileChange;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Function;
 
@@ -108,6 +109,24 @@ final class LevelRecorder {
     void opened(Entity chest, String uid) {
         marker(chest).ifPresent(marker -> {
             state.open(marker, uid);
+            changed = true;
+        });
+    }
+
+    /**
+     * Ids of the players whose heroes the campfire of {@code marker} healed.
+     */
+    Set<String> warmedAt(Marker marker) {
+        return state.warmed(marker);
+    }
+
+    /**
+     * {@code fire} healed the hero of the player with id {@code uid}; if it came from a marker, it stays out for that
+     * player, saved at once.
+     */
+    void warmed(Entity fire, String uid) {
+        marker(fire).ifPresent(marker -> {
+            state.warm(marker, uid);
             changed = true;
         });
     }

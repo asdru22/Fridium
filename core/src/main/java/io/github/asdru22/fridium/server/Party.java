@@ -279,10 +279,13 @@ final class Party {
     }
 
     /**
-     * The party reached {@code room}. Reaching a deeper depth (the main exit, the only way there) forgets every room of
-     * the depths left behind, so neither the party nor the save holds more than the depth being played. Every grave in
-     * them goes too: its hero, its player connected or away, comes back when the player next enters a level
-     * ({@link Player#respawning}).
+     * The party reached {@code room}. Every room it can never come back to ({@link RoomId#behind}: those of the depths
+     * before, and the campfire room once it is in the boss's) is forgotten, so neither the party nor the save holds more
+     * than the rest of the depth being played. Reaching a deeper depth also clears every grave of the depths left
+     * behind: its hero, its player connected or away, comes back when the player next enters a level
+     * ({@link Player#respawning}). The way from the campfire room to the boss's does not: it stays in the depth, and
+     * neither the campfire nor the door before the boss gives a life back, so whoever is dead there is so until the
+     * depth is done.
      */
     void reached(RoomId room) {
         for (var player : heroes.values()) if (player.dead() && graveDepth(player.grave, room) < room.depth()) {
@@ -291,7 +294,7 @@ final class Party {
             player.vitals = null;
             player.respawning = true;
         }
-        rooms.keySet().removeIf(r -> r.depth() < room.depth());
+        rooms.keySet().removeIf(r -> r.behind(room));
         current = room;
         levelState(room);
     }

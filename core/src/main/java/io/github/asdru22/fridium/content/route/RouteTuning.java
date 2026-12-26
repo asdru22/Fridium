@@ -12,7 +12,7 @@ import java.util.List;
  * @param maxBranches most side branches, at least {@code minBranches}
  * @param minLength   fewest rooms in a side branch, at least 1
  * @param maxLength   most rooms in a side branch, at least {@code minLength}
- * @param spine       what a spine room may hold, with the odds of each
+ * @param spine       what a spine room that is a big area may hold, with the odds of each
  * @param branch      what a branch room may hold, with the odds of each
  * @param fight       how many mobs a fight has; which ones is up to {@link MobGroups}
  */

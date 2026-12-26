@@ -5,14 +5,14 @@ import io.github.asdru22.fridium.content.terrain.Terrain;
 import java.util.OptionalInt;
 
 /**
- * Where in its zone a depth is, and what its spine room is made of.
+ * Where in its zone a depth is, and what its big area is made of.
  *
  * @param zone    number of the zone, from 1
  * @param place   which depth of the zone it is, from 1
  * @param length  how many depths the zone has
- * @param area    which big area of the whole run it is, from 1; empty for the zone's last depth, which is none: it is
- *                for the campfire room and the boss
- * @param terrain what its spine room is made of
+ * @param area    which big area of the whole run it is, from 1; empty for the zone's last depth, which has none
+ *                but the campfire room and the boss's room
+ * @param terrain what its big area is made of; for the zone's last depth, which has none, the zone's stronghold
  */
 public record ZoneDepth(int zone, int place, int length, OptionalInt area, Terrain terrain) {
     /**

@@ -18,13 +18,18 @@ class RoomCatalogTest {
     private static final long SEED = 7;
     private static final Route ROUTE = Route.of(SEED, 1);
     private static final RoomRequest SPINE = RoomRequest.of(ROUTE.spine(), ROUTE, SEED);
+    private static final Route LAST = Route.of(SEED, Depths.last(SEED));
+    private static final RoomRequest CAMPFIRE = RoomRequest.of(LAST.spine(), LAST, SEED);
 
     private static RoomSource always(Level level, String pin) {
         return request -> Optional.of(new BuiltRoom(level, pin));
     }
 
+    /**
+     * A map for the campfire room of {@link #LAST}.
+     */
     private static RoomTemplate template(Level level) {
-        return new RoomTemplate(level, new RoomPlacement(RoomPlacement.Slot.SPINE, 1, 1, 1));
+        return new RoomTemplate(level, new RoomPlacement(RoomPlacement.Slot.CAMPFIRE, 1, RoomPlacement.NO_LIMIT, 1));
     }
 
     @Test
@@ -48,15 +53,15 @@ class RoomCatalogTest {
 
     @Test
     void aRoomIsRebuiltAsPinnedWhileItCanBe() {
-        var map = HandMadeRoomsTest.fitting(ROUTE, 4);
-        var pin = new HandMadeRooms(Map.of("a", template(map))).answer(SPINE).orElseThrow().pin();
+        var map = HandMadeRoomsTest.fitting(LAST, 4);
+        var pin = new HandMadeRooms(Map.of("a", template(map))).answer(CAMPFIRE).orElseThrow().pin();
         // Generated rooms come first now, yet the room stays the map it was.
         var catalog = new RoomCatalog(List.of(new GeneratedRooms(), new HandMadeRooms(Map.of("a", template(map)))));
-        assertSame(map, catalog.build(SPINE, pin).level());
+        assertSame(map, catalog.build(CAMPFIRE, pin).level());
 
-        var changed = new RoomCatalog(List.of(new HandMadeRooms(Map.of("a", template(HandMadeRoomsTest.fitting(ROUTE, 6)))),
+        var changed = new RoomCatalog(List.of(new HandMadeRooms(Map.of("a", template(HandMadeRoomsTest.fitting(LAST, 6)))),
             new GeneratedRooms()));
-        var rebuilt = changed.build(SPINE, pin);
+        var rebuilt = changed.build(CAMPFIRE, pin);
         assertNotEquals(pin, rebuilt.pin(), "the map changed: built afresh, under another pin");
     }
 
@@ -70,6 +75,19 @@ class RoomCatalogTest {
             var asked = new RoomRequest(room, request.exits(), other, request.zone(), request.seed());
             assertTrue(RoomFit.misfit(asked, level).isPresent(), room + " asked for " + other);
         }
+    }
+
+    /**
+     * Doors that name nothing lead to the first exit that opens; the one way on must be among those named.
+     */
+    @Test
+    void aBosssMapNamingExitsMustNameTheWayOnward() {
+        var boss = RoomRequest.of(RoomId.boss(LAST.depth()), LAST, SEED);
+        var asked = new RoomRequest(boss.room(), boss.exits(), Contents.NONE, boss.zone(), boss.seed());
+        var b = Level.builder(3, 1);
+        for (int f = 0; f < 3; f++) b.column(f, 0, List.of(Blocks.GRASS));
+        b.mark(new Marker(MarkerKind.DOOR, 0, 0, "entrance")).mark(new Marker(MarkerKind.DOOR, 2, 0, "main"));
+        assertEquals(Optional.of("its doors name exits, but none onward"), RoomFit.misfit(asked, b.build()));
     }
 
     @Test

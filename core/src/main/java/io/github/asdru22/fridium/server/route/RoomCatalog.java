@@ -25,8 +25,9 @@ public final class RoomCatalog {
     }
 
     /**
-     * The catalog of the run: every spine room is a big area, whatever {@code maps} there are; a side room is one of
-     * those where one fits, else generated. Should a big area ever fail to build, a room of the other sources stands in.
+     * The catalog of the run: every spine room is a big area, but in the last depth of a zone, whose campfire room and
+     * boss's room are each one of {@code maps}; side rooms are generated. Should a big area ever fail to build, or no
+     * map fit, a generated room holding the same stands in.
      */
     public static RoomCatalog ofRun(Map<String, RoomTemplate> maps) {
         return new RoomCatalog(List.of(new BigAreas(), new HandMadeRooms(maps), new GeneratedRooms()));

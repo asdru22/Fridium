@@ -30,11 +30,15 @@ public interface Content {
      * The merchant.
      */
     Content MERCHANT = new Trader(ContentKind.MERCHANT, Npcs.MERCHANT);
+    /**
+     * A campfire, only ever in a campfire room.
+     */
+    Content CAMPFIRE = new Rest();
 
     /**
      * Every kind, to be found by {@link #named}.
      */
-    List<Content> ALL = List.of(FIGHT, LOOT, MERCHANT);
+    List<Content> ALL = List.of(FIGHT, LOOT, MERCHANT, CAMPFIRE);
 
     /**
      * The kind called {@code id}.

@@ -4,18 +4,22 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
+import io.github.asdru22.fridium.content.terrain.Span;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
- * Builds a room of the run from its seed alone, a side room or, should its big area fail, a spine room: a walled grass
- * room of a rolled size, where heroes appear in the middle, a door per exit on the two back walls (+g and +f), named
+ * Builds a room of the run from its seed alone, a side room or, should its big area or its hand-made map fail, any
+ * other: a walled grass room of a rolled size, where heroes appear in the middle, a door per exit on the two back walls
+ * (+g and +f), named
  * for its exit, a few pillars, and the markers of what the room holds ({@link Route#contents}). Pillars never touch
  * each other or a wall, so every floor tile stays reachable. Answers every request. Pure.
  */
@@ -30,13 +34,21 @@ public final class GeneratedRooms implements RoomSource {
      */
     public static final String PIN = "generated:" + VERSION;
     /**
-     * Floor tiles across a spine room inside its walls, each way, at least and at most.
+     * Floor tiles across a spine room or a campfire room inside its walls, each way, at least and at most.
      */
     static final int SPINE_MIN = 9, SPINE_MAX = 13;
     /**
      * Floor tiles across a branch room inside its walls, each way, at least and at most: branch rooms are smaller.
      */
     static final int BRANCH_MIN = 7, BRANCH_MAX = 11;
+    /**
+     * Floor tiles across a room of each kind inside its walls, each way. The boss's has room to run in a big fight.
+     */
+    private static final Map<RoomKind, Span> SIZES = new EnumMap<>(Map.of(
+        RoomKind.AREA, new Span(SPINE_MIN, SPINE_MAX),
+        RoomKind.CAMPFIRE, new Span(SPINE_MIN, SPINE_MAX),
+        RoomKind.SIDE, new Span(BRANCH_MIN, BRANCH_MAX),
+        RoomKind.BOSS, new Span(17, 21)));
     /**
      * Tiles from one door to the next along a wall, at least.
      */
@@ -73,8 +85,8 @@ public final class GeneratedRooms implements RoomSource {
         var room = request.room();
         var rng = new SplittableRandom(request.seed());
         var exits = request.exits();
-        int min = room.spine() ? SPINE_MIN : BRANCH_MIN, max = room.spine() ? SPINE_MAX : BRANCH_MAX;
-        int width = rng.nextInt(min, max + 1) + 2, height = rng.nextInt(min, max + 1) + 2;
+        var size = SIZES.get(request.kind());
+        int width = size.roll(rng) + 2, height = size.roll(rng) + 2;
         var plan = new Plan(width, height);
         var b = Level.builder(width, height);
 

@@ -12,8 +12,8 @@ import java.util.SplittableRandom;
 /**
  * Splits the depths of a run into zones of {@link #LENGTH} depths each. All but the last depth of a zone are big areas:
  * open land, never the same one twice in a row, not even with a stronghold or the end of a zone in between, then the
- * zone's stronghold. The last depth is for the campfire room and the boss, so it counts as no big area; until there are
- * those it is a stronghold too. Follows from the game's seed and the depth alone. Pure.
+ * zone's stronghold. The last depth is the campfire room and the boss's room, so it counts as no big area. Follows
+ * from the game's seed and the depth alone. Pure.
  */
 public final class Zones {
     /**

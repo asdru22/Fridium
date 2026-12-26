@@ -39,7 +39,7 @@ class EditorMapTest {
     @Test
     void theRoomPlacementSurvivesUndo() {
         var map = EditorMap.blank();
-        var placed = new RoomPlacement(RoomPlacement.Slot.SPINE, 2, 2, 1);
+        var placed = new RoomPlacement(RoomPlacement.Slot.CAMPFIRE, 2, 2, 1);
         map.placement(placed);
         var before = map.snapshot();
         map.placement(null);

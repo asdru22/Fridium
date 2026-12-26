@@ -57,7 +57,7 @@ class PlaceTest {
     }
 
     /**
-     * As rooms are built in the run, spine rooms being big areas.
+     * As rooms are built in the run, without hand-made maps.
      */
     @Test
     void everyRoomOfTheRunIsArrivedInOnTheDoorThePartyComesBy() {
@@ -67,7 +67,11 @@ class PlaceTest {
                 var route = Route.of(seed, depth);
                 var place = Place.room(route.spine(), rooms.build(RoomRequest.of(route.spine(), route, seed), null).level(),
                     route);
-                assertArrives(place, depth == 1 ? null : RoomId.spine(depth - 1), "entrance");
+                assertArrives(place, route.exits(route.spine()).getFirst().to(), "entrance");
+                if (route.has(RoomId.boss(depth))) {
+                    var boss = rooms.build(RoomRequest.of(RoomId.boss(depth), route, seed), null).level();
+                    assertArrives(Place.room(RoomId.boss(depth), boss, route), route.spine(), "entrance");
+                }
                 for (var branch : route.branches()) {
                     assertArrives(place, branch.room(1), "branch " + branch.number());
                     var side = rooms.build(RoomRequest.of(branch.room(1), route, seed), null).level();
@@ -109,7 +113,7 @@ class PlaceTest {
             for (var exit : room(room).doors().values()) {
                 var expected = switch (exit.way()) {
                     case ENTRANCE -> DoorLook.GATE;
-                    case MAIN -> DoorLook.WOODEN;
+                    case MAIN, ONWARD -> DoorLook.WOODEN;
                     case BRANCH, BACK, ON, SHORTCUT -> DoorLook.TUNNEL;
                 };
                 assertEquals(expected, exit.way().look, room + " " + exit.name());

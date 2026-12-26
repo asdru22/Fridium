@@ -7,18 +7,18 @@ import io.github.asdru22.fridium.random.Weighted;
 import java.util.SplittableRandom;
 
 /**
- * How likely a room is to hold each {@link Contents}, from the depth's {@link RouteTuning} (spine and branch odds
- * differ there: branch rooms more often hold loot, worth the walk off the spine).
+ * How likely a room is to hold each {@link Contents}, from the depth's {@link RouteTuning} and what the room is
+ * ({@link RoomKind}): spine and branch odds differ, and a campfire or boss's room always holds the same.
  */
 public final class ContentOdds {
     private ContentOdds() {
     }
 
     /**
-     * What {@code room} holds, rolled from {@code rng} with the odds of {@code tuning} for its kind of room.
+     * What a room of {@code kind} holds, rolled from {@code rng} with the odds of {@code tuning} for it.
      */
-    public static Contents roll(RoomId room, RouteTuning tuning, SplittableRandom rng) {
-        var odds = new Weighted<>(room.spine() ? tuning.spine() : tuning.branch(), RoomOdds::weight);
+    public static Contents roll(RoomKind kind, RouteTuning tuning, SplittableRandom rng) {
+        var odds = new Weighted<>(kind.odds(tuning), RoomOdds::weight);
         return new Contents(odds.pick(rng).holds().stream().map(Content::of).toList());
     }
 }

@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.content.route.RouteTunings;
+import io.github.asdru22.fridium.content.route.Zones;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -40,6 +41,10 @@ class RouteTest {
                 var tuning = RouteTunings.of(depth);
                 assertEquals(depth, route.depth());
                 int count = route.branches().size();
+                if (Zones.of(seed, depth).last()) {
+                    assertEquals(0, count, "no side rooms by the campfire");
+                    continue;
+                }
                 assertTrue(count >= tuning.minBranches() && count <= tuning.maxBranches(), "branches " + count);
                 for (int n = 1; n <= count; n++) {
                     var branch = route.branch(n);
@@ -75,6 +80,34 @@ class RouteTest {
         assertEquals(new Exit(Exit.Way.ENTRANCE, null), Route.of(SEED, 1).exits(RoomId.spine(1)).getFirst());
         assertFalse(Exit.Way.ENTRANCE.opens);
         for (var way : Exit.Way.values()) if (way != Exit.Way.ENTRANCE) assertTrue(way.opens, way.id);
+    }
+
+    @Test
+    void theLastDepthOfAZoneIsACampfireRoomThenTheBosssRoomThenTheNextDepth() {
+        for (long seed = 0; seed < 20; seed++) {
+            int last = Depths.last(seed);
+            var route = Route.of(seed, last);
+            var campfire = RoomId.spine(last);
+            var boss = RoomId.boss(last);
+            assertEquals(List.of(campfire, boss), route.rooms());
+            assertTrue(route.has(boss));
+            assertEquals(List.of(new Exit(Exit.Way.ENTRANCE, RoomId.spine(last - 1)), new Exit(Exit.Way.MAIN, boss)),
+                route.exits(campfire));
+            assertEquals(List.of(new Exit(Exit.Way.ENTRANCE, campfire), new Exit(Exit.Way.ONWARD, RoomId.spine(last + 1))),
+                route.exits(boss));
+            assertEquals(Contents.of(Content.CAMPFIRE, Content.MERCHANT), route.contents(campfire));
+            assertEquals(Contents.of(Content.FIGHT, Content.LOOT), route.contents(boss));
+            assertEquals(new Exit(Exit.Way.ENTRANCE, boss), Route.of(seed, last + 1).exits(RoomId.spine(last + 1)).getFirst(),
+                "the next zone starts behind the boss");
+        }
+    }
+
+    @Test
+    void otherDepthsHaveNoBosssRoom() {
+        var route = Route.of(SEED, 2);
+        assertFalse(route.has(RoomId.boss(2)));
+        assertThrows(IllegalArgumentException.class, () -> route.exits(RoomId.boss(2)));
+        assertThrows(IllegalArgumentException.class, () -> route.contents(RoomId.boss(2)));
     }
 
     @Test
@@ -149,6 +182,7 @@ class RouteTest {
     @Test
     void exitsNameThemselvesForDoorMarkers() {
         assertEquals("main", new Exit(Exit.Way.MAIN, RoomId.spine(2)).name());
+        assertEquals("onward", new Exit(Exit.Way.ONWARD, RoomId.spine(2)).name());
         assertEquals("branch 2", new Exit(Exit.Way.BRANCH, new RoomId(1, 2, 1)).name());
         assertEquals("shortcut", new Exit(Exit.Way.SHORTCUT, RoomId.spine(1)).name());
     }
@@ -160,6 +194,7 @@ class RouteTest {
         for (long seed = 0; seed < 50; seed++)
             for (int depth = 1; depth <= 5; depth++) {
                 var route = Route.of(seed, depth);
+                if (Zones.of(seed, depth).last()) continue;
                 for (var room : route.rooms()) {
                     var contents = route.contents(room);
                     assertEquals(contents, Route.of(seed, depth).contents(room), room + " of seed " + seed);
@@ -183,7 +218,9 @@ class RouteTest {
         var names = Exit.names();
         assertEquals("main", names.getFirst());
         for (long seed = 0; seed < 20; seed++)
-            for (var room : Route.of(seed, 1).rooms())
-                for (var exit : Route.of(seed, 1).exits(room)) assertTrue(names.contains(exit.name()), exit.name());
+            for (int depth : new int[]{1, Depths.last(seed)})
+                for (var room : Route.of(seed, depth).rooms())
+                    for (var exit : Route.of(seed, depth).exits(room))
+                        assertTrue(names.contains(exit.name()), exit.name());
     }
 }

@@ -37,7 +37,11 @@ public enum MarkerKind {
     /**
      * Where the NPC the marker names stands. It blocks nothing, so it may stand anywhere there is floor.
      */
-    NPC("npc", Ref.NPC, false);
+    NPC("npc", Ref.NPC, false),
+    /**
+     * Where a campfire burns, healing each hero once.
+     */
+    CAMPFIRE("campfire", Ref.NONE, false);
 
     /**
      * Name in saved maps.
