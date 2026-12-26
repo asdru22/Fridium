@@ -29,6 +29,7 @@ import io.github.asdru22.fridium.components.render.HoverBobComponent;
 import io.github.asdru22.fridium.components.render.LinkLinesComponent;
 import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
+import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -147,6 +148,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         queueLevel();
         world.each(SwingPreviewComponent.class, flat::preview);
         world.each(RushLaneComponent.class, TransformComponent.class, (lane, t) -> flat.lane(t.pos, lane));
+        world.each(SlamAreaComponent.class, TransformComponent.class, (area, t) -> flat.slam(t.pos, area));
         world.each(AreaIndicatorComponent.class, a -> a.area.age += delta);
         world.each(AreaIndicatorComponent.class, TransformComponent.class, flat::indicator);
         world.each(DomeIndicatorComponent.class, d -> d.area.age += delta);
@@ -222,7 +224,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             queue.add(new GuardWallDraw(t, dir, wall.arc, true, alpha, depth + GuardWallDraw.BIAS));
         });
         queue.add(new SpriteDraw(t, clip.facing(direction), clip.bob(), clip.mirrors(direction), clipTime,
-            v.layer(), depth, flash, alpha, v.outlined(), v.scaleX, v.scaleY,
+            v.layer(), depth, flash, alpha, v.outlined(), v.scaleX * v.size, v.scaleY * v.size,
             // Position as phase, so a pile of coins does not bob in lockstep.
             e.getComponent(HoverBobComponent.class).map(b -> b.lift(time, t.pos.x + t.pos.y)).orElse(0f)));
     }

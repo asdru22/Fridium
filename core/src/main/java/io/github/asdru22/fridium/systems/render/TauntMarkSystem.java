@@ -8,6 +8,8 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.TauntMarkComponent;
+import io.github.asdru22.fridium.components.render.VisualComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.render.Palette;
@@ -53,11 +55,11 @@ public final class TauntMarkSystem implements GameSystem {
         float pixel = Iso.scale(viewport);
         int size = Math.max(1, Math.round(pixel * SIZE));
         kit.beginScreen();
-        world.each(TauntMarkComponent.class, TransformComponent.class, (mark, t) -> {
+        world.eachEntity(TauntMarkComponent.class, TransformComponent.class, (e, mark, t) -> {
             if (!mark.shown()) return;
             view.toScreen(t.pos, screen);
             float pop = mark.pop();
-            viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + HEIGHT - RISE + pop * RISE, 0));
+            viewport.project(window.set(screen.x + Iso.SPRITE_CENTER, screen.y + HEIGHT * size(e) - RISE + pop * RISE, 0));
             var text = Text.get(Txt.HUD_TAUNT_MARK);
             float x = Math.round(window.x - kit.font().width(text) * size / 2f);
             float y = Math.round(window.y);
@@ -65,5 +67,12 @@ public final class TauntMarkSystem implements GameSystem {
         });
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
+    }
+
+    /**
+     * Times its strip's size {@code e} is drawn at, so the mark is over the head of a large one too.
+     */
+    private static float size(Entity e) {
+        return e.getComponent(VisualComponent.class).map(v -> v.size).orElse(1f);
     }
 }

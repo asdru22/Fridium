@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
@@ -10,8 +11,10 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
+import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.render.Palette;
 
 import java.util.ArrayList;
@@ -19,7 +22,7 @@ import java.util.List;
 
 /**
  * Places what lies flat on the ground for {@link RenderSystem}: entity shadows, {@link AreaIndicatorComponent} rings,
- * lines between linked mobs, lanes of rushing mobs and swing previews. A shadow, ring, line or preview over tiles of different heights splits into one piece per tile, each on that
+ * lines between linked mobs, lanes of rushing mobs, areas of slamming ones and swing previews. A shadow, ring, line or preview over tiles of different heights splits into one piece per tile, each on that
  * tile's top. Those on the floor wait here, drawn in one go after the floor layer and before the rest; those on raised
  * tiles go to the system's sorted queue, to sort with the actors just before what stands there, so the blocks of a hill
  * in front of them still hide them. Shadows, rings and previews are cut off where the map ends
@@ -54,6 +57,10 @@ final class ShadowQueue {
      * Blocks over the higher end of a lane, past a step, a ledge on it may rise: what mobs hop.
      */
     private static final float LANE_CLIMB = 0.5f;
+    /**
+     * Rays a slam's area is made of: each ends at the first cover, so what a pillar hides stays free.
+     */
+    private static final int SLAM_RAYS = 96;
     /**
      * Depth subtracted from a raised line, so it is drawn after indicators and before shadows there.
      */
@@ -157,6 +164,65 @@ final class ShadowQueue {
                 if (part.length > 0) (top > Level.FLOOR_H ? raised : floor).add(
                     new PreviewDraw(part, top, Palette.RUSH_LANE, alpha, pieceDepth(tf, tg, top, PREVIEW_BIAS)));
             });
+    }
+
+    /**
+     * Queues the area around the mob at {@code from} its slam hits, less what has cover: strong as far out as the mob is
+     * wound up, faint over the rest.
+     */
+    void slam(Vector3 from, SlamAreaComponent area) {
+        var reach = new float[SLAM_RAYS + 1];
+        for (int i = 0; i <= SLAM_RAYS; i++) {
+            float angle = MathUtils.PI2 * i / SLAM_RAYS;
+            reach[i] = Reach.clearFor(level, from, MathUtils.cos(angle), MathUtils.sin(angle), area.radius);
+        }
+        slamPart(from, reach, area.radius, LANE_ALPHA);
+        slamPart(from, reach, area.radius * area.charge, LANE_CHARGED - LANE_ALPHA);
+    }
+
+    /**
+     * Queues what {@code reach}, the length of each ray, leaves of the circle of {@code radius} tiles around
+     * {@code from}: whole where the floor is flat, else tile by tile.
+     */
+    private void slamPart(Vector3 from, float[] reach, float radius, float alpha) {
+        if (radius <= 0) return;
+        var fan = new float[2 * (reach.length + 1)];
+        fan[0] = from.x;
+        fan[1] = from.y;
+        for (int i = 0; i < reach.length; i++) {
+            float angle = MathUtils.PI2 * i / SLAM_RAYS, length = Math.min(reach[i], radius);
+            fan[2 * i + 2] = from.x + MathUtils.cos(angle) * length;
+            fan[2 * i + 3] = from.y + MathUtils.sin(angle) * length;
+        }
+        float h = from.z + Collision.STEP_UP;
+        if (onFloor(from, radius, h)) {
+            floor.add(new PreviewDraw(fan, Level.FLOOR_H, Palette.RUSH_LANE, alpha, 0));
+            return;
+        }
+        eachTile(from.x - radius, from.y - radius, from.x + radius, from.y + radius, h, (tf, tg, top) -> {
+            if (level.solid(tf, tg) || top > h) return;
+            float depth = pieceDepth(tf, tg, top, PREVIEW_BIAS);
+            for (int i = 2; i + 3 < fan.length; i += 2) {
+                if (Math.min(from.x, Math.min(fan[i], fan[i + 2])) > tf + 0.5f
+                    || Math.max(from.x, Math.max(fan[i], fan[i + 2])) < tf - 0.5f
+                    || Math.min(from.y, Math.min(fan[i + 1], fan[i + 3])) > tg + 0.5f
+                    || Math.max(from.y, Math.max(fan[i + 1], fan[i + 3])) < tg - 0.5f) continue;
+                var part = TileCut.cut(new float[]{fan[0], fan[1], fan[i], fan[i + 1], fan[i + 2], fan[i + 3]}, tf, tg);
+                if (part.length > 0) (top > Level.FLOOR_H ? raised : floor)
+                    .add(new PreviewDraw(part, top, Palette.RUSH_LANE, alpha, depth));
+            }
+        });
+    }
+
+    /**
+     * Whether every tile within {@code radius} of {@code from} that is no wall is plain floor.
+     */
+    private boolean onFloor(Vector3 from, float radius, float h) {
+        for (int tf = Level.tile(from.x - radius); tf <= Level.tile(from.x + radius); tf++)
+            for (int tg = Level.tile(from.y - radius); tg <= Level.tile(from.y + radius); tg++)
+                if (!level.solid(tf, tg) && (level.highestDrawn(tf, tg) == null || tileSurface(tf, tg, h) != Level.FLOOR_H))
+                    return false;
+        return true;
     }
 
     /**
