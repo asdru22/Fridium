@@ -34,6 +34,9 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Area on the floor, one-off flash | `components/ability/AreaComponent` with `content/AreaLook`, `entities/AreaFlash`. |
 | Enemy or pet attack that is not a plain melee hit | A `combat/StrikeBlow` class in `combat/strikes/` (e.g. `ShotBlow`), passed to `combat/Strike`; run by `systems/combat/StrikeSystem`. |
 | Mob ability, only against 2 or more players | A `content/enemies/MobAbility` class (e.g. `SpearWall`) set with `EnemyBuilder.ability`; its `give` adds the components and perks. |
+| Mob winds up something and must not walk or strike meanwhile | `components/ai/CommittedComponent`, as `systems/combat/RushSystem` does. |
+| Announced charge along a line | `combat/Rush` given by `content/enemies/BullRush`; `Rush.endingWith` hears what it ran into. |
+| Lane on the floor, as wide as an attack | `systems/render/ShadowQueue.lane`. |
 | Line on the floor between two points | `systems/render/ShadowQueue.link`, `LinkDraw`. |
 | New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/Match`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |

@@ -209,6 +209,7 @@ final class Match {
             .addSystem(new DashSystem(level, hits))
             .addSystem(new LeapChainSystem())
             .addSystem(new HopSystem(level))
+            .addSystem(new RushSystem(rng, level, hits))
             .addSystem(new PhysicsSystem(level))
             .addSystem(new SpearWallSystem())
             .addSystem(pickups)

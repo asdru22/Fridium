@@ -27,6 +27,7 @@ import io.github.asdru22.fridium.components.render.HitFlashComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.HoverBobComponent;
 import io.github.asdru22.fridium.components.render.LinkLinesComponent;
+import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
@@ -48,7 +49,7 @@ import java.util.List;
  * and fade out; a {@link HiddenComponent} entity is drawn faint. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
  * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages, and
- * {@link LinkLinesComponent} lines; {@link ShadowQueue} places all three. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
+ * {@link LinkLinesComponent} lines and {@link RushLaneComponent} lanes; {@link ShadowQueue} places them all. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
  * around what stands inside them, over a circle on the ground. A {@link GuardWallComponent} wall is drawn in two halves around its entity. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
  * queued thing is a {@link WorldDrawable} that draws itself with the frame's {@link WorldPainter}.
  */
@@ -145,6 +146,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         flat.clear();
         queueLevel();
         world.each(SwingPreviewComponent.class, flat::preview);
+        world.each(RushLaneComponent.class, TransformComponent.class, (lane, t) -> flat.lane(t.pos, lane));
         world.each(AreaIndicatorComponent.class, a -> a.area.age += delta);
         world.each(AreaIndicatorComponent.class, TransformComponent.class, flat::indicator);
         world.each(DomeIndicatorComponent.class, d -> d.area.age += delta);

@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
+import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -49,7 +50,7 @@ public final class RoamSystem implements GameSystem {
     public void update(World world, float delta) {
         world.eachEntity(RoamComponent.class, TransformComponent.class, (e, roam, t) -> {
             var ai = e.getComponent(ChaseAIComponent.class).orElse(null);
-            if (ai == null || e.hasComponent(DyingComponent.class)) return;
+            if (ai == null || e.hasComponent(DyingComponent.class) || e.hasComponent(CommittedComponent.class)) return;
             if (e.getComponent(AggroComponent.class).map(a -> a.target != null).orElse(false)) {
                 roam.walking = false;
                 roam.returning = false;

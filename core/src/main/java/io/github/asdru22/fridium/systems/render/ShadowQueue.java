@@ -1,21 +1,25 @@
 package io.github.asdru22.fridium.systems.render;
 
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.render.Palette;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Places what lies flat on the ground for {@link RenderSystem}: entity shadows, {@link AreaIndicatorComponent} rings,
- * lines between linked mobs and swing previews. A shadow, ring, line or preview over tiles of different heights splits into one piece per tile, each on that
+ * lines between linked mobs, lanes of rushing mobs and swing previews. A shadow, ring, line or preview over tiles of different heights splits into one piece per tile, each on that
  * tile's top. Those on the floor wait here, drawn in one go after the floor layer and before the rest; those on raised
  * tiles go to the system's sorted queue, to sort with the actors just before what stands there, so the blocks of a hill
  * in front of them still hide them. Shadows, rings and previews are cut off where the map ends
@@ -38,6 +42,18 @@ final class ShadowQueue {
      * Depth subtracted from a raised preview, so it is drawn before indicators there.
      */
     private static final float PREVIEW_BIAS = 0.003f;
+    /**
+     * Opacity of a rush's lane, and of the part of it the mob is wound up for.
+     */
+    private static final float LANE_ALPHA = 0.25f, LANE_CHARGED = 0.55f;
+    /**
+     * Tiles from its end where a rushing mob's lane is gone.
+     */
+    private static final float LANE_OVER = 0.05f;
+    /**
+     * Blocks over the higher end of a lane, past a step, a ledge on it may rise: what mobs hop.
+     */
+    private static final float LANE_CLIMB = 0.5f;
     /**
      * Depth subtracted from a raised line, so it is drawn after indicators and before shadows there.
      */
@@ -63,7 +79,7 @@ final class ShadowQueue {
      */
     private final List<WorldDrawable> raised;
     /**
-     * What lies on the floor, in drawing order: previews, then indicators, then lines, then shadows.
+     * What lies on the floor, in drawing order: previews and lanes, then indicators, then lines, then shadows.
      */
     private final List<WorldDrawable> floor = new ArrayList<>();
 
@@ -74,7 +90,7 @@ final class ShadowQueue {
     }
 
     /**
-     * Forgets last frame's floor. Queue previews, then indicators, then lines, then shadows, so they are
+     * Forgets last frame's floor. Queue previews and lanes, then indicators, then lines, then shadows, so they are
      * drawn in that order.
      */
     void clear() {
@@ -95,7 +111,7 @@ final class ShadowQueue {
             g1 = Math.max(g1, poly[i + 1]);
         }
         if (h == Level.FLOOR_H && flat(f0, g0, f1, g1, h)) {
-            floor.add(new PreviewDraw(poly, h, preview.alpha(), 0));
+            floor.add(new PreviewDraw(poly, h, Color.WHITE, preview.alpha(), 0));
             return;
         }
         eachTile(f0, g0, f1, g1, h, (tf, tg, top) -> {
@@ -104,9 +120,43 @@ final class ShadowQueue {
             for (int i = 2; i + 3 < poly.length; i += 2) {
                 var part = TileCut.cut(new float[]{poly[0], poly[1], poly[i], poly[i + 1], poly[i + 2], poly[i + 3]}, tf, tg);
                 if (part.length > 0)
-                    (top > Level.FLOOR_H ? raised : floor).add(new PreviewDraw(part, top, preview.alpha(), depth));
+                    (top > Level.FLOOR_H ? raised : floor).add(new PreviewDraw(part, top, Color.WHITE, preview.alpha(), depth));
             }
         });
+    }
+
+    /**
+     * Queues the lane on the ground from the mob at {@code from} to where its rush stops, as wide as it hits, and that
+     * much longer: strong as far as the mob is wound up, faint over the rest. Walls and what rises too high for it to
+     * get up get no piece.
+     */
+    void lane(Vector3 from, RushLaneComponent lane) {
+        var along = new Vector2(lane.end.x - from.x, lane.end.y - from.y);
+        float length = along.len() + lane.halfWidth;
+        // Where it stops there is no way left to show.
+        if (along.len() < LANE_OVER) return;
+        along.nor();
+        float h = Math.max(from.z, lane.end.z) + Collision.STEP_UP;
+        lanePart(from, along, 0, length * lane.charge, lane.halfWidth, h, LANE_CHARGED);
+        lanePart(from, along, length * lane.charge, length, lane.halfWidth, h, LANE_ALPHA);
+    }
+
+    /**
+     * Queues the part of a lane from {@code start} to {@code stop} tiles along it, tile by tile.
+     */
+    private void lanePart(Vector3 from, Vector2 along, float start, float stop, float halfWidth, float h, float alpha) {
+        if (stop <= start) return;
+        float sideF = -along.y * halfWidth, sideG = along.x * halfWidth;
+        float f0 = from.x + along.x * start, g0 = from.y + along.y * start;
+        float f1 = from.x + along.x * stop, g1 = from.y + along.y * stop;
+        float[] corners = {f0 + sideF, g0 + sideG, f1 + sideF, g1 + sideG, f1 - sideF, g1 - sideG, f0 - sideF, g0 - sideG};
+        eachTile(Math.min(f0, f1) - halfWidth, Math.min(g0, g1) - halfWidth, Math.max(f0, f1) + halfWidth,
+            Math.max(g0, g1) + halfWidth, h, (tf, tg, top) -> {
+                if (level.solid(tf, tg) || top > h + LANE_CLIMB) return;
+                var part = TileCut.cut(corners, tf, tg);
+                if (part.length > 0) (top > Level.FLOOR_H ? raised : floor).add(
+                    new PreviewDraw(part, top, Palette.RUSH_LANE, alpha, pieceDepth(tf, tg, top, PREVIEW_BIAS)));
+            });
     }
 
     /**

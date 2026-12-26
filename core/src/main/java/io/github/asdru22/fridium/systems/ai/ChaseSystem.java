@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
+import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -31,7 +32,8 @@ import java.util.List;
  * any distance. A roaming mob ({@link RoamComponent}) with nobody to chase walks to the point
  * {@link RoamSystem} picked, at {@link #ROAM_PACE} of its speed, or home at full speed. Every chaser is also pushed
  * away from chasers closer than {@link #SEPARATION_RADIUS}, so a pack spreads out around the player instead of
- * stacking on one spot. Knocked-back and dying chasers stand still.
+ * stacking on one spot. Knocked-back and dying chasers stand still, and so does one {@link CommittedComponent committed}
+ * to something, unless that moves it.
  */
 public final class ChaseSystem implements GameSystem {
     /**
@@ -105,7 +107,7 @@ public final class ChaseSystem implements GameSystem {
         world.eachEntity(ChaseAIComponent.class, TransformComponent.class, (e, ai, t) -> e.getComponent(VelocityComponent.class).ifPresent(vel -> {
             vel.v.x = 0;
             vel.v.y = 0;
-            if (e.hasComponent(DyingComponent.class)) return;
+            if (e.hasComponent(DyingComponent.class) || e.hasComponent(CommittedComponent.class)) return;
             if (e.getComponent(KnockbackComponent.class).map(KnockbackComponent::active).orElse(false)) return;
 
             steer.setZero();

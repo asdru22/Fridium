@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.StrikeBlow;
+import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
@@ -69,7 +70,7 @@ public final class StrikeSystem implements GameSystem {
             // Once it winds up it stays with that foe, who alone was warned.
             var foe = returning ? null : attack.windingUp() ? targets.still(e, attack.target) : targets.foe(e, t.pos);
             // Knockback does not cancel or block a wind-up: otherwise steady hits keep an enemy from ever striking back.
-            if (e.hasComponent(DyingComponent.class) || foe == null) {
+            if (e.hasComponent(DyingComponent.class) || e.hasComponent(CommittedComponent.class) || foe == null) {
                 attack.windupLeft = -1;
                 return;
             }
