@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.TimeStop;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
+import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.AggressorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -30,7 +31,8 @@ import io.github.asdru22.fridium.physics.Movement;
  * Server side: a mob nobody can reach must never lock the party in. A {@link KeeperComponent} mob that has neither hit
  * nor been hit for {@link #QUIET} seconds goes back to its marker, calm and with no path, its health as it was. A
  * dodged or blocked hit on it counts as one, and so does health lost to anything else. One that is at its marker
- * already, within its roaming, only calms down, so a guard that never left does not move. The time runs only while a
+ * already, within its roaming, only calms down, so a guard that never left does not move. One in the middle of a rush
+ * ({@link CommittedComponent}) finishes it first, as its line is on the floor already. The time runs only while a
  * living hero's time does. Add it after every system that hurts, after {@link DoorLockSystem} and before
  * {@link io.github.asdru22.fridium.systems.net.SnapshotSystem}, which clears the hits taken.
  */
@@ -69,7 +71,7 @@ public final class StuckKeeperSystem implements GameSystem {
             // Its own last hit on a hero, a pet or a totem.
             keeper.quiet = mob.getComponent(AggressorComponent.class)
                 .map(a -> Math.min(keeper.quiet, a.ago)).orElse(keeper.quiet);
-            if (keeper.quiet < QUIET) return;
+            if (keeper.quiet < QUIET || mob.hasComponent(CommittedComponent.class)) return;
             keeper.quiet = 0;
             sendHome(mob, from);
         });

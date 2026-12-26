@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
+import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.AggressorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -107,6 +108,18 @@ class StuckKeeperSystemTest {
         assertSentHome();
         assertEquals(health.max() - 5, health.current());
         assertTrue(door.shut, "it still keeps the door");
+    }
+
+    @Test
+    void aMobInTheMiddleOfARushFinishesItFirst() {
+        stuckAt(14, 2);
+        mob.addComponent(CommittedComponent.class, new CommittedComponent());
+        run(21);
+        assertEquals(14, at().x);
+        assertSame(hero, mob.getComponent(AggroComponent.class).orElseThrow().target);
+        mob.removeComponent(CommittedComponent.class);
+        run(0.25f);
+        assertSentHome();
     }
 
     @Test
