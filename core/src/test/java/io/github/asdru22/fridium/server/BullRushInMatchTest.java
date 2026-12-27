@@ -16,7 +16,7 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A brute in a match rushes at a party of two, and never at a player alone.
+ * A brute in a match rushes at a party of two and at a player alone.
  */
 class BullRushInMatchTest {
     private static final int ANN = 1;
@@ -40,7 +40,7 @@ class BullRushInMatchTest {
         var command = new Protocol.Command();
         command.line = "summon orc_brute";
         match.handle(ANN, command);
-        assertEquals(size.mobAbilities(), match.world().first(RushComponent.class).isPresent());
+        assertTrue(match.world().first(RushComponent.class).isPresent());
 
         outbox.clear();
         for (int i = 0; i < 5 * Network.TICK_RATE; i++) match.tick(Network.TICK);
@@ -51,13 +51,9 @@ class BullRushInMatchTest {
     }
 
     @Test
-    void itRushesAtAPartyOfTwo() {
+    void itRushesAtAPartyOfTwoAndAtOneAlone() {
         // Over a second of warning and half a second's run, in every other tick's snapshot.
-        assertEquals((1 + 0.5) * Network.TICK_RATE / Network.SNAPSHOT_EVERY, announced(new PartySize(2)), 10);
-    }
-
-    @Test
-    void aloneNothingChanges() {
-        assertEquals(0, announced(PartySize.SOLO));
+        for (var size : new PartySize[]{new PartySize(2), PartySize.SOLO})
+            assertEquals((1 + 0.5) * Network.TICK_RATE / Network.SNAPSHOT_EVERY, announced(size), 10, size.toString());
     }
 }

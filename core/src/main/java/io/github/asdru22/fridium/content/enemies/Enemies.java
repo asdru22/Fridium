@@ -41,11 +41,11 @@ public final class Enemies {
         .look(Sprites.CHARACTERS_ORC)
         .sounds(ActorSounds.creature(Sounds.ATTACK_ORC))
         .stat(Stat.MAX_HEALTH, 50)
-        .stat(Stat.DAMAGE, 8)
+        .stat(Stat.DAMAGE, 11)
         .stat(Stat.DEFENSE, 5)
         .level(1)
         .attackKind(Hit.Kind.MELEE)
-        .chase(new EnemyDef.Chase(2.5f, 7, 9, 0.8f).roaming(3))
+        .chase(new EnemyDef.Chase(3.1f, 7, 9, 0.8f).roaming(3))
         .strike(new Strike(1.4f, 0.3f, 1.2f, 0.3f))
         .hop(new EnemyDef.Hop(9, 1))
         .loot(MobDrops.OF_TIER)
@@ -62,11 +62,11 @@ public final class Enemies {
         .look(Sprites.CHARACTERS_ORC_LANCER)
         .sounds(ActorSounds.creature(Sounds.ATTACK_ORC))
         .stat(Stat.MAX_HEALTH, 45)
-        .stat(Stat.DAMAGE, 10)
+        .stat(Stat.DAMAGE, 14)
         .stat(Stat.DEFENSE, 4)
         .level(1)
         .attackKind(Hit.Kind.MELEE)
-        .chase(new EnemyDef.Chase(2.4f, 7, 9, 1.5f).roaming(3))
+        .chase(new EnemyDef.Chase(3.0f, 7, 9, 1.5f).roaming(3))
         .strike(new Strike(2.0f, 0.45f, 1.5f, 0.4f))
         .hop(new EnemyDef.Hop(9, 1))
         .loot(MobDrops.OF_TIER)
@@ -78,18 +78,18 @@ public final class Enemies {
 
     /**
      * A big orc with a heavy blade: slow and tough, its blow hurts and throws far but is long to wind up. Worth about
-     * twice an {@link #ORC}. Against two or more players it also rushes 6 tiles in half a second at a hero 2 to 6 tiles
+     * twice an {@link #ORC}. It also rushes, at a lone player too, 6 tiles in half a second at a hero 2 to 6 tiles
      * away, a second after its line showed, for twice its damage, at most every 10 s.
      */
     public static final EnemyDef ORC_BRUTE = EnemyDef.builder("orc_brute")
         .look(Sprites.CHARACTERS_ORC_BRUTE)
         .sounds(ActorSounds.creature(Sounds.ATTACK_BRUTE))
         .stat(Stat.MAX_HEALTH, 110)
-        .stat(Stat.DAMAGE, 16)
+        .stat(Stat.DAMAGE, 22)
         .stat(Stat.DEFENSE, 10)
         .level(2)
         .attackKind(Hit.Kind.MELEE)
-        .chase(new EnemyDef.Chase(1.7f, 6, 8, 0.8f).roaming(2))
+        .chase(new EnemyDef.Chase(2.2f, 6, 8, 0.8f).roaming(2))
         .strike(new Strike(1.5f, 0.65f, 2.0f, 1.0f))
         .hop(new EnemyDef.Hop(9, 1))
         .loot(MobDrops.OF_TIER)
@@ -107,7 +107,7 @@ public final class Enemies {
         .look(Sprites.CHARACTERS_ORC_SCOUT)
         .sounds(ActorSounds.creature(null))
         .stat(Stat.MAX_HEALTH, 30)
-        .stat(Stat.DAMAGE, 6)
+        .stat(Stat.DAMAGE, 8)
         .stat(Stat.DEFENSE, 2)
         .level(1)
         .attackKind(Hit.Kind.RANGED)
@@ -122,10 +122,12 @@ public final class Enemies {
 
     /**
      * The boss of the grass and castle zones: slow, strong and armored from the front while a pillar of his arena stands.
-     * He charges heroes 2 to 12 tiles away, through cover too: into a pillar, and it falls and leaves him stunned for 5 s.
+     * He charges heroes 2 to 12 tiles away, faster than anyone runs and through cover too: into a pillar, and it falls and
+     * leaves him stunned for 5 s.
      * He slams the floor around him, from which only a pillar or distance saves, and calls up to 2 orcs, one more per
-     * further player. With no pillar left his armor is off, and he is faster and stronger. How long that takes is worked
-     * out in {@code WarlordBalanceTest}. Drawn as a large brute until he has a sprite of his own.
+     * further player. With no pillar left his armor is off, and he is faster, stronger and warns of a
+     * charge for less. How long that takes and how often a hero alone wins, 5 to 7 careful fights of 10, is worked out in
+     * {@code WarlordBalanceTest}. Drawn as a large brute until he has a sprite of his own.
      */
     public static final EnemyDef ORC_WARLORD = EnemyDef.builder("orc_warlord")
         .look(Sprites.CHARACTERS_ORC_BRUTE)
@@ -136,7 +138,7 @@ public final class Enemies {
         .level(5)
         .attackKind(Hit.Kind.MELEE)
         .chase(new EnemyDef.Chase(2.2f, 10, 40, 1))
-        .strike(new Strike(1.9f, 0.65f, 2.0f, 1.0f))
+        .strike(new Strike(2.35f, 0.65f, 2.1f, 1.0f))
         .hop(new EnemyDef.Hop(9, 1))
         .loot(MobDrops.OF_TIER)
         .xp(new XpDrop(90, 110))
@@ -144,9 +146,10 @@ public final class Enemies {
         .facing(FacingComponent.Direction.DOWN_LEFT)
         .ability(Arsenal.of(
             new PillarBound(Effects.ARMORED, Effects.ENRAGED),
-            new BullRush(new Rush(2, 12, 1, 11, 1.6, 2.5f, 9).unstoppable().throughCover().reaching(0.8f)
+            new BullRush(new Rush(2, 12, 0.7f, 18, 1.6, 2.5f, 9).unstoppable().throughCover().reaching(0.8f)
+                .hurriedBy(Effects.ENRAGED, 0.5f)
                 .endingWith(new Crash(Effects.STUNNED, 5))),
-            new GroundSlam(new Slam(3, 4.5f, 1.2f, 1.4, 2, 11)),
+            new GroundSlam(new Slam(3.25f, 4.75f, 1.2f, 1.4, 1, 10.5f)),
             new CallToArms(new Reinforcements(ORC, 2, 1, 12, 25, 1.2f, Effects.CALLING))))
         .boss()
         .scale(1.7f)

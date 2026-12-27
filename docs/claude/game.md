@@ -95,17 +95,18 @@ next game starts a new one from the beginning. Judge new work against this, even
   shows in its own colour on the health bar (the paladin's Overflow skill gives one; its Guard blocks).
 - **Party size**: mobs have more health the more players there are, x1, x1.2, x1.35 and x1.5 for 1 to 4
   (`server/PartySize`); their number and damage stay the same. Players are counted as the party leaves the lobby, the
-  dead too, and the number holds until the session ends, whoever dies or leaves. From 2 players on, mobs also use their
-  **abilities**; alone, the same mobs only strike. A boss uses all it has against one player too.
-- **Growth by depth**: each depth multiplies a mob's health by 1.1, its damage by 1.06 and the XP it gives by 1.15
+  dead too, and the number holds until the session ends, whoever dies or leaves. From 2 players on, mobs also use the
+  **abilities** that take two to answer, so far the lancers' spear wall; alone, the same mobs do without. A boss uses all it
+  has against one player too, and a brute its rush.
+- **Growth by depth**: each depth multiplies a mob's health by 1.1, its damage by 1.09 and the XP it gives by 1.15
   (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. Heroes
   stop growing at level 30 and mobs never do. The training dummy does not grow.
 - **Spear wall** (lancers' ability): lancers within 2 tiles of each other are linked, shown by an orange line on the
   floor between them. A linked one takes 60% less damage from the half circle it faces, however many it is linked to, and
   full damage from behind. It is always on while they are close, and they do not seek each other out: get behind one, or
   pull them apart.
-- **Bull rush** (brutes' ability): a brute chasing a hero 2 to 6 tiles away, with a clear way, stands still for a second
-  while a red lane on the floor fills up, then rushes 6 tiles along it in half a second. It hits everyone in the lane once,
+- **Bull rush** (brutes' ability, against one player too): a brute chasing a hero 2 to 6 tiles away, with a clear
+  way, stands still for a second while a red lane on the floor fills up, then rushes 6 tiles along it in half a second. It hits everyone in the lane once,
   pets and totems too, for twice its damage, and throws them out of the way. The lane is fixed once it shows, and cut short
   where something stops the brute: step aside. A hero's own hit from behind while the lane fills up ends it. At most every
   10 s, interrupted ones included.
@@ -113,9 +114,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   name, health and effects at the top of the window. Nothing pushes him. While a pillar stands he is **armored**: hits from
   the half circle he faces do 35%, those from behind everything. He does one thing at a time, each shown first:
   - **Charge**, at heroes 2 to 12 tiles away, behind cover or not, at most every 9 s: a lane as the brute's, which no hit
-    interrupts. Into a pillar, the pillar falls and he is **stunned** for 5 s: he stands still, takes 50% more damage and
-    his armor does not help. Into a wall, nothing.
-  - **Slam**, with a hero within 3 tiles in sight, at most every 11 s: the floor 4.5 tiles around him turns red for over a
+    interrupts, shown for 0.7 s, or 0.5 s once he is enraged, and run at 18 tiles per second. Into a pillar, the
+    pillar falls and he is **stunned** for 5 s: he stands still, takes 50% more damage and his armor does not help. Into a wall, nothing.
+  - **Slam**, with a hero within 3.25 tiles in sight, at most every 10.5 s: the floor 4.75 tiles around him turns red for over a
     second, then everyone on it is hit. A pillar is cover, and what it covers stays clear.
   - **Call**, 12 s into the fight and at most every 25 s: orcs come to his side, up to 2 at once and 1 more for each
     further living hero. They give no XP, coins or items, keep no door shut, die with him, and are gone after a reload.
@@ -123,12 +124,14 @@ next game starts a new one from the beginning. Judge new work against this, even
   With no pillar left his armor is off for good, and he is **enraged**: 25% more damage, 35% faster, shorter waits. All of
   that follows from the pillars that stand, so a reload changes nothing: it keeps them and his share of health. Where there
   are no pillars, as when summoned elsewhere, he is enraged from the start. A fight lasts about 2 to 3 minutes alone and 1
-  for four players with second-tier items and no skills (`WarlordBalanceTest`).
+  to 2 for four players with second-tier items and no skills. Alone, every class wins 5 to 7 careful fights of 10 on
+  average over depths 4 to 6, more at 4 and fewer at 6 (`WarlordBalanceTest`).
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
-  range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far; a mob that
-  strays too far from home walks back, ignoring heroes on the way. Today's mobs are four orcs (plain, lancer with a long reach, slow tough brute, frail scout
-  that slings stones). The plain orc is slower
-  than a hero so it can be outrun, but it hops full blocks where heroes must jump (`content/enemies/Enemies`).
+  range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far, and
+  wakes the rest of its camp (the mobs that start within 3 tiles of each other), except those already after somebody; a mob
+  that strays too far from home walks back, ignoring heroes on the way. Today's mobs are four orcs (plain, lancer with a
+  long reach, slow tough brute, frail scout that slings stones). All are slower than any hero, so they can be outrun, the
+  plain orc only just, but they hop full blocks where heroes must jump (`content/enemies/Enemies`).
 - **Pets** (summoned, one of each kind per owner, follow and fight for their owner, pulled back when too far) and
   **totems** (planted at the caster's feet, act on a timer in a radius: damage, shoot, heal, shield) come from
   abilities and artefacts.

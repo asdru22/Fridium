@@ -35,7 +35,7 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Projectile look | `content/projectiles/ProjectileStyle`, an `entities/ProjectileLook` class (`draw`, `launched`, `impact`; the last two also play its sounds), entry in `entities/ProjectileSprites`. |
 | Area on the floor, one-off flash | `components/ability/AreaComponent` with `content/AreaLook`, `entities/AreaFlash`. |
 | Enemy or pet attack that is not a plain melee hit | A `combat/StrikeBlow` class in `combat/strikes/` (e.g. `ShotBlow`), passed to `combat/Strike`; run by `systems/combat/StrikeSystem`. |
-| Mob ability, only against 2 or more players (a boss's always) | A `content/enemies/MobAbility` class (e.g. `SpearWall`) set with `EnemyBuilder.ability`; its `give` adds the components and perks. Several: `Arsenal.of(...)`. |
+| Mob ability, only against 2 or more players (a boss's always, and one whose `alone()` is true) | A `content/enemies/MobAbility` class (e.g. `SpearWall`) set with `EnemyBuilder.ability`; its `give` adds the components and perks. Several: `Arsenal.of(...)`. |
 | Boss | `EnemyBuilder.boss()`, named by its zones in `content/route/Zones`; made of the parts in `docs/claude/combat.md`, "Bosses". |
 | Attack a mob announces on the floor | Lane: `combat/Rush` (`BullRush`), what it does as it ends: a `combat/RushEnd` class. Area with cover: `combat/Slam` (`GroundSlam`). A new kind: a system beside `SlamSystem` that asks `ai/AttackChance`, adds `CommittedComponent` and warns `Network.DRAWN_LATE` longer. |
 | Mob calls others | `combat/Reinforcements` (`CallToArms`), `systems/ai/ReinforcementSystem`. |

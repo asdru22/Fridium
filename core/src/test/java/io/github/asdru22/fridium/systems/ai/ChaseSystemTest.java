@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
+import io.github.asdru22.fridium.components.ai.CampComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -21,6 +22,7 @@ import io.github.asdru22.fridium.entities.PetSpawner;
 import io.github.asdru22.fridium.systems.combat.StrikeSystem;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -136,5 +138,53 @@ class ChaseSystemTest {
         var pet = PetSpawner.spawn(world, Pets.WOLF, owner, 2, 1, Level.FLOOR_H);
         hit(pet, orc);
         assertSame(owner, aggro(orc).target);
+    }
+
+    private void camp(Entity... mobs) {
+        var camp = new CampComponent(List.of(mobs));
+        for (var mob : mobs) mob.addComponent(CampComponent.class, camp);
+    }
+
+    @Test
+    void aHitOnOneOfACampWakesAllOfItAndNobodyElse() {
+        Entity hit = orc(1, 1), mate = orc(1, 3), stranger = orc(3, 2);
+        camp(hit, mate);
+        var hero = hero(20, 1);
+        hit(hero, hit);
+        world.update(0.05f);
+        assertSame(hero, aggro(mate).target);
+        assertTrue(vx(mate) > 0, "comes along");
+        assertNull(aggro(stranger).target);
+        assertEquals(0, vx(stranger), 1e-4f);
+    }
+
+    @Test
+    void aMateAlreadyAfterSomebodyKeepsToThem() {
+        Entity hit = orc(10, 0), angry = orc(10, 2), chasing = orc(5, 3);
+        camp(hit, angry, chasing);
+        Entity near = hero(3, 3), far = hero(22, 1);
+        hit(near, angry);
+        aggro(hit).calm();
+        aggro(chasing).calm();
+        world.update(0.05f);
+        assertTrue(vx(chasing) < 0, "it noticed the near one");
+
+        hit(far, hit);
+        assertSame(far, aggro(hit).target);
+        assertSame(near, aggro(angry).target);
+        assertNull(aggro(chasing).target);
+        world.update(0.05f);
+        assertTrue(vx(chasing) < 0);
+    }
+
+    @Test
+    void hittingOneAgainKeepsItsMatesAngry() {
+        Entity hit = orc(1, 1), mate = orc(1, 3);
+        camp(hit, mate);
+        var hero = hero(20, 1);
+        hit(hero, hit);
+        aggro(mate).left = 1;
+        hit(hero, hit);
+        assertEquals(EnemyDef.Chase.AGGRO_SECONDS, aggro(mate).left);
     }
 }

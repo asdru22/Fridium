@@ -68,9 +68,9 @@ class RushSystemTest {
     private static final int WINDUP = Math.round((RUSH.warning() + Network.DRAWN_LATE) / TICK);
     private static final String OPEN = ".".repeat(20);
     /**
-     * What a rush of a brute as defined deals to someone without defense.
+     * What a strike and a rush of a brute as defined deal to someone without defense.
      */
-    private static final double DAMAGE = 32;
+    private static final double STRIKE = 22, DAMAGE = 2 * STRIKE;
 
     private Level level;
     private World world;
@@ -115,6 +115,7 @@ class RushSystemTest {
      */
     private Entity rusher(float f, float g, Rush rush) {
         var mob = EnemySpawner.spawn(world, Enemies.ORC_BRUTE, f, g);
+        mob.getComponent(PerksComponent.class).orElseThrow().remove(BullRush.class);
         new BullRush(rush).give(mob);
         return mob;
     }
@@ -270,7 +271,8 @@ class RushSystemTest {
                 open();
                 rusher(3, 5, new Rush(2, 6, 0.1f, speed, 2, 1, 10));
                 var hero = hero(f, 5);
-                ticks(80);
+                // Too few for it to walk up and strike.
+                ticks(60);
                 assertEquals(DAMAGE, lost(hero), 1e-6, speed + " tiles per second at " + f);
             }
         }
@@ -356,7 +358,7 @@ class RushSystemTest {
         ticks(Math.round(RUSH.cooldown() / TICK) - 30);
         assertEquals(RushComponent.Phase.READY, rush(brute).phase);
         assertTrue(rush(brute).cooldown > 0);
-        assertTrue(lost(hero) > 0 && lost(hero) % 16 == 0, "back to its strikes of 16: " + lost(hero));
+        assertTrue(lost(hero) > 0 && lost(hero) % STRIKE == 0, "back to its strikes: " + lost(hero));
     }
 
     @Test
@@ -472,7 +474,7 @@ class RushSystemTest {
         ticks(30);
         assertTrue(pos(brute).x < f, "walks back to the hero");
         ticks(400);
-        assertEquals(0, lost(hero) % 16);
+        assertEquals(0, lost(hero) % STRIKE);
         assertTrue(lost(hero) > 0, "and strikes it");
     }
 

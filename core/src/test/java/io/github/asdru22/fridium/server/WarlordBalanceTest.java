@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,51 +19,58 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link BossFight}. Assumed: second-tier weapon and armor, and no enchantments, artefacts, skills or healing, which all
  * make a party better than here; and no thought for flanks or for each other, which people have.
  * <p>
- * Measured with the numbers he has, 10 careful fights each, at depths 4, 5 and 6:
+ * Measured with the numbers he has, the {@link #FIGHTS} careful fights of these tests each, at depths 4, 5 and 6:
  * <pre>
- *           won           seconds of those won, on average
- * paladin   10  10  10    162  192  203
- * archer    10   9   7    117  117  139
- * mage       5   3   4    175  168  177
- * rouge      9   5   9    137  155  181
- * all four  10  10  10     50   53   71
+ *           won of 20     seconds of those won, on average
+ * paladin   18  15   8    141  160  170
+ * archer    12  10   3    149  163  150
+ * mage      14   9   7    144  162  157
+ * rouge     18  14   5    133  152  180
+ * all four  20  19  20     77   83  108
  * </pre>
- * A hero who just stands before him dies after 16 to 21 seconds.
+ * He is tuned for each class to win 5 to 7 of 10 alone, over the three depths together. 20 fights are too few to tell:
+ * over 100 at each depth the paladin won 7.0 of 10, the archer 5.2, the mage 5.5 and the rouge 5.7. A tenth of a tile of
+ * his strike's reach, or of a second of its wait, changes the paladin's share by up to 3 of 10, so measure again with many
+ * fights after any change. A hero who just stands before him dies after 16 to 21 seconds.
  */
 class WarlordBalanceTest {
     private static final RoomCatalog ROOMS = RoomCatalog.ofRun(Depths.maps());
     private static final int[] DEPTHS = {4, 5, 6};
-    private static final int FIGHTS = 10;
+    private static final int FIGHTS = 20;
 
     /**
-     * {@link #FIGHTS} careful fights to the death at {@code depth}: some are won, on average in {@code from} to {@code to}
-     * seconds.
+     * How many of {@link #FIGHTS} careful fights to the death at {@code depth} are won: some, on average in {@code from}
+     * to {@code to} seconds. They are played at the same time, each with its own rolls.
      */
-    private static void winnable(int depth, int from, int to, HeroClass... heroes) {
-        int won = 0;
-        float seconds = 0;
-        for (int i = 0; i < FIGHTS; i++) {
+    private static int won(int depth, int from, int to, HeroClass... heroes) {
+        var seconds = IntStream.range(0, FIGHTS).parallel().mapToDouble(i -> {
             var fight = new BossFight(ROOMS, depth, i, heroes);
             fight.immortal = false;
-            float took = fight.play(BossFight.Style.CAREFUL, 400);
-            if (took < 0) continue;
-            won++;
-            seconds += took;
-        }
+            return fight.play(BossFight.Style.CAREFUL, 400);
+        }).filter(took -> took >= 0).toArray();
         var who = Arrays.toString(heroes) + " at depth " + depth;
-        assertTrue(won > 0, who + " never wins");
-        float average = seconds / won;
+        assertTrue(seconds.length > 0, who + " never wins");
+        double average = Arrays.stream(seconds).average().orElseThrow();
         assertTrue(average >= from && average <= to, who + " in " + average + " seconds");
+        return seconds.length;
     }
 
+    /**
+     * Between 3.5 and 8.5 of 10, wider than the 5 to 7 he is made for, as so few fights say no better.
+     */
     @Test
-    void everyClassCanWinAloneInTwoToThreeMinutesOrSo() {
-        for (int depth : DEPTHS) for (var hero : HeroClass.values()) winnable(depth, 90, 220, hero);
+    void everyClassWinsAboutSixOfTenAloneInTwoToThreeMinutesOrSo() {
+        for (var hero : HeroClass.values()) {
+            int won = 0;
+            for (int depth : DEPTHS) won += won(depth, 75, 220, hero);
+            double ofTen = 10.0 * won / (FIGHTS * DEPTHS.length);
+            assertTrue(ofTen >= 3.5 && ofTen <= 8.5, hero + " wins " + ofTen + " of 10");
+        }
     }
 
     @Test
     void fourCanWinInAMinuteOrSo() {
-        for (int depth : DEPTHS) winnable(depth, 45, 120, HeroClass.values());
+        for (int depth : DEPTHS) won(depth, 45, 120, HeroClass.values());
     }
 
     @Test

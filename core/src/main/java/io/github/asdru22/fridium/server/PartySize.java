@@ -26,7 +26,8 @@ record PartySize(int players) {
     }
 
     /**
-     * Whether mobs use their {@link io.github.asdru22.fridium.content.enemies.MobAbility}: they take two to answer.
+     * Whether mobs use every {@link io.github.asdru22.fridium.content.enemies.MobAbility}: some take two to answer, the
+     * others they use against one player too.
      */
     boolean mobAbilities() {
         return players >= 2;

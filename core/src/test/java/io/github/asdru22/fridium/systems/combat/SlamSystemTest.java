@@ -37,6 +37,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class SlamSystemTest {
     private static final Slam SLAM = new Slam(3, 4.5f, 1.2f, 2, 1, 5);
+    /**
+     * What it deals when an orc does it, to someone without defense.
+     */
+    private static final double DAMAGE = 11 * 2;
     private static final int WINDUP = Math.round((SLAM.warning() + Network.DRAWN_LATE) / Network.TICK);
 
     private Level level;
@@ -97,12 +101,12 @@ class SlamSystemTest {
         assertEquals(0, lost(near), "announced, not yet landed");
         ticks(3);
         assertFalse(slam().announced());
-        assertEquals(8 * 2, lost(near), 1e-6);
-        assertEquals(8 * 2, lost(far), 1e-6, "all the way out");
+        assertEquals(DAMAGE, lost(near), 1e-6);
+        assertEquals(DAMAGE, lost(far), 1e-6, "all the way out");
         assertEquals(0, lost(outside));
         assertEquals(0, lost(covered), "behind the pillar");
         ticks(60);
-        assertEquals(16, lost(near), 1e-6);
+        assertEquals(DAMAGE, lost(near), 1e-6);
         assertEquals(5, slam().cooldown + 1, 0.1);
     }
 

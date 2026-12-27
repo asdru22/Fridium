@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.components.ai.CampComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.loot.LootTier;
@@ -21,9 +22,11 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.BossMarkers;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.level.MobCamps;
 import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.server.route.Exit;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -39,6 +42,10 @@ final class MarkerSpawner {
     private final PartySize size;
     private final MobGrowth growth;
     private final LootTier tier;
+    /**
+     * The camp of each mob marker, one for all markers of a camp, filled as its mobs spawn.
+     */
+    private final Map<Marker, CampComponent> camps = new HashMap<>();
 
     /**
      * Spawns into {@code world} what {@code level} places, private loot belonging to players as {@code ids} says, with
@@ -53,6 +60,11 @@ final class MarkerSpawner {
         this.size = size;
         this.growth = growth.tougher(size.mobHealth());
         this.tier = tier;
+        var mobs = level.markers(MarkerKind.MOB);
+        for (var at : mobs) if (!camps.containsKey(at)) {
+            var camp = new CampComponent(new ArrayList<>());
+            for (var mate : MobCamps.around(at, mobs)) camps.put(mate, camp);
+        }
     }
 
     /**
@@ -97,6 +109,9 @@ final class MarkerSpawner {
         var mob = EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g(),
             growth, tier, size.mobAbilities());
         placed(at, mob);
+        var camp = camps.get(at);
+        camp.mobs().add(mob);
+        mob.addComponent(CampComponent.class, camp);
         return mob;
     }
 

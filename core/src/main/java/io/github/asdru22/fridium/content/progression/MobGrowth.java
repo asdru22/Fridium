@@ -17,7 +17,7 @@ public record MobGrowth(double health, double damage, double xp) {
     /**
      * What each depth multiplies the factors of the one before by.
      */
-    private static final MobGrowth PER_DEPTH = new MobGrowth(1.1, 1.06, 1.15);
+    private static final MobGrowth PER_DEPTH = new MobGrowth(1.1, 1.09, 1.15);
 
     /**
      * The factors of a room at {@code depth}, 1 being the first of the run.

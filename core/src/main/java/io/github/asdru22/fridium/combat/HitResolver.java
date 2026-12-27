@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.combat;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
+import io.github.asdru22.fridium.components.ai.CampComponent;
 import io.github.asdru22.fridium.components.combat.*;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
@@ -132,7 +133,7 @@ public final class HitResolver {
      * {@link #hitBack}, so it cannot start an endless exchange.
      * Whoever landed one on the heroes' team is an {@link AggressorComponent} from then on.
      * A mob with an {@link AggroComponent} gets angry with the attacker's {@link Credit#sourceOf source}, whether the
-     * hit lands or not.
+     * hit lands or not, and wakes the rest of its {@link CampComponent camp}.
      * Callers check {@link #canHit} first.
      */
     public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
@@ -176,7 +177,10 @@ public final class HitResolver {
      */
     private void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback, Runnable frames) {
         var source = Credit.sourceOf(attacker);
-        if (source != null) target.getComponent(AggroComponent.class).ifPresent(aggro -> aggro.provoke(source));
+        if (source != null) {
+            target.getComponent(AggroComponent.class).ifPresent(aggro -> aggro.provoke(source));
+            target.getComponent(CampComponent.class).ifPresent(camp -> camp.wake(target, source));
+        }
         for (var perk : perks(attacker)) hit = perk.outgoing(attacker, target, hit);
         if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
             avoid(target, hit.dodge(), frames);

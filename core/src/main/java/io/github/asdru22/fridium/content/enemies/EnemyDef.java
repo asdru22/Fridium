@@ -32,7 +32,8 @@ import java.util.Map;
  * @param coins      coins it drops for every player when it dies, rolled for each separately
  * @param effects    timed effects it spawns with, and seconds each lasts
  * @param facing     way it looks as it spawns, kept by one that stays put
- * @param ability    what it also does, against a party of two or more unless it is a boss; null for nothing
+ * @param ability    what it also does, against a party of two or more, or always if it is a boss or the
+ *                   ability is one for a {@link MobAbility#alone lone} player too; null for nothing
  * @param refill     if not null it cannot be killed: seconds without a hit after which its health refills
  * @param boss       whether it is a boss: it uses its ability against one player too, nothing pushes it, everyone sees its
  *                   health at the top of the window, and the chests of its room stay shut while it lives

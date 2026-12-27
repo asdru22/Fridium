@@ -137,7 +137,7 @@ public final class RushSystem implements GameSystem {
         if (path.length() < SHORTEST || def.needsSight() && path.length() < distance - SHORT) return;
 
         rush.phase = RushComponent.Phase.WINDUP;
-        rush.windup = rush.windupLeft = def.warning() + Network.DRAWN_LATE;
+        rush.windup = rush.windupLeft = def.warning(mob) + Network.DRAWN_LATE;
         rush.dir.set(dir);
         rush.end.set(path.end());
         rush.length = rush.left = path.length();

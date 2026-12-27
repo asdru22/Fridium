@@ -160,6 +160,19 @@ class WarlordTest {
     }
 
     @Test
+    void enragedHeWarnsOfAChargeForLess() {
+        for (boolean enraged : new boolean[]{false, true}) {
+            var fight = fight(HeroClass.PALADIN);
+            if (enraged) topple(fight, 4);
+            ticks(fight, 0.1f);
+            ready(fight, 6, 12, 2, 12);
+            var rush = fight.boss().getComponent(RushComponent.class).orElseThrow();
+            for (int i = 0; i < 60 && !rush.announced(); i++) fight.match.tick(Network.TICK);
+            assertEquals((enraged ? 0.5f : 0.7f) + Network.DRAWN_LATE, rush.windup, 1e-6);
+        }
+    }
+
+    @Test
     void aChargeIntoAWallDoesNothing() {
         var fight = fight(HeroClass.PALADIN);
         ready(fight, 6, 12, 2, 12);

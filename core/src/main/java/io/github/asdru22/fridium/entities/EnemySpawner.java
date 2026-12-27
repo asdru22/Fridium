@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.physics.HopComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.content.enemies.MobAbility;
 import io.github.asdru22.fridium.content.loot.LootTier;
 import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
@@ -43,7 +44,7 @@ public final class EnemySpawner {
     /**
      * Spawns {@code def} grown by {@code growth}: its {@link Stat#MAX_HEALTH}, its {@link Stat#DAMAGE} and the XP it
      * gives, dropping what {@code tier} says, and with its {@link EnemyDef#ability}, if it has one, when
-     * {@code abilities} are on or it is a boss. One that cannot be
+     * {@code abilities} are on, the ability needs no party ({@link MobAbility#alone}) or it is a boss. One that cannot be
      * killed ({@link EnemyDef#refill}) is target practice and stays as defined.
      */
     public static Entity spawn(World world, EnemyDef def, float f, float g, MobGrowth growth,
@@ -84,7 +85,7 @@ public final class EnemySpawner {
         if (def.loot() != null) enemy.addComponent(LootComponent.class, new LootComponent(def.loot().in(tier), def.coins()));
         if (def.refill() != null)
             enemy.addComponent(UnkillableComponent.class, new UnkillableComponent(def.refill()));
-        if (def.ability() != null && (abilities || def.boss())) def.ability().give(enemy);
+        if (def.ability() != null && (abilities || def.boss() || def.ability().alone())) def.ability().give(enemy);
         return enemy;
     }
 }
