@@ -41,9 +41,10 @@ final class MessageCodec {
         var input = new BoundedInput(bytes, offset);
         // Asked before the rest is read, as reading alone may already cost memory.
         var registration = kryo.readClass(input);
-        if (registration == null || !accepted.isAssignableFrom(registration.getType()))
+        Class<?> type = registration == null ? null : registration.getType();
+        if (type == null || !accepted.isAssignableFrom(type))
             throw new KryoException("Unexpected message " + registration);
-        return kryo.readObject(input, registration.getType());
+        return kryo.readObject(input, type);
     }
 
     /**

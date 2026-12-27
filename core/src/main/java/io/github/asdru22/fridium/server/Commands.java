@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.command.Arguments;
 import io.github.asdru22.fridium.command.CommandException;
 import io.github.asdru22.fridium.command.Param;
+import io.github.asdru22.fridium.command.Summonable;
 import io.github.asdru22.fridium.command.Syntax;
 import io.github.asdru22.fridium.command.Syntaxes;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -12,11 +13,14 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.loot.LootTier;
+import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.text.Txt;
@@ -26,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.Consumer;
 
 /**
  * What each command of {@link Syntaxes} does in one {@link Match}, always to the player who typed it. Who may use them is
@@ -33,7 +38,7 @@ import java.util.SplittableRandom;
  */
 final class Commands {
     /**
-     * Tiles, in each direction, several mobs summoned at once are scattered from the spot.
+     * Tiles, in each direction, several mobs or NPCs summoned at once are scattered from the spot.
      */
     private static final float SCATTER = 1;
     /**
@@ -54,15 +59,34 @@ final class Commands {
      */
     private final LootTier tier;
     private final SplittableRandom rng;
+    /**
+     * Told of each NPC summoned, which came too late to meet the party with those of the map.
+     */
+    private final Consumer<Entity> npcCame;
+    private final Summonable.Summoner summoner = new Summonable.Summoner() {
+        @Override
+        public Entity mob(EnemyDef def, float f, float g) {
+            return EnemySpawner.spawn(world, def, f, g, growth, tier, size.mobAbilities());
+        }
+
+        @Override
+        public Entity npc(NpcDef def, float f, float g) {
+            var npc = Npc.spawn(world, def, f, g);
+            npcCame.accept(npc);
+            return npc;
+        }
+    };
     private final Map<Syntax, Action> actions = new HashMap<>();
 
-    Commands(World world, Level level, PartySize size, MobGrowth growth, LootTier tier, SplittableRandom rng) {
+    Commands(World world, Level level, PartySize size, MobGrowth growth, LootTier tier, SplittableRandom rng,
+             Consumer<Entity> npcCame) {
         this.world = world;
         this.level = level;
         this.size = size;
         this.growth = growth.tougher(size.mobHealth());
         this.tier = tier;
         this.rng = rng;
+        this.npcCame = npcCame;
         actions.put(Syntaxes.SUMMON, this::summon);
         actions.put(Syntaxes.GIVE, this::give);
         actions.put(Syntaxes.COIN, this::coin);
@@ -101,7 +125,7 @@ final class Commands {
     }
 
     /**
-     * Mobs appear where the hero aims, or at its feet if nothing can stand there. They come from no marker, so a reload
+     * Mobs and NPCs appear where the hero aims, or at its feet if nothing can stand there. They come from no marker, so a reload
      * loses them.
      */
     private Protocol.CommandReply summon(Caller by, Arguments args) throws CommandException {
@@ -110,17 +134,16 @@ final class Commands {
         var target = hero.getComponent(AimComponent.class).orElseThrow().target;
         boolean aimed = standable(target.x, target.y);
         float f = aimed ? target.x : pos.x, g = aimed ? target.y : pos.y;
-        var mob = args.get(Syntaxes.MOB);
+        var who = args.get(Syntaxes.WHO);
         int count = args.find(Syntaxes.COUNT).orElse(1);
         for (int i = 0; i < count; i++) {
             float sf = f + scatter(count), sg = g + scatter(count);
             boolean fits = standable(sf, sg);
-            var spawned = EnemySpawner.spawn(world, mob, fits ? sf : f, fits ? sg : g, growth, tier,
-                size.mobAbilities());
+            var spawned = who.summon(summoner, fits ? sf : f, fits ? sg : g);
             if (aimed || fits) Grounding.ground(level, spawned);
             else Grounding.ground(level, spawned, pos.z);
         }
-        return done(Txt.COMMAND_SUMMONED, mob.id(), count);
+        return done(Txt.COMMAND_SUMMONED, who.id(), count);
     }
 
     private float scatter(int count) {

@@ -8,6 +8,8 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
+import io.github.asdru22.fridium.components.npc.NpcComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
@@ -121,6 +123,55 @@ class CommandsTest {
         assertEquals(2, lancers.size());
         assertArrayEquals(new int[]{lancers.get(1).id}, lancers.get(0).links);
         assertNull(lancers.get(1).links);
+    }
+
+    /**
+     * Summons {@code npc} beside the host's hero and clicks it; returns its network id.
+     */
+    private int visit(String npc) {
+        var hero = body(TransformComponent.class).pos;
+        body(AimComponent.class).target.set(hero.x + 1, hero.y);
+        ok("summon " + npc);
+        matches.tick(Network.TICK);
+        var interact = new Protocol.Interact();
+        interact.id = matches.match().world().first(NpcComponent.class).orElseThrow()
+            .getComponent(NetIdComponent.class).orElseThrow().id();
+        matches.handle(HOST, interact);
+        matches.tick(Network.TICK);
+        var visit = outbox.to(HOST, Protocol.NpcVisit.class).getLast();
+        assertEquals(interact.id, visit.npc);
+        assertEquals(npc, visit.kind);
+        return interact.id;
+    }
+
+    @Test
+    void aSummonedMerchantSellsThoughItCameAfterThePartyMetTheOthers() {
+        matches.tick(Network.TICK);
+        ok("coin set 1000000");
+        int merchant = visit("merchant");
+        var stock = outbox.to(HOST, Protocol.StockState.class).getLast();
+        assertTrue(stock.items.length > 0);
+        var buy = new Protocol.BuyItem();
+        buy.npc = merchant;
+        buy.entry = 0;
+        matches.handle(HOST, buy);
+        assertEquals(1000000 - stock.prices[0], sheet().progress().coins());
+        assertNull(outbox.to(HOST, Protocol.StockState.class).getLast().items[0]);
+    }
+
+    /**
+     * Before the first tick, when the party has met no NPC yet.
+     */
+    @Test
+    void aMerchantSummonedAtOnceSellsToo() {
+        visit("merchant");
+        assertTrue(outbox.to(HOST, Protocol.StockState.class).getLast().items.length > 0);
+    }
+
+    @Test
+    void aSummonedEnchanterOpensItsWindow() {
+        matches.tick(Network.TICK);
+        visit("enchanter");
     }
 
     @Test

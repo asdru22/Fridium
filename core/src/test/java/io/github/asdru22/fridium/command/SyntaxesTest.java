@@ -18,7 +18,7 @@ class SyntaxesTest {
     void readsValuesAndLeavesOutOptionalOnes() throws CommandException {
         var parsed = Syntaxes.parse(" /summon  orc ");
         assertSame(Syntaxes.SUMMON, parsed.syntax());
-        assertSame(Enemies.ORC, parsed.args().get(Syntaxes.MOB));
+        assertEquals(new Summonable.Mob(Enemies.ORC), parsed.args().get(Syntaxes.WHO));
         assertEquals(Optional.empty(), parsed.args().find(Syntaxes.COUNT));
         assertEquals(3, Syntaxes.parse("summon orc 3").args().get(Syntaxes.COUNT));
     }
@@ -42,11 +42,19 @@ class SyntaxesTest {
         assertEquals(List.of("summon", "skillpoints"), Syntaxes.complete("s"));
         assertEquals(List.of("effect"), Syntaxes.complete("ef"));
         assertEquals(List.of("give", "clear"), Syntaxes.complete("effect "));
+        assertEquals(List.of("merchant"), Syntaxes.complete("summon mer"));
+        assertEquals(List.of("enchanter"), Syntaxes.complete("summon en"));
         assertEquals(List.of("strength"), Syntaxes.complete("effect give str"));
         assertEquals(List.of("add", "set", "remove"), Syntaxes.complete("xp "));
         assertEquals(List.of("kill", "add", "set", "remove"), Syntaxes.complete("health "));
         assertEquals(List.of(), Syntaxes.complete("xp add "));
         assertEquals("/xp <add|set|remove> <amount>", Syntaxes.usage("xp add "));
+    }
+
+    @Test
+    void noMobAndNpcShareAName() {
+        var options = Syntaxes.WHO.options();
+        assertEquals(options.size(), options.stream().distinct().count());
     }
 
     @Test

@@ -278,7 +278,7 @@ final class Match {
             .addSystem(snapshots);
         // The level the game starts on is no room of the run, so it has no depth.
         var growth = place.room() == null ? MobGrowth.NONE : MobGrowth.atDepth(place.room().depth());
-        commands = new Commands(world, level, size, growth, tier(), rng);
+        commands = new Commands(world, level, size, growth, tier(), rng, npc -> npcs.came(npc, party()));
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
         var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth, tier());
@@ -483,13 +483,17 @@ final class Match {
      */
     void tick(float delta) {
         boolean respawns = place.rules().respawns();
-        var party = new ArrayList<Player>();
-        for (var player : players.values()) party.add(player);
-        npcs.meet(world, party);
+        npcs.meet(world, party());
         if (!respawns) graves.place();
         world.update(delta);
         if (respawns) respawnDead();
         else graves.reviveHeld();
+    }
+
+    private List<Player> party() {
+        var party = new ArrayList<Player>();
+        for (var player : players.values()) party.add(player);
+        return party;
     }
 
     /**

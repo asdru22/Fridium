@@ -23,7 +23,7 @@ import java.util.function.Function;
 final class LevelRecorder {
     private final LevelState state;
     /**
-     * For loot of a chest that came from no marker, which need not roll the same again.
+     * For loot of a chest and stock of a merchant that came from no marker, which need not roll the same again.
      */
     private final SplittableRandom rng;
     /**
@@ -173,17 +173,17 @@ final class LevelRecorder {
     }
 
     /**
-     * What {@code merchant}, which came from a marker, sells: rolled by {@code roll} the first time, with random
-     * numbers of its own, and kept from then on.
+     * What {@code merchant} sells: for one of the map, rolled by {@code roll} the first time, with random numbers of
+     * its own, and kept from then on. One that came from no marker, as a summoned one, is lost on a reload, so its
+     * stock is rolled on every call and not kept.
      */
     Stock stock(Entity merchant, Function<SplittableRandom, Stock> roll) {
-        var marker = marker(merchant).orElseThrow(() -> new IllegalArgumentException("A merchant without a marker"));
-        return state.stock(marker).orElseGet(() -> {
+        return marker(merchant).map(marker -> state.stock(marker).orElseGet(() -> {
             var stock = roll.apply(state.rng(marker, "stock"));
             state.stock(marker, stock);
             changed = true;
             return stock;
-        });
+        })).orElseGet(() -> roll.apply(rng));
     }
 
     /**

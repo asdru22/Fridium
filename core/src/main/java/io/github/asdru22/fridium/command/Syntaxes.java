@@ -2,8 +2,6 @@ package io.github.asdru22.fridium.command;
 
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
-import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.text.Txt;
@@ -22,7 +20,7 @@ public final class Syntaxes {
      */
     public static final int MOST = 1_000_000_000;
 
-    public static final Param<EnemyDef> MOB = new Param.Choice<>("mob", Enemies::all, EnemyDef::id);
+    public static final Param<Summonable> WHO = new Param.Choice<>("mob|npc", Summonable::all, Summonable::id);
     public static final Param<ItemDef> ITEM = new Param.Choice<>("item", Items::all, ItemDef::id);
     public static final Param<EffectDef> EFFECT = new Param.Choice<>("effect", Effects::all, EffectDef::id);
     public static final Param<Change> CHANGE =
@@ -35,7 +33,7 @@ public final class Syntaxes {
      */
     public static final Param<Float> AMPLIFIER = new Param.Decimal("amplifier", 0.1f, 100);
 
-    public static final Syntax SUMMON = Syntax.of("summon", 1, MOB, COUNT);
+    public static final Syntax SUMMON = Syntax.of("summon", 1, WHO, COUNT);
     public static final Syntax GIVE = Syntax.of("give", 1, ITEM, COUNT);
     public static final Syntax COIN = Syntax.of("coin", 2, CHANGE, AMOUNT);
     public static final Syntax XP = Syntax.of("xp", 2, CHANGE, AMOUNT);

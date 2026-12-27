@@ -48,6 +48,14 @@ final class NpcServices implements VisitSystem.Listener {
     }
 
     /**
+     * {@code npc} came into the world after it was made, as one summoned does: it meets {@code party} now, or with the
+     * others if they have not yet.
+     */
+    void came(Entity npc, Collection<Player> party) {
+        if (met) service(npc.getComponent(NpcComponent.class).orElseThrow().def()).met(npc, party);
+    }
+
+    /**
      * Items were added to the bag of {@code hero}, the player's of {@code connection}: the window it has open, if any,
      * hears of it.
      */

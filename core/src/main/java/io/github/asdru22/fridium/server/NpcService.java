@@ -17,7 +17,8 @@ interface NpcService {
     void listen(MessageHandlers<Integer> handlers);
 
     /**
-     * {@code party} plays in the room of {@code npc}: called once per match, as its first tick starts.
+     * {@code party} plays in the room of {@code npc}: called once per NPC, as the match's
+     * first tick starts, or as it comes if that is later.
      */
     default void met(Entity npc, Collection<Player> party) {
     }
