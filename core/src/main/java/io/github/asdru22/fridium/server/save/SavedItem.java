@@ -53,11 +53,21 @@ public final class SavedItem {
     }
 
     /**
+     * The item, without the enchantments its kind of item cannot hold any more: which can is a matter of balance, and
+     * no reason to lose a game. If it lost one, or would be offered one it cannot hold, it gets new offers, the same on
+     * every load.
+     *
      * @throws IllegalArgumentException for an unknown item or enchantment id
      */
     public ItemInstance toItem() {
-        return new ItemInstance(Items.get(id), ItemInstance.enchants(enchants, levels),
-            offers == null ? null : Offers.of(ItemInstance.enchants(offers, offerLevels), offerSeed));
+        var def = Items.get(id);
+        var saved = ItemInstance.enchants(enchants, levels);
+        var held = saved.stream().filter(e -> e.def().fits(def.type())).toList();
+        var plain = new ItemInstance(def, held, null);
+        if (offers == null) return plain;
+        var offered = ItemInstance.enchants(offers, offerLevels);
+        boolean stale = held.size() < saved.size() || offered.stream().anyMatch(e -> !e.def().fits(def.type()));
+        return stale ? plain.seen(offerSeed) : new ItemInstance(def, held, Offers.of(offered, offerSeed));
     }
 
     private static String[] ids(List<Enchant> enchants) {

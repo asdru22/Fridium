@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.stats;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.combat.perks.HealOnHit;
 import io.github.asdru22.fridium.combat.perks.Thorns;
+import io.github.asdru22.fridium.combat.perks.WeaponHits;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -32,13 +33,13 @@ class LoadoutTest {
     }
 
     @Test
-    void enchantmentBonusesAddUpAndGrowWithLevel() {
-        var plain = Loadout.of(List.of(ItemInstance.plain(TestItems.CHESTPLATE),
-            ItemInstance.plain(TestItems.HELMET)));
-        var enchanted = Loadout.of(List.of(
-            ItemInstance.plain(TestItems.CHESTPLATE).withEnchant(new Enchant(Enchantments.PROTECTION, 3)),
-            ItemInstance.plain(TestItems.HELMET).withEnchant(new Enchant(Enchantments.PROTECTION, 1))));
-        assertEquals(value(plain, Stat.DEFENSE) + 20, value(enchanted, Stat.DEFENSE), 1e-9);
+    void enchantmentBonusesAddToTheItemsAndGrowWithLevel() {
+        var chest = ItemInstance.plain(TestItems.CHESTPLATE);
+        var plain = Loadout.of(List.of(chest));
+        for (int level = 1; level <= Enchantments.PROTECTION.maxLevel(); level++) {
+            var enchanted = Loadout.of(List.of(chest.withEnchant(new Enchant(Enchantments.PROTECTION, level))));
+            assertEquals(value(plain, Stat.DEFENSE) + 5 * level, value(enchanted, Stat.DEFENSE), 1e-9);
+        }
     }
 
     @Test
@@ -46,7 +47,7 @@ class LoadoutTest {
         var loadout = Loadout.of(List.of(
             ItemInstance.plain(TestItems.SWORD).withEnchant(new Enchant(Enchantments.LEECH, 2)),
             ItemInstance.plain(TestItems.CHESTPLATE).withEnchant(new Enchant(Enchantments.THORNS, 1))));
-        assertEquals(List.of(new HealOnHit(2), new Thorns(2)), loadout.perks());
+        assertEquals(List.of(new WeaponHits(new HealOnHit(2)), new Thorns(2)), loadout.perks());
     }
 
     @Test

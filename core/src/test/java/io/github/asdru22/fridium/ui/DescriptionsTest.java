@@ -60,6 +60,7 @@ class DescriptionsTest {
 
     @Test
     void enchantmentNamesItsNumbersAtItsLevel() {
+        assertEquals("+8% dodge chance", Descriptions.of(Enchantments.EVASION.description(2), new StatsComponent()));
         assertEquals("+15 defense", Descriptions.of(Enchantments.PROTECTION.description(3), new StatsComponent()));
         assertEquals("Deals 6 damage back to attackers",
             Descriptions.of(Enchantments.THORNS.description(3), new StatsComponent()));

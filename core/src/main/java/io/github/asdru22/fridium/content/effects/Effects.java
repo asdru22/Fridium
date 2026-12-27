@@ -103,6 +103,13 @@ public final class Effects {
         .bonus(Bonus.percent(Stat.MOVE_SPEED, 15))
         .register();
     /**
+     * Just hurt while wearing the {@link io.github.asdru22.fridium.content.enchantments.Enchantments#RIPOSTE}
+     * enchantment: the next hit of the weapon does more, by the enchantment's level
+     * ({@link io.github.asdru22.fridium.combat.perks.Riposte}), and ends it. Changes no stat.
+     */
+    public static final EffectDef RIPOSTE = EffectDef.builder("riposte", Sprites.EFFECTS_STRENGTH)
+        .register();
+    /**
      * Foes do not notice whoever has it, as long as it lasts: mobs stop chasing and striking it unless it hit them first,
      * and enemy totems pass it by. Hits still land on it, splash included, and allies' effects still reach it.
      */

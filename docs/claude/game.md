@@ -186,10 +186,15 @@ next game starts a new one from the beginning. Judge new work against this, even
   the last tier, a boss's chest has better odds. Weapons of one class differ in how they play: reach, shape, strikes,
   piercing, splash or bounces.
 - An item holds up to 3 **enchantments**, some of which cannot share an item. They add stats or perks (effects on hit,
-  on kill, on being hurt), at up to 3 or 4 levels. Weapons: leech, ambush (more damage to unhurt foes), finisher (more to
-  badly hurt ones), siphon (mana on kill). Armor: protection or thorns, growth, and siphon on helmets, last stand (survives
-  a killing hit, then recharges for minutes) on chestplates, getaway (faster for a moment when hurt) on boots. Artefacts:
-  growth, siphon, getaway.
+  on kill, on being hurt), at up to 3 or 4 levels. Those of a weapon act on its own hits only, never on abilities or
+  artefacts. Artefacts hold none.
+  - Every weapon: leech (heals on hit), ambush (more damage to unhurt foes), finisher (more to badly hurt ones), and one
+    of its kind. Sword: riposte (more on the next hit after being hurt). Spear: skewer (more to foes over 2 tiles away).
+    Daggers: backstab (more from behind). Bow: gravity (pulls foes near whoever is hit together, not bosses, once a
+    second). Staff: overkill (a killing hit's excess damage goes to each foe within 2 tiles).
+  - Helmet: siphon (mana on kill), clarity (mana regen), focus (ability damage). Chestplate: protection or thorns, growth
+    (health), last stand (survives a killing hit, then recharges for minutes). Boots: getaway (faster for a moment when
+    hurt), swiftness (faster always), evasion (dodge chance).
 - Each item has up to 3 **offers** of its own, enchantments it can take or higher levels of those it has, high levels
   rarer. They are made when an enchanter first sees the item and stay with it, in any hands; only buying one makes new
   ones. A level costs the enchantment's base price (15 to 30 coins) times 1, 3, 6 or 10, in full also as an upgrade.

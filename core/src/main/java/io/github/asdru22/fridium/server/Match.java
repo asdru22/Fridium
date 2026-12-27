@@ -248,6 +248,7 @@ final class Match {
             .addSystem(new ShootInputSystem(hits))
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new TotemSystem(hits))
+            .addSystem(new AftermathSystem(hits))
             .addSystem(new AreaFlashSystem())
             .addSystem(new AnimationSystem())
             .addSystem(new JudgementSystem())

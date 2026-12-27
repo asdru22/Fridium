@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.enchantments;
 
 import io.github.asdru22.fridium.combat.Perk;
+import io.github.asdru22.fridium.combat.perks.WeaponHits;
 import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
@@ -59,6 +60,15 @@ public record EnchantmentDef(String id, int maxLevel, Set<ItemType> kinds, int b
                                   IntFunction<List<Perk>> perksAt) {
         return Enchantments.REGISTRY.register(
             new EnchantmentDef(id, maxLevel, kinds, basePrice, level -> List.of(), perksAt));
+    }
+
+    /**
+     * {@link #ofPerks} for an enchantment of weapons: whatever its perks do about the hits of whoever holds the weapon,
+     * they do for the weapon's own only ({@link WeaponHits}).
+     */
+    static EnchantmentDef ofWeapon(String id, int maxLevel, Set<ItemType> kinds, int basePrice,
+                                   IntFunction<Perk> perkAt) {
+        return ofPerks(id, maxLevel, kinds, basePrice, level -> List.of(new WeaponHits(perkAt.apply(level))));
     }
 
     /**

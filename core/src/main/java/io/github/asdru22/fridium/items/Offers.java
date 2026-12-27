@@ -8,7 +8,7 @@ import java.util.List;
  * What an enchanter sells for one item: made when one first sees it, then the item's own ({@link ItemInstance#offers}),
  * so no other enchanter and no reload makes others. Only a purchase does. {@link OfferRoll} decides what is in it.
  *
- * @param list   the enchantments on sale, each another one; empty once nothing is left to buy
+ * @param list   the enchantments on sale, each another one; empty once nothing is left to buy, and for what holds none
  * @param ticket names these offers and no others: a purchase says it, so the server knows the client saw them.
  * @param next   the seed of the offers after a purchase; 0 on a client, which must not know it
  */

@@ -13,9 +13,9 @@ import java.util.Map;
  * ({@link io.github.asdru22.fridium.stats.Loadout}) or added for a while. Server side: only {@link HitResolver} calls
  * the hooks. {@link #outgoing}, {@link #incoming} and {@link #survives} have a say before the damage is dealt; the
  * others, named {@code on...}, answer what happened. Those get the resolver, so a perk that deals a hit lands it the
- * same way as any other; {@link #onHit}, {@link #onHurt} and {@link #onKill} never run for a dodged or blocked hit. As
- * {@link DescriptionArgs}, it gives the numbers the description of what holds it (an enchantment, a set) names; none
- * unless it overrides {@link #args}.
+ * same way as any other, or leaves an {@link Aftermath} for those around the target; {@link #onHit}, {@link #onHurt}
+ * and {@link #onKill} never run for a dodged or blocked hit. As {@link DescriptionArgs}, it gives the numbers the
+ * description of what holds it (an enchantment, a set) names; none unless it overrides {@link #args}.
  */
 public interface Perk extends DescriptionArgs {
     @Override
@@ -73,8 +73,10 @@ public interface Perk extends DescriptionArgs {
     }
 
     /**
-     * A hit by {@code self} killed {@code victim}. Called after {@link #onHit}.
+     * {@code killing}, a hit by {@code self}, killed {@code victim}. Called after {@link #onHit}.
+     *
+     * @param excess damage of {@code killing} beyond the health {@code victim} had left
      */
-    default void onKill(HitResolver hits, Entity self, Entity victim) {
+    default void onKill(HitResolver hits, Entity self, Entity victim, Hit killing, double excess) {
     }
 }

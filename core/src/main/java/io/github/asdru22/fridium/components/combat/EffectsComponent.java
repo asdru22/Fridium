@@ -115,6 +115,10 @@ public final class EffectsComponent implements Component {
         return active;
     }
 
+    public boolean has(EffectDef def) {
+        return find(def) != null;
+    }
+
     /**
      * The running effect of {@code def}, or null.
      */

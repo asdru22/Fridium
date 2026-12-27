@@ -101,7 +101,7 @@ class HitStagesTest {
             }
 
             @Override
-            public void onKill(HitResolver hits, Entity self, Entity victim) {
+            public void onKill(HitResolver hits, Entity self, Entity victim, Hit killing, double excess) {
                 heard.add("onKill");
             }
         };

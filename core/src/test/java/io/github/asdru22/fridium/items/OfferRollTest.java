@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.content.items.Chestplates;
+import io.github.asdru22.fridium.content.items.Helmets;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import org.junit.jupiter.api.Test;
@@ -44,9 +45,16 @@ class OfferRollTest {
         }
     }
 
+    /**
+     * Every item an enchanter can do something for: all but artefacts.
+     */
+    private static List<ItemDef> enchantable() {
+        return Items.all().stream().filter(def -> def.type() != ItemType.ARTEFACT).toList();
+    }
+
     @Test
-    void everyItemHasThreeToOfferWhileItHoldsNone() {
-        for (var def : Items.all())
+    void everyItemButArtefactsHasThreeToOfferWhileItHoldsNone() {
+        for (var def : enchantable())
             for (int seed = 0; seed < SEEDS; seed++) {
                 var item = ItemInstance.plain(def).seen(seed);
                 assertEquals(OfferRoll.SHOWN, item.offers().list().size(), def.id());
@@ -59,7 +67,7 @@ class OfferRollTest {
      */
     @Test
     void everyItemCanFillItsThreePlaces() {
-        for (var def : Items.all()) {
+        for (var def : enchantable()) {
             var fitting = Enchantments.all().stream().filter(e -> e.fits(def.type())).toList();
             boolean filled = false;
             for (var a : fitting)
@@ -77,7 +85,7 @@ class OfferRollTest {
     @Test
     void buyingToTheEndOnlyEverImprovesAnItem() {
         var rng = new SplittableRandom(3);
-        for (var def : Items.all())
+        for (var def : enchantable())
             for (int run = 0; run < 20; run++) {
                 var item = ItemInstance.plain(def).seen(rng.nextLong());
                 int bought = 0;
@@ -107,11 +115,18 @@ class OfferRollTest {
 
     @Test
     void anItemWithNothingLeftHasNoOffersYetWasSeen() {
-        var done = holding(Artefacts.AMULET, best(Enchantments.GROWTH), best(Enchantments.SIPHON),
-            best(Enchantments.GETAWAY)).seen(1);
+        var done = holding(Helmets.IRON_HELMET, best(Enchantments.SIPHON), best(Enchantments.CLARITY),
+            best(Enchantments.FOCUS)).seen(1);
         assertNotNull(done.offers());
         assertTrue(done.offers().list().isEmpty());
         assertSame(done, done.seen(2));
+    }
+
+    @Test
+    void artefactsAreSeenButNeverOfferedAnything() {
+        var seen = ItemInstance.plain(Artefacts.AMULET).seen(1);
+        assertTrue(seen.offers().list().isEmpty());
+        for (var def : Enchantments.all()) assertFalse(seen.canEnchant(def), def.id());
     }
 
     @Test

@@ -7,10 +7,10 @@ import static io.github.asdru22.fridium.stats.StatGroup.*;
 public enum Stat {
     MAX_HEALTH(BASIC, 1),
     DAMAGE(BASIC, 0),
-    CRIT_CHANCE(BASIC, 0),
+    CRIT_CHANCE(BASIC, true),
     CRIT_MULTIPLIER(BASIC, 0),
     DEFENSE(BASIC, 0),
-    DODGE_CHANCE(BASIC, 0),
+    DODGE_CHANCE(BASIC, true),
     /**
      * Percent added to the damage of each hit it takes, before {@link #DEFENSE}: 20 makes hits hurt 20% more, -20 a
      * fifth less. At least -80, so nothing becomes immune.
@@ -127,6 +127,7 @@ public enum Stat {
     LUCK(OTHER, Double.NEGATIVE_INFINITY);
 
     private final StatGroup group;
+    private final boolean chance;
     final double min, max;
 
     /**
@@ -137,7 +138,19 @@ public enum Stat {
     }
 
     Stat(StatGroup group, double min, double max) {
+        this(group, min, max, false);
+    }
+
+    /**
+     * A {@link #chance}, if {@code chance}, of at least 0.
+     */
+    Stat(StatGroup group, boolean chance) {
+        this(group, 0, Double.POSITIVE_INFINITY, chance);
+    }
+
+    Stat(StatGroup group, double min, double max, boolean chance) {
         this.group = group;
+        this.chance = chance;
         this.min = min;
         this.max = max;
     }
@@ -147,6 +160,13 @@ public enum Stat {
      */
     public StatGroup group() {
         return group;
+    }
+
+    /**
+     * Whether it is how often something happens, where 1 is always: descriptions say it in percent.
+     */
+    public boolean chance() {
+        return chance;
     }
 
     /**

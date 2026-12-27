@@ -80,7 +80,7 @@ class PartyTest {
         var ann = connected(party, ANN).sheet;
         ann.gainXp(500);
         ann.addCoins(42);
-        ann.inventory().store(ItemInstance.plain(TestItems.HELMET).withEnchant(new Enchant(Enchantments.GROWTH, 2)));
+        ann.inventory().store(ItemInstance.plain(TestItems.HELMET).withEnchant(new Enchant(Enchantments.FOCUS, 2)));
         party.reached(RoomId.spine(2));
         party.save();
 

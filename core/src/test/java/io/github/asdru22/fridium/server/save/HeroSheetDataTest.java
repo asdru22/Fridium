@@ -1,9 +1,13 @@
 package io.github.asdru22.fridium.server.save;
 
 import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.content.enchantments.Enchantments;
+import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -53,6 +57,37 @@ class HeroSheetDataTest {
         item.levels = new int[0];
         data.bag = new SavedItem[]{item};
         assertThrows(IllegalArgumentException.class, data::toStart);
+    }
+
+    private static SavedItem item(String id, String enchant, int level, String offer) {
+        var item = new SavedItem();
+        item.id = id;
+        item.enchants = new String[]{enchant};
+        item.levels = new int[]{level};
+        item.offers = new String[]{offer};
+        item.offerLevels = new int[]{1};
+        item.offerSeed = 5;
+        return item;
+    }
+
+    @Test
+    void enchantmentsAnItemCannotHoldAnyMoreAreDroppedAndItsOffersMadeAnew() {
+        var artefact = item("amulet", "growth", 2, "siphon").toItem();
+        assertTrue(artefact.enchants().isEmpty());
+        assertTrue(artefact.offers().list().isEmpty());
+
+        var helmet = item("helmet", "siphon", 2, "protection");
+        assertEquals(2, helmet.toItem().level(Enchantments.SIPHON));
+        assertEquals(3, helmet.toItem().offers().list().size());
+        assertEquals(helmet.toItem(), helmet.toItem(), "the same on every load");
+    }
+
+    @Test
+    void enchantmentsAndOffersAnItemCanHoldStayAsTheyWere() {
+        var item = item("helmet", "siphon", 2, "siphon").toItem();
+        assertEquals(List.of(new Enchant(Enchantments.SIPHON, 2)), item.enchants());
+        assertEquals(List.of(new Enchant(Enchantments.SIPHON, 1)), item.offers().list());
+        assertEquals(5, item.offers().next());
     }
 
     @Test

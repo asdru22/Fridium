@@ -240,7 +240,7 @@ class HitResolverTest {
         int[] kills = {0};
         var hero = withPerks(actor(Team.HEROES, 1, 1), new Perk() {
             @Override
-            public void onKill(HitResolver hits, Entity self, Entity victim) {
+            public void onKill(HitResolver hits, Entity self, Entity victim, Hit killing, double excess) {
                 kills[0]++;
             }
         });

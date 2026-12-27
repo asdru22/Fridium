@@ -84,8 +84,11 @@ Holder `content/sets/ArmorSets`. `ArmorSetDef.of(id, Bonus...)`. Pieces point at
 
 Holder `content/enchantments/Enchantments`.
 
-- `EnchantmentDef.ofBonuses(id, maxLevel, level -> List.of(Bonus...))`
-- `EnchantmentDef.ofPerks(id, maxLevel, level -> List.of(new SomePerk(...)))`
+- `EnchantmentDef.ofBonuses(id, maxLevel, kinds, basePrice, level -> List.of(Bonus...))`
+- `EnchantmentDef.ofPerks(id, maxLevel, kinds, basePrice, level -> List.of(new SomePerk(...)))`
+- `EnchantmentDef.ofWeapon(id, maxLevel, kinds, basePrice, level -> new SomePerk(...))`: for weapons, always; the perk acts on
+  the weapon's own hits only.
+- Armor pieces share none, artefacts hold none (`ContentTest`).
 - Mutually exclusive: `exclusive(a, b, ...)` in the static block; queried by `Enchantments.compatible(a, b)`.
 - Applied in play only through `server/Match.enchant`.
 - Text `enchantment.<id>.name/.description`.

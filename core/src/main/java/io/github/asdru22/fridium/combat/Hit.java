@@ -2,8 +2,11 @@ package io.github.asdru22.fridium.combat;
 
 /**
  * One hit, and what became of it: one on its way counts as {@link Result#LANDED} until the target avoids it.
+ *
+ * @param weapon whether it is an attack of the attacker's own weapon, as {@link Combat#attack} makes it, and not one of
+ *               an ability, an artefact or an answer to another hit: only such hits meet the weapon's enchantments
  */
-public record Hit(double amount, boolean crit, Kind hitKind, Result result) {
+public record Hit(double amount, boolean crit, Kind hitKind, Result result, boolean weapon) {
     public enum Kind {
         MELEE, RANGED, MAGIC
     }
@@ -16,10 +19,24 @@ public record Hit(double amount, boolean crit, Kind hitKind, Result result) {
     }
 
     /**
-     * A hit that can still be dodged or blocked.
+     * A hit that can still be dodged or blocked, not a weapon's.
      */
     public Hit(double amount, boolean crit, Kind hitKind) {
         this(amount, crit, hitKind, Result.LANDED);
+    }
+
+    /**
+     * One that ended as {@code result}, such as a client hears of: it need not know whether a weapon dealt it.
+     */
+    public Hit(double amount, boolean crit, Kind hitKind, Result result) {
+        this(amount, crit, hitKind, result, false);
+    }
+
+    /**
+     * This hit as an attack of the attacker's weapon.
+     */
+    public Hit byWeapon() {
+        return new Hit(amount, crit, hitKind, result, true);
     }
 
     /**
@@ -33,20 +50,20 @@ public record Hit(double amount, boolean crit, Kind hitKind, Result result) {
      * This hit dealing {@code amount} damage instead.
      */
     public Hit withAmount(double amount) {
-        return new Hit(amount, crit, hitKind, result);
+        return new Hit(amount, crit, hitKind, result, weapon);
     }
 
     /**
      * This hit as the target dodged it: no damage.
      */
     public Hit dodge() {
-        return new Hit(0, false, hitKind, Result.DODGED);
+        return new Hit(0, false, hitKind, Result.DODGED, weapon);
     }
 
     /**
      * This hit as the target blocked it: no damage.
      */
     public Hit block() {
-        return new Hit(0, false, hitKind, Result.BLOCKED);
+        return new Hit(0, false, hitKind, Result.BLOCKED, weapon);
     }
 }

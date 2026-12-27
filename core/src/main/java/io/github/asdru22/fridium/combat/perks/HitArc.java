@@ -27,6 +27,14 @@ final class HitArc {
     }
 
     /**
+     * Whether a hit on {@code self} pushing along {@code away} comes from the half circle behind it. One that pushes
+     * nowhere, and one on an entity that faces nowhere, does not.
+     */
+    static boolean fromBehind(Entity self, Vector2 away) {
+        return !away.isZero() && self.hasComponent(FacingComponent.class) && !fromFront(self, away);
+    }
+
+    /**
      * Whether a hit pushing along {@code away} comes from within {@code arc} degrees in all around {@code dir}, both on
      * the f and g axes. One that pushes nowhere, such as one from thorns, comes from no side.
      */

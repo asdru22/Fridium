@@ -192,8 +192,8 @@ public final class HitResolver {
             hit = changed;
         }
         var landed = absorb(target, reduce(target, hit));
+        double before = target.getComponent(HealthComponent.class).map(HealthComponent::current).orElse(0.0);
         target.getComponent(HealthComponent.class).ifPresent(h -> {
-            double before = h.current();
             h.hurt(landed.amount());
             if (survives(target, attacker, landed, h)) h.set(Math.max(h.current(), UnkillableComponent.FLOOR));
             // Only the health the hit actually took counts, so overkill does not inflate a share.
@@ -216,7 +216,8 @@ public final class HitResolver {
         target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
         log(landed, target);
         for (var perk : perks(attacker)) perk.onHit(this, attacker, target, landed);
-        if (kill) for (var perk : perks(attacker)) perk.onKill(this, attacker, target);
+        double excess = Math.max(0, landed.amount() - before);
+        if (kill) for (var perk : perks(attacker)) perk.onKill(this, attacker, target, landed, excess);
         for (var perk : perks(target)) perk.onHurt(this, target, attacker, landed);
     }
 

@@ -9,8 +9,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import java.util.Map;
 
 /**
- * Its holder's hits, abilities included, deal {@code percent} percent more damage to whoever has less than
- * {@link #BELOW} percent of its health left.
+ * Its holder's hits deal {@code percent} percent more damage to whoever has less than {@link #BELOW} percent of its health left.
  */
 public record Finisher(double percent) implements Perk {
     private static final double BELOW = 35;

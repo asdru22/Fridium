@@ -25,6 +25,8 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Who AI and totems can see | `ai/Targeting.refresh` builds the candidate list for chase, strike, totems and ally effects. Hidden foes (`components/ai/HiddenComponent`, given by the `Hide` rule) are skipped in hostile queries only, so allies' effects still reach them. |
 | Already locked on | `components/ai/AggroComponent`, `systems/ai/AggroSystem` (keeps and drops targets), `systems/ai/ChaseSystem` (target priority). |
 | Hits: immunity, change, block, survive, on block, on hit, on kill, on hurt | `combat/HitResolver` (`canHit`, `land`), perks in `combat/Perk` and `combat/perks/`; for a while through `PerksComponent.add`/`remove`. |
+| A hit that also does something to foes around the target | A perk adds a `combat/Aftermath` (`combat/aftermaths/`: `Pull`, `Spill`) to the target's `AftermathComponent`; `systems/combat/AftermathSystem` does it. |
+| Only hits of the weapon, not abilities or artefacts | `combat/Hit.weapon`, set by `Combat.attack`; wrap a perk in `combat/perks/WeaponHits`. |
 | Shield that takes damage before health | `components/combat/AbsorbComponent`. |
 | Player acts (to block or to end a status) | `systems/combat/AttackInputSystem`, `ShootInputSystem`, `systems/input/PlayerInputSystem` (casts), `systems/ability/ArtefactSystem`. |
 | Movement: slow, root, dash, knockback | Speed and jump are stats (`systems/physics/MovementStatsSystem`). Anything else in `physics/Movement`, shared with `systems/net/PredictionSystem`. |

@@ -44,13 +44,17 @@ public interface DescriptionArgs {
 
     /**
      * One number per stat that {@code node} changes, keyed by the stat's name in lower case ({@code max_health}), as
-     * its modifiers are written: a percent as the percent ({@code 25} for +25%). Several modifiers of one stat add up.
+     * its modifiers are written: a percent as the percent ({@code 25} for +25%), and so a chance
+     * ({@link io.github.asdru22.fridium.stats.Stat#chance}; {@code 4} for +0.04). Several modifiers of one stat add up.
      * Fixed: read once, now.
      */
     static DescriptionArgs of(StatNode node) {
         var args = new HashMap<String, Double>();
-        for (var m : node.modifiers())
-            args.merge(m.stat().name().toLowerCase(Locale.ROOT), m.type().given(m.value()), Double::sum);
+        for (var m : node.modifiers()) {
+            boolean share = m.stat().chance() && m.type() == StatNode.Type.FLAT;
+            double value = m.type().given(m.value()) * (share ? 100 : 1);
+            args.merge(m.stat().name().toLowerCase(Locale.ROOT), value, Double::sum);
+        }
         var fixed = Map.copyOf(args);
         return stats -> fixed;
     }

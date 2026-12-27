@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import java.util.Map;
 
 /**
- * Its holder's hits, abilities included, deal {@code percent} percent more damage to whoever is at full health. Of an
+ * Its holder's hits deal {@code percent} percent more damage to whoever is at full health. Of an
  * attack that strikes several times, only the first strike finds it so.
  */
 public record Ambush(double percent) implements Perk {

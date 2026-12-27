@@ -33,10 +33,14 @@ public final class Combat {
     private Combat() {
     }
 
+    /**
+     * A hit of {@code e}'s own weapon, or of a mob's body: its {@link Stat#DAMAGE}, with a crit roll. Empty if it cannot
+     * attack. Hits of abilities come from {@link #abilityHit}.
+     */
     public static Optional<Hit> attack(Entity e, RandomGenerator rng) {
         return e.with(StatsComponent.class, AttackerComponent.class, (s, a) -> {
             var crit = rng.nextDouble() < s.value(Stat.CRIT_CHANCE);
-            return s.damage(crit).map(d -> new Hit(d, crit, a.kind()));
+            return s.damage(crit).map(d -> new Hit(d, crit, a.kind()).byWeapon());
         });
     }
 

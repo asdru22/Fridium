@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content;
 
+import io.github.asdru22.fridium.combat.perks.WeaponHits;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.loot.LootTiers;
@@ -82,6 +83,27 @@ class ContentTest {
             }
         }
         assertThrows(IllegalArgumentException.class, () -> Enchantments.get("no-such-enchantment"));
+    }
+
+    @Test
+    void armorPiecesShareNoEnchantmentAndEachKindOfWeaponHasOneOfItsOwn() {
+        for (var e : Enchantments.all())
+            assertTrue(e.kinds().size() == 1 || e.kinds().stream().allMatch(type -> type.fits(EquipSlot.WEAPON)), e.id());
+        for (var type : ItemType.values()) {
+            long own = Enchantments.all().stream().filter(e -> e.kinds().equals(Set.of(type))).count();
+            if (type.fits(EquipSlot.WEAPON)) assertEquals(1, own, type.name());
+            if (type == ItemType.ARTEFACT) assertTrue(Enchantments.all().stream().noneMatch(e -> e.fits(type)));
+        }
+    }
+
+    /**
+     * Else it would act on abilities and artefacts too.
+     */
+    @Test
+    void enchantmentsOfWeaponsActOnItsHitsOnly() {
+        for (var e : Enchantments.all())
+            if (e.kinds().stream().anyMatch(type -> type.fits(EquipSlot.WEAPON)))
+                for (var perk : e.perks(1)) assertInstanceOf(WeaponHits.class, perk, e.id());
     }
 
     @Test
