@@ -8,3 +8,5 @@ gameplay notes
 - big rooms take too long to explore
 - make the grass/forest stages have a direction. make castle level not have solid block outlines
 - enchanter and merchant should appear every other and every big stage
+- artefacts shouldnt be enchantable
+- different enchants per item type
