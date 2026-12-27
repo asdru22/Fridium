@@ -89,7 +89,7 @@ class CastleGeneratorTest {
     }
 
     @Test
-    void floorsThatAreNotJoinedHaveWallsBetween() {
+    void floorsThatAreNotJoinedAreApart() {
         for (var layout : layouts) {
             for (int a = 0; a < layout.rooms.size(); a++) {
                 for (int b = 0; b < a; b++)
@@ -101,7 +101,7 @@ class CastleGeneratorTest {
     }
 
     @Test
-    void solidWallsCloseTheCastleOff() {
+    void barriersCloseTheCastleOff() {
         for (var level : levels) {
             for (int f = 0; f < level.width(); f++)
                 for (int g = 0; g < level.height(); g++) {

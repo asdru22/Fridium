@@ -22,6 +22,15 @@ final class TerrainPlan {
      */
     final boolean[] land;
     /**
+     * Where each tile is by the strip's middle line: how far along the line the nearest point of it is, and how far off
+     * that the tile is, in tiles.
+     */
+    final double[] along, off;
+    /**
+     * Which pocket each tile is in, from 1; 0 on the strip itself.
+     */
+    final int[] pocket;
+    /**
      * Blocks the ground rises above the floor, a multiple of 0.5.
      */
     final float[] rise;
@@ -34,7 +43,7 @@ final class TerrainPlan {
      */
     final int[] path;
     /**
-     * Tiles where nothing may grow: around where heroes appear and around sites.
+     * Tiles where nothing may grow: around doors, camps, chests and NPCs.
      */
     final boolean[] clear;
     /**
@@ -49,6 +58,9 @@ final class TerrainPlan {
         this.height = height;
         int n = width * height;
         land = new boolean[n];
+        along = new double[n];
+        off = new double[n];
+        pocket = new int[n];
         rise = new float[n];
         ledge = new boolean[n];
         path = new int[n];

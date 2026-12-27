@@ -4,12 +4,15 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.loot.LootTables;
-import io.github.asdru22.fridium.content.terrain.Sites;
+import io.github.asdru22.fridium.content.route.MobGroups;
+import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.TerrainDef;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.AreaPlaces;
+import io.github.asdru22.fridium.level.area.DoorSpot;
+import io.github.asdru22.fridium.level.area.Spot;
 import io.github.asdru22.fridium.random.Seeds;
 
 import java.util.ArrayList;
@@ -17,9 +20,9 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Generates open land from a {@link TerrainDef} and a seed alone: gentle hills shaped by noise, an uneven edge walled
- * off by invisible barriers, camps of mobs and chests with paths to them from where heroes appear, and obstacles and
- * decorations in patches. Heroes can get to every tile without an obstacle on it. Each step rolls from its own part of
+ * Generates open land from a {@link TerrainDef} and a seed alone: a long, winding strip with pockets off it, its uneven
+ * edge walled off by invisible barriers, gentle hills shaped by noise, camps of mobs and chests with paths to them from
+ * where heroes appear at one end, a door out at the other, and obstacles and decorations in patches. Heroes can get to every tile without an obstacle on it. Each step rolls from its own part of
  * the seed, so changing what one does leaves alone those that do not build on it. Pure.
  */
 public final class TerrainGenerator {
@@ -27,14 +30,22 @@ public final class TerrainGenerator {
     }
 
     /**
-     * The level {@code seed} makes of {@code terrain}: always the same one.
+     * The level {@code seed} makes of {@code terrain} to play alone: always the same one. A full-size area with the
+     * mobs of the first depth and no doors but the one out.
+     *
+     * @throws IllegalStateException if not everything finds a place
      */
     public static Level level(TerrainDef terrain, long seed) {
-        var plan = land(terrain, seed);
-        var placed = SitesStep.run(plan, terrain.sites(), new SplittableRandom(Seeds.of(seed, "sites")));
-        PathsStep.from(plan, placed.start(), terrain.pathWander(), Seeds.of(seed, "paths")).reach(placed.sites());
-        var b = grown(plan, terrain, placed.start(), seed);
-        mark(b, plan, placed, terrain.sites(), new SplittableRandom(Seeds.of(seed, "camps")));
+        var laid = lay(terrain, 0, 0, AreaSize.at(AreaSize.FULL_FROM), 1, seed);
+        var placed = laid.placed;
+        // Heroes appear in place of a door in, which needs no wall.
+        var start = placed.entrance.at();
+        for (var behind : placed.entrance.wall()) laid.plan.wall[placed.index(behind)] = false;
+        var b = grown(laid.plan, terrain, placed.index(start), seed);
+        b.mark(new Marker(MarkerKind.HERO, start.f(), start.g()));
+        b.mark(placed.exit.marker(Level.PARSED_DOOR));
+        AreaPlaces.mark(b, placed.mobs);
+        AreaPlaces.mark(b, placed.chests(), LootTables.CHEST);
         return b.build();
     }
 
@@ -46,27 +57,36 @@ public final class TerrainGenerator {
      */
     public static Level area(TerrainDef terrain, AreaOrder order, long seed) {
         var sized = terrain.scaled(order.size().landShare());
-        var plan = land(sized, seed);
-        var placed = new AreaStep(plan, order, new SplittableRandom(Seeds.of(seed, "area")));
-        int start = placed.index(placed.entrance.at());
-        var paths = PathsStep.from(plan, start, sized.pathWander(), Seeds.of(seed, "paths"));
+        var laid = lay(sized, order.sides().size(), order.npcs().size(), order.size(), order.depth(), seed);
+        var placed = laid.placed;
+        return new AreaPlaces(placed.entrance, placed.exit, placed.sides, placed.mobs, placed.chests(), laid.npcs)
+            .build(grown(laid.plan, sized, placed.index(placed.entrance.at()), seed), order);
+    }
+
+    /**
+     * The land of {@code terrain} with its hills, where everything on it is, and the paths there: first the way, from
+     * the entrance to the exit, then the others off it.
+     *
+     * @param sides doors into side rooms
+     * @param size  how many mobs there are
+     * @param depth which mobs there are
+     */
+    private static Laid lay(TerrainDef terrain, int sides, int npcs, AreaSize size, int depth, long seed) {
+        // A pocket for each side door and each chest.
+        var strip = StripStep.run(terrain, sides + AreaSize.CHESTS, Seeds.of(seed, "strip"));
+        var plan = strip.plan();
+        HillsStep.raise(plan, terrain.hills(), Seeds.of(seed, "hills"));
+        var placed = new AreaStep(strip, sides, size.mobs(), (count, rng) -> MobGroups.fill(depth, count, rng),
+            new SplittableRandom(Seeds.of(seed, "area")));
+        var paths = PathsStep.from(plan, placed.index(placed.entrance.at()), terrain.pathWander(), Seeds.of(seed, "paths"));
         paths.reach(List.of(placed.index(placed.exit.at())));
         var way = new boolean[plan.size()];
         for (int i = 0; i < way.length; i++) way[i] = plan.path[i] != 0;
         paths.reach(placed.sites());
-        var npcs = placed.npcs(way, order.npcs().size());
-        return new AreaPlaces(placed.entrance, placed.exit, placed.sides, placed.mobs, placed.chests(), npcs)
-            .build(grown(plan, sized, start, seed), order);
+        return new Laid(plan, placed, placed.npcs(way, npcs));
     }
 
-    /**
-     * The bare land of {@code terrain}, with its hills.
-     */
-    private static TerrainPlan land(TerrainDef terrain, long seed) {
-        var plan = new TerrainPlan(terrain.width(), terrain.height());
-        OutlineStep.run(plan, terrain.outline(), Seeds.of(seed, "outline"));
-        HillsStep.raise(plan, terrain.hills(), Seeds.of(seed, "hills"));
-        return plan;
+    private record Laid(TerrainPlan plan, AreaStep placed, List<Spot> npcs) {
     }
 
     /**
@@ -91,7 +111,7 @@ public final class TerrainGenerator {
      */
     private static List<BlockDef> column(TerrainPlan plan, int tile) {
         if (!plan.land[tile]) return besideLand(plan, tile) ? List.of(Blocks.BARRIER) : List.of();
-        if (plan.wall[tile]) return List.of(Blocks.CASTLE_WALL, Blocks.CASTLE_WALL);
+        if (plan.wall[tile]) return DoorSpot.WALL;
         if (plan.path[tile] != 0) return List.of(PathBlocks.of(plan.path[tile]));
         var stack = new ArrayList<BlockDef>();
         float rise = plan.rise[tile];
@@ -105,23 +125,5 @@ public final class TerrainGenerator {
         for (int df = -1; df <= 1; df++)
             for (int dg = -1; dg <= 1; dg++) if (plan.isLand(plan.f(tile) + df, plan.g(tile) + dg)) return true;
         return false;
-    }
-
-    private static void mark(Level.Builder b, TerrainPlan plan, SitesStep.Placed placed, Sites sites,
-                             SplittableRandom rng) {
-        b.mark(new Marker(MarkerKind.HERO, plan.f(placed.start()), plan.g(placed.start())));
-        if (!placed.camps().isEmpty()) b.pool(sites.mobs());
-        for (int camp : placed.camps()) {
-            int mobs = rng.nextInt(sites.minMobs(), sites.maxMobs() + 1);
-            // Each of the camp's 3 by 3 tiles is as likely to get one of the mobs left.
-            for (int spot = 0; spot < Sites.CAMP_ROOM; spot++) {
-                if (rng.nextInt(Sites.CAMP_ROOM - spot) >= mobs) continue;
-                mobs--;
-                b.mark(new Marker(MarkerKind.MOB, plan.f(camp) + spot % 3 - 1, plan.g(camp) + spot / 3 - 1,
-                    sites.mobs().name()));
-            }
-        }
-        for (int chest : placed.chests())
-            b.mark(new Marker(MarkerKind.CHEST, plan.f(chest), plan.g(chest), LootTables.id(sites.chest())));
     }
 }

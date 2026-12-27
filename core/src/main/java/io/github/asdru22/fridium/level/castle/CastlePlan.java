@@ -14,10 +14,10 @@ import java.util.Random;
 import java.util.SplittableRandom;
 
 /**
- * What stands on each tile of a {@link CastleLayout}: floor in its rooms and passages, walls around it, a carpet from
- * where heroes appear along the way to the door out, so it can be told from the side rooms, and two rows of pillars in
- * each hall. Pillars stand clear of walls, each other and the ways in, and never on the carpet, so every other floor tile is
- * reached.
+ * What stands on each tile of a {@link CastleLayout}: floor in its rooms and passages, an invisible barrier around it, a
+ * piece of wall behind each door, a carpet from where heroes appear along the way to the door out, so it can be told from
+ * the side rooms, and two rows of pillars in each hall. Pillars stand clear of the edge, each other and the ways in, and
+ * never on the carpet, so every other floor tile is reached.
  */
 final class CastlePlan {
     /**
@@ -44,16 +44,17 @@ final class CastlePlan {
      */
     private final Map<Integer, DoorSpot> doors = new HashMap<>();
     private final CastleLayout layout;
-    private final boolean[][] floor, carpet, pillar;
+    private final boolean[][] floor, carpet, pillar, walls;
 
     CastlePlan(CastleLayout layout, SplittableRandom rng) {
         this.layout = layout;
-        // One more for the walls.
+        // One more for the barrier.
         width = layout.rooms.stream().mapToInt(r -> r.area().f1()).max().orElseThrow() + 2;
         height = layout.rooms.stream().mapToInt(r -> r.area().g1()).max().orElseThrow() + 2;
         floor = new boolean[width][height];
         carpet = new boolean[width][height];
         pillar = new boolean[width][height];
+        walls = new boolean[width][height];
         for (var room : layout.rooms) fill(floor, room.area());
         for (var passage : layout.passages) fill(floor, passage.area());
 
@@ -95,6 +96,7 @@ final class CastlePlan {
         var at = area.edge(wall, (area.firstLine(wall) + area.lastLine(wall)) / 2);
         var spot = new DoorSpot(at.spot(), side.turn());
         doors.put(room, spot);
+        for (var behind : spot.wall()) walls[behind.f()][behind.g()] = true;
         return spot;
     }
 
@@ -142,9 +144,10 @@ final class CastlePlan {
         if (is(pillar, tile)) return List.of(Blocks.CASTLE_FLOOR, Blocks.CASTLE_WALL, Blocks.CASTLE_WALL);
         if (is(carpet, tile)) return List.of(Blocks.CASTLE_CARPET);
         if (is(floor, tile)) return List.of(Blocks.CASTLE_FLOOR);
+        if (is(walls, tile)) return DoorSpot.WALL;
         for (int df = -1; df <= 1; df++)
             for (int dg = -1; dg <= 1; dg++)
-                if (is(floor, new Tile(f + df, g + dg))) return List.of(Blocks.CASTLE_WALL, Blocks.CASTLE_WALL);
+                if (is(floor, new Tile(f + df, g + dg))) return List.of(Blocks.BARRIER);
         return List.of();
     }
 

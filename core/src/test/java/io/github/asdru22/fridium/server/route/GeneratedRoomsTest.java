@@ -179,18 +179,26 @@ class GeneratedRoomsTest {
     }
 
     @Test
-    void doorsLeanOnTheBackWallsApart() {
+    void onlyDoorsHaveAWallBehindThem() {
+        for (long seed = 0; seed < 30; seed++)
+            for (int depth = 1; depth <= 6; depth++)
+                for (var room : Route.of(seed, depth).rooms())
+                    DoorWalls.assertOnlyBehindDoors(build(seed, room), room.toString());
+    }
+
+    @Test
+    void doorsAreByTheBackEdgesApart() {
         for (long seed = 0; seed < 200; seed++) {
             var rng = new SplittableRandom(seed);
             int min = GeneratedRooms.BRANCH_MIN + 2;
             var spots = GeneratedRooms.doorSpots(1 + Route.MAX_BRANCHES, min, min, rng);
             assertEquals(1 + Route.MAX_BRANCHES, spots.size());
             for (var a : spots) {
-                if (a.turn() == 0) assertEquals(min - 2, a.g(), "against the wall at +g");
-                else assertEquals(min - 2, a.f(), "against the wall at +f");
+                if (a.turn() == 0) assertEquals(min - 2, a.at().g(), "by the edge at +g");
+                else assertEquals(min - 2, a.at().f(), "by the edge at +f");
                 for (var b : spots)
                     if (a != b && a.turn() == b.turn())
-                        assertTrue(Math.abs(a.f() - b.f()) + Math.abs(a.g() - b.g()) >= GeneratedRooms.DOOR_SPACING);
+                        assertTrue(Math.abs(a.at().f() - b.at().f()) + Math.abs(a.at().g() - b.at().g()) >= GeneratedRooms.DOOR_SPACING);
             }
         }
     }

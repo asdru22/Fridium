@@ -114,7 +114,7 @@ public final class Blocks {
      */
     public static final BlockDef WALL = BlockDef.of("wall", Sprites.BLOCKS_WALL, 1);
     /**
-     * A castle's wall: solid, and no projectile passes over it, so rooms side by side stay apart.
+     * A solid wall no projectile passes over: castles' pillars, and what doors lean on.
      */
     public static final BlockDef CASTLE_WALL = BlockDef.of("castle_wall", Sprites.BLOCKS_WALL, 1,
         Trait.SOLID, Trait.SEALED);

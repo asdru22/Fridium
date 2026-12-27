@@ -1,10 +1,15 @@
 package io.github.asdru22.fridium.level.area;
 
+import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 
+import java.util.List;
+
 /**
- * Where a door stands and which wall it leans on.
+ * Where a door stands and which way it leans on a piece of wall of its own ({@link #wall}): rooms have no other walls,
+ * as their edge is an invisible barrier.
  *
  * @param turn quarter turns as its marker keeps them: {@link #BACK} or {@link #SIDE}
  */
@@ -14,6 +19,10 @@ public record DoorSpot(Spot at, int turn) {
      * shows.
      */
     public static final int BACK = 0, SIDE = 3;
+    /**
+     * The blocks of each tile of the wall.
+     */
+    public static final List<BlockDef> WALL = List.of(Blocks.CASTLE_WALL, Blocks.CASTLE_WALL);
 
     public DoorSpot {
         if (turn != BACK && turn != SIDE) throw new IllegalArgumentException("door turned " + turn);
@@ -34,7 +43,17 @@ public record DoorSpot(Spot at, int turn) {
         return ahead(1, 0);
     }
 
-    Marker marker(String name) {
+    /**
+     * The tiles of the wall it leans on: the one behind it and one more to each side.
+     */
+    public List<Spot> wall() {
+        return List.of(ahead(-1, -1), ahead(-1, 0), ahead(-1, 1));
+    }
+
+    /**
+     * The door's marker, called {@code name}.
+     */
+    public Marker marker(String name) {
         return new Marker(MarkerKind.DOOR, at.f(), at.g(), name, turn);
     }
 }

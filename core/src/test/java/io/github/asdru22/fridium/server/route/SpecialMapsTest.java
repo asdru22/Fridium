@@ -71,13 +71,9 @@ class SpecialMapsTest {
     }
 
     @Test
-    void doorsLeanOnAWall() {
-        for (var level : List.of(CAMPFIRE, BOSS))
-            for (var door : level.markers(MarkerKind.DOOR)) {
-                boolean back = door.turn() == 0;
-                assertTrue(back || door.turn() == 3, door.toString());
-                assertTrue(level.solid(door.f() + (back ? 0 : 1), door.g() + (back ? 1 : 0)), "no wall behind " + door);
-            }
+    void doorsLeanOnAWallAndNothingElseIsWalledOff() {
+        DoorWalls.assertOnlyBehindDoors(CAMPFIRE, "the campfire room");
+        DoorWalls.assertOnlyBehindDoors(BOSS, "the boss's room");
     }
 
     private static List<Spot> pillars() {

@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.content.terrain;
 
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.level.SpawnPool;
 
 import java.util.ArrayList;
@@ -16,10 +15,9 @@ public final class TerrainBuilder {
     static final SpawnPool ORCS = new SpawnPool("orcs", List.of(new SpawnPool.Entry(Enemies.ORC, 1)));
 
     private final String id;
-    private int width = 100, height = 100;
-    private Outline outline = new Outline(10, 18);
+    private int width = 20, length = 100;
+    private Outline outline = new Outline(4, 9);
     private Hills hills = new Hills(22, 0.7, 2, 0.3);
-    private Sites sites = new Sites(14, 10, 2, 4, ORCS, 5, LootTables.CHEST);
     private double pathWander = 3;
     private final List<Scatter<ObstacleDef>> obstacles = new ArrayList<>();
     private final List<Scatter<DecoDef>> decos = new ArrayList<>();
@@ -29,11 +27,11 @@ public final class TerrainBuilder {
     }
 
     /**
-     * Tiles along f and along g.
+     * Tiles across the strip and from one end to the other.
      */
-    public TerrainBuilder size(int width, int height) {
+    public TerrainBuilder size(int width, int length) {
         this.width = width;
-        this.height = height;
+        this.length = length;
         return this;
     }
 
@@ -44,11 +42,6 @@ public final class TerrainBuilder {
 
     public TerrainBuilder hills(Hills hills) {
         this.hills = hills;
-        return this;
-    }
-
-    public TerrainBuilder sites(Sites sites) {
-        this.sites = sites;
         return this;
     }
 
@@ -76,7 +69,7 @@ public final class TerrainBuilder {
      * @throws IllegalArgumentException if its parts do not fit together, as {@link TerrainDef} checks
      */
     public TerrainDef build() {
-        return new TerrainDef(id, width, height, outline, hills, sites, pathWander, obstacles, decos);
+        return new TerrainDef(id, width, length, outline, hills, pathWander, obstacles, decos);
     }
 
     /**

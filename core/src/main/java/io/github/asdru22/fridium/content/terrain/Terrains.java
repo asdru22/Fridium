@@ -64,9 +64,9 @@ public final class Terrains {
      */
     public static final CastleDef CASTLE = REGISTRY.register(new CastleDef("castle",
         // Halls: how many, length, width; then the size of the last room.
-        new Span(6, 8), new Span(11, 17), new Span(7, 9), new Span(11, 13),
+        new Span(4, 5), new Span(11, 17), new Span(7, 9), new Span(11, 13),
         // Side rooms: how many, size, chance of one behind another, loops.
-        new Span(6, 8), new Span(6, 9), 0.3, 2,
+        new Span(4, 4), new Span(6, 9), 0.3, 2,
         // Length of the passages.
         new Span(3, 6),
         // Mobs per camp: in a hall, a side room, the last room.

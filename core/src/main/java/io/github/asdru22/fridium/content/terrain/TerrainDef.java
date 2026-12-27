@@ -8,31 +8,30 @@ import io.github.asdru22.fridium.level.terrain.TerrainGenerator;
 import java.util.List;
 
 /**
- * A kind of open land to generate levels of: everything
+ * A kind of open land to generate levels of, a long, winding strip with pockets off it: everything
  * {@link TerrainGenerator} needs beside a seed.
  *
  * @param id         name it is launched by
- * @param width      tiles along f, bounds included
- * @param height     tiles along g, bounds included
+ * @param width      tiles across the strip, about
+ * @param length     tiles from one end of the strip to the other, along its bends
  * @param pathWander how far paths stray from the shortest way, 0 for not at all
  * @param obstacles  what grows in the way, placed in order
  * @param decos      what grows for looks, placed in order, one per tile
  */
-public record TerrainDef(String id, int width, int height, Outline outline, Hills hills, Sites sites,
+public record TerrainDef(String id, int width, int length, Outline outline, Hills hills,
                          double pathWander, List<Scatter<ObstacleDef>> obstacles, List<Scatter<DecoDef>> decos)
     implements Terrain {
     /**
-     * Tiles of land across the narrowest map, at least.
+     * Tiles of land across the narrowest strip, at least.
      */
     private static final int MIN_LAND = 8;
 
     public TerrainDef {
         obstacles = List.copyOf(obstacles);
         decos = List.copyOf(decos);
-        // The outermost tiles are never land.
-        int land = Math.min(width, height) - 2 * (outline.inset() + 1);
-        if (land < MIN_LAND)
-            throw new IllegalArgumentException("terrain " + id + " has " + land + " tiles inside its outline");
+        if (width - outline.inset() < MIN_LAND)
+            throw new IllegalArgumentException("terrain " + id + " is " + (width - outline.inset()) + " tiles wide");
+        if (length < 2 * width) throw new IllegalArgumentException("terrain " + id + " is no strip: " + length + " by " + width);
         if (!(pathWander >= 0)) throw new IllegalArgumentException("terrain " + id + " paths wander " + pathWander);
     }
 
@@ -54,11 +53,9 @@ public record TerrainDef(String id, int width, int height, Outline outline, Hill
     }
 
     /**
-     * This land {@code share} as wide and as high, its edge as much less uneven. Hills and patches stay as big.
+     * This land {@code share} as long, and as wide as before.
      */
     public TerrainDef scaled(double share) {
-        return new TerrainDef(id, (int) Math.round(width * share), (int) Math.round(height * share),
-            new Outline((int) Math.round(outline.inset() * share), outline.size()), hills, sites, pathWander, obstacles,
-            decos);
+        return new TerrainDef(id, width, (int) Math.round(length * share), outline, hills, pathWander, obstacles, decos);
     }
 }

@@ -4,28 +4,30 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
-import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.route.MobGroups;
+import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.Hills;
 import io.github.asdru22.fridium.content.terrain.Obstacles;
 import io.github.asdru22.fridium.content.terrain.Outline;
 import io.github.asdru22.fridium.content.terrain.Scatter;
-import io.github.asdru22.fridium.content.terrain.Sites;
 import io.github.asdru22.fridium.content.terrain.TerrainDef;
 import io.github.asdru22.fridium.content.terrain.Terrains;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.SpawnPool;
+import io.github.asdru22.fridium.level.area.DoorSpot;
 import io.github.asdru22.fridium.net.Network;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.function.BiConsumer;
 import java.util.stream.LongStream;
 
@@ -69,32 +71,85 @@ class TerrainGeneratorTest {
         assertNotEquals(one, LevelFormat.writeCompact(TerrainGenerator.level(Terrains.MEADOW, 2)));
     }
 
+    /**
+     * About as wide as asked for on average, never much wider, with pockets that only their necks join to it.
+     */
     @Test
-    void theLevelHasTheBoundsAskedForAndIsMostlyLand() {
-        everywhere((terrain, level) -> {
-            assertEquals(terrain.width(), level.width());
-            assertEquals(terrain.height(), level.height());
-            assertTrue(land(level).size() > terrain.width() * terrain.height() * 0.6, terrain.id());
-        });
+    void theLandIsAStripWithPockets() {
+        for (var terrain : openLand())
+            for (long seed = 0; seed < SEEDS; seed++) {
+                int pockets = 2 + (int) seed % 4;
+                var plan = StripStep.run(terrain, pockets, seed).plan();
+                var tiles = new int[pockets + 1];
+                double furthest = 0;
+                for (int i = 0; i < plan.size(); i++) {
+                    if (!plan.land[i]) continue;
+                    tiles[plan.pocket[i]]++;
+                    if (plan.pocket[i] == 0) furthest = Math.max(furthest, plan.off[i]);
+                }
+                double width = tiles[0] / (double) terrain.length();
+                assertTrue(width > terrain.width() * 0.8 && width < terrain.width() * 1.1, terrain.id() + " is " + width + " wide");
+                assertTrue(furthest <= (terrain.width() + terrain.outline().inset()) / 2.0, "edge " + furthest + " off");
+                for (int pocket = 1; pocket <= pockets; pocket++)
+                    assertTrue(tiles[pocket] > 70, "pocket of " + tiles[pocket] + " tiles");
+            }
+    }
+
+    /**
+     * The way is the strip: doors into side rooms and chests take a walk off it, and so does about every third camp.
+     */
+    @Test
+    void sideDoorsAndChestsAreInPocketsAndMostCampsOnTheWay() {
+        int onWay = 0, inPockets = 0;
+        for (var terrain : openLand())
+            for (long seed = 0; seed < SEEDS; seed++) {
+                int sides = 1 + (int) seed % 3;
+                var strip = StripStep.run(terrain, sides + AreaSize.CHESTS, seed);
+                var plan = strip.plan();
+                var placed = new AreaStep(strip, sides, AreaSize.at(1 + (int) seed).mobs(),
+                    (count, rng) -> MobGroups.fill(1, count, rng), new SplittableRandom(seed));
+                assertEquals(0, plan.pocket[placed.index(placed.entrance.at())]);
+                assertEquals(0, plan.pocket[placed.index(placed.exit.at())]);
+                var pockets = new HashSet<Integer>();
+                for (var side : placed.sides) pockets.add(plan.pocket[placed.index(side.at())]);
+                for (var chest : placed.chests()) pockets.add(plan.pocket[placed.index(chest)]);
+                assertFalse(pockets.contains(0), "off the way");
+                assertEquals(sides + AreaSize.CHESTS, pockets.size(), "a pocket each");
+                for (int camp : placed.camps) if (plan.pocket[camp] == 0) onWay++;
+                else inPockets++;
+            }
+        double share = onWay / (double) (onWay + inPockets);
+        assertTrue(share > 0.6 && share < 0.75, share + " of the camps are on the way");
+    }
+
+    @Test
+    void theStripWindsButGoesOn() {
+        for (long seed = 0; seed < SEEDS; seed++) {
+            var strip = StripStep.run(Terrains.MEADOW, 4, seed);
+            double length = strip.last().along(), apart = Math.hypot(strip.last().f() - strip.first().f(),
+                strip.last().g() - strip.first().g());
+            assertEquals(Terrains.MEADOW.length() - Terrains.MEADOW.width(), length);
+            assertTrue(apart > length * 0.4 && apart < length * 0.95, apart + " apart, " + length + " along");
+        }
     }
 
     @Test
     void theLandIsRingedByBarriersAndItsEdgeIsUneven() {
         everywhere((terrain, level) -> {
-            var insets = new HashSet<Integer>();
             for (int tile : land(level)) {
                 int f = tile % level.width(), g = tile / level.width();
                 for (int df = -1; df <= 1; df++)
                     for (int dg = -1; dg <= 1; dg++)
                         assertFalse(level.column(f + df, g + dg).isEmpty(), "open edge at " + f + ", " + g);
             }
-            for (int f = level.width() / 3; f < level.width() * 2 / 3; f++) {
-                int g = 0;
-                while (!isLand(level, f, g)) g++;
-                insets.add(g);
-            }
-            assertTrue(insets.size() > 2, terrain.id() + " edge " + insets);
         });
+        var plan = StripStep.run(Terrains.MEADOW, 0, 1).plan();
+        // How far off the middle line the edge is, by where along it.
+        var edge = new HashMap<Long, Double>();
+        for (int i = 0; i < plan.size(); i++) if (plan.land[i]) edge.merge(Math.round(plan.along[i]), plan.off[i], Math::max);
+        double nearest = edge.values().stream().mapToDouble(d -> d).min().orElseThrow();
+        double furthest = edge.values().stream().mapToDouble(d -> d).max().orElseThrow();
+        assertTrue(furthest - nearest > 1.5, "edge from " + nearest + " to " + furthest);
     }
 
     @Test
@@ -122,37 +177,42 @@ class TerrainGeneratorTest {
 
     @Test
     void everyOpenTileIsReachedFromWhereHeroesAppear() {
-        everywhere((terrain, level) -> {
-            var hero = level.markers(MarkerKind.HERO).getFirst();
-            var reached = new HashSet<Integer>();
-            var next = new ArrayDeque<>(List.of(hero.g() * level.width() + hero.f()));
-            while (!next.isEmpty()) {
-                int tile = next.poll(), f = tile % level.width(), g = tile / level.width();
-                if (level.solid(f, g) || !reached.add(tile)) continue;
-                for (int d = 0; d < 4; d++) next.add((g + DG[d]) * level.width() + f + DF[d]);
-            }
-            for (int tile : land(level))
-                assertTrue(reached.contains(tile) || level.solid(tile % level.width(), tile / level.width()),
-                    terrain.id() + " cuts off " + tile);
-        });
+        everywhere(TerrainGeneratorTest::allReached);
     }
 
+    private static void allReached(TerrainDef terrain, Level level) {
+        var hero = level.markers(MarkerKind.HERO).getFirst();
+        var reached = new HashSet<Integer>();
+        var next = new ArrayDeque<>(List.of(hero.g() * level.width() + hero.f()));
+        while (!next.isEmpty()) {
+            int tile = next.poll(), f = tile % level.width(), g = tile / level.width();
+            if (level.solid(f, g) || !reached.add(tile)) continue;
+            for (int d = 0; d < 4; d++) next.add((g + DG[d]) * level.width() + f + DF[d]);
+        }
+        for (int tile : land(level))
+            assertTrue(reached.contains(tile) || level.solid(tile % level.width(), tile / level.width()),
+                terrain.id() + " cuts off " + tile);
+    }
+
+    /**
+     * Played alone it is as a full-size area, but for doors: only the one out, across the land from where heroes appear.
+     */
     @Test
-    void sitesAreAllThereAndApart() {
+    void everythingIsThere() {
         everywhere((terrain, level) -> {
-            var sites = terrain.sites();
             assertEquals(1, level.markers(MarkerKind.HERO).size());
-            assertEquals(sites.chests(), level.markers(MarkerKind.CHEST).size(), terrain.id());
+            assertEquals(AreaSize.CHESTS, level.markers(MarkerKind.CHEST).size(), terrain.id());
+            assertEquals(List.of(Level.PARSED_DOOR), level.markers(MarkerKind.DOOR).stream().map(Marker::ref).toList());
+            var size = AreaSize.at(AreaSize.FULL_FROM).mobs();
             int mobs = level.markers(MarkerKind.MOB).size();
-            assertTrue(mobs >= sites.camps() * sites.minMobs() && mobs <= sites.camps() * sites.maxMobs(), "mobs " + mobs);
+            assertTrue(mobs >= size.min() && mobs <= size.max(), "mobs " + mobs);
             var spots = new HashSet<Integer>();
             for (var marker : level.markers()) {
                 assertFalse(level.solid(marker.f(), marker.g()), marker.toString());
                 assertTrue(spots.add(marker.g() * level.width() + marker.f()), "two markers at " + marker);
             }
-            var alone = level.markers().stream().filter(m -> m.kind() != MarkerKind.MOB).toList();
-            for (var a : alone)
-                for (var b : alone) if (a != b) assertTrue(distance(a, b) >= sites.spacing(), a + " " + b);
+            int walls = tiles(level, (f, g) -> level.column(f, g).contains(Blocks.CASTLE_WALL));
+            assertEquals(3, walls, "only the door out leans on a wall");
         });
     }
 
@@ -203,46 +263,50 @@ class TerrainGeneratorTest {
         });
     }
 
+    /**
+     * Over all levels of a terrain: one alone has too few rocks to tell.
+     */
     @Test
     void obstaclesAndDecorationsCoverAboutWhatWasAskedFor() {
-        everywhere((terrain, level) -> {
-            int land = land(level).size();
-            for (var scatter : terrain.obstacles()) {
-                double cover = tiles(level, (f, g) -> level.column(f, g).contains(scatter.kind().blocks().getFirst()))
-                    / (double) land;
-                assertTrue(cover > scatter.cover() * 0.6 && cover < scatter.cover() * 1.3,
-                    terrain.id() + " " + scatter + " covers " + cover);
-            }
-            for (var scatter : terrain.decos()) {
-                double cover = tiles(level, (f, g) -> level.deco(f, g) == scatter.kind()) / (double) land;
-                assertTrue(cover > scatter.cover() * 0.6 && cover < scatter.cover() * 1.3,
-                    terrain.id() + " " + scatter + " covers " + cover);
-            }
+        LEVELS.forEach((terrain, levels) -> {
+            for (var scatter : terrain.obstacles())
+                assertCovers(terrain, scatter, levels,
+                    (level, f, g) -> level.column(f, g).contains(scatter.kind().blocks().getFirst()));
+            for (var scatter : terrain.decos())
+                assertCovers(terrain, scatter, levels, (level, f, g) -> level.deco(f, g) == scatter.kind());
         });
     }
 
+    private static void assertCovers(TerrainDef terrain, Scatter<?> scatter, List<Level> levels, Grown grown) {
+        double land = levels.stream().mapToInt(level -> land(level).size()).sum();
+        double cover = levels.stream().mapToInt(level -> tiles(level, (f, g) -> grown.is(level, f, g))).sum() / land;
+        assertTrue(cover > scatter.cover() * 0.6 && cover < scatter.cover() * 1.3,
+            terrain.id() + " " + scatter + " covers " + cover);
+    }
+
+    private interface Grown {
+        boolean is(Level level, int f, int g);
+    }
+
     /**
-     * Obstacles thick enough to wall land in are thinned until all of it is reached; also a small, straight, flat map
-     * with too little room for its sites.
+     * Obstacles thick enough to wall land in are thinned until all of it is reached; also on narrow, flat land with a
+     * smooth edge.
      */
     @Test
     void extremeTerrainStillWorks() {
-        var orcs = new SpawnPool("orcs", List.of(new SpawnPool.Entry(Enemies.ORC, 1)));
-        var tiny = TerrainDef.builder("tiny").size(20, 14).outline(new Outline(0, 5)).hills(new Hills(5, 1, 0, 0))
-            .sites(new Sites(8, 10, 9, 9, orcs, 10, Terrains.MEADOW.sites().chest()))
+        var tiny = TerrainDef.builder("tiny").size(10, 90).outline(new Outline(0, 5)).hills(new Hills(5, 1, 0, 0))
             .obstacle(Scatter.even(Obstacles.TREE, 0.6)).build();
-        var bare = TerrainDef.builder("bare").sites(new Sites(14, 0, 1, 1, orcs, 0, Terrains.MEADOW.sites().chest())).build();
         for (long seed = 0; seed < SEEDS; seed++) {
             var level = TerrainGenerator.level(tiny, seed);
-            assertEquals(18 * 12, land(level).size());
+            allReached(tiny, level);
             assertFalse(level.markers(MarkerKind.MOB).isEmpty());
-            assertEquals(1, TerrainGenerator.level(bare, seed).markers().size());
         }
+        assertThrows(IllegalArgumentException.class, () -> TerrainDef.builder("square").size(50, 50).build());
     }
 
     @Test
     void aBigLevelFitsInOneMessage() {
-        var big = TerrainDef.builder("big").size(200, 200).obstacle(new Scatter<>(Obstacles.TREE, 0.1, 0.25, 14))
+        var big = TerrainDef.builder("big").size(40, 300).obstacle(new Scatter<>(Obstacles.TREE, 0.1, 0.25, 14))
             .deco(new Scatter<>(Decos.GRASS, 0.12, 0.4, 12)).build();
         int size = LevelFormat.writeCompact(TerrainGenerator.level(big, 1)).length();
         assertTrue(size < Network.OBJECT_BUFFER / 2, "level of " + size);
@@ -264,7 +328,7 @@ class TerrainGeneratorTest {
 
     private static boolean isLand(Level level, int f, int g) {
         var stack = level.column(f, g);
-        return !stack.isEmpty() && stack.getFirst() != Blocks.BARRIER;
+        return !stack.isEmpty() && stack.getFirst() != Blocks.BARRIER && !stack.equals(DoorSpot.WALL);
     }
 
     private static Set<Integer> land(Level level) {

@@ -85,7 +85,7 @@ every step. A step that changes the save raises `GameSave.VERSION`; one that lay
 
 1. **Loot, prices and when NPCs come.** Built.
 2. **Enchantments.** Built.
-3. **Maps.** Edges without walls, open land as a strip, smaller castles.
+3. **Maps.** Built.
 4. **Threat.** Mobs, then the Warlord. Last, as loot, enchantments and maps all change how hard a fight is.
 
 ## Later

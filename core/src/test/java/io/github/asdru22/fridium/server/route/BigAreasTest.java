@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
-import io.github.asdru22.fridium.content.terrain.TerrainDef;
+import io.github.asdru22.fridium.content.terrain.Terrains;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -159,6 +159,14 @@ class BigAreasTest {
     }
 
     /**
+     * Pillars stand on a floor; nothing else is built of walls but what doors lean on.
+     */
+    @Test
+    void onlyDoorsHaveAWallBehindThem() {
+        everywhere(area -> DoorWalls.assertOnlyBehindDoors(area.level, area.toString()));
+    }
+
+    /**
      * Why the area does not fit its room, or nothing.
      */
     private static String misfit(Built area) {
@@ -258,8 +266,7 @@ class BigAreasTest {
             var exit = area.door(Exit.Way.MAIN);
             int steps = walk(area.level, entrance).get(at(exit));
             assertTrue(steps >= 35, steps + " steps in " + area);
-            if (!area.castle()) assertTrue(Math.max(Math.abs(entrance.f() - exit.f()), Math.abs(entrance.g() - exit.g()))
-                >= area.level.width() * 0.5, area.toString());
+            if (!area.castle()) assertTrue(distance(at(entrance), at(exit)) > 20, area.toString());
         });
     }
 
@@ -320,12 +327,11 @@ class BigAreasTest {
         everywhere(area -> {
             if (area.castle()) return;
             var size = AreaSize.at(area.request.room().depth());
-            var land = (TerrainDef) area.request.zone().terrain();
-            assertEquals(Math.round(land.width() * size.landShare()), area.level.width());
             int mobs = area.level.markers(MarkerKind.MOB).size();
             assertTrue(mobs >= size.mobs().min() && mobs <= size.mobs().max(), mobs + " mobs in " + area);
         });
-        assertEquals(0.6, AreaSize.at(1).landShare());
+        assertEquals(70, Terrains.MEADOW.scaled(AreaSize.at(1).landShare()).length());
+        assertEquals(100, Terrains.MEADOW.scaled(AreaSize.at(AreaSize.FULL_FROM).landShare()).length());
         assertEquals(new AreaSize(1), AreaSize.at(AreaSize.FULL_FROM));
         assertEquals(new AreaSize(1), AreaSize.at(1000));
     }

@@ -12,9 +12,9 @@ public record AreaSize(double growth) {
      */
     public static final int FULL_FROM = 10;
     /**
-     * Share of a terrain's own size at depth 1: each way for open land, of the halls and side rooms for a castle.
+     * Share of a terrain's own size at depth 1: of its length for open land, of the halls and side rooms for a castle.
      */
-    private static final double LAND = 0.6, CASTLE = 0.4;
+    private static final double LAND = 0.7, CASTLE = 0.6;
     /**
      * Chests in a big area, open land or castle, at every depth.
      */
@@ -37,7 +37,7 @@ public record AreaSize(double growth) {
     }
 
     /**
-     * Share of its own width and height open land has.
+     * Share of its own length open land has. How wide it is stays the same.
      */
     public double landShare() {
         return between(LAND, 1);

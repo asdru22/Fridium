@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.level.castle.CastleGenerator;
 
 /**
  * A kind of castle to generate levels of: one way of halls from a first room to a last one with the door out, and side
- * rooms off it. Everything {@link CastleGenerator} needs beside a seed. Sizes are tiles of floor, walls left out.
+ * rooms off it. Everything {@link CastleGenerator} needs beside a seed. Sizes are tiles of floor.
  *
  * @param id         name it is launched by
  * @param halls      halls on the way, between the first and the last room
@@ -29,7 +29,7 @@ public record CastleDef(String id, Span halls, Span hallLength, Span hallWidth, 
      */
     private static final int MIN_ROOM = 5;
     /**
-     * Tiles of the shortest passage: the walls of the rooms it joins.
+     * Tiles of the shortest passage: the edges of the rooms it joins.
      */
     private static final int MIN_PASSAGE = 2;
 

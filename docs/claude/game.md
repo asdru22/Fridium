@@ -43,8 +43,11 @@ next game starts a new one from the beginning. Judge new work against this, even
   door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
   exit leads to the next depth's, and 1 to 3 **side rooms** off it, each a branch of a single room with a door back (per depth, from `content/route/RouteTunings`).
   The spine room is a **big area**, open land or a castle, with camps of mobs, 2 chests, and the main exit across it from
-  where the party arrives: about 60x60 tiles with 15 to 20 mobs at depth 1, growing to about 100x100 with 24 to 34 (a
-  castle: 38 on average) from depth 10 on. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
+  where the party arrives. Open land is a winding strip about 20 tiles wide, 70 long with 15 to 20 mobs at depth 1,
+  growing to 100 long with 24 to 34 from depth 10 on; the entrance is at one end and the exit at the other, side doors and
+  chests are in pockets off it, and so is about every third camp. A castle has 4 to 5 halls and 4 side rooms at full size,
+  with 25 mobs on average. No room is ringed by walls: its edge is an invisible barrier, and only doors have a piece of
+  wall behind them. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
   the same twice in a row, then a castle, then a last depth with no big area and no side rooms: the **campfire room**,
   whose main exit leads one-way to the **boss's room**, whose exit leads to the next depth. It holds the zone's boss
   (`ZoneDef.boss`), an arena with four pillars and a chest that appears once he is dead, with loot of the next tier up.

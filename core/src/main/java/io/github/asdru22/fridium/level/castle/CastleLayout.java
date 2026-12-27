@@ -14,7 +14,7 @@ import java.util.stream.IntStream;
  * Where a castle's rooms and passages are. The way is a chain of rooms, each beyond a passage off the one before: it
  * goes ahead or to a side, never back, and turns at the latest after {@link #STRAIGHT} rooms in a line. Side rooms then
  * hang off its halls, or off each other, and some get a second passage to a room near on the way, a loop around part
- * of it that never skips much. Nothing touches: at least two tiles of wall are between floors no passage joins.
+ * of it that never skips much. Nothing touches: at least two tiles of barrier are between floors no passage joins.
  */
 final class CastleLayout {
     /**
@@ -68,7 +68,7 @@ final class CastleLayout {
     }
 
     /**
-     * A layout of {@code castle}, its lowest walls on f = 0 and g = 0.
+     * A layout of {@code castle}, its lowest edge on f = 0 and g = 0.
      *
      * @param deadEnds side rooms that lead nowhere else, at least
      * @throws IllegalStateException if the castle's rooms do not fit around each other
@@ -218,7 +218,7 @@ final class CastleLayout {
     }
 
     /**
-     * Moves everything so the lowest floor is on 1, beside its walls on 0.
+     * Moves everything so the lowest floor is on 1, beside its barrier on 0.
      */
     private void settle() {
         int df = 1 - rooms.stream().mapToInt(r -> r.area().f0()).min().orElseThrow();
