@@ -40,6 +40,6 @@ public record RoomRequest(RoomId room, List<Exit> exits, Contents contents, Zone
      * What a chest of the room gives, unless its map names a table of its own.
      */
     LootTable chest() {
-        return kind().chests(room.depth()).chest();
+        return kind().chest(room.depth());
     }
 }

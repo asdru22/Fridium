@@ -119,6 +119,6 @@ class WholeRunTest {
         assertEquals(4, Pillars.standing(level).size(), name);
         assertEquals(1, level.markers(MarkerKind.CHEST).size(), name);
         for (Marker chest : level.markers(MarkerKind.CHEST))
-            assertEquals(LootTables.id(LootTiers.above(request.room().depth()).chest()), chest.ref(), name);
+            assertEquals(LootTables.id(LootTiers.bossChest(request.room().depth())), chest.ref(), name);
     }
 }

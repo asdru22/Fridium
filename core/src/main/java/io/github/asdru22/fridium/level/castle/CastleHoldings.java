@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.level.castle;
 
+import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
 import io.github.asdru22.fridium.content.terrain.Garrison;
 import io.github.asdru22.fridium.content.terrain.Span;
@@ -8,16 +9,18 @@ import io.github.asdru22.fridium.level.area.Muster;
 import io.github.asdru22.fridium.level.area.Spot;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Predicate;
 
 /**
- * Where a castle's chests and mobs are. A chest is in the last room and in each side room that leads nowhere else, as
- * far from the ways in as it gets. Every room but the first has a camp of mobs, unless one is too near already: the
+ * Where a castle's chests and mobs are. One chest is in the last room and the others in side rooms that lead nowhere
+ * else, {@link AreaSize#CHESTS} in all if there are as many such rooms, each as far from the ways in as it gets. Every room but the first has a camp of mobs, unless one is too near already: the
  * last room picks first, whose camp guards the door out, then the halls, then the side rooms. NPCs
  * stand in a hall beside the way.
  */
@@ -61,7 +64,9 @@ final class CastleHoldings {
         plan.doorOf(layout.start()).ifPresent(entrance -> camps.add(Tile.of(entrance.at())));
         for (int i = 0; i < layout.rooms.size(); i++) taken.addAll(plan.ways(i));
         chest(layout.end());
-        for (int i : layout.deadEnds()) chest(i);
+        var deadEnds = new ArrayList<>(layout.deadEnds());
+        Collections.shuffle(deadEnds, Random.from(rng));
+        deadEnds.stream().limit(AreaSize.CHESTS - 1).forEach(this::chest);
         var door = Tile.of(plan.door.at());
         camp(layout.end(), garrison.end(), t -> t.distance(door) >= GUARD_MIN && t.distance(door) <= GUARD_MAX);
         // Every other camp is further from the door than its guards.

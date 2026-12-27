@@ -368,7 +368,7 @@ class WarlordTest {
     void hisChestIsThereOnceHeIsDeadForEachPlayerOnce() {
         var fight = fight(HeroClass.PALADIN, HeroClass.ARCHER);
         var chest = chest(fight).getComponent(ChestComponent.class).orElseThrow();
-        assertSame(LootTiers.above(DEPTH).chest(), chest.table);
+        assertSame(LootTiers.bossChest(DEPTH), chest.table);
         var at = BossFight.pos(chest(fight));
         for (int c = 1; c <= 2; c++) BossFight.pos(fight.hero(c)).set(at.x, at.y, 1);
         assertEquals(0, chestsSeen(fight, 1), "hidden");

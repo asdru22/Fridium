@@ -54,12 +54,33 @@ class LootTiersTest {
     }
 
     @Test
-    void thePrizeIsTheNextTierThenBetterOddsOfTheLast() {
-        assertSame(LootTiers.SECOND, LootTiers.above(1));
-        assertSame(LootTiers.THIRD, LootTiers.above(4));
-        assertSame(LootTiers.PRIZE, LootTiers.above(8));
-        assertEquals(java.util.Set.copyOf(LootTiers.THIRD.items()), java.util.Set.copyOf(LootTiers.PRIZE.items()));
-        assertTrue(legendaries(LootTiers.PRIZE.chest()) > 1.3 * legendaries(LootTiers.THIRD.chest()));
+    void aBossGivesTheNextTierThenBetterOddsOfTheLast() {
+        assertEquals(LootTiers.SECOND.items(), LootTiers.bossChest(1).items());
+        assertEquals(LootTiers.THIRD.items(), LootTiers.bossChest(4).items());
+        assertEquals(java.util.Set.copyOf(LootTiers.THIRD.items()), java.util.Set.copyOf(LootTiers.bossChest(8).items()));
+        assertTrue(legendaries(LootTiers.bossChest(8)) > 1.3 * legendaries(LootTiers.bossChest(4)));
+        assertThrows(IllegalArgumentException.class, () -> LootTiers.bossChest(0));
+    }
+
+    @Test
+    void aChestGivesOneItemABosssTwoOrThreePastTheLastTier() {
+        var rng = new SplittableRandom(1);
+        for (var tier : LootTiers.ALL) for (int i = 0; i < 100; i++) assertEquals(1, tier.chest().roll(rng).size());
+        for (int i = 0; i < 100; i++) {
+            assertEquals(2, LootTiers.bossChest(1).roll(rng).size());
+            assertEquals(2, LootTiers.bossChest(4).roll(rng).size());
+            assertEquals(3, LootTiers.bossChest(8).roll(rng).size());
+        }
+    }
+
+    @Test
+    void aMobDropsSomethingEightTimesInAHundred() {
+        var rng = new SplittableRandom(1);
+        for (var tier : LootTiers.ALL) {
+            int found = 0;
+            for (int i = 0; i < 20_000; i++) found += tier.mobs().roll(rng).size();
+            assertEquals(0.08, found / 20_000.0, 0.01, "tier " + tier.fromDepth());
+        }
     }
 
     @Test

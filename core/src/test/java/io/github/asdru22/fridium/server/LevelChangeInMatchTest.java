@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -231,7 +232,9 @@ class LevelChangeInMatchTest {
             if (request.contents().has(Content.LOOT)) row.append('C');
             row.append('#');
             var wall = "#".repeat(row.length());
-            return Optional.of(new BuiltRoom(Level.parse(wall, row.toString(), wall), "test"));
+            var level = Level.parse(wall, row.toString(), wall);
+            if (request.contents().has(Content.MERCHANT)) level = MatchesTest.withNpc(level, Npcs.MERCHANT);
+            return Optional.of(new BuiltRoom(level, "test"));
         }));
         var party = fresh(ANN);
         var matches = new Matches(outbox, party, Level.parse("##########", "#PD......#", "##########"), "start", rooms,

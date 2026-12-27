@@ -39,51 +39,51 @@ public final class Enchantments {
     /**
      * Raises defense by 5 per level.
      */
-    public static final EnchantmentDef PROTECTION = EnchantmentDef.ofBonuses("protection", 4, ARMOR, 40,
+    public static final EnchantmentDef PROTECTION = EnchantmentDef.ofBonuses("protection", 4, ARMOR, 20,
         level -> List.of(Bonus.flat(Stat.DEFENSE, 5 * level)));
     /**
      * Raises maximum health by 10 per level.
      */
     public static final EnchantmentDef GROWTH = EnchantmentDef.ofBonuses("growth", 4,
-        wornIn(EquipSlot.HELMET, EquipSlot.CHESTPLATE, EquipSlot.BOOTS, EquipSlot.ARTEFACT_1), 40,
+        wornIn(EquipSlot.HELMET, EquipSlot.CHESTPLATE, EquipSlot.BOOTS, EquipSlot.ARTEFACT_1), 20,
         level -> List.of(Bonus.flat(Stat.MAX_HEALTH, 10 * level)));
     /**
      * Heals its wearer a little on each hit they land.
      */
-    public static final EnchantmentDef LEECH = EnchantmentDef.ofPerks("leech", 3, WEAPONS, 60,
+    public static final EnchantmentDef LEECH = EnchantmentDef.ofPerks("leech", 3, WEAPONS, 30,
         level -> List.of(new HealOnHit(level)));
     /**
      * Hurts back whoever hits its wearer.
      */
-    public static final EnchantmentDef THORNS = EnchantmentDef.ofPerks("thorns", 3, ARMOR, 35,
+    public static final EnchantmentDef THORNS = EnchantmentDef.ofPerks("thorns", 3, ARMOR, 18,
         level -> List.of(new Thorns(2 * level)));
     /**
      * Hits a foe still at full health 30% harder per level: rewards opening on a fresh one.
      */
-    public static final EnchantmentDef AMBUSH = EnchantmentDef.ofPerks("ambush", 4, WEAPONS, 30,
+    public static final EnchantmentDef AMBUSH = EnchantmentDef.ofPerks("ambush", 4, WEAPONS, 15,
         level -> List.of(new Ambush(30 * level)));
     /**
      * Hits a badly hurt foe 15% harder per level: rewards finishing one off before turning to the next.
      */
-    public static final EnchantmentDef FINISHER = EnchantmentDef.ofPerks("finisher", 4, WEAPONS, 50,
+    public static final EnchantmentDef FINISHER = EnchantmentDef.ofPerks("finisher", 4, WEAPONS, 25,
         level -> List.of(new Finisher(15 * level)));
     /**
      * Gives back 4 mana per level on each kill, for more abilities in a fight with many weak foes.
      */
     public static final EnchantmentDef SIPHON = EnchantmentDef.ofPerks("siphon", 3,
-        wornIn(EquipSlot.WEAPON, EquipSlot.HELMET, EquipSlot.ARTEFACT_1), 40,
+        wornIn(EquipSlot.WEAPON, EquipSlot.HELMET, EquipSlot.ARTEFACT_1), 20,
         level -> List.of(new ManaOnKill(4 * level)));
     /**
      * Keeps its wearer alive through a killing hit once every 3 minutes, one less per level, with a short shield to get
      * away behind.
      */
     public static final EnchantmentDef LAST_STAND = EnchantmentDef.ofPerks("last_stand", 3,
-        wornIn(EquipSlot.CHESTPLATE), 60, level -> List.of(new LastStand(240 - 60 * level, 10 * level)));
+        wornIn(EquipSlot.CHESTPLATE), 30, level -> List.of(new LastStand(240 - 60 * level, 10 * level)));
     /**
      * Walks 15% faster per level for a moment after being hurt, to step out of what comes next.
      */
     public static final EnchantmentDef GETAWAY = EnchantmentDef.ofPerks("getaway", 3,
-        wornIn(EquipSlot.BOOTS, EquipSlot.ARTEFACT_1), 35, level -> List.of(new Getaway(level)));
+        wornIn(EquipSlot.BOOTS, EquipSlot.ARTEFACT_1), 18, level -> List.of(new Getaway(level)));
 
     /**
      * For each enchantment, those that cannot share an item with it. Symmetric.

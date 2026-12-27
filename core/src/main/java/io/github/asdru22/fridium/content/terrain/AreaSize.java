@@ -16,9 +16,13 @@ public record AreaSize(double growth) {
      */
     private static final double LAND = 0.6, CASTLE = 0.4;
     /**
-     * Mobs on open land and its chests, at depth 1 and at full size.
+     * Chests in a big area, open land or castle, at every depth.
      */
-    private static final Span FEWEST_MOBS = new Span(15, 20), MOST_MOBS = new Span(24, 34), CHESTS = new Span(3, 5);
+    public static final int CHESTS = 2;
+    /**
+     * Mobs on open land, at depth 1 and at full size.
+     */
+    private static final Span FEWEST_MOBS = new Span(15, 20), MOST_MOBS = new Span(24, 34);
 
     public AreaSize {
         if (!(growth >= 0 && growth <= 1)) throw new IllegalArgumentException("growth " + growth);
@@ -40,8 +44,7 @@ public record AreaSize(double growth) {
     }
 
     /**
-     * Share of its own halls and side rooms a castle has. How big each is stays the same, and mobs and chests come by
-     * the room.
+     * Share of its own halls and side rooms a castle has. How big each is stays the same, and mobs come by the room.
      */
     public double castleShare() {
         return between(CASTLE, 1);
@@ -53,13 +56,6 @@ public record AreaSize(double growth) {
     public Span mobs() {
         return new Span((int) Math.round(between(FEWEST_MOBS.min(), MOST_MOBS.min())),
             (int) Math.round(between(FEWEST_MOBS.max(), MOST_MOBS.max())));
-    }
-
-    /**
-     * How many chests open land has.
-     */
-    public int chests() {
-        return (int) Math.round(between(CHESTS.min(), CHESTS.max()));
     }
 
     private double between(double first, double full) {

@@ -20,7 +20,7 @@ import io.github.asdru22.fridium.level.castle.CastleGenerator;
  * @param loops      most passages that join a side room to a second room, so there is more than one way on
  * @param passage    how long a passage between two rooms is
  * @param garrison   the mobs
- * @param chest      what a chest gives: one in the last room and in each side room that leads nowhere else
+ * @param chest      what a chest gives: one is in the last room, the others in side rooms that lead nowhere else
  */
 public record CastleDef(String id, Span halls, Span hallLength, Span hallWidth, Span end, Span sides, Span sideSize,
                         double deeper, int loops, Span passage, Garrison garrison, LootTable chest) implements Terrain {

@@ -36,15 +36,15 @@ public final class LootTables {
         .build();
 
     /**
-     * A first-tier mob. Usually nothing; otherwise a weapon or a piece of armor, armor twice as often.
+     * A first-tier mob. Nearly always nothing; otherwise a weapon or a piece of armor, armor twice as often.
      */
     public static final LootTable ORC = mob(WEAPONS, ARMOR);
 
     /**
-     * A first-tier chest, and the chest of a marker that names no table. Two rolls: gear, or sometimes an artefact.
+     * A first-tier chest, and the chest of a marker that names no table: one piece of gear, or sometimes an
+     * artefact.
      */
     public static final LootTable CHEST = LootTable.builder()
-        .rolls(2)
         .table(3, WEAPONS)
         .table(3, ARMOR)
         .item(1, Artefacts.STORM_ORB)
@@ -68,13 +68,17 @@ public final class LootTables {
     public static final LootTable ORC_2 = mob(WEAPONS_2, ARMOR_2);
 
     public static final LootTable CHEST_2 = LootTable.builder()
-        .rolls(2)
         .table(3, WEAPONS_2)
         .table(3, ARMOR_2)
         .item(1, Artefacts.SENTRY_IDOL)
         .item(1, Artefacts.LIFE_SEED)
         .item(1, Artefacts.SHADOW_CLOAK)
         .build();
+
+    /**
+     * A boss's chest in the first tier's depths: two of what {@link #CHEST_2} gives one of.
+     */
+    public static final LootTable BOSS_CHEST_2 = CHEST_2.rolling(2);
 
     /**
      * The third tier's weapons: each hero's legendary one, and its rare one twice as often.
@@ -99,7 +103,6 @@ public final class LootTables {
     public static final LootTable ORC_3 = mob(WEAPONS_3, ARMOR_3);
 
     public static final LootTable CHEST_3 = LootTable.builder()
-        .rolls(2)
         .table(3, WEAPONS_3)
         .table(3, ARMOR_3)
         .item(1, Artefacts.AMULET)
@@ -108,8 +111,13 @@ public final class LootTables {
         .build();
 
     /**
-     * The prize past the last tier: {@link #CHEST_3}'s items with one more roll, its legendaries as likely as its rare
-     * weapons.
+     * A boss's chest in the second tier's depths: two of what {@link #CHEST_3} gives one of.
+     */
+    public static final LootTable BOSS_CHEST_3 = CHEST_3.rolling(2);
+
+    /**
+     * A boss's chest past the last tier: {@link #BOSS_CHEST_3}'s items with one more roll, its legendaries as likely as
+     * its rare weapons.
      */
     public static final LootTable CHEST_PRIZE = LootTable.builder()
         .rolls(3)
@@ -135,9 +143,9 @@ public final class LootTables {
     private static final Map<String, LootTable> BY_ID = Map.ofEntries(
         Map.entry("weapons", WEAPONS), Map.entry("armor", ARMOR), Map.entry("orc", ORC), Map.entry(CHEST_ID, CHEST),
         Map.entry("weapons_2", WEAPONS_2), Map.entry("armor_2", ARMOR_2), Map.entry("orc_2", ORC_2),
-        Map.entry("chest_2", CHEST_2),
+        Map.entry("chest_2", CHEST_2), Map.entry("boss_chest_2", BOSS_CHEST_2),
         Map.entry("weapons_3", WEAPONS_3), Map.entry("armor_3", ARMOR_3), Map.entry("orc_3", ORC_3),
-        Map.entry("chest_3", CHEST_3), Map.entry("chest_prize", CHEST_PRIZE));
+        Map.entry("chest_3", CHEST_3), Map.entry("boss_chest_3", BOSS_CHEST_3), Map.entry("chest_prize", CHEST_PRIZE));
 
     /**
      * The table maps call {@code id}.
@@ -167,8 +175,11 @@ public final class LootTables {
         return BY_ID.keySet().stream().sorted().toList();
     }
 
+    /**
+     * What a mob drops: something 6 times in 75, so 8%.
+     */
     private static LootTable mob(LootTable weapons, LootTable armor) {
-        return LootTable.builder().nothing(7).table(1, weapons).table(2, armor).build();
+        return LootTable.builder().nothing(69).table(2, weapons).table(4, armor).build();
     }
 
     private LootTables() {

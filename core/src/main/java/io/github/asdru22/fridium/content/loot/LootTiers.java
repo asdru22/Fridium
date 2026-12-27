@@ -9,10 +9,6 @@ public final class LootTiers {
     public static final LootTier FIRST = new LootTier(1, LootTables.ORC, LootTables.CHEST);
     public static final LootTier SECOND = new LootTier(4, LootTables.ORC_2, LootTables.CHEST_2);
     public static final LootTier THIRD = new LootTier(8, LootTables.ORC_3, LootTables.CHEST_3);
-    /**
-     * What {@link #above} gives past the last tier: the same items, with better odds. Not one of {@link #ALL}.
-     */
-    public static final LootTier PRIZE = new LootTier(THIRD.fromDepth(), THIRD.mobs(), LootTables.CHEST_PRIZE);
 
     /**
      * Every tier, shallowest first.
@@ -35,12 +31,14 @@ public final class LootTiers {
     }
 
     /**
-     * The tier after that of {@code depth}, for a prize such as a boss's chest; {@link #PRIZE} once there is none.
+     * What the chest of a boss at {@code depth} gives: more than a common one, from the tier after that of the depth, or
+     * of the last with better odds once there is none.
      *
      * @throws IllegalArgumentException if {@code depth} is below 1
      */
-    public static LootTier above(int depth) {
-        int next = ALL.indexOf(of(depth)) + 1;
-        return next < ALL.size() ? ALL.get(next) : PRIZE;
+    public static LootTable bossChest(int depth) {
+        var tier = of(depth);
+        if (tier == FIRST) return LootTables.BOSS_CHEST_2;
+        return tier == SECOND ? LootTables.BOSS_CHEST_3 : LootTables.CHEST_PRIZE;
     }
 }

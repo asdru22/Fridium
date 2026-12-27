@@ -87,7 +87,7 @@ class ContentTest {
     @Test
     void enchantmentsCostMoreWithEachLevel() {
         for (var e : Enchantments.all()) {
-            assertTrue(e.basePrice() >= 30 && e.basePrice() <= 60, e.id());
+            assertTrue(e.basePrice() >= 15 && e.basePrice() <= 30, e.id());
             assertFalse(e.kinds().isEmpty(), e.id());
             var times = List.of(1, 3, 6, 10);
             for (int level = 1; level <= e.maxLevel(); level++)

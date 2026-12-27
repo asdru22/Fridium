@@ -40,6 +40,13 @@ public final class LootTable {
         return rolls;
     }
 
+    /**
+     * This table, but picking {@code rolls} entries each time.
+     */
+    public LootTable rolling(int rolls) {
+        return new LootTable(rolls, entries());
+    }
+
     public List<Entry> entries() {
         return entries.entries();
     }

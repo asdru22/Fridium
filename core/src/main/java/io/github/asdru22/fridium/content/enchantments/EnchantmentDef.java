@@ -20,7 +20,7 @@ import java.util.function.IntFunction;
  * @param id          unique key in {@link Enchantments}, the only thing sent over the network
  * @param maxLevel    highest level it can reach, from 1 to {@link #LEVELS}; enchanting higher stops here
  * @param kinds       the kinds of item that can hold it
- * @param basePrice   coins its first level costs, 30 to 60 by how strong it is; {@link #price} gives the others
+ * @param basePrice   coins its first level costs, 15 to 30 by how strong it is; {@link #price} gives the others
  * @param bonusesAt   its stat modifiers at a level from 1 to {@code maxLevel}
  * @param perksAt     its perks at a level from 1 to {@code maxLevel}
  */

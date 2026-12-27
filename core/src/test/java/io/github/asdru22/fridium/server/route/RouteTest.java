@@ -203,9 +203,7 @@ class RouteTest {
             }
         var all = Set.of(Contents.NONE, Contents.of(Content.FIGHT), Contents.of(Content.LOOT),
             Contents.of(Content.FIGHT, Content.LOOT));
-        assertEquals(Set.of(Contents.of(Content.FIGHT, Content.LOOT),
-            Contents.of(Content.FIGHT, Content.LOOT, Content.MERCHANT),
-            Contents.of(Content.FIGHT, Content.LOOT, Content.ENCHANTER),
+        assertEquals(Set.of(Contents.of(Content.FIGHT, Content.LOOT, Content.MERCHANT),
             Contents.of(Content.FIGHT, Content.LOOT, Content.MERCHANT, Content.ENCHANTER)), spine, "a big area always holds both");
         assertEquals(all, branch, "branch rooms hold each");
     }

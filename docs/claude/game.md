@@ -42,7 +42,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   it started after 20 s, as hurt as it was. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
   door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
   exit leads to the next depth's, and 1 to 3 **side rooms** off it, each a branch of a single room with a door back (per depth, from `content/route/RouteTunings`).
-  The spine room is a **big area**, open land or a castle, with camps of mobs, chests, and the main exit across it from
+  The spine room is a **big area**, open land or a castle, with camps of mobs, 2 chests, and the main exit across it from
   where the party arrives: about 60x60 tiles with 15 to 20 mobs at depth 1, growing to about 100x100 with 24 to 34 (a
   castle: 38 on average) from depth 10 on. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
   the same twice in a row, then a castle, then a last depth with no big area and no side rooms: the **campfire room**,
@@ -167,12 +167,12 @@ next game starts a new one from the beginning. Judge new work against this, even
 - **NPCs** stand in some rooms. Clicking one near by opens its window, at any time, mid-fight too; the game goes on
   meanwhile, and walking away or dying closes it. Nothing hurts an NPC, mobs ignore it, and it blocks nobody. The lobby
   has none.
-- The **merchant** stands beside the way in every 2nd big area of the run (`content/route/AreaNpcs`) and near the fire in every campfire
+- The **merchant** stands beside the way in every big area of the run (`content/route/AreaNpcs`) and near the fire in every campfire
   room. It sells 2 items
-  per player plus 1, of the depth's tier, at least one for each hero class in the party, each for 4 times what it sells
-  for. The stock is one for the whole party, first come first served, and never comes back: it is rolled as the party
+  per player plus 1, of the depth's tier, at least one for each hero class in the party, each for 2.4 times what it
+  sells for. The stock is one for the whole party, first come first served, and never comes back: it is rolled as the party
   first arrives, and neither coming back nor resuming the game with more players changes it. What players sell is gone.
-- The **enchanter** stands beside the way in every 3rd big area, so every 6th has both. It sells enchantments for the
+- The **enchanter** stands beside the way in every 2nd big area. It sells enchantments for the
   items a hero wears or carries (offers, see Items below), each player for their own.
 
 ## Items
@@ -183,7 +183,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - Items give stat bonuses. Rarity: common, rare, epic, legendary, mythic.
 - Items have no level: there are three **tiers**, from depths 1, 4 and 8 (`content/loot/LootTiers`), and every item is in
   one. Deeper means other, stronger items. Each tier holds a weapon for every class, an armor set and 3 artefacts. Past
-  the last tier, a prize chest has better odds. Weapons of one class differ in how they play: reach, shape, strikes,
+  the last tier, a boss's chest has better odds. Weapons of one class differ in how they play: reach, shape, strikes,
   piercing, splash or bounces.
 - An item holds up to 3 **enchantments**, some of which cannot share an item. They add stats or perks (effects on hit,
   on kill, on being hurt), at up to 3 or 4 levels. Weapons: leech, ambush (more damage to unhurt foes), finisher (more to
@@ -192,7 +192,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   growth, siphon, getaway.
 - Each item has up to 3 **offers** of its own, enchantments it can take or higher levels of those it has, high levels
   rarer. They are made when an enchanter first sees the item and stay with it, in any hands; only buying one makes new
-  ones. A level costs the enchantment's base price (30 to 60 coins) times 1, 3, 6 or 10, in full also as an upgrade.
+  ones. A level costs the enchantment's base price (15 to 30 coins) times 1, 3, 6 or 10, in full also as an upgrade.
   A higher level replaces the lower one. Once an item holds 3, only higher levels of those are offered.
 - **Armor sets**: wearing all three pieces of one set (helmet, chestplate, boots) adds the set's bonuses and perks.
 - **Artefacts**: active ones are used with their slot's key (Ctrl for slot 1, Shift for slot 2 by default), may cost
@@ -203,6 +203,8 @@ next game starts a new one from the beginning. Judge new work against this, even
 
 - Every mob and chest rolls loot separately for each connected player, whoever did the damage. Each player sees and
   picks up only their own drops, so there is nothing to fight teammates over. Items dropped from a bag are public.
+- A mob drops an item 8% of the time and a chest gives one, so a big area gives each player 3 to 4 at depth 1
+  (`content/loot/LootTables`). A boss's chest gives two, or three past the last tier.
 - A chest opens when a hero walks up to it and is then hidden from that player. A boss's is not there until he is dead.
 
 ## Design rules

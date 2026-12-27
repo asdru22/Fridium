@@ -56,7 +56,11 @@ class StockTest {
 
     @Test
     void everythingOnSaleCostsMoreThanItSellsFor() {
-        for (var tier : LootTiers.ALL) for (var item : tier.items()) assertTrue(item.value() > 0, item.id());
+        for (var tier : LootTiers.ALL) for (var item : tier.items()) {
+            int price = Stock.roll(List.of(item), EnumSet.noneOf(HeroClass.class), 1, new SplittableRandom(1)).price(0);
+            assertEquals(2.4 * item.value(), price, 0.5, item.id());
+            assertTrue(price > item.value(), item.id());
+        }
     }
 
     @Test

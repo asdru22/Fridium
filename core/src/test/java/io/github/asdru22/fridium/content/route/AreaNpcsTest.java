@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AreaNpcsTest {
     @Test
-    void theMerchantComesEverySecondBigAreaTheEnchanterEveryThirdAndNobodyInAZonesLastDepth() {
+    void theMerchantComesEveryBigAreaTheEnchanterEverySecondAndNobodyInAZonesLastDepth() {
         for (long seed = 0; seed < 50; seed++) {
             int areas = 0;
             for (int depth = 1; depth <= 40; depth++) {
@@ -18,8 +18,8 @@ class AreaNpcsTest {
                     continue;
                 }
                 areas++;
-                assertEquals(areas % 2 == 0, AreaNpcs.in(at).contains(ContentKind.MERCHANT), "depth " + depth);
-                assertEquals(areas % 3 == 0, AreaNpcs.in(at).contains(ContentKind.ENCHANTER), "depth " + depth);
+                assertTrue(AreaNpcs.in(at).contains(ContentKind.MERCHANT), "depth " + depth);
+                assertEquals(areas % 2 == 0, AreaNpcs.in(at).contains(ContentKind.ENCHANTER), "depth " + depth);
             }
         }
     }

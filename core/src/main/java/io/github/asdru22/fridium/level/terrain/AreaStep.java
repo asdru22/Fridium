@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.level.terrain;
 
 import io.github.asdru22.fridium.content.route.MobGroups;
+import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.Span;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.Camp;
@@ -100,7 +101,7 @@ final class AreaStep {
         for (int i = 0; i < order.sides().size(); i++) side();
         var size = order.size();
         pitch(size.mobs().roll(rng), order.depth());
-        for (int i = 0; i < size.chests(); i++) chest();
+        for (int i = 0; i < AreaSize.CHESTS; i++) chest();
     }
 
     /**

@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
@@ -183,7 +184,8 @@ class BigAreasTest {
     }
 
     /**
-     * Near the shortest walk from the entrance to the exit: the walk over the NPC is little longer.
+     * On open land the walk over the NPC is little longer than the path from the entrance to the exit, which may be a
+     * good deal longer than the shortest walk; in a castle than the shortest walk.
      */
     @Test
     void npcsStandNearTheWay() {
@@ -193,23 +195,27 @@ class BigAreasTest {
     private static void npcsNearTheWay(Built area) {
         var from = walk(area.level, area.door(Exit.Way.ENTRANCE));
         var to = walk(area.level, area.door(Exit.Way.MAIN));
-        int way = from.get(at(area.door(Exit.Way.MAIN)));
+        var exit = at(area.door(Exit.Way.MAIN));
+        int way = area.castle() ? from.get(exit) : walk(area.level, area.door(Exit.Way.ENTRANCE),
+            spot -> area.level.column(spot.f(), spot.g()).getLast().id().startsWith("grass_path")).get(exit);
         for (var npc : area.npcs()) {
             int over = from.get(npc) + to.get(npc);
-            assertTrue(over <= way * 1.5 + 8, "NPC " + (over - way) + " tiles off a way of " + way + " in " + area);
+            // At most two tiles between it and the path, so three steps there and three back.
+            double most = area.castle() ? way * 1.5 + 8 : way + 6;
+            assertTrue(over <= most, "NPC " + (over - way) + " tiles off a way of " + way + " in " + area);
         }
     }
 
     /**
-     * Every sixth area has both, each with a place of its own.
+     * Every second area has both, each with a place of its own.
      */
     @Test
-    void aMerchantStandsInEverySecondBigAreaOfTheRunAndAnEnchanterInEveryThird() {
+    void aMerchantStandsInEveryBigAreaOfTheRunAndAnEnchanterInEverySecond() {
         everywhere(area -> {
             int number = area.request.zone().area().orElse(0);
             var due = new HashSet<String>();
-            if (number > 0 && number % 2 == 0) due.add(Npcs.MERCHANT.id());
-            if (number > 0 && number % 3 == 0) due.add(Npcs.ENCHANTER.id());
+            if (number > 0) due.add(Npcs.MERCHANT.id());
+            if (number > 0 && number % 2 == 0) due.add(Npcs.ENCHANTER.id());
             var there = area.level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList();
             assertEquals(due, new HashSet<>(there), area.toString());
             assertEquals(due.size(), there.size(), area.toString());
@@ -221,7 +227,7 @@ class BigAreasTest {
     }
 
     /**
-     * As every sixth area has: here in any area, small ones too.
+     * As every second area has: here in any area, small ones too.
      */
     @Test
     void twoNpcsFitInAnyAreaApartFromEachOther() {
@@ -318,7 +324,6 @@ class BigAreasTest {
             assertEquals(Math.round(land.width() * size.landShare()), area.level.width());
             int mobs = area.level.markers(MarkerKind.MOB).size();
             assertTrue(mobs >= size.mobs().min() && mobs <= size.mobs().max(), mobs + " mobs in " + area);
-            assertEquals(size.chests(), area.level.markers(MarkerKind.CHEST).size(), area.toString());
         });
         assertEquals(0.6, AreaSize.at(1).landShare());
         assertEquals(new AreaSize(1), AreaSize.at(AreaSize.FULL_FROM));
@@ -330,7 +335,7 @@ class BigAreasTest {
         everywhere(area -> {
             var table = LootTables.id(LootTiers.of(area.request.room().depth()).chest());
             var chests = area.level.markers(MarkerKind.CHEST);
-            assertTrue(chests.size() >= 2, chests.size() + " chests in " + area);
+            assertEquals(AreaSize.CHESTS, chests.size(), area.toString());
             for (var chest : chests) assertEquals(table, chest.ref(), area.toString());
         });
     }
@@ -347,6 +352,13 @@ class BigAreasTest {
      * Steps from {@code from} to each tile a hero gets to and back from: straight ones, up or down a block at most.
      */
     private static Map<Spot, Integer> walk(Level level, Marker from) {
+        return walk(level, from, spot -> true);
+    }
+
+    /**
+     * As {@link #walk(Level, Marker)}, but only over tiles that are {@code open}.
+     */
+    private static Map<Spot, Integer> walk(Level level, Marker from, Predicate<Spot> open) {
         var steps = new HashMap<Spot, Integer>();
         steps.put(at(from), 0);
         var next = new ArrayDeque<>(List.of(at(from)));
@@ -354,7 +366,7 @@ class BigAreasTest {
             var at = next.poll();
             for (var to : List.of(new Spot(at.f() + 1, at.g()), new Spot(at.f() - 1, at.g()),
                 new Spot(at.f(), at.g() + 1), new Spot(at.f(), at.g() - 1)))
-                if (!level.solid(to.f(), to.g()) && Math.abs(level.top(to.f(), to.g()) - level.top(at.f(), at.g())) <= 1
+                if (!level.solid(to.f(), to.g()) && open.test(to) && Math.abs(level.top(to.f(), to.g()) - level.top(at.f(), at.g())) <= 1
                     && steps.putIfAbsent(to, steps.get(at) + 1) == null) next.add(to);
         }
         return steps;

@@ -173,7 +173,7 @@ class MerchantTest {
         assertEquals(3, shown.items.length);
         for (int i = 0; i < 3; i++) {
             assertEquals(stock().item(i).id(), shown.items[i]);
-            assertEquals(4 * stock().item(i).value(), shown.prices[i]);
+            assertEquals(stock().price(i), shown.prices[i]);
         }
     }
 
@@ -226,7 +226,7 @@ class MerchantTest {
         long before = carried(ANN);
         var bought = stock().item(1);
         buy(match, ANN, 1);
-        assertEquals(RICH - 4 * bought.value(), coins(ANN));
+        assertEquals(RICH - Math.round(2.4f * bought.value()), coins(ANN));
         assertEquals(before + 1, carried(ANN));
         var sheet = players.get(ANN).sheet;
         assertTrue(IntStream.range(0, InventoryComponent.BAG).mapToObj(sheet.inventory()::get)

@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
@@ -115,7 +116,7 @@ class MatchesTest {
     /**
      * The room laid out as {@code row}, between walls, made to fit {@code request}: its doors go to the exits that open
      * in order (main, then each branch; back, then on), and the doors, orc and chest the room still lacks are added
-     * {@link #FAR} tiles to the right, a merchant on the first free tile; an orc the room should not hold is taken out.
+     * {@link #FAR} tiles to the right, the NPCs it holds on the first free tiles; an orc the room should not hold is taken out.
      */
     private static Level fitting(RoomRequest request, String row) {
         boolean fight = request.contents().has(Content.FIGHT), loot = request.contents().has(Content.LOOT);
@@ -129,20 +130,21 @@ class MatchesTest {
         var middle = row.substring(0, row.length() - 1) + extra + "#";
         var wall = "#".repeat(middle.length());
         var level = Level.parse(wall, middle, wall);
-        return request.contents().has(Content.MERCHANT) ? withMerchant(level) : level;
+        if (request.contents().has(Content.MERCHANT)) level = withNpc(level, Npcs.MERCHANT);
+        return request.contents().has(Content.ENCHANTER) ? withNpc(level, Npcs.ENCHANTER) : level;
     }
 
     /**
-     * {@code level}, floor on row 1 alone, with a merchant on its first free tile.
+     * {@code level}, floor on row 1 alone, with {@code npc} on its first free tile.
      */
-    private static Level withMerchant(Level level) {
+    static Level withNpc(Level level, NpcDef npc) {
         var b = Level.builder(level.width(), level.height());
         for (int f = 0; f < level.width(); f++) for (int g = 0; g < level.height(); g++) b.column(f, g, level.column(f, g));
         level.pools().forEach(b::pool);
         level.markers().forEach(b::mark);
         int f = 1;
         while (taken(level, f)) f++;
-        return b.mark(new Marker(MarkerKind.NPC, f, 1, Npcs.MERCHANT.id())).build();
+        return b.mark(new Marker(MarkerKind.NPC, f, 1, npc.id())).build();
     }
 
     private static boolean taken(Level level, int f) {
@@ -297,7 +299,7 @@ class MatchesTest {
         holdDoor(matches, ANN);
         clear(matches);
         holdDoorAt(matches, ANN, 1);
-        assertEquals(RoomId.spine(2), matches.match().room(), "the second big area, with a merchant");
+        assertEquals(RoomId.spine(2), matches.match().room(), "a big area, with a merchant");
         clear(matches);
         standAt(ANN, 4);
         tickSnapshots(matches);

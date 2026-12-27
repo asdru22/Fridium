@@ -139,7 +139,7 @@ class SpecialMapsTest {
             assertEquals(middle, at(mobs.getFirst()));
             var pool = filled.pool(mobs.getFirst().ref());
             assertEquals(List.of(Zones.of(seed, depth).boss()), pool.entries().stream().map(SpawnPool.Entry::enemy).toList());
-            assertEquals(LootTables.id(LootTiers.above(depth).chest()), filled.markers(MarkerKind.CHEST).getFirst().ref());
+            assertEquals(LootTables.id(LootTiers.bossChest(depth)), filled.markers(MarkerKind.CHEST).getFirst().ref());
             assertEquals(1, filled.pools().size(), "the map's own pool is gone");
         }
     }

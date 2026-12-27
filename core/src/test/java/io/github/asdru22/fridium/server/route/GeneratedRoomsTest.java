@@ -77,9 +77,9 @@ class GeneratedRoomsTest {
         for (int depth = 1; depth <= 12; depth++)
             for (long seed = 0; seed < 5; seed++)
                 for (var room : Route.of(seed, depth).rooms()) {
-                    var tier = room.boss() ? LootTiers.above(depth) : LootTiers.of(depth);
+                    var table = room.boss() ? LootTiers.bossChest(depth) : LootTiers.of(depth).chest();
                     for (var chest : build(seed, room).markers(MarkerKind.CHEST))
-                        assertEquals(LootTables.id(tier.chest()), chest.ref(), room.toString());
+                        assertEquals(LootTables.id(table), chest.ref(), room.toString());
                 }
     }
 

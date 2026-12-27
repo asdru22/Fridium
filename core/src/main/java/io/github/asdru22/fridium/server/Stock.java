@@ -22,7 +22,7 @@ final class Stock {
     /**
      * How many times the coins an item sells for it costs.
      */
-    static final int MARKUP = 4;
+    static final double MARKUP = 2.4;
     /**
      * Items for each player of the party, and what comes on top.
      */
@@ -113,7 +113,7 @@ final class Stock {
      * Coins entry {@code entry} costs.
      */
     int price(int entry) {
-        return MARKUP * item(entry).value();
+        return (int) Math.round(MARKUP * item(entry).value());
     }
 
     /**
