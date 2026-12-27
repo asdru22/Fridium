@@ -31,7 +31,7 @@ public final class GeneratedRooms implements RoomSource {
      * Which layout this builds. Raise it with any change that builds another level from the same request, so a saved
      * room's state, kept by marker tile, is dropped rather than applied to other tiles.
      */
-    static final int VERSION = 5;
+    static final int VERSION = 7;
     /**
      * The pin of every room built here.
      */

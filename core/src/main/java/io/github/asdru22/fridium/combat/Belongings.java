@@ -4,11 +4,12 @@ import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
+import io.github.asdru22.fridium.components.combat.SlowFieldComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
 /**
- * Server side: what an entity brought into the world that acts for it: its pets, totems, projectiles and arrow rains,
+ * Server side: what an entity brought into the world that acts for it: its pets, totems, projectiles, arrow rains and slow fields,
  * and what those brought in turn.
  */
 public final class Belongings {
@@ -28,6 +29,7 @@ public final class Belongings {
         world.eachEntity(TotemComponent.class, (e, totem) -> despawn(world, e, totem.owner, owner));
         world.eachEntity(ProjectileComponent.class, (e, shot) -> despawn(world, e, shot.shooter, owner));
         world.eachEntity(ArrowRainComponent.class, (e, rain) -> despawn(world, e, rain.shooter, owner));
+        world.eachEntity(SlowFieldComponent.class, (e, field) -> despawn(world, e, field.owner, owner));
     }
 
     /**

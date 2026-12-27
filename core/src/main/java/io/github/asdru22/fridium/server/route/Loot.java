@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Loot: one chest, as good as the room's kind and depth make it ({@link RoomRequest#chest}).
+ * Loot: one chest, as good as the room's kind and zone make it ({@link RoomRequest#chest}).
  */
 final class Loot implements Content {
     @Override

@@ -12,12 +12,12 @@ import java.util.function.BiConsumer;
 /**
  * The timed {@link EffectDef effects} an entity has, server side. Their stat changes live in its
  * {@link StatsComponent} while they last; {@link io.github.asdru22.fridium.systems.combat.EffectSystem} ends them.
- * Starts and ends are kept until {@link #drainChanges}, for their {@link EffectRule}s, which need the world.
+ * Starts, renewals and ends are kept until {@link #drainChanges}, for their {@link EffectRule}s, which need the world.
  */
 public final class EffectsComponent implements Component {
     private final List<Active> active = new ArrayList<>();
     /**
-     * Effects started or ended since the last {@link #drainChanges}, in order.
+     * Effects started, renewed or ended since the last {@link #drainChanges}, in order.
      */
     private final List<Change> changes = new ArrayList<>();
 
@@ -42,6 +42,7 @@ public final class EffectsComponent implements Component {
             return;
         }
         a.duration = a.remaining = seconds;
+        changes.add(new Change(def, Phase.RENEWED));
         if (power <= a.power) return;
         a.power = power;
         stats.removeEffect(def);
@@ -68,6 +69,15 @@ public final class EffectsComponent implements Component {
         float added = Math.clamp(max - a.duration, 0, seconds);
         a.duration += added;
         a.remaining += added;
+    }
+
+    /**
+     * Makes {@code def} last at least {@code seconds} from now, if the entity has it. Unlike {@link #apply}, it does not
+     * start over for its {@link EffectRule}s.
+     */
+    public void prolong(EffectDef def, float seconds) {
+        var a = find(def);
+        if (a != null && a.remaining < seconds) a.duration = a.remaining = seconds;
     }
 
     /**
@@ -101,7 +111,7 @@ public final class EffectsComponent implements Component {
     }
 
     /**
-     * Hands every effect started or ended since the last call to {@code visit}, oldest first, and forgets them.
+     * Hands every effect started, renewed or ended since the last call to {@code visit}, oldest first, and forgets them.
      */
     public void drainChanges(BiConsumer<EffectDef, Phase> visit) {
         for (var c : changes) visit.accept(c.def, c.phase);
@@ -117,6 +127,22 @@ public final class EffectsComponent implements Component {
 
     public boolean has(EffectDef def) {
         return find(def) != null;
+    }
+
+    /**
+     * How strong {@code def} is now ({@link Active#power}), 0 without it.
+     */
+    public float power(EffectDef def) {
+        var a = find(def);
+        return a == null ? 0 : a.power;
+    }
+
+    /**
+     * Seconds {@code def} still lasts, 0 without it.
+     */
+    public float left(EffectDef def) {
+        var a = find(def);
+        return a == null ? 0 : a.remaining;
     }
 
     /**

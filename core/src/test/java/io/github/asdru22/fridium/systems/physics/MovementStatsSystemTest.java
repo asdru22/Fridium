@@ -29,9 +29,12 @@ class MovementStatsSystemTest {
             "spawns with the base stats");
         assertEquals(HeroDef.JUMP_STRENGTH, params.jumpSpeed(), 1e-6f);
 
-        hero.getComponent(StatsComponent.class).orElseThrow().with(Stat.MOVE_SPEED, 6).with(Stat.JUMP_STRENGTH, 12);
+        hero.getComponent(StatsComponent.class).orElseThrow().with(Stat.MOVE_SPEED, 6).with(Stat.JUMP_STRENGTH, 12)
+            .with(Stat.AIR_JUMPS, 1);
         world.update(0.05f);
         assertEquals(6, hero.getComponent(WasdMovementComponent.class).orElseThrow().speed, 1e-6f);
         assertEquals(12, hero.getComponent(JumpComponent.class).orElseThrow().speed, 1e-6f);
+        assertEquals(0, params.airJumps(), "none of its own");
+        assertEquals(1, Movement.Params.of(hero).airJumps());
     }
 }

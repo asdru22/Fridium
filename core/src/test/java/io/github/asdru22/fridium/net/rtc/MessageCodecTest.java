@@ -2,6 +2,9 @@ package io.github.asdru22.fridium.net.rtc;
 
 import com.esotericsoftware.kryo.KryoException;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.items.ArcherWeapons;
+import io.github.asdru22.fridium.content.items.PaladinWeapons;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.net.FromClient;
 import io.github.asdru22.fridium.net.Milestone;
@@ -57,12 +60,15 @@ class MessageCodecTest {
     void aStockKeepsTheGapsOfWhatWasSold() {
         var stock = new Protocol.StockState();
         stock.npc = 300;
-        stock.items = new String[]{"dull_sword", null, "bow"};
+        stock.items = new Protocol.ItemData[]{ItemInstance.plain(PaladinWeapons.DULL_SWORD, 7).toData(), null,
+            ItemInstance.plain(ArcherWeapons.BOW).toData()};
         stock.prices = new int[]{20, 40, 60};
         var codec = new MessageCodec(Object.class);
         var read = (Protocol.StockState) codec.decode(codec.encode(stock), 0);
         assertEquals(300, read.npc);
-        assertArrayEquals(stock.items, read.items);
+        assertEquals(ItemInstance.plain(PaladinWeapons.DULL_SWORD, 7), ItemInstance.of(read.items[0]));
+        assertNull(read.items[1]);
+        assertEquals(ItemInstance.plain(ArcherWeapons.BOW), ItemInstance.of(read.items[2]));
         assertArrayEquals(stock.prices, read.prices);
         var closed = new Protocol.NpcVisit();
         closed.npc = Protocol.NpcVisit.NONE;
@@ -84,6 +90,24 @@ class MessageCodecTest {
         assertEquals(45, read.cell);
         assertEquals(2, read.offer);
         assertEquals(buy.ticket, read.ticket);
+    }
+
+    @Test
+    void anItemToRaiseReachesTheHostAsItsPlayerSawIt() {
+        var item = ItemInstance.plain(PaladinWeapons.DULL_SWORD, 3).seen(5);
+        for (var seen : List.of(item, ItemInstance.plain(ArcherWeapons.BOW))) {
+            var raise = new Protocol.RaiseItem();
+            raise.npc = 300;
+            raise.cell = 45;
+            raise.to = 9;
+            raise.item = seen.toData();
+            var read = (Protocol.RaiseItem) new MessageCodec(FromClient.class)
+                .decode(new MessageCodec(Object.class).encode(raise), 0);
+            assertEquals(300, read.npc);
+            assertEquals(45, read.cell);
+            assertEquals(9, read.to);
+            assertTrue(seen.shownAs(read.item));
+        }
     }
 
     @Test

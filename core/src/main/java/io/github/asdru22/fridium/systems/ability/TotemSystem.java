@@ -41,7 +41,7 @@ public final class TotemSystem implements GameSystem {
                 totem.timer += totem.def.period();
                 e.getComponent(TransformComponent.class).ifPresent(t -> due.add(new Due(totem.def.action(),
                     new TotemAction.Pulse(world, hits, targets, e, totem.owner, t.pos, totem.radius,
-                        totem.power, totem.upgrades))));
+                        totem.power, totem.strength, totem.upgrades))));
             }
             health.set(health.current() - health.max() / totem.lifetime * delta);
         });

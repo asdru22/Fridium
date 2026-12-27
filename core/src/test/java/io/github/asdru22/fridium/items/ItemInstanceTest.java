@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(TestItems.class)
 class ItemInstanceTest {
     private static final EnchantmentDef FOURTH = new EnchantmentDef("test_fourth", 2,
-        Set.of(ItemType.CHESTPLATE), 30, level -> List.of(), level -> List.of());
+        Set.of(ItemType.CHESTPLATE), 30, (level, item) -> List.of(), (level, item) -> List.of());
 
     private static ItemInstance threeEnchants() {
         return ItemInstance.plain(TestItems.CHESTPLATE)
@@ -160,7 +160,7 @@ class ItemInstanceTest {
         assertNotEquals(0, item.offers().next());
 
         assertNull(ItemInstance.of(ItemInstance.plain(TestItems.SWORD).toData()).offers(), "never seen");
-        var done = new ItemInstance(TestItems.SWORD, List.of(), Offers.of(List.of(), 3));
+        var done = new ItemInstance(TestItems.SWORD, 1, List.of(), Offers.of(List.of(), 3));
         assertEquals(List.of(), ItemInstance.of(done.toData()).offers().list(), "nothing left");
     }
 
@@ -171,12 +171,27 @@ class ItemInstanceTest {
     void offersSurviveTheWire() {
         var kryo = new Kryo();
         Network.register(kryo);
-        var done = new ItemInstance(TestItems.SWORD, List.of(), Offers.of(List.of(), 3));
+        var done = new ItemInstance(TestItems.SWORD, 1, List.of(), Offers.of(List.of(), 3));
         for (var item : List.of(ItemInstance.plain(TestItems.SWORD), ItemInstance.plain(TestItems.SWORD).seen(1), done)) {
             var out = new Output(256, -1);
             kryo.writeObject(out, item.toData());
             var back = kryo.readObject(new Input(out.toBytes()), Protocol.ItemData.class);
             assertEquals(ItemInstance.of(item.toData()), ItemInstance.of(back));
         }
+    }
+
+    @Test
+    void theLevelIsPartOfTheItemAndFollowsEveryCopy() {
+        var sixth = ItemInstance.plain(TestItems.SWORD, 6);
+        assertNotEquals(ItemInstance.plain(TestItems.SWORD), sixth);
+        assertEquals(1, ItemInstance.plain(TestItems.SWORD).level());
+        var enchanted = sixth.seen(3).withEnchant(new Enchant(Enchantments.LEECH, 1));
+        assertEquals(6, enchanted.level());
+        assertEquals(6, enchanted.toData().level);
+        assertEquals(sixth, ItemInstance.of(sixth.toData()));
+        assertThrows(IllegalArgumentException.class, () -> ItemInstance.plain(TestItems.SWORD, 0));
+        var data = sixth.toData();
+        data.level = 0;
+        assertThrows(IllegalArgumentException.class, () -> ItemInstance.of(data));
     }
 }

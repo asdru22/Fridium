@@ -20,8 +20,6 @@ import io.github.asdru22.fridium.components.physics.HopComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.enemies.MobAbility;
-import io.github.asdru22.fridium.content.loot.LootTier;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -38,17 +36,16 @@ public final class EnemySpawner {
     }
 
     public static Entity spawn(World world, EnemyDef def, float f, float g) {
-        return spawn(world, def, f, g, MobGrowth.NONE, LootTiers.FIRST, false);
+        return spawn(world, def, f, g, MobGrowth.NONE, false);
     }
 
     /**
      * Spawns {@code def} grown by {@code growth}: its {@link Stat#MAX_HEALTH}, its {@link Stat#DAMAGE} and the XP it
-     * gives, dropping what {@code tier} says, and with its {@link EnemyDef#ability}, if it has one, when
-     * {@code abilities} are on, the ability needs no party ({@link MobAbility#alone}) or it is a boss. One that cannot be
+     * gives, and with its {@link EnemyDef#ability}, if it has one, when {@code abilities} are on, the ability needs no party ({@link MobAbility#alone}) or it is a boss. One that cannot be
      * killed ({@link EnemyDef#refill}) is target practice and stays as defined.
      */
     public static Entity spawn(World world, EnemyDef def, float f, float g, MobGrowth growth,
-                               LootTier tier, boolean abilities) {
+                               boolean abilities) {
         if (def.refill() != null) growth = MobGrowth.NONE;
         var stats = def.stats().newStats();
         // Bases, before any effect: percent bonuses on them then keep their share at every depth.
@@ -82,7 +79,7 @@ public final class EnemySpawner {
         if (def.strike() != null) enemy
             .addComponent(AttackerComponent.class, new AttackerComponent(def.attackKind()))
             .addComponent(StrikeComponent.class, new StrikeComponent(def.strike()));
-        if (def.loot() != null) enemy.addComponent(LootComponent.class, new LootComponent(def.loot().in(tier), def.coins()));
+        if (def.loot() != null) enemy.addComponent(LootComponent.class, new LootComponent(def.loot(), def.coins()));
         if (def.refill() != null)
             enemy.addComponent(UnkillableComponent.class, new UnkillableComponent(def.refill()));
         if (def.ability() != null && (abilities || def.boss() || def.ability().alone())) def.ability().give(enemy);

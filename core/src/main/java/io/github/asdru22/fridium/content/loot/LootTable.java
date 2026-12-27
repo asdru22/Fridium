@@ -4,14 +4,13 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.random.Weighted;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Consumer;
 
 /**
- * What a mob or chest may give a player: weighted {@link Entry entries}, each an item, nothing, or another table. A
+ * What a mob or chest may give a player: weighted {@link Entry entries}, each an item, one of a
+ * {@link LootPool}, nothing, or another table. A
  * {@link #roll} picks {@link #rolls} entries, each with chance weight / total weight, and a table entry is rolled in
  * turn, so tables compose: a "gear" table of weight 2 beside a sword of weight 1 gives gear twice as often as the
  * sword, and which gear is up to the nested table. Weights are relative, as in Minecraft: they need not add up to 100,
@@ -52,40 +51,19 @@ public final class LootTable {
     }
 
     /**
-     * Every item it can give, through nested tables too, each once, in the order its entries name them: the same on
-     * every run, so a draw from it can be repeated from a seed.
+     * The items one drop of this table gives {@code finder}; empty when every roll hit nothing.
      */
-    public List<ItemDef> items() {
-        var items = new LinkedHashSet<ItemDef>();
-        collect(items);
-        return List.copyOf(items);
-    }
-
-    private void collect(Set<ItemDef> out) {
-        for (var entry : entries()) entry.collect(out);
-    }
-
-    /**
-     * The items one drop of this table gives with no luck; empty when every roll hit nothing.
-     */
-    public List<ItemDef> roll(SplittableRandom rng) {
-        return roll(rng, 0);
-    }
-
-    /**
-     * The items one drop of this table gives for a player with {@code luck}; empty when every roll hit nothing.
-     */
-    public List<ItemDef> roll(SplittableRandom rng, double luck) {
+    public List<ItemDef> roll(SplittableRandom rng, Finder finder) {
         var items = new ArrayList<ItemDef>();
-        rollInto(rng, luck, items::add);
+        rollInto(rng, finder, items::add);
         return items;
     }
 
     /**
      * Rolls {@link #rolls} times, giving every item found to {@code out}.
      */
-    void rollInto(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
-        for (int i = 0; i < rolls; i++) entries.pick(rng, luck).give(rng, luck, out);
+    void rollInto(SplittableRandom rng, Finder finder, Consumer<ItemDef> out) {
+        for (int i = 0; i < rolls; i++) entries.pick(rng, finder.luck()).give(rng, finder, out);
     }
 
     /**
@@ -103,12 +81,7 @@ public final class LootTable {
          */
         double quality();
 
-        void give(SplittableRandom rng, double luck, Consumer<ItemDef> out);
-
-        /**
-         * Adds every item it can give to {@code out}.
-         */
-        void collect(Set<ItemDef> out);
+        void give(SplittableRandom rng, Finder finder, Consumer<ItemDef> out);
     }
 
     /**
@@ -116,13 +89,8 @@ public final class LootTable {
      */
     public record ItemEntry(int weight, double quality, ItemDef item) implements Entry {
         @Override
-        public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
+        public void give(SplittableRandom rng, Finder finder, Consumer<ItemDef> out) {
             out.accept(item);
-        }
-
-        @Override
-        public void collect(Set<ItemDef> out) {
-            out.add(item);
         }
     }
 
@@ -131,13 +99,18 @@ public final class LootTable {
      */
     public record TableEntry(int weight, double quality, LootTable table) implements Entry {
         @Override
-        public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
-            table.rollInto(rng, luck, out);
+        public void give(SplittableRandom rng, Finder finder, Consumer<ItemDef> out) {
+            table.rollInto(rng, finder, out);
         }
+    }
 
+    /**
+     * Gives an item of {@code pool}, its rarity by {@code odds}.
+     */
+    public record PoolEntry(int weight, double quality, LootPool pool, RarityOdds odds) implements Entry {
         @Override
-        public void collect(Set<ItemDef> out) {
-            table.collect(out);
+        public void give(SplittableRandom rng, Finder finder, Consumer<ItemDef> out) {
+            pool.roll(odds, finder, rng).ifPresent(out);
         }
     }
 
@@ -146,11 +119,7 @@ public final class LootTable {
      */
     public record NothingEntry(int weight, double quality) implements Entry {
         @Override
-        public void give(SplittableRandom rng, double luck, Consumer<ItemDef> out) {
-        }
-
-        @Override
-        public void collect(Set<ItemDef> out) {
+        public void give(SplittableRandom rng, Finder finder, Consumer<ItemDef> out) {
         }
     }
 
@@ -184,6 +153,11 @@ public final class LootTable {
 
         public Builder table(int weight, double quality, LootTable table) {
             entries.add(new TableEntry(weight, quality, table));
+            return this;
+        }
+
+        public Builder pool(int weight, LootPool pool, RarityOdds odds) {
+            entries.add(new PoolEntry(weight, 0, pool, odds));
             return this;
         }
 

@@ -20,17 +20,23 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 
 | Need | Where |
 | --- | --- |
-| Timed status | Constant in `content/effects/Effects`. `components/combat/EffectsComponent`: `apply` (with an optional power), `extend`, `end`, `resume`. `systems/combat/EffectSystem` counts down. Synced by `net/sync/EffectsField`, icon included. Text `effect.<id>.name` and `.description`. |
-| Status that changes a rule, not a stat | An `EffectDef` holds only stat bonuses. Put the rule on the effect: an `EffectRule` class (`start`/`tick`/`end`, fired by `systems/combat/EffectRuleSystem`) added with `EffectDef.builder(id, sprite).rule(...)`, e.g. `combat/effects/Hide`. Never a flag on the def. |
+| Timed status | Constant in `content/effects/Effects`. `components/combat/EffectsComponent`: `apply` (with an optional power), `extend`, `prolong`, `end`, `resume`. `EffectBuilder.renewed()` when its cause gives it again and again. `systems/combat/EffectSystem` counts down. Synced by `net/sync/EffectsField`, icon included. Text `effect.<id>.name` and `.description`. |
+| Status that changes a rule, not a stat | An `EffectDef` holds only stat bonuses. Put the rule on the effect: an `EffectRule` class (`start`/`renew`/`tick`/`end`, fired by `systems/combat/EffectRuleSystem`) added with `EffectDef.builder(id, sprite).rule(...)`, e.g. `combat/effects/Hide`. Never a flag on the def. |
 | Who AI and totems can see | `ai/Targeting.refresh` builds the candidate list for chase, strike, totems and ally effects. Hidden foes (`components/ai/HiddenComponent`, given by the `Hide` rule) are skipped in hostile queries only, so allies' effects still reach them. |
 | Already locked on | `components/ai/AggroComponent`, `systems/ai/AggroSystem` (keeps and drops targets), `systems/ai/ChaseSystem` (target priority). |
-| Hits: immunity, change, block, survive, on block, on hit, on kill, on hurt | `combat/HitResolver` (`canHit`, `land`), perks in `combat/Perk` and `combat/perks/`; for a while through `PerksComponent.add`/`remove`. |
+| Hits: immunity, change, block, survive, on dodge, last say on damage (`dealing`, `soaking`), on block, on hit, on kill, on hurt | `combat/HitResolver` (`canHit`, `land`), perks in `combat/Perk` and `combat/perks/`; for a while through `PerksComponent.add`/`remove`. |
+| A whole attack: its price, stronger or weaker, made again, what its swing hit | `Perk.attackMana`, `attacking` and `onAttack` (into a `combat/AttackBoost`), `onSwing`. Next attack sooner: `AttackClock.changeWait`. |
+| Something on casting an ability | `Perk.onCast`. |
+| A perk that saves something up | `Perk.tick`, `takenOff`; an effect through `combat/perks/SavedUp`. |
+| A perk that counts foes nearby | `components/combat/FoesComponent`, see `combat/perks/Outnumbered`. |
+| Damage over time | `HitResolver.wear`, as `systems/combat/BurnSystem` does. |
+| Slower time for a mob or projectile | `combat/Pace`, `components/combat/SlowedComponent`, effect rule `combat/effects/SlowTime`. |
 | A hit that also does something to foes around the target | A perk adds a `combat/Aftermath` (`combat/aftermaths/`: `Pull`, `Spill`) to the target's `AftermathComponent`; `systems/combat/AftermathSystem` does it. |
-| Only hits of the weapon, not abilities or artefacts | `combat/Hit.weapon`, set by `Combat.attack`; wrap a perk in `combat/perks/WeaponHits`. |
+| Only hits of the weapon, not abilities or artefacts | `combat/Hit.weapon`, set by `Combat.attack` and `WeaponAttack.roll`; wrap a perk in `combat/perks/WeaponHits`. |
 | Shield that takes damage before health | `components/combat/AbsorbComponent`. |
 | Player acts (to block or to end a status) | `systems/combat/AttackInputSystem`, `ShootInputSystem`, `systems/input/PlayerInputSystem` (casts), `systems/ability/ArtefactSystem`. |
 | Movement: slow, root, dash, knockback | Speed and jump are stats (`systems/physics/MovementStatsSystem`). Anything else in `physics/Movement`, shared with `systems/net/PredictionSystem`. |
-| Projectile behaviour | Data in `content/projectiles/ProjectileDef` (`gravity`, `pierce`, `splash`, `sticks`, `bounces`), flight and landing in `systems/combat/ProjectileSystem`, spawn in `entities/ProjectileSpawner`. |
+| Projectile behaviour | Data in `content/projectiles/ProjectileDef` (`gravity`, `pierce`, `splash`, `sticks`, `bounces`, `jumps`), flight and landing in `systems/combat/ProjectileSystem`, spawn in `entities/ProjectileSpawner`. |
 | Explosion | `splash` already exists, but only when a target is hit: ground and wall hits (`reachBlock`) do not splash. |
 | Projectile look | `content/projectiles/ProjectileStyle`, an `entities/ProjectileLook` class (`draw`, `launched`, `impact`; the last two also play its sounds), entry in `entities/ProjectileSprites`. |
 | Area on the floor, one-off flash | `components/ability/AreaComponent` with `content/AreaLook`, `entities/AreaFlash`. |
@@ -47,8 +53,9 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Line on the floor between two points | `systems/render/ShadowQueue.link`, `LinkDraw`. |
 | New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/Match`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |
-| NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`; players through `server/Customers`), an actor for `systems/render/NpcWindowSystem` in `screens/GameScreen`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs`, and raise `BigAreas.VERSION`. |
+| NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`, `SmithService`; players through `server/Customers`), an actor for `systems/render/NpcWindowSystem` in `screens/GameScreen`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs` (in every how many areas, and the first), and raise `BigAreas.VERSION`. |
 | Enchantments, what an enchanter offers | `content/enchantments/Enchantments`, `items/OfferRoll`, `server/EnchantService`. |
+| What raising an item costs | `content/progression/RaisePrice` (`RaisePriceTest` checks it against the coins found per depth). |
 | New kind of entity | `net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
 | Sprite transparency or tint | `systems/render/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes from `DyingComponent` and `HiddenComponent` (synced by `HiddenField`). Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
 | Sound | `docs/claude/audio.md`, table "Who plays what": worked out by the client on the kind it belongs to, never sent by the server. |

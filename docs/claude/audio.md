@@ -28,7 +28,7 @@ Sound effects, music and their volumes. Client only: the server never plays or s
 | Effect starts | `EffectBuilder.sound`, optional. Heard when the effect starts or is given anew, not when it is made longer. Not for one renewed all the time. Played by `systems/net/StateSounds`, with dash and taunt. |
 | Thing appears or goes (drop, coins, totem, revive, chest) | `arrival()`, `departure()` of its `systems/net/ReplicaVisuals`. What the level holds from the start appears silently. |
 | Heal, XP, item and coins taken, refused cast | `NetSyncSystem`, from the message. |
-| Jump, landing | `systems/audio/MovementSoundSystem`, from `SquishComponent`. |
+| Jump (in the air too), landing | `systems/audio/MovementSoundSystem`, from `SquishComponent`. |
 | Level up | `systems/audio/LevelUpSoundSystem`, once the bar shows it. |
 | Door, game over | `GameScreen`, as it hands over to the next screen. |
 | Row highlighted or picked, button | `ChoiceList`, `PushButton`: nothing to do in a new screen. |

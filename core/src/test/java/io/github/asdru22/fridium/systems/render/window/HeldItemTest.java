@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -71,14 +72,16 @@ class HeldItemTest {
     }
 
     @Test
-    void theHerosLevelBarsASlotToo() {
-        level = TestItems.HELMET.level() - 1;
-        held.click(HELMET);
-        assertTrue(held.barredFrom(HELMET_SLOT));
-        assertEquals(Optional.empty(), held.click(HELMET_SLOT));
+    void theHerosLevelBarsASlotThatOpensLater() {
+        int amulet = inventory.firstFree(), slot = InventoryComponent.slotCell(EquipSlot.ARTEFACT_2);
+        inventory.store(ItemInstance.plain(TestItems.AMULET, 9));
+        level = LevelRewards.levelOf(EquipSlot.ARTEFACT_2.unlock) - 1;
+        held.click(amulet);
+        assertTrue(held.barredFrom(slot));
+        assertEquals(Optional.empty(), held.click(slot));
         level++;
-        assertFalse(held.barredFrom(HELMET_SLOT));
-        assertEquals(Optional.of(new HeldItem.Move(HELMET, HELMET_SLOT)), held.click(HELMET_SLOT));
+        assertFalse(held.barredFrom(slot));
+        assertEquals(Optional.of(new HeldItem.Move(amulet, slot)), held.click(slot));
     }
 
     @Test

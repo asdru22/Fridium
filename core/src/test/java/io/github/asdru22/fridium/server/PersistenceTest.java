@@ -326,7 +326,7 @@ class PersistenceTest {
         var match = entered(party, ANN, rows);
         var inventory = party.players().get(ANN).sheet.inventory();
         var unseen = ItemInstance.plain(PaladinWeapons.SPEAR);
-        var done = new ItemInstance(PaladinWeapons.SPEAR, List.of(), Offers.of(List.of(), 5));
+        var done = new ItemInstance(PaladinWeapons.SPEAR, 1, List.of(), Offers.of(List.of(), 5));
         var lying = ItemInstance.plain(PaladinWeapons.SPEAR).seen(9);
         enchanter(match, ANN);
         inventory.store(unseen);

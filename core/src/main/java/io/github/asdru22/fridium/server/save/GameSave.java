@@ -10,7 +10,7 @@ public final class GameSave {
     /**
      * Format of this class; a save with another one is refused.
      */
-    public static final int VERSION = 12;
+    public static final int VERSION = 13;
 
     public int version = VERSION;
     /**
@@ -188,7 +188,7 @@ public final class GameSave {
      */
     public static final class SavedStock {
         public int f, g;
-        public String[] items = new String[0];
+        public SavedItem[] items = new SavedItem[0];
         public boolean[] sold = new boolean[0];
     }
 

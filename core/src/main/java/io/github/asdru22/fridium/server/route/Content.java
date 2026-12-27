@@ -39,6 +39,10 @@ public interface Content {
      */
     Content ENCHANTER = new Trader(ContentKind.ENCHANTER, Npcs.ENCHANTER);
     /**
+     * The blacksmith.
+     */
+    Content BLACKSMITH = new Trader(ContentKind.BLACKSMITH, Npcs.BLACKSMITH);
+    /**
      * A campfire, only ever in a campfire room.
      */
     Content CAMPFIRE = new Rest();
@@ -46,7 +50,7 @@ public interface Content {
     /**
      * Every kind, to be found by {@link #named}.
      */
-    List<Content> ALL = List.of(FIGHT, BOSS, LOOT, MERCHANT, ENCHANTER, CAMPFIRE);
+    List<Content> ALL = List.of(FIGHT, BOSS, LOOT, MERCHANT, ENCHANTER, BLACKSMITH, CAMPFIRE);
 
     /**
      * The kind called {@code id}.

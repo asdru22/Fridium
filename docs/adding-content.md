@@ -41,44 +41,55 @@ Where to look, and which functions to call, to add each kind of content. Rules b
 
 ## Items
 
-Holder: `content/items/` group classes (`PaladinWeapons`, `ArcherWeapons`, `MageWeapons`, `RougeWeapons`, `Helmets`,
-`Chestplates`, `Boots`, `Artefacts`). A new group class in that package is found on its own.
+Holder: `content/items/` group classes (`PaladinWeapons`, `ArcherWeapons`, `MageWeapons`, `RougeWeapons`, `Armor`,
+`Artefacts`). A new group class in that package is found on its own.
 
 ```java
 ItemDef.builder(id)
     .sprite(Sprites.X).type(ItemType.X).rarity(Rarity.X) // required
-    .level(n)                       // default 0
     .set(ArmorSets.X)               // armor piece
     .melee(AttackShape[, Combo])    // melee weapon
     .ranged(ProjectileDef)          // ranged weapon
     .activation(Activation)         // active artefact (type ARTEFACT)
-    .bonuses(Bonus...)
+    .bonuses(Bonus...)              // flat DAMAGE and MAX_HEALTH grow with the item's level
+    .perk(Perk...)                  // of its own, the same at every item level
+    .perks(level -> List.of(...))   // of its own, by item level (ItemGrowth.damage/health(level))
+    .described()                    // the bundle says what it does; always so for an artefact
     .value(coins)                   // default Rarity.value
     .register();
 ```
 
-- Melee: `Combo.of(interval, percent...)` for several strikes per attack (default one).
+- Melee: `Combo.of(interval, percent...)` for several strikes per attack (default one), `.lastCritting()` if the last always crits.
   Shapes: `new AttackShape.Arc(degrees)`, `new AttackShape.Line(width)` (sealed interface; new shape = new record).
   Reach, push and speed come from `Stat.RANGE`, `Stat.KNOCKBACK`, `Stat.ATTACK_SPEED` bonuses.
 - Active artefact: `new ItemDef.Activation(ArtefactAction, cooldown, aimed[, manaCost])`.
-- Enums: `items/ItemType` (`SWORD`, `SPEAR`, `BOW`, `HELMET`, `CHESTPLATE`, `BOOTS`, `ARTEFACT`; lists its slots),
+- A weapon's perks are held through `combat/perks/WeaponHits`, so only its own hits set them off. At one level all weapons of
+  a class are about as strong: list a new one in `WeaponStrengthTest`.
+- Enums: `items/ItemType` (`SWORD`, `DAGGERS`, `SPEAR`, `STAFF`, `BOW`, `HELMET`, `CHESTPLATE`, `BOOTS`, `ARTEFACT`; lists its slots),
   `items/Rarity` (`COMMON`..`MYTHIC`, sets sell value), `items/EquipSlot` (slot sprite, unlock reward).
 - Which hero may hold a weapon type: `HeroDef.weapons` / `HeroDef.canUse`.
-- Text: `item.<id>.name`; `item.<id>.description` for artefacts.
-- To make it drop: add to a `LootTables` constant (below).
+- Text: `item.<id>.name`; `item.<id>.description` for artefacts and `described()` items, with the args of the perks and the
+  projectile as placeholders.
+- It drops, and merchants sell it, by being registered: how often follows from its rarity (`content/loot/LootPool`), for
+  whom from `HeroDef.canUse` or its armor set's hero.
 
 ### New artefact behaviour
 
-Implement `combat/ArtefactAction` in `combat/artefacts/` (examples `ShootBolt`, `HealBurst`):
+A passive one gets its behaviour from a `Perk` (`.perk(...)`, or `.perks(level -> ...)` when it grows; examples `Devour`,
+`Outnumbered`). For an active one implement `combat/ArtefactAction` in `combat/artefacts/` (examples `ShootBolt`, `HealBurst`,
+`SummonPet`, `SlowField`):
 
 - `void use(ArtefactAction.Use use)`: `use.world()`, `use.hits()` (`HitResolver`), `use.targets()`, `use.user()`,
-  `use.aim()`. Runs outside world iteration, may spawn.
-- `args(StatsComponent)` for its description numbers.
+  `use.aim()`, `use.strength()` (what the levels of the weapon and the artefact make of its damage and heals). Runs outside
+  world iteration, may spawn.
+- `args(StatsComponent, Strength)` for its description numbers.
 
 ## Armor sets
 
-Holder `content/sets/ArmorSets`. `ArmorSetDef.of(id, Bonus...)`. Pieces point at the set through `ItemBuilder.set`; the set lists no items. Bonus applies only with all 3 pieces (`ArmorSetDef.PIECES`) worn. Text
-`set.<id>.name/.description`.
+Holder `content/sets/ArmorSets`. `ArmorSetDef.of(id, heroClass, perk)`, or `growing(id, heroClass, level -> perk)` for a perk
+with a fixed amount; the level is that of the lowest piece. Pieces are in `content/items/Armor` and point at the set through
+`ItemBuilder.set`; the set lists no items. The bonus applies only with all 3 pieces (`ArmorSetDef.PIECES`) worn. Text
+`set.<id>.name/.description`; a line in `ArmorSetsTest`.
 
 ## Enchantments
 
@@ -88,28 +99,39 @@ Holder `content/enchantments/Enchantments`.
 - `EnchantmentDef.ofPerks(id, maxLevel, kinds, basePrice, level -> List.of(new SomePerk(...)))`
 - `EnchantmentDef.ofWeapon(id, maxLevel, kinds, basePrice, level -> new SomePerk(...))`: for weapons, always; the perk acts on
   the weapon's own hits only.
+- `growingBonuses`, `growingPerks`, `growingOfWeapon`: the same, for fixed amounts that grow: `(level, itemLevel) -> ...`.
 - Armor pieces share none, artefacts hold none (`ContentTest`).
 - Mutually exclusive: `exclusive(a, b, ...)` in the static block; queried by `Enchantments.compatible(a, b)`.
-- Applied in play only through `server/Match.enchant`.
+- Applied in play only through `server/EnchantService`.
 - Text `enchantment.<id>.name/.description`.
 
 ### New perk
 
-Implement `combat/Perk` in `combat/perks/` (examples `Thorns`, `HealOnHit`). Hooks, all optional, called only by
-`HitResolver.land`.
+Implement `combat/Perk` in `combat/perks/` (examples `Thorns`, `HealOnHit`). All hooks are optional. Those about a hit are
+called by `HitResolver`.
 
 Before the damage is dealt:
 
 - `outgoing(self, target, Hit)`: returns the hit to go on with (`hit.withAmount(...)`, `hit.scaled(...)`)
 - `incoming(self, attacker, Hit, Vector2 away)`: the same for the target, or `hit.block()`
+- `dealing(self, target, Hit)`, then `soaking(self, attacker, Hit)`: the last say of attacker and target, after defense and
+  shields
 - `survives(self, attacker, Hit)`: true keeps `self` at 1 health when the hit would kill it
 
 After it:
 
 - `onBlock(HitResolver, self, attacker, Hit)` (the hit as it was before the block; no other hook below runs)
+- `onDodge(HitResolver, self, attacker, Hit)` (nor here)
 - `onHit(HitResolver, self, target, Hit)`
 - `onHurt(HitResolver, self, attacker, Hit)` (attacker may be null)
-- `onKill(HitResolver, self, victim)`
+- `onKill(HitResolver, self, victim, Hit, double excess)`
+
+About an attack of the weapon as a whole, hit or miss: `attackMana(self, cost)`, `attacking(self, AttackBoost)` (stronger, or
+made again), `onAttack(HitResolver, self, mana)` (returns the share of its damage it deals), and for a melee one
+`onSwing(HitResolver, self, landed)`.
+
+Others: `onCast(HitResolver, World, self, paid)` after an ability, `tick(self)`, `takenOff(self)` (give up what was saved up;
+see `SavedUp`).
 
 Deal follow-up hits with `hits.canHit(a, b)` then `hits.land(attacker, target, new Hit(amount, crit, Hit.Kind), Vector2 away, float knockback)`.
 
@@ -118,8 +140,9 @@ Deal follow-up hits with `hits.canHit(a, b)` then `hits.land(attacker, target, n
 Holder `content/effects/Effects`. `EffectDef.builder(id, sprite).bonus(...).register()`. Sprite under `sprites/effects/`. Apply with
 `EffectsComponent.apply(stats, effect, seconds)` (see `content/abilities/EffectAbility`), with a fourth argument `power` to
 scale its bonuses (1.2 = 20% more); enemies can spawn with effects via `EnemyDef.effects`. Behaviour beyond stats:
-`.rule(EffectRule)` (`start`, `tick`, `end`; its `args` can be named by the text of an `EffectAbility` giving the effect);
-`.endedByAttack()` ends it when its hero attacks; `.sound(Sounds.X)` is heard when it starts. Text `effect.<id>.name/.description`.
+`.rule(EffectRule)` (`start`, `renew`, `tick`, `end`; its `args` can be named by the text of an `EffectAbility` giving the effect);
+`.endedByAttack()` ends it when its hero attacks; `.sound(Sounds.X)` is heard when it starts;
+`.renewed()` for one given again and again while its cause holds: no seconds are shown. Text `effect.<id>.name/.description`.
 
 ## Enemies
 
@@ -135,7 +158,7 @@ EnemyDef.builder(id)
     .chase(chase)                   // unset = stands still (gets ImmovableComponent)
     .strike(strike)                 // unset = never strikes
     .hop(hop)                       // unset = cannot climb blocks
-    .loot(MobDrops.OF_TIER).xp(xpDrop).coins(coinDrop) // default nothing; a tier -> table lambda for its own drops
+    .loot(LootTables.MOB).xp(xpDrop).coins(coinDrop) // default nothing
     .effect(EffectDef, seconds)     // per timed effect it spawns with
     .facing(direction)              // default DOWN_LEFT
     .refill(seconds)                // unkillable, refills after that many seconds
@@ -158,12 +181,14 @@ Holder `content/loot/LootTables` (small tables first, bigger ones reuse them).
 LootTable.builder()
     .rolls(n)
     .item(weight, [quality,] ItemDef)
+    .pool(weight, LootPool, RarityOdds)
     .table(weight, [quality,] LootTable)
     .nothing(weight[, quality])
     .build();
 ```
 
-Used by `EnemyDef.loot` and `entities/Chest.spawn(world, table, f, g)`. Rolled with `LootTable.roll(rng, luck)`.
+Used by `EnemyDef.loot` and `entities/Chest.spawn(world, table, f, g)`. Rolled with `LootTable.roll(rng, finder)`:
+a `Finder` is the hero, its luck and the `LootPlace` (item level, rarest allowed).
 
 ## Abilities
 
@@ -233,20 +258,20 @@ Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by
 
 New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `ShootNearest`, `ShieldAllies`,
 `HealAllies`, `TauntFoes`): `void act(TotemAction.Pulse p)` with `p.world()`, `p.hits()`, `p.targets()`, `p.totem()`, `p.owner()`,
-`p.at()`, `p.radius()`, `p.power()` (1 as defined; what `Stat.TOTEM_POWER` raises), `p.upgrades()` (the skills' `TotemUpgrade`s);
-plus `args` for its description, and `args(stats, power)` if it uses the power, or `reach(radius, power)` if power widens its reach.
+`p.at()`, `p.radius()`, `p.power()` (1 as defined; what `Stat.TOTEM_POWER` raises), `p.strength()` (what item levels made of its
+damage and heals), `p.upgrades()` (the skills' `TotemUpgrade`s); plus `args(stats, TotemBoost)` for its description, or `reach(radius, power)` if power widens its reach.
 
 ## Pets
 
 Holder `content/pets/Pets`. `PetDef.builder(id).look(..).sounds(ActorSounds).stat(Stat.X, v)....speed(v).strike(Strike)
-.aggroRange(tiles).leash(tiles).register()` (`leash` > `aggroRange`). Text `pet.<id>.name`. Granted through `new SummonAbility(...)` in `Abilities`, then a skill. Spawned by
+.aggroRange(tiles).leash(tiles).register()` (`leash` > `aggroRange`). Text `pet.<id>.name`. Granted through `new SummonAbility(...)` in `Abilities`, then a skill, or by an artefact with `SummonPet`. Spawned by
 `entities/PetSpawner`. Look = `sprites/characters/<look>.png`.
 
 ## Projectiles
 
 Holder `content/projectiles/Projectiles` (plain constants, no registry):
 `ProjectileDef.of(style)` (normal size, flies straight, no pierce/splash/bounce, vanishes on landing), then copies
-with `.scaled(s)`, `.falling(gravity)`, `.sticking()`, `.piercing(n)`, `.bouncing(n)`, `.splash(r)`. Spawn with `entities/ProjectileSpawner.spawn(...)`.
+with `.scaled(s)`, `.falling(gravity)`, `.sticking()`, `.piercing(n)` (`ProjectileDef.EVERY` = all), `.bouncing(n)`, `.jumping(n)` (to another foe near), `.reaching(tiles)`, `.splash(r)`. Spawn with `entities/ProjectileSpawner.spawn(...)`.
 
 New look: add a constant to `content/projectiles/ProjectileStyle`, implement `entities/ProjectileLook` (examples
 `ArrowLook`, `LightBeamLook`; `launched` and `impact` also play its sounds), and map it in the `Map` in `entities/ProjectileSprites` (it refuses to load if one

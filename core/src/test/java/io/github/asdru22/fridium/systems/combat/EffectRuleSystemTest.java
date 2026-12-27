@@ -30,13 +30,18 @@ class EffectRuleSystemTest {
      * An effect outside the registry, which only these tests know.
      */
     private static EffectDef effect(EffectRule rule) {
-        return new EffectDef("test", Sprites.EFFECTS_STRENGTH, List.of(), List.of(rule), false, null);
+        return new EffectDef("test", Sprites.EFFECTS_STRENGTH, List.of(), List.of(rule), false, null, false);
     }
 
     private final EffectDef recorded = effect(new EffectRule() {
         @Override
         public void start(World world, Entity e) {
             calls.add("start");
+        }
+
+        @Override
+        public void renew(World world, Entity e) {
+            calls.add("renew");
         }
 
         @Override
@@ -60,10 +65,24 @@ class EffectRuleSystemTest {
     }
 
     @Test
-    void applyingItAgainDoesNotStartItAgain() {
+    void applyingItAgainRenewsItInsteadOfStartingIt() {
         effects.apply(stats, recorded, 5);
         world.update(DELTA);
         effects.apply(stats, recorded, 5, 2);
+        world.update(DELTA);
+        assertEquals(List.of("start", "tick", "renew", "tick"), calls);
+    }
+
+    @Test
+    void prolongingItOnlyMakesItLast() {
+        effects.prolong(recorded, 5);
+        assertFalse(effects.has(recorded));
+        effects.apply(stats, recorded, 2);
+        world.update(DELTA);
+        effects.prolong(recorded, 1);
+        assertEquals(2 - DELTA, effects.left(recorded), 1e-6f);
+        effects.prolong(recorded, 3);
+        assertEquals(3, effects.left(recorded), 1e-6f);
         world.update(DELTA);
         assertEquals(List.of("start", "tick", "tick"), calls);
     }

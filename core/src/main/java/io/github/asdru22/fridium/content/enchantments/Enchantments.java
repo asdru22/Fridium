@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.combat.perks.Skewer;
 import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
+import io.github.asdru22.fridium.content.progression.ItemGrowth;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.stats.Stat;
@@ -34,8 +35,8 @@ import java.util.stream.Stream;
  */
 public final class Enchantments {
     /**
-     * Declared before the constants: each registers itself here as {@link EnchantmentDef#ofBonuses},
-     * {@link EnchantmentDef#ofPerks} or {@link EnchantmentDef#ofWeapon} builds it.
+     * Declared before the constants: each registers itself here as the factories of
+     * {@link EnchantmentDef} build it.
      */
     static final Registry<String, EnchantmentDef> REGISTRY = new Registry<>("enchantment", EnchantmentDef::id);
 
@@ -47,9 +48,10 @@ public final class Enchantments {
     // Every weapon.
 
     /**
-     * Heals its wearer a little on each hit they land.
+     * Heals its wearer by 1 per level on each hit they land, more on a weapon of a higher level.
      */
-    public static final EnchantmentDef LEECH = EnchantmentDef.ofWeapon("leech", 3, WEAPONS, 30, HealOnHit::new);
+    public static final EnchantmentDef LEECH = EnchantmentDef.growingOfWeapon("leech", 3, WEAPONS, 30,
+        (level, item) -> new HealOnHit(level * ItemGrowth.health(item)));
     /**
      * Hits a foe still at full health 30% harder per level: rewards opening on a fresh one.
      */
@@ -104,10 +106,10 @@ public final class Enchantments {
     public static final EnchantmentDef CLARITY = EnchantmentDef.ofBonuses("clarity", 3, HELMETS, 25,
         level -> List.of(Bonus.flat(Stat.MANA_REGEN, level)));
     /**
-     * Raises ability damage by 8 per level.
+     * Raises ability damage by 8 per level, more on a helmet of a higher level.
      */
-    public static final EnchantmentDef FOCUS = EnchantmentDef.ofBonuses("focus", 3, HELMETS, 25,
-        level -> List.of(Bonus.flat(Stat.ABILITY_DAMAGE, 8 * level)));
+    public static final EnchantmentDef FOCUS = EnchantmentDef.growingBonuses("focus", 3, HELMETS, 25,
+        (level, item) -> List.of(Bonus.flat(Stat.ABILITY_DAMAGE, 8 * level * ItemGrowth.damage(item))));
 
     // Chestplates.
 
@@ -117,21 +119,21 @@ public final class Enchantments {
     public static final EnchantmentDef PROTECTION = EnchantmentDef.ofBonuses("protection", 4, CHESTPLATES, 20,
         level -> List.of(Bonus.flat(Stat.DEFENSE, 5 * level)));
     /**
-     * Hurts back whoever hits its wearer.
+     * Hurts back whoever hits its wearer by 2 per level, more on a chestplate of a higher level.
      */
-    public static final EnchantmentDef THORNS = EnchantmentDef.ofPerks("thorns", 3, CHESTPLATES, 18,
-        level -> List.of(new Thorns(2 * level)));
+    public static final EnchantmentDef THORNS = EnchantmentDef.growingPerks("thorns", 3, CHESTPLATES, 18,
+        (level, item) -> List.of(new Thorns(2 * level * ItemGrowth.damage(item))));
     /**
-     * Raises maximum health by 10 per level.
+     * Raises maximum health by 10 per level, more on a chestplate of a higher level.
      */
-    public static final EnchantmentDef GROWTH = EnchantmentDef.ofBonuses("growth", 4, CHESTPLATES, 20,
-        level -> List.of(Bonus.flat(Stat.MAX_HEALTH, 10 * level)));
+    public static final EnchantmentDef GROWTH = EnchantmentDef.growingBonuses("growth", 4, CHESTPLATES, 20,
+        (level, item) -> List.of(Bonus.flat(Stat.MAX_HEALTH, 10 * level * ItemGrowth.health(item))));
     /**
      * Keeps its wearer alive through a killing hit once every 3 minutes, one less per level, with a short shield to get
-     * away behind.
+     * away behind, stronger on a chestplate of a higher level.
      */
-    public static final EnchantmentDef LAST_STAND = EnchantmentDef.ofPerks("last_stand", 3, CHESTPLATES, 30,
-        level -> List.of(new LastStand(240 - 60 * level, 10 * level)));
+    public static final EnchantmentDef LAST_STAND = EnchantmentDef.growingPerks("last_stand", 3, CHESTPLATES, 30,
+        (level, item) -> List.of(new LastStand(240 - 60 * level, 10 * level * ItemGrowth.health(item))));
 
     // Boots.
 

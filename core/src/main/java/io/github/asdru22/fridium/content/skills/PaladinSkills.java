@@ -63,7 +63,7 @@ public final class PaladinSkills {
         .casts("RLL", Abilities.JUDGEMENT).build();
 
     public static final SkillNode SHARP_EDGE = SkillNode.builder("sharp-edge", SkillKind.STAT).in(VANGUARD).at(1, 1)
-        .below(DASH).stats(s -> StatNode.flat(Stat.DAMAGE, 2, s)).build();
+        .below(DASH).stats(s -> StatNode.percent(Stat.DAMAGE, 15, s)).build();
     public static final SkillNode LIGHT_STEP = SkillNode.builder("light-step", SkillKind.UPGRADE).in(VANGUARD)
         .at(1, 2).below(SHARP_EDGE).touches(DASH).stats(s -> StatNode.flat(Stat.DASH_MANA_CUT, 8, s)).build();
     public static final SkillNode MOMENTUM = SkillNode.builder("momentum", SkillKind.POWER).in(VANGUARD)

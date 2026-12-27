@@ -13,7 +13,7 @@ import java.util.random.RandomGenerator;
 /**
  * Client-side sparks, as {@link ParticleComponent} entities that
  * {@link io.github.asdru22.fridium.systems.render.ParticleSystem} moves and draws, each in a colour picked from the
- * palette its projectile's look passes, such as {@link LightBeamLook#SPARKS}. Each spawns entities: call outside
+ * palette its projectile's look passes, such as {@link LightBeamLook#SPARKS}, or its effect's ({@link EffectSparks}). Each spawns entities: call outside
  * iteration.
  */
 public final class Sparks {
@@ -59,6 +59,19 @@ public final class Sparks {
                 : back + MathUtils.PI + (rng.nextFloat() - 0.5f) * 60 * MathUtils.degRad;
             float speed = rebound ? 2 + rng.nextFloat() * 5 : 1 + rng.nextFloat() * 3;
             spark(world, pos, angle, speed, 2 + rng.nextFloat() * 6, 0.2f + rng.nextFloat() * 0.35f, colors, rng);
+        }
+    }
+
+    /**
+     * A spark or two that rise from somewhere on the body of an actor whose feet are at {@code pos}.
+     */
+    public static void rise(World world, Vector3 pos, Color[] colors, RandomGenerator rng) {
+        int count = 1 + rng.nextInt(2);
+        for (int i = 0; i < count; i++) {
+            var at = new Vector3(pos.x + (rng.nextFloat() - 0.5f) * 0.5f, pos.y + (rng.nextFloat() - 0.5f) * 0.5f,
+                pos.z + rng.nextFloat() * 0.6f);
+            spark(world, at, rng.nextFloat() * MathUtils.PI2, rng.nextFloat() * 0.5f, 3 + rng.nextFloat() * 3,
+                0.3f + rng.nextFloat() * 0.3f, colors, rng);
         }
     }
 

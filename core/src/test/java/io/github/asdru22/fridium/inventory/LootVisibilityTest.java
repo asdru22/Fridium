@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.inventory;
 
+import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -33,13 +35,15 @@ class LootVisibilityTest {
     private static final int ITEM_ID = 7;
     private final PickupSystem pickups = new PickupSystem((connection, item) -> { });
     private final ChestSystem chests = new ChestSystem(LootRolls.shared(new SplittableRandom(1)), PlayerIds.byConnection(),
+        connection -> Heroes.of(HeroClass.PALADIN), LootPlace.NO_ROOM,
         (connection, chest) -> { });
     /**
      * Every player in the game, with a body or not.
      */
     private int[] connected = {1, 2};
     private final World world = new World()
-        .addSystem(new MobLootSystem(new SplittableRandom(1), () -> connected, PlayerIds.byConnection()))
+        .addSystem(new MobLootSystem(new SplittableRandom(1), () -> connected, PlayerIds.byConnection(),
+            connection -> Heroes.of(HeroClass.PALADIN), LootPlace.NO_ROOM))
         .addSystem(chests)
         .addSystem(pickups);
     private Entity lastHero;

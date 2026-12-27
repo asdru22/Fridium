@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Every item in the game, by {@link ItemDef#id}, for what arrives over the network. The items themselves are constants in
- * their group class in this package, such as {@link PaladinWeapons} or {@link Helmets}. Add a new item to its group;
+ * their group class in this package, such as {@link PaladinWeapons} or {@link Armor}. Add a new item to its group;
  * it registers itself in {@link ItemBuilder#register}. A new group class needs nothing more: the first lookup
  * loads every content class ({@link io.github.asdru22.fridium.content.ContentClasses}).
  */

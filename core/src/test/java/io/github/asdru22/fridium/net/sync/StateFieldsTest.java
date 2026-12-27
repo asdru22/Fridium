@@ -10,11 +10,13 @@ import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.GuardComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.combat.RushComponent;
 import io.github.asdru22.fridium.components.combat.SlamComponent;
 import io.github.asdru22.fridium.components.combat.SpearWallComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.FaceAimComponent;
+import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -26,6 +28,7 @@ import io.github.asdru22.fridium.components.render.GuardWallComponent;
 import io.github.asdru22.fridium.components.render.LinkLinesComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.components.render.RushLaneComponent;
+import io.github.asdru22.fridium.components.net.AttackAnswerComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
@@ -97,6 +100,29 @@ class StateFieldsTest {
         assertEquals(Effects.STRENGTH, icons.effect(0));
         assertEquals(6, icons.secondsLeft(0), 1e-5);
         assertEquals(1.2f, icons.power(0));
+    }
+
+    @Test
+    void theOwnHeroHearsWhatBecameOfItsClick() {
+        var world = new World();
+        var melee = new MeleeAttackComponent(null);
+        melee.clock.press = 9;
+        melee.clock.start(0.8f, 0);
+        melee.clock.changeWait(0.5f);
+        var s = write(world.spawn().addComponent(MeleeAttackComponent.class, melee)
+            .addComponent(PlayerComponent.class, new PlayerComponent()));
+        s.inputSeq = 12;
+
+        var own = world.spawn().addComponent(PlayerComponent.class, new PlayerComponent());
+        read(own, new Protocol.EntityState(), s, 0);
+        var answer = own.getComponent(AttackAnswerComponent.class).orElseThrow();
+        assertEquals(12, answer.applied);
+        assertEquals(9, answer.started);
+        assertEquals(0.5f, answer.wait);
+
+        var other = world.spawn();
+        read(other, s, s, 1);
+        assertFalse(other.hasComponent(AttackAnswerComponent.class), "no bar shows another's");
     }
 
     @Test
@@ -304,7 +330,11 @@ class StateFieldsTest {
                 new io.github.asdru22.fridium.components.control.WasdMovementComponent(5.5f))
             .addComponent(io.github.asdru22.fridium.components.physics.JumpComponent.class,
                 new io.github.asdru22.fridium.components.physics.JumpComponent(11));
+        var jumping = server.getComponent(io.github.asdru22.fridium.components.physics.JumpComponent.class).orElseThrow();
+        jumping.airJumps = 2;
+        jumping.air.used = 1;
         var s = write(server);
+        assertEquals(1, s.airJumpsUsed);
 
         var walk = new io.github.asdru22.fridium.components.control.WasdMovementComponent(4);
         var jump = new io.github.asdru22.fridium.components.physics.JumpComponent(9);
@@ -314,5 +344,10 @@ class StateFieldsTest {
         read(replica, s, s, 1);
         assertEquals(5.5f, walk.speed, 1e-6f);
         assertEquals(11, jump.speed, 1e-6f);
+        assertEquals(2, jump.airJumps);
+
+        var friend = new io.github.asdru22.fridium.components.animation.SquishComponent();
+        read(world.spawn().addComponent(io.github.asdru22.fridium.components.animation.SquishComponent.class, friend), s, s, 1);
+        assertEquals(1, friend.airJumps, "heard of any hero");
     }
 }

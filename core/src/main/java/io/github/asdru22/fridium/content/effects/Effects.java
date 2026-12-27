@@ -1,10 +1,13 @@
 package io.github.asdru22.fridium.content.effects;
 
 import io.github.asdru22.fridium.combat.effects.Hide;
+import io.github.asdru22.fridium.combat.effects.KeepWhirling;
 import io.github.asdru22.fridium.combat.effects.RaiseGuard;
 import io.github.asdru22.fridium.combat.effects.RunBraceUpgrades;
+import io.github.asdru22.fridium.combat.effects.SlowTime;
 import io.github.asdru22.fridium.combat.effects.Stun;
 import io.github.asdru22.fridium.combat.effects.WearArmor;
+import io.github.asdru22.fridium.combat.perks.Momentum;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.sounds.Sounds;
@@ -18,6 +21,10 @@ import java.util.Collection;
  * effect as a constant here; it registers itself in {@link EffectBuilder#register}.
  */
 public final class Effects {
+    /**
+     * Share of their usual speed at which foes and their projectiles go while {@link #SLOWED}.
+     */
+    public static final float SLOWED_PACE = 0.5f;
     /**
      * Declared before the constants: each registers itself here as {@link EffectBuilder#register} builds it.
      */
@@ -40,6 +47,7 @@ public final class Effects {
      */
     public static final EffectDef SHIELDED = EffectDef.builder("shielded", Sprites.EFFECTS_BRACE)
         .bonus(Bonus.flat(Stat.DEFENSE, 5))
+        .renewed()
         .register();
 
     /**
@@ -68,6 +76,7 @@ public final class Effects {
      */
     public static final EffectDef VIGIL = EffectDef.builder("vigil", Sprites.EFFECTS_BRACE)
         .bonus(Bonus.flat(Stat.DAMAGE_TAKEN, -15))
+        .renewed()
         .register();
 
     /**
@@ -110,6 +119,55 @@ public final class Effects {
     public static final EffectDef RIPOSTE = EffectDef.builder("riposte", Sprites.EFFECTS_STRENGTH)
         .register();
     /**
+     * Wearing the {@link io.github.asdru22.fridium.content.sets.ArmorSets#IRONCLAD} set and hurt a moment ago: its power is
+     * the damage stored for the next hit of the weapon ({@link io.github.asdru22.fridium.combat.perks.StoreDamage}), which
+     * ends it. Changes no stat.
+     */
+    public static final EffectDef RETALIATION = EffectDef.builder("retaliation", Sprites.EFFECTS_RETALIATION)
+        .register();
+    /**
+     * Wearing the {@link io.github.asdru22.fridium.content.sets.ArmorSets#HUNTER} set and rested: the next attack does more
+     * ({@link io.github.asdru22.fridium.combat.perks.Patience}) and ends it. Renewed all the time until then. Changes no stat.
+     */
+    public static final EffectDef STEADY_AIM = EffectDef.builder("steady_aim", Sprites.EFFECTS_STEADY_AIM)
+        .renewed()
+        .register();
+    /**
+     * Wearing the {@link io.github.asdru22.fridium.content.sets.ArmorSets#SPELLBLADE} set and just cast an ability: the next
+     * hit of the weapon does more ({@link io.github.asdru22.fridium.combat.perks.EmpowerOnCast}) and ends it. Changes no stat.
+     */
+    public static final EffectDef SPELLBLADE = EffectDef.builder("spellblade", Sprites.EFFECTS_SPELLBLADE)
+        .register();
+    /**
+     * Used a {@link io.github.asdru22.fridium.content.items.Artefacts#SWIFT_FEATHER}: walks 50% faster.
+     */
+    public static final EffectDef SWIFT = EffectDef.builder("swift", Sprites.EFFECTS_SWIFT)
+        .bonus(Bonus.percent(Stat.MOVE_SPEED, 50))
+        .sound(Sounds.ABILITY_DASH)
+        .register();
+    /**
+     * On a foe in the field of an {@link io.github.asdru22.fridium.content.items.Artefacts#HOURGLASS}: walks, waits and
+     * winds up at {@link #SLOWED_PACE} of its speed. Renewed all the time.
+     */
+    public static final EffectDef SLOWED = EffectDef.builder("slowed", Sprites.EFFECTS_SLOWED)
+        .rule(new SlowTime(SLOWED_PACE))
+        .renewed()
+        .register();
+    /**
+     * Set alight by an Ember Staff ({@link io.github.asdru22.fridium.combat.perks.Ignite}): burns for a while, as its
+     * {@link io.github.asdru22.fridium.components.combat.BurningComponent} says. Changes no stat, only shows it.
+     */
+    public static final EffectDef BURNING = EffectDef.builder("burning", Sprites.EFFECTS_BURNING)
+        .register();
+    /**
+     * Whirl Blades keep hitting ({@link io.github.asdru22.fridium.combat.perks.Momentum}): attacks faster, by as many
+     * steps as its power says.
+     */
+    public static final EffectDef WHIRLING = EffectDef.builder("whirling", Sprites.EFFECTS_WHIRLING)
+        .bonus(Bonus.percent(Stat.ATTACK_SPEED, Momentum.FASTER))
+        .rule(new KeepWhirling())
+        .register();
+    /**
      * Foes do not notice whoever has it, as long as it lasts: mobs stop chasing and striking it unless it hit them first,
      * and enemy totems pass it by. Hits still land on it, splash included, and allies' effects still reach it.
      */
@@ -123,6 +181,7 @@ public final class Effects {
      */
     public static final EffectDef ARMORED = EffectDef.builder("armored", Sprites.EFFECTS_BRACE)
         .rule(new WearArmor(0.35))
+        .renewed()
         .register();
     /**
      * On a boss with no pillar left: deals 25% more damage, walks 35% faster and waits 30% less between its attacks.
@@ -133,6 +192,7 @@ public final class Effects {
         .bonus(Bonus.percent(Stat.MOVE_SPEED, 35))
         .bonus(Bonus.flat(Stat.COOLDOWN_REDUCTION, 30))
         .sound(Sounds.ABILITY_STRENGTH)
+        .renewed()
         .register();
     /**
      * On a boss that ran into a pillar: stands still, its guard down, and takes 50% more damage.

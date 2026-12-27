@@ -40,6 +40,10 @@ public final class PlayerInputComponent implements Component {
      */
     public int jumps, attacks;
     /**
+     * The {@link Protocol.Input#seq} of the latest message with an attack press.
+     */
+    public int attackSeq;
+    /**
      * Artefact slots pressed and not yet acted on, as a mask like {@link Protocol.Input#artefacts};
      * {@link io.github.asdru22.fridium.systems.ability.ArtefactSystem} acts on them.
      */
@@ -62,6 +66,7 @@ public final class PlayerInputComponent implements Component {
             aim.set(Math.clamp(in.aimF, -FARTHEST_AIM, FARTHEST_AIM), Math.clamp(in.aimG, -FARTHEST_AIM, FARTHEST_AIM));
         jumps += in.jumps;
         attacks += in.attacks;
+        if (in.attacks > 0) attackSeq = in.seq;
         artefacts |= in.artefacts;
         held = in.held;
         if (in.combo != null) combos.add(in.combo);

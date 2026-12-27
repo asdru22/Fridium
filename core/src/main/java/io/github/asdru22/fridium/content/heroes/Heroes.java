@@ -17,7 +17,8 @@ import io.github.asdru22.fridium.stats.Stat;
 
 /**
  * Every hero a player can pick. The abilities each casts come from its skill tree, not from here: a hero starts with
- * none.
+ * none. Nor has any damage of its own: all of it is the weapon's, so all of it grows with the weapon's level, and quick
+ * weapons, whose blows are small, do not live off a fixed amount that fades.
  */
 public final class Heroes {
     /**
@@ -59,7 +60,7 @@ public final class Heroes {
         .weaponSlot(Sprites.INVENTORY_WEAPON_ARCHER)
         .starterWeapon(ArcherWeapons.BOW)
         .stat(Stat.MAX_HEALTH, 70)
-        .stat(Stat.DAMAGE, 1)
+        .stat(Stat.DAMAGE, 0)
         .stat(Stat.CRIT_CHANCE, 0.25)
         .stat(Stat.CRIT_MULTIPLIER, 1.5)
         .stat(Stat.MOVE_SPEED, 3.8)
@@ -82,7 +83,7 @@ public final class Heroes {
         .weaponSlot(Sprites.INVENTORY_WEAPON_MAGE)
         .starterWeapon(MageWeapons.CROOKED_STAFF)
         .stat(Stat.MAX_HEALTH, 60)
-        .stat(Stat.DAMAGE, 2)
+        .stat(Stat.DAMAGE, 0)
         .stat(Stat.CRIT_CHANCE, 0.2)
         .stat(Stat.CRIT_MULTIPLIER, 1.25)
         .stat(Stat.MOVE_SPEED, 3.7)
@@ -104,7 +105,7 @@ public final class Heroes {
         .weaponSlot(Sprites.INVENTORY_WEAPON_ROUGE)
         .starterWeapon(RougeWeapons.DAGGERS)
         .stat(Stat.MAX_HEALTH, 65)
-        .stat(Stat.DAMAGE, 1)
+        .stat(Stat.DAMAGE, 0)
         .stat(Stat.CRIT_CHANCE, 0.15)
         .stat(Stat.CRIT_MULTIPLIER, 1.2)
         .stat(Stat.MOVE_SPEED, 3.5)

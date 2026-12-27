@@ -63,7 +63,8 @@ public final class ArtefactSystem implements GameSystem {
         due.clear();
     }
 
-    private void press(Entity hero, PlayerInputComponent in, ItemDef artefact) {
+    private void press(Entity hero, PlayerInputComponent in, ItemInstance worn) {
+        var artefact = worn.def();
         var id = Cooldowns.artefact(artefact.id());
         boolean ready = hero.getComponent(CooldownsComponent.class).map(c -> c.cooldowns.ready(id)).orElse(true);
         if (!ready) {
@@ -75,35 +76,36 @@ public final class ArtefactSystem implements GameSystem {
             in.report(artefact.id(), true, Outcome.NO_MANA);
             return;
         }
-        due.add(new Due(hero, artefact, id, new Vector2(in.aim)));
+        due.add(new Due(hero, worn, id, new Vector2(in.aim)));
     }
 
     /**
      * The artefact {@code hero} wears in {@code slot} if it can be used; empty if it wears none or a passive one.
      */
-    private static Optional<ItemDef> activeArtefact(Entity hero, EquipSlot slot) {
+    private static Optional<ItemInstance> activeArtefact(Entity hero, EquipSlot slot) {
         return hero.getComponent(InventoryComponent.class)
             .flatMap(inventory -> inventory.equipped(slot))
-            .map(ItemInstance::def)
-            .filter(def -> def.activation() != null);
+            .filter(worn -> worn.def().activation() != null);
     }
 
     private void use(World world, Due d) {
-        var activation = d.artefact.activation();
+        var artefact = d.worn.def();
+        var activation = artefact.activation();
         if (activation.aimed()) {
             d.hero.getComponent(TransformComponent.class).ifPresent(t -> {
                 var dir = new Vector2(d.aim).sub(t.pos.x, t.pos.y);
                 if (!dir.isZero(1e-3f)) Combat.playAttack(d.hero, dir.nor());
             });
         }
-        Log.info("Artefact", d.artefact.id());
-        activation.action().use(new ArtefactAction.Use(world, hits, targets, d.hero, d.cooldown, d.aim));
+        Log.info("Artefact", artefact.id());
+        activation.action().use(new ArtefactAction.Use(world, hits, targets, d.hero, d.cooldown, d.aim,
+            Combat.strength(d.hero).ofArtefact(d.worn.level())));
         d.hero.getOrAdd(CooldownsComponent.class, CooldownsComponent::new).cooldowns
             .start(d.cooldown, Combat.cooldown(d.hero, activation.cooldown()));
         d.hero.getComponent(PlayerInputComponent.class)
-            .ifPresent(in -> in.report(d.artefact.id(), true, Outcome.CAST));
+            .ifPresent(in -> in.report(artefact.id(), true, Outcome.CAST));
     }
 
-    private record Due(Entity hero, ItemDef artefact, String cooldown, Vector2 aim) {
+    private record Due(Entity hero, ItemInstance worn, String cooldown, Vector2 aim) {
     }
 }

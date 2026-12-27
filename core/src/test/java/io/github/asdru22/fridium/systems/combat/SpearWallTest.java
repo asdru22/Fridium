@@ -9,7 +9,6 @@ import io.github.asdru22.fridium.components.combat.SpearWallComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -36,7 +35,7 @@ class SpearWallTest {
      * A lancer with its ability on, looking along +f, with health for many hits.
      */
     private Entity lancer(float f, float g) {
-        var lancer = EnemySpawner.spawn(world, Enemies.ORC_LANCER, f, g, MobGrowth.NONE.tougher(10), LootTiers.FIRST, true);
+        var lancer = EnemySpawner.spawn(world, Enemies.ORC_LANCER, f, g, MobGrowth.NONE.tougher(10), true);
         lancer.getComponent(FacingComponent.class).orElseThrow().direction = FacingComponent.Direction.UP_RIGHT;
         return lancer;
     }
@@ -121,9 +120,9 @@ class SpearWallTest {
 
     @Test
     void onlyLancersLinkAndOnlyWithAbilitiesOn() {
-        assertFalse(EnemySpawner.spawn(world, Enemies.ORC_LANCER, 1, 1, MobGrowth.NONE, LootTiers.FIRST, false).hasComponent(SpearWallComponent.class));
+        assertFalse(EnemySpawner.spawn(world, Enemies.ORC_LANCER, 1, 1, MobGrowth.NONE, false).hasComponent(SpearWallComponent.class));
         var a = lancer(1, 2);
-        EnemySpawner.spawn(world, Enemies.ORC, 2, 2, MobGrowth.NONE, LootTiers.FIRST, true);
+        EnemySpawner.spawn(world, Enemies.ORC, 2, 2, MobGrowth.NONE, true);
         world.update(0.1f);
         assertTrue(linked(a).isEmpty());
     }

@@ -192,7 +192,7 @@ public final class EnchantWindow extends Popup {
     private void explain(PickCell cell) {
         boolean detailed = controls.down(Action.DETAILS_MODIFIER);
         tooltip.item(cell.index(), detailed, cell.item(),
-            ItemTooltip.of(cell.item(), inventory, stats.get(), progress.level, detailed));
+            ItemTooltip.of(cell.item(), inventory, stats.get(), detailed));
     }
 
     /**

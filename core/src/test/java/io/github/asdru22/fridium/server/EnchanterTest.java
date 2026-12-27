@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.components.npc.VisitComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.items.Chestplates;
+import io.github.asdru22.fridium.content.items.Armor;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -74,7 +74,7 @@ class EnchanterTest {
         for (int c : connections) {
             var player = new Player("pc" + c, "p" + c, HeroSheet.of(HeroStart.basic(HeroClass.values()[c - 1])));
             player.sheet.setCoins(RICH);
-            player.sheet.give(Chestplates.IRON_CHESTPLATE, 1);
+            player.sheet.give(ItemInstance.plain(Armor.IRONCLAD_CHESTPLATE), 1);
             players.put(c, player);
             match.enter(c, player);
         }
@@ -272,7 +272,7 @@ class EnchanterTest {
         int ticket = ticket(ANN, 0);
         move(match, ANN, 0, 7);
         buy(match, ANN, 0, 0, ticket);
-        players.get(ANN).sheet.give(Chestplates.IRON_CHESTPLATE, 1);
+        players.get(ANN).sheet.give(ItemInstance.plain(Armor.IRONCLAD_CHESTPLATE), 1);
         buy(match, ANN, 0, 0, ticket);
         assertNothingBought(match, ANN);
         buy(match, ANN, 7, 0, ticket);
@@ -393,7 +393,7 @@ class EnchanterTest {
         var match = enchanting(ANN);
         var first = item(ANN, 0);
         var at = hero(ANN).getComponent(TransformComponent.class).orElseThrow().pos;
-        var drop = Item.spawn(match.world(), ItemInstance.plain(Chestplates.IRON_CHESTPLATE), at.x, at.y);
+        var drop = Item.spawn(match.world(), ItemInstance.plain(Armor.IRONCLAD_CHESTPLATE), at.x, at.y);
         // A new item cannot be taken for half a second.
         for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
         outbox.clear();

@@ -11,7 +11,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * Client side: the {@code LIGHT_BEAM} look, a bolt of light: a white-hot core inside a cyan glow, which thins out toward
- * the tail. It bursts into {@link Sparks} where it leaves its shooter and where it strikes.
+ * the tail, and the same bolt in other colours. It bursts into {@link Sparks} where it leaves its shooter and where it strikes.
  */
 public final class LightBeamLook implements ProjectileLook {
     /**
@@ -25,7 +25,40 @@ public final class LightBeamLook implements ProjectileLook {
      */
     public static final Color[] SPARKS = {CORE_COLOR, GLOW_COLOR, new Color(0.55f, 0.95f, 1f, 1f)};
 
+    private final Color core, glow;
+    private final Color[] sparks;
     private final Color color = new Color();
+
+    /**
+     * The cyan one.
+     */
+    public LightBeamLook() {
+        this(CORE_COLOR, GLOW_COLOR, SPARKS);
+    }
+
+    private LightBeamLook(Color core, Color glow, Color[] sparks) {
+        this.core = core;
+        this.glow = glow;
+        this.sparks = sparks;
+    }
+
+    /**
+     * The {@code SUNBEAM} look: a white-gold core inside a golden glow.
+     */
+    public static LightBeamLook sun() {
+        var core = new Color(1f, 0.99f, 0.86f, 1f);
+        var glow = new Color(1f, 0.8f, 0.2f, 1f);
+        return new LightBeamLook(core, glow, new Color[]{core, glow, new Color(1f, 0.92f, 0.5f, 1f)});
+    }
+
+    /**
+     * The {@code STORM} look: a pale core inside a violet glow.
+     */
+    public static LightBeamLook storm() {
+        var core = new Color(0.96f, 0.93f, 1f, 1f);
+        var glow = new Color(0.62f, 0.4f, 1f, 1f);
+        return new LightBeamLook(core, glow, new Color[]{core, glow, new Color(0.55f, 0.75f, 1f, 1f)});
+    }
 
     /**
      * Colours each pixel by its distance to the bolt's middle line, so every angle comes out as thick.
@@ -44,8 +77,8 @@ public final class LightBeamLook implements ProjectileLook {
                 float dist = (float) Math.sqrt(beyond * beyond + across * across);
                 // 0 at the tail, 1 at the head.
                 float head = Math.clamp((along + HALF) / (2 * HALF), 0f, 1f);
-                if (dist <= CORE && head > 0.2f) color.set(CORE_COLOR);
-                else if (dist <= GLOW) color.set(GLOW_COLOR).a = 0.35f + 0.65f * head;
+                if (dist <= CORE && head > 0.2f) color.set(core);
+                else if (dist <= GLOW) color.set(glow).a = 0.35f + 0.65f * head;
                 else continue;
                 pixmap.setColor(color);
                 pixmap.drawPixel(x0 + x, y0 + y);
@@ -56,12 +89,12 @@ public final class LightBeamLook implements ProjectileLook {
     @Override
     public void launched(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
         WorldSound.play(world, Sounds.PROJECTILE_BEAM_LAUNCH, pos);
-        Sparks.muzzle(world, pos, dir, SPARKS, rng);
+        Sparks.muzzle(world, pos, dir, sparks, rng);
     }
 
     @Override
     public void impact(World world, Vector3 pos, Vector2 dir, RandomGenerator rng) {
         WorldSound.play(world, Sounds.PROJECTILE_BEAM_IMPACT, pos);
-        Sparks.impact(world, pos, dir, SPARKS, rng);
+        Sparks.impact(world, pos, dir, sparks, rng);
     }
 }

@@ -114,7 +114,7 @@ class HeroStartTest {
                 assertTrue(inventory.equipped(EquipSlot.WEAPON).isPresent(), name + " " + heroClass);
                 for (var slot : EquipSlot.values()) {
                     inventory.equipped(slot).ifPresent(item ->
-                        assertTrue(item.def().level() <= preset.level(), name + " " + item.def().id()));
+                        assertTrue(slot.open(preset.level()), name + " " + item.def().id()));
                 }
             }
         });
@@ -152,5 +152,23 @@ class HeroStartTest {
     void anUnknownPresetNameListsTheKnownOnes() {
         var error = assertThrows(IllegalArgumentException.class, () -> Presets.get("godly"));
         assertTrue(error.getMessage().contains("maxed, mid_game, rich"), error.getMessage());
+    }
+
+    @Test
+    void presetsGiveItemsOfTheLevelTheirPartOfARunWouldAndAFreshHeroOfTheFirst() {
+        for (var hero : HeroClass.values()) {
+            assertEquals(1, HeroStart.basicWeapon(hero).level());
+            Presets.all().forEach((name, preset) -> {
+                int level = switch (name) {
+                    case "rich" -> 1;
+                    case "mid_game" -> 6;
+                    default -> 20;
+                };
+                var start = preset.startFor(hero);
+                var worn = HeroSheet.of(start).inventory();
+                assertEquals(level, worn.get(InventoryComponent.slotCell(EquipSlot.WEAPON)).orElseThrow().level(), name);
+                for (var item : preset.bag()) assertEquals(level, item.level(), name);
+            });
+        }
     }
 }

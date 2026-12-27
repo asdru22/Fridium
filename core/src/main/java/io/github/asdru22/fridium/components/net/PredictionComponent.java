@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.physics.AirJumps;
 
 /**
  * Client side, on the client's own hero: moves it the moment a key is pressed instead of waiting for the server.
@@ -56,6 +57,14 @@ public final class PredictionComponent implements Component {
      */
     public float dashLeft;
     public final Vector2 dashVel = new Vector2();
+    /**
+     * Jumps in the air made since the ground, in the newest snapshot.
+     */
+    public int serverAirJumps;
+    /**
+     * Those of the prediction: goes with {@link #pos} and {@link #vel}, back to {@link #serverAirJumps} with them.
+     */
+    public final AirJumps air = new AirJumps();
     /**
      * True when a snapshot arrived since the last prediction step.
      */

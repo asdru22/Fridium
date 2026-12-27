@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.physics.AirJumps;
 import io.github.asdru22.fridium.physics.Movement;
 import org.junit.jupiter.api.Test;
 
@@ -59,7 +60,7 @@ class LevelChangePredictionTest {
     private static Run walk(Level map, int lag, float from, float h, int walked, BlockDef... after) {
         var change = new TileChange(4, 1, List.of(after), null);
         Level server = map.copy(), client = map.copy();
-        var params = new Movement.Params(SPEED, 0, GRAVITY);
+        var params = new Movement.Params(SPEED, 0, 0, GRAVITY);
         Vector3 pos = new Vector3(from, 1, h), vel = new Vector3();
         var p = new PredictionComponent();
         var t = new TransformComponent(from, 1, h);
@@ -78,7 +79,7 @@ class LevelChangePredictionTest {
             // Server: the input the client sent lag ticks ago.
             if (tick == CHANGED) server.change(change);
             int seq = tick - lag;
-            Movement.step(server, pos, vel, seq >= 0 && seq < walked ? 1 : 0, 0, false, null, Network.TICK, params);
+            Movement.step(server, pos, vel, seq >= 0 && seq < walked ? 1 : 0, 0, false, new AirJumps(), null, Network.TICK, params);
             states.add(new State(pos.cpy(), vel.cpy(), seq));
 
             // Client: this frame's input, and what the server sent lag ticks ago.

@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.components.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
@@ -20,7 +21,8 @@ public final class ProjectileComponent implements Component {
     public final Entity shooter;
     /**
      * Whose hits the invulnerability frames it grants stop: the shooter, or for one of many from a single cast that
-     * cast's entity, so they do not shield targets from the shooter's other attacks.
+     * cast's entity, or for one of an attack made again its own, so they do not shield targets from the shooter's other
+     * attacks.
      */
     public Entity source;
     /**
@@ -33,8 +35,8 @@ public final class ProjectileComponent implements Component {
     public final Vector2 dir;
     public final float knockback;
     /**
-     * Fixed hit this projectile deals, such as an ability's; null to roll the shooter's own attack, with crits, for each
-     * target.
+     * Fixed hit this projectile deals, such as an ability's; null to roll its {@link #attack}, with crits, for each
+     * target, or without one the shooter's own as it lands.
      */
     public final Hit hit;
     /**
@@ -46,6 +48,19 @@ public final class ProjectileComponent implements Component {
      * Wall bounces it has left, starting at {@link ProjectileDef#bounces}.
      */
     public int bounces;
+    /**
+     * Times it can still turn to another foe near one it hit, starting at {@link ProjectileDef#jumps}.
+     */
+    public int jumps;
+    /**
+     * The foe it turned to and flies at now, or null.
+     */
+    public Entity goal;
+    /**
+     * The attack of the shooter's weapon it is of, which it rolls for each target whatever weapon the shooter holds by
+     * then; null for one that is of no weapon, or if {@link #hit} says what it deals.
+     */
+    public WeaponAttack attack;
     /**
      * Tiles along the floor flown since it started or last bounced: it vanishes at {@link ProjectileDef#range}.
      */
@@ -68,6 +83,7 @@ public final class ProjectileComponent implements Component {
         this.hit = hit;
         this.pierce = type.pierce();
         this.bounces = type.bounces();
+        this.jumps = type.jumps();
     }
 
     public boolean flying() {

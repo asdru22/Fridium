@@ -16,6 +16,10 @@ import java.util.List;
 public final class SavedItem {
     public String id;
     /**
+     * The depth it dropped at, from 1.
+     */
+    public int level;
+    /**
      * Enchantment ids, and the level of each at the same index.
      */
     public String[] enchants;
@@ -41,6 +45,7 @@ public final class SavedItem {
     public static SavedItem of(ItemInstance item, EquipSlot slot) {
         var saved = new SavedItem();
         saved.id = item.def().id();
+        saved.level = item.level();
         saved.enchants = ids(item.enchants());
         saved.levels = levels(item.enchants());
         if (item.offers() != null) {
@@ -57,17 +62,17 @@ public final class SavedItem {
      * no reason to lose a game. If it lost one, or would be offered one it cannot hold, it gets new offers, the same on
      * every load.
      *
-     * @throws IllegalArgumentException for an unknown item or enchantment id
+     * @throws IllegalArgumentException for an unknown item or enchantment id, or a level below 1
      */
     public ItemInstance toItem() {
         var def = Items.get(id);
         var saved = ItemInstance.enchants(enchants, levels);
         var held = saved.stream().filter(e -> e.def().fits(def.type())).toList();
-        var plain = new ItemInstance(def, held, null);
+        var plain = new ItemInstance(def, level, held, null);
         if (offers == null) return plain;
         var offered = ItemInstance.enchants(offers, offerLevels);
         boolean stale = held.size() < saved.size() || offered.stream().anyMatch(e -> !e.def().fits(def.type()));
-        return stale ? plain.seen(offerSeed) : new ItemInstance(def, held, Offers.of(offered, offerSeed));
+        return stale ? plain.seen(offerSeed) : new ItemInstance(def, level, held, Offers.of(offered, offerSeed));
     }
 
     private static String[] ids(List<Enchant> enchants) {

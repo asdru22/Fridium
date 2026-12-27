@@ -4,9 +4,12 @@ import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.AttackShape;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Combo;
+import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.DescriptionArgs;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
+import io.github.asdru22.fridium.content.progression.ItemGrowth;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemType;
@@ -19,18 +22,19 @@ import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.function.IntFunction;
 
 /**
  * An equippable a player can carry in their inventory: data only, one instance per id in {@link Items}. Items hold no
- * state of their own, so server and clients look them up there by {@link #id}, the only thing sent over the network.
+ * state of their own, so server and clients look them up there by {@link #id}. The level of a copy, and what was done to
+ * it, are its {@link io.github.asdru22.fridium.items.ItemInstance}'s; numbers here are those of level 1.
  *
  * @param id      unique key in {@link Items}
  * @param sprite  the icon the inventory screen draws; {@code Sprites.MISSING} for an item nobody drew yet. A name only:
  *                the server holds no textures.
  * @param type    the slot it is worn in, and for weapons what a hero checks to allow it
- * @param rarity  how rare it is: its name colour and the light beam over it on the floor
- * @param level   the hero level it takes to wear it; below that it can only sit in the bag
+ * @param rarity  how unusual it is, never how strong: how often it is found, its name colour and the light beam over it
+ *                on the floor
  * @param set     the armor set it is a piece of, or null for none
  * @param bonuses what it adds to its wearer's stats
  * @param shape   for a melee weapon, the shape of its attacks; null for anything else, a bow included. How far they
@@ -43,11 +47,15 @@ import java.util.Map;
  *                ({@link Stat#RANGE}, {@link Stat#PROJECTILE_SPEED}, {@link Stat#KNOCKBACK}).
  * @param value   coins it sells for; {@link ItemBuilder} takes its {@link Rarity#value} unless told otherwise
  * @param activation for an active artefact, what using it does; null for anything else, passive artefacts included
+ * @param perksAt    what it does about hits beyond stats, on a copy of a level from 1; its {@link #perks}
+ * @param described  whether the bundle says what it does ({@code item.<id>.description}), shown in its detailed tooltip;
+ *                   an artefact's always does
  * @param lore    whether the bundle holds lore for it ({@code item.<id>.lore}), shown in its detailed tooltip
  */
-public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity, int level,
+public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
                       ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, Combo combo, ProjectileDef projectile,
-                      int value, Activation activation, boolean lore)
+                      int value, Activation activation,
+                      IntFunction<List<Perk>> perksAt, boolean described, boolean lore)
     implements StatGiver {
     public ItemDef {
         if (shape != null && projectile != null)
@@ -57,8 +65,9 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
         if (rarity == null) throw new IllegalArgumentException(id + ": no rarity");
         if (activation != null && type != ItemType.ARTEFACT)
             throw new IllegalArgumentException(id + ": only an artefact may be used");
-        if (level < 0) throw new IllegalArgumentException(id + ": negative level");
         if (value < 0) throw new IllegalArgumentException(id + ": negative value");
+        if (type == ItemType.ARTEFACT && !described)
+            throw new IllegalArgumentException(id + ": an artefact says what it does");
         bonuses = List.copyOf(bonuses);
     }
 
@@ -79,22 +88,48 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
     }
 
     /**
-     * A fresh tree of its modifiers each call: the stats that wear it own and change theirs.
+     * Its modifiers at level 1.
      */
     @Override
     public StatNode stats() {
-        var source = source();
-        return StatNode.of(bonuses.stream().map(b -> b.build(source)).toArray(StatNode[]::new));
+        return stats(1);
     }
 
     /**
-     * What it does, for an artefact (other items have no description text): the bundle's
-     * {@code item.<id>.description}, naming each stat it changes by the stat's name in lower case ({@code {max_health}};
-     * a percent as the percent), and for an active one the numbers of its {@link Activation}.
+     * Its modifiers on a copy of {@code level} ({@link ItemGrowth#grown}). A fresh tree each call: the stats that wear it
+     * own and change theirs.
      */
-    public Description description() {
-        var args = DescriptionArgs.of(stats());
-        return Description.of(Description.key("item", id), activation == null ? args : args.and(activation));
+    public StatNode stats(int level) {
+        var source = source();
+        return StatNode.of(bonuses.stream().map(b -> ItemGrowth.grown(b, level).build(source)).toArray(StatNode[]::new));
+    }
+
+    /**
+     * Whether it is made for {@code hero}, as loot asks to favour what a player can make use of: a weapon its class can
+     * use, a piece of an armor set for it ({@link ArmorSetDef#suits}), and anything that is for no class in particular.
+     */
+    public boolean suits(HeroDef hero) {
+        return hero.canUse(type) && (set == null || set.suits(hero.heroClass()));
+    }
+
+    /**
+     * What a copy of {@code level}, from 1, does about hits: its own perks, whatever is enchanted on it. One that gives a
+     * fixed amount grows it by itself, with {@link ItemGrowth}.
+     */
+    public List<Perk> perks(int level) {
+        return perksAt.apply(level);
+    }
+
+    /**
+     * What a copy of {@code level} does, for an item that is {@link #described}: the bundle's
+     * {@code item.<id>.description}, naming each stat it changes by the stat's name in lower case ({@code {max_health}};
+     * a percent as the percent), the numbers of its {@link #perks} and its {@link #projectile}, and for an active artefact those of its
+     * {@link Activation}.
+     */
+    public Description description(int level) {
+        var args = DescriptionArgs.of(stats(level)).and(DescriptionArgs.all(perks(level)));
+        if (projectile != null) args = args.and(projectile);
+        return Description.of(Description.key("item", id), activation == null ? args : args.and(activation.at(level)));
     }
 
     /**
@@ -134,8 +169,7 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
      * @param aimed    whether it acts toward the cursor, so its wearer turns that way first
      * @param manaCost mana each use takes from its wearer's {@code ManaComponent}, like an ability's
      */
-    public record Activation(ArtefactAction action, float cooldown, boolean aimed, double manaCost)
-        implements DescriptionArgs {
+    public record Activation(ArtefactAction action, float cooldown, boolean aimed, double manaCost) {
         public Activation {
             if (action == null) throw new IllegalArgumentException("no action");
             if (cooldown <= 0) throw new IllegalArgumentException("cooldown must be positive");
@@ -150,15 +184,16 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
         }
 
         /**
-         * Its action's numbers, then {@code cooldown} in seconds for the wearer
+         * The numbers of one on an artefact of {@code level}: its action's, then {@code cooldown} in seconds for the wearer
          * ({@link Combat#cooldown(StatsComponent, float)}) and {@code mana}.
          */
-        @Override
-        public Map<String, Double> args(StatsComponent stats) {
-            var args = new HashMap<>(action.args(stats));
-            args.put("cooldown", (double) Combat.cooldown(stats, cooldown));
-            args.put("mana", manaCost);
-            return args;
+        public DescriptionArgs at(int level) {
+            return stats -> {
+                var args = new HashMap<>(action.args(stats, stats.strength().ofArtefact(level)));
+                args.put("cooldown", (double) Combat.cooldown(stats, cooldown));
+                args.put("mana", manaCost);
+                return args;
+            };
         }
     }
 }

@@ -1,31 +1,37 @@
 package io.github.asdru22.fridium.items;
 
+import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.progression.ItemGrowth;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.stats.StatGiver;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatNode;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * One item a player holds or that lies in the world: what it is, and what was done to it since, such as its
+ * One item a player holds or that lies in the world: what it is, how strong a copy, and what was done to it since, such as its
  * enchantments and what an enchanter offers for it. Immutable: changing it means a new instance in its place, which is
  * how its offers go with it wherever it goes. Two items are equal if nothing tells them apart: plain ones of the same
- * {@link ItemDef} are, until an enchanter saw one, as its offers are its own. What only asks which item it is, such as
+ * {@link ItemDef} and level are, until an enchanter saw one, as its offers are its own. What only asks which item it is, such as
  * wearing one twice or a set, compares {@link #def}.
  *
  * @param def      what item it is
+ * @param level    the depth it dropped at, or the one a blacksmith {@link #raised raised} it to, from 1: its damage and
+ *                 health grow with it ({@link ItemGrowth}), and so do the
+ *                 enchantments on it that give fixed amounts
  * @param enchants at most {@link #MAX_ENCHANTS}, each a different enchantment, in the order they were applied
  * @param offers   what an enchanter sells for it, or null while none saw it: unlike {@link Offers} with nothing left,
  *                 it will get some
  */
-public record ItemInstance(ItemDef def, List<Enchant> enchants, Offers offers) implements StatGiver {
+public record ItemInstance(ItemDef def, int level, List<Enchant> enchants, Offers offers) implements StatGiver {
     /**
      * Different enchantments one item can hold.
      */
@@ -33,15 +39,26 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants, Offers offers) i
 
     public ItemInstance {
         if (def == null) throw new IllegalArgumentException("No item");
+        if (level < 1) throw new IllegalArgumentException(def.id() + ": level " + level + " below 1");
         enchants = List.copyOf(enchants);
         if (enchants.size() > MAX_ENCHANTS) throw new IllegalArgumentException(def.id() + ": too many enchantments");
     }
 
     /**
-     * {@code def} as loot, chests and starting kits give it: no enchantment, and never seen by an enchanter.
+     * {@code def} at {@code level} as loot, chests, merchants and starting kits give it: no enchantment, and never seen by
+     * an enchanter.
+     *
+     * @throws IllegalArgumentException for a level below 1
+     */
+    public static ItemInstance plain(ItemDef def, int level) {
+        return new ItemInstance(def, level, List.of(), null);
+    }
+
+    /**
+     * A {@link #plain(ItemDef, int) plain} item of level 1, such as a new hero's weapon.
      */
     public static ItemInstance plain(ItemDef def) {
-        return new ItemInstance(def, List.of(), null);
+        return plain(def, 1);
     }
 
     /**
@@ -66,7 +83,7 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants, Offers offers) i
      * earlier visit, even with nothing left among them.
      */
     public ItemInstance seen(long seed) {
-        return offers != null ? this : new ItemInstance(def, enchants, OfferRoll.of(this, seed));
+        return offers != null ? this : new ItemInstance(def, level, enchants, OfferRoll.of(this, seed));
     }
 
     /**
@@ -116,8 +133,30 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants, Offers offers) i
             } else next.add(e);
         }
         if (!replaced) next.add(capped);
-        var enchanted = new ItemInstance(def, next, null);
+        var enchanted = new ItemInstance(def, level, next, null);
         return offers == null ? enchanted : enchanted.seen(offers.next());
+    }
+
+    /**
+     * This item brought up to {@code to}, as a blacksmith does. It keeps its enchantments, which grow with it, and what an
+     * enchanter offers for it, none included: raising it never makes other offers.
+     *
+     * @throws IllegalArgumentException if it has that level or a higher one already: an item never goes down
+     */
+    public ItemInstance raised(int to) {
+        if (to <= level) throw new IllegalArgumentException(def.id() + ": level " + level + " is not below " + to);
+        return new ItemInstance(def, to, enchants, offers);
+    }
+
+    /**
+     * Whether {@code data}, from a client, is this item as {@link #toData} tells it: what the player saw is still what is
+     * here. Nothing but a twin no player could tell from it is taken for it. Any nonsense, null included, is not.
+     */
+    public boolean shownAs(Protocol.ItemData data) {
+        var now = toData();
+        return data != null && now.id.equals(data.id) && now.level == data.level && now.ticket == data.ticket
+            && Arrays.equals(now.enchants, data.enchants) && Arrays.equals(now.levels, data.levels)
+            && Arrays.equals(now.offers, data.offers) && Arrays.equals(now.offerLevels, data.offerLevels);
     }
 
     /**
@@ -128,9 +167,19 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants, Offers offers) i
         return def.source();
     }
 
+    /**
+     * What it gives at its level, without its enchantments.
+     */
     @Override
     public StatNode stats() {
-        return def.stats();
+        return def.stats(level);
+    }
+
+    /**
+     * What it does at its level, for an artefact ({@link ItemDef#description}).
+     */
+    public Description description() {
+        return def.description(level);
     }
 
     /**
@@ -140,6 +189,7 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants, Offers offers) i
     public Protocol.ItemData toData() {
         var data = new Protocol.ItemData();
         data.id = def.id();
+        data.level = level;
         data.enchants = new String[enchants.size()];
         data.levels = new int[enchants.size()];
         for (int i = 0; i < enchants.size(); i++) {
@@ -157,12 +207,12 @@ public record ItemInstance(ItemDef def, List<Enchant> enchants, Offers offers) i
      * The item {@code data} describes, or null for null (an empty cell): a client's copy, which can show offers but not
      * roll the next.
      *
-     * @throws IllegalArgumentException for an unknown item or enchantment id
+     * @throws IllegalArgumentException for an unknown item or enchantment id, or a level below 1
      */
     public static ItemInstance of(Protocol.ItemData data) {
         if (data == null) return null;
         var offers = data.offers == null ? null : new Offers(enchants(data.offers, data.offerLevels), data.ticket, 0);
-        return new ItemInstance(Items.get(data.id), enchants(data.enchants, data.levels), offers);
+        return new ItemInstance(Items.get(data.id), data.level, enchants(data.enchants, data.levels), offers);
     }
 
     /**

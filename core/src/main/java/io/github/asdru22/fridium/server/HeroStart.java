@@ -41,7 +41,7 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
     }
 
     /**
-     * {@code hero}'s {@link io.github.asdru22.fridium.content.heroes.HeroDef#starterWeapon}, plain.
+     * {@code hero}'s {@link io.github.asdru22.fridium.content.heroes.HeroDef#starterWeapon}, plain, of level 1.
      */
     static ItemInstance basicWeapon(HeroClass hero) {
         return ItemInstance.plain(Heroes.of(hero).starterWeapon());

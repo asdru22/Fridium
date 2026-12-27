@@ -3,8 +3,7 @@ package io.github.asdru22.fridium.items;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.Artefacts;
-import io.github.asdru22.fridium.content.items.Chestplates;
-import io.github.asdru22.fridium.content.items.Helmets;
+import io.github.asdru22.fridium.content.items.Armor;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import org.junit.jupiter.api.Test;
@@ -22,7 +21,7 @@ class OfferRollTest {
     private static final int SEEDS = 200;
 
     private static ItemInstance holding(ItemDef def, Enchant... enchants) {
-        return new ItemInstance(def, List.of(enchants), null);
+        return new ItemInstance(def, 1, List.of(enchants), null);
     }
 
     private static Enchant best(EnchantmentDef def) {
@@ -103,7 +102,7 @@ class OfferRollTest {
 
     @Test
     void aFullItemIsOfferedOnlyHigherLevelsOfWhatItHas() {
-        var full = holding(Chestplates.IRON_CHESTPLATE, best(Enchantments.THORNS),
+        var full = holding(Armor.IRONCLAD_CHESTPLATE, best(Enchantments.THORNS),
             new Enchant(Enchantments.GROWTH, 3), new Enchant(Enchantments.LAST_STAND, 1));
         for (int seed = 0; seed < SEEDS; seed++) {
             var offers = full.seen(seed).offers().list();
@@ -115,7 +114,7 @@ class OfferRollTest {
 
     @Test
     void anItemWithNothingLeftHasNoOffersYetWasSeen() {
-        var done = holding(Helmets.IRON_HELMET, best(Enchantments.SIPHON), best(Enchantments.CLARITY),
+        var done = holding(Armor.IRONCLAD_HELMET, best(Enchantments.SIPHON), best(Enchantments.CLARITY),
             best(Enchantments.FOCUS)).seen(1);
         assertNotNull(done.offers());
         assertTrue(done.offers().list().isEmpty());
@@ -124,14 +123,14 @@ class OfferRollTest {
 
     @Test
     void artefactsAreSeenButNeverOfferedAnything() {
-        var seen = ItemInstance.plain(Artefacts.AMULET).seen(1);
+        var seen = ItemInstance.plain(Artefacts.CHAMPIONS_AMULET).seen(1);
         assertTrue(seen.offers().list().isEmpty());
         for (var def : Enchantments.all()) assertFalse(seen.canEnchant(def), def.id());
     }
 
     @Test
     void whatConflictsIsNeverOffered() {
-        var item = holding(Chestplates.IRON_CHESTPLATE, new Enchant(Enchantments.PROTECTION, 1));
+        var item = holding(Armor.IRONCLAD_CHESTPLATE, new Enchant(Enchantments.PROTECTION, 1));
         for (int seed = 0; seed < SEEDS; seed++)
             for (var offer : item.seen(seed).offers().list()) assertNotSame(Enchantments.THORNS, offer.def());
     }
@@ -140,7 +139,7 @@ class OfferRollTest {
     void highLevelsAreRarer() {
         var counts = new int[EnchantmentDef.LEVELS + 1];
         for (int seed = 0; seed < 5000; seed++)
-            for (var offer : ItemInstance.plain(Chestplates.IRON_CHESTPLATE).seen(seed).offers().list())
+            for (var offer : ItemInstance.plain(Armor.IRONCLAD_CHESTPLATE).seen(seed).offers().list())
                 if (offer.def().maxLevel() == EnchantmentDef.LEVELS) counts[offer.level()]++;
         for (int level = 2; level <= EnchantmentDef.LEVELS; level++)
             assertTrue(counts[level] > 0 && counts[level] < counts[level - 1], "level " + level);

@@ -22,9 +22,11 @@ import java.util.List;
  * @param rules         what it does beyond stats while it lasts, such as hiding whoever has it
  * @param endedByAttack whether it ends as soon as a hero who has it attacks; casting an ability is no attack
  * @param sound         heard when it starts, or starts over, on whoever gets it; null for one that starts silently
+ * @param renewed       whether it is given again and again for as long as its cause holds, so the seconds it has left say
+ *                      nothing and are not shown
  */
 public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules, boolean endedByAttack,
-                        SoundRef sound)
+                        SoundRef sound, boolean renewed)
     implements StatGiver {
     public EffectDef {
         bonuses = List.copyOf(bonuses);

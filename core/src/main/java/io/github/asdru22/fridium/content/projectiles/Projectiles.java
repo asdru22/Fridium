@@ -21,6 +21,17 @@ public final class Projectiles {
     public static final ProjectileDef BOLT = ProjectileDef.of(ProjectileStyle.LIGHT_BEAM).scaled(0.6f);
 
     /**
+     * A ray of sunlight: no gravity, flies through every foe and vanishes where it lands.
+     */
+    public static final ProjectileDef SUNBEAM = ProjectileDef.of(ProjectileStyle.SUNBEAM)
+        .piercing(ProjectileDef.EVERY);
+
+    /**
+     * A bolt of lightning: no gravity, stops at the first target and vanishes where it lands.
+     */
+    public static final ProjectileDef STORM = ProjectileDef.of(ProjectileStyle.STORM);
+
+    /**
      * A basic fireball, as a staff casts: no gravity, so it flies straight, stops at the first target and vanishes
      * where it lands.
      */

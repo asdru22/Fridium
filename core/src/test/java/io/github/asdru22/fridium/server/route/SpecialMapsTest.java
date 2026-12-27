@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.loot.LootTables;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
@@ -112,20 +111,23 @@ class SpecialMapsTest {
     }
 
     @Test
-    void theMerchantStandsNearTheCampfireWithNothingBesideIt() {
-        var npc = CAMPFIRE.markers(MarkerKind.NPC).getFirst();
-        assertEquals(Npcs.MERCHANT.id(), npc.ref());
-        var trader = at(npc);
+    void theMerchantAndTheBlacksmithStandNearTheCampfireWithNothingBesideThem() {
+        var npcs = CAMPFIRE.markers(MarkerKind.NPC);
+        assertEquals(List.of(Npcs.MERCHANT.id(), Npcs.BLACKSMITH.id()), npcs.stream().map(Marker::ref).toList());
         var fire = at(CAMPFIRE.markers(MarkerKind.CAMPFIRE).getFirst());
-        assertTrue(Math.hypot(trader.f() - fire.f(), trader.g() - fire.g()) <= 3, trader + " by " + fire);
-        assertTrue(walked(CAMPFIRE, fire).contains(trader));
-        for (var marker : CAMPFIRE.markers()) if (!marker.equals(npc))
-            assertTrue(Math.max(Math.abs(marker.f() - trader.f()), Math.abs(marker.g() - trader.g())) > 1,
-                marker + " beside " + trader);
+        for (var npc : npcs) {
+            var trader = at(npc);
+            assertTrue(Math.hypot(trader.f() - fire.f(), trader.g() - fire.g()) <= 3, trader + " by " + fire);
+            assertTrue(walked(CAMPFIRE, fire).contains(trader));
+            assertNull(CAMPFIRE.deco(trader.f(), trader.g()), "in a plant");
+            for (var marker : CAMPFIRE.markers()) if (!marker.equals(npc))
+                assertTrue(Math.max(Math.abs(marker.f() - trader.f()), Math.abs(marker.g() - trader.g())) > 1,
+                    marker + " beside " + trader);
+        }
     }
 
     @Test
-    void theArenaIsFilledWithTheZonesBossAndAChestOfTheNextTier() {
+    void theArenaIsFilledWithTheZonesBossAndItsChest() {
         var middle = new Spot(12, 12);
         for (long seed = 0; seed < 20; seed++) {
             int depth = Depths.last(seed);
@@ -135,7 +137,7 @@ class SpecialMapsTest {
             assertEquals(middle, at(mobs.getFirst()));
             var pool = filled.pool(mobs.getFirst().ref());
             assertEquals(List.of(Zones.of(seed, depth).boss()), pool.entries().stream().map(SpawnPool.Entry::enemy).toList());
-            assertEquals(LootTables.id(LootTiers.bossChest(depth)), filled.markers(MarkerKind.CHEST).getFirst().ref());
+            assertEquals(LootTables.id(Zones.of(seed, depth).zone() == 1 ? LootTables.BOSS_CHEST : LootTables.GREATER_BOSS_CHEST), filled.markers(MarkerKind.CHEST).getFirst().ref());
             assertEquals(1, filled.pools().size(), "the map's own pool is gone");
         }
     }

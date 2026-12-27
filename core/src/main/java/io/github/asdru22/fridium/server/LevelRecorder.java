@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.Marker;
@@ -27,8 +28,8 @@ final class LevelRecorder {
      */
     private final SplittableRandom rng;
     /**
-     * Whether a tile of the level changed, a chest was opened, enchantment offers rolled or bought, or a merchant's stock
-     * rolled or bought from, since {@link #takeChanged} last asked.
+     * Whether a tile of the level changed, a chest was opened, enchantment offers rolled or bought, an item raised, or a
+     * merchant's stock rolled or bought from, since {@link #takeChanged} last asked.
      */
     private boolean changed;
 
@@ -153,7 +154,7 @@ final class LevelRecorder {
     /**
      * The seed of an item's first enchantment offers ({@link LevelState#offerSeed}).
      */
-    long offerSeed(String uid, String item, int twins) {
+    long offerSeed(String uid, ItemDef item, int twins) {
         return state.offerSeed(uid, item, twins);
     }
 
@@ -169,6 +170,13 @@ final class LevelRecorder {
      * A player bought an offer.
      */
     void offerBought() {
+        changed = true;
+    }
+
+    /**
+     * A player had an item raised.
+     */
+    void itemRaised() {
         changed = true;
     }
 
@@ -194,8 +202,8 @@ final class LevelRecorder {
     }
 
     /**
-     * Whether a tile changed, a chest was opened, enchantment offers rolled or bought, or a merchant's stock rolled or
-     * bought from, since the last call, so the game is saved now: closing the game must never let a chest be opened twice, nor undo a purchase. Forgets it.
+     * Whether a tile changed, a chest was opened, enchantment offers rolled or bought, an item raised, or a merchant's stock
+     * rolled or bought from, since the last call, so the game is saved now: closing the game must never let a chest be opened twice, nor undo a purchase. Forgets it.
      */
     boolean takeChanged() {
         boolean taken = changed;

@@ -12,14 +12,15 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.Enchant;
+import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.combat.Combo;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 import io.github.asdru22.fridium.ui.Descriptions;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -28,11 +29,11 @@ import java.util.Map;
 import java.util.function.DoubleFunction;
 
 /**
- * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, one line per stat modifier, one
+ * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, its level, one line per stat modifier, one
  * per enchantment (such as "Protection II"), and its armor set with how many of its pieces are worn.
- * The detailed tooltip (Ctrl held) adds what an artefact does, what each enchantment does, what the set gives (grayed out until all its pieces
- * are worn), the set's pieces, those worn brighter, the item's lore in gray italics, then the level it takes to wear (if above 0), what it sells for and
- * how to sell it, and last a warning when the player's hero cannot equip it.
+ * The detailed tooltip (Ctrl held) adds what an artefact, or any other item that says so, does, what each enchantment does, what the set gives (grayed out until all its pieces
+ * are worn), the set's pieces, those worn brighter, the item's lore in gray italics, then what it sells for, and last a
+ * warning when the player's hero cannot equip it.
  * {@link io.github.asdru22.fridium.systems.render.window.InventoryTab} draws them. An empty line comes before the stats,
  * the enchantments, the set and the lore, each only when the item has some, and before those last lines.
  */
@@ -60,9 +61,9 @@ public final class ItemTooltip {
     /**
      * The tooltip of {@code item}, as seen by the owner of {@code inventory}: its hero decides whether the item can be
      * used, its worn items how much of a set is on, its {@code stats} the numbers descriptions name ({@link Descriptions}).
-     * The required level is white if the hero's {@code level} reaches it, else red.
+     * Every number is as it applies at the item's level.
      */
-    public static List<Line> of(ItemInstance item, InventoryComponent inventory, StatsComponent stats, int level,
+    public static List<Line> of(ItemInstance item, InventoryComponent inventory, StatsComponent stats,
                                 boolean detailed) {
         var itemDef = item.def();
         var hero = inventory.hero();
@@ -70,27 +71,25 @@ public final class ItemTooltip {
         var type = itemDef.type();
         lines.add(new Line(Text.item(itemDef), RarityLooks.color(itemDef.rarity()), NAME_SCALE));
         lines.add(new Line(Text.itemType(type), Palette.LOCKED));
-        if (detailed && type == ItemType.ARTEFACT) lines.add(new Line(Descriptions.of(itemDef.description(), stats), Palette.DETAIL));
+        lines.add(new Line(Text.get(Txt.TOOLTIP_LEVEL, item.level()), Palette.LOCKED));
+        if (detailed && itemDef.described()) lines.add(new Line(Descriptions.of(item.description(), stats), Palette.DETAIL));
         var modifiers = new ArrayList<Line>();
-        for (var m : itemDef.stats().modifiers()) modifiers.add(new Line(describe(m, itemDef.combo()), Palette.READY));
+        for (var m : item.stats().modifiers()) modifiers.add(new Line(describe(m, itemDef.combo()), Palette.READY));
         addSection(lines, modifiers);
         var enchants = new ArrayList<Line>();
         for (var e : item.enchants()) {
             enchants.add(new Line(name(e), Palette.ENCHANT));
-            if (detailed) enchants.add(new Line(INDENT + Descriptions.of(e.def().description(e.level()), stats),
+            if (detailed) enchants.add(new Line(INDENT + Descriptions.of(e.def().description(e.level(), item.level()), stats),
                 Palette.DETAIL));
         }
         addSection(lines, enchants);
         var set = new ArrayList<Line>();
-        if (itemDef.set() != null) addSet(set, itemDef.set(), inventory, stats, detailed);
+        if (itemDef.set() != null) addSet(set, item, inventory, stats, detailed);
         addSection(lines, set);
         if (!detailed) return lines;
         if (itemDef.lore())
             addSection(lines, Text.itemLore(itemDef).lines().map(l -> new Line(l, Palette.LORE, 1, true)).toList());
         var footer = new ArrayList<Line>();
-        if (itemDef.level() > 0)
-            footer.add(new Line(Text.get(Txt.TOOLTIP_REQUIRES_LEVEL, itemDef.level()),
-                itemDef.level() > level ? Palette.DENIED : Color.WHITE));
         footer.add(new Line(sellText(itemDef), Palette.GOLD));
         if (!Heroes.of(hero).canUse(type)) footer.add(new Line(Text.get(Txt.TOOLTIP_CANNOT_USE, Text.hero(hero)), Palette.DENIED));
         addSection(lines, footer);
@@ -108,19 +107,30 @@ public final class ItemTooltip {
     }
 
     /**
-     * The set's name with its pieces worn, such as "Iron set (2/3)"; detailed, what it gives and each of its pieces.
+     * The name of the set {@code item} is of with its pieces worn, such as "Ironclad set (2/3)"; detailed, what it gives and
+     * each of its pieces.
      */
-    private static void addSet(List<Line> lines, ArmorSetDef set, InventoryComponent inventory, StatsComponent stats,
+    private static void addSet(List<Line> lines, ItemInstance item, InventoryComponent inventory, StatsComponent stats,
                                boolean detailed) {
+        var set = item.def().set();
         var pieces = Items.all().stream().filter(i -> i.set() == set).toList();
         int worn = (int) pieces.stream().filter(p -> worn(p, inventory)).count();
         boolean active = worn >= ArmorSetDef.PIECES;
         lines.add(new Line(Text.get(Txt.TOOLTIP_SET, Text.set(set), worn, ArmorSetDef.PIECES),
             active ? Palette.GOLD : Palette.LOCKED));
         if (!detailed) return;
-        lines.add(new Line(INDENT + Descriptions.of(set.description(), stats), active ? Palette.READY : Palette.LOCKED));
+        lines.add(new Line(INDENT + Descriptions.of(set.description(setLevel(item, inventory)), stats), active ? Palette.READY : Palette.LOCKED));
         for (var piece : pieces)
             lines.add(new Line(INDENT + Text.item(piece), worn(piece, inventory) ? Palette.DETAIL : Palette.LOCKED));
+    }
+
+    /**
+     * The level the set of {@code item} has with it worn: the lowest of its own and of the other pieces worn.
+     */
+    private static int setLevel(ItemInstance item, InventoryComponent inventory) {
+        return Arrays.stream(EquipSlot.values()).filter(slot -> !item.def().type().fits(slot))
+            .flatMap(slot -> inventory.equipped(slot).stream()).filter(other -> other.def().set() == item.def().set())
+            .mapToInt(ItemInstance::level).reduce(item.level(), Math::min);
     }
 
     /**

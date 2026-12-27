@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.loot.LootTable;
-import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.net.HeroClass;
@@ -28,7 +28,7 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Mobs of a deep room are tougher, hit harder, give more XP and drop the loot of its tier: placed, summoned and after a reload alike.
+ * Mobs of a deep room are tougher, hit harder, give more XP and drop loot: placed, summoned and after a reload alike.
  */
 class MobGrowthInMatchTest {
     private static final int ANN = 1;
@@ -123,7 +123,7 @@ class MobGrowthInMatchTest {
     }
 
     @Test
-    void mobsDropTheLootOfTheirDepthPlacedSummonedAndAfterAReload() {
+    void mobsDropLootAtEveryDepthPlacedSummonedAndAfterAReload() {
         for (int depth : new int[]{1, 4, DEPTH}) {
             var party = fresh();
             var match = match(party, depth, PartySize.SOLO);
@@ -132,9 +132,9 @@ class MobGrowthInMatchTest {
             command.line = "summon orc_scout";
             match.handle(ANN, command);
             assertEquals(2, mobs(match).size());
-            for (var mob : mobs(match)) assertSame(LootTiers.of(depth).mobs(), drops(mob));
+            for (var mob : mobs(match)) assertSame(LootTables.MOB, drops(mob));
             match.capture();
-            assertSame(LootTiers.of(depth).mobs(), drops(mobs(match(reloaded(party), depth, PartySize.SOLO)).getFirst()));
+            assertSame(LootTables.MOB, drops(mobs(match(reloaded(party), depth, PartySize.SOLO)).getFirst()));
         }
     }
 
@@ -149,6 +149,6 @@ class MobGrowthInMatchTest {
         var match = new Match(place, new LevelState(7), PartySize.SOLO, outbox, new SplittableRandom(1),
             party.record());
         assertGrown(mobs(match).getFirst(), MobGrowth.NONE);
-        assertSame(LootTiers.FIRST.mobs(), drops(mobs(match).getFirst()));
+        assertSame(LootTables.MOB, drops(mobs(match).getFirst()));
     }
 }

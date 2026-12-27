@@ -29,12 +29,21 @@ public final class Movement {
 
     /**
      * Applies one input: walks along (moveF, moveG), a unit vector or zero, by setting the horizontal velocity, and
-     * jumps if {@code jump} and standing on the ground.
+     * jumps if {@code jump}, a new press of the button: from the ground, or in the air while {@code air} leaves one of
+     * its {@link Params#airJumps}. Standing on the ground gives them all back.
      */
-    public static void steer(Level level, Vector3 pos, Vector3 vel, float moveF, float moveG, boolean jump, Params p) {
+    public static void steer(Level level, Vector3 pos, Vector3 vel, float moveF, float moveG, boolean jump, AirJumps air,
+                             Params p) {
         vel.x = moveF * p.speed();
         vel.y = moveG * p.speed();
-        if (jump && p.jumpSpeed() > 0 && Collision.onGround(level, pos)) vel.z = p.jumpSpeed();
+        boolean grounded = Collision.onGround(level, pos);
+        if (grounded) air.used = 0;
+        if (!jump || p.jumpSpeed() <= 0) return;
+        if (!grounded) {
+            if (air.used >= p.airJumps()) return;
+            air.used++;
+        }
+        vel.z = p.jumpSpeed();
     }
 
     /**
@@ -51,8 +60,8 @@ public final class Movement {
      * if {@code dash} is not null, then {@link #integrate}.
      */
     public static void step(Level level, Vector3 pos, Vector3 vel, float moveF, float moveG, boolean jump,
-                            Vector2 dash, float dt, Params p) {
-        steer(level, pos, vel, moveF, moveG, jump, p);
+                            AirJumps air, Vector2 dash, float dt, Params p) {
+        steer(level, pos, vel, moveF, moveG, jump, air, p);
         if (dash != null) {
             vel.x = dash.x;
             vel.y = dash.y;
@@ -62,8 +71,10 @@ public final class Movement {
 
     /**
      * What an entity moves with, in tiles per second and tiles per second squared; 0 for a part it lacks.
+     *
+     * @param airJumps jumps it may make in the air before it lands again
      */
-    public record Params(float speed, float jumpSpeed, float gravity) {
+    public record Params(float speed, float jumpSpeed, int airJumps, float gravity) {
         /**
          * From the entity's {@link WasdMovementComponent}, {@link JumpComponent} and {@link GravityComponent}.
          */
@@ -71,6 +82,7 @@ public final class Movement {
             return new Params(
                 e.getComponent(WasdMovementComponent.class).map(w -> w.speed).orElse(0f),
                 e.getComponent(JumpComponent.class).map(j -> j.speed).orElse(0f),
+                e.getComponent(JumpComponent.class).map(j -> j.airJumps).orElse(0),
                 e.getComponent(GravityComponent.class).map(GravityComponent::accel).orElse(0f));
         }
     }

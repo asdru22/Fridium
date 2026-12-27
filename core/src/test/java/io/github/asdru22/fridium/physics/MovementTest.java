@@ -71,7 +71,7 @@ class MovementTest {
 			server.jumps = in.jump ? 1 : 0;
 			world.update(Network.TICK);
 
-			Movement.step(LEVEL, pos, vel, in.moveF, in.moveG, in.jump, null, Network.TICK, params);
+			Movement.step(LEVEL, pos, vel, in.moveF, in.moveG, in.jump, new AirJumps(), null, Network.TICK, params);
 
 			assertEquals(serverPos.x, pos.x, 1e-6f, "f at tick " + tick);
 			assertEquals(serverPos.y, pos.y, 1e-6f, "g at tick " + tick);
@@ -85,10 +85,10 @@ class MovementTest {
 
 	@Test
 	void dashOverridesWalking() {
-		var params = new Movement.Params(4, 9, 30);
+		var params = new Movement.Params(4, 9, 0, 30);
 		var pos = new Vector3(2, 2, Level.FLOOR_H);
 		var vel = new Vector3();
-		Movement.step(LEVEL, pos, vel, 1, 0, false, new Vector2(0, 5), Network.TICK, params);
+		Movement.step(LEVEL, pos, vel, 1, 0, false, new AirJumps(), new Vector2(0, 5), Network.TICK, params);
 		assertEquals(0, vel.x, 0);
 		assertEquals(5, vel.y, 0);
 	}
@@ -118,7 +118,7 @@ class MovementTest {
 			float highest = pos.z;
 			for (int tick = 0; tick < left; tick++) {
 				world.update(Network.TICK);
-				Movement.step(LEVEL, pos, vel, 0, 1, false, dash, Network.TICK, params);
+				Movement.step(LEVEL, pos, vel, 0, 1, false, new AirJumps(), dash, Network.TICK, params);
 				assertEquals(serverPos.x, pos.x, 1e-6f, target + " f at tick " + tick);
 				assertEquals(serverPos.y, pos.y, 1e-6f, target + " g at tick " + tick);
 				assertEquals(serverPos.z, pos.z, 1e-6f, target + " h at tick " + tick);
@@ -161,16 +161,16 @@ class MovementTest {
 				"#Pa..#",
 				"#.1..#",
 				"######");
-		var params = new Movement.Params(4, 9, 30);
+		var params = new Movement.Params(4, 9, 0, 30);
 
 		var half = new Vector3(1, 2, Level.FLOOR_H);
 		var vel = new Vector3();
-		for (int i = 0; i < 10; i++) Movement.step(level, half, vel, 1, 0, false, null, Network.TICK, params);
+		for (int i = 0; i < 10; i++) Movement.step(level, half, vel, 1, 0, false, new AirJumps(), null, Network.TICK, params);
 		assertEquals(Level.FLOOR_H + 0.5f, half.z, 1e-6f, "half step not climbed");
 
 		var full = new Vector3(1, 1, Level.FLOOR_H);
 		vel.setZero();
-		for (int i = 0; i < 10; i++) Movement.step(level, full, vel, 1, 0, false, null, Network.TICK, params);
+		for (int i = 0; i < 10; i++) Movement.step(level, full, vel, 1, 0, false, new AirJumps(), null, Network.TICK, params);
 		assertEquals(Level.FLOOR_H, full.z, 1e-6f, "full step climbed without a jump");
 		assertTrue(full.x < 1.5f, "walked into the full step");
 	}

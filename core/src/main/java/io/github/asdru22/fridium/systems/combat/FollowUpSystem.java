@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Combo;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.FollowUpComponent;
@@ -13,7 +12,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * Makes the strikes of a {@link FollowUpComponent} after the first, one every {@link Combo#interval}. Each rolls its own
- * damage and crit, deals its {@link Combo#share} of it and ignores invulnerability frames.
+ * crit, deals its {@link Combo#share} of the attack's damage and ignores invulnerability frames.
  */
 public final class FollowUpSystem implements GameSystem {
     private final RandomGenerator rng;
@@ -30,15 +29,16 @@ public final class FollowUpSystem implements GameSystem {
         world.eachEntity(FollowUpComponent.class, TransformComponent.class, (attacker, followUp, at) -> {
             var combo = followUp.combo;
             if (followUp.next >= combo.strikes() || (followUp.timer -= delta) > 0) return;
+            boolean crits = combo.crits(followUp.next);
             double share = combo.share(followUp.next++);
             followUp.timer += combo.interval();
             for (var target : followUp.targets) {
-                if (!hits.canFollowUp(attacker, target)) continue;
+                if (followUp.attack == null || !hits.canFollowUp(attacker, target)) continue;
                 target.getComponent(TransformComponent.class).ifPresent(t -> {
                     offset.set(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
                     var away = offset.isZero() ? followUp.dir : offset;
-                    Combat.attack(attacker, rng).map(hit -> hit.scaled(share))
-                        .ifPresent(hit -> hits.followUp(attacker, target, hit, away, followUp.knockback));
+                    hits.followUp(attacker, target, followUp.attack.roll(rng, crits).scaled(share), away,
+                        followUp.knockback);
                 });
             }
             if (followUp.next >= combo.strikes()) followUp.targets.clear();

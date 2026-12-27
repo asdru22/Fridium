@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Map;
 
@@ -24,6 +25,13 @@ public record Thorns(double amount) implements Perk {
      */
     public void hurtBack(HitResolver hits, Entity self, Entity attacker) {
         hits.hitBack(self, attacker, new Hit(amount, false, Hit.Kind.MAGIC));
+    }
+
+    /**
+     * These as an ability of a hero of {@code strength} gives them.
+     */
+    public Thorns grown(Strength strength) {
+        return new Thorns(amount * strength.damage());
     }
 
     @Override

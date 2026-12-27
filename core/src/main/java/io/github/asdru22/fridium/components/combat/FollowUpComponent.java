@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.components.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Combo;
+import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.components.control.ControlComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 
@@ -31,4 +32,16 @@ public final class FollowUpComponent implements ControlComponent {
      */
     public float timer;
     public float knockback;
+    /**
+     * The attack all its strikes are of, whatever weapon the attacker holds by now; null if it deals no damage.
+     */
+    public WeaponAttack attack;
+
+    /**
+     * Seconds until the last strike is made; 0 once none are left.
+     */
+    public float left() {
+        int strikes = combo.strikes() - next;
+        return strikes <= 0 ? 0 : timer + (strikes - 1) * combo.interval();
+    }
 }

@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.LevelRewards;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -70,12 +71,22 @@ class HeroSheetTest {
     }
 
     @Test
-    void anItemIsWornOnlyFromItsLevel() {
+    void anItemOfAnyLevelIsWornByAHeroOfLevelZero() {
         var inventory = sheet.inventory();
         int cell = inventory.firstFree();
-        assertTrue(inventory.store(ItemInstance.plain(TestItems.HELMET)));
+        assertTrue(inventory.store(ItemInstance.plain(TestItems.HELMET, 30)));
         int slot = InventoryComponent.slotCell(EquipSlot.HELMET);
-        for (int level = 0; level < TestItems.HELMET.level() - 1; level++)
+        assertEquals(EnumSet.of(HeroSheet.Part.INVENTORY), sheet.moveItem(cell, slot));
+        assertEquals(30, inventory.equipped(EquipSlot.HELMET).orElseThrow().level());
+    }
+
+    @Test
+    void theSecondArtefactSlotStillOpensAtItsLevel() {
+        var inventory = sheet.inventory();
+        int cell = inventory.firstFree();
+        assertTrue(inventory.store(ItemInstance.plain(TestItems.AMULET)));
+        int slot = InventoryComponent.slotCell(EquipSlot.ARTEFACT_2);
+        for (int level = 0; level < LevelRewards.levelOf(EquipSlot.ARTEFACT_2.unlock) - 1; level++)
             sheet.gainXp(LevelCurve.xpToNext(level));
         assertTrue(sheet.moveItem(cell, slot).isEmpty());
         // Swapping the empty slot with the bag item would equip it too.

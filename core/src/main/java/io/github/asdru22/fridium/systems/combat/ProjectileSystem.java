@@ -7,12 +7,15 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
+import io.github.asdru22.fridium.combat.Launch;
+import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
@@ -27,8 +30,10 @@ import java.util.random.RandomGenerator;
  * Lands {@link ProjectileComponent}s. {@link PhysicsSystem} moves them by their {@link VelocityComponent} and {@link GravityComponent}; here a
  * flying projectile hits each living, vulnerable entity with {@link HealthComponent} it
  * passed on its way since the last tick, nearest first, other than its shooter and the shooter's allies, which it flies through, through {@link HitResolver#land}
- * with its fixed hit or the shooter's damage and crit
- * roll. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next; each target it hits
+ * with its fixed hit or that of the attack it was shot with ({@link io.github.asdru22.fridium.combat.WeaponAttack}) and a crit
+ * roll. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next, unless it has
+ * {@link ProjectileComponent#jumps} left and a foe it has not struck stands near with nothing in between: then it turns
+ * and flies straight at that one, whether the last one took the hit, dodged or blocked it; each target it hits
  * also lands the same hit on others within {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#splash} tiles, pushed away from the impact. A
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
  * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#sticks}
@@ -75,18 +80,21 @@ public final class ProjectileSystem implements GameSystem {
                 if (p.stuck >= STICK_TIME) world.despawn(arrow);
                 return;
             }
+            // As long as PhysicsSystem let it fly, slowed or not.
+            float passed = Pace.delta(arrow, delta);
             // Without gravity it may fly level or upward, so past the edge of the level nothing would ever stop it.
             if (p.type.gravity() == 0 && !level.inside(Level.tile(at.pos.x), Level.tile(at.pos.y))) {
                 world.despawn(arrow);
                 return;
             }
-            p.flown += arrow.getComponent(VelocityComponent.class).map(v -> Vector2.len(v.v.x, v.v.y)).orElse(0f) * delta;
+            p.flown += arrow.getComponent(VelocityComponent.class).map(v -> Vector2.len(v.v.x, v.v.y)).orElse(0f) * passed;
             // Targets on its way first, even in the tick it reaches a block: they stand in front of it.
-            if (strike(world, p, way(arrow, at, delta))) {
+            if (strike(world, arrow, p, at, way(arrow, at, passed))) {
                 world.despawn(arrow);
                 return;
             }
-            reachBlock(world, arrow, p, at, delta);
+            steer(arrow, p, at);
+            reachBlock(world, arrow, p, at, passed);
             if (p.type.range() > 0 && p.flown >= p.type.range()) world.despawn(arrow);
         });
         // Spawned after the loop: spawning adds to the entity list being iterated.
@@ -148,22 +156,100 @@ public final class ProjectileSystem implements GameSystem {
 
     /**
      * Hits the targets on {@code way}, in the order the projectile passed them, until it runs out of pierce. Whether it
-     * did.
+     * did, and does not jump on.
      */
-    private boolean strike(World world, ProjectileComponent p, Way way) {
+    private boolean strike(World world, Entity arrow, ProjectileComponent p, TransformComponent at, Way way) {
         // Each target joins `struck`, so the loop ends.
         while (true) {
             var passed = firstPassed(world, p, way);
             if (passed == null) return false;
             p.struck.add(passed.target);
             impact(p, passed.at);
-            var hit = p.hit != null ? Optional.of(p.hit) : Combat.attack(p.shooter, rng);
+            var hit = hit(p);
             hit.ifPresent(h -> {
                 hits.land(p.shooter, p.source, passed.target, h, p.dir, p.knockback);
                 if (p.type.splash() > 0) splash(world, p, passed.at, h);
             });
-            if (--p.pierce < 0) return true;
+            if (--p.pierce >= 0) continue;
+            if (!jump(world, arrow, p, passed.target, passed.at)) return true;
+            at.pos.set(passed.at);
+            return false;
         }
+    }
+
+    /**
+     * What {@code p} deals to one target, with a crit roll of its own unless its hit is fixed.
+     */
+    private Optional<Hit> hit(ProjectileComponent p) {
+        if (p.hit != null) return Optional.of(p.hit);
+        return p.attack == null ? Combat.attack(p.shooter, rng) : Optional.of(p.attack.roll(rng, false));
+    }
+
+    /**
+     * Turns {@code arrow}, which just hit someone at {@code from}, to the nearest foe it has not struck yet, if it has a
+     * jump left and there is one within {@link ProjectileDef#JUMP_REACH} with no block in between. Whether it did.
+     */
+    private boolean jump(World world, Entity arrow, ProjectileComponent p, Entity struck, Vector3 from) {
+        if (p.jumps <= 0) return false;
+        var center = struck.getComponent(TransformComponent.class).map(t -> t.pos).orElse(from);
+        var nearest = new Entity[1];
+        float[] closest = {ProjectileDef.JUMP_REACH};
+        Hits.eachTarget(world, hits, p.shooter, p.source, (target, t) -> {
+            float distance = Vector2.dst(center.x, center.y, t.pos.x, t.pos.y);
+            if (distance > closest[0] || p.struck.contains(target)
+                || !free(from, Launch.straightAt(from, t.pos, 1), from.dst(t.pos)))
+                return;
+            closest[0] = distance;
+            nearest[0] = target;
+        });
+        if (nearest[0] == null) return false;
+        p.jumps--;
+        p.pierce = 0;
+        p.goal = nearest[0];
+        // It flies straight at its goal, not in an arc.
+        arrow.removeComponent(GravityComponent.class);
+        var velocity = arrow.getComponent(VelocityComponent.class).orElseThrow().v;
+        head(p, velocity, from, velocity.len());
+        return true;
+    }
+
+    /**
+     * Whether nothing blocks the line of {@code length} tiles from {@code from} along the unit vector {@code dir}.
+     */
+    private boolean free(Vector3 from, Vector3 dir, float length) {
+        var point = new Vector3();
+        for (float d = 0; d < length; d += ENTRY_STEP) {
+            point.set(from).mulAdd(dir, d);
+            if (blocked(point.x, point.y, point.z)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Keeps a jumping projectile pointed at its goal, wherever that walks. Once the goal is dead or passed without being
+     * hit, such as for its invulnerability frames, the projectile falls as it did before it jumped.
+     */
+    private void steer(Entity arrow, ProjectileComponent p, TransformComponent at) {
+        if (p.goal == null) return;
+        var velocity = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(null);
+        var goal = p.goal.getComponent(TransformComponent.class).filter(t -> Combat.alive(p.goal)).map(t -> t.pos).orElse(null);
+        boolean ahead = goal != null && velocity != null
+            && (goal.x - at.pos.x) * velocity.x + (goal.y - at.pos.y) * velocity.y > 0;
+        if (ahead) {
+            head(p, velocity, at.pos, velocity.len());
+            return;
+        }
+        p.goal = null;
+        if (p.type.gravity() != 0) arrow.addComponent(GravityComponent.class, new GravityComponent(p.type.gravity()));
+    }
+
+    /**
+     * Points {@code velocity} from {@code from} at the projectile's goal, at {@code speed}, and what it pushes along.
+     */
+    private static void head(ProjectileComponent p, Vector3 velocity, Vector3 from, float speed) {
+        p.goal.getComponent(TransformComponent.class)
+            .ifPresent(t -> velocity.set(Launch.straightAt(from, t.pos, speed)));
+        if (velocity.x != 0 || velocity.y != 0) p.dir.set(velocity.x, velocity.y).nor();
     }
 
     /**

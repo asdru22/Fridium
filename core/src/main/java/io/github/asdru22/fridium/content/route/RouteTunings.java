@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.route;
 
 import java.util.List;
 
+import static io.github.asdru22.fridium.content.route.ContentKind.BLACKSMITH;
 import static io.github.asdru22.fridium.content.route.ContentKind.BOSS;
 import static io.github.asdru22.fridium.content.route.ContentKind.CAMPFIRE;
 import static io.github.asdru22.fridium.content.route.ContentKind.FIGHT;
@@ -24,7 +25,7 @@ public final class RouteTunings {
     /**
      * What the campfire room of a zone's last depth holds, whatever the depth.
      */
-    public static final List<RoomOdds> CAMPFIRE_ROOM = List.of(RoomOdds.of(1, CAMPFIRE, MERCHANT));
+    public static final List<RoomOdds> CAMPFIRE_ROOM = List.of(RoomOdds.of(1, CAMPFIRE, MERCHANT, BLACKSMITH));
     /**
      * What the boss's room holds, whatever the depth.
      */

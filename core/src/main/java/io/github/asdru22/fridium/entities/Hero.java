@@ -120,7 +120,8 @@ public final class Hero {
         hero.getComponent(InventoryComponent.class).ifPresent(inventory -> {
             var loadout = inventory.loadout();
             hero.getComponent(StatsComponent.class).ifPresent(stats -> stats.setEquipment(loadout));
-            hero.getOrAdd(PerksComponent.class, () -> new PerksComponent(List.of())).wear(loadout.perks());
+            hero.getOrAdd(PerksComponent.class, () -> new PerksComponent(List.of())).wear(loadout.perks())
+                .forEach(perk -> perk.takenOff(hero));
         });
         maximaChanged(hero);
         hero.getComponent(InventoryComponent.class).ifPresent(inventory -> {

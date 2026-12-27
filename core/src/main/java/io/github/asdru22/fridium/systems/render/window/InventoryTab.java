@@ -255,7 +255,7 @@ public final class InventoryTab implements WindowTab {
         boolean detailed = controls.down(Action.DETAILS_MODIFIER);
         var item = inventory.get(cell).orElseThrow();
         tooltip.item(cell, detailed, item,
-            ItemTooltip.of(item, inventory, Hero.stats(hero, skills, inventory), progress.level, detailed));
+            ItemTooltip.of(item, inventory, Hero.stats(hero, skills, inventory), detailed));
     }
 
     /**

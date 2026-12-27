@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,11 +37,12 @@ public record GrantEffect(EffectDef effect, float seconds, float radius) impleme
     }
 
     /**
-     * The effect's stat changes by stat name, then {@code seconds} and {@code radius}.
+     * The effect's stat changes by stat name after {@code given_}, apart from what the artefact gives while worn, then {@code seconds} and {@code radius}.
      */
     @Override
-    public Map<String, Double> args(StatsComponent stats) {
-        var args = new HashMap<>(DescriptionArgs.of(effect.stats()).args(stats));
+    public Map<String, Double> args(StatsComponent stats, Strength strength) {
+        var args = new HashMap<String, Double>();
+        DescriptionArgs.of(effect.stats()).args(stats).forEach((stat, value) -> args.put("given_" + stat, value));
         args.put("seconds", (double) seconds);
         args.put("radius", (double) radius);
         return args;

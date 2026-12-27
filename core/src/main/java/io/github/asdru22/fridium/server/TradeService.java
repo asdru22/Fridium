@@ -4,7 +4,8 @@ import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.npc.VisitComponent;
-import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -28,7 +29,7 @@ final class TradeService implements NpcService {
     private final World world;
     private final Outbox outbox;
     private final LevelRecorder recorder;
-    private final Collection<ItemDef> goods;
+    private final LootPlace place;
     private final Customers customers;
     /**
      * What each merchant met so far sells.
@@ -36,13 +37,13 @@ final class TradeService implements NpcService {
     private final Map<Entity, Stock> stocks = new HashMap<>();
 
     /**
-     * Merchants of {@code world} selling out of {@code goods}, their stocks kept by {@code recorder}.
+     * Merchants of {@code world} selling what is found at {@code place}, their stocks kept by {@code recorder}.
      */
-    TradeService(World world, Outbox outbox, LevelRecorder recorder, Collection<ItemDef> goods, Customers customers) {
+    TradeService(World world, Outbox outbox, LevelRecorder recorder, LootPlace place, Customers customers) {
         this.world = world;
         this.outbox = outbox;
         this.recorder = recorder;
-        this.goods = goods;
+        this.place = place;
         this.customers = customers;
     }
 
@@ -55,7 +56,7 @@ final class TradeService implements NpcService {
     public void met(Entity npc, Collection<Player> party) {
         var heroes = EnumSet.noneOf(HeroClass.class);
         for (var player : party) heroes.add(player.sheet.kind());
-        stocks.put(npc, recorder.stock(npc, rng -> Stock.roll(goods, heroes, party.size(), rng)));
+        stocks.put(npc, recorder.stock(npc, rng -> Stock.roll(Items.all(), place, heroes, party.size(), rng)));
     }
 
     @Override
@@ -80,7 +81,7 @@ final class TradeService implements NpcService {
                 return;
             }
             recorder.stockSold();
-            Log.info("Server", player.name + " bought " + stock.item(entry).id() + " for " + stock.price(entry));
+            Log.info("Server", player.name + " bought " + stock.item(entry).def().id() + " for " + stock.price(entry));
             customers.changed(connection, player, HeroSheet.BOUGHT_PARTS);
             var message = message(npc);
             world.each(VisitComponent.class, ClientConnectionComponent.class, (visit, c) -> {
@@ -93,10 +94,10 @@ final class TradeService implements NpcService {
         var stock = stocks.get(npc);
         var message = new Protocol.StockState();
         message.npc = npc.getComponent(NetIdComponent.class).orElseThrow().id();
-        message.items = new String[stock.size()];
+        message.items = new Protocol.ItemData[stock.size()];
         message.prices = new int[stock.size()];
         for (int i = 0; i < stock.size(); i++) {
-            message.items[i] = stock.sold(i) ? null : stock.item(i).id();
+            message.items[i] = stock.sold(i) ? null : stock.item(i).toData();
             message.prices[i] = stock.price(i);
         }
         return message;

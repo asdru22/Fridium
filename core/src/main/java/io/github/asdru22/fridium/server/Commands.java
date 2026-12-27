@@ -14,13 +14,14 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
-import io.github.asdru22.fridium.content.loot.LootTier;
+import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Npc;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.text.Txt;
@@ -55,9 +56,10 @@ final class Commands {
      */
     private final MobGrowth growth;
     /**
-     * The loot of this level's depth, which every mob drops.
+     * What this level makes of its loot: items are given at the level they are found at here, unless the command says
+     * otherwise.
      */
-    private final LootTier tier;
+    private final LootPlace loot;
     private final SplittableRandom rng;
     /**
      * Told of each NPC summoned, which came too late to meet the party with those of the map.
@@ -66,7 +68,7 @@ final class Commands {
     private final Summonable.Summoner summoner = new Summonable.Summoner() {
         @Override
         public Entity mob(EnemyDef def, float f, float g) {
-            return EnemySpawner.spawn(world, def, f, g, growth, tier, size.mobAbilities());
+            return EnemySpawner.spawn(world, def, f, g, growth, size.mobAbilities());
         }
 
         @Override
@@ -78,13 +80,13 @@ final class Commands {
     };
     private final Map<Syntax, Action> actions = new HashMap<>();
 
-    Commands(World world, Level level, PartySize size, MobGrowth growth, LootTier tier, SplittableRandom rng,
+    Commands(World world, Level level, PartySize size, MobGrowth growth, LootPlace loot, SplittableRandom rng,
              Consumer<Entity> npcCame) {
         this.world = world;
         this.level = level;
         this.size = size;
         this.growth = growth.tougher(size.mobHealth());
-        this.tier = tier;
+        this.loot = loot;
         this.rng = rng;
         this.npcCame = npcCame;
         actions.put(Syntaxes.SUMMON, this::summon);
@@ -159,10 +161,11 @@ final class Commands {
      */
     private Protocol.CommandReply give(Caller by, Arguments args) throws CommandException {
         var item = args.get(Syntaxes.ITEM);
-        int given = by.player().sheet.give(item, args.find(Syntaxes.COUNT).orElse(1));
+        int level = args.find(Syntaxes.ITEM_LEVEL).orElse(loot.level());
+        int given = by.player().sheet.give(ItemInstance.plain(item, level), args.find(Syntaxes.COUNT).orElse(1));
         if (given == 0) throw new CommandException(Txt.COMMAND_BAG_FULL);
         by.changed(Set.of(HeroSheet.Part.INVENTORY));
-        return done(Txt.COMMAND_GAVE, item.id(), given);
+        return done(Txt.COMMAND_GAVE, item.id(), level, given);
     }
 
     private Protocol.CommandReply coin(Caller by, Arguments args) {

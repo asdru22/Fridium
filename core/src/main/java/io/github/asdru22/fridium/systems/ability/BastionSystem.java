@@ -71,7 +71,7 @@ public final class BastionSystem implements GameSystem {
 
     private void burst(World world, Guard guard) {
         guard.hero.removeComponent(BastionComponent.class);
-        double damage = guard.bastion.bastion.burst(guard.bastion.blocked);
+        double damage = guard.bastion.bastion.burst(guard.bastion.blocked, Combat.strength(guard.hero));
         if (damage <= 0) return;
         float radius = guard.bastion.bastion.radius();
         var hit = new Hit(damage, false, Hit.Kind.MAGIC);

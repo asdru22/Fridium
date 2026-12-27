@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
+import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.combat.RushEnd;
 import io.github.asdru22.fridium.combat.TimeStop;
@@ -27,6 +28,7 @@ import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
+import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.physics.RushPath;
 
 import java.util.ArrayList;
@@ -55,7 +57,8 @@ public final class RushSystem implements GameSystem {
      */
     private static final float SHORTEST = 0.5f;
     /**
-     * How far above or below the rusher, in tiles, it still hits someone: higher than a jump, so it takes a step aside.
+     * How far above or below the rusher, in tiles, it hits someone whatever is between them. Farther, up to
+     * {@link Reach#OVER_JUMPS}, it hits only who has nothing under it: one that jumps, not one on a bridge it runs under.
      */
     private static final float HIT_HEIGHT = 1.5f;
     /**
@@ -101,7 +104,8 @@ public final class RushSystem implements GameSystem {
         rush.dust = false;
         if (rush.phase == RushComponent.Phase.BROKEN) release(mob, rush);
         // None while its time stands still: it stays where it is, wound up as far as it is.
-        float passed = TimeStop.delta(mob, delta);
+        // Slowed, it waits and winds up longer, but runs as fast as ever: its line was worked out from its very steps.
+        float passed = Pace.delta(mob, TimeStop.delta(mob, delta));
         if (!rush.announced()) {
             rush.cooldown = Math.max(0, rush.cooldown - passed);
             if (rush.cooldown == 0 && passed > 0) begin(mob, rush, pos, vel, delta);
@@ -193,7 +197,8 @@ public final class RushSystem implements GameSystem {
         Hits.eachTarget(world, hits, step.mob, (target, t) -> {
             // Whoever it hit before may have hurt it back.
             if (!Combat.alive(step.mob) || rush.struck.contains(target)) return;
-            if (Math.abs(t.pos.z - step.from.z) > HIT_HEIGHT) return;
+            float apart = Math.abs(t.pos.z - step.from.z);
+            if (apart > Reach.OVER_JUMPS || apart > HIT_HEIGHT && !Reach.clear(level, step.from, t.pos)) return;
             float f = t.pos.x - step.from.x, g = t.pos.y - step.from.y;
             float ahead = f * rush.dir.x + g * rush.dir.y, aside = rush.dir.x * g - rush.dir.y * f;
             // Someone behind it is not in its way, however close.

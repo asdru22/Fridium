@@ -69,7 +69,7 @@ class NpcServicesTest {
         var world = new World();
         var npc = Npc.spawn(world, Npcs.MERCHANT, 1, 1);
         var hero = world.spawn();
-        var npcs = new NpcServices(new RecordingOutbox(1), Map.of(NpcWindow.TRADE, service, NpcWindow.ENCHANT, other),
+        var npcs = new NpcServices(new RecordingOutbox(1), Map.of(NpcWindow.TRADE, service, NpcWindow.ENCHANT, other, NpcWindow.RAISE, other),
             new MessageHandlers<>());
         npcs.meet(world, List.of());
         var player = new Player("a", "a", HeroSheet.of(HeroStart.basic(HeroClass.MAGE)));

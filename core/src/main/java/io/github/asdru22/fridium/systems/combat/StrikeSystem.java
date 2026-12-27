@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.combat.StrikeBlow;
 import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
@@ -64,7 +65,8 @@ public final class StrikeSystem implements GameSystem {
         targets.refresh(world);
 
         world.eachEntity(StrikeComponent.class, TransformComponent.class, (e, attack, t) -> {
-            attack.timer = Math.max(0, attack.timer - delta);
+            float passed = Pace.delta(e, delta);
+            attack.timer = Math.max(0, attack.timer - passed);
             // A mob walking back home ignores foes until it gets there, as it does when chasing.
             boolean returning = e.getComponent(RoamComponent.class).map(roam -> roam.returning).orElse(false);
             // Once it winds up it stays with that foe, who alone was warned.
@@ -87,7 +89,7 @@ public final class StrikeSystem implements GameSystem {
             }
 
             e.getComponent(VelocityComponent.class).ifPresent(v -> v.v.set(0, 0, v.v.z));
-            attack.windupLeft -= delta;
+            attack.windupLeft -= passed;
             if (attack.windingUp()) return;
 
             attack.windupLeft = -1;

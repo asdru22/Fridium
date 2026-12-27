@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.server.route.DoorPlan;
@@ -58,6 +59,29 @@ record Place(RoomId room, Level level, Map<Marker, Exit> doors, Route route, Lev
      */
     Place onOwnLevel() {
         return new Place(room, level.copy(), doors, route, rules);
+    }
+
+    /**
+     * The depth of the run being played, from 1; 0 for the level the game starts on, which is no room of the run.
+     */
+    int depth() {
+        return room == null ? 0 : room.depth();
+    }
+
+    /**
+     * What this place makes of the loot found in it. A room without its route counts as one of the first zone.
+     */
+    LootPlace loot() {
+        if (room == null) return LootPlace.NO_ROOM;
+        return route == null ? new LootPlace(room.depth(), LootPlace.NO_ROOM.best())
+            : LootPlace.room(room.depth(), route.zone());
+    }
+
+    /**
+     * What it makes of the loot in its chests: in a boss's room they are the prize.
+     */
+    LootPlace chestLoot() {
+        return room != null && room.boss() ? loot().prize() : loot();
     }
 
     /**

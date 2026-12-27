@@ -180,9 +180,20 @@ class CommandsTest {
         ok("give " + id + " 2");
         assertEquals(id, sheet().inventory().get(1).orElseThrow().def().id());
         ok("give " + id + " 20");
-        assertEquals("18", run(HOST, "give " + id + " 20").args[1]);
+        assertEquals("18", run(HOST, "give " + id + " 20").args[2]);
         assertEquals(Txt.COMMAND_BAG_FULL, run(HOST, "give " + id).text);
         assertFalse(outbox.to(HOST, Protocol.InventoryState.class).isEmpty());
+    }
+
+    @Test
+    void anItemIsGivenAtTheLevelNamedElseAtThatOfTheLoot() {
+        var id = Syntaxes.ITEM.options().getFirst();
+        ok("give " + id);
+        assertEquals(1, sheet().inventory().get(0).orElseThrow().level());
+        assertArrayEquals(new String[]{id, "7", "2"}, run(HOST, "give " + id + " 2 7").args);
+        for (int cell = 1; cell <= 2; cell++) assertEquals(7, sheet().inventory().get(cell).orElseThrow().level());
+        for (var wrong : List.of("0", "-1", "101", "x")) assertTrue(run(HOST, "give " + id + " 1 " + wrong).failed, wrong);
+        assertTrue(sheet().inventory().isEmpty(3));
     }
 
     @Test

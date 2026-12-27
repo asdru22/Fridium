@@ -302,6 +302,13 @@ public final class Protocol {
         public int domeBottom, domeMiddle, domeTop, domeEdge;
         public boolean domePulse;
         /**
+         * For a hero: the {@link Input#seq} of the click its latest attack started with (0 before the first), and the
+         * seconds that attack makes the next one wait in all
+         * ({@link io.github.asdru22.fridium.combat.AttackClock#wait}).
+         */
+        public int attackInput;
+        public float attackWait;
+        /**
          * For an entity that swings a weapon: how far its attacks reach, in tiles; 0 otherwise.
          */
         public float reach;
@@ -331,6 +338,11 @@ public final class Protocol {
          * For a hero: walking speed and upward jump speed, in tiles per second, so its client predicts it with them.
          */
         public float moveSpeed, jumpSpeed;
+        /**
+         * For a hero: jumps it may make in the air before it lands again, and those it made since it last stood on the
+         * ground, so its client replays its inputs with as many left as the server had.
+         */
+        public int airJumps, airJumpsUsed;
         /**
          * For a door: names of the players it waits for, empty when it is open; null for anything else.
          */
@@ -545,6 +557,10 @@ public final class Protocol {
          */
         public String id;
         /**
+         * The depth it dropped at, from 1.
+         */
+        public int level;
+        /**
          * Enchantment ids, and the level of each at the same index.
          */
         public String[] enchants;
@@ -666,9 +682,9 @@ public final class Protocol {
          */
         public int npc;
         /**
-         * The id of the item in each entry, or null where it was sold. An entry keeps its index for good.
+         * The item in each entry, or null where it was sold. An entry keeps its index for good.
          */
-        public String[] items;
+        public ItemData[] items;
         /**
          * What each entry costs in coins.
          */
@@ -693,6 +709,31 @@ public final class Protocol {
      */
     public static final class BuyOffer implements FromClient {
         public int npc, cell, offer, ticket;
+    }
+
+    /**
+     * Server to one client whose player opens a blacksmith's window: what its items can be raised to there.
+     */
+    public static final class SmithState {
+        /**
+         * The depth being played, from 1, or 0 where nothing can be raised, as on a level that is no room of the run.
+         */
+        public int depth;
+    }
+
+    /**
+     * Client to server: have the blacksmith with network id {@link #npc} raise the item in inventory cell {@link #cell}
+     * to level {@link #to}. It never names a price, which is for the server to say, but the item and the level its player
+     * saw: if that cell holds anything else by now, as after a move, a sale or a click before this one, or the level is not
+     * the depth being played, the server ignores it. Else an {@link InventoryState} and a {@link ProgressState} answer it,
+     * or a {@link Denied}.
+     */
+    public static final class RaiseItem implements FromClient {
+        public int npc, cell, to;
+        /**
+         * The item as the last {@link InventoryState} had it.
+         */
+        public ItemData item;
     }
 
     /**

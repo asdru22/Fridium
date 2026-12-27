@@ -22,6 +22,7 @@ import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.physics.DoubleJump;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
@@ -85,6 +86,24 @@ class SlamSystemTest {
 
     private void ticks(int ticks) {
         for (int i = 0; i < ticks; i++) world.update(Network.TICK);
+    }
+
+    /**
+     * At the top of a double jump just as it lands.
+     */
+    @Test
+    void nobodyJumpsOverItNotEvenWithASecondJump() {
+        arena();
+        float peak = DoubleJump.peak();
+        assertTrue(peak > 2.4f && peak < Reach.OVER_JUMPS, "peak " + peak);
+        slam().cooldown = 0;
+        var jumper = hero(6, 4);
+        ticks(1);
+        assertTrue(slam().announced());
+        jumper.getComponent(TransformComponent.class).orElseThrow().pos.z += peak;
+        ticks(WINDUP + 1);
+        assertFalse(slam().announced());
+        assertEquals(DAMAGE, lost(jumper), 1e-6);
     }
 
     @Test

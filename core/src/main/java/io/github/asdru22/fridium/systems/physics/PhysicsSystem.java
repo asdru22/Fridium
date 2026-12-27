@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.physics;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
@@ -29,8 +30,10 @@ public final class PhysicsSystem implements GameSystem {
             var gravity = e.getComponent(GravityComponent.class);
             float accel = gravity.map(GravityComponent::accel).orElse(0f);
             if (e.hasComponent(ProjectileComponent.class)) {
-                vel.v.z -= accel * delta;
-                t.pos.mulAdd(vel.v, delta);
+                // A slowed one flies the same way in more time, so its velocity stays what it was.
+                float passed = Pace.delta(e, delta);
+                vel.v.z -= accel * passed;
+                t.pos.mulAdd(vel.v, passed);
             } else {
                 Movement.integrate(level, t.pos, vel.v, delta, accel, gravity.isPresent());
                 if (e.hasComponent(StopsOnLandingComponent.class) && vel.v.z <= 0

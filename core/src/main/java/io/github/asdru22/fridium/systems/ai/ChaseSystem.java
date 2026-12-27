@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.CommittedComponent;
@@ -152,7 +153,7 @@ public final class ChaseSystem implements GameSystem {
             float strength = steer.len();
             if (strength < DEAD_ZONE) return;
             if (strength > 1) steer.scl(1 / strength);
-            float speed = speed(e, ai);
+            float speed = speed(e, ai) * Pace.of(e);
             vel.v.x = steer.x * speed;
             vel.v.y = steer.y * speed;
         }));

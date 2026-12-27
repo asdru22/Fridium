@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.Taunting;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Map;
 
@@ -22,7 +23,7 @@ public record Taunt(float radius, float seconds) implements ArtefactAction {
     }
 
     @Override
-    public Map<String, Double> args(StatsComponent stats) {
+    public Map<String, Double> args(StatsComponent stats, Strength strength) {
         return Map.of("radius", (double) radius, "seconds", (double) seconds);
     }
 }

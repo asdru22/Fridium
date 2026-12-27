@@ -28,7 +28,7 @@ import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.level.Pillars;
@@ -381,7 +381,7 @@ class WarlordTest {
     void hisChestIsThereOnceHeIsDeadForEachPlayerOnce() {
         var fight = fight(HeroClass.PALADIN, HeroClass.ARCHER);
         var chest = chest(fight).getComponent(ChestComponent.class).orElseThrow();
-        assertSame(LootTiers.bossChest(DEPTH), chest.table);
+        assertSame(LootTables.BOSS_CHEST, chest.table);
         var at = BossFight.pos(chest(fight));
         for (int c = 1; c <= 2; c++) BossFight.pos(fight.hero(c)).set(at.x, at.y, 1);
         assertEquals(0, chestsSeen(fight, 1), "hidden");

@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.render.window;
 
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Protocol;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,10 +19,10 @@ class TradeGoodsTest {
     private void stock(int npc, boolean... sold) {
         var state = new Protocol.StockState();
         state.npc = npc;
-        state.items = new String[sold.length];
+        state.items = new Protocol.ItemData[sold.length];
         state.prices = new int[sold.length];
         for (int i = 0; i < sold.length; i++) {
-            state.items[i] = sold[i] ? null : PaladinWeapons.DULL_SWORD.id();
+            state.items[i] = sold[i] ? null : ItemInstance.plain(PaladinWeapons.DULL_SWORD, 4).toData();
             state.prices[i] = 10 * i;
         }
         goods.sync(state);

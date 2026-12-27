@@ -57,6 +57,7 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.systems.animation.AnimationSystem;
+import io.github.asdru22.fridium.systems.animation.EffectSparkSystem;
 import io.github.asdru22.fridium.systems.animation.SquishSystem;
 import io.github.asdru22.fridium.systems.audio.SoundSystem;
 import io.github.asdru22.fridium.systems.camera.CameraSystem;
@@ -72,6 +73,8 @@ import io.github.asdru22.fridium.systems.net.PredictionSystem;
 import io.github.asdru22.fridium.systems.render.*;
 import io.github.asdru22.fridium.systems.render.window.EnchantChoice;
 import io.github.asdru22.fridium.systems.render.window.EnchantWindow;
+import io.github.asdru22.fridium.systems.render.window.RaiseChoice;
+import io.github.asdru22.fridium.systems.render.window.RaiseWindow;
 import io.github.asdru22.fridium.systems.render.window.InventoryTab;
 import io.github.asdru22.fridium.systems.render.window.LevelTab;
 import io.github.asdru22.fridium.systems.render.window.SkillsTab;
@@ -256,6 +259,7 @@ public final class GameScreen extends ScreenAdapter {
         npcs = new NpcWindowSystem(client::send, sounds::play);
         var goods = new TradeGoods(client::send);
         var enchants = new EnchantChoice(items, client::send);
+        var raises = new RaiseChoice(items, client::send);
         var console = new ConsoleSystem(canvas, controls, command,
             () -> !commands || window.isOpen() || options.isOpen() || doors.isOpen() || npcs.isOpen(), line -> {
             var message = new Protocol.Command();
@@ -279,13 +283,19 @@ public final class GameScreen extends ScreenAdapter {
                 .hear(Protocol.NpcVisit.class, m -> {
                     goods.forget();
                     enchants.visit(m.npc);
+                    raises.visit(m.npc);
                     npcs.visit(m);
                 })
                 .hear(Protocol.StockState.class, goods::sync)
-                .hear(Protocol.InventoryState.class, m -> enchants.inventoryChanged())
+                .hear(Protocol.SmithState.class, raises::sync)
+                .hear(Protocol.InventoryState.class, m -> {
+                    enchants.inventoryChanged();
+                    raises.inventoryChanged();
+                })
                 .hear(Protocol.Denied.class, m -> {
                     goods.refused();
                     enchants.refused();
+                    raises.refused();
                     npcs.denied(m);
                 }))
             .addSystem(new PointerSystem(viewport, pointer, tooltips))
@@ -302,6 +312,7 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new AnimationSystem())
             .addSystem(new HitFlashSystem())
             .addSystem(new FlightSystem())
+            .addSystem(new EffectSparkSystem(rng))
             .addSystem(new LevelUpSoundSystem(new LevelWatch(progress, xp)))
             .addSystem(levelUp)
             .addSystem(new SpectateSystem())
@@ -338,6 +349,8 @@ public final class GameScreen extends ScreenAdapter {
                 .window(() -> npcs.shows(NpcWindow.TRADE), new TradeWindow(onStage, skin, controls, npcs, goods,
                     progress, items, sprites.inventory(), ownStats))
                 .window(() -> npcs.shows(NpcWindow.ENCHANT), new EnchantWindow(onStage, skin, controls, npcs, enchants,
+                    progress, items, sprites.inventory(), ownStats))
+                .window(() -> npcs.shows(NpcWindow.RAISE), new RaiseWindow(onStage, skin, controls, npcs, raises,
                     progress, items, sprites.inventory(), ownStats))
                 .window(window::isOpen, new CharacterWindow(skin, window))
                 .window(doors::isOpen, new DoorWindow(skin, doors))

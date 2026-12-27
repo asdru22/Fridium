@@ -36,6 +36,7 @@ import io.github.asdru22.fridium.entities.TotemSpawner;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.stats.Strength;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.combat.DeathSystem;
 import io.github.asdru22.fridium.systems.combat.HitReactionSystem;
@@ -186,10 +187,10 @@ class TotemSystemTest {
     void aBoostAddsHealthWithoutTimeAndTimeWithoutHealth() {
         var def = totem(8, 1, 2, pulse -> {
         });
-        var sturdy = plant(def, actor(Team.HEROES, 1, 1), new TotemBoost(0, 1.5, 1, 1));
+        var sturdy = plant(def, actor(Team.HEROES, 1, 1), new TotemBoost(0, 1.5, 1, 1, Strength.NONE));
         assertEquals(75, health(sturdy), 1e-6);
         assertEquals(8 * Network.TICK_RATE, ticksStanding(sturdy));
-        var lasting = plant(def, actor(Team.HEROES, 1, 1), new TotemBoost(4, 1, 1, 1));
+        var lasting = plant(def, actor(Team.HEROES, 1, 1), new TotemBoost(4, 1, 1, 1, Strength.NONE));
         assertEquals(50, health(lasting), 1e-6);
         assertEquals(12 * Network.TICK_RATE, ticksStanding(lasting));
     }
@@ -197,7 +198,7 @@ class TotemSystemTest {
     @Test
     void itsActionLearnsHowStrongItIs() {
         float[] power = {0};
-        plant(totem(8, 1, 2, pulse -> power[0] = pulse.power()), actor(Team.HEROES, 1, 1), new TotemBoost(0, 1, 1.2f, 1));
+        plant(totem(8, 1, 2, pulse -> power[0] = pulse.power()), actor(Team.HEROES, 1, 1), new TotemBoost(0, 1, 1.2f, 1, Strength.NONE));
         run(1);
         assertEquals(1.2f, power[0]);
     }
@@ -207,7 +208,7 @@ class TotemSystemTest {
         var owner = actor(Team.HEROES, 1, 1);
         var def = totem(8, 1, 2, pulse -> {
         });
-        var two = new TotemBoost(0, 1, 1, 2);
+        var two = new TotemBoost(0, 1, 1, 2, Strength.NONE);
         var first = plant(def, owner, two);
         var second = plant(def, owner, two);
         run(0.25f);

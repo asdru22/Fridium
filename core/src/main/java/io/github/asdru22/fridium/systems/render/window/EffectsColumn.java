@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.TextWrap;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.EffectText;
 import io.github.asdru22.fridium.ui.GamePixels;
 
 import java.util.ArrayList;
@@ -85,15 +86,14 @@ final class EffectsColumn extends Widget {
         boolean over = canvas.over(x, y, (int) getWidth(), ROW);
         if (over) hovered = lines(effect, icons.power(i));
         RadialSlot.draw(canvas.kit(), sprites.icon(effect), x + 1, y + 1, 1, icons.progress(i), 1);
-        var seconds = Integer.toString((int) Math.ceil(icons.secondsLeft(i)));
-        canvas.text(Text.get(Txt.WINDOW_EFFECT_TIME, Text.effect(effect), seconds), x + ROW + TEXT_GAP,
+        canvas.text(EffectText.named(effect, icons.secondsLeft(i), Txt.WINDOW_EFFECT_TIME), x + ROW + TEXT_GAP,
             y + (ROW - PixelFont.HEIGHT) / 2, over ? Palette.GOLD : Color.WHITE);
     }
 
     private List<ItemTooltip.Line> lines(EffectDef effect, float power) {
         var lines = new ArrayList<ItemTooltip.Line>();
         lines.add(new ItemTooltip.Line(Text.effect(effect), Palette.GOLD));
-        for (var line : TextWrap.lines(canvas.kit().font(), Text.effectDescription(effect), DESCRIPTION_WIDTH))
+        for (var line : TextWrap.lines(canvas.kit().font(), EffectText.description(effect, power), DESCRIPTION_WIDTH))
             lines.add(new ItemTooltip.Line(line, Palette.DETAIL));
         var modifiers = effect.stats(power).modifiers();
         if (!modifiers.isEmpty()) lines.add(new ItemTooltip.Line("", Palette.LOCKED));

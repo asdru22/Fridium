@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.stats.Strength;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -78,7 +79,7 @@ class AbilityStatsTest {
         assertEquals(def.lifetime() + 4, TOTEM.args(stats).get("seconds"), 1e-6);
         assertEquals(6, TOTEM.args(stats).get("defense"), 1e-6, "a fifth more than 5");
         assertEquals(4.8, Abilities.MENDING_TOTEM.args(stats).get("heal"), 1e-6);
-        assertEquals(5, new PlantTotem(def).args(stats).get("defense"), 1e-6);
-        assertEquals(def.lifetime(), new PlantTotem(def).args(stats).get("seconds"), 1e-6);
+        assertEquals(5, new PlantTotem(def).args(stats, Strength.NONE).get("defense"), 1e-6);
+        assertEquals(def.lifetime(), new PlantTotem(def).args(stats, Strength.NONE).get("seconds"), 1e-6);
     }
 }

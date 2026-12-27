@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.loot.LootTables;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.route.FightSize;
 import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.Level;
@@ -73,11 +72,12 @@ class GeneratedRoomsTest {
     }
 
     @Test
-    void chestsAreOfTheDepthsTierAndABosssOfTheNext() {
+    void chestsAreOrdinaryButABosssWhichIsBetterFromTheSecondZoneOn() {
         for (int depth = 1; depth <= 12; depth++)
             for (long seed = 0; seed < 5; seed++)
                 for (var room : Route.of(seed, depth).rooms()) {
-                    var table = room.boss() ? LootTiers.bossChest(depth) : LootTiers.of(depth).chest();
+                    var table = !room.boss() ? LootTables.CHEST
+                        : Zones.of(seed, depth).zone() == 1 ? LootTables.BOSS_CHEST : LootTables.GREATER_BOSS_CHEST;
                     for (var chest : build(seed, room).markers(MarkerKind.CHEST))
                         assertEquals(LootTables.id(table), chest.ref(), room.toString());
                 }

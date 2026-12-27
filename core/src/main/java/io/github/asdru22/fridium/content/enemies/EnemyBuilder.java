@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
-import io.github.asdru22.fridium.content.loot.MobDrops;
+import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.progression.XpDrop;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Stat;
@@ -32,7 +32,7 @@ final class EnemyBuilder {
     private EnemyDef.Chase chase;
     private Strike strike;
     private EnemyDef.Hop hop;
-    private MobDrops loot;
+    private LootTable loot;
     private XpDrop xp = XpDrop.NONE;
     private CoinDrop coins = CoinDrop.NONE;
     private final Map<EffectDef, Float> effects = new LinkedHashMap<>();
@@ -89,7 +89,7 @@ final class EnemyBuilder {
         return this;
     }
 
-    EnemyBuilder loot(MobDrops loot) {
+    EnemyBuilder loot(LootTable loot) {
         this.loot = loot;
         return this;
     }

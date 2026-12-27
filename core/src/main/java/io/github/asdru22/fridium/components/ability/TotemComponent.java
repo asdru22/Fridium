@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.content.abilities.TotemUpgrade;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.List;
 
@@ -37,6 +38,10 @@ public final class TotemComponent implements Component {
      * How strong what it does is: 1 as defined, 1.2 for 20% more. Its action makes of it what fits.
      */
     public float power = 1;
+    /**
+     * What the levels of its owner's items made of its damage and heals when it was planted.
+     */
+    public Strength strength = Strength.NONE;
     /**
      * What its owner's skills add to it, as they were when it was planted, so they hold even if the owner dies.
      */

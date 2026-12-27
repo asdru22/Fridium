@@ -10,12 +10,13 @@ import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.entities.ProjectileSpawner;
+import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Map;
 
 /**
  * Shoots {@code projectile} toward the aim, at {@code speed} tiles per second along the floor: level, but for the
- * {@link Launch#tilt} toward a target higher or lower than its wearer. It deals {@code damage}, scaled by the wearer's
+ * {@link Launch#tilt} toward a target higher or lower than its wearer. It deals {@code damage}, grown by the level of the wearer's weapon and scaled by the wearer's
  * {@link io.github.asdru22.fridium.stats.Stat#ABILITY_DAMAGE}, and pushes {@code knockback} tiles. Meant for a
  * projectile without gravity: one with gravity drops short.
  */
@@ -30,7 +31,7 @@ public record ShootBolt(ProjectileDef projectile, float speed, double damage, fl
                 .map(aim -> Launch.tilt(t.pos, aim, speed, Float.POSITIVE_INFINITY)).orElse(0f);
             var vel = new Vector3(dir.x * speed, dir.y * speed, tilt);
             ProjectileSpawner.spawn(use.world(), projectile, use.user(), Launch.start(t.pos, dir), vel, dir, knockback,
-                Combat.abilityHit(use.user(), damage));
+                Combat.abilityHit(use.user(), damage, use.strength()));
         });
     }
 
@@ -38,7 +39,7 @@ public record ShootBolt(ProjectileDef projectile, float speed, double damage, fl
      * {@code damage} is what one bolt deals the wearer's foes.
      */
     @Override
-    public Map<String, Double> args(StatsComponent stats) {
-        return Map.of("damage", stats.abilityDamage(damage));
+    public Map<String, Double> args(StatsComponent stats, Strength strength) {
+        return Map.of("damage", stats.abilityDamage(damage, strength));
     }
 }

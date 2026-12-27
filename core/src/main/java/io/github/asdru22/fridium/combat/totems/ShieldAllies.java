@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.content.totems.TotemBoost;
 
 import java.util.Map;
 
@@ -27,12 +28,7 @@ public record ShieldAllies(EffectDef effect, float seconds) implements TotemActi
     }
 
     @Override
-    public Map<String, Double> args(StatsComponent stats) {
-        return args(stats, 1);
-    }
-
-    @Override
-    public Map<String, Double> args(StatsComponent stats, float power) {
-        return DescriptionArgs.of(effect.stats(power)).args(stats);
+    public Map<String, Double> args(StatsComponent stats, TotemBoost boost) {
+        return DescriptionArgs.of(effect.stats(boost.power())).args(stats);
     }
 }

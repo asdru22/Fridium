@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.List;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 /**
  * Server side: the one place that decides who can hit whom and what a hit does when it lands, for every kind of hit:
@@ -115,7 +116,9 @@ public final class HitResolver {
      * <li>the target may dodge it ({@link Stat#DODGE_CHANCE});
      * <li>the target's perks change or block it ({@link Perk#incoming});
      * <li>its damage goes up by the target's {@link Stat#DAMAGE_TAKEN} percent, then down by its {@link Stat#DEFENSE};
-     * <li>the target's {@link AbsorbComponent} takes what it can, and health the rest;
+     * <li>the target's {@link AbsorbComponent} takes what it can;
+     * <li>the attacker's perks change what is left ({@link Perk#dealing}), then the target's ({@link Perk#soaking}), and
+     * health takes the rest;
      * <li>a target it would kill may survive at 1 health: always an {@link UnkillableComponent} one, otherwise if one
      * of its perks says so ({@link Perk#survives}).
      * </ol>
@@ -129,15 +132,17 @@ public final class HitResolver {
      * rewards when it dies, and told to the {@link CombatRecord}: dealt by that player, taken by the target's if it is
      * a hero. Then the {@link Perk}s answer: the attacker's
      * {@link Perk#onHit} (and {@link Perk#onKill} on a killing hit), then the target's {@link Perk#onHurt}; a blocked hit
-     * runs only the target's {@link Perk#onBlock}, a dodged one none. A perk that hits back does so through
+     * runs only the target's {@link Perk#onBlock}, a dodged one its {@link Perk#onDodge}. A perk that hits back does so through
      * {@link #hitBack}, so it cannot start an endless exchange.
      * Whoever landed one on the heroes' team is an {@link AggressorComponent} from then on.
      * A mob with an {@link AggroComponent} gets angry with the attacker's {@link Credit#sourceOf source}, whether the
      * hit lands or not, and wakes the rest of its {@link CampComponent camp}.
      * Callers check {@link #canHit} first.
+     *
+     * @return what became of the hit
      */
-    public void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
-        land(attacker, attacker, target, hit, away, knockback);
+    public Hit.Result land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
+        return land(attacker, attacker, target, hit, away, knockback);
     }
 
     /**
@@ -145,8 +150,48 @@ public final class HitResolver {
      * they would stop only {@code attacker}: so they never get in the way of the attacker's other hits. Callers check
      * {@link #canHit(Entity, Entity, Entity)} with the same source first.
      */
-    public void land(Entity attacker, Entity source, Entity target, Hit hit, Vector2 away, float knockback) {
-        land(attacker, target, hit, away, knockback, () -> grantFrames(source, target));
+    public Hit.Result land(Entity attacker, Entity source, Entity target, Hit hit, Vector2 away, float knockback) {
+        return land(attacker, target, hit, away, knockback, () -> grantFrames(source, target));
+    }
+
+    /**
+     * {@code attacker} started the attack that runs on {@code clock}: tells its perks ({@link Perk#onAttack}), before
+     * it hits anything. Call it once for each.
+     *
+     * @return what they make of the attack as a whole
+     */
+    public AttackBoost attackStarted(Entity attacker, AttackClock clock) {
+        var boost = AttackBoost.of(attacker);
+        for (var perk : perks(attacker)) boost = boost.times(perk.onAttack(this, attacker, clock.mana));
+        return boost;
+    }
+
+    /**
+     * The first strike of a melee attack of {@code attacker} was made, and {@code landed} foes took it: tells its perks
+     * ({@link Perk#onSwing}).
+     */
+    public void swung(Entity attacker, int landed) {
+        for (var perk : perks(attacker)) perk.onSwing(this, attacker, landed);
+    }
+
+    /**
+     * Takes {@code hit} from {@code target} as one tick of damage over time that {@code attacker} set off, such as a
+     * burn. It is no hit: it cannot be dodged or blocked, does not push, grants no invulnerability frames and ignores
+     * them, angers nobody anew, and no perk changes it or answers it. The target's {@link Stat#DAMAGE_TAKEN},
+     * {@link Stat#DEFENSE} and {@link AbsorbComponent} count as for a hit, it may survive as one, and clients show its
+     * number. It is credited to the attacker's player like a hit, and one that kills runs the attacker's
+     * {@link Perk#onKill}, not as a hit of its weapon. Nothing for a target already dead.
+     */
+    public void wear(Entity attacker, Entity target, Hit hit) {
+        double before = target.getComponent(HealthComponent.class).map(HealthComponent::current).orElse(0.0);
+        if (before <= 0) return;
+        var taken = absorb(target, reduce(target, hit));
+        take(attacker, target, taken);
+        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(taken);
+        log(taken, target);
+        if (target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isEmpty()) return;
+        double excess = Math.max(0, taken.amount() - before);
+        for (var perk : perks(attacker)) perk.onKill(this, attacker, target, taken, excess);
     }
 
     /**
@@ -175,29 +220,56 @@ public final class HitResolver {
     /**
      * {@code frames} grants the target its invulnerability frames.
      */
-    private void land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback, Runnable frames) {
+    private Hit.Result land(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback, Runnable frames) {
         var source = Credit.sourceOf(attacker);
         if (source != null) {
             target.getComponent(AggroComponent.class).ifPresent(aggro -> aggro.provoke(source));
             target.getComponent(CampComponent.class).ifPresent(camp -> camp.wake(target, source));
         }
-        for (var perk : perks(attacker)) hit = perk.outgoing(attacker, target, hit);
+        for (var perk : perks(attacker, hit)) hit = perk.outgoing(attacker, target, hit);
         if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
             avoid(target, hit.dodge(), frames);
-            return;
+            for (var perk : perks(target)) perk.onDodge(this, target, attacker, hit);
+            return Hit.Result.DODGED;
         }
         for (var perk : perks(target)) {
             var changed = perk.incoming(target, attacker, hit, away);
             if (changed.result() == Hit.Result.BLOCKED) {
                 avoid(target, changed, frames);
                 for (var p : perks(target)) p.onBlock(this, target, attacker, hit);
-                return;
+                return Hit.Result.BLOCKED;
             }
             hit = changed;
         }
-        var landed = absorb(target, reduce(target, hit));
+        hit = absorb(target, reduce(target, hit));
+        for (var perk : perks(attacker, hit)) hit = perk.dealing(attacker, target, hit);
+        for (var perk : perks(target)) hit = perk.soaking(target, attacker, hit);
+        var landed = hit;
         double before = target.getComponent(HealthComponent.class).map(HealthComponent::current).orElse(0.0);
+        take(attacker, target, landed);
+        if (attacker != null && target.getComponent(TeamComponent.class).filter(t -> t.team() == Team.HEROES).isPresent())
+            attacker.getOrAdd(AggressorComponent.class, AggressorComponent::new).ago = 0;
+        boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
+        if (kill) knockback *= Combat.KILL_KNOCKBACK;
+        frames.run();
+        if (knockback > 0 && !target.hasComponent(ImmovableComponent.class))
+            target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
+        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
+        log(landed, target);
+        for (var perk : perks(attacker, landed)) perk.onHit(this, attacker, target, landed);
+        double excess = Math.max(0, landed.amount() - before);
+        if (kill) for (var perk : perks(attacker, landed)) perk.onKill(this, attacker, target, landed, excess);
+        for (var perk : perks(target)) perk.onHurt(this, target, attacker, landed);
+        return Hit.Result.LANDED;
+    }
+
+    /**
+     * Takes the damage of {@code landed}, already reduced, from the health of {@code target}, which may survive it, and
+     * credits it to the attacker's player.
+     */
+    private void take(Entity attacker, Entity target, Hit landed) {
         target.getComponent(HealthComponent.class).ifPresent(h -> {
+            double before = h.current();
             h.hurt(landed.amount());
             if (survives(target, attacker, landed, h)) h.set(Math.max(h.current(), UnkillableComponent.FLOOR));
             // Only the health the hit actually took counts, so overkill does not inflate a share.
@@ -210,19 +282,6 @@ public final class HitResolver {
                 .ifPresent(c -> record.damageTaken(c.connectionId(), taken));
         });
         target.getComponent(UnkillableComponent.class).ifPresent(unkillable -> unkillable.idle = 0);
-        if (attacker != null && target.getComponent(TeamComponent.class).filter(t -> t.team() == Team.HEROES).isPresent())
-            attacker.getOrAdd(AggressorComponent.class, AggressorComponent::new).ago = 0;
-        boolean kill = target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isPresent();
-        if (kill) knockback *= Combat.KILL_KNOCKBACK;
-        frames.run();
-        if (knockback > 0 && !target.hasComponent(ImmovableComponent.class))
-            target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
-        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
-        log(landed, target);
-        for (var perk : perks(attacker)) perk.onHit(this, attacker, target, landed);
-        double excess = Math.max(0, landed.amount() - before);
-        if (kill) for (var perk : perks(attacker)) perk.onKill(this, attacker, target, landed, excess);
-        for (var perk : perks(target)) perk.onHurt(this, target, attacker, landed);
     }
 
     /**
@@ -253,9 +312,22 @@ public final class HitResolver {
         else frames.grant(Combat.INVULNERABILITY);
     }
 
-    private static List<Perk> perks(Entity e) {
+    /**
+     * Every perk of {@code e}, which may be null; none for one that cannot have any.
+     */
+    static List<Perk> perks(Entity e) {
         if (e == null) return List.of();
         return e.getComponent(PerksComponent.class).map(PerksComponent::all).orElse(List.of());
+    }
+
+    /**
+     * The perks of {@code attacker} that {@code hit} meets: all it has, but of the weapon's own those the hit started
+     * with ({@link Hit#with}), even if it holds another one by now.
+     */
+    private static List<Perk> perks(Entity attacker, Hit hit) {
+        var now = perks(attacker);
+        if (hit.with() == null || now.stream().filter(Perk::ofWeapon).toList().equals(hit.with())) return now;
+        return Stream.concat(now.stream().filter(perk -> !perk.ofWeapon()), hit.with().stream()).toList();
     }
 
     /**

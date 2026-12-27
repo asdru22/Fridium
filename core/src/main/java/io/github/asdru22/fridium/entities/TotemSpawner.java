@@ -50,6 +50,7 @@ public final class TotemSpawner {
         planted.lifetime = boost.lifetime(def);
         planted.radius = boost.radius(def);
         planted.power = boost.power();
+        planted.strength = boost.strength();
         planted.upgrades = boost.upgrades();
         var totem = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))

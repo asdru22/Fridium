@@ -2,19 +2,19 @@ package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.combat.AttackBoost;
 import io.github.asdru22.fridium.combat.Combat;
-import io.github.asdru22.fridium.combat.CombatRecord;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Launch;
+import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
+import io.github.asdru22.fridium.components.combat.RepeatShotsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.items.ItemDef;
-import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
-import io.github.asdru22.fridium.entities.ProjectileSpawner;
+import io.github.asdru22.fridium.entities.WeaponShot;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 
@@ -27,21 +27,23 @@ import java.util.List;
  * aim, at {@link Stat#PROJECTILE_SPEED}, which {@link ProjectileSystem} lands. Without a weapon that shoots, they do
  * not attack. It flies in an arc under the projectile's gravity, launched
  * just steep enough to come down {@link Stat#RANGE} tiles away, and pushes targets by {@link Stat#KNOCKBACK}. When the aim
- * point is higher or lower than the shooter, the arc tilts by the difference ({@link Launch#tilt}).
+ * point is higher or lower than the shooter, the arc tilts by the difference ({@link Launch#tilt}). An attack its perks
+ * have made again ({@link AttackBoost}) leaves the others to {@link RepeatShotSystem}.
  */
 public final class ShootInputSystem implements GameSystem {
     /**
-     * Hears the mana each attack costs.
+     * Ticks between a shot and the next of an attack made again: enough for both to be seen.
      */
-    private final CombatRecord record;
+    static final int REPEAT_TICKS = 3;
+    private final HitResolver hits;
 
     /**
      * Projectiles to spawn after iterating, because spawning while iterating would change the entity list.
      */
-    private final List<Shot> shots = new ArrayList<>();
+    private final List<WeaponShot> shots = new ArrayList<>();
 
     public ShootInputSystem(HitResolver hits) {
-        this.record = hits.record();
+        this.hits = hits;
     }
 
     @Override
@@ -54,7 +56,9 @@ public final class ShootInputSystem implements GameSystem {
             float speed = Combat.stat(shooter, Stat.PROJECTILE_SPEED);
             if (aim.isEmpty() || projectile == null || speed <= 0) return;
             var dir = new Vector2(aim.get().dir).nor();
-            if (!Combat.startAttack(shooter, ranged.clock, dir, record)) return;
+            if (!Combat.startAttack(shooter, ranged.clock, dir, hits.record())) return;
+            var boost = hits.attackStarted(shooter, ranged.clock);
+            var attack = WeaponAttack.of(shooter).map(a -> a.scaled(boost.power())).orElse(null);
 
             float range = Combat.stat(shooter, Stat.RANGE);
             float knockback = Combat.stat(shooter, Stat.KNOCKBACK);
@@ -63,17 +67,14 @@ public final class ShootInputSystem implements GameSystem {
             float lift = (projectile.gravity() * flight * flight / 2 - Launch.HEIGHT) / flight
                 + Launch.tilt(at.pos, aim.get(), speed, range);
             var vel = new Vector3(dir.x * speed, dir.y * speed, lift);
-            shots.add(new Shot(projectile, shooter, Launch.start(at.pos, dir), vel, dir, knockback));
+            var shot = new WeaponShot(projectile, shooter, Launch.start(at.pos, dir), vel, dir, knockback, attack);
+            shots.add(shot);
+            if (boost.repeats() == 0) return;
+            var pending = shooter.getOrAdd(RepeatShotsComponent.class, RepeatShotsComponent::new).pending;
+            for (int i = 1; i <= boost.repeats(); i++) pending.add(new RepeatShotsComponent.Pending(shot, i * REPEAT_TICKS));
         });
 
-        for (var s : shots) {
-            ProjectileSpawner.spawn(world, s.projectile, s.shooter, s.start, s.vel, s.dir, s.knockback, null);
-        }
+        for (var shot : shots) shot.fly(world);
         shots.clear();
-    }
-
-
-    private record Shot(ProjectileDef projectile, Entity shooter, Vector3 start, Vector3 vel, Vector2 dir,
-                        float knockback) {
     }
 }

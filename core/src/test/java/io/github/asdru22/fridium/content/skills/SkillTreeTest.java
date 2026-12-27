@@ -5,9 +5,12 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
+import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.Hero;
+import io.github.asdru22.fridium.items.EquipSlot;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
@@ -54,12 +57,12 @@ class SkillTreeTest {
     }
 
     @Test
-    void damageSkillAddsOneDamage() {
+    void damageSkillAddsATenth() {
         var stats = new StatsComponent().with(Stat.DAMAGE, 8);
         var skills = archerSkills();
         assertEquals(5, skills.points());
         assertTrue(skills.unlock(CommonSkills.DAMAGE, stats, new AbilitiesComponent()));
-        assertEquals(9, stats.value(Stat.DAMAGE), 1e-9);
+        assertEquals(8.8, stats.value(Stat.DAMAGE), 1e-9);
         assertEquals(4, skills.points());
     }
 
@@ -88,6 +91,10 @@ class SkillTreeTest {
         var world = new World();
         var skills = archerSkills();
         var inventory = new InventoryComponent(HeroClass.ARCHER);
+        // The damage is all the weapon's, and the skill a share of it.
+        int cell = inventory.firstFree();
+        assertTrue(inventory.store(ItemInstance.plain(ArcherWeapons.BOW)));
+        assertTrue(inventory.move(cell, InventoryComponent.slotCell(EquipSlot.WEAPON)));
         var first = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills, inventory);
         var stats = first.getComponent(StatsComponent.class).orElseThrow();
         var abilities = first.getComponent(AbilitiesComponent.class).orElseThrow();
@@ -95,7 +102,6 @@ class SkillTreeTest {
         double before = stats.value(Stat.DAMAGE);
         skills.unlock(CommonSkills.DAMAGE, stats, abilities);
         skills.unlock(ArcherSkills.LIGHT_BEAM, stats, abilities);
-        // Percent bonuses from the starting items scale the flat skill, so compare with the first hero, not before + 1.
         double withSkills = stats.value(Stat.DAMAGE);
         assertTrue(withSkills > before);
 

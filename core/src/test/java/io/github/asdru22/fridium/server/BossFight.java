@@ -13,9 +13,9 @@ import io.github.asdru22.fridium.components.combat.SlamComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.StunnedComponent;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.content.items.*;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.Pillars;
@@ -31,19 +31,25 @@ import io.github.asdru22.fridium.stats.Stat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
-import java.util.stream.Stream;
+import java.util.function.Function;
+import java.util.stream.IntStream;
 
 /**
  * For tests: a party in a boss's room, in a whole {@link Match}, played by simple rules in place of people. Everyone
- * wears second-tier items and has no skills.
+ * wears what a lone hero has found by then ({@link FoundGear}), and has no skills.
  */
 final class BossFight {
     /**
-     * A second-tier weapon for each class and the tier's whole armor.
+     * Puts {@code gear} on, by way of the bag, in place of what was worn.
      */
-    static final HeroPreset SECOND_TIER = new HeroPreset(0, 0, 0, SkillPick.NONE, 0, Stream.of(PaladinWeapons.SPEAR,
-        ArcherWeapons.LONGBOW, MageWeapons.EMBER_STAFF, RougeWeapons.FANGS, Helmets.CHAIN_COIF, Chestplates.CHAIN_MAIL,
-        Boots.CHAIN_BOOTS).map(ItemInstance::plain).toList(), List.of());
+    private static void wear(InventoryComponent inventory, List<ItemInstance> gear) {
+        for (var item : gear) {
+            int slot = InventoryComponent.slotCell(item.def().type().slots.iterator().next()), cell = inventory.firstFree();
+            inventory.remove(slot);
+            if (!inventory.store(item) || !inventory.move(cell, slot))
+                throw new IllegalStateException("cannot wear " + item.def().id());
+        }
+    }
 
     /**
      * How a hero moves against the boss; it attacks whenever it is in range.
@@ -95,6 +101,13 @@ final class BossFight {
      * {@code rolls} decides every chance of the fight, such as crits.
      */
     BossFight(RoomCatalog rooms, int depth, long rolls, HeroClass... heroes) {
+        this(rooms, depth, rolls, hero -> FoundGear.of(hero, depth, new SplittableRandom(rolls)), heroes);
+    }
+
+    /**
+     * Every hero wearing what {@code gear} says.
+     */
+    BossFight(RoomCatalog rooms, int depth, long rolls, Function<HeroClass, List<ItemInstance>> gear, HeroClass... heroes) {
         this.heroes = heroes;
         int[] connections = new int[heroes.length];
         for (int i = 0; i < heroes.length; i++) connections[i] = i + 1;
@@ -105,8 +118,11 @@ final class BossFight {
             room.pick(c, heroes[c - 1]);
         }
         room.start(1);
-        party = Party.fresh(room, SECOND_TIER, new MemorySaveStore(), "game", seedWithBossAt(depth), () -> 1000);
-        for (int c : connections) party.bind(c);
+        party = Party.fresh(room, null, new MemorySaveStore(), "game", seedWithBossAt(depth), () -> 1000);
+        for (int c : connections) {
+            party.bind(c);
+            wear(party.players().get(c).sheet.inventory(), gear.apply(heroes[c - 1]));
+        }
         var id = RoomId.boss(depth);
         match = new Match(Place.room(id, rooms.build(party.request(id), null).level(), party.route(depth)),
             party.levelState(id), new PartySize(heroes.length), outbox, new SplittableRandom(rolls), party.record());
@@ -139,13 +155,14 @@ final class BossFight {
     }
 
     /**
-     * Plays on for at most {@code seconds}, all in {@code style}, until the boss is dead; the seconds of the fight so
-     * far, or -1 when it still lives.
+     * Plays on for at most {@code seconds}, all in {@code style}, until the boss or every hero is dead; the seconds of the
+     * fight so far, or -1 when the boss still lives.
      */
     float play(Style style, float seconds) {
         for (int i = 0; i < seconds * Network.TICK_RATE; i++) {
             var boss = boss();
             if (boss == null || health(boss).isDead()) return ticks * Network.TICK;
+            if (IntStream.rangeClosed(1, heroes.length).allMatch(c -> hero(c) == null || health(hero(c)).isDead())) return -1;
             for (int c = 1; c <= heroes.length; c++) if (hero(c) != null && !health(hero(c)).isDead())
                 match.handle(c, input(style, hero(c), boss));
             match.tick(Network.TICK);
@@ -269,7 +286,14 @@ final class BossFight {
     }
 
     /**
-     * How many of the things that hold the boss still while others see them coming go on now.
+     * Whether the boss lies stunned, which holds it still too, but is the party's chance and no attack.
+     */
+    boolean stunned() {
+        return boss() != null && boss().hasComponent(StunnedComponent.class);
+    }
+
+    /**
+     * How many of the things that hold the boss still go on now: attacks others see coming, and a stun.
      */
     int attacks() {
         var boss = boss();

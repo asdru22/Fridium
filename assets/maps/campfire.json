@@ -42,6 +42,7 @@
 	{ "kind": "hero", "f": 11, "g": 3 },
 	{ "kind": "campfire", "f": 7, "g": 6 },
 	{ "kind": "npc", "f": 5, "g": 6, "npc": "merchant" },
+	{ "kind": "npc", "f": 9, "g": 6, "npc": "blacksmith" },
 	{ "kind": "door", "f": 13, "g": 3, "to": "entrance", "turn": 3 },
 	{ "kind": "door", "f": 4, "g": 11, "to": "main" }
 ]

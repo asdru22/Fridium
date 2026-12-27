@@ -1,10 +1,13 @@
 package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.combat.AttackBoost;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Combo;
+import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
+import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.components.combat.FollowUpComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
@@ -23,7 +26,8 @@ import java.util.random.RandomGenerator;
  * {@link HealthComponent} inside the weapon's shape, sized by the attacker's {@link Stat#RANGE}. Each target gets its own
  * damage and crit roll, scaled by the first strike's share of the weapon's {@link Combo}, then {@link HitResolver#land}
  * applies it with knockback ({@link Stat#KNOCKBACK}), invulnerability frames, a flash and a damage number. Invulnerable
- * targets and allies are skipped. Those hit are kept for the combo's next strikes ({@link FollowUpSystem}).
+ * targets and allies are skipped. Those hit are kept for the combo's next strikes ({@link FollowUpSystem}), and for those
+ * of an attack its perks have made again ({@link AttackBoost}).
  */
 public final class AttackInputSystem implements GameSystem {
     /**
@@ -50,17 +54,20 @@ public final class AttackInputSystem implements GameSystem {
             if (aim.isEmpty() || weapon == null) return;
             var dir = aim.get().dir;
             if (!Combat.startAttack(attacker, melee.clock, dir, hits.record())) return;
+            var boost = hits.attackStarted(attacker, melee.clock);
+            var attack = WeaponAttack.of(attacker).map(a -> a.scaled(boost.power())).orElse(null);
 
             float range = Combat.stat(attacker, Stat.RANGE);
             float knockback = Combat.stat(attacker, Stat.KNOCKBACK);
-            var combo = weapon.combo();
-            double share = combo.share(0);
+            var combo = weapon.combo().repeated(boost.repeats());
+            int[] landed = {0};
             // A new attack replaces the strikes left of the last one.
             var followUp = attacker.getOrAdd(FollowUpComponent.class, FollowUpComponent::new);
             followUp.targets.clear();
             followUp.dir.set(dir);
             followUp.knockback = knockback;
             followUp.combo = combo;
+            followUp.attack = attack;
             followUp.next = 1;
             followUp.timer = combo.interval();
             Hits.eachTarget(world, hits, attacker, (target, t) -> {
@@ -69,9 +76,11 @@ public final class AttackInputSystem implements GameSystem {
                 // Push away from the attacker; straight along the aim if they overlap exactly.
                 var away = offset.isZero() ? dir : offset;
                 if (combo.strikes() > 1) followUp.targets.add(target);
-                Combat.attack(attacker, rng).map(hit -> hit.scaled(share))
-                    .ifPresent(hit -> hits.land(attacker, target, hit, away, knockback));
+                if (attack == null) return;
+                var hit = attack.roll(rng, combo.crits(0)).scaled(combo.share(0));
+                if (hits.land(attacker, target, hit, away, knockback) == Hit.Result.LANDED) landed[0]++;
             });
+            hits.swung(attacker, landed[0]);
         });
     }
 }

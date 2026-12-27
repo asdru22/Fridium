@@ -15,6 +15,14 @@ public enum ProjectileStyle {
      */
     LIGHT_BEAM,
     /**
+     * A bolt like {@link #LIGHT_BEAM}'s, of golden sunlight.
+     */
+    SUNBEAM,
+    /**
+     * A bolt like {@link #LIGHT_BEAM}'s, of violet lightning.
+     */
+    STORM,
+    /**
      * A ball of fire: a yellow-white core in an orange blaze, trailing red flame.
      */
     FIREBALL,

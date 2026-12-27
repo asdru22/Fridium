@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.Level;
-import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 
 import java.util.Optional;
@@ -18,7 +18,7 @@ public final class BigAreas implements RoomSource {
      * the numbers in {@code content/terrain} included, so a saved room's state, kept by marker tile, is dropped rather
      * than applied to other tiles.
      */
-    static final int VERSION = 5;
+    static final int VERSION = 7;
     /**
      * How the pin of every room built here starts; the id of its terrain follows.
      */
@@ -52,7 +52,7 @@ public final class BigAreas implements RoomSource {
         int depth = request.room().depth();
         var sides = request.exits().stream().filter(exit -> exit.way() == Exit.Way.BRANCH).map(Exit::name).toList();
         var order = new AreaOrder(depth, name(request, Exit.Way.ENTRANCE), name(request, Exit.Way.MAIN), sides,
-            LootTiers.of(depth).chest(), request.contents().npcs());
+            LootTables.CHEST, request.contents().npcs());
         return request.zone().terrain().area(order, request.seed());
     }
 

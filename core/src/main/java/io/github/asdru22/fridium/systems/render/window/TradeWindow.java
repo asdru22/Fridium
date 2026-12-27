@@ -171,7 +171,7 @@ public final class TradeWindow extends Popup {
         boolean detailed = controls.down(Action.DETAILS_MODIFIER);
         var item = cell.item();
         tooltip.item(cell.index(), detailed, item,
-            ItemTooltip.of(item, inventory, stats.get(), progress.level, detailed));
+            ItemTooltip.of(item, inventory, stats.get(), detailed));
     }
 
     /**

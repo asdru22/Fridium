@@ -120,6 +120,10 @@ public enum Stat {
      */
     JUMP_STRENGTH(OTHER, 0),
     /**
+     * Jumps a hero may make in the air before it lands again.
+     */
+    AIR_JUMPS(OTHER, 0),
+    /**
      * Moves loot toward the better: each point adds an entry's quality to its weight in a
      * {@link io.github.asdru22.fridium.content.loot.LootTable}. 0, what nothing grants, changes no drop; below 0 makes
      * good loot rarer, so it has no minimum.

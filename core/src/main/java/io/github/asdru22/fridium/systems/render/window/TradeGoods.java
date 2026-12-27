@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.render.window;
 
-import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Protocol;
 
@@ -52,8 +51,7 @@ public final class TradeGoods {
         merchant = state.npc;
         var now = new ArrayList<Entry>();
         for (int i = 0; i < state.items.length; i++)
-            now.add(new Entry(state.items[i] == null ? null : ItemInstance.plain(Items.get(state.items[i])),
-                state.prices[i]));
+            now.add(new Entry(ItemInstance.of(state.items[i]), state.prices[i]));
         entries = List.copyOf(now);
         if (gone(chosen)) chosen = NONE;
         if (gone(asked)) asked = NONE;

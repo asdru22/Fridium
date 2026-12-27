@@ -7,13 +7,15 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.BraceUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Map;
 
 /**
  * While Guard is up, allies behind the hero within {@code cover} tiles take no damage, and when it ends {@code share} of
  * all the damage blocked meanwhile (0.5 for half), theirs included, bursts out on every foe within {@code radius}
- * tiles, {@code most} at most. It ends in a burst for any reason but the hero's death; leaving the level forgets what was
+ * tiles, {@code most} at most, grown by the level of the hero's weapon as the
+ * blocked damage grows with the foes. It ends in a burst for any reason but the hero's death; leaving the level forgets what was
  * blocked. {@link io.github.asdru22.fridium.systems.ability.BastionSystem} does both, through a
  * {@link BastionComponent}.
  */
@@ -38,14 +40,14 @@ public record Bastion(float cover, double share, double most, float radius) impl
     }
 
     /**
-     * What the burst deals once {@code blocked} damage was blocked.
+     * What the burst of a hero of {@code strength} deals once {@code blocked} damage was blocked.
      */
-    public double burst(double blocked) {
-        return Math.min(most, blocked * share);
+    public double burst(double blocked, Strength strength) {
+        return Math.min(most * strength.damage(), blocked * share);
     }
 
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        return Map.of("cover", (double) cover, "share", share * 100, "most", most, "radius", (double) radius);
+        return Map.of("cover", (double) cover, "share", share * 100, "most", most * stats.strength().damage(), "radius", (double) radius);
     }
 }

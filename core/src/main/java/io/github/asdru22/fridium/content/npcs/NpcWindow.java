@@ -12,5 +12,9 @@ public enum NpcWindow {
     /**
      * Enchantments for coins, each item's offers its own.
      */
-    ENCHANT
+    ENCHANT,
+    /**
+     * An item's level raised to the depth being played, for coins.
+     */
+    RAISE
 }

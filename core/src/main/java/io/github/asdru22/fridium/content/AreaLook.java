@@ -30,6 +30,10 @@ public record AreaLook(int outline, int fill, boolean pulse) implements AreaShap
      * Yellow, filled: the glow of a campfire that still heals.
      */
     public static final AreaLook WARMTH = new AreaLook(0xFFC04DFF, 0xFFC04D48, true);
+    /**
+     * Pale blue, filled: where time passes slower for foes.
+     */
+    public static final AreaLook SLOW = new AreaLook(0x8FB8FFFF, 0x8FB8FF38, true);
 
     @Override
     public void mark(Entity e, float radius) {

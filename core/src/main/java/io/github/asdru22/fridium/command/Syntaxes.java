@@ -26,6 +26,10 @@ public final class Syntaxes {
     public static final Param<Change> CHANGE =
         new Param.Choice<>("add|set|remove", () -> List.of(Change.values()), change -> change.word);
     public static final Param<Integer> COUNT = new Param.Whole("count", 1, 20);
+    /**
+     * Up to well past any depth a party gets to; higher ones only make numbers nobody can read.
+     */
+    public static final Param<Integer> ITEM_LEVEL = new Param.Whole("level", 1, 100);
     public static final Param<Integer> AMOUNT = new Param.Whole("amount", 0, MOST);
     public static final Param<Float> SECONDS = new Param.Decimal("seconds", 0.1f, 100_000);
     /**
@@ -34,7 +38,7 @@ public final class Syntaxes {
     public static final Param<Float> AMPLIFIER = new Param.Decimal("amplifier", 0.1f, 100);
 
     public static final Syntax SUMMON = Syntax.of("summon", 1, WHO, COUNT);
-    public static final Syntax GIVE = Syntax.of("give", 1, ITEM, COUNT);
+    public static final Syntax GIVE = Syntax.of("give", 1, ITEM, COUNT, ITEM_LEVEL);
     public static final Syntax COIN = Syntax.of("coin", 2, CHANGE, AMOUNT);
     public static final Syntax XP = Syntax.of("xp", 2, CHANGE, AMOUNT);
     public static final Syntax SKILL_POINTS = Syntax.of("skillpoints", 2, CHANGE, AMOUNT);

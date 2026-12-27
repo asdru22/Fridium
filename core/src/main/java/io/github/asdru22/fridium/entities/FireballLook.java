@@ -24,9 +24,9 @@ public final class FireballLook implements ProjectileLook {
     private static final Color BLAZE_COLOR = new Color(1f, 0.55f, 0.12f, 1f);
     private static final Color TAIL_COLOR = new Color(0.85f, 0.18f, 0.08f, 1f);
     /**
-     * The colours of its embers.
+     * The colours of its embers, and of those that rise from whoever burns ({@link EffectSparks}).
      */
-    private static final Color[] EMBERS = {CORE_COLOR, BLAZE_COLOR, TAIL_COLOR, new Color(1f, 0.78f, 0.25f, 1f)};
+    static final Color[] EMBERS = {CORE_COLOR, BLAZE_COLOR, TAIL_COLOR, new Color(1f, 0.78f, 0.25f, 1f)};
 
     private final Color color = new Color();
 

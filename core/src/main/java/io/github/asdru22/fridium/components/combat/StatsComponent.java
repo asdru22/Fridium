@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.stats.Loadout;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
+import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -16,6 +17,10 @@ public final class StatsComponent implements Component {
     private final StatNode equipment = StatNode.group();
     private final StatNode skills = StatNode.group();
     private final StatNode effects = StatNode.group();
+    /**
+     * What the level of the worn weapon makes of its abilities.
+     */
+    private Strength strength = Strength.NONE;
 
     public StatsComponent() {
         root.addChild(equipment);
@@ -52,11 +57,19 @@ public final class StatsComponent implements Component {
     }
 
     /**
-     * Replaces every equipment modifier with those of {@code loadout}.
+     * Replaces every equipment modifier, and the {@link #strength}, with those of {@code loadout}.
      */
     public void setEquipment(Loadout loadout) {
         equipment.clearChildren();
         equipment.addChild(loadout.stats());
+        strength = loadout.strength();
+    }
+
+    /**
+     * What the level of the worn weapon makes of flat damage and heals of abilities; {@link Strength#NONE} without one.
+     */
+    public Strength strength() {
+        return strength;
     }
 
     /**
@@ -76,10 +89,19 @@ public final class StatsComponent implements Component {
     }
 
     /**
-     * Damage of an ability that deals {@code abilityBase} flat damage, through {@link Stat#ABILITY_DAMAGE}. With no
-     * base value or modifiers for that stat, this is {@code abilityBase}.
+     * Damage of an ability that deals {@code abilityBase} flat damage at level 1, grown by the worn weapon's level
+     * ({@link #strength}), then through {@link Stat#ABILITY_DAMAGE}. With neither, this is {@code abilityBase}.
      */
     public double abilityDamage(double abilityBase) {
-        return root.evaluate(Stat.ABILITY_DAMAGE, abilityBase + base.getOrDefault(Stat.ABILITY_DAMAGE, 0.0));
+        return abilityDamage(abilityBase, strength);
+    }
+
+    /**
+     * {@link #abilityDamage(double)} of {@code strength} in place of what the weapon worn now gives, such as that a totem
+     * was planted with. Flat {@link Stat#ABILITY_DAMAGE} is added as it is: that of an enchantment has grown with its own
+     * item.
+     */
+    public double abilityDamage(double abilityBase, Strength strength) {
+        return root.evaluate(Stat.ABILITY_DAMAGE, abilityBase * strength.damage() + base.getOrDefault(Stat.ABILITY_DAMAGE, 0.0));
     }
 }

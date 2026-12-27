@@ -2,9 +2,12 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
-import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.loot.LootPlace;
+import io.github.asdru22.fridium.content.loot.RarityOdds;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.server.save.GameSave;
+import io.github.asdru22.fridium.server.save.SavedItem;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -28,50 +31,55 @@ final class Stock {
      */
     static final int PER_PLAYER = 2, EXTRA = 1;
 
-    private final List<ItemDef> items;
+    private static final RarityOdds ODDS = RarityOdds.ORDINARY;
+
+    private final List<ItemInstance> items;
     private final boolean[] sold;
 
-    private Stock(List<ItemDef> items, boolean[] sold) {
+    private Stock(List<ItemInstance> items, boolean[] sold) {
         this.items = List.copyOf(items);
         this.sold = sold;
     }
 
     /**
-     * A stock for a party of {@code players} with heroes of the classes {@code heroes}, out of {@code pool}: first an
-     * item for each class, one its heroes can use, then any others, no item twice as long as the pool lasts.
+     * A stock for a party of {@code players} with heroes of the classes {@code heroes}, out of {@code pool} as found at
+     * {@code place}: first an item for each class, one that suits it, then any others, no item twice as long as the pool
+     * lasts. As rare as what a chest there gives.
      *
-     * @throws IllegalArgumentException if {@code pool} is empty
+     * @throws IllegalArgumentException if nothing of {@code pool} is found there
      */
-    static Stock roll(Collection<ItemDef> pool, EnumSet<HeroClass> heroes, int players, SplittableRandom rng) {
-        if (pool.isEmpty()) throw new IllegalArgumentException("Nothing to sell");
+    static Stock roll(Collection<ItemDef> pool, LootPlace place, EnumSet<HeroClass> heroes, int players,
+                      SplittableRandom rng) {
+        var goods = pool.stream().filter(item -> ODDS.gives(item.rarity(), place)).toList();
+        if (goods.isEmpty()) throw new IllegalArgumentException("Nothing to sell");
         var items = new ArrayList<ItemDef>();
         for (var hero : heroes) {
             var def = Heroes.of(hero);
-            draw(pool, items, item -> def.canUse(item.type()), rng);
+            draw(goods, place, items, item -> item.suits(def), rng);
         }
-        while (items.size() < PER_PLAYER * players + EXTRA) draw(pool, items, item -> true, rng);
-        return new Stock(items, new boolean[items.size()]);
+        while (items.size() < PER_PLAYER * players + EXTRA) draw(goods, place, items, item -> true, rng);
+        return new Stock(items.stream().map(item -> ItemInstance.plain(item, place.level())).toList(),
+            new boolean[items.size()]);
     }
 
     /**
-     * Adds to {@code drawn} one item of {@code pool} that {@code fits}, one not drawn yet if there is any; none if
+     * Adds to {@code drawn} one item of {@code goods} that {@code fits}, one not drawn yet if there is any; none if
      * nothing fits.
      */
-    private static void draw(Collection<ItemDef> pool, List<ItemDef> drawn, Predicate<ItemDef> fits,
+    private static void draw(Collection<ItemDef> goods, LootPlace place, List<ItemDef> drawn, Predicate<ItemDef> fits,
                              SplittableRandom rng) {
-        var fitting = pool.stream().filter(fits).toList();
+        var fitting = goods.stream().filter(fits).toList();
         var fresh = fitting.stream().filter(item -> !drawn.contains(item)).toList();
-        var from = fresh.isEmpty() ? fitting : fresh;
-        if (!from.isEmpty()) drawn.add(from.get(rng.nextInt(from.size())));
+        ODDS.pick(fresh.isEmpty() ? fitting : fresh, place, 0, rng).ifPresent(drawn::add);
     }
 
     /**
-     * @throws IllegalArgumentException if {@code saved} names an item that does not exist, or is cut short
+     * @throws IllegalArgumentException if {@code saved} names an item that does not exist or has a level below 1, or is cut short
      */
     static Stock restore(GameSave.SavedStock saved) {
         if (saved.items.length != saved.sold.length) throw new IllegalArgumentException("A stock cut short");
-        var items = new ArrayList<ItemDef>();
-        for (var id : saved.items) items.add(Items.get(id));
+        var items = new ArrayList<ItemInstance>();
+        for (var item : saved.items) items.add(item.toItem());
         return new Stock(items, saved.sold.clone());
     }
 
@@ -82,7 +90,7 @@ final class Stock {
         var saved = new GameSave.SavedStock();
         saved.f = f;
         saved.g = g;
-        saved.items = items.stream().map(ItemDef::id).toArray(String[]::new);
+        saved.items = items.stream().map(item -> SavedItem.of(item, null)).toArray(SavedItem[]::new);
         saved.sold = sold.clone();
         return saved;
     }
@@ -101,7 +109,7 @@ final class Stock {
     /**
      * What entry {@code entry} holds, or held before it was sold.
      */
-    ItemDef item(int entry) {
+    ItemInstance item(int entry) {
         return items.get(entry);
     }
 
@@ -113,7 +121,7 @@ final class Stock {
      * Coins entry {@code entry} costs.
      */
     int price(int entry) {
-        return (int) Math.round(MARKUP * item(entry).value());
+        return (int) Math.round(MARKUP * item(entry).def().value());
     }
 
     /**

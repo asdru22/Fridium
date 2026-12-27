@@ -12,6 +12,7 @@ public final class StateFields {
         new ManaField(),
         new LevelField(),
         new ReachField(),
+        new AttackField(),
         new EffectsField(),
         new UnkillableField(),
         new CooldownsField(),

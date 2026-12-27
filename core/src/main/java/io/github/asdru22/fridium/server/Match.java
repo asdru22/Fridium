@@ -17,8 +17,8 @@ import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
-import io.github.asdru22.fridium.content.loot.LootTier;
-import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
@@ -55,6 +55,7 @@ import io.github.asdru22.fridium.systems.ability.ManaSystem;
 import io.github.asdru22.fridium.systems.ability.SanctuarySystem;
 import io.github.asdru22.fridium.systems.ability.TotemSystem;
 import io.github.asdru22.fridium.systems.ai.AggroSystem;
+import io.github.asdru22.fridium.systems.ai.CalledPetSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.ai.LeashSystem;
 import io.github.asdru22.fridium.systems.ai.RoamSystem;
@@ -187,7 +188,7 @@ final class Match {
             this.outbox.toAll(change.toMessage(snapshots.tick()));
         });
         pickups = new PickupSystem(this::pickedUp);
-        chests = new ChestSystem(this::chestRolls, ids, (connection, chest) ->
+        chests = new ChestSystem(this::chestRolls, ids, this::heroOf, place.chestLoot(), (connection, chest) ->
             player(connection).ifPresent(player -> recorder.opened(chest, player.uid)));
         var hits = new HitResolver(rng, this.record);
         var campfires = new Campfires(hits.healing(), recorder, ids);
@@ -216,12 +217,16 @@ final class Match {
         world
             .addSystem(new MovementStatsSystem())
             .addSystem(new CooldownSystem())
-            .addSystem(new PlayerInputSystem(level, this.record::abilityUsed))
+            .addSystem(new PlayerInputSystem(level, hits, this.record::abilityUsed))
             .addSystem(new ArtefactSystem(hits))
+            .addSystem(new PerkTickSystem())
             .addSystem(new SanctuarySystem())
             .addSystem(new LeashSystem())
+            .addSystem(new CalledPetSystem())
             .addSystem(new PillarBoundSystem(level))
+            .addSystem(new SlowFieldSystem())
             .addSystem(new EffectRuleSystem())
+            .addSystem(new FoesSystem())
             .addSystem(new BastionSystem(hits))
             .addSystem(new AggroSystem())
             .addSystem(new RoamSystem(nav, rng))
@@ -245,9 +250,11 @@ final class Match {
             .addSystem(new AbsorbSystem())
             .addSystem(new AttackInputSystem(rng, hits))
             .addSystem(new FollowUpSystem(rng, hits))
+            .addSystem(new RepeatShotSystem())
             .addSystem(new ShootInputSystem(hits))
             .addSystem(new ArrowRainSystem(rng))
             .addSystem(new TotemSystem(hits))
+            .addSystem(new BurnSystem(hits))
             .addSystem(new AftermathSystem(hits))
             .addSystem(new AreaFlashSystem())
             .addSystem(new AnimationSystem())
@@ -256,7 +263,7 @@ final class Match {
             .addSystem(new MobClearSystem(recorder::killed))
             .addSystem(new DoorLockSystem())
             .addSystem(new StuckKeeperSystem(level, nav))
-            .addSystem(new MobLootSystem(rng, this.outbox::connections, ids))
+            .addSystem(new MobLootSystem(rng, this.outbox::connections, ids, this::heroOf, place.loot()))
             .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
                 @Override
                 public void gainXp(int connection, int amount, Vector3 at) {
@@ -279,10 +286,10 @@ final class Match {
             .addSystem(snapshots);
         // The level the game starts on is no room of the run, so it has no depth.
         var growth = place.room() == null ? MobGrowth.NONE : MobGrowth.atDepth(place.room().depth());
-        commands = new Commands(world, level, size, growth, tier(), rng, npc -> npcs.came(npc, party()));
+        commands = new Commands(world, level, size, growth, place.loot(), rng, npc -> npcs.came(npc, party()));
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
 
-        var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth, tier());
+        var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth, place.loot());
         spawner.spawn(place.doors());
         // What an NPC sells or did is kept in the room's state, which a level that counts for nothing does not save.
         if (place.rules().recorded()) spawner.spawnNpcs();
@@ -291,14 +298,14 @@ final class Match {
     }
 
     /**
-     * The loot of this level's depth; the level the game starts on, which has none, counts as the first.
+     * The hero the player of {@code connection}, who is in this match, plays, dead or alive.
      */
-    private LootTier tier() {
-        return LootTiers.of(place.room() == null ? 1 : place.room().depth());
+    private HeroDef heroOf(int connection) {
+        return Heroes.of(players.get(connection).sheet.kind());
     }
 
     /**
-     * What each kind of NPC does. A merchant sells items of this level's {@link #tier}.
+     * What each kind of NPC does. A merchant sells items as this level's {@link Place#loot} has them.
      */
     private Map<NpcWindow, NpcService> services() {
         var customers = new Customers() {
@@ -313,8 +320,9 @@ final class Match {
             }
         };
         return Map.of(
-            NpcWindow.TRADE, new TradeService(world, outbox, recorder, tier().items(), customers),
-            NpcWindow.ENCHANT, new EnchantService(outbox, recorder, customers));
+            NpcWindow.TRADE, new TradeService(world, outbox, recorder, place.loot(), customers),
+            NpcWindow.ENCHANT, new EnchantService(outbox, recorder, customers),
+            NpcWindow.RAISE, new SmithService(outbox, recorder, customers, place.depth()));
     }
 
     /**
@@ -635,7 +643,7 @@ final class Match {
 
     /**
      * Whether the game must be saved now, as a hero died for good or came back, a tile of the level changed, a chest was opened, a campfire used,
-     * enchantment offers were rolled or bought, or a merchant's stock was rolled or bought from since the last call:
+     * enchantment offers were rolled or bought, an item was raised, or a merchant's stock was rolled or bought from since the last call:
      * closing the game must not undo any of it, nor let a chest be opened twice. Forgets it.
      */
     boolean takeSaveDue() {

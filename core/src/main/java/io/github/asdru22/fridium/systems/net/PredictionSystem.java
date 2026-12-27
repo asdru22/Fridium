@@ -21,8 +21,8 @@ import io.github.asdru22.fridium.systems.input.ClientInputSystem;
  * is pressed.
  * <ul>
  * <li>Each new input is run through {@link Movement#step}, the movement code the server runs too: walking at the
- * {@link WasdMovementComponent} speed through the {@link Level}, jumping from the ground with {@link JumpComponent},
- * and falling under {@link GravityComponent} onto the ground.</li>
+ * {@link WasdMovementComponent} speed through the {@link Level}, jumping with {@link JumpComponent}, from the ground
+ * or as often in the air as it says, and falling under {@link GravityComponent} onto the ground.</li>
  * <li>When a snapshot arrives, prediction restarts from the server's position and replays the inputs the server has
  * not applied yet, dropping the rest. The gap between the old and the new prediction becomes an offset that fades
  * over a few frames; a gap wider than {@link #SNAP} tiles, after a teleport for instance, is jumped at once.</li>
@@ -79,6 +79,7 @@ public final class PredictionSystem implements GameSystem {
                 p.pending.clear();
                 p.applied = 0;
                 p.dashLeft = 0;
+                p.air.used = p.serverAirJumps;
                 p.pos.set(p.serverPos);
                 p.vel.set(p.serverVel);
                 p.offset.setZero();
@@ -106,6 +107,7 @@ public final class PredictionSystem implements GameSystem {
         p.pos.set(p.serverPos);
         p.vel.set(p.serverVel);
         p.dashLeft = p.serverDashLeft;
+        p.air.used = p.serverAirJumps;
         p.dashVel.set(p.serverVel.x, p.serverVel.y);
         for (var in : p.pending) step(p, in, params);
         p.applied = p.pending.size;
@@ -122,11 +124,11 @@ public final class PredictionSystem implements GameSystem {
     private void step(PredictionComponent p, PendingInput in, Movement.Params params) {
         float dashed = Math.min(p.dashLeft, in.dt());
         if (dashed > 0) {
-            Movement.step(level, p.pos, p.vel, in.moveF(), in.moveG(), in.jump(), p.dashVel, dashed, params);
+            Movement.step(level, p.pos, p.vel, in.moveF(), in.moveG(), in.jump(), p.air, p.dashVel, dashed, params);
             p.dashLeft -= dashed;
             if (dashed >= in.dt()) return;
         }
         boolean jump = in.jump() && dashed <= 0;
-        Movement.step(level, p.pos, p.vel, in.moveF(), in.moveG(), jump, null, in.dt() - dashed, params);
+        Movement.step(level, p.pos, p.vel, in.moveF(), in.moveG(), jump, p.air, null, in.dt() - dashed, params);
     }
 }

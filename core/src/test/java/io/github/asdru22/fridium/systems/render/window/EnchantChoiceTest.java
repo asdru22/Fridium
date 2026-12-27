@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.render.window;
 
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
-import io.github.asdru22.fridium.content.items.Chestplates;
+import io.github.asdru22.fridium.content.items.Armor;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -33,9 +33,9 @@ class EnchantChoiceTest {
     void open() {
         server.store(ItemInstance.plain(PaladinWeapons.DULL_SWORD).seen(3));
         server.move(0, WEAPON);
-        server.store(ItemInstance.plain(Chestplates.IRON_CHESTPLATE).seen(1));
-        server.store(ItemInstance.plain(Chestplates.IRON_CHESTPLATE).seen(2));
-        server.store(ItemInstance.plain(Chestplates.IRON_CHESTPLATE));
+        server.store(ItemInstance.plain(Armor.IRONCLAD_CHESTPLATE).seen(1));
+        server.store(ItemInstance.plain(Armor.IRONCLAD_CHESTPLATE).seen(2));
+        server.store(ItemInstance.plain(Armor.IRONCLAD_CHESTPLATE));
         report();
         choice.visit(ENCHANTER);
     }
@@ -145,7 +145,7 @@ class EnchantChoiceTest {
         assertEquals(NONE, choice.cell());
         assertFalse(choice.canAsk());
         // Another chestplate, picked up into the free cell.
-        server.store(ItemInstance.plain(Chestplates.IRON_CHESTPLATE).seen(8));
+        server.store(ItemInstance.plain(Armor.IRONCLAD_CHESTPLATE).seen(8));
         report();
         assertEquals(NONE, choice.cell());
     }

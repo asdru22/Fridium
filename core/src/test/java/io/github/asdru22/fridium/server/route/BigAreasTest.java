@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.loot.LootTables;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
@@ -215,15 +214,15 @@ class BigAreasTest {
     }
 
     /**
-     * Every second area has both, each with a place of its own.
+     * Every area has two, each with a place of its own.
      */
     @Test
-    void aMerchantStandsInEveryBigAreaOfTheRunAndAnEnchanterInEverySecond() {
+    void aMerchantStandsInEveryBigAreaOfTheRunWithAnEnchanterAndABlacksmithInTurns() {
         everywhere(area -> {
             int number = area.request.zone().area().orElse(0);
             var due = new HashSet<String>();
             if (number > 0) due.add(Npcs.MERCHANT.id());
-            if (number > 0 && number % 2 == 0) due.add(Npcs.ENCHANTER.id());
+            if (number > 0) due.add((number % 2 == 0 ? Npcs.BLACKSMITH : Npcs.ENCHANTER).id());
             var there = area.level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList();
             assertEquals(due, new HashSet<>(there), area.toString());
             assertEquals(due.size(), there.size(), area.toString());
@@ -235,7 +234,7 @@ class BigAreasTest {
     }
 
     /**
-     * As every second area has: here in any area, small ones too.
+     * As every area has: here with the enchanter in any of them.
      */
     @Test
     void twoNpcsFitInAnyAreaApartFromEachOther() {
@@ -243,7 +242,7 @@ class BigAreasTest {
             var request = area.request;
             var sides = request.exits().stream().filter(exit -> exit.way() == Exit.Way.BRANCH).map(Exit::name).toList();
             var order = new AreaOrder(request.room().depth(), Exit.Way.ENTRANCE.id, Exit.Way.MAIN.id, sides,
-                LootTiers.of(request.room().depth()).chest(), List.of(Npcs.MERCHANT, Npcs.ENCHANTER));
+                LootTables.CHEST, List.of(Npcs.MERCHANT, Npcs.ENCHANTER));
             return new Built(request, request.zone().terrain().area(order, request.seed()), null);
         }).forEach(area -> {
             var npcs = area.npcs();
@@ -252,7 +251,7 @@ class BigAreasTest {
             assertTrue(apart >= 4, "NPCs " + apart + " apart in " + area);
             reachable(area);
             int depth = area.request.room().depth();
-            // On the smallest land the second may end up well off the way; the sixth area comes later than that.
+            // On the smallest land the second may end up well off the way.
             if (depth >= 6) npcsNearTheWay(area);
             int mobs = area.level.markers(MarkerKind.MOB).size();
             if (!area.castle()) assertTrue(mobs >= AreaSize.at(depth).mobs().min(), mobs + " mobs in " + area);
@@ -337,9 +336,9 @@ class BigAreasTest {
     }
 
     @Test
-    void chestsAreOfTheDepthsTier() {
+    void chestsAreOrdinaryAtEveryDepth() {
         everywhere(area -> {
-            var table = LootTables.id(LootTiers.of(area.request.room().depth()).chest());
+            var table = LootTables.CHEST_ID;
             var chests = area.level.markers(MarkerKind.CHEST);
             assertEquals(AreaSize.CHESTS, chests.size(), area.toString());
             for (var chest : chests) assertEquals(table, chest.ref(), area.toString());

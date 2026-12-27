@@ -1,9 +1,10 @@
 package io.github.asdru22.fridium.content;
 
 import io.github.asdru22.fridium.combat.perks.WeaponHits;
+import io.github.asdru22.fridium.content.loot.Finder;
+import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
@@ -78,8 +79,8 @@ class ContentTest {
             assertSame(e, Enchantments.get(e.id()));
             assertTrue(e.maxLevel() >= 1, e.id());
             for (int level = 1; level <= e.maxLevel(); level++) {
-                assertNotNull(e.bonuses(level), e.id());
-                assertNotNull(e.perks(level), e.id());
+                assertNotNull(e.bonuses(level, 1), e.id());
+                assertNotNull(e.perks(level, 1), e.id());
             }
         }
         assertThrows(IllegalArgumentException.class, () -> Enchantments.get("no-such-enchantment"));
@@ -103,7 +104,17 @@ class ContentTest {
     void enchantmentsOfWeaponsActOnItsHitsOnly() {
         for (var e : Enchantments.all())
             if (e.kinds().stream().anyMatch(type -> type.fits(EquipSlot.WEAPON)))
-                for (var perk : e.perks(1)) assertInstanceOf(WeaponHits.class, perk, e.id());
+                for (var perk : e.perks(1, 1)) assertInstanceOf(WeaponHits.class, perk, e.id());
+    }
+
+    /**
+     * What is special about a weapon is so about its own hits only.
+     */
+    @Test
+    void perksOfWeaponsActOnItsHitsOnly() {
+        for (var item : Items.all())
+            if (item.type().fits(EquipSlot.WEAPON))
+                for (var perk : item.perks(1)) assertInstanceOf(WeaponHits.class, perk, item.id());
     }
 
     @Test
@@ -141,21 +152,21 @@ class ContentTest {
     }
 
     /**
-     * Else a set's bonus could never be had, nor a hero find a weapon it can use at some depth.
+     * Else a set's bonus could never be had, nor a hero find a weapon it can use.
      */
     @Test
-    void chestsDropEverySetPieceAndAWeaponForEveryHeroInEveryTier() {
-        var rng = new java.util.SplittableRandom(1);
-        var found = new java.util.HashSet<ItemDef>();
-        for (var tier : LootTiers.ALL) {
-            var ofTier = new java.util.HashSet<ItemDef>();
-            for (int i = 0; i < 5_000; i++) ofTier.addAll(tier.chest().roll(rng, 0));
-            for (var heroClass : HeroClass.values())
-                assertTrue(ofTier.stream().anyMatch(item -> Heroes.of(heroClass).weapons().contains(item.type())),
-                    tier.fromDepth() + " " + heroClass);
-            found.addAll(ofTier);
+    void chestsDropAWeaponForEveryHeroFromTheStartAndEveryItemInTheEnd() {
+        for (var hero : HeroClass.values()) {
+            var rng = new java.util.SplittableRandom(1);
+            var early = new java.util.HashSet<ItemDef>();
+            var late = new java.util.HashSet<ItemDef>();
+            for (int i = 0; i < 20_000; i++) {
+                early.addAll(LootTables.CHEST.roll(rng, new Finder(Heroes.of(hero), 0, LootPlace.NO_ROOM)));
+                late.addAll(LootTables.CHEST.roll(rng, new Finder(Heroes.of(hero), 0, LootPlace.NO_ROOM.prize())));
+            }
+            assertTrue(early.stream().anyMatch(item -> Heroes.of(hero).weapons().contains(item.type())), hero.name());
+            assertEquals(java.util.Set.copyOf(Items.all()), late, hero.name());
         }
-        for (var item : Items.all()) assertTrue(found.contains(item), item.id());
     }
 
     @Test
@@ -261,11 +272,11 @@ class ContentTest {
         Text.load(new FileHandle(new File("../assets/i18n/strings")), language);
         var stats = new StatsComponent();
         for (var item : Items.all())
-            if (item.type() == ItemType.ARTEFACT) assertFalse(Descriptions.of(item.description(), stats).contains("{"), item.id());
+            if (item.described()) assertFalse(Descriptions.of(item.description(3), stats).contains("{"), item.id());
         for (var enchantment : Enchantments.all())
             for (int level = 1; level <= enchantment.maxLevel(); level++)
-                assertFalse(Descriptions.of(enchantment.description(level), stats).contains("{"), enchantment.id());
-        for (var set : ArmorSets.all()) assertFalse(Descriptions.of(set.description(), stats).contains("{"), set.id());
+                assertFalse(Descriptions.of(enchantment.description(level, 3), stats).contains("{"), enchantment.id());
+        for (var set : ArmorSets.all()) assertFalse(Descriptions.of(set.description(3), stats).contains("{"), set.id());
         for (var heroClass : HeroClass.values())
             for (var skill : SkillTrees.of(heroClass).nodes())
                 assertFalse(Descriptions.of(skill.description(), stats).contains("{"), skill.id());
@@ -285,8 +296,8 @@ class ContentTest {
 
     @Test
     void itemStatsAreFreshEachCall() {
-        assertNotSame(Artefacts.AMULET.stats(), Artefacts.AMULET.stats());
-        assertEquals(2, Artefacts.AMULET.stats().modifiers().size());
+        assertNotSame(ArcherWeapons.BOW.stats(), ArcherWeapons.BOW.stats());
+        assertEquals(ArcherWeapons.BOW.bonuses().size(), ArcherWeapons.BOW.stats().modifiers().size());
     }
 
     /**

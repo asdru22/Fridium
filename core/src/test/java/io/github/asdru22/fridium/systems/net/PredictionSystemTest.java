@@ -9,6 +9,8 @@ import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent.PendingInput;
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -120,6 +122,63 @@ class PredictionSystemTest {
         p.pending.add(right(3));
         world.update(0);
         assertEquals(4.1f, p.pos.x, 1e-4f, "walks on with no newer snapshot");
+    }
+
+    /**
+     * A hero that may jump once in the air, one block above the floor, where the server saw it use {@code used}.
+     */
+    private void inTheAir(int used) {
+        var jump = new JumpComponent(9);
+        jump.airJumps = 1;
+        hero.addComponent(JumpComponent.class, jump).addComponent(GravityComponent.class, new GravityComponent(30));
+        t.pos.z = Level.FLOOR_H + 1;
+        start();
+        p.serverPos.z = Level.FLOOR_H + 1;
+        p.serverAirJumps = used;
+        p.fresh = true;
+    }
+
+    private static PendingInput jump(int seq) {
+        return new PendingInput(seq, 0, 0, true, 1 / 60f);
+    }
+
+    @Test
+    void aJumpInTheAirIsReplayedWithAsManyLeftAsTheServerHad() {
+        inTheAir(0);
+        p.pending.add(jump(1));
+        world.update(0);
+        assertEquals(8.5f, p.vel.z, 1e-4f);
+        assertEquals(1, p.air.used);
+
+        // Another snapshot from before that input: replayed, not refused as used up.
+        p.fresh = true;
+        world.update(0);
+        assertEquals(8.5f, p.vel.z, 1e-4f);
+        assertEquals(1, p.air.used);
+
+        // The server applied it: the next press finds none left.
+        p.ack = 1;
+        p.serverAirJumps = 1;
+        p.serverVel.set(0, 0, 8.5f);
+        p.fresh = true;
+        p.pending.add(jump(2));
+        world.update(0);
+        assertEquals(8, p.vel.z, 1e-4f, "only falls");
+        assertEquals(1, p.air.used);
+    }
+
+    @Test
+    void oneTheServerDidNotAllowIsTakenBack() {
+        inTheAir(0);
+        p.pending.add(jump(1));
+        world.update(0);
+        p.ack = 1;
+        p.serverAirJumps = 1;
+        p.serverVel.set(0, 0, -2);
+        p.fresh = true;
+        world.update(0);
+        assertEquals(-2, p.vel.z, 1e-4f);
+        assertEquals(1, p.air.used);
     }
 
     @Test

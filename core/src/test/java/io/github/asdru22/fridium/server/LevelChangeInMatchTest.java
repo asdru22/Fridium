@@ -174,7 +174,7 @@ class LevelChangeInMatchTest {
             Decos.all().iterator().next());
         state.change(change);
         var saved = state.toSave(CAVE);
-        assertEquals(12, GameSave.VERSION);
+        assertEquals(13, GameSave.VERSION);
         assertEquals("dirt air grass", saved.changes[0].blocks);
         assertEquals(change.deco().id(), saved.changes[0].deco);
         var level = map.copy();
@@ -234,6 +234,8 @@ class LevelChangeInMatchTest {
             var wall = "#".repeat(row.length());
             var level = Level.parse(wall, row.toString(), wall);
             if (request.contents().has(Content.MERCHANT)) level = MatchesTest.withNpc(level, Npcs.MERCHANT);
+            if (request.contents().has(Content.BLACKSMITH)) level = MatchesTest.withNpc(level, Npcs.BLACKSMITH);
+            if (request.contents().has(Content.ENCHANTER)) level = MatchesTest.withNpc(level, Npcs.ENCHANTER);
             return Optional.of(new BuiltRoom(level, "test"));
         }));
         var party = fresh(ANN);

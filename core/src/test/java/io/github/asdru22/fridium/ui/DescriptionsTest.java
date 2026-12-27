@@ -53,16 +53,16 @@ class DescriptionsTest {
 
     @Test
     void artefactCooldownFollowsCooldownReduction() {
-        var text = Descriptions.of(TestItems.ORB.description(),
+        var text = Descriptions.of(TestItems.ORB.description(1),
             new StatsComponent().with(Stat.COOLDOWN_REDUCTION, 50));
         assertTrue(text.contains("Recharges in 1.5s."), text);
     }
 
     @Test
     void enchantmentNamesItsNumbersAtItsLevel() {
-        assertEquals("+8% dodge chance", Descriptions.of(Enchantments.EVASION.description(2), new StatsComponent()));
-        assertEquals("+15 defense", Descriptions.of(Enchantments.PROTECTION.description(3), new StatsComponent()));
+        assertEquals("+8% dodge chance", Descriptions.of(Enchantments.EVASION.description(2, 1), new StatsComponent()));
+        assertEquals("+15 defense", Descriptions.of(Enchantments.PROTECTION.description(3, 1), new StatsComponent()));
         assertEquals("Deals 6 damage back to attackers",
-            Descriptions.of(Enchantments.THORNS.description(3), new StatsComponent()));
+            Descriptions.of(Enchantments.THORNS.description(3, 1), new StatsComponent()));
     }
 }

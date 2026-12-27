@@ -53,6 +53,7 @@ class HeroSheetDataTest {
         var data = paladin();
         var item = new SavedItem();
         item.id = "no_such_item";
+        item.level = 1;
         item.enchants = new String[0];
         item.levels = new int[0];
         data.bag = new SavedItem[]{item};
@@ -62,6 +63,7 @@ class HeroSheetDataTest {
     private static SavedItem item(String id, String enchant, int level, String offer) {
         var item = new SavedItem();
         item.id = id;
+        item.level = 6;
         item.enchants = new String[]{enchant};
         item.levels = new int[]{level};
         item.offers = new String[]{offer};
@@ -72,11 +74,11 @@ class HeroSheetDataTest {
 
     @Test
     void enchantmentsAnItemCannotHoldAnyMoreAreDroppedAndItsOffersMadeAnew() {
-        var artefact = item("amulet", "growth", 2, "siphon").toItem();
+        var artefact = item("champions_amulet", "growth", 2, "siphon").toItem();
         assertTrue(artefact.enchants().isEmpty());
         assertTrue(artefact.offers().list().isEmpty());
 
-        var helmet = item("helmet", "siphon", 2, "protection");
+        var helmet = item("ironclad_helmet", "siphon", 2, "protection");
         assertEquals(2, helmet.toItem().level(Enchantments.SIPHON));
         assertEquals(3, helmet.toItem().offers().list().size());
         assertEquals(helmet.toItem(), helmet.toItem(), "the same on every load");
@@ -84,10 +86,24 @@ class HeroSheetDataTest {
 
     @Test
     void enchantmentsAndOffersAnItemCanHoldStayAsTheyWere() {
-        var item = item("helmet", "siphon", 2, "siphon").toItem();
+        var item = item("ironclad_helmet", "siphon", 2, "siphon").toItem();
         assertEquals(List.of(new Enchant(Enchantments.SIPHON, 2)), item.enchants());
         assertEquals(List.of(new Enchant(Enchantments.SIPHON, 1)), item.offers().list());
         assertEquals(5, item.offers().next());
+    }
+
+    @Test
+    void theLevelOfAnItemIsKeptAndOneBelowOneRefused() {
+        var data = paladin();
+        var item = item("ironclad_helmet", "siphon", 2, "siphon");
+        assertEquals(6, item.toItem().level());
+        assertEquals(6, SavedItem.of(item.toItem(), null).level);
+        assertEquals(item.toItem(), SavedItem.of(item.toItem(), null).toItem());
+        data.bag = new SavedItem[]{item};
+        for (int level : new int[]{0, -3}) {
+            item.level = level;
+            assertThrows(IllegalArgumentException.class, data::toStart);
+        }
     }
 
     @Test

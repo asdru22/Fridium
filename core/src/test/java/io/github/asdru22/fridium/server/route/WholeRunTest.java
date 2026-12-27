@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.loot.LootTables;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.Marker;
@@ -111,6 +110,7 @@ class WholeRunTest {
             assertEquals(1, level.markers(MarkerKind.CAMPFIRE).size(), name);
             assertTrue(level.markers(MarkerKind.MOB).isEmpty() && level.markers(MarkerKind.CHEST).isEmpty(), name);
             assertTrue(Content.MERCHANT.in(level), "no merchant in " + name);
+            assertTrue(Content.BLACKSMITH.in(level), "no blacksmith in " + name);
         } else assertTrue(level.markers(MarkerKind.CAMPFIRE).isEmpty(), name);
         if (request.kind() != RoomKind.BOSS) return;
         var mobs = level.markers(MarkerKind.MOB);
@@ -119,6 +119,6 @@ class WholeRunTest {
         assertEquals(4, Pillars.standing(level).size(), name);
         assertEquals(1, level.markers(MarkerKind.CHEST).size(), name);
         for (Marker chest : level.markers(MarkerKind.CHEST))
-            assertEquals(LootTables.id(LootTiers.bossChest(request.room().depth())), chest.ref(), name);
+            assertEquals(LootTables.id(request.zone().zone() == 1 ? LootTables.BOSS_CHEST : LootTables.GREATER_BOSS_CHEST), chest.ref(), name);
     }
 }

@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ai.CampComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.content.loot.LootTier;
+import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.loot.LootTables;
@@ -41,7 +41,7 @@ final class MarkerSpawner {
     private final PlayerIds ids;
     private final PartySize size;
     private final MobGrowth growth;
-    private final LootTier tier;
+    private final LootPlace loot;
     /**
      * The camp of each mob marker, one for all markers of a camp, filled as its mobs spawn.
      */
@@ -49,17 +49,18 @@ final class MarkerSpawner {
 
     /**
      * Spawns into {@code world} what {@code level} places, private loot belonging to players as {@code ids} says, with
-     * mobs grown by {@code growth} that drop what {@code tier} says, and as tough and able as {@code size} makes them.
+     * mobs grown by {@code growth} and as tough and able as {@code size} makes them, and items of the level
+     * {@code loot} has.
      */
     MarkerSpawner(World world, Level level, LevelRecorder recorder, PlayerIds ids, PartySize size,
-                  MobGrowth growth, LootTier tier) {
+                  MobGrowth growth, LootPlace loot) {
         this.world = world;
         this.level = level;
         this.recorder = recorder;
         this.ids = ids;
         this.size = size;
         this.growth = growth.tougher(size.mobHealth());
-        this.tier = tier;
+        this.loot = loot;
         var mobs = level.markers(MarkerKind.MOB);
         for (var at : mobs) if (!camps.containsKey(at)) {
             var camp = new CampComponent(new ArrayList<>());
@@ -76,7 +77,7 @@ final class MarkerSpawner {
         else {
             for (var at : level.markers(MarkerKind.MOB)) if (!recorder.gone(at)) spawnMob(at);
             for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at))
-                placed(at, Item.spawn(world, ItemInstance.plain(Items.get(at.ref())), at.f(), at.g()));
+                placed(at, Item.spawn(world, ItemInstance.plain(Items.get(at.ref()), loot.level()), at.f(), at.g()));
         }
         var bosses = BossMarkers.of(level);
         for (var at : level.markers(MarkerKind.CHEST))
@@ -107,7 +108,7 @@ final class MarkerSpawner {
      */
     private Entity spawnMob(Marker at) {
         var mob = EnemySpawner.spawn(world, level.pool(at.ref()).roll(recorder.mobRoll(at)), at.f(), at.g(),
-            growth, tier, size.mobAbilities());
+            growth, size.mobAbilities());
         placed(at, mob);
         var camp = camps.get(at);
         camp.mobs().add(mob);
@@ -128,16 +129,16 @@ final class MarkerSpawner {
         });
         var items = new HashMap<LevelState.Tile, Marker>();
         for (var at : level.markers(MarkerKind.ITEM)) if (!recorder.gone(at)) items.put(LevelState.Tile.of(at), at);
-        for (var loot : kept.loot()) {
-            var at = loot.at();
+        for (var lying : kept.loot()) {
+            var at = lying.at();
             Marker marker = null;
-            if (loot.marker() != null) {
-                marker = items.get(loot.marker());
+            if (lying.marker() != null) {
+                marker = items.get(lying.marker());
                 if (marker == null) continue;
             }
-            var e = loot.item() == null ? Coin.spawn(world, loot.coins(), at.x, at.y, at.z)
-                : Item.spawn(world, loot.item(), at.x, at.y, at.z);
-            if (loot.owner() != null) Item.owned(e, loot.owner(), ids);
+            var e = lying.item() == null ? Coin.spawn(world, lying.coins(), at.x, at.y, at.z)
+                : Item.spawn(world, lying.item(), at.x, at.y, at.z);
+            if (lying.owner() != null) Item.owned(e, lying.owner(), ids);
             if (marker != null) recorder.mark(marker, e);
         }
     }

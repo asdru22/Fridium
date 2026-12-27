@@ -11,9 +11,9 @@ this file.
   controlling one hero, fight monsters together through a chain of levels.
 - One player hosts (and is the host for every rule that needs one), the others join under a name. Each player picks a
   different hero class; no two players share a class, so the class count caps the party (`Room.MAX_PLAYERS`, 4).
-- Heroes today: **Paladin** (melee, sword or spear, 90 health, 80 mana), **Archer** (ranged, bow, 70 health, 100 mana,
-  higher crits), **Mage** (magic, staff, 60 health, 120 mana) and **Rouge** (melee, daggers, 65 health, 70 mana)
-  (`content/heroes/Heroes`). A hero cannot attack without a weapon its class can use.
+- Heroes today: **Paladin** (melee, sword or spear, most health), **Archer** (ranged, bow, higher crits), **Mage** (magic,
+  staff, most mana, least health) and **Rouge** (melee, daggers) (`content/heroes/Heroes`). A hero cannot attack without a
+  weapon its class can use.
 
 ## End goal
 
@@ -50,7 +50,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   wall behind them. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
   the same twice in a row, then a castle, then a last depth with no big area and no side rooms: the **campfire room**,
   whose main exit leads one-way to the **boss's room**, whose exit leads to the next depth. It holds the zone's boss
-  (`ZoneDef.boss`), an arena with four pillars and a chest that appears once he is dead, with loot of the next tier up.
+  (`ZoneDef.boss`), an arena with four pillars and a chest that appears once he is dead, with more and better loot than any other, legendary items too.
 - A **campfire** heals a hero that holds the button on it for 2 s by 50% of its own max health, once per hero, for the
   whole game. At full health it refuses, and the use is kept. Each player sees whether it still burns for them. It
   brings nobody back to life, and neither does the way to the boss's room: only the next depth does.
@@ -98,7 +98,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   dead too, and the number holds until the session ends, whoever dies or leaves. From 2 players on, mobs also use the
   **abilities** that take two to answer, so far the lancers' spear wall; alone, the same mobs do without. A boss uses all it
   has against one player too, and a brute its rush.
-- **Growth by depth**: each depth multiplies a mob's health by 1.1, its damage by 1.09 and the XP it gives by 1.15
+- **Growth by depth**: each depth multiplies a mob's health, its damage and the XP it gives
   (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. Heroes
   stop growing at level 30 and mobs never do. The training dummy does not grow.
 - **Spear wall** (lancers' ability): lancers within 2 tiles of each other are linked, shown by an orange line on the
@@ -108,24 +108,27 @@ next game starts a new one from the beginning. Judge new work against this, even
 - **Bull rush** (brutes' ability, against one player too): a brute chasing a hero 2 to 6 tiles away, with a clear
   way, stands still for a second while a red lane on the floor fills up, then rushes 6 tiles along it in half a second. It hits everyone in the lane once,
   pets and totems too, for twice its damage, and throws them out of the way. The lane is fixed once it shows, and cut short
-  where something stops the brute: step aside. A hero's own hit from behind while the lane fills up ends it. At most every
+  where something stops the brute: step aside, as neither it nor a boss's slam can be jumped over, not even with a Cloud
+  Charm. A hero's own hit from behind while the lane fills up ends it. At most every
   10 s, interrupted ones included.
 - **The Orc Warlord** (`Enemies.ORC_WARLORD`, the boss of every zone so far; drawn as a large brute for now) shows his
   name, health and effects at the top of the window. Nothing pushes him. While a pillar stands he is **armored**: hits from
-  the half circle he faces do 35%, those from behind everything. He does one thing at a time, each shown first:
-  - **Charge**, at heroes 2 to 12 tiles away, behind cover or not, at most every 9 s: a lane as the brute's, which no hit
-    interrupts, shown for 0.7 s, or 0.5 s once he is enraged, and run at 18 tiles per second. Into a pillar, the
-    pillar falls and he is **stunned** for 5 s: he stands still, takes 50% more damage and his armor does not help. Into a wall, nothing.
-  - **Slam**, with a hero within 3.25 tiles in sight, at most every 10.5 s: the floor 4.75 tiles around him turns red for over a
-    second, then everyone on it is hit. A pillar is cover, and what it covers stays clear.
-  - **Call**, 12 s into the fight and at most every 25 s: orcs come to his side, up to 2 at once and 1 more for each
+  the half circle he faces do little, those from behind everything. He does one thing at a time, each shown first:
+  - **Charge**, at heroes in range, behind cover or not: a lane as the brute's, which no hit interrupts, shown for less
+    time once he is enraged, and run faster than anyone. Into a pillar, the pillar falls and he is **stunned**: he stands
+    still, takes more damage and his armor does not help. Into a wall, nothing.
+  - **Slam**, with a hero near him in sight: the floor around him turns red for over a second, then everyone on it is hit.
+    A pillar is cover, and what it covers stays clear.
+  - **Call**, from some seconds into the fight on: orcs come to his side, up to 2 at once and 1 more for each
     further living hero. They give no XP, coins or items, keep no door shut, die with him, and are gone after a reload.
 
-  With no pillar left his armor is off for good, and he is **enraged**: 25% more damage, 35% faster, shorter waits. All of
+  With no pillar left his armor is off for good, and he is **enraged**: more damage, faster, shorter waits. All of
   that follows from the pillars that stand, so a reload changes nothing: it keeps them and his share of health. Where there
-  are no pillars, as when summoned elsewhere, he is enraged from the start. A fight lasts about 2 to 3 minutes alone and 1
-  to 2 for four players with second-tier items and no skills. Alone, every class wins 5 to 7 careful fights of 10 on
-  average over depths 4 to 6, more at 4 and fewer at 6 (`WarlordBalanceTest`).
+  are no pillars, as when summoned elsewhere, he is enraged from the start. He is meant for every class to win 5 to 7
+  careful fights of 10 alone, on average over depths 4 to 6, with the gear a lone hero has found by then, all raised to the
+  boss's depth by the blacksmith right before him (test helper `server/FoundGear`), and without skills, artefacts or
+  enchantments; `WarlordBalanceTest` plays it and notes what they win now. Measure again after changing him, armor or
+  weapons.
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far, and
   wakes the rest of its camp (the mobs that start within 3 tiles of each other), except those already after somebody; a mob
@@ -134,7 +137,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   plain orc only just, but they hop full blocks where heroes must jump (`content/enemies/Enemies`).
 - **Pets** (summoned, one of each kind per owner, follow and fight for their owner, pulled back when too far) and
   **totems** (planted at the caster's feet, act on a timer in a radius: damage, shoot, heal, shield) come from
-  abilities and artefacts.
+  abilities and artefacts. A pet called by an artefact also dies when its owner takes that artefact off.
+- An attack stays that of the weapon it started with: taking another in hand while an arrow flies, or between two cuts,
+  changes neither its damage and crits nor the enchantments and special effects it meets.
 - A **totem** has health, half its owner's max health when planted, and mobs go for it like for anyone else when it is
   nearest. Its health is also its time to live: it wears down steadily, to nothing at the end of its lifetime, so every
   hit it takes makes it stand shorter, and more health makes it survive more hits but never stand longer. Nothing heals,
@@ -169,53 +174,112 @@ next game starts a new one from the beginning. Judge new work against this, even
   bursts out when it ends. The Shield Totem can become a Taunt Totem instead of a Mending Totem: foes in reach attack only it.
   A side skill makes the marked foe deal less damage. The big ones open only with enough skills of their archetype owned.
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
-  items. Items sell for coins (Shift + right click in the bag); rarity sets the price (`items/Rarity`).
+  items. Items sell for coins (Shift + right click in the bag); rarity sets the price, whatever the level (`items/Rarity`).
 - **NPCs** stand in some rooms. Clicking one near by opens its window, at any time, mid-fight too; the game goes on
   meanwhile, and walking away or dying closes it. Nothing hurts an NPC, mobs ignore it, and it blocks nobody. The lobby
   has none.
 - The **merchant** stands beside the way in every big area of the run (`content/route/AreaNpcs`) and near the fire in every campfire
   room. It sells 2 items
-  per player plus 1, of the depth's tier, at least one for each hero class in the party, each for 2.4 times what it
-  sells for. The stock is one for the whole party, first come first served, and never comes back: it is rolled as the party
+  per player plus 1, of the depth's level, at least one for each hero class in the party, each for a multiple of what it
+  sells for (`server/Stock`). The stock is one for the whole party, first come first served, and never comes back: it is rolled as the party
   first arrives, and neither coming back nor resuming the game with more players changes it. What players sell is gone.
-- The **enchanter** stands beside the way in every 2nd big area. It sells enchantments for the
+- The **enchanter** stands beside the way in every 2nd big area: the 1st, 3rd, 5th, ... It sells enchantments for the
   items a hero wears or carries (offers, see Items below), each player for their own.
+- The **blacksmith** stands beside the way in the big areas between those, the 2nd, 4th, 6th, ..., and near the fire in
+  every campfire room. For coins it raises an item a hero wears or carries to exactly the depth being played; one of
+  that depth or deeper it cannot raise. The item keeps its enchantments and offers. Raising what is worn counts at once;
+  a higher maximum gives no health, as with any change of equipment. The price depends on the levels gained alone, never
+  on the item or its rarity, and several at once cost their sum. Raising all six worn items by a depth is meant to take
+  about 60% of the coins one player finds there (`content/progression/RaisePrice`).
 
 ## Items
 
 - Worn slots: weapon, helmet, chestplate, boots, artefact 1, artefact 2 (opens at level 5; the same artefact can't be
-  worn twice). Bag of 40 cells (`InventoryComponent`). Items may need a
-  hero level to wear.
-- Items give stat bonuses. Rarity: common, rare, epic, legendary, mythic.
-- Items have no level: there are three **tiers**, from depths 1, 4 and 8 (`content/loot/LootTiers`), and every item is in
-  one. Deeper means other, stronger items. Each tier holds a weapon for every class, an armor set and 3 artefacts. Past
-  the last tier, a boss's chest has better odds. Weapons of one class differ in how they play: reach, shape, strikes,
-  piercing, splash or bounces.
+  worn twice). Bag of 40 cells (`InventoryComponent`). Every hero can wear any armor and
+  artefact at once, whatever its level.
+- Rarity (common, rare, epic, legendary; mythic is unused) says how unusual an item is, never how strong: at one level all
+  of a kind are about equal. Commons have plain stats, rares an unusual mix or a simple action, epics one special effect,
+  legendaries change how you play, maybe at a price.
+- Every item has a **level**: the depth it was found at, 1 where there is no depth. Only a blacksmith raises it, and it
+  never goes down. The level raises the item's fixed damage and health, health faster (`content/progression/ItemGrowth`);
+  every other stat, and every percentage, chance, time and distance, is the same at any level. An armor set's bonus has the
+  level of the lowest piece worn.
+- Heroes have no damage of their own: all of it is the weapon's, so all of it grows with the weapon's level. A bonus to
+  damage that comes from no item (skills, effects) is a percentage, as a fixed one would fade with depth.
+- The level of the worn weapon also raises, as its damage, all damage of abilities, artefacts, totems and pets, and, as
+  health grows, the healing of abilities. What an artefact heals, and the health of a pet it calls, grow with the
+  artefact's own level. A totem, a pet and a projectile in flight keep the strength of the weapon worn when they were made.
+- The same items are found at every depth, common ones most often. **Legendary** ones are only found from the first boss's
+  chest on: in it, and in every zone after the first. An item a map maker placed by hand is exempt, but has the place's
+  level.
+- **Weapons**: four for each class, one per rarity.
+  - Paladin: Dull Sword (a plain swing); Spear (fast, narrow, long reach); War Axe (slow, more than half way around; a
+    swing that kills makes the next one ready almost at once); Blood Oath (hits hard; each swing costs health, each kill with it
+    gives some back).
+  - Archer: Bow (a plain arrow); Longbow (slow, far, through two foes); Ricochet Bow (an arrow jumps to up to two more foes
+    near, none twice); Sunpiercer (straight light through every foe, for mana).
+  - Mage, whose staffs cost mana: Crooked Staff (a plain fireball); Spark Wand (weak, fast, short, free); Ember Staff (the
+    fireball explodes and everyone hit burns); Storm Staff (each shot spends a share of the mana left, and hits harder the
+    more it spent).
+  - Rouge: Daggers (two cuts); Stiletto (one long, narrow thrust, often a hard crit); Fangs (three bites, the third always
+    crits); Whirl Blades (full circle; each attack that hits makes the next faster, up to a limit, until one hits nobody
+    or a pause).
+- Blood Oath never kills its wielder: with too little health left a swing costs nothing and deals half damage.
+- A dodged or blocked hit lights no fire and does not count as a hit for the Whirl Blades, but uses up pierce, and a
+  ricochet arrow jumps on from it. What an attack costs, in health or mana, is paid whatever it hits, but nothing where
+  time stands still.
 - An item holds up to 3 **enchantments**, some of which cannot share an item. They add stats or perks (effects on hit,
-  on kill, on being hurt), at up to 3 or 4 levels. Those of a weapon act on its own hits only, never on abilities or
+  on kill, on being hurt), at up to 3 or 4 levels. The fixed amounts of leech, growth, thorns,
+  focus and last stand grow with the level of the item they are on. Those of a weapon act on its own hits only, never on abilities or
   artefacts. Artefacts hold none.
   - Every weapon: leech (heals on hit), ambush (more damage to unhurt foes), finisher (more to badly hurt ones), and one
-    of its kind. Sword: riposte (more on the next hit after being hurt). Spear: skewer (more to foes over 2 tiles away).
-    Daggers: backstab (more from behind). Bow: gravity (pulls foes near whoever is hit together, not bosses, once a
+    of its kind. Sword, the War Axe too: riposte (more on the next hit after being hurt). Spear: skewer (more to foes over
+    2 tiles away). Daggers: backstab (more from behind). Bow: gravity (pulls foes near whoever is hit together, not bosses, once a
     second). Staff: overkill (a killing hit's excess damage goes to each foe within 2 tiles).
   - Helmet: siphon (mana on kill), clarity (mana regen), focus (ability damage). Chestplate: protection or thorns, growth
     (health), last stand (survives a killing hit, then recharges for minutes). Boots: getaway (faster for a moment when
     hurt), swiftness (faster always), evasion (dodge chance).
 - Each item has up to 3 **offers** of its own, enchantments it can take or higher levels of those it has, high levels
   rarer. They are made when an enchanter first sees the item and stay with it, in any hands; only buying one makes new
-  ones. A level costs the enchantment's base price (15 to 30 coins) times 1, 3, 6 or 10, in full also as an upgrade.
-  A higher level replaces the lower one. Once an item holds 3, only higher levels of those are offered.
-- **Armor sets**: wearing all three pieces of one set (helmet, chestplate, boots) adds the set's bonuses and perks.
+  ones, so raising the item changes none. Each level costs more than the one before (`EnchantmentDef.price`), in full also
+  as an upgrade. A higher level replaces the lower one. Once an item holds 3, only higher levels of those are offered.
+- **Armor sets**: eight, two for each class (a rare and an epic one), though anyone may wear them. Every piece gives
+  health and a share of the set's other stats. All three pieces worn (helmet, chestplate, boots) add the set's bonus; two
+  give none (`content/sets/ArmorSets`).
+  - Paladin. Ironclad (defense): 30% of the damage taken, after defense and shields, is stored for the next weapon hit
+    that lands, on one foe; up to a share of max health, and lost some seconds after the last hurt. Templar (mana regen,
+    cooldown reduction): an ability that costs mana heals its caster and allies near.
+  - Archer. Hunter (crit chance, range): after 2.5 s without attacking, the whole next attack does 80% more, used up even
+    if it hits nobody. Gale (attack and move speed): every 6th attack is made twice, for free.
+  - Mage. Spellblade (ability damage, mana regen): the next weapon hit soon after a cast does 60% more. Void (much max
+    mana, half the health of the others): 30% of the damage that defense and shields let through comes off mana, each
+    point taking more at higher levels.
+  - Rouge. Shadow (dodge, move speed): each dodge makes invisible for 1.5 s and shakes off every mob but those its wearer
+    taunted; attacking does not end it, but a mob that is hit strikes back. Cutthroat (crit chance and damage): a weapon's
+    crit kills a foe below 20% health, whatever its defense; a boss takes 50% more from it instead.
 - **Artefacts**: active ones are used with their slot's key (Ctrl for slot 1, Shift for slot 2 by default), may cost
-  mana, and then cool down; passive ones (amulets) just give stats. Abilities may have cooldowns too; cooldown
-  reduction shortens both.
+  mana, and then cool down; passive ones work by being worn. Abilities may have cooldowns too; cooldown reduction
+  shortens both (`content/items/Artefacts`).
+  - Common, passive, only stats: Ruby Ring (health), Sapphire Ring (mana), Whetstone (crit chance).
+  - Rare, active: Storm Orb (a bolt), Mending Charm (heals allies near), Shield Amulet, Life Seed and Sentry Idol (a shield,
+    healing or shooting totem), War Horn (allies near hit harder), Swift Feather (a burst of speed).
+  - Epic: Shadow Cloak (invisible), Meteor Shard (a big exploding fireball), Wolf Whistle (a spirit wolf, one per owner,
+    gone at the next door); passive: Vampire Fang (a kill heals), Cloud Charm (one more jump in the air).
+  - Legendary: Champion's Amulet (use: taunt; worn: more damage per foe near, up to a limit), Hourglass (foes and their
+    projectiles go at half speed around where it was used, for some seconds).
+  - Vampire Fang and Champion's Amulet count every hit of the hero itself (weapon, abilities, artefacts), never those of
+    its pets and totems.
+  - A mob slowed by an Hourglass, bosses too, walks, waits between attacks and winds up at half speed. Exempt: a rush that
+    already runs, hops, falling and knockback, the calling of reinforcements, and how long effects last.
 
 ## Loot is per player
 
 - Every mob and chest rolls loot separately for each connected player, whoever did the damage. Each player sees and
   picks up only their own drops, so there is nothing to fight teammates over. Items dropped from a bag are public.
+- Of the weapons a player finds, 60% are for its class and 40% for others; so with armor, by the class its set is made for.
+  Artefacts are the same for everyone (`content/loot/LootPool`).
 - A mob drops an item 8% of the time and a chest gives one, so a big area gives each player 3 to 4 at depth 1
-  (`content/loot/LootTables`). A boss's chest gives two, or three past the last tier.
+  (`content/loot/LootTables`). The first boss's chest gives two, those of later ones three, with better odds.
 - A chest opens when a hero walks up to it and is then hidden from that player. A boss's is not there until he is dead.
 
 ## Design rules

@@ -12,7 +12,6 @@ import io.github.asdru22.fridium.components.npc.VisitComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -172,7 +171,7 @@ class MerchantTest {
         assertEquals(id(match), shown.npc);
         assertEquals(3, shown.items.length);
         for (int i = 0; i < 3; i++) {
-            assertEquals(stock().item(i).id(), shown.items[i]);
+            assertEquals(stock().item(i), ItemInstance.of(shown.items[i]));
             assertEquals(stock().price(i), shown.prices[i]);
         }
     }
@@ -226,11 +225,11 @@ class MerchantTest {
         long before = carried(ANN);
         var bought = stock().item(1);
         buy(match, ANN, 1);
-        assertEquals(RICH - Math.round(2.4f * bought.value()), coins(ANN));
+        assertEquals(RICH - Math.round(2.4f * bought.def().value()), coins(ANN));
         assertEquals(before + 1, carried(ANN));
         var sheet = players.get(ANN).sheet;
         assertTrue(IntStream.range(0, InventoryComponent.BAG).mapToObj(sheet.inventory()::get)
-            .anyMatch(item -> item.filter(ItemInstance.plain(bought)::equals).isPresent()), "a plain " + bought.id());
+            .anyMatch(item -> item.filter(bought::equals).isPresent()), "a plain " + bought);
         assertTrue(stock().sold(1));
         for (int c : new int[]{ANN, BOB}) {
             var shown = lastStock(c);
@@ -270,7 +269,7 @@ class MerchantTest {
     void aFullBagIsRefused() {
         var match = trading(ANN);
         var sheet = players.get(ANN).sheet;
-        sheet.give(PaladinWeapons.DULL_SWORD, 1000);
+        sheet.give(ItemInstance.plain(PaladinWeapons.DULL_SWORD), 1000);
         long before = carried(ANN);
         buy(match, ANN, 0);
         assertNothingBought(ANN, before);
@@ -364,7 +363,7 @@ class MerchantTest {
         with(ANN, BOB, CAT);
         assertEquals(3, stock().size(), "as many as when the party first came");
         for (int i = 0; i < 3; i++) {
-            assertEquals(items.get(i), stock().item(i).id());
+            assertEquals(items.get(i).toItem(), stock().item(i));
             assertEquals(i == 1, stock().sold(i));
         }
     }
@@ -382,8 +381,7 @@ class MerchantTest {
         join(match, CAT, HeroClass.ROUGE);
         match.tick(Network.TICK);
         assertSame(first, stock());
-        var goods = LootTiers.of(ROOM.depth()).items();
-        for (int i = 0; i < first.size(); i++) assertTrue(goods.contains(first.item(i)));
+        for (int i = 0; i < first.size(); i++) assertEquals(ROOM.depth(), first.item(i).level(), "of the depth's level");
     }
 
     @Test

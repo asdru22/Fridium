@@ -7,11 +7,13 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.progression.RaisePrice;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.progression.Progress;
 import io.github.asdru22.fridium.server.save.HeroSheetData;
@@ -42,7 +44,7 @@ final class HeroSheet {
     }
 
     /**
-     * What a purchase of {@link #buyOffer} or {@link #buy} changes.
+     * What a purchase of {@link #buyOffer}, {@link #raiseItem} or {@link #buy} changes.
      */
     static final Set<Part> BOUGHT_PARTS = Set.of(Part.INVENTORY, Part.PROGRESS);
 
@@ -103,7 +105,8 @@ final class HeroSheet {
     }
 
     /**
-     * Read only, for state messages: change items through {@link #moveItem}, {@link #buy} and {@link #buyOffer}.
+     * Read only, for state messages: change items through {@link #moveItem}, {@link #buy}, {@link #buyOffer} and
+     * {@link #raiseItem}.
      */
     InventoryComponent inventory() {
         return inventory;
@@ -111,7 +114,7 @@ final class HeroSheet {
 
     /**
      * Read only, for state messages: change it through {@link #gainXp}, {@link #addCoins}, {@link #sell},
-     * {@link #buy} and {@link #buyOffer}.
+     * {@link #buy}, {@link #buyOffer} and {@link #raiseItem}.
      */
     Progress progress() {
         return progress;
@@ -185,11 +188,11 @@ final class HeroSheet {
     }
 
     /**
-     * Puts up to {@code count} plain {@code item}s in the bag; returns how many it had room for.
+     * Puts up to {@code count} copies of {@code item} in the bag; returns how many it had room for.
      */
-    int give(ItemDef item, int count) {
+    int give(ItemInstance item, int count) {
         int given = 0;
-        while (given < count && inventory.store(ItemInstance.plain(item))) given++;
+        while (given < count && inventory.store(item)) given++;
         return given;
     }
 
@@ -207,14 +210,14 @@ final class HeroSheet {
     }
 
     /**
-     * Buys a plain {@code item} for {@code price} coins: it goes in the bag and the coins go, or nothing changes at all.
+     * Buys {@code item} for {@code price} coins: it goes in the bag and the coins go, or nothing changes at all.
      * Once {@link TradeAnswer#BOUGHT}, {@link #BOUGHT_PARTS} changed.
      */
-    TradeAnswer buy(ItemDef item, int price) {
+    TradeAnswer buy(ItemInstance item, int price) {
         if (inventory.firstFree() < 0) return TradeAnswer.BAG_FULL;
         // There is room, so nothing can fail once it is paid.
         if (!progress.spend(price)) return TradeAnswer.TOO_POOR;
-        inventory.store(ItemInstance.plain(item));
+        inventory.store(item);
         return TradeAnswer.BOUGHT;
     }
 
@@ -240,8 +243,8 @@ final class HeroSheet {
     }
 
     /**
-     * Swaps two inventory cells, if the items fit where they go and the hero's level is high enough for what would be
-     * worn; {@link #refresh} makes the body's stats follow what it now wears.
+     * Swaps two inventory cells, if the items fit where they go and the hero's level has opened the slots they
+     * would be worn in; {@link #refresh} makes the body's stats follow what it now wears.
      */
     Set<Part> moveItem(int from, int to) {
         if (!inventory.levelAllows(from, to, progress.level()) || !inventory.move(from, to)) return EnumSet.noneOf(Part.class);
@@ -268,6 +271,21 @@ final class HeroSheet {
         // An offer is only given out while the item can take it, so nothing can fail once it is paid.
         if (!progress.spend(enchant.get().price())) return OfferAnswer.TOO_POOR;
         inventory.enchant(cell, enchant.get());
+        return OfferAnswer.BOUGHT;
+    }
+
+    /**
+     * Raises the item in inventory cell {@code cell}, worn or in the bag, to level {@code to} for its {@link RaisePrice},
+     * or changes nothing at all. The item must still be as its player saw it, {@code seen}, and below that level. Once
+     * {@link OfferAnswer#BOUGHT}, {@link #BOUGHT_PARTS} changed; on a worn item {@link #refresh} changes the body's
+     * stats and perks, and as with any change of equipment a higher maximum gives no health.
+     */
+    OfferAnswer raiseItem(int cell, Protocol.ItemData seen, int to) {
+        var item = inventory.get(cell).filter(i -> i.level() < to && i.shownAs(seen));
+        if (item.isEmpty()) return OfferAnswer.GONE;
+        // It is there and below the level, so nothing can fail once it is paid.
+        if (!progress.spend(RaisePrice.of(item.get().level(), to))) return OfferAnswer.TOO_POOR;
+        inventory.raise(cell, to);
         return OfferAnswer.BOUGHT;
     }
 }

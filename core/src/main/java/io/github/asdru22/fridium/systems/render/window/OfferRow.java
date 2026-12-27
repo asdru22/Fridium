@@ -50,7 +50,7 @@ final class OfferRow extends Table {
         add(new WindowText(skin, () -> affordable.getAsBoolean() ? Palette.GOLD : Palette.DENIED,
             () -> Numbers.compact(offer.price()))).row();
         var does = new WindowText(skin, () -> affordable.getAsBoolean() ? Palette.DETAIL : Palette.LOCKED,
-            () -> Descriptions.of(offer.def().description(offer.level()), stats.get()));
+            () -> Descriptions.of(offer.def().description(offer.level(), item.level()), stats.get()));
         does.setWrap(true);
         add(does).colspan(2).growX().row();
         int now = item.level(offer.def());

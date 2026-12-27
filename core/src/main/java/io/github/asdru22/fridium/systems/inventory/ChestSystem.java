@@ -6,6 +6,9 @@ import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.heroes.HeroDef;
+import io.github.asdru22.fridium.content.loot.Finder;
+import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
@@ -16,6 +19,7 @@ import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
+import java.util.function.IntFunction;
 
 /**
  * Server side: a living hero opens a chest for their player when the player clicks it (a
@@ -32,6 +36,14 @@ public final class ChestSystem implements GameSystem {
      */
     private final PlayerIds ids;
     /**
+     * The hero the player of each connection plays, whose class decides what it finds more often.
+     */
+    private final IntFunction<HeroDef> heroes;
+    /**
+     * Where the chests stand.
+     */
+    private final LootPlace place;
+    /**
      * Told of every chest a player opened.
      */
     private final Listener opened;
@@ -41,12 +53,14 @@ public final class ChestSystem implements GameSystem {
     private final Queue<Request> requests = new ArrayDeque<>();
 
     /**
-     * Rolls each player's loot from {@code rolls}, for the player {@code ids} names, and tells {@code opened} of every
-     * chest a player opened.
+     * Rolls each player's loot from {@code rolls}, as found at {@code place} by the hero {@code heroes} names, for the
+     * player {@code ids} names, and tells {@code opened} of every chest a player opened.
      */
-    public ChestSystem(LootRolls rolls, PlayerIds ids, Listener opened) {
+    public ChestSystem(LootRolls rolls, PlayerIds ids, IntFunction<HeroDef> heroes, LootPlace place, Listener opened) {
         this.rolls = rolls;
         this.ids = ids;
+        this.heroes = heroes;
+        this.place = place;
         this.opened = opened;
     }
 
@@ -79,8 +93,8 @@ public final class ChestSystem implements GameSystem {
         if (owner == null) return;
         contents.openedBy.add(id);
         opened.opened(id, found.get());
-        LootDrops.popFor(world, rolls.of(found.get(), id), contents.table, Combat.stat(hero, Stat.LUCK), at.get().pos,
-            owner, ids);
+        LootDrops.popFor(world, rolls.of(found.get(), id), contents.table,
+            new Finder(heroes.apply(id), Combat.stat(hero, Stat.LUCK), place), at.get().pos, owner, ids);
     }
 
     private record Request(Entity hero, int chestId) {

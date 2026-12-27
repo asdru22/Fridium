@@ -10,5 +10,6 @@ public enum ContentKind {
     LOOT,
     MERCHANT,
     ENCHANTER,
+    BLACKSMITH,
     CAMPFIRE
 }

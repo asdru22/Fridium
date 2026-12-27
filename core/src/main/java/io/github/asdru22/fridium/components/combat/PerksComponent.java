@@ -38,10 +38,14 @@ public final class PerksComponent implements Component {
 
     /**
      * Replaces the perks of what it wears; temporary ones stay.
+     *
+     * @return those it wore that are not among the new ones, to be told ({@link Perk#takenOff})
      */
-    public void wear(List<Perk> perks) {
+    public List<Perk> wear(List<Perk> perks) {
+        var gone = worn == null ? List.<Perk>of() : worn.stream().filter(perk -> !perks.contains(perk)).toList();
         worn = List.copyOf(perks);
         collect();
+        return gone;
     }
 
     /**

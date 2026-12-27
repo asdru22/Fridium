@@ -104,7 +104,7 @@ public final class Text {
     }
 
     /**
-     * What {@code effect} does, in words, for the character window's tooltip.
+     * What {@code effect} does, as written, for {@link io.github.asdru22.fridium.ui.EffectText} to fill in.
      */
     public static String effectDescription(EffectDef effect) {
         return bundle.get("effect." + effect.id() + ".description");

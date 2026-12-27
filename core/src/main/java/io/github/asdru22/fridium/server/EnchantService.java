@@ -50,7 +50,7 @@ final class EnchantService implements NpcService {
      */
     private void showOffers(int connection) {
         customers.living(connection).ifPresent(player -> {
-            var changed = player.sheet.showOffers((item, twins) -> recorder.offerSeed(player.uid, item.id(), twins));
+            var changed = player.sheet.showOffers((item, twins) -> recorder.offerSeed(player.uid, item, twins));
             if (changed.isEmpty()) return;
             recorder.offersRolled();
             customers.changed(connection, player, changed);

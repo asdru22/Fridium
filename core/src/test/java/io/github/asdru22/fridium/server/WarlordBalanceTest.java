@@ -16,34 +16,36 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * How long the Orc Warlord's fight takes and how deadly he is, played out in a real match by the simple rules of
- * {@link BossFight}. Assumed: second-tier weapon and armor, and no enchantments, artefacts, skills or healing, which all
- * make a party better than here; and no thought for flanks or for each other, which people have.
+ * {@link BossFight}. Assumed: the gear a lone hero really has by then ({@link FoundGear}), and no enchantments,
+ * artefacts, skills or healing, which all make a party better than here; and no thought for flanks or for each other,
+ * which people have.
  * <p>
- * Measured with the numbers he has, the {@link #FIGHTS} careful fights of these tests each, at depths 4, 5 and 6:
+ * Measured with the numbers he has, 300 careful fights at each of depths 4, 5 and 6:
  * <pre>
- *           won of 20     seconds of those won, on average
- * paladin   18  15   8    141  160  170
- * archer    12  10   3    149  163  150
- * mage      14   9   7    144  162  157
- * rouge     18  14   5    133  152  180
- * all four  20  19  20     77   83  108
+ *           won of 10       of all    seconds of those won, on average
+ * paladin   7.0  6.3  5.6    6.3      144  145  148
+ * archer    5.7  5.3  4.9    5.3      132  135  135
+ * mage      6.3  5.6  5.2    5.7      133  136  136
+ * rouge     6.5  6.3  5.6    6.1      114  115  117
  * </pre>
- * He is tuned for each class to win 5 to 7 of 10 alone, over the three depths together. 20 fights are too few to tell:
- * over 100 at each depth the paladin won 7.0 of 10, the archer 5.2, the mage 5.5 and the rouge 5.7. A tenth of a tile of
- * his strike's reach, or of a second of its wait, changes the paladin's share by up to 3 of 10, so measure again with many
- * fights after any change. A hero who just stands before him dies after 16 to 21 seconds.
+ * He is meant for each class to win 5 to 7 of 10 alone, over the three depths together. 20 fights are too few to tell. A
+ * tenth of a tile of his strike's reach, or of a second of its wait, changes a class's share by up to 3 of 10, so measure
+ * again with many fights after any change. The gear counts for as much: a hero without armor wins 0 to 3 of 10.
  */
 class WarlordBalanceTest {
     private static final RoomCatalog ROOMS = RoomCatalog.ofRun(Depths.maps());
     private static final int[] DEPTHS = {4, 5, 6};
-    private static final int FIGHTS = 20;
+    /**
+     * Fights at each depth: many for one hero alone, whose share of wins is judged.
+     */
+    private static final int ALONE = 100, TOGETHER = 20;
 
     /**
-     * How many of {@link #FIGHTS} careful fights to the death at {@code depth} are won: some, on average in {@code from}
+     * How many of {@code fights} careful fights to the death at {@code depth} are won: some, on average in {@code from}
      * to {@code to} seconds. They are played at the same time, each with its own rolls.
      */
-    private static int won(int depth, int from, int to, HeroClass... heroes) {
-        var seconds = IntStream.range(0, FIGHTS).parallel().mapToDouble(i -> {
+    private static int won(int fights, int depth, int from, int to, HeroClass... heroes) {
+        var seconds = IntStream.range(0, fights).parallel().mapToDouble(i -> {
             var fight = new BossFight(ROOMS, depth, i, heroes);
             fight.immortal = false;
             return fight.play(BossFight.Style.CAREFUL, 400);
@@ -56,21 +58,21 @@ class WarlordBalanceTest {
     }
 
     /**
-     * Between 3.5 and 8.5 of 10, wider than the 5 to 7 he is made for, as so few fights say no better.
+     * Between 4.5 and 7.5 of 10: the 5 to 7 he is made for, and what chance makes of {@link #ALONE} fights a depth.
      */
     @Test
     void everyClassWinsAboutSixOfTenAloneInTwoToThreeMinutesOrSo() {
         for (var hero : HeroClass.values()) {
             int won = 0;
-            for (int depth : DEPTHS) won += won(depth, 75, 220, hero);
-            double ofTen = 10.0 * won / (FIGHTS * DEPTHS.length);
-            assertTrue(ofTen >= 3.5 && ofTen <= 8.5, hero + " wins " + ofTen + " of 10");
+            for (int depth : DEPTHS) won += won(ALONE, depth, 90, 180, hero);
+            double ofTen = 10.0 * won / (ALONE * DEPTHS.length);
+            assertTrue(ofTen >= 4.5 && ofTen <= 7.5, hero + " wins " + ofTen + " of 10");
         }
     }
 
     @Test
     void fourCanWinInAMinuteOrSo() {
-        for (int depth : DEPTHS) won(depth, 45, 120, HeroClass.values());
+        for (int depth : DEPTHS) won(TOGETHER, depth, 45, 120, HeroClass.values());
     }
 
     @Test
@@ -96,16 +98,23 @@ class WarlordBalanceTest {
             assertTrue(new BossFight(ROOMS, 6, hero).play(BossFight.Style.CARELESS, 400) > 0, "as " + hero);
     }
 
+    /**
+     * What he announces follows without a pause for less than 4 seconds (3.4 at most in 240 fights), then heroes can
+     * strike back. His stun is not counted: he lies there for 5 seconds, open to every blow, which is the breather itself,
+     * and with a strike, a slam and a call right after it he had been held for more than 8.
+     */
     @Test
-    void neverTwoAttacksAtOnceAndNeverHeldForLong() {
+    void neverTwoAttacksAtOnceAndAlwaysABreather() {
         for (var style : BossFight.Style.values())
             for (long rolls = 0; rolls < 5; rolls++) {
                 var fight = new BossFight(ROOMS, 5, rolls, HeroClass.PALADIN, HeroClass.ARCHER);
-                int[] held = {0};
+                int[] held = {0}, stunned = {0};
                 fight.eachTick = () -> {
                     assertTrue(fight.attacks() <= 1, fight.attacks() + " attacks at once");
-                    held[0] = fight.attacks() == 0 ? 0 : held[0] + 1;
-                    assertTrue(held[0] < 8 * 60, "held for 8 seconds");
+                    held[0] = fight.attacks() == 0 || fight.stunned() ? 0 : held[0] + 1;
+                    assertTrue(held[0] < 4 * 60, "attacks for 4 seconds on end");
+                    stunned[0] = fight.stunned() ? stunned[0] + 1 : 0;
+                    assertTrue(stunned[0] <= 5 * 60, "stunned for more than 5 seconds");
                     boolean armored = fight.boss() != null && fight.boss().getComponent(EffectsComponent.class)
                         .orElseThrow().active().stream().anyMatch(a -> a.def == Effects.ARMORED);
                     // The effect follows the tick after a pillar fell.

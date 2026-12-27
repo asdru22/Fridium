@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.components.render;
 
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Component;
@@ -56,6 +57,14 @@ public final class EffectIconsComponent implements Component {
      */
     public float power(int i) {
         return power[i];
+    }
+
+    /**
+     * Adds what the effects change to {@code stats}, a hero's without them; they must be a copy of its own, as nothing
+     * takes the changes away again.
+     */
+    public void addTo(StatsComponent stats) {
+        for (int i = 0; i < effects.length; i++) stats.addEffect(effects[i], power[i]);
     }
 
     /**

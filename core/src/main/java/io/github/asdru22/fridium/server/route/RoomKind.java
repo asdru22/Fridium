@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.loot.LootTable;
-import io.github.asdru22.fridium.content.loot.LootTiers;
+import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.route.RoomOdds;
 import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.content.route.RouteTunings;
@@ -11,7 +11,6 @@ import io.github.asdru22.fridium.level.RoomPlacement;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.function.IntFunction;
 
 /**
  * What a room of the run is, which decides who builds it and what it may hold.
@@ -20,26 +19,27 @@ public enum RoomKind {
     /**
      * The spine room of every depth but a zone's last.
      */
-    AREA(null, RouteTuning::spine, RoomKind::ofTier),
+    AREA(null, RouteTuning::spine, zone -> LootTables.CHEST),
     /**
      * A room of a side branch.
      */
-    SIDE(null, RouteTuning::branch, RoomKind::ofTier),
+    SIDE(null, RouteTuning::branch, zone -> LootTables.CHEST),
     /**
      * The first room of a zone's last depth, where heroes heal before the boss.
      */
-    CAMPFIRE(RoomPlacement.Slot.CAMPFIRE, tuning -> RouteTunings.CAMPFIRE_ROOM, RoomKind::ofTier),
+    CAMPFIRE(RoomPlacement.Slot.CAMPFIRE, tuning -> RouteTunings.CAMPFIRE_ROOM, zone -> LootTables.CHEST),
     /**
-     * The room behind the campfire room, the last of its zone. Its chest is the prize: more, and of the next tier.
+     * The room behind the campfire room, the last of its zone. Its chest is the prize: more, with better odds, and
+     * from the second boss on more still.
      */
-    BOSS(RoomPlacement.Slot.BOSS, tuning -> RouteTunings.BOSS_ROOM, LootTiers::bossChest);
+    BOSS(RoomPlacement.Slot.BOSS, tuning -> RouteTunings.BOSS_ROOM, zone -> zone.zone() == 1 ? LootTables.BOSS_CHEST : LootTables.GREATER_BOSS_CHEST);
 
     private final RoomPlacement.Slot slot;
     private final Function<RouteTuning, List<RoomOdds>> odds;
-    private final IntFunction<LootTable> chests;
+    private final Function<ZoneDepth, LootTable> chests;
 
     RoomKind(RoomPlacement.Slot slot, Function<RouteTuning, List<RoomOdds>> odds,
-             IntFunction<LootTable> chests) {
+             Function<ZoneDepth, LootTable> chests) {
         this.slot = slot;
         this.odds = odds;
         this.chests = chests;
@@ -62,14 +62,10 @@ public enum RoomKind {
     }
 
     /**
-     * What a chest of such a room at {@code depth}, from 1, gives.
+     * What a chest of such a room gives, whose depth is at {@code zone} in its zone.
      */
-    LootTable chest(int depth) {
-        return chests.apply(depth);
-    }
-
-    private static LootTable ofTier(int depth) {
-        return LootTiers.of(depth).chest();
+    LootTable chest(ZoneDepth zone) {
+        return chests.apply(zone);
     }
 
     /**

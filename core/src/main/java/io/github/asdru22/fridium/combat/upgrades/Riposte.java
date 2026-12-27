@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
+import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.ability.RiposteComponent;
@@ -11,8 +12,8 @@ import io.github.asdru22.fridium.ecs.Entity;
 import java.util.Map;
 
 /**
- * Each hit taken or blocked while braced adds {@code damage} to every hit of the next dash, counting {@code most} hits
- * at most. Added after the hero's stats, so it is as much as it says. Kept until that dash, even once Brace is over;
+ * Each hit taken or blocked while braced adds {@code damage}, grown by the level of the hero's weapon, to every hit of the
+ * next dash, counting {@code most} hits at most. Added after the hero's stats, which change nothing about it. Kept until that dash, even once Brace is over;
  * leaving the level forgets it.
  */
 public record Riposte(double damage, int most) implements BraceUpgrade, DashUpgrade {
@@ -35,11 +36,11 @@ public record Riposte(double damage, int most) implements BraceUpgrade, DashUpgr
     public Hit charged(Entity self, Hit hit) {
         int hits = self.getComponent(RiposteComponent.class).map(riposte -> riposte.hits).orElse(0);
         self.removeComponent(RiposteComponent.class);
-        return hit.withAmount(hit.amount() + damage * hits);
+        return hit.withAmount(hit.amount() + damage * Combat.strength(self).damage() * hits);
     }
 
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        return Map.of("damage", damage, "most", (double) most);
+        return Map.of("damage", damage * stats.strength().damage(), "most", (double) most);
     }
 }

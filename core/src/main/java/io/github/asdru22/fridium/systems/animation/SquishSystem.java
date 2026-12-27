@@ -2,9 +2,11 @@ package io.github.asdru22.fridium.systems.animation;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.animation.SquishComponent;
+import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Collision;
@@ -13,8 +15,8 @@ import io.github.asdru22.fridium.physics.Collision;
  * Client side: squishes an actor that lands at least one block below where it left the ground, more the farther it
  * dropped: wide and short, then a small overshoot the other way. The drop counts from the ground left rather than the
  * highest point, as a plain jump already rises over a block. Also tells, in the {@link SquishComponent}, the frame it
- * jumps and the one it lands so. Seen only from the replica's height; the server never
- * knows. Add it after prediction and before the render systems.
+ * jumps, in the air too, and the one it lands so. Seen from the replica's height, and for a jump
+ * in the air from their count, as corrections make its speed jitter; the server never knows. Add it after prediction and before the render systems.
  */
 public final class SquishSystem implements GameSystem {
     /**
@@ -48,9 +50,16 @@ public final class SquishSystem implements GameSystem {
             float ground = Collision.ground(level, t.pos.x, t.pos.y, t.pos.z);
             s.left = Math.max(0, s.left - delta);
             s.jumped = s.landed = false;
+            int airJumps = airJumps(e, s);
             if (t.pos.z > ground + Collision.EPSILON) {
                 s.airborne = true;
-                if (!s.rising && e.getComponent(VelocityComponent.class).filter(v -> v.v.z > JUMP_SPEED).isPresent())
+                boolean again = airJumps > s.toldAirJumps;
+                if (again) {
+                    s.toldAirJumps = airJumps;
+                    s.rested = false;
+                }
+                if (again || !s.rising
+                    && e.getComponent(VelocityComponent.class).filter(v -> v.v.z > JUMP_SPEED).isPresent())
                     s.rising = s.jumped = true;
             } else {
                 float drop = s.takeoff - ground;
@@ -61,6 +70,7 @@ public final class SquishSystem implements GameSystem {
                 }
                 s.airborne = false;
                 s.rising = false;
+                s.rested = true;
                 s.takeoff = ground;
             }
             float squish = squish(s);
@@ -69,6 +79,17 @@ public final class SquishSystem implements GameSystem {
                 v.scaleY = 1 - squish;
             });
         });
+    }
+
+    /**
+     * Jumps in the air {@code e} made since the ground. With none on a new flight, none counts as told either.
+     */
+    private static int airJumps(Entity e, SquishComponent s) {
+        int made = e.getComponent(PredictionComponent.class).map(p -> p.air.used).orElse(s.airJumps);
+        // Come into view in the middle of one: heard by nobody.
+        if (s.toldAirJumps < 0) s.toldAirJumps = made;
+        if (made == 0 && s.rested) s.toldAirJumps = 0;
+        return made;
     }
 
     /**

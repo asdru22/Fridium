@@ -11,9 +11,11 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.stats.Loadout;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Optional;
 import java.util.function.ToLongBiFunction;
+import java.util.stream.IntStream;
 
 /**
  * A player's items: a bag of {@link #ROWS} by {@link #COLUMNS} cells holding anything, then one cell per
@@ -36,7 +38,7 @@ public final class InventoryComponent implements Component {
 
     /**
      * Whether a hero at {@code level} may wear what swapping cells {@code from} and {@code to} would put in a slot:
-     * the item's level is reached and the slot is {@link EquipSlot#open open}. A swap moves both ways, so both items
+     * the slot is {@link EquipSlot#open open}; no item needs a level. A swap moves both ways, so both items
      * are checked. Says nothing about whether they fit ({@link #canMove}).
      */
     public boolean levelAllows(int from, int to, int level) {
@@ -48,8 +50,7 @@ public final class InventoryComponent implements Component {
      * bag cell always may.
      */
     private boolean wearable(int from, int cell, int level) {
-        return get(from).flatMap(item -> slotOf(cell).map(slot -> item.def().level() <= level && slot.open(level)))
-            .orElse(true);
+        return isEmpty(from) || slotOf(cell).map(slot -> slot.open(level)).orElse(true);
     }
 
     public static int slotCell(EquipSlot slot) {
@@ -216,21 +217,32 @@ public final class InventoryComponent implements Component {
     }
 
     /**
+     * Raises the item in cell {@code index}, bag or slot alike, to level {@code to}, as {@link ItemInstance#raised} does.
+     * Returns false and changes nothing for an empty cell or an item of that level or above. On a worn item it counts
+     * from the next {@link #loadout}.
+     */
+    public boolean raise(int index, int to) {
+        var item = get(index).filter(i -> i.level() < to);
+        item.ifPresent(i -> cells[index] = i.raised(to));
+        return item.isPresent();
+    }
+
+    /**
      * Gives every item no enchanter saw yet its offers ({@link ItemInstance#seen}), bag and slots alike, and returns
      * whether there was any. Those that had offers keep them.
      *
-     * @param seeds the seed for an item's offers, by what it is and how many of the same got theirs just before it, so
-     *              where items lie in the bag decides nothing
+     * @param seeds the seed for an item's offers, by what it is and how many of the same got theirs just before it, those
+     *              of the lowest level first: neither where items lie in the bag nor raising one makes other offers
      */
     public boolean showOffers(ToLongBiFunction<ItemDef, Integer> seeds) {
+        var unseen = IntStream.range(0, CELLS).filter(i -> cells[i] != null && cells[i].offers() == null).boxed()
+            .sorted(Comparator.comparingInt(i -> cells[i].level())).toList();
         var rolled = new HashMap<ItemDef, Integer>();
-        for (int i = 0; i < CELLS; i++) {
-            var item = cells[i];
-            if (item == null || item.offers() != null) continue;
-            int twins = rolled.merge(item.def(), 1, Integer::sum) - 1;
-            cells[i] = item.seen(seeds.applyAsLong(item.def(), twins));
+        for (int i : unseen) {
+            int twins = rolled.merge(cells[i].def(), 1, Integer::sum) - 1;
+            cells[i] = cells[i].seen(seeds.applyAsLong(cells[i].def(), twins));
         }
-        return !rolled.isEmpty();
+        return !unseen.isEmpty();
     }
 
     /**

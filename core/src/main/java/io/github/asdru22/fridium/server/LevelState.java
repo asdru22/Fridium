@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.random.Seeds;
@@ -115,12 +116,13 @@ final class LevelState {
     }
 
     /**
-     * The seed of the first offers of the item with id {@code item} that the player with id {@code uid} shows an
+     * The seed of the first offers of an {@code item} that the player with id {@code uid} shows an
      * enchanter here now, {@code twins} others of the same item shown with it getting theirs first. The same until
-     * {@link #offersRolled}, so loading the game from before the visit gives the same offers.
+     * {@link #offersRolled}, so loading the game from before the visit gives the same offers, whatever a blacksmith made
+     * of the item's level in between.
      */
-    long offerSeed(String uid, String item, int twins) {
-        return Seeds.of(Seeds.of(Seeds.of(seed, "offers", offerRolls), uid), item, twins);
+    long offerSeed(String uid, ItemDef item, int twins) {
+        return Seeds.of(Seeds.of(Seeds.of(Seeds.of(seed, "offers", offerRolls), uid), item.id()), "twin", twins);
     }
 
     /**

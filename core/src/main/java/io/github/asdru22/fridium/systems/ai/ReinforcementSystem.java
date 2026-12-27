@@ -21,7 +21,6 @@ import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -128,7 +127,7 @@ public final class ReinforcementSystem implements GameSystem {
         for (int left = missing(world, mob, call); left > 0; left--) {
             // More than one on a tile only where there is nowhere else: they push each other apart.
             var at = places.size() > 1 ? places.remove(rng.nextInt(places.size())) : places.getFirst();
-            var called = EnemySpawner.spawn(world, call.call.who(), at.x, at.y, grown.growth(), LootTiers.FIRST,
+            var called = EnemySpawner.spawn(world, call.call.who(), at.x, at.y, grown.growth(),
                 grown.abilities());
             called.getComponent(TransformComponent.class).ifPresent(t -> t.pos.z = at.z);
             called.removeComponent(LootComponent.class)

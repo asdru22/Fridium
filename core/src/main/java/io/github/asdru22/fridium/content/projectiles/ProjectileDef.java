@@ -1,5 +1,10 @@
 package io.github.asdru22.fridium.content.projectiles;
 
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.DescriptionArgs;
+
+import java.util.Map;
+
 /**
  * A kind of projectile, such as {@link Projectiles#ARROW}: data only, spawned by
  * {@link io.github.asdru22.fridium.entities.ProjectileSpawner} and landed by
@@ -17,48 +22,77 @@ package io.github.asdru22.fridium.content.projectiles;
  *                a bolt of light
  * @param bounces how many times it bounces off walls and sides of raised tiles instead of landing there; 0 for none
  * @param range   tiles along the floor it flies before it vanishes, counted afresh from each bounce; 0 for no limit
+ * @param jumps   how many times, out of {@link #pierce}, it turns to the nearest foe it has not hit yet within
+ *                {@link #JUMP_REACH} instead of stopping; 0 for none
  */
 public record ProjectileDef(ProjectileStyle style, float scale, float gravity, int pierce, float splash,
-                            boolean sticks, int bounces, float range) {
+                            boolean sticks, int bounces, float range, int jumps)
+    implements DescriptionArgs {
+    /**
+     * A {@link #pierce} that no line of foes ever uses up.
+     */
+    public static final int EVERY = Integer.MAX_VALUE;
+    /**
+     * Farthest foe a {@link #jumps jump} reaches, in tiles from the one just hit.
+     */
+    public static final float JUMP_REACH = 3;
+
     /**
      * A projectile drawn as {@code style}, of normal size, that flies straight, stops at the first target, does not
      * splash, vanishes where it lands, does not bounce and flies any distance.
      */
     public static ProjectileDef of(ProjectileStyle style) {
-        return new ProjectileDef(style, 1, 0, 0, 0, false, 0, 0);
+        return new ProjectileDef(style, 1, 0, 0, 0, false, 0, 0, 0);
     }
 
     public ProjectileDef scaled(float scale) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
     }
 
     public ProjectileDef falling(float gravity) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
     }
 
     /**
      * This projectile, staying stuck where it lands for a moment.
      */
     public ProjectileDef sticking() {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, true, bounces, range);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, true, bounces, range, jumps);
     }
 
     public ProjectileDef piercing(int pierce) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
     }
 
     public ProjectileDef bouncing(int bounces) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
     }
 
     /**
      * This projectile, vanishing {@code range} tiles from where it started or last bounced.
      */
     public ProjectileDef reaching(float range) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+    }
+
+    /**
+     * This projectile, turning up to {@code jumps} times to another foe near the one it hit.
+     */
+    public ProjectileDef jumping(int jumps) {
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
     }
 
     public ProjectileDef splash(float splash) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+    }
+
+    /**
+     * The numbers a description of what shoots it may name: {@code pierce}, {@code jumps}, {@code reach} (of a jump) and
+     * {@code radius} (of its splash), in tiles.
+     */
+    @Override
+    public Map<String, Double> args(StatsComponent stats) {
+        return Map.of("pierce", (double) pierce, "jumps", (double) jumps, "reach", (double) JUMP_REACH,
+            "radius", (double) splash);
     }
 }

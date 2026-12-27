@@ -13,7 +13,9 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.net.AttackAnswerComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
+import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
@@ -38,7 +40,8 @@ import java.util.function.Supplier;
  * server to open the door or bring the grave's hero back once held long enough. Such a thing under the cursor blocks
  * attacks like a window does.</li>
  * </ul>
- * Each attack click sent also starts the {@link AttackMirror}'s cooldown.
+ * Each attack click sent also starts the {@link AttackMirror}'s cooldown, which the server's answer
+ * ({@link AttackAnswerComponent}) then puts right.
  * Each input sent is also queued on the hero's {@link PredictionComponent}, for
  * {@link io.github.asdru22.fridium.systems.net.PredictionSystem}. Add it after {@link AimSystem}.
  */
@@ -140,6 +143,9 @@ public final class ClientInputSystem implements GameSystem {
         boolean leftClick = free && controls.justPressed(Action.ATTACK);
         boolean rightClick = free && !leftClick && controls.justPressed(Action.COMBO);
         world.eachEntity(PlayerComponent.class, AimComponent.class, (e, p, aim) -> {
+            // Just after a door the server may still name inputs of the last screen, which counted its own.
+            e.getComponent(AttackAnswerComponent.class).filter(a -> a.applied <= seq)
+                .ifPresent(a -> attack.answer(a.applied, a.started, a.wait));
             input.aimF = aim.target.x;
             input.aimG = aim.target.y;
             boolean taken = e.getComponent(ComboComponent.class)
@@ -148,7 +154,11 @@ public final class ClientInputSystem implements GameSystem {
                 input.attacks = 1;
                 var own = stats.get();
                 // An attack the hero lacks the mana for is refused by the server, so it starts no cooldown here either.
-                if (Combat.canPayAttack(e, own)) Combat.cooldown(own).ifPresent(attack::click);
+                if (Combat.canPayAttack(e, own)) {
+                    // Timed effects may change how fast it attacks, and only the server's snapshots tell of them.
+                    e.getComponent(EffectIconsComponent.class).ifPresent(icons -> icons.addTo(own));
+                    Combat.cooldown(own).ifPresent(cooldown -> attack.click(cooldown, input.seq));
+                }
             }
             e.getComponent(PredictionComponent.class).ifPresent(prediction -> {
                 var pending = prediction.pending;

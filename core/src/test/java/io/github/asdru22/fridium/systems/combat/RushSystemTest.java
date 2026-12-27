@@ -24,6 +24,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.RushComponent;
+import io.github.asdru22.fridium.components.combat.SlowedComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
@@ -33,8 +34,8 @@ import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.enemies.BullRush;
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.content.loot.LootTiers;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -43,6 +44,7 @@ import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.physics.DoubleJump;
 import io.github.asdru22.fridium.systems.ai.AggroSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.ai.RoamSystem;
@@ -87,7 +89,11 @@ class RushSystemTest {
 
     private void on(String... rows) {
         rows[0] = rows[0].indexOf('P') >= 0 ? rows[0] : "P" + rows[0].substring(1);
-        level = Level.parse(rows);
+        on(Level.parse(rows));
+    }
+
+    private void on(Level on) {
+        level = on;
         var rng = new SplittableRandom(1);
         hits = new HitResolver(rng);
         var nav = NavGrid.of(level);
@@ -107,7 +113,7 @@ class RushSystemTest {
     }
 
     private Entity brute(float f, float g) {
-        return EnemySpawner.spawn(world, Enemies.ORC_BRUTE, f, g, MobGrowth.NONE.tougher(100), LootTiers.FIRST, true);
+        return EnemySpawner.spawn(world, Enemies.ORC_BRUTE, f, g, MobGrowth.NONE.tougher(100), true);
     }
 
     /**
@@ -165,6 +171,76 @@ class RushSystemTest {
         hits.land(attacker, target, new Hit(1, false, Hit.Kind.MELEE), new Vector2(awayF, awayG), 2);
     }
 
+    /**
+     * At the top of a double jump as it passes under.
+     */
+    @Test
+    void nobodyJumpsOverItNotEvenWithASecondJump() {
+        open();
+        var brute = brute(3, 5);
+        var jumper = hero(9, 5);
+        rush(brute).cooldown = 0;
+        ticks(1);
+        assertTrue(rush(brute).announced());
+        jumper.removeComponent(VelocityComponent.class);
+        pos(jumper).z += DoubleJump.peak();
+        finish(brute);
+        assertEquals(DAMAGE, lost(jumper), 1e-6);
+    }
+
+    /**
+     * Two blocks up like a jumper, but with a bridge between them.
+     */
+    @Test
+    void someoneOnABridgeItRunsUnderIsNotHit() {
+        var b = Level.builder(20, 11);
+        for (int f = 0; f < 20; f++) for (int g = 0; g < 11; g++)
+            b.column(f, g, f == 7 ? List.of(Blocks.GRASS, Blocks.AIR, Blocks.GRASS) : List.of(Blocks.GRASS));
+        on(b.build());
+        var brute = brute(3, 5);
+        var bait = hero(9, 5);
+        var above = hero(7, 5);
+        pos(above).z = 3;
+        rush(brute).cooldown = 0;
+        ticks(1);
+        assertTrue(rush(brute).announced());
+        finish(brute);
+        assertTrue(pos(brute).x > 8, "ran under it, to " + pos(brute).x);
+        assertEquals(DAMAGE, lost(bait), 1e-6);
+        assertEquals(0, lost(above));
+    }
+
+    /**
+     * Its line was worked out from the steps of a run at full speed, so a slowed one only warns longer.
+     */
+    @Test
+    void slowedItWarnsTwiceAsLongAndRunsAsFastAsEver() {
+        int[] plain = warnsAndRuns(false), slowed = warnsAndRuns(true);
+        assertEquals(2 * plain[0], slowed[0], 2, plain[0] + " ticks without");
+        assertTrue(plain[1] > 10);
+        assertEquals(plain[1], slowed[1]);
+    }
+
+    /**
+     * Ticks a rush winds up, and those it runs.
+     */
+    private int[] warnsAndRuns(boolean slowed) {
+        open();
+        var brute = brute(3, 5);
+        hero(9, 5);
+        if (slowed) brute.addComponent(SlowedComponent.class, new SlowedComponent(0.5f));
+        rush(brute).cooldown = 0;
+        ticks(1);
+        assertTrue(rush(brute).announced());
+        var ticks = new int[2];
+        for (int i = 0; rush(brute).announced(); i++) {
+            assertTrue(i < 600, "never ends");
+            ticks[rush(brute).phase == RushComponent.Phase.WINDUP ? 0 : 1]++;
+            ticks(1);
+        }
+        return ticks;
+    }
+
     @Test
     void itWarnsThenRunsItsLengthAndHitsForTwiceItsDamage() {
         open();
@@ -191,7 +267,7 @@ class RushSystemTest {
     @Test
     void itsDamageGrowsWithTheMob() {
         open();
-        EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 3, 5, new MobGrowth(1, 1.5, 1), LootTiers.FIRST, true);
+        EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 3, 5, new MobGrowth(1, 1.5, 1), true);
         var hero = hero(7, 5);
         ticks(WINDUP + 40);
         assertEquals(DAMAGE * 1.5, lost(hero), 1e-6);

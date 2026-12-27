@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.combat.*;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Optional;
 import java.util.random.RandomGenerator;
@@ -35,7 +36,7 @@ public final class Combat {
 
     /**
      * A hit of {@code e}'s own weapon, or of a mob's body: its {@link Stat#DAMAGE}, with a crit roll. Empty if it cannot
-     * attack. Hits of abilities come from {@link #abilityHit}.
+     * attack. The attacks of heroes are kept as a {@link WeaponAttack} until they hit. Hits of abilities come from {@link #abilityHit}.
      */
     public static Optional<Hit> attack(Entity e, RandomGenerator rng) {
         return e.with(StatsComponent.class, AttackerComponent.class, (s, a) -> {
@@ -45,12 +46,26 @@ public final class Combat {
     }
 
     /**
-     * A hit from an ability of {@code caster} that deals {@code base} flat damage, scaled by its
-     * {@link Stat#ABILITY_DAMAGE}. Never crits.
+     * A hit from an ability or artefact of {@code caster} that deals {@code base} flat damage, grown by the level of its
+     * weapon and scaled by its {@link Stat#ABILITY_DAMAGE}. Never crits.
      */
     public static Hit abilityHit(Entity caster, double base) {
-        double amount = caster.getComponent(StatsComponent.class).map(s -> s.abilityDamage(base)).orElse(base);
+        return abilityHit(caster, base, strength(caster));
+    }
+
+    /**
+     * {@link #abilityHit(Entity, double)} of {@code strength}, whatever weapon {@code caster} holds by now.
+     */
+    public static Hit abilityHit(Entity caster, double base, Strength strength) {
+        double amount = caster.getComponent(StatsComponent.class).map(s -> s.abilityDamage(base, strength)).orElse(base);
         return new Hit(amount, false, Hit.Kind.MAGIC);
+    }
+
+    /**
+     * What the level of {@code e}'s worn weapon makes of its abilities; {@link Strength#NONE} for one without stats.
+     */
+    public static Strength strength(Entity e) {
+        return e.getComponent(StatsComponent.class).map(StatsComponent::strength).orElse(Strength.NONE);
     }
 
     /**
@@ -102,8 +117,26 @@ public final class Combat {
     }
 
     /**
+     * Mana the next attack of {@code attacker} takes: its {@link Stat#ATTACK_MANA_COST} as its perks change it
+     * ({@link Perk#attackMana}).
+     */
+    private static double attackMana(Entity attacker) {
+        double cost = stat(attacker, Stat.ATTACK_MANA_COST);
+        for (var perk : HitResolver.perks(attacker)) cost = perk.attackMana(attacker, cost);
+        return cost;
+    }
+
+    /**
+     * The clock of {@code e}'s attacks, melee or ranged; empty for one that attacks with no weapon, and for the dead.
+     */
+    public static Optional<AttackClock> clock(Entity e) {
+        return e.getComponent(MeleeAttackComponent.class).map(m -> m.clock)
+            .or(() -> e.getComponent(RangedAttackComponent.class).map(r -> r.clock));
+    }
+
+    /**
      * Starts a player's attack toward {@code dir} if the player clicked this tick on {@code clock}, the cooldown is over,
-     * the attacker is alive and has the mana it takes ({@link Stat#ATTACK_MANA_COST}): spends that mana, telling
+     * the attacker is alive and has the mana it takes ({@link Stat#ATTACK_MANA_COST}, {@link Perk#attackMana}): spends that mana, telling
      * {@code record}, clears the click, restarts the cooldown from {@link #cooldown}, ends the effects an attack ends
      * ({@link EffectsComponent#attacked}) and {@link #playAttack plays} the attack. Returns whether it started; the
      * caller then makes the swing or the shot. While the attacker's time stands still ({@link TimeStop}, in the lobby)
@@ -113,13 +146,12 @@ public final class Combat {
         if (!clock.ready() || !alive(attacker)) return false;
         var cooldown = cooldown(attacker);
         if (cooldown.isEmpty()) return false;
-        double cost = TimeStop.stopped(attacker) ? 0 : stat(attacker, Stat.ATTACK_MANA_COST);
-        if (cost > 0) {
+        double cost = attackMana(attacker);
+        if (cost > 0 && !TimeStop.stopped(attacker)) {
             if (!attacker.getComponent(ManaComponent.class).map(m -> m.spend(cost)).orElse(false)) return false;
             Credit.ownerOf(attacker).ifPresent(owner -> record.manaSpent(owner, cost));
         }
-        clock.pressed = false;
-        clock.timer = cooldown.get();
+        clock.start(cooldown.get(), cost);
         attacker.getComponent(EffectsComponent.class).ifPresent(fx ->
             attacker.getComponent(StatsComponent.class).ifPresent(fx::attacked));
         playAttack(attacker, dir);

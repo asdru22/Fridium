@@ -15,13 +15,17 @@ public final class Npcs {
     static final Registry<String, NpcDef> REGISTRY = new Registry<>("npc", NpcDef::id);
 
     /**
-     * Sells items of the depth's tier.
+     * Sells items of the depth's level.
      */
     public static final NpcDef MERCHANT = NpcDef.of("merchant", Sprites.CHARACTERS_MERCHANT, NpcWindow.TRADE);
     /**
      * Sells enchantments for the items heroes carry.
      */
     public static final NpcDef ENCHANTER = NpcDef.of("enchanter", Sprites.CHARACTERS_ENCHANTER, NpcWindow.ENCHANT);
+    /**
+     * Raises the items heroes carry to the depth being played.
+     */
+    public static final NpcDef BLACKSMITH = NpcDef.of("blacksmith", Sprites.CHARACTERS_BLACKSMITH, NpcWindow.RAISE);
 
     private Npcs() {
     }

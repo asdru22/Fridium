@@ -26,7 +26,7 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
     /**
      * Worn together with {@link #SET_BOOTS}, {@link #HELMET} and {@link #CHESTPLATE}.
      */
-    public static final ArmorSetDef SET = new ArmorSetDef("test_set", List.of(Bonus.flat(Stat.DEFENSE, 5)), List.of());
+    public static final ArmorSetDef SET = new ArmorSetDef("test_set", null, List.of(Bonus.flat(Stat.DEFENSE, 5)), level -> List.of());
 
     public static final ItemDef SWORD = ItemDef.builder("test_sword")
         .sprite(Sprites.MISSING_ITEM)
@@ -42,7 +42,6 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
         .sprite(Sprites.MISSING_ITEM)
         .type(ItemType.SPEAR)
         .rarity(Rarity.RARE)
-        .level(3)
         .melee(new AttackShape.Line(0.6f))
         .bonuses(
             Bonus.flat(Stat.DAMAGE, 20),
@@ -64,7 +63,6 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
         .sprite(Sprites.MISSING_ITEM)
         .type(ItemType.HELMET)
         .rarity(Rarity.RARE)
-        .level(2)
         .set(SET)
         .bonuses(
             Bonus.flat(Stat.DEFENSE, 2),
@@ -76,7 +74,6 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
         .sprite(Sprites.MISSING_ITEM)
         .type(ItemType.CHESTPLATE)
         .rarity(Rarity.EPIC)
-        .level(1)
         .set(SET)
         .bonuses(
             Bonus.flat(Stat.DEFENSE, 4),
@@ -87,7 +84,6 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
         .sprite(Sprites.MISSING_ITEM)
         .type(ItemType.BOOTS)
         .rarity(Rarity.RARE)
-        .level(1)
         .set(SET)
         .bonuses(Bonus.flat(Stat.DEFENSE, 2))
         .value(15)
@@ -106,7 +102,6 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
         .sprite(Sprites.MISSING_ITEM)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.LEGENDARY)
-        .level(2)
         .bonuses(Bonus.flat(Stat.MAX_HEALTH, 30))
         .value(100)
         .build();
@@ -117,7 +112,6 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
         .sprite(Sprites.MISSING_ITEM)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.RARE)
-        .level(1)
         .activation(new ItemDef.Activation(new HealBurst(30, 3), 3, false))
         .bonuses(Bonus.flat(Stat.MAX_MANA, 10))
         .value(15)

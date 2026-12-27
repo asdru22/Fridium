@@ -242,7 +242,7 @@ class EnchantmentPerksTest {
     }
 
     private static Perk perk(EnchantmentDef enchantment, int level) {
-        return enchantment.perks(level).getFirst();
+        return enchantment.perks(level, 1).getFirst();
     }
 
     @Test

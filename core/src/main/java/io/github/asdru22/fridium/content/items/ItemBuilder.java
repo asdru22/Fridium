@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.AttackShape;
 import io.github.asdru22.fridium.combat.Combo;
+import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.content.items.ItemDef.Activation;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
@@ -13,10 +14,11 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntFunction;
 
 /**
  * Builds an {@link ItemDef}, started by {@link ItemDef#builder}. {@link #sprite}, {@link #type} and {@link #rarity}
- * must be set; the rest default to an item of level 0, in no set, with no bonuses, that neither swings nor shoots nor
+ * must be set; the rest default to an item in no set, with no bonuses or perks, that neither swings nor shoots nor
  * is used, selling for its rarity's {@link Rarity#value}.
  */
 public final class ItemBuilder {
@@ -24,7 +26,6 @@ public final class ItemBuilder {
     private SpriteRef sprite;
     private ItemType type;
     private Rarity rarity;
-    private int level;
     private ArmorSetDef set;
     private final List<Bonus> bonuses = new ArrayList<>();
     private AttackShape shape;
@@ -32,6 +33,8 @@ public final class ItemBuilder {
     private ProjectileDef projectile;
     private Integer value;
     private Activation activation;
+    private IntFunction<List<Perk>> perks = level -> List.of();
+    private boolean described;
     private boolean lore;
 
     ItemBuilder(String id) {
@@ -50,14 +53,6 @@ public final class ItemBuilder {
 
     public ItemBuilder rarity(Rarity rarity) {
         this.rarity = rarity;
-        return this;
-    }
-
-    /**
-     * The hero level it takes to wear it.
-     */
-    public ItemBuilder level(int level) {
-        this.level = level;
         return this;
     }
 
@@ -111,6 +106,30 @@ public final class ItemBuilder {
     }
 
     /**
+     * Gives its wearer {@code perks}, the same on a copy of any level.
+     */
+    public ItemBuilder perk(Perk... perks) {
+        var same = List.of(perks);
+        return perks(level -> same);
+    }
+
+    /**
+     * Gives its wearer the perks {@code perks} says a copy of a level, from 1, has; in place of any given before.
+     */
+    public ItemBuilder perks(IntFunction<List<Perk>> perks) {
+        this.perks = perks;
+        return this;
+    }
+
+    /**
+     * Has its detailed tooltip say what it does: the bundle's {@code item.<id>.description}. An artefact's always does.
+     */
+    public ItemBuilder described() {
+        this.described = true;
+        return this;
+    }
+
+    /**
      * Gives it lore, shown in its detailed tooltip: the bundle's {@code item.<id>.lore}, where {@code \n} starts a new
      * line.
      */
@@ -137,8 +156,9 @@ public final class ItemBuilder {
         Objects.requireNonNull(sprite, id + ": no sprite");
         Objects.requireNonNull(type, id + ": no type");
         Objects.requireNonNull(rarity, id + ": no rarity");
-        return new ItemDef(id, sprite, type, rarity, level, set, bonuses, shape, combo, projectile,
-            value == null ? rarity.value : value, activation, lore);
+        return new ItemDef(id, sprite, type, rarity, set, bonuses, shape, combo, projectile,
+            value == null ? rarity.value : value, activation, perks,
+            described || type == ItemType.ARTEFACT, lore);
     }
 
     /**

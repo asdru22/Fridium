@@ -87,7 +87,7 @@ public final class ArtefactHudSystem implements GameSystem {
             }
             if (tooltips.hovers(slot))
                 tooltips.offer(slot, List.of(Text.item(artefact.def()),
-                    Descriptions.of(artefact.def().description(), stats.get())));
+                    Descriptions.of(artefact.description(), stats.get())));
         }
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);

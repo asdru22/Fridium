@@ -79,6 +79,13 @@ public final class Route {
     }
 
     /**
+     * Where in its zone the depth is.
+     */
+    public ZoneDepth zone() {
+        return zone;
+    }
+
+    /**
      * The spine room: the one the party reaches the depth in.
      */
     public RoomId spine() {

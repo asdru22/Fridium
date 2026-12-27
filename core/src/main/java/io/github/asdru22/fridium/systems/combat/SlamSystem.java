@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
+import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.combat.TimeStop;
 import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.combat.SlamComponent;
@@ -32,11 +33,6 @@ import java.util.random.RandomGenerator;
  * Add it right after {@link RushSystem}: whichever starts first keeps the other waiting.
  */
 public final class SlamSystem implements GameSystem {
-    /**
-     * How far above or below the mob, in tiles, it still hits someone: higher than a jump, so it takes cover or distance.
-     */
-    private static final float HIT_HEIGHT = 1.5f;
-
     private final RandomGenerator rng;
     private final Level level;
     private final HitResolver hits;
@@ -62,8 +58,8 @@ public final class SlamSystem implements GameSystem {
     }
 
     private void advance(Entity mob, SlamComponent slam, Vector3 pos, float delta) {
-        // None while its time stands still.
-        float passed = TimeStop.delta(mob, delta);
+        // None while its time stands still, less while it is slowed: clients are told how far it is, not how long it takes.
+        float passed = Pace.delta(mob, TimeStop.delta(mob, delta));
         if (!slam.announced()) {
             slam.cooldown = Math.max(0, slam.cooldown - passed);
             if (slam.cooldown == 0 && passed > 0) begin(mob, slam, pos);
@@ -112,7 +108,7 @@ public final class SlamSystem implements GameSystem {
         Combat.playAttack(mob, ahead);
         Hits.eachTarget(world, hits, mob, (target, t) -> {
             // Whoever it hit before may have hurt it back.
-            if (!Combat.alive(mob) || !Reach.within(pos, t.pos, slam.radius(), HIT_HEIGHT)
+            if (!Combat.alive(mob) || !Reach.within(pos, t.pos, slam.radius(), Reach.OVER_JUMPS)
                 || !Reach.clear(level, pos, t.pos)) return;
             var away = new Vector2(t.pos.x - pos.x, t.pos.y - pos.y);
             if (away.isZero()) away.set(ahead);

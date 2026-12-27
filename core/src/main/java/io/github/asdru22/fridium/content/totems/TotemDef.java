@@ -3,7 +3,6 @@ package io.github.asdru22.fridium.content.totems;
 import io.github.asdru22.fridium.combat.TotemAction;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.AreaShape;
-import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
 import java.util.HashMap;
@@ -25,7 +24,7 @@ import java.util.Map;
  * @param action      what it does each period
  */
 public record TotemDef(String id, SpriteRef sprite, float lifetime, float period, float radius,
-                       double healthShare, AreaShape area, TotemAction action) implements DescriptionArgs {
+                       double healthShare, AreaShape area, TotemAction action) {
     public TotemDef {
         if (lifetime <= 0 || period <= 0 || radius <= 0 || healthShare <= 0)
             throw new IllegalArgumentException(
@@ -41,19 +40,12 @@ public record TotemDef(String id, SpriteRef sprite, float lifetime, float period
     }
 
     /**
-     * Its action's numbers, then {@code seconds} it stands untouched, {@code radius} it reaches and
-     * {@code period} between actions: for the description of whatever plants it.
-     */
-    @Override
-    public Map<String, Double> args(StatsComponent stats) {
-        return args(stats, TotemBoost.NONE);
-    }
-
-    /**
-     * {@link #args(StatsComponent)} for a totem planted with {@code boost}: how strong it is, how far it reaches and how long it stands.
+     * The numbers of one that a hero with {@code stats} plants with {@code boost}: its action's, then {@code seconds} it
+     * stands untouched, {@code radius} it reaches and {@code period} between actions. For the description of whatever
+     * plants it.
      */
     public Map<String, Double> args(StatsComponent stats, TotemBoost boost) {
-        var args = new HashMap<>(action.args(stats, boost.power()));
+        var args = new HashMap<>(action.args(stats, boost));
         args.put("seconds", (double) boost.lifetime(this));
         args.put("radius", (double) boost.radius(this));
         args.put("period", (double) period);

@@ -262,6 +262,7 @@ public final class NetSyncSystem implements GameSystem {
             p.serverFacing = FacingComponent.Direction.of(b.facing);
             p.ack = b.inputSeq;
             p.serverDashLeft = b.dashLeft;
+            p.serverAirJumps = b.airJumpsUsed;
             p.fresh |= predictedTick != timeline.newest().tick;
             if (!p.started) {
                 p.started = true;

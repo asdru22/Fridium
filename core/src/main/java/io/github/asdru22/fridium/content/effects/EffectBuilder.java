@@ -19,6 +19,7 @@ final class EffectBuilder {
     private final List<EffectRule> rules = new ArrayList<>();
     private boolean endedByAttack;
     private SoundRef sound;
+    private boolean renewed;
 
     EffectBuilder(String id, SpriteRef sprite) {
         this.id = id;
@@ -58,9 +59,17 @@ final class EffectBuilder {
     }
 
     /**
+     * Given again and again for as long as its cause holds, so no seconds are shown for it.
+     */
+    EffectBuilder renewed() {
+        renewed = true;
+        return this;
+    }
+
+    /**
      * The effect, registered in {@link Effects}: only call it for a constant there.
      */
     EffectDef register() {
-        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules, endedByAttack, sound));
+        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules, endedByAttack, sound, renewed));
     }
 }

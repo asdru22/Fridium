@@ -24,12 +24,20 @@ Paths below are relative to `core/src/main/java/io/github/asdru22/fridium/conten
 
 ## Item
 
-1. Constant in `items/`: `PaladinWeapons`, `ArcherWeapons`, `MageWeapons`, `RougeWeapons`, `Helmets`, `Chestplates`, `Boots` or `Artefacts`. Chain: `ItemDef.builder(id)` ... `.register()`.
-   - Required: `sprite`, `type`, `rarity`. Optional: `level`, `set` (`sets/ArmorSets`), `bonuses`, `value`.
+1. Constant in `items/`: `PaladinWeapons`, `ArcherWeapons`, `MageWeapons`, `RougeWeapons`, `Armor` or `Artefacts`. Chain: `ItemDef.builder(id)` ... `.register()`.
+   - Required: `sprite`, `type`, `rarity`. Optional: `set` (`sets/ArmorSets`), `bonuses`, `value`, perks of its own: `perk(...)`, or `perks(level -> ...)` when they grow with the item's level.
+   - Items have no level of their own: a copy has that of the depth it is found at. Flat `DAMAGE` and `MAX_HEALTH` grow with it by themselves.
+   - A weapon's special effect: `.perk(new WeaponHits(...))`, or `.perks(level -> ...)`, with `.described()`. A passive artefact's: a perk without `WeaponHits`. Perks are in `combat/perks/`. List a new weapon in `WeaponStrengthTest`.
    - Melee: `melee(AttackShape[, Combo])`. Ranged: `ranged(Projectiles.X)`. Active artefact: `activation(...)`, actions are in `combat/artefacts/`.
    - Types: `SWORD DAGGERS SPEAR STAFF BOW HELMET CHESTPLATE BOOTS ARTEFACT`.
-2. Text: `item.<id>.name`. Artefacts also need `item.<id>.description`.
-3. Drop: `.item(weight, Group.CONSTANT)` in a table in `loot/LootTables.java`. A new table also goes in `BY_ID`.
+2. Text: `item.<id>.name`. Artefacts, and items with `.described()`, also need `item.<id>.description`.
+3. Drop: nothing to do. Every registered item is found and sold, as often as its rarity says (`loot/LootPool.java`). A new loot table goes in `loot/LootTables.java`, also in `BY_ID`.
+
+## Armor set
+
+1. Constant in `sets/ArmorSets.java`: `of(id, hero, perk)`, or `growing(id, hero, level -> perk)` when it gives a fixed amount (`progression/ItemGrowth`). Perk in `combat/perks/`, through `WeaponHits` if only weapon hits count.
+2. Three items `<set>_helmet`, `<set>_chestplate`, `<set>_boots` in `items/Armor.java`, each with flat `MAX_HEALTH` and a share of the set's stats.
+3. Text: `set.<id>.name`, `set.<id>.description`, and the three item names. A line in `ArmorSetsTest`.
 
 ## Enemy
 
@@ -47,7 +55,7 @@ Paths below are relative to `core/src/main/java/io/github/asdru22/fridium/conten
 ## Effect
 
 1. Constant in `effects/Effects.java`: `EffectDef.builder(id, sprite)` ... `.register()`, sprite in `sprites/effects/`.
-2. Optional `.sound(Sounds.ABILITY_X)`: heard when it starts. Leave it out for an effect renewed all the time, such as one from standing in a dome.
+2. Optional `.sound(Sounds.ABILITY_X)`: heard when it starts. Leave it out for an effect renewed all the time, such as one from standing in a dome, and add `.renewed()`: no seconds are shown for it.
 3. Text: `effect.<id>.name`, `effect.<id>.description`.
 
 ## Ability

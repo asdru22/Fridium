@@ -13,6 +13,12 @@ public final class Reach {
      */
     private static final float STEP = 0.1f;
 
+    /**
+     * Tiles above or below, more than any hero gets off the ground, with a second jump in the air too (2.7 at most):
+     * what a blow reaches that is to be avoided by stepping aside, never by jumping.
+     */
+    public static final float OVER_JUMPS = 3;
+
     private Reach() {
     }
 
@@ -56,7 +62,7 @@ public final class Reach {
      */
     public static boolean clear(Level level, Vector3 a, Vector3 b) {
         float df = b.x - a.x, dg = b.y - a.y, dh = b.z - a.z;
-        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(df * df + dg * dg) / STEP));
+        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(df * df + dg * dg + dh * dh) / STEP));
         for (int i = 0; i <= steps; i++) {
             float t = (float) i / steps;
             if (blocked(level, a.x + df * t, a.y + dg * t, a.z + dh * t + Collision.STEP_UP + Collision.EPSILON))

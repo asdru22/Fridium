@@ -12,8 +12,8 @@ import io.github.asdru22.fridium.entities.EffectSprites;
 import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.RadialSlot;
-import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.ui.EffectText;
 
 import java.util.List;
 
@@ -48,9 +48,8 @@ public final class EffectHudSystem implements GameSystem {
             RadialSlot.draw(kit, sprites.icon(icons.effect(i)), (slot.x() + 1) * size, (slot.y() + 1) * size, size,
                 icons.progress(i), 1);
             var effect = icons.effect(i);
-            var seconds = Integer.toString((int) Math.ceil(icons.secondsLeft(i)));
-            tooltips.offer(slot, List.of(Text.get(Txt.HUD_EFFECT_TOOLTIP, Text.effect(effect), seconds),
-                Text.effectDescription(effect)));
+            tooltips.offer(slot, List.of(EffectText.named(effect, icons.secondsLeft(i), Txt.HUD_EFFECT_TOOLTIP),
+                EffectText.description(effect, icons.power(i))));
         }
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
