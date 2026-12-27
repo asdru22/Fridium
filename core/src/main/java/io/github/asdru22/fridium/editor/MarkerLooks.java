@@ -43,7 +43,7 @@ final class MarkerLooks {
         looks.put(MarkerKind.DOOR, (map, ref, inView) -> sprites.props()
             .door(Exit.wayNamed(ref).map(way -> way.look).orElse(DoorLook.WOODEN), inView == null || inView.right));
         facings.put(MarkerKind.DOOR, Door::facing);
-        looks.put(MarkerKind.CAMPFIRE, (map, ref, inView) -> sprites.props().campfire());
+        looks.put(MarkerKind.CAMPFIRE, (map, ref, inView) -> sprites.props().campfire().first());
         for (var kind : MarkerKind.values()) {
             if (!looks.containsKey(kind)) throw new IllegalStateException("No editor look for marker " + kind.id);
             if (kind.turns != facings.containsKey(kind))

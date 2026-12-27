@@ -17,17 +17,23 @@ public final class PropSprites {
      * Width in pixels of one frame of the coin's strip.
      */
     static final int COIN_FRAME_W = 11;
+    /**
+     * The same for the burning campfire's.
+     */
+    static final int CAMPFIRE_FRAME_W = 16;
 
     private final SpriteAtlas atlas;
-    private final AtlasRegion chest, grave;
+    private final AtlasRegion chest, grave, ashes;
     private final Map<DoorLook, AtlasRegion[]> doors = new HashMap<>();
-    private final Array<AtlasRegion> coin;
+    private final Array<AtlasRegion> coin, campfire;
 
     public PropSprites(SpriteAtlas atlas) {
         this.atlas = atlas;
         // Sprites.PROPS_CHEST once someone draws sprites/props/chest.png.
         chest = atlas.region(Sprites.PROPS_CHEST);
         grave = atlas.region(Sprites.PROPS_GRAVE);
+        ashes = atlas.region(Sprites.PROPS_CAMPFIRE_ASHES);
+        campfire = atlas.strip(Sprites.PROPS_CAMPFIRE, CAMPFIRE_FRAME_W);
         coin = atlas.strip(Sprites.PROPS_COIN, COIN_FRAME_W);
         for (var look : DoorLook.ALL) doors.put(look, new AtlasRegion[]{drawn(look.right()), drawn(look.left())});
     }
@@ -44,10 +50,17 @@ public final class PropSprites {
     }
 
     /**
-     * The logs of a campfire, burning or not: a tree's trunk until someone draws {@code sprites/props/campfire.png}.
+     * The frames of a burning campfire, one full flicker.
      */
-    public AtlasRegion campfire() {
-        return atlas.region(Sprites.BLOCKS_TRUNK);
+    public Array<AtlasRegion> campfire() {
+        return campfire;
+    }
+
+    /**
+     * A campfire that burnt out.
+     */
+    public AtlasRegion ashes() {
+        return ashes;
     }
 
     private AtlasRegion drawn(SpriteRef ref) {

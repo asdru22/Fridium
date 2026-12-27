@@ -25,21 +25,31 @@ import io.github.asdru22.fridium.render.MapMark;
  * and works by holding the button; its ashes are only there to be seen.
  */
 final class CampfireVisuals implements ReplicaVisuals {
-    private final PropSprites props;
+    /**
+     * Seconds each frame of the fire is shown.
+     */
+    private static final float FRAME_TIME = 0.15f;
+
+    private final Animation<AtlasSprite> fire, ashes;
     private final UiSprites ui;
 
     CampfireVisuals(PropSprites props, UiSprites ui) {
-        this.props = props;
+        var frames = props.campfire();
+        // Typed backing array: Animation.getKeyFrames returns it as AtlasSprite[].
+        var sprites = new AtlasSprite[frames.size];
+        for (int i = 0; i < frames.size; i++) sprites[i] = new AtlasSprite(frames.get(i));
+        fire = new Animation<>(FRAME_TIME, new Array<>(sprites), Animation.PlayMode.LOOP);
+        ashes = new Animation<>(1f, Array.with(new AtlasSprite(props.ashes())));
         this.ui = ui;
     }
 
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
+        boolean burning = Campfire.FIRE.equals(s.look);
         e.addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(12, Iso.FEET))
-            .addComponent(VisualComponent.class, VisualComponent.of(
-                new Animation<>(1f, Array.with(new AtlasSprite(props.campfire()))), VisualComponent.ACTOR));
-        if (!Campfire.FIRE.equals(s.look)) return;
+            .addComponent(VisualComponent.class, VisualComponent.of(burning ? fire : ashes, VisualComponent.ACTOR));
+        if (!burning) return;
         e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent())
             .addComponent(HoverTargetComponent.class, new HoverTargetComponent(Campfire.REACH))
             .addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.reviveCursor()))

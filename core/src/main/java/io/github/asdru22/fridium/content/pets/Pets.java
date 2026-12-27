@@ -23,7 +23,7 @@ public final class Pets {
      * 5 tiles and is brought back past 10.
      */
     public static final PetDef WOLF = PetDef.builder("wolf")
-        .look(Sprites.MISSING_ENTITY)
+        .look(Sprites.CHARACTERS_WOLF)
         .sounds(ActorSounds.creature(Sounds.ATTACK_ORC))
         .stat(Stat.MAX_HEALTH, 40)
         .stat(Stat.DAMAGE, 6)

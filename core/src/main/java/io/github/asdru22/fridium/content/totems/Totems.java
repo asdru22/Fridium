@@ -26,7 +26,7 @@ public final class Totems {
      * For 10 seconds, shoots a bolt at the nearest foe within 6 tiles every 0.7 seconds, 5 damage each.
      */
     public static final TotemDef SENTRY = TotemDef.builder("sentry")
-        .sprite(Sprites.MISSING_ENTITY)
+        .sprite(Sprites.TOTEMS_SENTRY)
         .lifetime(10)
         .period(0.7f)
         .radius(6)
@@ -37,7 +37,7 @@ public final class Totems {
      * Every second for 8 seconds, heals each ally within 2.5 tiles by 4.
      */
     public static final TotemDef HEALING = TotemDef.builder("healing")
-        .sprite(Sprites.MISSING_ENTITY)
+        .sprite(Sprites.TOTEMS_HEALING)
         .lifetime(8)
         .period(1)
         .radius(2.5f)
@@ -49,7 +49,7 @@ public final class Totems {
      * stays inside and half a second after it leaves.
      */
     public static final TotemDef SHIELD = TotemDef.builder("shield")
-        .sprite(Sprites.MISSING_ENTITY)
+        .sprite(Sprites.TOTEMS_SHIELD)
         .lifetime(10)
         .period(0.25f)
         .radius(5)
@@ -61,7 +61,7 @@ public final class Totems {
      * Every second for 10 seconds, heals each ally within 4 tiles by 4 under a dome.
      */
     public static final TotemDef MENDING = TotemDef.builder("mending")
-        .sprite(Sprites.MISSING_ENTITY)
+        .sprite(Sprites.TOTEMS_MENDING)
         .lifetime(10)
         .period(1)
         .radius(4)
@@ -73,7 +73,7 @@ public final class Totems {
      * For 10 seconds, taunts every foe within 5 tiles onto itself. It has as much health as its owner.
      */
     public static final TotemDef TAUNT = TotemDef.builder("taunt")
-        .sprite(Sprites.MISSING_ENTITY)
+        .sprite(Sprites.TOTEMS_TAUNT)
         .lifetime(10)
         .period(0.5f)
         .radius(5)
