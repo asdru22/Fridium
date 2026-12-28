@@ -193,7 +193,7 @@ final class WeaponArena {
 
     static double[] hitsTaken(Entity e) {
         return e.getComponent(HitsTakenComponent.class)
-            .map(taken -> IntStream.range(0, taken.hits.size).mapToDouble(i -> taken.hits.get(i).amount()).toArray())
+            .map(taken -> IntStream.range(0, taken.hits.size).mapToDouble(i -> taken.hits.get(i).hit().amount()).toArray())
             .orElse(new double[0]);
     }
 

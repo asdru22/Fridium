@@ -419,6 +419,11 @@ public final class Protocol {
          * Whether it landed. If not, {@link #amount} is 0 and clients show "DODGE!" or "BLOCK!".
          */
         public Hit.Result result;
+        /**
+         * Whether the client's player dealt or took it, itself or through a pet or totem: only then its number or word
+         * shows. Everyone sees the rest.
+         */
+        public boolean yours;
     }
 
     /**
@@ -430,6 +435,10 @@ public final class Protocol {
          */
         public int tick;
         public int targetId;
+        /**
+         * Health the client's player got back, itself or through a pet or totem, or gave the target. 0 for a heal
+         * between others, which shows no number.
+         */
         public float amount;
     }
 

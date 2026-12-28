@@ -746,7 +746,7 @@ class SetBonusTest {
         assertEquals(78 - 14, health(hero).current(), 1e-9, "60, 30 behind defense, 20 behind the shield");
         assertEquals(180 - 6, mana(hero).current(), 1e-9);
         assertEquals(14, taken, 1e-9);
-        assertEquals(14, hero.getComponent(HitsTakenComponent.class).orElseThrow().hits.peek().amount(), 1e-9);
+        assertEquals(14, hero.getComponent(HitsTakenComponent.class).orElseThrow().hits.peek().hit().amount(), 1e-9);
         assertEquals(0, spent, 1e-9, "no mana spent on an attack or ability");
     }
 
@@ -892,7 +892,7 @@ class SetBonusTest {
         strike(hero, foe, 5, true);
         assertTrue(health(foe).isDead(), "whatever its defense");
         assertEquals(190, dealt, 1e-9);
-        assertEquals(190, foe.getComponent(HitsTakenComponent.class).orElseThrow().hits.peek().amount(), 1e-9);
+        assertEquals(190, foe.getComponent(HitsTakenComponent.class).orElseThrow().hits.peek().hit().amount(), 1e-9);
     }
 
     @Test

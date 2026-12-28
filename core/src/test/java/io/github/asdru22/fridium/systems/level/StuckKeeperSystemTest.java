@@ -155,7 +155,7 @@ class StuckKeeperSystemTest {
         hits.land(totem, mob, new Hit(1, false, Hit.Kind.RANGED), new Vector2(), 0);
         run(19);
         assertEquals(14, at().x);
-        mob.getComponent(HitsTakenComponent.class).orElseThrow().hits.add(new Hit(1, false, Hit.Kind.MELEE).block());
+        mob.getComponent(HitsTakenComponent.class).orElseThrow().add(null, new Hit(1, false, Hit.Kind.MELEE).block());
         run(19);
         assertEquals(14, at().x, "a blocked hit reached it too");
         // Damage that is no hit.

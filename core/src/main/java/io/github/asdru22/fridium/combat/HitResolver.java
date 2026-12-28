@@ -187,7 +187,7 @@ public final class HitResolver {
         if (before <= 0) return;
         var taken = absorb(target, reduce(target, hit));
         take(attacker, target, taken);
-        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(taken);
+        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).add(attacker, taken);
         log(taken, target);
         if (target.getComponent(HealthComponent.class).filter(HealthComponent::isDead).isEmpty()) return;
         double excess = Math.max(0, taken.amount() - before);
@@ -228,14 +228,14 @@ public final class HitResolver {
         }
         for (var perk : perks(attacker, hit)) hit = perk.outgoing(attacker, target, hit);
         if (rng.nextDouble() < Combat.stat(target, Stat.DODGE_CHANCE)) {
-            avoid(target, hit.dodge(), frames);
+            avoid(attacker, target, hit.dodge(), frames);
             for (var perk : perks(target)) perk.onDodge(this, target, attacker, hit);
             return Hit.Result.DODGED;
         }
         for (var perk : perks(target)) {
             var changed = perk.incoming(target, attacker, hit, away);
             if (changed.result() == Hit.Result.BLOCKED) {
-                avoid(target, changed, frames);
+                avoid(attacker, target, changed, frames);
                 for (var p : perks(target)) p.onBlock(this, target, attacker, hit);
                 return Hit.Result.BLOCKED;
             }
@@ -254,7 +254,7 @@ public final class HitResolver {
         frames.run();
         if (knockback > 0 && !target.hasComponent(ImmovableComponent.class))
             target.getOrAdd(KnockbackComponent.class, KnockbackComponent::new).push(away, knockback);
-        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(landed);
+        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).add(attacker, landed);
         log(landed, target);
         for (var perk : perks(attacker, landed)) perk.onHit(this, attacker, target, landed);
         double excess = Math.max(0, landed.amount() - before);
@@ -288,9 +288,9 @@ public final class HitResolver {
      * Ends a hit the target dodged or blocked: no damage and no knockback, but still i-frames, so one swing cannot
      * reach it twice.
      */
-    private static void avoid(Entity target, Hit avoided, Runnable frames) {
+    private static void avoid(Entity attacker, Entity target, Hit avoided, Runnable frames) {
         frames.run();
-        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(avoided);
+        target.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).add(attacker, avoided);
         log(avoided, target);
     }
 

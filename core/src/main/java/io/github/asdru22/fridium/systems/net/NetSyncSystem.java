@@ -329,12 +329,12 @@ public final class NetSyncSystem implements GameSystem {
         var hit = new Hit(h.amount, h.crit, h.kind, h.result);
         var pos = target.getComponent(TransformComponent.class).orElseThrow().pos;
         target.getComponent(ActorSoundsComponent.class).ifPresent(s -> HitSounds.play(world, hit, s.sounds(), pos));
-        DamagePopups.show(world, target, hit);
+        if (h.yours) DamagePopups.show(world, target, hit);
     }
 
     private void showHeal(World world, Protocol.HealEvent h) {
         replica(h.targetId).ifPresent(target -> {
-            DamagePopups.showHeal(world, target, h.amount);
+            if (h.amount > 0) DamagePopups.showHeal(world, target, h.amount);
             playAt(world, Sounds.LIFE_HEAL, target);
         });
     }

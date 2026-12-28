@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.components.combat.HealsTakenComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
@@ -67,27 +68,87 @@ class SnapshotSystemTest {
     @Test
     void aHitIsSentToEveryoneOnce() {
         var taken = new HitsTakenComponent();
-        taken.hits.add(new Hit(7, true, Hit.Kind.MELEE));
+        taken.add(null, new Hit(7, true, Hit.Kind.MELEE));
         var e = networked().addComponent(HitsTakenComponent.class, taken);
         world.update(0);
         world.update(0);
 
-        var events = outbox.to(RecordingOutbox.ALL, Protocol.HitEvent.class);
-        assertEquals(1, events.size());
-        assertEquals(id(e), events.getFirst().targetId);
-        assertEquals(7, events.getFirst().amount);
-        assertTrue(events.getFirst().crit);
-        assertEquals(Hit.Result.LANDED, events.getFirst().result);
+        for (int connection : outbox.connections()) {
+            var events = outbox.to(connection, Protocol.HitEvent.class);
+            assertEquals(1, events.size());
+            assertEquals(id(e), events.getFirst().targetId);
+            assertEquals(7, events.getFirst().amount);
+            assertTrue(events.getFirst().crit);
+            assertEquals(Hit.Result.LANDED, events.getFirst().result);
+            assertFalse(events.getFirst().yours, "nobody's hit on nobody's entity");
+        }
+    }
+
+    private Entity hero(int connection) {
+        return networked().addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(connection));
+    }
+
+    private boolean hitIsOf(int connection) {
+        return outbox.to(connection, Protocol.HitEvent.class).getFirst().yours;
+    }
+
+    private float healShownTo(int connection) {
+        return outbox.to(connection, Protocol.HealEvent.class).getFirst().amount;
+    }
+
+    @Test
+    void aHitIsOnlyItsDealersToSee() {
+        var taken = new HitsTakenComponent();
+        taken.add(hero(ONE), new Hit(7, false, Hit.Kind.MELEE));
+        networked().addComponent(HitsTakenComponent.class, taken);
+        world.update(0);
+
+        assertTrue(hitIsOf(ONE));
+        assertFalse(hitIsOf(TWO));
+    }
+
+    @Test
+    void aHitOnAHeroIsOnlyItsPlayersToSee() {
+        var taken = new HitsTakenComponent();
+        taken.add(networked(), new Hit(7, false, Hit.Kind.MELEE));
+        hero(TWO).addComponent(HitsTakenComponent.class, taken);
+        world.update(0);
+
+        assertFalse(hitIsOf(ONE));
+        assertTrue(hitIsOf(TWO));
+    }
+
+    @Test
+    void theHealedSeesAllOfAHealAndTheHealerItsPart() {
+        var taken = new HealsTakenComponent();
+        hero(TWO).addComponent(HealsTakenComponent.class, taken);
+        taken.add(hero(ONE), 5);
+        taken.add(null, 3);
+        world.update(0);
+
+        assertEquals(5, healShownTo(ONE));
+        assertEquals(8, healShownTo(TWO));
+    }
+
+    @Test
+    void aHealBetweenOthersShowsNoNumber() {
+        var taken = new HealsTakenComponent();
+        var healed = hero(TWO).addComponent(HealsTakenComponent.class, taken);
+        taken.add(healed, 5);
+        world.update(0);
+
+        assertEquals(0, healShownTo(ONE));
+        assertEquals(5, healShownTo(TWO));
     }
 
     @Test
     void aBlockedHitIsSentAsOne() {
         var taken = new HitsTakenComponent();
-        taken.hits.add(new Hit(7, true, Hit.Kind.MELEE).block());
+        taken.add(null, new Hit(7, true, Hit.Kind.MELEE).block());
         networked().addComponent(HitsTakenComponent.class, taken);
         world.update(0);
 
-        var event = outbox.to(RecordingOutbox.ALL, Protocol.HitEvent.class).getFirst();
+        var event = outbox.to(ONE, Protocol.HitEvent.class).getFirst();
         assertEquals(Hit.Result.BLOCKED, event.result);
         assertEquals(0, event.amount);
     }

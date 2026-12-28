@@ -34,7 +34,7 @@ public final class Healing {
                 health.set(before + amount);
                 double healed = health.current() - before;
                 if (!(healed > 0)) return amount;
-                target.getOrAdd(HealsTakenComponent.class, HealsTakenComponent::new).amount += healed;
+                target.getOrAdd(HealsTakenComponent.class, HealsTakenComponent::new).add(healer, healed);
                 Credit.ownerOf(healer).ifPresent(owner -> record.healed(owner, healed));
                 return amount - healed;
             }).orElse(0.0);

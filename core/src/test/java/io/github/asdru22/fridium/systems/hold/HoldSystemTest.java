@@ -204,7 +204,7 @@ class HoldSystemTest {
     @Nested
     class Graves {
         private void hit(Hit hit) {
-            hero.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).hits.add(hit);
+            hero.getOrAdd(HitsTakenComponent.class, HitsTakenComponent::new).add(null, hit);
         }
 
         @Test

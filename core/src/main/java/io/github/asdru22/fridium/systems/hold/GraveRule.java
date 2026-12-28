@@ -27,7 +27,8 @@ public final class GraveRule implements HoldRule {
     private static boolean hurt(Entity hero) {
         return hero.getComponent(HitsTakenComponent.class)
             .map(taken -> {
-                for (var hit : taken.hits) if (hit.result() == Hit.Result.LANDED && hit.amount() > 0) return true;
+                for (var t : taken.hits)
+                    if (t.hit().result() == Hit.Result.LANDED && t.hit().amount() > 0) return true;
                 return false;
             })
             .orElse(false);

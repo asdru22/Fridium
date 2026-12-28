@@ -59,7 +59,7 @@ class HitStagesTest {
     }
 
     private static Hit lastTaken(Entity e) {
-        return e.getComponent(HitsTakenComponent.class).orElseThrow().hits.peek();
+        return e.getComponent(HitsTakenComponent.class).orElseThrow().hits.peek().hit();
     }
 
     /**

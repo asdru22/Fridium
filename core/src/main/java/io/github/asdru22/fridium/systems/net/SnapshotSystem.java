@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.systems.net;
 
+import io.github.asdru22.fridium.combat.Credit;
+import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -25,13 +27,14 @@ import io.github.asdru22.fridium.net.sync.StateFields;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
 /**
  * Server side: tells clients what happened this tick. Gives a {@link NetIdComponent} to every new entity with a
  * {@link NetKindComponent}, sends each hit in a {@link HitsTakenComponent} and heal in a {@link HealsTakenComponent} to every
- * client and each combo result to its player, and every {@link Network#SNAPSHOT_EVERY} ticks sends a {@link Protocol.Snapshot} of all networked entities,
+ * client, telling each whether its player has a part in it, and each combo result to its player, and every {@link Network#SNAPSHOT_EVERY} ticks sends a {@link Protocol.Snapshot} of all networked entities,
  * each client only those its {@link VisibilityComponent} lets it see.
  * Add it last, so snapshots show the finished tick.
  */
@@ -107,28 +110,26 @@ public final class SnapshotSystem implements GameSystem {
      * Sends this tick's hits, heals and impacts to everyone and each combo result to its player, then forgets them.
      */
     private void sendEvents(World world) {
-        world.each(HitsTakenComponent.class, NetIdComponent.class, (taken, id) -> {
-            for (var hit : taken.hits) {
-                var event = new Protocol.HitEvent();
-                event.tick = tick;
-                event.targetId = id.id();
-                event.amount = (float) hit.amount();
-                event.crit = hit.crit();
-                event.kind = hit.hitKind();
-                event.result = hit.result();
-                outbox.toAll(event);
+        world.eachEntity(HitsTakenComponent.class, NetIdComponent.class, (e, taken, id) -> {
+            var owner = Credit.ownerOf(e);
+            for (var t : taken.hits) {
+                for (int connection : outbox.connections())
+                    outbox.toOne(connection, hitEvent(id.id(), t.hit(), is(owner, connection) || is(t.dealer(), connection)));
             }
             taken.hits.clear();
         });
 
-        world.each(HealsTakenComponent.class, NetIdComponent.class, (taken, id) -> {
+        world.eachEntity(HealsTakenComponent.class, NetIdComponent.class, (e, taken, id) -> {
             if (taken.amount == 0) return;
-            var event = new Protocol.HealEvent();
-            event.tick = tick;
-            event.targetId = id.id();
-            event.amount = (float) taken.amount;
-            outbox.toAll(event);
-            taken.amount = 0;
+            var owner = Credit.ownerOf(e);
+            for (int connection : outbox.connections()) {
+                var event = new Protocol.HealEvent();
+                event.tick = tick;
+                event.targetId = id.id();
+                event.amount = (float) (is(owner, connection) ? taken.amount : taken.healedBy(connection));
+                outbox.toOne(connection, event);
+            }
+            taken.clear();
         });
 
         world.eachEntity(ImpactComponent.class, (e, impact) -> {
@@ -148,6 +149,22 @@ public final class SnapshotSystem implements GameSystem {
             for (var result : in.results) outbox.toOne(connection.connectionId(), result);
             in.results.clear();
         });
+    }
+
+    private Protocol.HitEvent hitEvent(int targetId, Hit hit, boolean yours) {
+        var event = new Protocol.HitEvent();
+        event.tick = tick;
+        event.targetId = targetId;
+        event.amount = (float) hit.amount();
+        event.crit = hit.crit();
+        event.kind = hit.hitKind();
+        event.result = hit.result();
+        event.yours = yours;
+        return event;
+    }
+
+    private static boolean is(OptionalInt player, int connection) {
+        return player.isPresent() && player.getAsInt() == connection;
     }
 
     /**
