@@ -25,8 +25,9 @@ import java.util.function.Supplier;
  * Client side: draws the hero's cursor sprite centred on the mouse, outlined like the world's sprites, and,
  * while the attack cools down, a bar that fills until the {@link AttackMirror} is ready, placed by the chosen
  * {@link AttackBarStyle}'s {@link AttackBarLook}. The screen hides the system
- * cursor. Over a window or a thing in reach, the grab cursor takes the hero's place; over a door or a grave in reach,
- * that thing's own cursor (door, revive), and while the player holds one the bar fills with the hold ({@link HoldStateComponent}) instead. Sizes are in game pixels, drawn as whole screen pixels like the HUD. Add it last, so it is on top of the
+ * cursor. Over a window or a thing in reach, the grab cursor takes the hero's place; over a door, a grave or a campfire
+ * in reach, that thing's own cursor (door, locked door, revive, campfire), over an item about to be sold the sell cursor,
+ * and while the player holds one the bar fills with the hold ({@link HoldStateComponent}) instead. Sizes are in game pixels, drawn as whole screen pixels like the HUD. Add it last, so it is on top of the
  * windows too.
  */
 public final class CursorSystem implements GameSystem, Disposable {
@@ -48,17 +49,17 @@ public final class CursorSystem implements GameSystem, Disposable {
      */
     private final BooleanSupplier grabbing;
     /**
-     * The cursor of the door or grave the mouse is over and the own hero reaches, which the button works by holding;
+     * The cursor of its own that what is under the mouse has, such as a door in reach or an item about to be sold;
      * empty over anything else.
      */
-    private final Supplier<Optional<AtlasRegion>> onHeld;
+    private final Supplier<Optional<AtlasRegion>> special;
     private final AttackMirror attack;
     private final SpriteShader shader;
 
     public CursorSystem(PixelKit kit, Viewport viewport, IsoView view, Pointer pointer, AtlasRegion aim, AtlasRegion grab,
-                        BooleanSupplier grabbing, Supplier<Optional<AtlasRegion>> onHeld, AttackMirror attack,
+                        BooleanSupplier grabbing, Supplier<Optional<AtlasRegion>> special, AttackMirror attack,
                         Supplier<AttackBarStyle> style) {
-        this.onHeld = onHeld;
+        this.special = special;
         this.viewport = viewport;
         this.view = view;
         this.style = style;
@@ -75,7 +76,7 @@ public final class CursorSystem implements GameSystem, Disposable {
     public void update(World world, float delta) {
         int size = pointer.scale();
         boolean grabs = grabbing.getAsBoolean();
-        var cursor = onHeld.get().orElse(grabs ? grab : aim);
+        var cursor = special.get().orElse(grabs ? grab : aim);
         // Bottom-left corner of the sprite's full frame, the mouse on its middle pixel.
         int x = Math.round(pointer.screenX()) - cursor.originalWidth / 2 * size;
         int y = Math.round(pointer.screenY()) - cursor.originalHeight / 2 * size;

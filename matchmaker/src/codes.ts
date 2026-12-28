@@ -3,7 +3,7 @@
  * 1, I and L, 2 and Z, 5 and S, 8 and B). The game keeps the same alphabet and length in `net/RoomCode`.
  */
 export const ALPHABET = "34679ACDEFGHJKMNPQRTUVWXY";
-export const LENGTH = 6;
+export const LENGTH = 5;
 
 const FORMAT = new RegExp(`^[${ALPHABET}]{${LENGTH}}$`);
 

@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -9,6 +10,7 @@ import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.systems.render.window.WindowTab;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -55,6 +57,13 @@ public final class CharacterWindowSystem implements GameSystem {
      */
     public WindowTab current() {
         return current;
+    }
+
+    /**
+     * The cursor the tab shown asks for ({@link WindowTab#cursor}); empty while the window is closed or covered.
+     */
+    public Optional<AtlasRegion> cursor() {
+        return open && !covered.getAsBoolean() ? current.cursor() : Optional.empty();
     }
 
     /**

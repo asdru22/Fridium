@@ -58,7 +58,18 @@ public final class VisualComponent implements Component {
      * A visual with one animation that looks the same from every direction.
      */
     public static VisualComponent of(Animation<AtlasSprite> animation, int layer) {
-        return new VisualComponent(Map.of(Action.IDLE, new Clip(animation, animation, 0)), layer, false);
+        return of(animation, layer, false);
+    }
+
+    /**
+     * As {@link #of(Animation, int)}, but {@code outlined}, for a character that only stands there, such as an NPC.
+     */
+    public static VisualComponent outlined(Animation<AtlasSprite> animation, int layer) {
+        return of(animation, layer, true);
+    }
+
+    private static VisualComponent of(Animation<AtlasSprite> animation, int layer, boolean outlined) {
+        return new VisualComponent(Map.of(Action.IDLE, new Clip(animation, animation, 0)), layer, outlined);
     }
 
     /**

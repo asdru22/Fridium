@@ -19,4 +19,11 @@ public final class DoorStateComponent implements Component {
     public boolean open() {
         return waiting.isEmpty();
     }
+
+    /**
+     * Whether holding it gets nowhere now: a fight keeps it shut, or it waits for a player.
+     */
+    public boolean locked() {
+        return shut || !open();
+    }
 }

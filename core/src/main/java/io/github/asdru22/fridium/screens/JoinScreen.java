@@ -72,8 +72,8 @@ public final class JoinScreen extends MenuStage {
      * Shows the code and the buttons.
      */
     private void choose() {
-        var field = new CleanField(skin, RoomCode.shown(code), text -> RoomCode.shown(RoomCode.clean(text)), text -> {
-            code = RoomCode.clean(text);
+        var field = new CleanField(skin, code, RoomCode::clean, text -> {
+            code = text;
             failure = null;
         });
         Runnable back = () -> main.showMenu(null);
@@ -96,7 +96,7 @@ public final class JoinScreen extends MenuStage {
             return;
         }
         Matchmaker.standard().ifPresentOrElse(
-            matchmaker -> connect(new RtcConnector(matchmaker, code), Text.get(Txt.JOIN_CODE, RoomCode.shown(code))),
+            matchmaker -> connect(new RtcConnector(matchmaker, code), Text.get(Txt.JOIN_CODE, code)),
             () -> failure = Text.get(Txt.JOIN_OFF));
     }
 

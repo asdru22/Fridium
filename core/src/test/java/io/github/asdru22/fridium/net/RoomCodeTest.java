@@ -11,25 +11,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class RoomCodeTest {
     @Test
     void aCodeIsReadHoweverItWasTypedOrPasted() {
-        for (var typed : new String[]{"K7M4QX", "k7m4qx", "K7M-4QX", " k7m 4qx\n", "K7M-4QXAA"})
-            assertEquals("K7M4QX", RoomCode.clean(typed), typed);
+        for (var typed : new String[]{"K7M4Q", "k7m4q", "K7M-4Q", " k7m 4q\n", "K7M4QAA"})
+            assertEquals("K7M4Q", RoomCode.clean(typed), typed);
         assertEquals("", RoomCode.clean(null));
         assertEquals("", RoomCode.clean("0O1IL2Z5S8B -"), "characters no code has");
     }
 
     @Test
     void onlyAWholeCodeIsComplete() {
-        assertTrue(RoomCode.complete("K7M4QX"));
-        assertFalse(RoomCode.complete("K7M4Q"));
+        assertTrue(RoomCode.complete("K7M4Q"));
+        assertFalse(RoomCode.complete("K7M4"));
         assertFalse(RoomCode.complete(""));
-    }
-
-    @Test
-    void shownInTwoHalvesAsItIsTyped() {
-        assertEquals("K7M-4QX", RoomCode.shown("K7M4QX"));
-        assertEquals("K7M-4", RoomCode.shown("K7M4"));
-        assertEquals("K7M", RoomCode.shown("K7M"));
-        assertEquals("K7M4QX", RoomCode.clean(RoomCode.shown("K7M4QX")));
     }
 
     /**

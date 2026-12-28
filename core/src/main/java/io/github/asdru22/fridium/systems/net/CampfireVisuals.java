@@ -52,7 +52,7 @@ final class CampfireVisuals implements ReplicaVisuals {
         if (!burning) return;
         e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent())
             .addComponent(HoverTargetComponent.class, new HoverTargetComponent(Campfire.REACH))
-            .addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.reviveCursor()))
+            .addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.campfireCursor()))
             .addComponent(MapMarkComponent.class, new MapMarkComponent(MapMark.CAMPFIRE));
     }
 }

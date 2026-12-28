@@ -190,7 +190,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Queues an entity's sprite, its shadow, its loot beam and its guard's wall, unless it is dying and flickered out this frame.
+     * Queues an entity's sprite, its shadow, its light beam and its guard's wall, unless it is dying and flickered out this frame.
      */
     private void queueEntity(Entity e, TransformComponent t, VisualComponent v) {
         // The server's facing is for the unturned view; things without one always show their front.
@@ -216,7 +216,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             : actorDepth.of(t.pos);
         e.getOrAdd(DrawDepthComponent.class, DrawDepthComponent::new).depth = depth;
         e.getComponent(LightBeamComponent.class)
-            .ifPresent(b -> queue.add(new BeamDraw(t, b.rarity(), depth - BeamDraw.BIAS)));
+            .ifPresent(b -> queue.add(new BeamDraw(t, b, depth - BeamDraw.BIAS)));
         e.getComponent(GuardWallComponent.class).ifPresent(wall -> {
             // Only the own hero has an aim here, ahead of the server's.
             var dir = e.getComponent(AimComponent.class).map(aim -> aim.dir).orElse(wall.dir);

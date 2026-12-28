@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.systems.render;
 
 import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,6 +28,7 @@ class CharacterWindowSystemTest {
     private static final class FakeTab implements WindowTab {
         private final Action key;
         private boolean busy;
+        private AtlasRegion cursor;
 
         FakeTab(Action key) {
             this.key = key;
@@ -55,6 +59,26 @@ class CharacterWindowSystemTest {
         @Override
         public void reset() {
             busy = false;
+        }
+
+        @Override
+        public Optional<AtlasRegion> cursor() {
+            return Optional.ofNullable(cursor);
+        }
+    }
+
+    /**
+     * A region needs a texture with a size, and a real one needs a window.
+     */
+    private static final class NoGlTexture extends Texture {
+        @Override
+        public int getWidth() {
+            return 1;
+        }
+
+        @Override
+        public int getHeight() {
+            return 1;
         }
     }
 
@@ -127,6 +151,19 @@ class CharacterWindowSystemTest {
         press(Keys.K);
         press(Keys.K);
         assertEquals(List.of(Sounds.UI_OPEN, Sounds.UI_TAB, Sounds.UI_CLOSE), heard);
+    }
+
+    @Test
+    void theCursorIsWhatTheTabShownAsksFor() {
+        first.cursor = new AtlasRegion(new NoGlTexture(), 0, 0, 1, 1);
+        assertEquals(Optional.empty(), window.cursor(), "closed");
+        press(Keys.I);
+        assertSame(first.cursor, window.cursor().orElseThrow());
+        covered = true;
+        assertEquals(Optional.empty(), window.cursor(), "the options are over it");
+        covered = false;
+        press(Keys.K);
+        assertEquals(Optional.empty(), window.cursor(), "another tab");
     }
 
     @Test

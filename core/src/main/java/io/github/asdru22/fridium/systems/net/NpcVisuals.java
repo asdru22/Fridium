@@ -18,7 +18,7 @@ import io.github.asdru22.fridium.render.MapMark;
 import io.github.asdru22.fridium.text.Text;
 
 /**
- * {@link NetKind#NPC}: an NPC idling on the floor, its name over it while the cursor is on it.
+ * {@link NetKind#NPC}: an NPC idling on the floor, outlined like every character, its name over it while the cursor is on it.
  */
 final class NpcVisuals implements ReplicaVisuals {
     private final CharacterSprites sprites;
@@ -36,6 +36,6 @@ final class NpcVisuals implements ReplicaVisuals {
             .addComponent(ShadowComponent.class, new ShadowComponent(9, Iso.FEET))
             .addComponent(MapMarkComponent.class, new MapMarkComponent(MapMark.NPC))
             .addComponent(VisualComponent.class,
-                VisualComponent.of(sprites.idle(def.sprite()), VisualComponent.ACTOR));
+                VisualComponent.outlined(sprites.idle(def.sprite()), VisualComponent.ACTOR));
     }
 }

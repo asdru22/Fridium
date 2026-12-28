@@ -107,6 +107,6 @@ A signal is `{"kind":"description","type":"offer"|"answer","sdp"}` or `{"kind":"
 | close 4002 | connecting took more than 60 seconds |
 | close 1008 | bad message, or too many |
 
-Codes are 6 of 25 characters that are hard to mistake for each other, so there are about 244 million. A code works while its host is connected, and for 2 minutes after the host loses its connection. One network may try to join 20 times a minute and host 10 times a minute.
+Codes are 5 of 25 characters that are hard to mistake for each other, so there are about 9.8 million. A code works while its host is connected, and for 2 minutes after the host loses its connection. One network may try to join 20 times a minute and host 10 times a minute.
 
 If you change the codes, change `matchmaker/src/codes.ts` and `net/RoomCode` together; `RoomCodeTest` compares them.

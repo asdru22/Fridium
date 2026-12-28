@@ -9,18 +9,14 @@ import java.util.Locale;
  */
 public final class RoomCode {
     public static final String ALPHABET = "34679ACDEFGHJKMNPQRTUVWXY";
-    public static final int LENGTH = 6;
-    /**
-     * Characters shown together: a code is easier to read in two halves.
-     */
-    private static final int GROUP = 3;
+    public static final int LENGTH = 5;
 
     private RoomCode() {
     }
 
     /**
-     * What {@code text}, typed or pasted, holds of a code: upper case, without the dash it is shown with or any other
-     * character no code has, cut to {@link #LENGTH}. Empty if nothing is left; never null.
+     * What {@code text}, typed or pasted, holds of a code: upper case, without any character no code has, such as
+     * spaces, cut to {@link #LENGTH}. Empty if nothing is left; never null.
      */
     public static String clean(String text) {
         if (text == null) return "";
@@ -33,12 +29,5 @@ public final class RoomCode {
      */
     public static boolean complete(String code) {
         return code.length() == LENGTH;
-    }
-
-    /**
-     * {@code code}, or the part typed so far, as players read it: {@code K7M-4QX}.
-     */
-    public static String shown(String code) {
-        return code.length() <= GROUP ? code : code.substring(0, GROUP) + "-" + code.substring(GROUP);
     }
 }

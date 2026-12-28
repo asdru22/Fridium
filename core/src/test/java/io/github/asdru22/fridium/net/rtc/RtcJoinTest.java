@@ -159,10 +159,10 @@ class RtcJoinTest {
     @Test
     void eachFailureHasItsReason() throws IOException {
         var reasons = List.of(
-            refusal(matchmaker.address(), "XXXXXX"),
-            refusal(matchmaker.address(), "AAAAAA"),
-            refusal(matchmaker.address(), "CCCCCC"),
-            refusal(matchmaker.address(), "DDDDDD"),
+            refusal(matchmaker.address(), "XXXXX"),
+            refusal(matchmaker.address(), "AAAAA"),
+            refusal(matchmaker.address(), "CCCCC"),
+            refusal(matchmaker.address(), "DDDDD"),
             refusal(new Matchmaker("http://localhost:1"), FakeMatchmaker.CODE));
         assertEquals(List.of(Txt.JOIN_NO_ROOM, Txt.JOIN_TOO_MANY_TRIES, Txt.JOIN_BUSY, Txt.JOIN_NO_MATCHMAKER,
             Txt.JOIN_NO_MATCHMAKER), reasons);

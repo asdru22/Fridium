@@ -6,8 +6,8 @@ import { MAX_MESSAGE, readMessage, readSignal } from "../src/signals";
 
 describe("codes", () => {
   it("makes codes it accepts, without repeating itself", () => {
-    const codes = new Set(Array.from({ length: 500 }, newCode));
-    expect(codes.size).toBe(500);
+    const codes = new Set(Array.from({ length: 50 }, newCode));
+    expect(codes.size).toBe(50);
     for (const code of codes) expect(isCode(code)).toBe(true);
   });
 

@@ -20,6 +20,7 @@ import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.render.RarityLooks;
 
 /**
  * {@link NetKind#ITEM}: an item lying on the floor, drawn with its inventory icon and named when hovered.
@@ -37,7 +38,8 @@ final class ItemVisuals implements ReplicaVisuals {
         var sprite = new AtlasSprite(items.item(def));
         e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(Item.REACH))
             .addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.item(def), def.rarity()))
-            .addComponent(LightBeamComponent.class, new LightBeamComponent(def.rarity()))
+            .addComponent(LightBeamComponent.class, new LightBeamComponent(RarityLooks.color(def.rarity()),
+                RarityLooks.beamHeight(def.rarity()), InventorySprites.SIZE / 2f, 0))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(6, Iso.FEET, (InventorySprites.SIZE - 2 * Iso.SPRITE_CENTER) / 2))
             .addComponent(VisualComponent.class,

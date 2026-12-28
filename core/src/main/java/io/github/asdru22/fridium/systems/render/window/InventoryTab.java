@@ -57,7 +57,7 @@ import java.util.function.ToDoubleFunction;
  * <p>
  * A left click picks an item up and a second one puts it down, swapping with whatever is there ({@link HeldItem}); a right click equips a
  * bag item or puts an equipped one back in the bag, and with {@link Action#SELL_MODIFIER} held sells a bag item at once
- * ({@link Protocol.SellItem}). {@link Action#DROP_ITEM} over a bag item throws it on the ground for teammates
+ * ({@link Protocol.SellItem}); the sell cursor shows over an item such a click would sell. {@link Action#DROP_ITEM} over a bag item throws it on the ground for teammates
  * ({@link Protocol.DropItem}). Each move is sent as {@link Protocol.MoveItem}; the server checks it and answers with
  * the new {@link Protocol.InventoryState}, so nothing moves on screen until it agrees. A held item is only let go in a
  * cell it fits; clicked elsewhere in the page, it stays held. Hovering a slot the hero's level has not opened yet
@@ -98,7 +98,7 @@ public final class InventoryTab implements WindowTab {
     private final InventorySprites sprites;
     private final HeroDef hero;
     private final HeroPortrait portrait;
-    private final AtlasRegion coin;
+    private final AtlasRegion coin, sellCursor;
     private final HeldItem held;
     private final EffectsColumn effects;
     private final InventoryTooltip tooltip;
@@ -111,7 +111,7 @@ public final class InventoryTab implements WindowTab {
     public InventoryTab(GamePixels canvas, UiSkin skin, Controls controls, GameClient client,
                         InventoryComponent inventory, ProgressViewComponent progress, SkillsComponent skills,
                         InventorySprites sprites, CharacterSprites characters, EffectSprites effectSprites,
-                        AtlasRegion coin, Supplier<Optional<EffectIconsComponent>> effects) {
+                        AtlasRegion coin, AtlasRegion sellCursor, Supplier<Optional<EffectIconsComponent>> effects) {
         this.canvas = canvas;
         this.skin = skin;
         this.controls = controls;
@@ -121,6 +121,7 @@ public final class InventoryTab implements WindowTab {
         this.skills = skills;
         this.sprites = sprites;
         this.coin = coin;
+        this.sellCursor = sellCursor;
         hero = Heroes.of(inventory.hero());
         portrait = new HeroPortrait(characters, hero);
         held = new HeldItem(inventory, () -> progress.level);
@@ -167,6 +168,14 @@ public final class InventoryTab implements WindowTab {
     @Override
     public void clickedBeside() {
         back();
+    }
+
+    @Override
+    public Optional<AtlasRegion> cursor() {
+        int cell = hovered().map(CellActor::index).orElse(-1);
+        boolean sells = controls.down(Action.SELL_MODIFIER) && held.cell() < 0 && !inventory.isEmpty(cell)
+            && !InventoryComponent.isSlot(cell);
+        return sells ? Optional.of(sellCursor) : Optional.empty();
     }
 
     private void clicked(int cell, int button) {

@@ -24,11 +24,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  * far as the game sees them, over the little of WebSocket they need. Lists no STUN server, so tests need no internet.
  */
 final class FakeMatchmaker implements AutoCloseable {
-    static final String CODE = "K7M4QX";
+    static final String CODE = "K7M4Q";
     /**
      * Joining with one of these is refused with that HTTP status, as the real one does for other reasons.
      */
-    static final Map<String, Integer> REFUSED = Map.of("AAAAAA", 429, "CCCCCC", 503, "DDDDDD", 500);
+    static final Map<String, Integer> REFUSED = Map.of("AAAAA", 429, "CCCCC", 503, "DDDDD", 500);
 
     private static final int TEXT = 1, CLOSE = 8, PING = 9, PONG = 10;
 

@@ -1,8 +1,11 @@
 package io.github.asdru22.fridium.systems.render.window;
 
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.text.Txt;
+
+import java.util.Optional;
 
 /**
  * Client side: one tab of the {@link io.github.asdru22.fridium.systems.render.CharacterWindow}. The window owns the frame,
@@ -43,5 +46,13 @@ public interface WindowTab {
      * Called for a left click anywhere but on the page while it shows.
      */
     default void clickedBeside() {
+    }
+
+    /**
+     * The cursor for what a click under the mouse would do now, if it has one of its own; asked each frame while the
+     * page shows.
+     */
+    default Optional<AtlasRegion> cursor() {
+        return Optional.empty();
     }
 }

@@ -16,7 +16,10 @@ public final class UiSprites {
     private final AtlasRegion skillPoint;
     private final AtlasRegion grabCursor;
     private final AtlasRegion doorCursor;
+    private final AtlasRegion lockedDoorCursor;
     private final AtlasRegion reviveCursor;
+    private final AtlasRegion campfireCursor;
+    private final AtlasRegion sellCursor;
     private final AtlasRegion coin;
 
     public UiSprites(SpriteAtlas atlas) {
@@ -24,7 +27,10 @@ public final class UiSprites {
         skillPoint = atlas.region(Sprites.UI_SKILL_POINT);
         grabCursor = atlas.region(Sprites.UI_CURSOR_GRAB);
         doorCursor = atlas.region(Sprites.UI_CURSOR_DOOR);
+        lockedDoorCursor = atlas.region(Sprites.UI_CURSOR_DOOR_LOCKED);
         reviveCursor = atlas.region(Sprites.UI_CURSOR_REVIVE);
+        campfireCursor = atlas.region(Sprites.UI_CURSOR_CAMPFIRE);
+        sellCursor = atlas.region(Sprites.UI_CURSOR_SELL);
         // The coin on the floor, facing the player.
         coin = atlas.strip(Sprites.PROPS_COIN, PropSprites.COIN_FRAME_W).first();
     }
@@ -65,10 +71,31 @@ public final class UiSprites {
     }
 
     /**
+     * The cursor of every hero over a door in reach that does not open now.
+     */
+    public AtlasRegion lockedDoorCursor() {
+        return lockedDoorCursor;
+    }
+
+    /**
      * The cursor of every hero over a grave in reach, which holding the button revives.
      */
     public AtlasRegion reviveCursor() {
         return reviveCursor;
+    }
+
+    /**
+     * The cursor of every hero over a burning campfire in reach, which holding the button rests at.
+     */
+    public AtlasRegion campfireCursor() {
+        return campfireCursor;
+    }
+
+    /**
+     * The cursor over an item in the bag that a right click would sell.
+     */
+    public AtlasRegion sellCursor() {
+        return sellCursor;
     }
 
     /**

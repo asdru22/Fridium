@@ -166,7 +166,7 @@ public final class PropHoverSystem implements GameSystem {
             hovered = true;
             name = label == null ? null : label.name();
             id = replica.get().id;
-            heldCursor = e.getComponent(HoldToUseComponent.class).map(HoldToUseComponent::cursor).orElse(null);
+            heldCursor = e.getComponent(HoldToUseComponent.class).map(held -> held.cursor().get()).orElse(null);
             inReach = clickableOnes && hero != null && Reach.within(hero, t.pos, target.reach());
             if (label == null) return;
             nameColor = RarityLooks.color(label.rarity());

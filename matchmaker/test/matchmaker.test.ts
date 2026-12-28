@@ -181,13 +181,13 @@ describe("the door", () => {
     expect((await ask("/host", { "X-Room-Key": KEY, Upgrade: "" })).status).toBe(426);
     expect((await ask("/elsewhere")).status).toBe(404);
     expect((await ask("/join/nonsense")).status).toBe(404);
-    expect((await ask("/join/AAAAAA")).status).toBe(404);
+    expect((await ask("/join/AAAAA")).status).toBe(404);
   });
 
   it("stops someone guessing codes", async () => {
     const statuses = [];
     for (let i = 0; i < 40; i++)
-      statuses.push((await ask("/join/AAAAAA", { "CF-Connecting-IP": `2001:db8:1:2::${i}` })).status);
+      statuses.push((await ask("/join/AAAAA", { "CF-Connecting-IP": `2001:db8:1:2::${i}` })).status);
     expect(statuses[0]).toBe(404);
     expect(statuses.at(-1)).toBe(429);
   });

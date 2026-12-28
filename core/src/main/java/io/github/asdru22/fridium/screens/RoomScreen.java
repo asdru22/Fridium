@@ -14,7 +14,6 @@ import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Invite;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.net.RoomCode;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
@@ -161,7 +160,7 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
         // Wide enough for either label, so it does not jump.
         float width = Math.max(button(Txt.ROOM_COPY, this::copy).getPrefWidth(),
             button(Txt.ROOM_COPIED, this::copy).getPrefWidth());
-        code.add(new Label(Text.get(Txt.ROOM_CODE, RoomCode.shown(invite.code())), skin.title)).spaceRight(2 * GAP);
+        code.add(new Label(Text.get(Txt.ROOM_CODE, invite.code()), skin.title)).spaceRight(2 * GAP);
         code.add(copy).width(width);
     }
 
@@ -171,7 +170,7 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
 
     private void copy() {
         if (invite == null || invite.code() == null) return;
-        Gdx.app.getClipboard().setContents(RoomCode.shown(invite.code()));
+        Gdx.app.getClipboard().setContents(invite.code());
         copied = System.currentTimeMillis();
     }
 

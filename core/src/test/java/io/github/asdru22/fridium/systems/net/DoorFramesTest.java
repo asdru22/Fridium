@@ -4,7 +4,9 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.components.level.DoorStateComponent;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class DoorFramesTest {
     @Test
@@ -16,5 +18,16 @@ class DoorFramesTest {
         assertEquals("shut", frames.getKeyFrames()[frames.getKeyFrameIndex(0)]);
         state.shut = false;
         assertEquals("open", frames.getKeyFrames()[frames.getKeyFrameIndex(0)]);
+    }
+
+    @Test
+    void lockedWhileShutOrWaitingForAPlayer() {
+        var state = new DoorStateComponent();
+        assertFalse(state.locked());
+        state.shut = true;
+        assertTrue(state.locked());
+        state.shut = false;
+        state.waiting = List.of("bob");
+        assertTrue(state.locked());
     }
 }

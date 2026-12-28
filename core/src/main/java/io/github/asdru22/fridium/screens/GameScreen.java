@@ -245,7 +245,8 @@ public final class GameScreen extends ScreenAdapter {
         var onStage = canvas.onStage();
         window = new CharacterWindowSystem(controls, keysTaken, List.of(
             new InventoryTab(onStage, skin, controls, client, items, progress, skills, sprites.inventory(),
-                sprites.characters(), sprites.effects(), sprites.ui().coin(), this::ownEffects),
+                sprites.characters(), sprites.effects(), sprites.ui().coin(), sprites.ui().sellCursor(),
+                this::ownEffects),
             new StatsTab(skin, skills, items),
             new LevelTab(skin, progress),
             new SkillsTab(onStage, skin, client, skills, ownStats, sprites.ui().skillPoint(), sprites.ui()::skill)),
@@ -358,11 +359,11 @@ public final class GameScreen extends ScreenAdapter {
             .addSystem(new HudTooltipSystem(tooltips, canvas,
                 () -> window.isOpen() || keysTaken.getAsBoolean() || doors.isOpen() || npcs.isOpen()))
             .addSystem(console)
-            // Over a window or a thing in reach, the grab cursor shows; over a door or a grave in reach, its own cursor.
+            // Over a window or a thing in reach, the grab cursor shows, unless what is there has its own cursor.
             .addSystem(cursor = new CursorSystem(kit, viewport, view, pointer, sprites.ui().cursor(heroDef),
                 sprites.ui().grabCursor(),
                 () -> mouseTaken.getAsBoolean() || itemHover.hovering(),
-                () -> mouseTaken.getAsBoolean() ? Optional.empty() : itemHover.heldInReach(), attack,
+                () -> mouseTaken.getAsBoolean() ? window.cursor() : itemHover.heldInReach(), attack,
                 () -> settings.attackBar));
 
         scenery = new LevelScenery(sprites, drawn, renderSystem);
