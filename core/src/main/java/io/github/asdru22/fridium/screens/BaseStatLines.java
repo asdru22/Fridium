@@ -22,7 +22,7 @@ import java.util.Locale;
  * apart. They are too long for a card in the size of the other texts, so they take the largest smaller one that fits, in
  * whole window pixels per font pixel.
  */
-final class StatLines extends Widget {
+final class BaseStatLines extends Widget {
     private record Line(String label, String value) {
     }
 
@@ -37,7 +37,7 @@ final class StatLines extends Widget {
      */
     private float lastHeight;
 
-    StatLines(UiSkin skin, HeroDef hero) {
+    BaseStatLines(UiSkin skin, HeroDef hero) {
         kit = skin.kit();
         for (var stat : Stat.values()) {
             var value = hero.stats().get(stat);

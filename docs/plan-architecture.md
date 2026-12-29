@@ -28,8 +28,14 @@ commit, and the docs it makes stale are updated. No step changes how the game pl
      `RoomPlacement`) to `content.level`. `physics` and `ai` see a level only as a `physics/Ground`.
    - What abilities, artefacts and totems spawn (`Creature`, pets, totems, projectiles, area flashes) to `combat.spawn`.
      No interface was needed: nothing there uses `entities` any more.
+4. The folders are sorted:
+   - The client's half of `entities` is in `looks`, above `render` and below `audio`, and in `ServerReach.CLIENT`.
+     `DoorLook` stayed: both sides use it.
+   - `systems/render` is split into `world`, `hud` (with `window` under it) and `shader`. Bars, numbers, icons and names
+     over heads are in `hud`. `world` and `hud` use `shader`, and nothing else of each other.
+   - `StatLines` of `screens` is `BaseStatLines`; the character window's keeps the name.
 
-## The 50 links left
+## The 49 links left
 
 They are harder or matter less. Some may be a wrong order in `Layers` and not wrong code, but putting `net` above `content`
 alone gains little: it clears 5 and adds 4. The largest groups are `ItemInstance` and `Loadout` knowing content definitions (13), `physics.Movement` reading
@@ -37,19 +43,6 @@ components (4), the terrain and castle definitions naming their generators (5), 
 
 Of the 6 server links, five are only a `Color`, a camera or an `Animation` type held by a class both sides use. None is known
 to draw on the server.
-
-## Step 4: fix the folders
-
-- **`entities/`** holds server spawners and client drawing side by side. Move the client's half to a package of its own
-  (default name `looks`, above `render` and below `audio`), and add it to `ServerReach.CLIENT`: `ArrowLook`,
-  `BlockColors`, `CharacterSprites`, `ClientSprites`, `DamagePopups`, `DecoOffsets`, `DecoSprites`, `Dust`, `EffectSparks`,
-  `EffectSprites`, `FireballLook`, `InventorySprites`, `LightBeamLook`, `ProjectileLook`, `ProjectileSprites`, `PropSprites`,
-  `Sparks`, `SpriteAtlas`, `StoneLook`, `TileSprites`, `UiSprites`, `WorldSound`, `XpDust`. `DoorLook` stays: both sides use it.
-- **`systems/render/`** has 64 files, 37 of them no systems. Split it (default) into `world` (the floor, actors, shadows,
-  indicators, particles), `hud` (bars, windows, tooltips, minimap, console, tabs) and `shader`. `window/` moves under `hud`.
-- Two classes are called `StatLines`, in `screens` and in `systems.render`: rename one after what it holds.
-
-Moves only, no other change in the same commit.
 
 ## Step 5: slim the hub classes
 
@@ -72,7 +65,7 @@ between the three parts gone. Decide then whether it is worth it: the tests may 
 ## Later: circles inside a top package
 
 `Layers` does not see circles between packages inside one top package, such as `systems.combat` and `systems.ability`. Add a
-rule for them once step 4 has settled the folders.
+rule for them now that step 4 has settled the folders.
 
 ## Habits
 

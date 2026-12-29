@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 
 /**
  * A row of cards, one per {@link HeroClass}, for the room: the hero's idle animation, an info button, its name, its
- * {@link StatLines} and who plays it. Everything comes from the hero's definition, so a new hero gets a card without
+ * {@link BaseStatLines} and who plays it. Everything comes from the hero's definition, so a new hero gets a card without
  * changes here.
  */
 final class HeroCards extends Table {
@@ -127,7 +127,7 @@ final class HeroCards extends Table {
             add(title).row();
             add(new Stack(portrait, corner)).row();
             // The width is the card's to give: the lines shrink to it.
-            add(new StatLines(skin, def)).minWidth(0).padTop(GAP).grow().row();
+            add(new BaseStatLines(skin, def)).minWidth(0).padTop(GAP).grow().row();
             add(status).minWidth(0);
         }
 
