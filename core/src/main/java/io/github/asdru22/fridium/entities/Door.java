@@ -51,7 +51,7 @@ public final class Door {
 
     /**
      * The way a door turned {@code turn} quarter turns looks (in the unturned view): unturned, its front looks down-right,
-     * as {@link PropSprites#door} shows it, with its wall behind it up-left (+g).
+     * as {@link io.github.asdru22.fridium.looks.PropSprites#door} shows it, with its wall behind it up-left (+g).
      */
     public static Direction facing(int turn) {
         return Direction.DOWN_RIGHT.turned(turn);

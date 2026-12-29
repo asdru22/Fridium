@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.entities;
+package io.github.asdru22.fridium.looks;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.audio.SoundComponent;

@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
-import io.github.asdru22.fridium.entities.EffectSprites;
+import io.github.asdru22.fridium.looks.EffectSprites;
 import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.PixelFont;

@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.components.audio.HeardStateComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.WorldSound;
+import io.github.asdru22.fridium.looks.WorldSound;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sounds.Sounds;
 

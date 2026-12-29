@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.render.PixelKit;
 
 /**
- * Moves {@link ParticleComponent}s, spawned by {@link io.github.asdru22.fridium.entities.Dust}, with gravity, bounces them on the ground and off the sides of raised tiles, despawns finished ones and draws them as squares
+ * Moves {@link ParticleComponent}s, spawned by {@link io.github.asdru22.fridium.looks.Dust}, with gravity, bounces them on the ground and off the sides of raised tiles, despawns finished ones and draws them as squares
  * snapped to screen pixels. Add it after {@link RenderSystem} so particles are on top of sprites.
  */
 public final class ParticleSystem implements GameSystem {

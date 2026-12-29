@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.components.render.BossBarComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.EffectSprites;
+import io.github.asdru22.fridium.looks.EffectSprites;
 import io.github.asdru22.fridium.render.BossBarLayout;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.PixelKit;

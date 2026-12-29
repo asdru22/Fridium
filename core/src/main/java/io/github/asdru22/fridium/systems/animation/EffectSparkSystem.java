@@ -6,8 +6,8 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.EffectSparks;
-import io.github.asdru22.fridium.entities.Sparks;
+import io.github.asdru22.fridium.looks.EffectSparks;
+import io.github.asdru22.fridium.looks.Sparks;
 
 import java.util.ArrayList;
 import java.util.List;

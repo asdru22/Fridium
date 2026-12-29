@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.ecs.Component;
  * {@link io.github.asdru22.fridium.systems.render.ProjectilePointingSystem}.
  *
  * @param style the projectile's style, to pick its frames from
- *              {@link io.github.asdru22.fridium.entities.ProjectileSprites}
+ *              {@link io.github.asdru22.fridium.looks.ProjectileSprites}
  * @param along the world direction it points, its last velocity that was not zero, so one stuck in the floor keeps
  *              pointing the way it fell
  */

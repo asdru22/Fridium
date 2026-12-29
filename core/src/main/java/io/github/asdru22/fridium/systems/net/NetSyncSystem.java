@@ -30,7 +30,7 @@ import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.*;
+import io.github.asdru22.fridium.looks.*;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sounds.SoundRef;

@@ -19,8 +19,8 @@ final class ServerReach {
      * Where the server's code starts: {@code content} too, as its classes are loaded by name.
      */
     private static final List<String> SERVER = List.of("server", "content", "combat");
-    private static final List<String> CLIENT = List.of("Main", "audio", "client", "editor", "launch", "render",
-        "screens", "systems.audio", "systems.camera", "systems.render", "ui");
+    private static final List<String> CLIENT = List.of("Main", "audio", "client", "editor", "launch", "looks",
+        "render", "screens", "systems.audio", "systems.camera", "systems.render", "ui");
     private static final List<String> LIBGDX_CLIENT = List.of("com.badlogic.gdx.audio", "com.badlogic.gdx.graphics",
         "com.badlogic.gdx.scenes");
     /**

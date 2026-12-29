@@ -4,7 +4,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.WorldSound;
+import io.github.asdru22.fridium.looks.WorldSound;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sounds.Sounds;
 

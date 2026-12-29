@@ -13,7 +13,7 @@ import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.PropSprites;
+import io.github.asdru22.fridium.looks.PropSprites;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sounds.Sounds;

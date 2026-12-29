@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.render.PixelKit;
 
 /**
- * Updates {@link DamagePopupComponent}s, spawned by {@link io.github.asdru22.fridium.entities.DamagePopups}, despawns finished ones and draws them above their target in a
+ * Updates {@link DamagePopupComponent}s, spawned by {@link io.github.asdru22.fridium.looks.DamagePopups}, despawns finished ones and draws them above their target in a
  * {@link PixelFont}, in the text and colour of its {@link io.github.asdru22.fridium.components.render.PopupStyle}, with a soft shadow one font pixel below. Font pixels are whole screen
  * pixels the size of a game pixel, grown by the pop and crit scale, so numbers stay as sharp as the pixel art. Add it
  * after {@link OverheadBarSystem} so numbers are on top of sprites and bars.

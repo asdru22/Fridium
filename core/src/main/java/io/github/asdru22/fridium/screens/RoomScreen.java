@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
-import io.github.asdru22.fridium.entities.ClientSprites;
+import io.github.asdru22.fridium.looks.ClientSprites;
 import io.github.asdru22.fridium.net.Invite;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;

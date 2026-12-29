@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.EffectSprites;
+import io.github.asdru22.fridium.looks.EffectSprites;
 import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.PixelKit;

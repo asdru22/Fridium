@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ProjectileSprites;
+import io.github.asdru22.fridium.looks.ProjectileSprites;
 
 /**
  * Client side: turns each projectile's sprite to the frame that points along its {@link ProjectileVisualComponent#along}

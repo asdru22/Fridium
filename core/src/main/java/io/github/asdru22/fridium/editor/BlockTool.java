@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.MarkerKind;
-import io.github.asdru22.fridium.entities.TileSprites;
+import io.github.asdru22.fridium.looks.TileSprites;
 import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.Map;

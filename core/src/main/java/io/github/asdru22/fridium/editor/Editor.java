@@ -15,8 +15,8 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
-import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.level.MapFiles;
+import io.github.asdru22.fridium.looks.ClientSprites;
 
 import java.util.ArrayList;
 import java.util.HashSet;

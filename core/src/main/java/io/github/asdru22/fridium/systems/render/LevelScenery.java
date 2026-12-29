@@ -8,8 +8,8 @@ import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.entities.ClientSprites;
-import io.github.asdru22.fridium.entities.DecoOffsets;
+import io.github.asdru22.fridium.looks.ClientSprites;
+import io.github.asdru22.fridium.looks.DecoOffsets;
 
 import java.util.ArrayList;
 import java.util.HashMap;

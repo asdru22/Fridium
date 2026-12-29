@@ -31,7 +31,7 @@ Where to look, and which functions to call, to add each kind of content. Rules b
 | Sprite | `sprites/<folder>/<name>.png` | Build generates `sprites/Sprites` constant (`items/storm_orb` = `Sprites.ITEMS_STORM_ORB`). Undrawn: `Sprites.MISSING_ITEM` / `Sprites.MISSING_ENTITY`. |
 | Sound | `assets/sounds/<area>/<name>.ogg` | Build generates `sounds/Sounds` constant (`attack/orc_0` = `Sounds.ATTACK_ORC`). New ones are recipes in `tools/make_sounds.py`. Rules: `docs/claude/audio.md`. |
 | Actor sounds (heroes, enemies, pets) | `content/ActorSounds` | `ActorSounds.creature(attack)`, `ActorSounds.hero(attack)` (null attack = heard from its projectile, or never attacks), `ActorSounds.OBJECT` (not alive), `.hurtBy(sound)`. |
-| Character strip | `sprites/characters/<look>.png` | 8 frames 16x17 (front idle 0-1, front attack 2-3, rear idle 4-5, rear attack 6-7), or 4 frames hit-only. Sliced by `entities/CharacterSprites`. |
+| Character strip | `sprites/characters/<look>.png` | 8 frames 16x17 (front idle 0-1, front attack 2-3, rear idle 4-5, rear attack 6-7), or 4 frames hit-only. Sliced by `looks/CharacterSprites`. |
 | Display text | `assets/i18n/strings.properties` | `item.<id>.name`, `item.<id>.description`, `effect.<id>.name/.description`, `skill.<id>.name/.description`, `enchantment.<id>.name/.description`, `set.<id>.name/.description`, `hero.<class>`. Read via `text/Text.item/effect/skill/enchantment`. UI strings get a `strings/Txt` constant (generated). |
 | Description numbers | `content/DescriptionArgs` | `args(StatsComponent)` returns `{placeholder -> value}`. Helpers: `DescriptionArgs.of(key, value)`, `DescriptionArgs.of(StatNode)` (stat names lower case, e.g. `{max_health}`), `all(parts)`, `and(more)`. Rendered only by `ui/Descriptions.of`. |
 | Stat bonuses | `content/items/ItemDef.Bonus` | `Bonus.flat(stat, v)`, `Bonus.percent(stat, pct)`, `Bonus.multiplier(stat, v)`. |
@@ -273,8 +273,8 @@ Holder `content/projectiles/Projectiles` (plain constants, no registry):
 `ProjectileDef.of(style)` (normal size, flies straight, no pierce/splash/bounce, vanishes on landing), then copies
 with `.scaled(s)`, `.falling(gravity)`, `.sticking()`, `.piercing(n)` (`ProjectileDef.EVERY` = all), `.bouncing(n)`, `.jumping(n)` (to another foe near), `.reaching(tiles)`, `.splash(r)`. Spawn with `combat/spawn/ProjectileSpawner.spawn(...)`.
 
-New look: add a constant to `content/projectiles/ProjectileStyle`, implement `entities/ProjectileLook` (examples
-`ArrowLook`, `LightBeamLook`; `launched` and `impact` also play its sounds), and map it in the `Map` in `entities/ProjectileSprites` (it refuses to load if one
+New look: add a constant to `content/projectiles/ProjectileStyle`, implement `looks/ProjectileLook` (examples
+`ArrowLook`, `LightBeamLook`; `launched` and `impact` also play its sounds), and map it in the `Map` in `looks/ProjectileSprites` (it refuses to load if one
 style is missing).
 
 ## Heroes

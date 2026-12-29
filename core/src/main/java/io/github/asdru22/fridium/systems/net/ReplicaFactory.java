@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ClientSprites;
+import io.github.asdru22.fridium.looks.ClientSprites;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sounds.SoundRef;
 

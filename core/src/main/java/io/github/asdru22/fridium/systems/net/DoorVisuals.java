@@ -15,8 +15,8 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.DoorLook;
-import io.github.asdru22.fridium.entities.PropSprites;
-import io.github.asdru22.fridium.entities.UiSprites;
+import io.github.asdru22.fridium.looks.PropSprites;
+import io.github.asdru22.fridium.looks.UiSprites;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.MapMark;
 

@@ -7,8 +7,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
-import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.EquipSlot;
+import io.github.asdru22.fridium.looks.InventorySprites;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.ui.GamePixels;
 

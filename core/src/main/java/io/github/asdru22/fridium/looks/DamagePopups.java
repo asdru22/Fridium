@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.entities;
+package io.github.asdru22.fridium.looks;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.render.DamagePopupComponent;

@@ -1,7 +1,8 @@
-package io.github.asdru22.fridium.entities;
+package io.github.asdru22.fridium.looks;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.utils.Array;
+import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;
 

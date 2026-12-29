@@ -57,7 +57,7 @@ final class SpriteShader implements Disposable {
 
     /**
      * Outlines what is drawn next from {@code texture}, an atlas whose sprites have empty pixels around them, like
-     * {@link io.github.asdru22.fridium.entities.SpriteAtlas}; null for no outline.
+     * {@link io.github.asdru22.fridium.looks.SpriteAtlas}; null for no outline.
      */
     void outline(Texture texture) {
         if (texture == outlined) return;

@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.entities;
+package io.github.asdru22.fridium.looks;
 
 import com.badlogic.gdx.utils.Disposable;
 

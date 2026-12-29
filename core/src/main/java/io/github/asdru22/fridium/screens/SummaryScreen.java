@@ -8,7 +8,7 @@ import com.badlogic.gdx.utils.Align;
 import io.github.asdru22.fridium.client.GameEnd;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.content.heroes.Heroes;
-import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.looks.CharacterSprites;
 import io.github.asdru22.fridium.net.AwardKind;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;

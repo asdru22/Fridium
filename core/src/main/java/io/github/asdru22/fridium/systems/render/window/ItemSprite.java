@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.render.window;
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import io.github.asdru22.fridium.entities.InventorySprites;
+import io.github.asdru22.fridium.looks.InventorySprites;
 import io.github.asdru22.fridium.ui.GamePixels;
 
 /**

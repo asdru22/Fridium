@@ -12,7 +12,7 @@ import io.github.asdru22.fridium.components.render.MapMarkComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.BlockColors;
+import io.github.asdru22.fridium.looks.BlockColors;
 import io.github.asdru22.fridium.render.MapMark;
 import io.github.asdru22.fridium.render.MinimapLayout;
 import io.github.asdru22.fridium.render.Palette;

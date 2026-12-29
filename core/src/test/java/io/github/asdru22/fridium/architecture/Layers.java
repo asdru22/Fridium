@@ -20,7 +20,7 @@ final class Layers {
         "progression", "items", "stats", "physics", "components", "ai", "combat", "net", "content", "text",
         "level", "entities", "command",
         // What a player sees, hears and presses.
-        "IsoView", "render", "audio", "client", "ui",
+        "IsoView", "render", "looks", "audio", "client", "ui",
         // What puts it all together. Systems of both sides: ServerReach keeps the client's off the server.
         "systems", "server", "editor", "screens", "launch", "Main");
     /**

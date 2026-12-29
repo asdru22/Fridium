@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.components.animation.SquishComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.WorldSound;
+import io.github.asdru22.fridium.looks.WorldSound;
 import io.github.asdru22.fridium.sounds.Sounds;
 
 import java.util.ArrayList;

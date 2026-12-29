@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.entities;
+package io.github.asdru22.fridium.looks;
 
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.math.Vector2;

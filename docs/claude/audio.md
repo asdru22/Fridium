@@ -12,7 +12,7 @@ Sound effects, music and their volumes. Client only: the server never plays or s
 
 ## Playing one
 
-- From a place in the world: `entities/WorldSound.play(world, sound, pos)`. It spawns a `SoundComponent` entity, so call it outside iteration; `systems/audio/SoundSystem`, late in the client chain, plays it the same frame, quieter and panned by where it is from the followed hero (full volume within 3 tiles, silent past 16), loudest first.
+- From a place in the world: `looks/WorldSound.play(world, sound, pos)`. It spawns a `SoundComponent` entity, so call it outside iteration; `systems/audio/SoundSystem`, late in the client chain, plays it the same frame, quieter and panned by where it is from the followed hero (full volume within 3 tiles, silent past 16), loudest first.
 - Of the interface: `UiSkin.play(sound)` in widgets, a `Consumer<SoundRef>` in window systems. Full volume, centred.
 - Both end in `audio/SoundBoard`, one in `Main`, so a sound outlasts its screen. It starts one sound at most twice within 60 ms, shifts the pitch at random and mutes while the window has no focus. `Speaker` is what it plays through: `GdxSpeaker` (loads every file at start), or a lambda in tests.
 - `audio/PitchSpread`: how far the pitch strays, 0.08 unless listed. A tune or a cue the player must recognise gets 0, a sound repeated all through a fight 0.12.
@@ -24,7 +24,7 @@ Sound effects, music and their volumes. Client only: the server never plays or s
 | Attack, hurt, death of a hero, enemy or pet | `content/ActorSounds` on its def, required: `creature(attack)`, `hero(attack)`, `OBJECT` for what is not alive, `hurtBy` to change one. `attack` is null when the projectile is heard instead, or it never attacks. Put on the replica as `ActorSoundsComponent` by its `ReplicaVisuals`, played by `NetSyncSystem`. |
 | Creatures by look | `systems/net/CreatureSounds`: clients know a creature only by its look, so all that share one must sound alike (`CreatureSoundsTest`). |
 | Hit, crit, block, dodge | `systems/net/HitSounds`. |
-| Projectile launch and impact | `launched` and `impact` of its `entities/ProjectileLook`. |
+| Projectile launch and impact | `launched` and `impact` of its `looks/ProjectileLook`. |
 | Effect starts | `EffectBuilder.sound`, optional. Heard when the effect starts or is given anew, not when it is made longer. Not for one renewed all the time. Played by `systems/net/StateSounds`, with dash and taunt. |
 | Thing appears or goes (drop, coins, totem, revive, chest) | `arrival()`, `departure()` of its `systems/net/ReplicaVisuals`. What the level holds from the start appears silently. |
 | Heal, XP, item and coins taken, refused cast | `NetSyncSystem`, from the message. |

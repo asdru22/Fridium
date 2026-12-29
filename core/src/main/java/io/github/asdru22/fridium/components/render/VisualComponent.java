@@ -13,7 +13,7 @@ import java.util.Map;
  * What to draw for an entity: one {@link Clip} per {@link Action}. Actions without a clip fall back to
  * {@link Action#IDLE}. Lower layers are drawn first; inside a layer, entities are sorted by depth. {@code outlined}
  * sprites get a black outline drawn by the renderer's shader, so their frames are drawn without one: they must come
- * from a {@link io.github.asdru22.fridium.entities.SpriteAtlas}, whose padding the outline stays inside.
+ * from a {@link io.github.asdru22.fridium.looks.SpriteAtlas}, whose padding the outline stays inside.
  */
 public final class VisualComponent implements Component {
     public static final int FLOOR = 0;

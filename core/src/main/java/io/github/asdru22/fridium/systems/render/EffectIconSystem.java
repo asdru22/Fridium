@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.EffectSprites;
+import io.github.asdru22.fridium.looks.EffectSprites;
 
 /**
  * Draws the {@link EffectIconsComponent} of every entity as a row of icons centred under its feet, shown and faded like

@@ -18,7 +18,7 @@ import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Item;
-import io.github.asdru22.fridium.entities.InventorySprites;
+import io.github.asdru22.fridium.looks.InventorySprites;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.RarityLooks;
 

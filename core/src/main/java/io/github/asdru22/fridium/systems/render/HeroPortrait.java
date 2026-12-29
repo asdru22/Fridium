@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
-import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.looks.CharacterSprites;
 
 /**
  * Client side: a hero idling, as shown out of the world, such as on the room's hero cards and in the inventory.

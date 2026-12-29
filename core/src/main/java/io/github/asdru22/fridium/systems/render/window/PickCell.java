@@ -6,8 +6,8 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
-import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.looks.InventorySprites;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.ui.GamePixels;
 

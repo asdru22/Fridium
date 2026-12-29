@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.ProjectileSprites;
+import io.github.asdru22.fridium.looks.ProjectileSprites;
 import io.github.asdru22.fridium.net.Protocol;
 
 import java.util.random.RandomGenerator;

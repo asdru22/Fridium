@@ -14,7 +14,7 @@ import java.util.random.RandomGenerator;
  * Client side: plays sound effects. Each time it picks one of the sound's files and shifts its pitch at random
  * ({@link PitchSpread}), and it leaves out a sound that just played a few times, so a blow that hits ten foes is not ten
  * times as loud. One lives in {@link io.github.asdru22.fridium.Main}, so a sound outlasts the screen that played it.
- * Sounds with a place in the world go through {@link io.github.asdru22.fridium.entities.WorldSound} instead.
+ * Sounds with a place in the world go through {@link io.github.asdru22.fridium.looks.WorldSound} instead.
  */
 public final class SoundBoard {
     /**

@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.components.camera.CameraTargetComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.WorldSound;
+import io.github.asdru22.fridium.looks.WorldSound;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import org.junit.jupiter.api.Test;
 

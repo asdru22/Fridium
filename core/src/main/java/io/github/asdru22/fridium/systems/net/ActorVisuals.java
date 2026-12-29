@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.entities.CharacterSprites;
+import io.github.asdru22.fridium.looks.CharacterSprites;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 

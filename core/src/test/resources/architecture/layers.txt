@@ -19,7 +19,6 @@ content.terrain.CastleDef uses level.castle.CastleGenerator, of a higher layer
 content.terrain.Terrain uses level.area.AreaOrder, of a higher layer
 content.terrain.TerrainDef uses level.area.AreaOrder, of a higher layer
 content.terrain.TerrainDef uses level.terrain.TerrainGenerator, of a higher layer
-entities.ProjectileSprites uses IsoView, of a higher layer
 items.Enchant uses content.enchantments.EnchantmentDef, of a higher layer
 items.ItemInstance uses content.Description, of a higher layer
 items.ItemInstance uses content.enchantments.EnchantmentDef, of a higher layer

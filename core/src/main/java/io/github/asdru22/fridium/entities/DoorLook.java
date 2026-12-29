@@ -8,8 +8,8 @@ import java.util.List;
 /**
  * How one kind of door looks: a name, and a drawing for each side of the wall it leans on. Only names, no textures, so
  * the server may name a look ({@link io.github.asdru22.fridium.server.route.Exit.Way#look}) and send it with the door.
- * {@link PropSprites} refuses to load without both drawings of every look in {@link #ALL}: a new look is a constant
- * here, listed there.
+ * {@link io.github.asdru22.fridium.looks.PropSprites} refuses to load without both drawings of every look in
+ * {@link #ALL}: a new look is a constant here, listed there.
  *
  * @param name  sent with the door
  * @param right the door looking down-right, leaning on its tile's upper left edge

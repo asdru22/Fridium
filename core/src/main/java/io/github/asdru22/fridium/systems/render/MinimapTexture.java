@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.entities.BlockColors;
+import io.github.asdru22.fridium.looks.BlockColors;
 import io.github.asdru22.fridium.render.MinimapLayout;
 
 /**

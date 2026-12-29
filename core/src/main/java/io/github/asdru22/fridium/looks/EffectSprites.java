@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.entities;
+package io.github.asdru22.fridium.looks;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import io.github.asdru22.fridium.content.effects.EffectDef;

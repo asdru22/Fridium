@@ -13,10 +13,10 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.entities.DecoOffsets;
-import io.github.asdru22.fridium.entities.DecoSprites;
-import io.github.asdru22.fridium.entities.TileSprites;
 import io.github.asdru22.fridium.level.FloatShadows;
+import io.github.asdru22.fridium.looks.DecoOffsets;
+import io.github.asdru22.fridium.looks.DecoSprites;
+import io.github.asdru22.fridium.looks.TileSprites;
 import io.github.asdru22.fridium.systems.render.FloatShadowMasks;
 
 import java.util.ArrayList;

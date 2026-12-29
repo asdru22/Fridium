@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
-import io.github.asdru22.fridium.entities.InventorySprites;
+import io.github.asdru22.fridium.looks.InventorySprites;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.RarityLooks;
 import io.github.asdru22.fridium.sounds.Sounds;

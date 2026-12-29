@@ -12,7 +12,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import io.github.asdru22.fridium.editor.Editor;
 import io.github.asdru22.fridium.editor.EditorMap;
-import io.github.asdru22.fridium.entities.ClientSprites;
+import io.github.asdru22.fridium.looks.ClientSprites;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.render.PixelKit;
 

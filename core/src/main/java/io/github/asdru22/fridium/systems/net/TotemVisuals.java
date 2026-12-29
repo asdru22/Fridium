@@ -16,7 +16,7 @@ import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.PropSprites;
+import io.github.asdru22.fridium.looks.PropSprites;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.TeamLooks;
 import io.github.asdru22.fridium.sounds.SoundRef;
