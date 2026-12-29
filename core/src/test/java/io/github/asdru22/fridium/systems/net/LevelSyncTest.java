@@ -16,7 +16,7 @@ class LevelSyncTest {
     private final Level drawn = newest.copy();
     private final World world = new World();
     private final List<Integer> shown = new ArrayList<>();
-    private final LevelSync sync = new LevelSync(newest, drawn, (w, change) -> {
+    private final LevelSync sync = new LevelSync(newest, drawn).follow((w, change) -> {
         assertFalse(drawn.differs(change), "told once it is made");
         shown.add(change.f());
     });
@@ -43,8 +43,16 @@ class LevelSyncTest {
     }
 
     @Test
+    void followersAreToldInTheOrderTheyWereAdded() {
+        var told = new ArrayList<String>();
+        sync.follow((w, change) -> told.add("first")).follow((w, change) -> told.add("second"));
+        changed(10, 1);
+        sync.show(world, 10);
+        assertEquals(List.of("first", "second"), told);
+    }
+
+    @Test
     void oneLevelCannotBeBoth() {
-        assertThrows(IllegalArgumentException.class, () -> new LevelSync(newest, newest, (w, c) -> {
-        }));
+        assertThrows(IllegalArgumentException.class, () -> new LevelSync(newest, newest));
     }
 }

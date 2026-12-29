@@ -6,6 +6,8 @@ import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
@@ -17,7 +19,10 @@ import java.util.function.BiConsumer;
  */
 public final class LevelSync {
     private final Level newest, drawn;
-    private final BiConsumer<World, TileChange> shown;
+    /**
+     * Told of each change just made to {@link #drawn}, in this order.
+     */
+    private final List<BiConsumer<World, TileChange>> followers = new ArrayList<>();
     /**
      * Changes not drawn yet, oldest first.
      */
@@ -25,13 +30,21 @@ public final class LevelSync {
 
     /**
      * Keeps {@code newest}, for prediction, as the server's level is, and {@code drawn}, another copy, as it was at the
-     * tick being drawn. Tells {@code shown} of each change just made to {@code drawn}.
+     * tick being drawn.
      */
-    public LevelSync(Level newest, Level drawn, BiConsumer<World, TileChange> shown) {
+    public LevelSync(Level newest, Level drawn) {
         if (newest == drawn) throw new IllegalArgumentException("Prediction and drawing need a level each");
         this.newest = newest;
         this.drawn = drawn;
-        this.shown = shown;
+    }
+
+    /**
+     * Tells {@code follower} of every change from now on, just after it was made to the drawn level and after those
+     * added before: for what is worked out from that level and kept, and for what is seen and heard of the change.
+     */
+    public LevelSync follow(BiConsumer<World, TileChange> follower) {
+        followers.add(follower);
+        return this;
     }
 
     /**
@@ -49,7 +62,7 @@ public final class LevelSync {
         while (!pending.isEmpty() && pending.first().tick <= tick) {
             var change = TileChange.of(pending.removeIndex(0));
             drawn.change(change);
-            shown.accept(world, change);
+            for (var follower : followers) follower.accept(world, change);
         }
     }
 }

@@ -34,6 +34,12 @@ commit, and the docs it makes stale are updated. No step changes how the game pl
    - `systems/render` is split into `world`, `hud` (with `window` under it) and `shader`. Bars, numbers, icons and names
      over heads are in `hud`. `world` and `hud` use `shader`, and nothing else of each other.
    - `StatLines` of `screens` is `BaseStatLines`; the character window's keeps the name.
+5. The hub classes are slim. `net/Protocol` is the longest file, but only a list of messages: it stays.
+   - `screens/GameScreen`: its systems are listed in `ClientSystems`, its windows and who has the keys and the mouse are in
+     `GameWindows`, what the server said of the own hero is in `OwnHero`. What must follow a changed tile asks for it with
+     `LevelSync.follow`.
+   - `server/Match`: its systems are listed in `MatchSystems`, what client messages do is in `HeroRequests`,
+     `SheetRequests` and `CommandRequests`, and its players are found and updated through `Roster`.
 
 ## The 49 links left
 
@@ -43,19 +49,6 @@ components (4), the terrain and castle definitions naming their generators (5), 
 
 Of the 6 server links, five are only a `Color`, a camera or an `Animation` type held by a class both sides use. None is known
 to draw on the server.
-
-## Step 5: slim the hub classes
-
-| Class | Uses | Commits that changed it | What to take out |
-|---|---|---|---|
-| `screens/GameScreen` | 76 classes | 78 | The list of client systems, to a class that only builds the chain; `tileShown`, to what must follow a changed level |
-| `server/Match` | 69 classes | 64 | The list of server systems, likewise; what each client message does (sell, drop, move, unlock, interact), to handlers of their own |
-
-`net/Protocol` is the longest file, but only a list of messages:
-leave it.
-
-The order of the systems matters, so each list stays in one place, in one order. Do this step before the next large feature
-that touches either class.
 
 ## Step 6: split `core` into Gradle modules
 

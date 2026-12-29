@@ -8,17 +8,12 @@ import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.combat.HitResolver;
-import io.github.asdru22.fridium.components.combat.DyingComponent;
-import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.level.CampfireComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerIds;
-import io.github.asdru22.fridium.components.net.PlayerInputComponent;
-import io.github.asdru22.fridium.content.heroes.HeroDef;
-import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
 import io.github.asdru22.fridium.content.npcs.NpcWindow;
@@ -26,66 +21,31 @@ import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.strings.Txt;
-import io.github.asdru22.fridium.systems.ability.BastionSystem;
-import io.github.asdru22.fridium.systems.ai.ReinforcementSystem;
-import io.github.asdru22.fridium.systems.combat.PillarBoundSystem;
-import io.github.asdru22.fridium.systems.combat.SlamSystem;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.entities.Tombstone;
 import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.lock.DoorLocks;
-import io.github.asdru22.fridium.systems.level.DoorLockSystem;
-import io.github.asdru22.fridium.systems.level.MobClearSystem;
-import io.github.asdru22.fridium.systems.level.StuckKeeperSystem;
-import io.github.asdru22.fridium.systems.hold.HoldSystem;
-import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
-import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
-import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
-import io.github.asdru22.fridium.systems.ability.CooldownSystem;
-import io.github.asdru22.fridium.systems.ability.DashSystem;
-import io.github.asdru22.fridium.systems.ability.LeapChainSystem;
-import io.github.asdru22.fridium.systems.ability.JudgementSystem;
-import io.github.asdru22.fridium.systems.ability.ManaSystem;
-import io.github.asdru22.fridium.systems.ability.SanctuarySystem;
-import io.github.asdru22.fridium.systems.ability.TotemSystem;
-import io.github.asdru22.fridium.systems.ai.AggroSystem;
-import io.github.asdru22.fridium.systems.ai.CalledPetSystem;
-import io.github.asdru22.fridium.systems.ai.ChaseSystem;
-import io.github.asdru22.fridium.systems.ai.LeashSystem;
-import io.github.asdru22.fridium.systems.ai.RoamSystem;
-import io.github.asdru22.fridium.systems.animation.AnimationSystem;
-import io.github.asdru22.fridium.systems.combat.*;
-import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
-import io.github.asdru22.fridium.systems.inventory.ChestSystem;
-import io.github.asdru22.fridium.systems.inventory.CoinPickupSystem;
-import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
-import io.github.asdru22.fridium.systems.progression.XpRewardSystem;
-import io.github.asdru22.fridium.systems.inventory.PickupSystem;
+import io.github.asdru22.fridium.systems.combat.DeathSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
-import io.github.asdru22.fridium.systems.npc.VisitSystem;
-import io.github.asdru22.fridium.systems.physics.FacingSystem;
-import io.github.asdru22.fridium.systems.physics.HopSystem;
-import io.github.asdru22.fridium.systems.physics.MovementStatsSystem;
-import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.SplittableRandom;
 
 /**
- * One level being played: its {@link World}, with every server system, and the players in it with their heroes. Mobs,
- * items and chests appear at the level's markers when it is made, or, in a room {@link #capture kept} before, what
- * lived and lay there then ({@link RoomContents}); each player's hero once it {@link #enter enters}.
+ * One level being played: its {@link World}, with every server system ({@link MatchSystems}), and the players in it
+ * with their heroes. Mobs, items and chests appear at the level's markers when it is made, or, in a room
+ * {@link #capture kept} before, what lived and lay there then ({@link RoomContents}); each player's hero once it
+ * {@link #enter enters}. What clients ask of it is for {@link HeroRequests}, {@link SheetRequests},
+ * {@link CommandRequests} and each {@link NpcService} to do.
+ * <p>
  * Players join and leave one at a time; a door ({@link #takeCrossings}) takes them all to the next match, keeping
  * their {@link HeroSheet}s, as {@link Matches} keeps the party in one match. A match the party left stays as it is,
  * not ticked, until the party comes back ({@link Matches}): nothing of the party stays behind in it, and entering it
@@ -99,10 +59,6 @@ import java.util.SplittableRandom;
  * whether the game is over is for {@link Matches} to say. Tick thread only.
  */
 final class Match {
-    /**
-     * Tiles from its hero a dropped item lands, within {@link Item#REACH}.
-     */
-    private static final float DROP_DISTANCE = 1.5f;
     private final Outbox outbox;
     /**
      * For rolls that need not come out the same again: combat, roaming, XP, mob loot.
@@ -122,38 +78,27 @@ final class Match {
      */
     private final IntMap<Player> players = new IntMap<>();
     /**
+     * The same players, for what deals with one of them.
+     */
+    private final Roster roster;
+    /**
      * Whose loot is whose: the id of the player on each connection, so loot stays its player's on a new connection.
      */
-    private final PlayerIds ids = connection -> {
-        var player = players.get(connection);
-        return player == null ? null : player.uid;
-    };
+    private final PlayerIds ids;
     /**
      * What each client message about play does, by connection id.
      */
-    private final MessageHandlers<Integer> handlers = new MessageHandlers<Integer>()
-        .on(Protocol.Input.class, this::input)
-        .on(Protocol.UnlockSkill.class, (id, m) -> unlockSkill(id, m.id))
-        .on(Protocol.MoveItem.class, (id, m) -> moveItem(id, m.from, m.to))
-        .on(Protocol.Interact.class, (id, m) -> interact(id, m.id))
-        .on(Protocol.LeaveNpc.class, (id, m) -> leaveNpc(id))
-        .on(Protocol.SellItem.class, (id, m) -> sell(id, m.cell))
-        .on(Protocol.DropItem.class, (id, m) -> drop(id, m.cell))
-        .on(Protocol.Command.class, (id, m) -> command(id, m.line));
+    private final MessageHandlers<Integer> handlers = new MessageHandlers<>();
     private final World world;
-    private final Commands commands;
     private final SnapshotSystem snapshots;
     /**
      * Changes {@link #level} for the systems that may.
      */
     private final LevelChanger changer;
-    private final PickupSystem pickups;
-    private final ChestSystem chests;
     /**
      * The NPCs' windows and who has one open.
      */
     private final NpcServices npcs;
-    private final VisitSystem visits;
     /**
      * Players who opened a door this tick, until {@link Matches} moves them.
      */
@@ -162,6 +107,7 @@ final class Match {
      * The dead of this level and their graves.
      */
     private final Graves graves;
+    private final Campfires campfires;
     /**
      * Where the game's statistics go; a throwaway one on a level that counts for none.
      */
@@ -181,113 +127,27 @@ final class Match {
         recorder.applyChanges(level);
         this.outbox = new MatchOutbox(outbox, players);
         this.record = place.rules().recorded() ? record : new GameRecord();
+        world = new World();
+        roster = new Roster(players, world, this.outbox);
+        ids = roster::uid;
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(this.outbox);
         changer = new LevelChanger(level, nav, change -> {
             recorder.changed(change);
             this.outbox.toAll(change.toMessage(snapshots.tick()));
         });
-        pickups = new PickupSystem(this::pickedUp);
-        chests = new ChestSystem(this::chestRolls, ids, this::heroOf, place.chestLoot(), (connection, chest) ->
-            player(connection).ifPresent(player -> recorder.opened(chest, player.uid)));
         var hits = new HitResolver(rng, this.record);
-        var campfires = new Campfires(hits.healing(), recorder, ids);
-        var holds = new HoldSystem(new HoldSystem.Listener() {
-            @Override
-            public void done(Entity hero, Entity held) {
-                held.getComponent(DoorComponent.class).ifPresent(door -> hero
-                    .getComponent(ClientConnectionComponent.class)
-                    .ifPresent(c -> crossings.add(new Crossing(c.connectionId(), door.to))));
-                if (held.hasComponent(TombstoneComponent.class)) graves.held(held);
-                if (held.hasComponent(CampfireComponent.class)) campfires.held(hero, held);
-            }
-
-            @Override
-            public void refused(Entity hero, Txt reason) {
-                hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> {
-                    var denied = new Protocol.Denied();
-                    denied.reason = reason;
-                    Match.this.outbox.toOne(c.connectionId(), denied);
-                });
-            }
-        });
-        world = new World();
+        campfires = new Campfires(hits.healing(), recorder, ids);
         npcs = new NpcServices(this.outbox, services(), handlers);
-        visits = new VisitSystem(npcs);
-        world
-            .addSystem(new MovementStatsSystem())
-            .addSystem(new CooldownSystem())
-            .addSystem(new PlayerInputSystem(level, hits, this.record::abilityUsed))
-            .addSystem(new ArtefactSystem(hits))
-            .addSystem(new PerkTickSystem())
-            .addSystem(new SanctuarySystem())
-            .addSystem(new LeashSystem())
-            .addSystem(new CalledPetSystem())
-            .addSystem(new PillarBoundSystem(level))
-            .addSystem(new SlowFieldSystem())
-            .addSystem(new EffectRuleSystem())
-            .addSystem(new FoesSystem())
-            .addSystem(new BastionSystem(hits))
-            .addSystem(new AggroSystem())
-            .addSystem(new RoamSystem(nav, rng))
-            .addSystem(new ChaseSystem(nav))
-            .addSystem(new StrikeSystem(rng, hits, nav))
-            .addSystem(new DashSystem(level, hits))
-            .addSystem(new LeapChainSystem())
-            .addSystem(new HopSystem(level))
-            .addSystem(new RushSystem(rng, level, hits, changer))
-            .addSystem(new SlamSystem(rng, level, hits))
-            .addSystem(new ReinforcementSystem(level, nav, rng))
-            .addSystem(new PhysicsSystem(level))
-            .addSystem(new SpearWallSystem())
-            .addSystem(pickups)
-            .addSystem(new CoinPickupSystem(level, this::coinsTaken))
-            .addSystem(new ProjectileSystem(rng, level, hits))
-            .addSystem(new HitReactionSystem(level))
-            .addSystem(new FacingSystem())
-            .addSystem(new ManaSystem())
-            .addSystem(new EffectSystem())
-            .addSystem(new AbsorbSystem())
-            .addSystem(new AttackInputSystem(rng, hits))
-            .addSystem(new FollowUpSystem(rng, hits))
-            .addSystem(new RepeatShotSystem())
-            .addSystem(new ShootInputSystem(hits))
-            .addSystem(new ArrowRainSystem(rng))
-            .addSystem(new TotemSystem(hits))
-            .addSystem(new BurnSystem(hits))
-            .addSystem(new AftermathSystem(hits))
-            .addSystem(new AreaFlashSystem())
-            .addSystem(new AnimationSystem())
-            .addSystem(new JudgementSystem())
-            .addSystem(new DeathSystem(this::died))
-            .addSystem(new MobClearSystem(recorder::killed))
-            .addSystem(new DoorLockSystem())
-            .addSystem(new StuckKeeperSystem(level, nav))
-            .addSystem(new MobLootSystem(rng, this.outbox::connections, ids, this::heroOf, place.loot()))
-            .addSystem(new XpRewardSystem(rng, new XpRewardSystem.Listener() {
-                @Override
-                public void gainXp(int connection, int amount, Vector3 at) {
-                    rewardXp(connection, amount, at);
-                }
-
-                @Override
-                public boolean playing(int connection) {
-                    return players.containsKey(connection);
-                }
-
-                @Override
-                public void kill(int connection) {
-                    Match.this.record.kill(connection);
-                }
-            }))
-            .addSystem(chests)
-            .addSystem(visits)
-            .addSystem(holds)
-            .addSystem(snapshots);
+        var systems = new MatchSystems(world, this.place, nav, rng, hits, changer, recorder, roster, this.outbox,
+            snapshots, npcs, new Reports());
         // The level the game starts on is no room of the run, so it has no depth.
         var growth = place.room() == null ? MobGrowth.NONE : MobGrowth.atDepth(place.room().depth());
-        commands = new Commands(world, level, size, growth, place.loot(), rng, npc -> npcs.came(npc, party()));
+        var commands = new Commands(world, level, size, growth, place.loot(), rng, npc -> npcs.came(npc, roster.all()));
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
+        new HeroRequests(roster, systems.pickups, systems.chests, systems.visits).listen(handlers);
+        new SheetRequests(world, roster).listen(handlers);
+        new CommandRequests(commands, roster, npcs, this.record, this.outbox).listen(handlers);
 
         var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth, place.loot());
         spawner.spawn(place.doors());
@@ -298,31 +158,13 @@ final class Match {
     }
 
     /**
-     * The hero the player of {@code connection}, who is in this match, plays, dead or alive.
-     */
-    private HeroDef heroOf(int connection) {
-        return Heroes.of(players.get(connection).sheet.kind());
-    }
-
-    /**
      * What each kind of NPC does. A merchant sells items as this level's {@link Place#loot} has them.
      */
     private Map<NpcWindow, NpcService> services() {
-        var customers = new Customers() {
-            @Override
-            public Optional<Player> living(int connection) {
-                return livingPlayer(connection).filter(player -> !player.hero.hasComponent(DyingComponent.class));
-            }
-
-            @Override
-            public void changed(int connection, Player player, Set<HeroSheet.Part> changed) {
-                update(connection, player, changed);
-            }
-        };
         return Map.of(
-            NpcWindow.TRADE, new TradeService(world, outbox, recorder, place.loot(), customers),
-            NpcWindow.ENCHANT, new EnchantService(outbox, recorder, customers),
-            NpcWindow.RAISE, new SmithService(outbox, recorder, customers, place.depth()));
+            NpcWindow.TRADE, new TradeService(world, outbox, recorder, place.loot(), roster),
+            NpcWindow.ENCHANT, new EnchantService(outbox, recorder, roster),
+            NpcWindow.RAISE, new SmithService(outbox, recorder, roster, place.depth()));
     }
 
     /**
@@ -365,7 +207,7 @@ final class Match {
         data.json = LevelFormat.writeCompact(level);
         outbox.toOne(connection, data);
         if (player.respawning) graves.revive(connection, player, at, Tombstone.RESPAWN_HEALTH);
-        else if (player.dead()) send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
+        else if (player.dead()) roster.send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
         else spawnHero(connection, player, at);
     }
 
@@ -397,7 +239,7 @@ final class Match {
      */
     boolean hasLife() {
         for (var player : players.values())
-            if (place.rules().respawns() ? !player.dead() : body(player).isPresent()) return true;
+            if (place.rules().respawns() ? !player.dead() : roster.body(player).isPresent()) return true;
         return false;
     }
 
@@ -492,17 +334,11 @@ final class Match {
      */
     void tick(float delta) {
         boolean respawns = place.rules().respawns();
-        npcs.meet(world, party());
+        npcs.meet(world, roster.all());
         if (!respawns) graves.place();
         world.update(delta);
         if (respawns) respawnDead();
         else graves.reviveHeld();
-    }
-
-    private List<Player> party() {
-        var party = new ArrayList<Player>();
-        for (var player : players.values()) party.add(player);
-        return party;
     }
 
     /**
@@ -521,7 +357,7 @@ final class Match {
         var welcome = new Protocol.Welcome();
         welcome.heroId = snapshots.assignId(hero);
         outbox.toOne(connection, welcome);
-        send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
+        roster.send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
     }
 
     /**
@@ -529,116 +365,14 @@ final class Match {
      * nothing for a player who left.
      */
     void gainXp(int connection, int amount) {
-        player(connection).ifPresent(player -> {
+        roster.player(connection).ifPresent(player -> {
             int before = player.sheet.progress().level();
-            update(connection, player, player.sheet.gainXp(amount));
+            roster.changed(connection, player, player.sheet.gainXp(amount));
             int now = player.sheet.progress().level();
             if (now == before) return;
             record.level(connection, now);
             Log.info("Server", player.name + " reached level " + now);
         });
-    }
-
-    /**
-     * Gives the player of {@code connection} {@code amount} XP for its share of a mob that died at {@code at}, and tells
-     * its client where it came from, so the client shows XP dust flying from there. Does nothing for a player who left.
-     */
-    private void rewardXp(int connection, int amount, Vector3 at) {
-        if (!players.containsKey(connection)) return;
-        var gained = new Protocol.XpGained();
-        gained.tick = snapshots.tick();
-        gained.f = at.x;
-        gained.g = at.y;
-        gained.h = at.z;
-        gained.amount = amount;
-        outbox.toOne(connection, gained);
-        record.xp(connection, amount);
-        gainXp(connection, amount);
-    }
-
-    /**
-     * Sends the client of {@code connection} the state of each changed part of its player's {@link HeroSheet}.
-     */
-    private void send(int connection, Player player, Set<HeroSheet.Part> changed) {
-        for (var message : SheetMessages.of(player.sheet, changed)) outbox.toOne(connection, message);
-    }
-
-    /**
-     * Brings the player's body, if it has one, in line with the {@code changed} parts of its sheet, then sends them.
-     */
-    private void update(int connection, Player player, Set<HeroSheet.Part> changed) {
-        body(player).ifPresent(body -> player.sheet.refresh(body, changed));
-        send(connection, player, changed);
-    }
-
-    /**
-     * Tells the client whose hero took {@code drop}, so it can show the item flying to the
-     * hero, and sends its new inventory. Other clients just see the item gone from the next snapshot.
-     */
-    private void pickedUp(int connection, Entity drop) {
-        recorder.taken(drop);
-        var message = new Protocol.PickedUp();
-        message.id = drop.getComponent(NetIdComponent.class).orElseThrow().id();
-        outbox.toOne(connection, message);
-        player(connection).ifPresent(player -> {
-            send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
-            body(player).ifPresent(hero -> npcs.bagGrew(connection, hero));
-        });
-    }
-
-    /**
-     * Gives the player of {@code connection} the {@code amount} coins its hero took from the pile with network id
-     * {@code pileId}, and tells its client, so it shows them flying to its coin counter. Does nothing for a player
-     * who left.
-     */
-    private void coinsTaken(int connection, int pileId, int amount) {
-        player(connection).ifPresent(player -> {
-            var gained = new Protocol.CoinsGained();
-            gained.id = pileId;
-            gained.amount = amount;
-            outbox.toOne(connection, gained);
-            record.coins(connection, amount);
-            send(connection, player, player.sheet.addCoins(amount));
-        });
-    }
-
-    /**
-     * Sells the item in bag cell {@code cell} of the player's living hero, as {@link HeroSheet#sell} does; otherwise
-     * does nothing.
-     */
-    private void sell(int connection, int cell) {
-        livingPlayer(connection).ifPresent(player -> {
-            var item = player.sheet.inventory().get(cell);
-            var changed = player.sheet.sell(cell);
-            if (!changed.isEmpty()) item.ifPresent(sold ->
-                Log.info("Server", player.name + " sold " + sold.def().id() + " for " + sold.def().value()));
-            send(connection, player, changed);
-        });
-    }
-
-    /**
-     * Throws the item in bag cell {@code cell} of the player's living hero on the ground in front of it, where it aims,
-     * as a public item; does nothing for an empty cell, an equip slot or a dying hero.
-     */
-    private void drop(int connection, int cell) {
-        livingPlayer(connection)
-            .filter(player -> !player.hero.hasComponent(DyingComponent.class))
-            .ifPresent(player -> player.sheet.drop(cell).ifPresent(item -> {
-                var from = player.hero.getComponent(TransformComponent.class).orElseThrow().pos;
-                var aim = player.hero.getComponent(AimComponent.class).orElseThrow().dir;
-                Item.toss(world, item, from, aim.x * DROP_DISTANCE, aim.y * DROP_DISTANCE);
-                send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
-                Log.info("Server", player.name + " dropped " + item.def().id());
-            }));
-    }
-
-    /**
-     * Records the death of the hero of {@code connection}, as it starts dying; on a level where the dead stay dead its
-     * player gets a {@link Grave} where it fell.
-     */
-    private void died(int connection) {
-        record.death(connection);
-        if (!place.rules().respawns()) player(connection).ifPresent(graves::fell);
     }
 
     /**
@@ -648,13 +382,6 @@ final class Match {
      */
     boolean takeSaveDue() {
         return graves.takeChanged() | recorder.takeChanged();
-    }
-
-    /**
-     * Random numbers for {@code chest}'s loot for the player of {@code connection} ({@link LevelRecorder#chestRolls}).
-     */
-    private SplittableRandom chestRolls(Entity chest, int connection) {
-        return player(connection).map(player -> recorder.chestRolls(chest, player.uid)).orElse(rng);
     }
 
     /**
@@ -669,110 +396,109 @@ final class Match {
         }
     }
 
-    private void input(int connection, Protocol.Input input) {
-        livingPlayer(connection).flatMap(player -> player.hero.getComponent(PlayerInputComponent.class))
-            .ifPresent(in -> in.add(input));
-    }
-
-    /**
-     * Spends the player's points on a skill of its hero, if its requirements and cost allow; otherwise does nothing.
-     */
-    private void unlockSkill(int connection, String id) {
-        livingPlayer(connection).ifPresent(player -> {
-            var changed = player.sheet.unlockSkill(id, player.hero);
-            if (!changed.isEmpty()) Log.info("Server", player.name + " unlocked " + id);
-            update(connection, player, changed);
-        });
-    }
-
-    /**
-     * Swaps two inventory cells of the player's living hero, if the items fit where they go; otherwise does nothing.
-     */
-    private void moveItem(int connection, int from, int to) {
-        livingPlayer(connection).ifPresent(player -> update(connection, player, player.sheet.moveItem(from, to)));
-    }
-
-    /**
-     * Runs a command line the player of {@code connection} typed and answers its client. Whether it may use commands is
-     * for {@link Matches} to say.
-     */
-    private void command(int connection, String line) {
-        player(connection).ifPresent(player -> {
-            Log.info("Server", player.name + " typed /" + line);
-            outbox.toOne(connection, commands.run(line, new Commands.Caller() {
-                @Override
-                public Player player() {
-                    return player;
-                }
-
-                @Override
-                public Entity body() {
-                    return Match.this.body(player).orElse(null);
-                }
-
-                @Override
-                public void changed(Set<HeroSheet.Part> parts) {
-                    update(connection, player, parts);
-                    if (parts.contains(HeroSheet.Part.INVENTORY))
-                        Match.this.body(player).ifPresent(hero -> npcs.bagGrew(connection, hero));
-                    if (parts.contains(HeroSheet.Part.PROGRESS))
-                        record.level(connection, player.sheet.progress().level());
-                }
-            }));
-        });
-    }
-
-    /**
-     * The player of {@code connection} closed the window of the NPC it dealt with.
-     */
-    private void leaveNpc(int connection) {
-        livingPlayer(connection).ifPresent(player -> visits.leave(player.hero));
-    }
-
-    /**
-     * Queues the player's click on a thing in the world for {@link PickupSystem}, {@link ChestSystem} and
-     * {@link VisitSystem}: each acts only on its own kind of thing, and checks reach. Doors and graves work by holding instead ({@link Protocol.Input#held}).
-     */
-    private void interact(int connection, int id) {
-        livingPlayer(connection).ifPresent(player -> {
-            pickups.request(player.hero, id);
-            chests.request(player.hero, id);
-            visits.request(player.hero, id);
-        });
-    }
-
-    /**
-     * The player of {@code connection}, if it is in this match.
-     */
-    private Optional<Player> player(int connection) {
-        return Optional.ofNullable(players.get(connection));
-    }
-
-    /**
-     * The player of {@code connection} if its hero is in the world: after a death, until a respawn, there is no hero
-     * to change.
-     */
-    private Optional<Player> livingPlayer(int connection) {
-        return player(connection).filter(player -> body(player).isPresent());
-    }
-
-    /**
-     * The player's hero, alive or dying, if it has one in this match.
-     */
-    private static Optional<Entity> hero(Player player) {
-        return Optional.ofNullable(player.hero);
-    }
-
-    /**
-     * The player's hero if it is in the world; empty after a death, until a respawn.
-     */
-    private Optional<Entity> body(Player player) {
-        return hero(player).filter(world::contains);
-    }
-
     /**
      * The player of {@code connection} opened a door to room {@code to}.
      */
     record Crossing(int connection, RoomId to) {
+    }
+
+    /**
+     * What the match does about what its systems report.
+     */
+    private final class Reports implements MatchSystems.Listener {
+        @Override
+        public void cast(int connection, double mana) {
+            record.abilityUsed(connection, mana);
+        }
+
+        /**
+         * Tells the client whose hero took {@code drop}, so it can show the item flying to the
+         * hero, and sends its new inventory. Other clients just see the item gone from the next snapshot.
+         */
+        @Override
+        public void pickedUp(int connection, Entity drop) {
+            recorder.taken(drop);
+            var message = new Protocol.PickedUp();
+            message.id = drop.getComponent(NetIdComponent.class).orElseThrow().id();
+            outbox.toOne(connection, message);
+            roster.player(connection).ifPresent(player -> {
+                roster.send(connection, player, EnumSet.of(HeroSheet.Part.INVENTORY));
+                roster.body(player).ifPresent(hero -> npcs.bagGrew(connection, hero));
+            });
+        }
+
+        /**
+         * Gives the player of {@code connection} the {@code amount} coins its hero took from the pile with network id
+         * {@code pileId}, and tells its client, so it shows them flying to its coin counter. Does nothing for a player
+         * who left.
+         */
+        @Override
+        public void taken(int connection, int pileId, int amount) {
+            roster.player(connection).ifPresent(player -> {
+                var gained = new Protocol.CoinsGained();
+                gained.id = pileId;
+                gained.amount = amount;
+                outbox.toOne(connection, gained);
+                record.coins(connection, amount);
+                roster.send(connection, player, player.sheet.addCoins(amount));
+            });
+        }
+
+        /**
+         * Gives the player of {@code connection} {@code amount} XP for its share of a mob that died at {@code at}, and
+         * tells its client where it came from, so the client shows XP dust flying from there. Does nothing for a player
+         * who left.
+         */
+        @Override
+        public void gainXp(int connection, int amount, Vector3 at) {
+            if (!has(connection)) return;
+            var gained = new Protocol.XpGained();
+            gained.tick = snapshots.tick();
+            gained.f = at.x;
+            gained.g = at.y;
+            gained.h = at.z;
+            gained.amount = amount;
+            outbox.toOne(connection, gained);
+            record.xp(connection, amount);
+            Match.this.gainXp(connection, amount);
+        }
+
+        @Override
+        public boolean playing(int connection) {
+            return has(connection);
+        }
+
+        @Override
+        public void kill(int connection) {
+            record.kill(connection);
+        }
+
+        /**
+         * Records the death of the hero of {@code connection}, as it starts dying; on a level where the dead stay dead
+         * its player gets a {@link Grave} where it fell.
+         */
+        @Override
+        public void died(int connection) {
+            record.death(connection);
+            if (!place.rules().respawns()) roster.player(connection).ifPresent(graves::fell);
+        }
+
+        @Override
+        public void done(Entity hero, Entity held) {
+            held.getComponent(DoorComponent.class).ifPresent(door -> hero
+                .getComponent(ClientConnectionComponent.class)
+                .ifPresent(c -> crossings.add(new Crossing(c.connectionId(), door.to))));
+            if (held.hasComponent(TombstoneComponent.class)) graves.held(held);
+            if (held.hasComponent(CampfireComponent.class)) campfires.held(hero, held);
+        }
+
+        @Override
+        public void refused(Entity hero, Txt reason) {
+            hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> {
+                var denied = new Protocol.Denied();
+                denied.reason = reason;
+                outbox.toOne(c.connectionId(), denied);
+            });
+        }
     }
 }

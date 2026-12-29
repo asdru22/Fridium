@@ -51,9 +51,9 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Announced charge along a line | `combat/Rush` given by `content/enemies/BullRush`; `Rush.endingWith` hears what it ran into. |
 | Lane on the floor, as wide as an attack | `systems/render/world/ShadowQueue.lane`. |
 | Line on the floor between two points | `systems/render/world/ShadowQueue.link`, `LinkDraw`. |
-| New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/Match`. |
+| New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/MatchSystems`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |
-| NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`, `SmithService`; players through `server/Customers`), an actor for `systems/render/hud/NpcWindowSystem` in `screens/GameScreen`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs` (in every how many areas, and the first), and raise `BigAreas.VERSION`. |
+| NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`, `SmithService`; players through `server/Customers`), an actor for `systems/render/hud/NpcWindowSystem` in `screens/GameWindows`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs` (in every how many areas, and the first), and raise `BigAreas.VERSION`. |
 | Enchantments, what an enchanter offers | `content/enchantments/Enchantments`, `items/OfferRoll`, `server/EnchantService`. |
 | What raising an item costs | `content/progression/RaisePrice` (`RaisePriceTest` checks it against the coins found per depth). |
 | New kind of entity | `components/net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
@@ -70,7 +70,7 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 3. Client look, plainest version first.
 4. The thing that triggers it (ability, item, enemy): use the `add-content` skill.
 
-Server system order is set in `server/Match`, client order in `screens/GameScreen`.
+Server system order is set in `server/MatchSystems`, client order in `screens/ClientSystems`.
 
 ## Verify
 
