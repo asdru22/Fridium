@@ -1,6 +1,7 @@
-package io.github.asdru22.fridium.systems.hold;
+package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.hold.HoldRule;
 import io.github.asdru22.fridium.components.level.CampfireComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.PlayerIds;

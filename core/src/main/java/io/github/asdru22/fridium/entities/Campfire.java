@@ -12,7 +12,6 @@ import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Reach;
-import io.github.asdru22.fridium.systems.hold.CampfireRule;
 
 import java.util.List;
 import java.util.Set;

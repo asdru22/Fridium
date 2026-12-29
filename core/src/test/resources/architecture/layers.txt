@@ -24,7 +24,6 @@ combat.strikes.ShotBlow uses entities.ProjectileSpawner, of a higher layer
 combat.totems.ShootNearest uses entities.ProjectileSpawner, of a higher layer
 components.combat.FoesComponent uses ai.Targeting, of a higher layer
 components.combat.RepeatShotsComponent uses entities.WeaponShot, of a higher layer
-components.hold.HoldableComponent uses systems.hold.HoldRule, of a higher layer
 components.inventory.ChestComponent uses level.Marker, of a higher layer
 components.inventory.InventoryComponent uses net.Protocol, of a higher layer
 components.level.DoorComponent uses entities.DoorLook, of a higher layer
@@ -48,11 +47,8 @@ content.terrain.Terrain uses level.area.AreaOrder, of a higher layer
 content.terrain.TerrainBuilder uses level.SpawnPool, of a higher layer
 content.terrain.TerrainDef uses level.area.AreaOrder, of a higher layer
 content.terrain.TerrainDef uses level.terrain.TerrainGenerator, of a higher layer
-entities.Campfire uses systems.hold.CampfireRule, of a higher layer
 entities.Door uses server.route.RoomId, of a higher layer
-entities.Door uses systems.hold.DoorRule, of a higher layer
 entities.ProjectileSprites uses IsoView, of a higher layer
-entities.Tombstone uses systems.hold.GraveRule, of a higher layer
 items.Enchant uses content.enchantments.EnchantmentDef, of a higher layer
 items.ItemInstance uses content.Description, of a higher layer
 items.ItemInstance uses content.enchantments.EnchantmentDef, of a higher layer

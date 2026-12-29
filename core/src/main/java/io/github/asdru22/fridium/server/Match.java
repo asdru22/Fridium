@@ -171,7 +171,7 @@ final class Match {
     /**
      * A match at {@code place}, as {@code state} left it, its fights made for {@code size}, sending through
      * {@code outbox} to its players only, reporting to {@code record} unless the level's {@link LevelRules} say it counts for nothing. A door opens only with every living hero near it
-     * ({@link io.github.asdru22.fridium.systems.hold.DoorRule}).
+     * ({@link io.github.asdru22.fridium.entities.DoorRule}).
      */
     Match(Place place, LevelState state, PartySize size, Outbox outbox, SplittableRandom rng, GameRecord record) {
         this.place = place.onOwnLevel();

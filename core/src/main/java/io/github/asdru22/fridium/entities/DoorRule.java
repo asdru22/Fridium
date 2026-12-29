@@ -1,12 +1,12 @@
-package io.github.asdru22.fridium.systems.hold;
+package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.hold.HoldRule;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.strings.Txt;
 

@@ -1,12 +1,13 @@
-package io.github.asdru22.fridium.systems.hold;
+package io.github.asdru22.fridium.components.hold;
 
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.strings.Txt;
 
 /**
- * What one kind of held thing asks of a hold beyond time and reach, which {@link HoldSystem} checks for all of them:
- * one implementation per kind, held on the thing's {@link io.github.asdru22.fridium.components.hold.HoldableComponent}.
+ * What one kind of held thing asks of a hold beyond time and reach, which
+ * {@link io.github.asdru22.fridium.systems.hold.HoldSystem} checks for all of them: one implementation per kind, held
+ * on the thing's {@link io.github.asdru22.fridium.components.hold.HoldableComponent}.
  */
 public interface HoldRule {
     /**

@@ -15,10 +15,11 @@ import io.github.asdru22.fridium.strings.Txt;
 /**
  * Server side: a living hero uses a thing ({@link HoldableComponent}: a door, a grave) once its player has held the
  * button on it ({@link PlayerInputComponent#held}) for the thing's seconds, in its reach the whole time. Letting go,
- * walking out of reach or holding another thing starts the hold over; the thing's {@link HoldRule} may restart or
- * refuse it on any tick too. A finished hold goes to the {@link Listener}, which must not spawn during the update.
- * Add it after every system that hurts, before {@link io.github.asdru22.fridium.systems.net.SnapshotSystem}, which
- * clears the hits taken ({@link GraveRule}).
+ * walking out of reach or holding another thing starts the hold over; the thing's
+ * {@link io.github.asdru22.fridium.components.hold.HoldRule} may restart or refuse it on any tick too. A finished hold
+ * goes to the {@link Listener}, which must not spawn during the update. Add it after every system that hurts, before
+ * {@link io.github.asdru22.fridium.systems.net.SnapshotSystem}, which clears the hits taken
+ * ({@link io.github.asdru22.fridium.entities.GraveRule}).
  */
 public final class HoldSystem implements GameSystem {
     private final Listener listener;

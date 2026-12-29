@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.components.hold;
 
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.physics.Reach;
-import io.github.asdru22.fridium.systems.hold.HoldRule;
 
 /**
  * Server side, on a thing a hero uses by holding the button on it, such as a door or a grave

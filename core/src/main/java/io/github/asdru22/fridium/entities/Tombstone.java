@@ -9,7 +9,6 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Reach;
-import io.github.asdru22.fridium.systems.hold.GraveRule;
 
 /**
  * Server side: the grave a dead hero leaves where it fell ({@link io.github.asdru22.fridium.server.Grave}), standing
