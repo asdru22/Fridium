@@ -1,0 +1,10 @@
+// The host's side: the rooms, the matches, the saves and the systems that decide. It cannot use anything of the client's.
+apply plugin: 'java-test-fixtures'
+
+eclipse.project.name = appName + '-server'
+
+dependencies {
+  api project(':shared')
+
+  testImplementation testFixtures(project(':shared'))
+}

@@ -24,15 +24,15 @@ jobs:
           java-version: 21
           cache: gradle
       - name: Test
-        run: .\gradlew.bat core:test
+        run: .\gradlew.bat test --parallel
       # The tests take what was fixed out of the baseline. Left uncommitted, it could come back unnoticed.
       - name: Architecture baseline is up to date
         shell: bash
         run: |
-          changed=$(git status --porcelain -- core/src/test/resources/architecture)
+          changed=$(git status --porcelain -- client/src/test/resources/architecture)
           if [ -n "$changed" ]; then
-            git diff -- core/src/test/resources/architecture
-            echo "::error::Run core:test and commit core/src/test/resources/architecture"
+            git diff -- client/src/test/resources/architecture
+            echo "::error::Run client:test and commit client/src/test/resources/architecture"
             exit 1
           fi
   matchmaker:

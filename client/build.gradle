@@ -1,0 +1,20 @@
+// The player's side: the screens, what is drawn, heard and pressed. It uses the server because the host's own game runs it.
+eclipse.project.name = appName + '-client'
+
+// The classifier of the WebRTC library's native part for the computer that runs the tests.
+static String webrtcPlatform() {
+  def os = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+  def family = os.contains('win') ? 'windows' : os.contains('mac') ? 'macos' : 'linux'
+  def arm = System.getProperty('os.arch') in ['aarch64', 'arm64']
+  return family + (arm ? '-aarch64' : '-x86_64')
+}
+
+dependencies {
+  api project(':server')
+
+  testImplementation testFixtures(project(':shared'))
+  testImplementation testFixtures(project(':server'))
+  // ArchitectureTest reads the classes of all three modules, so it is here, where all of them are.
+  testImplementation "com.tngtech.archunit:archunit:$archUnitVersion"
+  testRuntimeOnly("dev.onvoid.webrtc:webrtc-java:$webrtcVersion:${webrtcPlatform()}") { transitive = false }
+}

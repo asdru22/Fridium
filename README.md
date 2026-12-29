@@ -6,7 +6,9 @@ A sample project implementing an isometric pixel-art game with procedural terrai
 
 ## Platforms
 
-- `core`: Main module with the application logic shared by all platforms.
+- `shared`: The rules, the content and the messages, used by both sides.
+- `server`: The host's side, which decides what happens. Uses `shared`.
+- `client`: The player's side: screens, drawing, sound and input. Uses `server` and `shared`.
 - `lwjgl3`: Primary desktop platform using LWJGL3; was called 'desktop' in older docs.
 
 ## Gradle
@@ -30,7 +32,7 @@ Useful Gradle tasks and flags:
 - `test`: runs unit tests (if any).
 
 Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
-For example, `core:clean` removes `build` folder only from the `core` project.
+For example, `client:clean` removes `build` folder only from the `client` project.
 
 ## Releasing
 

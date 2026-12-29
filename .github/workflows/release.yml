@@ -20,7 +20,7 @@ jobs:
           java-version: 21
           cache: gradle
       - name: Test
-        run: .\gradlew.bat core:test
+        run: .\gradlew.bat test --parallel
       - name: Package
         run: .\gradlew.bat lwjgl3:packageWinX64
       - name: Attach to the release

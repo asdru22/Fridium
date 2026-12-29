@@ -1,6 +1,18 @@
 # Architecture
 
-Client/server split, networking, prediction, ECS, system chains and package layout. Read on every task (imported by `CLAUDE.md`).
+Modules, client/server split, networking, prediction, ECS, system chains and package layout. Read on every task (imported by `CLAUDE.md`).
+
+## Modules
+
+The game is three Gradle modules over one package tree, so a package may have classes in more than one (`components/render`: `shared` and `client`). `client` uses `server` and `shared`, `server` uses `shared`, `shared` uses neither. A class goes in the narrowest one that works:
+
+- `shared`: what both sides use, and all content with what it names (`content/`, `combat/perks`, `level/castle`), as both sides load it. All of `net/` too, transports included, but for `Outbox` and `Connections`. The generated `Sprites`, `Sounds`, `Txt` and `ContentIndex` are made in its `build.gradle`.
+- `server`: `server/` and what only it runs: most systems of the rules, and components nothing else reads.
+- `client`: `Main`, screens, `ui/`, `looks/`, `render/`, `audio/`, `editor/`, `launch/`, `systems/render`, the client's half of `systems/net`, and components only it has.
+
+When the compiler does not find a class of a higher module, move that class down if both sides need it (its package stays), else the code that wants it is on the wrong side.
+
+Tests are in the lowest module that has all they use; what tests of several modules share is in `src/testFixtures`. Tests that read assets run in their module's folder (`../assets`).
 
 ## Client/server
 
@@ -28,7 +40,7 @@ Small hand-written ECS in `ecs/`:
 
 Two system chains, order matters. Server chain in `server/MatchSystems`, which only lists the systems of a `Match` and reports to it (`MatchSystems.Listener`): player input + AI first, then physics, projectiles, hit reactions, abilities, animation, death, `SnapshotSystem` last. Client chain in `screens/ClientSystems`, the same for a `GameScreen` (the windows it runs are made by `screens/GameWindows`, what is known of the own hero is `screens/OwnHero`): `NetSyncSystem`, `PointerSystem` (reads mouse once into `ui/Pointer`: window pixels, HUD game pixels, viewport world point; aim, hover, overhead bars, cursor and windows read it, never `Gdx.input.getX/getY`), aim, client input, prediction, animation, hit flash, camera, render systems last. New system: pick right side, place at right spot in chain.
 
-Package layout under `core/src/main/java/io/github/asdru22/fridium/`:
+Package layout under `src/main/java/io/github/asdru22/fridium/`, whichever module a class is in:
 
 - `components/<area>/` + `systems/<area>/`, matching areas: `ability`, `ai`, `animation` (runs both sides), `audio` (client), `camera`, `combat`, `control`/`input`, `hold` (hold the button on a thing to use it: doors, graves), `level` (what came from a map marker), `net`, `physics`, `render`. Top-level `render/` (not a system package) holds client looks shared by components and systems: `Palette`, `TeamLooks`, `RarityLooks`. `systems/render/` has three parts: `world/` (what the world looks like: floor, actors, shadows, indicators, particles; all drawing helpers of `RenderSystem`), `hud/` (what tells the player something: bars, also those over heads, numbers, names, tooltips, minimap, console, cursor, and the windows, whose contents are in `hud/window/`) and `shader/` (GLSL programs and what feeds them), which the other two use. Systems never call each other's statics; put shared helpers in `combat/`, `entities/`, `looks/`, etc.
 - `entities/`: spawn helpers turning content into entities. Server side, no sprites: `Hero.spawn(def)` adds components every player character shares, `EnemySpawner` chase, hop, strike, team and loot to a `Creature`. What abilities, artefacts, strikes and totems spawn is in `combat/spawn/`, as they are of lower layers: `Creature.spawn` (the body enemies and pets share), `PetSpawner`, `TotemSpawner`, `ProjectileSpawner`, `WeaponShot`, `AreaFlash`. `DoorLook` only names sprites: the server sends it, the client draws it.
@@ -39,9 +51,9 @@ Package layout under `core/src/main/java/io/github/asdru22/fridium/`:
 
 ## Rules the build checks
 
-`ArchitectureTest` (`core/src/test`, package `architecture`) fails on:
+That the server and shared code use nothing of the client's is checked by the compiler (see "Modules"). `ArchitectureTest` (`client/src/test`, package `architecture`, as only there all classes are seen) fails on:
 
 - A class using one of a higher layer. `Layers.ORDER` lists the top packages lowest first; `Layers.TWO_WAY` the few pairs that use each other by design. A new top package needs a place in `ORDER`. Circles between packages inside one top package are not checked.
-- Code the server runs using the client's (`ServerReach`): its packages, or libGDX graphics, sound or input.
+- Code the server runs using libGDX graphics, sound or input (`ServerReach`): the compiler cannot tell, as all of libGDX is one library.
 
-What was wrong when the rules came is tolerated, one line each in `core/src/test/resources/architecture/*.txt`. When the test fails, move the code or turn the dependency around; do not add a line to those files or loosen a rule without asking the user. Fixing an old violation takes its line out on the next test run: commit the file, or the push fails. Renaming or moving a listed class counts as a new violation: edit its line by hand.
+What was wrong when the rules came is tolerated, one line each in `client/src/test/resources/architecture/*.txt`. When the test fails, move the code or turn the dependency around; do not add a line to those files or loosen a rule without asking the user. Fixing an old violation takes its line out on the next test run: commit the file, or the push fails. Renaming or moving a listed class counts as a new violation: edit its line by hand.

@@ -7,7 +7,7 @@ Paladin's plan, `docs/archive/plan-2026-16.md`, is the example for everything no
 "Default" marks a detail filled in while writing this down, not one that was discussed: change it freely. Every number is
 a starting value to tune by playing.
 
-After each step: `gradlew.bat core:test` passes, then a quick look in the game (`-Dfridium.room=testroom
+After each step: `gradlew.bat test --parallel` passes, then a quick look in the game (`-Dfridium.room=testroom
 -Dfridium.hero=archer`, and two copies for anything networked). Each step updates the `docs/claude/*.md` files it makes stale
 and adds its texts to both bundles (`strings.properties`, `strings_it.properties`). The game stays playable after every
 step, and the Mage and the Rouge keep their trees unchanged.

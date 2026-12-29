@@ -145,6 +145,38 @@ configure(subprojects) {
   }
 }
 
+// The game itself, in three parts that the compiler keeps apart: client uses server, and both use shared. Their classes
+// share one package tree, and a package may have classes in more than one of them.
+['shared', 'server', 'client'].eachWithIndex { name, index ->
+  project(":$name") {
+    [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
+
+    dependencies {
+      testImplementation platform("org.junit:junit-bom:$junitVersion")
+      testImplementation "org.junit.jupiter:junit-jupiter"
+      testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    }
+
+    jar {
+      duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+
+    test {
+      useJUnitPlatform()
+      // Tests that host a game open the port: not the one of a game being played meanwhile, nor of another module's tests.
+      systemProperty 'fridium.port', "${54655 + index}"
+      // Under -q, still name each failed test and why.
+      testLogging {
+        quiet {
+          events 'failed'
+          exceptionFormat 'full'
+          stackTraceFilters 'entry_point'
+        }
+      }
+    }
+  }
+}
+
 subprojects {
   version = "$projectVersion"
   ext.appName = 'Fridium'

@@ -13,7 +13,7 @@ description: Add or change an item, enemy, pet, effect or ability in Fridium's c
 - Do not invent missing numbers silently. Copy them from the closest constant and list what you copied.
 - Put new behaviour on the kind (a new class), never an `if`/`switch` on id or type.
 
-Paths below are relative to `core/src/main/java/io/github/asdru22/fridium/content/`, except `sprites/`, `assets/` and `tools/`.
+Paths below are relative to `shared/src/main/java/io/github/asdru22/fridium/content/`, except `sprites/`, `assets/` and `tools/`.
 
 ## Every kind
 
@@ -72,5 +72,5 @@ Paths below are relative to `core/src/main/java/io/github/asdru22/fridium/conten
 Run only:
 
 ```powershell
-./gradlew -q core:test --tests "*ContentTest" --tests "*TextTest" --tests "*SoundsTest"
+./gradlew -q --parallel client:test --tests "*ContentTest" --tests "*TextTest" shared:test --tests "*TextTest" --tests "*SoundsTest"
 ```

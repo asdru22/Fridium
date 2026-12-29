@@ -2,7 +2,7 @@
 
 Where to look, and which functions to call, to add each kind of content. Rules behind it: `docs/claude/content.md`
 (registries, sprites, text) and `docs/claude/combat.md` (abilities, items, perks, totems, pets). Paths below are under
-`core/src/main/java/io/github/asdru22/fridium/` unless they start with `assets/` or `sprites/`.
+`shared/src/main/java/io/github/asdru22/fridium/` (`looks/` in `client/`, `server/` in `server/`, same path) unless they start with `assets/` or `sprites/`.
 
 ## How content works (read first)
 
@@ -22,7 +22,7 @@ Where to look, and which functions to call, to add each kind of content. Rules b
 - Content may use components, never systems, screens, client, server or drawing classes (`ContentTest` checks).
 - Behaviour is never a `switch` on kind: a new behaviour is a new class implementing an interface
   (`Ability`, `ArtefactAction`, `TotemAction`, `Perk`, `ProjectileLook`) held by the def.
-- After adding anything, run `./gradlew core:test`: `ContentTest` walks every constant and fills every description.
+- After adding anything, run `./gradlew test --parallel`: `ContentTest` walks every constant and fills every description.
 
 ## Shared pieces
 
@@ -226,7 +226,7 @@ Holders: `content/skills/PaladinSkills`, `ArcherSkills`, `MageSkills`, `RougeSki
   `CHANGE`), `.upgrades(AbilityUpgrade...)` on a node that touches an ability (its text may name their `args`), then
   `.build()`. Cost and gate come from the kind. Either every node of a tree has a cell or none has. List a
   node after its parents and the ability it touches. Text `archetype.<id>.name` for each `Archetype`.
-  `ArchetypeRulesTest` (`gradlew.bat core:test`) says which rule of `docs/skill-tree-design.md` such a tree breaks.
+  `ArchetypeRulesTest` (`gradlew.bat shared:test`) says which rule of `docs/skill-tree-design.md` such a tree breaks.
 - New skill-only stat (e.g. `LIGHT_BEAM_RANGE`): add to `stats/Stat` in group `SKILL`, with its text
   `stat.<name>`, read it in the ability. A percent one is read with `StatsComponent.power(stat)` (20 = 1.2).
 - Text `skill.<id>.name/.description` (cost and cooldown lines are appended automatically).
@@ -244,8 +244,8 @@ Design it first by `docs/skill-tree-design.md`; `content/skills/PaladinSkills` i
 4. List every node in the hero's `TREE`, without `CommonSkills` (they have no cell).
 5. Add `skill.<id>.name/.description` to both bundles, and an icon `sprites/skills/<id>.png` when there is one (its cost
    is shown until then).
-6. Run `gradlew.bat core:test`: `ArchetypeRulesTest` names each broken rule.
-7. To try a build, add its preset in `launch/Presets` (`pure(name, archetype)`), then launch with
+6. Run `gradlew.bat shared:test`: `ArchetypeRulesTest` names each broken rule.
+7. To try a build, add its preset in `server/Presets` (`pure(name, archetype)`), then launch with
    `-Dfridium.preset=<name>`.
 
 ## Totems
@@ -286,7 +286,7 @@ style is missing).
 3. Add a `XxxSkills` class with a `TREE` in `content/skills/` (found on its own; a tree is required for every
    `HeroClass`).
 4. Sprites: `characters/<look>`, `ui/cursor_<hero>`, `inventory/weapon_<hero>`. Text `hero.<class>`.
-5. Starting kit: `server/HeroStart.basic`; presets in `launch/Presets`.
+5. Starting kit: `server/HeroStart.basic`; presets in `server/Presets`.
 
 ## Level pieces
 
@@ -304,4 +304,4 @@ style is missing).
 4. Behaviour class if new (ability, artefact action, totem action, perk, projectile look).
 5. Hook it up: loot table, skill node, hero tree, map, ability.
 6. Strings in `assets/i18n/strings.properties`, placeholders matching `args`.
-7. `./gradlew core:test`.
+7. `./gradlew test --parallel`.

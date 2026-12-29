@@ -7,8 +7,8 @@ tangle apart in small steps, between features. No rewrite, and the ECS stays.
 "Default" marks a detail filled in while writing this down, not one that was discussed: change it freely. Figures are from
 2026-12-29.
 
-After each step: `gradlew.bat core:test` passes, the shrunken files in `core/src/test/resources/architecture` are part of the
-commit, and the docs it makes stale are updated. No step changes how the game plays.
+After each step: `gradlew.bat test --parallel` passes, the shrunken files in `client/src/test/resources/architecture` are
+part of the commit, and the docs it makes stale are updated. No step changes how the game plays.
 
 ## Done
 
@@ -40,6 +40,12 @@ commit, and the docs it makes stale are updated. No step changes how the game pl
      `LevelSync.follow`.
    - `server/Match`: its systems are listed in `MatchSystems`, what client messages do is in `HeroRequests`,
      `SheetRequests` and `CommandRequests`, and its players are found and updated through `Roster`.
+6. `core` is split into the Gradle modules `shared`, `server` and `client`: the compiler refuses what `ServerReach` tested,
+   which now only looks for libGDX graphics, sound and input. What goes where is in `docs/claude/architecture.md`,
+   "Modules".
+   - No link had to be cut for it: neither `shared` nor `server` used a class of the client's.
+   - `Presets` moved from `launch` to `server`, beside `HeroPreset`, so that the server's tests can use it.
+   - `shared` is the largest (512 classes, against 153 and 310), as content names much of the rules.
 
 ## The 49 links left
 
@@ -47,13 +53,8 @@ They are harder or matter less. Some may be a wrong order in `Layers` and not wr
 alone gains little: it clears 5 and adds 4. The largest groups are `ItemInstance` and `Loadout` knowing content definitions (13), `physics.Movement` reading
 components (4), the terrain and castle definitions naming their generators (5), and `Protocol` used below `net` (4).
 
-Of the 6 server links, five are only a `Color`, a camera or an `Animation` type held by a class both sides use. None is known
-to draw on the server.
-
-## Step 6: split `core` into Gradle modules
-
-Shared, server and client, so that the compiler refuses what `ServerReach` now tests. It needs the server links and the links
-between the three parts gone. Decide then whether it is worth it: the tests may be enough.
+The 6 server links are to libGDX and not to the client's classes, so the split did not need them gone. Five are only a
+`Color`, a camera or an `Animation` type held by a class both sides use. None is known to draw on the server.
 
 ## Later: circles inside a top package
 

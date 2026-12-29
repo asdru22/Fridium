@@ -14,7 +14,7 @@ description: Where to hook new gameplay behaviour in Fridium that spans several 
 - Do not launch the game unless asked. Verify with a test.
 - If a row here is wrong or a hook is missing, fix this file.
 
-Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
+Paths are relative to `src/main/java/io/github/asdru22/fridium/` of `shared`, `server` or `client`: what decides is in `server`, what draws, sounds or reads input in `client`, what both use in `shared`. New content or a perk that needs a class of `server`: move that class to `shared`, package unchanged.
 
 ## Hook map
 
@@ -65,7 +65,7 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 
 ## Order
 
-1. Server rule and its test (`core/src/test/java/io/github/asdru22/fridium/systems/`, `combat/`, `server/MatchTest`).
+1. Server rule and its test (`server/src/test/java/io/github/asdru22/fridium/systems/`, `combat/`, `server/MatchTest`).
 2. Sync, only if the client cannot already see the state.
 3. Client look, plainest version first.
 4. The thing that triggers it (ability, item, enemy): use the `add-content` skill.
@@ -75,5 +75,5 @@ Server system order is set in `server/MatchSystems`, client order in `screens/Cl
 ## Verify
 
 ```powershell
-./gradlew -q core:test
+./gradlew -q test --parallel
 ```

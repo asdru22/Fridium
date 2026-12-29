@@ -5,7 +5,7 @@ Sound effects, music and their volumes. Client only: the server never plays or s
 ## Files
 
 - `assets/sounds/<area>/<name>.ogg`, or `<name>_0.ogg`, `<name>_1.ogg`, ... for variants, of which one is picked at random per play. Mono Vorbis (`SoundsTest`): only mono can be panned. Areas: `combat`, `attack`, `projectile`, `ability`, `life`, `movement`, `loot`, `world`, `ui`.
-- Task `generateSoundRefs` (`core/build.gradle`, part of the build) writes `sounds/Sounds`: one `SoundRef` per name, `combat/hit_0` and `_1` = `Sounds.COMBAT_HIT`. Generated, never edit. A `SoundRef` is only a name, so content and server classes may hold one.
+- Task `generateSoundRefs` (`shared/build.gradle`, part of the build) writes `sounds/Sounds`: one `SoundRef` per name, `combat/hit_0` and `_1` = `Sounds.COMBAT_HIT`. Generated, never edit. A `SoundRef` is only a name, so content and server classes may hold one.
 - Every effect is synthesized by `tools/make_sounds.py` (numpy, ffmpeg on the PATH), run by hand and never by the build: `python tools/make_sounds.py ui/click combat/hit` writes those, no name writes all. A recipe is a function under `@sound("area/name", variants=2, level=0.5)`, placed before `finish`. The same recipe gives the same file. Fewer variants than before: delete the old `_N` files by hand, and also `name.ogg` when going from one to several.
 - Taste settled with the user: a hit on something alive sounds like flesh, on a totem or dummy like a dull knock; no synthesized voices or grunts. Claude cannot hear: after a change send the user the file to judge.
 - Music: stereo, not under `sounds/`, one file per `audio/Tune`. `GAME` = `assets/Komiku - Road 4 Fight.ogg` (CC0). `MENU` = `assets/music/menu.ogg`, synthesized by `tools/make_menu_music.py` (by hand, not by the build) from the chords and melody written in it; echoes wrap round, so it loops without a seam. Taste settled with the user: 8-bit like the game's track but calmer; soft harp, strings and flute without a beat were too relaxed. Master a new track to about -14 LUFS, like these.
@@ -52,4 +52,4 @@ Footsteps, ambience and separate lobby or boss music were left out on purpose fo
 2. Build: the `Sounds` constant exists, or compilation names what is missing.
 3. Name it on the kind it belongs to (table above), never with an `if` on id.
 4. `PitchSpread` entry if the default does not fit.
-5. `./gradlew core:test`, then send the file to the user.
+5. `./gradlew test --parallel`, then send the file to the user.
