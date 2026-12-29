@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.components.render;
 
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.render.AreaReach;
 
 /**
  * A see-through dome over the floor around the entity's

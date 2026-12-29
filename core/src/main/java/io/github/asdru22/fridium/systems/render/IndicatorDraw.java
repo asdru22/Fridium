@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.components.render.VisualComponent;
 /**
  * An {@link AreaIndicatorComponent}'s circle on the ground: its inside in its fill colour, then its 1-pixel outline in
  * its outline colour, both as opaque as its
- * {@link io.github.asdru22.fridium.render.AreaReach#opacity}. {@code h} is the
+ * {@link io.github.asdru22.fridium.components.render.AreaReach#opacity}. {@code h} is the
  * height of the ground it lies on. Depth only matters when it is raised. A piece of a circle split over tiles of
  * different heights is drawn only on tile ({@code tileF}, {@code tileG}); a whole one has {@link ShadowQueue#NO_TILE}
  * there.

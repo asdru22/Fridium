@@ -33,8 +33,6 @@ components.level.DoorComponent uses server.route.RoomId, of a higher layer
 components.level.SpawnMarkerComponent uses level.Marker, of a higher layer
 components.net.PlayerInputComponent uses net.Protocol, of a higher layer
 components.progression.ProgressViewComponent uses net.Protocol, of a higher layer
-components.render.AreaIndicatorComponent uses render.AreaReach, of a higher layer
-components.render.DomeIndicatorComponent uses render.AreaReach, of a higher layer
 components.render.FlightTarget uses IsoView, of a higher layer
 components.render.MapMarkComponent uses render.MapMark, of a higher layer
 components.render.PopupStyle uses render.Palette, of a higher layer
@@ -74,11 +72,9 @@ launch.PlaytestLaunch uses Main, of a higher layer
 launch.TerrainLaunch uses Main, of a higher layer
 net.WireVersion uses content.ContentFingerprint, of a higher layer
 net.sync.AreaField uses content.AreaLook, of a higher layer
-net.sync.AreaField uses render.AreaReach, of a higher layer
 net.sync.BossField uses content.enemies.Enemies, of a higher layer
 net.sync.CoinAmountField uses text.Text, of a higher layer
 net.sync.DomeField uses content.DomeLook, of a higher layer
-net.sync.DomeField uses render.AreaReach, of a higher layer
 net.sync.EffectsField uses content.effects.EffectDef, of a higher layer
 physics.Movement uses components.control.WasdMovementComponent, of a higher layer
 physics.Movement uses components.physics.GravityComponent, of a higher layer

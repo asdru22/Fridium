@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.components.render;
 
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.render.AreaReach;
 
 /**
  * A circle on the floor around the entity's {@link io.github.asdru22.fridium.components.physics.TransformComponent},

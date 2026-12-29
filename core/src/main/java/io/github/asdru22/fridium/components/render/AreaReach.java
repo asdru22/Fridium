@@ -1,11 +1,11 @@
-package io.github.asdru22.fridium.render;
+package io.github.asdru22.fridium.components.render;
 
 import com.badlogic.gdx.math.MathUtils;
 
 /**
  * Client side: what every shape showing an area effect's reach shares, a circle on the floor
- * ({@link io.github.asdru22.fridium.components.render.AreaIndicatorComponent}) or a dome
- * ({@link io.github.asdru22.fridium.components.render.DomeIndicatorComponent}): its radius, and how strongly it shows
+ * ({@link AreaIndicatorComponent}) or a dome
+ * ({@link DomeIndicatorComponent}): its radius, and how strongly it shows
  * as it fades in and, if it pulses, throbs. Set in place by its component's {@code net.sync} field, aged by
  * {@link io.github.asdru22.fridium.systems.render.RenderSystem}.
  */
