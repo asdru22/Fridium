@@ -37,6 +37,7 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.FloatShadows;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.render.PixelKit;
 
 import java.util.ArrayList;
@@ -123,7 +124,7 @@ public final class RenderSystem implements GameSystem, Disposable {
      */
     public void levelChanged(int f, int g) {
         // A decoration stands off its tile's center, but never off the tile (DecoOffsets).
-        scenery.removeIf(s -> Level.tile(s.transform.pos.x) == f && Level.tile(s.transform.pos.y) == g);
+        scenery.removeIf(s -> Ground.tile(s.transform.pos.x) == f && Ground.tile(s.transform.pos.y) == g);
         floatShadows = floatShadows();
         domes.levelChanged(level);
     }

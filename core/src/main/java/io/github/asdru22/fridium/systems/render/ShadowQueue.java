@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.render.Palette;
 
@@ -218,8 +219,8 @@ final class ShadowQueue {
      * Whether every tile within {@code radius} of {@code from} that is no wall is plain floor.
      */
     private boolean onFloor(Vector3 from, float radius, float h) {
-        for (int tf = Level.tile(from.x - radius); tf <= Level.tile(from.x + radius); tf++)
-            for (int tg = Level.tile(from.y - radius); tg <= Level.tile(from.y + radius); tg++)
+        for (int tf = Ground.tile(from.x - radius); tf <= Ground.tile(from.x + radius); tf++)
+            for (int tg = Ground.tile(from.y - radius); tg <= Ground.tile(from.y + radius); tg++)
                 if (!level.solid(tf, tg) && (level.highestDrawn(tf, tg) == null || tileSurface(tf, tg, h) != Level.FLOOR_H))
                     return false;
         return true;
@@ -290,7 +291,7 @@ final class ShadowQueue {
      * {@code h}, so not a block floating overhead.
      */
     float surface(float f, float g, float h) {
-        return tileSurface(Level.tile(f), Level.tile(g), h);
+        return tileSurface(Ground.tile(f), Ground.tile(g), h);
     }
 
     /**
@@ -348,8 +349,8 @@ final class ShadowQueue {
      * Whether every tile between (f0, g0) and (f1, g1) has ground, its top at {@code h}.
      */
     private boolean flat(float f0, float g0, float f1, float g1, float h) {
-        for (int tf = Level.tile(f0); tf <= Level.tile(f1); tf++) {
-            for (int tg = Level.tile(g0); tg <= Level.tile(g1); tg++) {
+        for (int tf = Ground.tile(f0); tf <= Ground.tile(f1); tf++) {
+            for (int tg = Ground.tile(g0); tg <= Ground.tile(g1); tg++) {
                 if (level.highestDrawn(tf, tg) == null || tileSurface(tf, tg, h) != h) return false;
             }
         }
@@ -360,8 +361,8 @@ final class ShadowQueue {
      * Calls {@code piece} with each tile with ground between (f0, g0) and (f1, g1) and its {@link #tileSurface}.
      */
     private void eachTile(float f0, float g0, float f1, float g1, float h, Piece piece) {
-        for (int tf = Level.tile(f0); tf <= Level.tile(f1); tf++) {
-            for (int tg = Level.tile(g0); tg <= Level.tile(g1); tg++) {
+        for (int tf = Ground.tile(f0); tf <= Ground.tile(f1); tf++) {
+            for (int tg = Ground.tile(g0); tg <= Ground.tile(g1); tg++) {
                 if (level.highestDrawn(tf, tg) != null) piece.at(tf, tg, tileSurface(tf, tg, h));
             }
         }

@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.physics.Ground;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -109,7 +110,7 @@ class ShadowQueueTest {
                 f += poly[i] * 2 / poly.length;
                 g += poly[i + 1] * 2 / poly.length;
             }
-            tiles.add(List.of(Level.tile(f), Level.tile(g)));
+            tiles.add(List.of(Ground.tile(f), Ground.tile(g)));
         }
         return tiles;
     }

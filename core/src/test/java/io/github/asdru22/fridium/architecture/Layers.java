@@ -17,7 +17,7 @@ final class Layers {
         // Used by everything, know nothing of the game.
         "Iso", "Log", "sprites", "sounds", "strings", "random", "ecs",
         // The game's rules and what they work on.
-        "progression", "items", "stats", "Level", "physics", "components", "ai", "combat", "net", "content", "text",
+        "progression", "items", "stats", "physics", "Level", "components", "ai", "combat", "net", "content", "text",
         "level", "entities", "command",
         // What a player sees, hears and presses.
         "IsoView", "render", "audio", "client", "ui",

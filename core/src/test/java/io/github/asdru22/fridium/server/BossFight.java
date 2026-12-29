@@ -22,6 +22,7 @@ import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
@@ -279,7 +280,7 @@ final class BossFight {
     private boolean free(Vector3 at, Vector2 dir) {
         for (float d = 0.3f; d <= 0.9f; d += 0.3f) for (float side = -0.3f; side <= 0.3f; side += 0.3f) {
             // As wide as its body, or it would stick to corners.
-            int f = Level.tile(at.x + dir.x * d - dir.y * side), g = Level.tile(at.y + dir.y * d + dir.x * side);
+            int f = Ground.tile(at.x + dir.x * d - dir.y * side), g = Ground.tile(at.y + dir.y * d + dir.x * side);
             if (!level.inside(f, g) || level.solid(f, g) || level.top(f, g) > at.z + 0.6f) return false;
         }
         return true;

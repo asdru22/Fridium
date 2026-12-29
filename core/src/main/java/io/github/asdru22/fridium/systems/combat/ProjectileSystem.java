@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 
 import java.util.ArrayList;
@@ -83,7 +84,7 @@ public final class ProjectileSystem implements GameSystem {
             // As long as PhysicsSystem let it fly, slowed or not.
             float passed = Pace.delta(arrow, delta);
             // Without gravity it may fly level or upward, so past the edge of the level nothing would ever stop it.
-            if (p.type.gravity() == 0 && !level.inside(Level.tile(at.pos.x), Level.tile(at.pos.y))) {
+            if (p.type.gravity() == 0 && !level.inside(Ground.tile(at.pos.x), Ground.tile(at.pos.y))) {
                 world.despawn(arrow);
                 return;
             }

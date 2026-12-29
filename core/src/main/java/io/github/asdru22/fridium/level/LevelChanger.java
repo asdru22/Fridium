@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * Server side: the one way a level changes while it is played, for whatever makes it, such as a boss that runs into a
@@ -56,7 +57,7 @@ public final class LevelChanger {
     private void settle(World world, int f, int g) {
         world.eachEntity(TransformComponent.class, (e, t) -> {
             if (e.hasComponent(VelocityComponent.class)) return;
-            int tf = Level.tile(t.pos.x), tg = Level.tile(t.pos.y);
+            int tf = Ground.tile(t.pos.x), tg = Ground.tile(t.pos.y);
             int reach = e.hasComponent(ProjectileComponent.class) ? 1 : 0;
             if (Math.abs(tf - f) > reach || Math.abs(tg - g) > reach) return;
             float floor = level.floor(tf, tg, t.pos.z + Collision.EPSILON);

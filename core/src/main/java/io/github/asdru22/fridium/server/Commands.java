@@ -24,6 +24,7 @@ import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.HashMap;
@@ -153,7 +154,7 @@ final class Commands {
     }
 
     private boolean standable(float f, float g) {
-        return level.inside(Level.tile(f), Level.tile(g)) && Collision.fits(level, f, g, level.topAt(f, g), 0);
+        return level.inside(Ground.tile(f), Ground.tile(g)) && Collision.fits(level, f, g, level.topAt(f, g), 0);
     }
 
     /**

@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.physics.Ground;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +26,7 @@ record TileLine(int tileF, int tileG, float f0, float g0, float f1, float g1) {
             float a = cuts.get(i - 1), b = cuts.get(i), middle = (a + b) / 2;
             // Crossing a corner cuts twice at the same spot.
             if (b <= a) continue;
-            pieces.add(new TileLine(Level.tile(f0 + df * middle), Level.tile(g0 + dg * middle),
+            pieces.add(new TileLine(Ground.tile(f0 + df * middle), Ground.tile(g0 + dg * middle),
                 f0 + df * a, g0 + dg * a, f0 + df * b, g0 + dg * b));
         }
         return df == 0 && dg == 0 ? List.of() : pieces;

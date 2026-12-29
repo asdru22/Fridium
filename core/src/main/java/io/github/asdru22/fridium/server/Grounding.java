@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * Lifts what was just spawned onto its tile: every spawner puts things at {@link Level#FLOOR_H}, and a tile may be
@@ -32,7 +33,7 @@ final class Grounding {
     static Entity ground(Level level, Entity e, float h) {
         ground(level, e);
         e.getComponent(TransformComponent.class).ifPresent(t -> {
-            float floor = level.floor(Level.tile(t.pos.x), Level.tile(t.pos.y), h + Collision.EPSILON);
+            float floor = level.floor(Ground.tile(t.pos.x), Ground.tile(t.pos.y), h + Collision.EPSILON);
             if (!Float.isNaN(floor)) t.pos.z = floor;
         });
         return e;

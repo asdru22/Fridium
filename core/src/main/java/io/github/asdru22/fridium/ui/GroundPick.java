@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * Client side: the floor spot the player means by a point on screen, from the block surface drawn there. The top of a
@@ -42,8 +43,8 @@ public final class GroundPick {
             // Solid tiles are holes or invisible barriers: nothing seen to aim at.
             float top = level.solidAt(out.x, out.y) ? Float.NaN : level.blockTopAt(out.x, out.y, h);
             if (!Float.isNaN(top)) {
-                int f = Level.tile(before.x), g = Level.tile(before.y);
-                boolean side = top - h > STEP && (f != Level.tile(out.x) || g != Level.tile(out.y));
+                int f = Ground.tile(before.x), g = Ground.tile(before.y);
+                boolean side = top - h > STEP && (f != Ground.tile(out.x) || g != Ground.tile(out.y));
                 if (side) {
                     // Back onto the tile in front of the face.
                     out.set(Math.max(f - 0.5f + MARGIN, Math.min(f + 0.5f - MARGIN, out.x)),
@@ -65,7 +66,7 @@ public final class GroundPick {
      * top of it.
      */
     private void keepClear(Vector2 spot, float h) {
-        int f = Level.tile(spot.x), g = Level.tile(spot.y);
+        int f = Ground.tile(spot.x), g = Ground.tile(spot.y);
         float reach = Collision.RADIUS + MARGIN;
         for (int side = -1; side <= 1; side += 2) {
             if (higher(f + side, g, h)) spot.x = side < 0

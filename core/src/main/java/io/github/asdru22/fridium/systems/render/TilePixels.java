@@ -4,7 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * Finds the pixels of a flat texture on the ground that lie on one tile, for what is split over tiles of different
@@ -43,7 +43,7 @@ final class TilePixels {
         for (int px = x0; px <= x1; px++) {
             for (int py = y0; py <= y1; py++) {
                 view.screenToWorld(px + 0.5f - dx, py + 0.5f - dy, h, world);
-                if (Level.tile(world.x) == tileF && Level.tile(world.y) == tileG) pixel.at(px, py);
+                if (Ground.tile(world.x) == tileF && Ground.tile(world.y) == tileG) pixel.at(px, py);
             }
         }
     }

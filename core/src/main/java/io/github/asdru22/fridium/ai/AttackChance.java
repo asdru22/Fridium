@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.ai;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
@@ -13,6 +12,7 @@ import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * Whether and at whom a mob may start an attack it announces, such as a rush or a slam. Asked by every such attack, so a
@@ -26,7 +26,7 @@ public final class AttackChance {
      * Whether nothing else keeps {@code mob}, standing at {@code pos}, busy: it stands on the ground, is not pushed, does
      * not wind up a strike and does not walk back home.
      */
-    public static boolean free(Level level, Entity mob, Vector3 pos) {
+    public static boolean free(Ground level, Entity mob, Vector3 pos) {
         return Combat.alive(mob)
             && !mob.hasComponent(CommittedComponent.class)
             && mob.getComponent(KnockbackComponent.class).filter(KnockbackComponent::active).isEmpty()

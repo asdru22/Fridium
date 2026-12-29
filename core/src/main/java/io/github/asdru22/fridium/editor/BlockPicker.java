@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.editor;
 import io.github.asdru22.fridium.IsoView;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Iso;
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * Finds what a screen point shows in the creative mode's turned view: the frontmost block whose sprite covers the
@@ -63,7 +63,7 @@ final class BlockPicker {
         // The middle of a tile's top face is half a sprite right of and a unit above its sprite's corner.
         Iso.screenToWorld(x - HALF_W, y - Iso.UNIT, h, view);
         rotation.fromView(view.x, view.y, world);
-        int f = Level.tile(world.x), g = Level.tile(world.y);
+        int f = Ground.tile(world.x), g = Ground.tile(world.y);
         return map.inside(f, g) ? new Hit(f, g, map.stack(f, g).size() - 1, Face.TOP) : null;
     }
 

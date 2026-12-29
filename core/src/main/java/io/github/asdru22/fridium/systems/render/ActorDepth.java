@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -105,7 +106,7 @@ final class ActorDepth {
         view.toView(pos.x, pos.y, actor);
         float ax = Iso.screenX(actor.x, actor.y), ay = Iso.screenY(actor.x, actor.y, pos.z);
         float after = Float.NEGATIVE_INFINITY, before = Float.POSITIVE_INFINITY;
-        int f0 = Level.tile(pos.x), g0 = Level.tile(pos.y);
+        int f0 = Ground.tile(pos.x), g0 = Ground.tile(pos.y);
         for (int tf = f0 - REACH; tf <= f0 + REACH; tf++) {
             for (int tg = g0 - REACH; tg <= g0 + REACH; tg++) {
                 view.toView(tf, tg, block);

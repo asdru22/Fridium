@@ -4,7 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.physics.Ground;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -43,7 +43,7 @@ class TilePixelsTest {
                 for (int px = 0; px < WIDTH; px++) {
                     for (int py = 0; py < HEIGHT; py++) {
                         view.screenToWorld(x + px + 0.5f - Iso.SPRITE_CENTER - shift, y + py + 0.5f - lift, h, world);
-                        if (Level.tile(world.x) == tf && Level.tile(world.y) == tg) expected.add(px * HEIGHT + py);
+                        if (Ground.tile(world.x) == tf && Ground.tile(world.y) == tg) expected.add(px * HEIGHT + py);
                     }
                 }
                 pixels.each(x, y, WIDTH, HEIGHT, lift, shift, h, tf, tg, (px, py) -> actual.add(px * HEIGHT + py));

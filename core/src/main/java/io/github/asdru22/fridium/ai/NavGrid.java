@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.ai;
 
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 
 import java.util.Arrays;
 import java.util.PriorityQueue;
@@ -35,7 +35,7 @@ public final class NavGrid {
     private final int height;
     private final boolean[] blocked;
     /**
-     * Height walkers go along on each tile, as {@link Level#walkTop}.
+     * Height walkers go along on each tile, as {@link Ground#walkTop}.
      */
     private final float[] top;
 
@@ -59,7 +59,7 @@ public final class NavGrid {
      * The walkable tiles of {@code level}: every tile but walls, with their tops so queries can leave out steps too
      * high to climb.
      */
-    public static NavGrid of(Level level) {
+    public static NavGrid of(Ground level) {
         var nav = new NavGrid(level.width(), level.height());
         for (int f = 0; f < level.width(); f++) {
             for (int g = 0; g < level.height(); g++) nav.update(level, f, g);
@@ -72,14 +72,14 @@ public final class NavGrid {
      * are not: who follows one looks for another soon anyway
      * ({@link io.github.asdru22.fridium.systems.ai.ChaseSystem}).
      */
-    public void update(Level level, int f, int g) {
+    public void update(Ground level, int f, int g) {
         setBlocked(f, g, level.solid(f, g));
         // Under a floating block with room, walkers go along the floor beneath it.
         setTop(f, g, level.walkTop(f, g, Collision.HEIGHT));
     }
 
     public static int tile(float coordinate) {
-        return Level.tile(coordinate);
+        return Ground.tile(coordinate);
     }
 
     /**

@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.SpawnPool;
 import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -35,11 +36,7 @@ import java.util.Map;
  * {@link LevelFormat JSON}, which is also how maps are saved. Its size, markers and pools never change; a tile may, while
  * it is played ({@link #change}).
  */
-public final class Level {
-    /**
-     * Height an actor stands at on plain floor: the floor blocks are at h = 0, so their top is at h = 1.
-     */
-    public static final float FLOOR_H = 1;
+public final class Level implements Ground {
     /**
      * Blocks a wall rises above the floor in {@link #parse}.
      */
@@ -289,17 +286,12 @@ public final class Level {
         b.mark(marker);
     }
 
-    /**
-     * The tile a world coordinate is on: tile (f, g) covers positions within half a tile of it.
-     */
-    public static int tile(float coordinate) {
-        return Math.round(coordinate);
-    }
-
+    @Override
     public int width() {
         return width;
     }
 
+    @Override
     public int height() {
         return height;
     }
@@ -341,30 +333,22 @@ public final class Level {
         return maxBlocks;
     }
 
+    @Override
     public boolean solid(int f, int g) {
         return !inside(f, g) || columns[index(f, g)].solid();
     }
 
-    /**
-     * Height of the top of tile (f, g), where an actor on it stands: {@link #FLOOR_H} outside the grid, 0 for a hole.
-     */
+    @Override
     public float top(int f, int g) {
         return inside(f, g) ? columns[index(f, g)].top() : FLOOR_H;
     }
 
-    /**
-     * Height of the highest block top on tile (f, g) at or below height {@code h}: the floor something there at that
-     * height stands on. NaN for none, as under a block floating over a hole; {@link #FLOOR_H} outside the grid.
-     */
+    @Override
     public float floor(int f, int g, float h) {
         return inside(f, g) ? columns[index(f, g)].floor(h) : FLOOR_H;
     }
 
-    /**
-     * Height of the bottom of the lowest block on tile (f, g) not wholly below height {@code h}: how high something
-     * standing there at {@code h} may reach. At or under {@code h} when {@code h} is inside a block; infinite with
-     * nothing above, and outside the grid.
-     */
+    @Override
     public float ceiling(int f, int g, float h) {
         return inside(f, g) ? columns[index(f, g)].ceiling(h) : Float.POSITIVE_INFINITY;
     }
@@ -383,13 +367,10 @@ public final class Level {
      * {@link #blockTop} of the tile under the point (f, g).
      */
     public float blockTopAt(float f, float g, float h) {
-        return blockTop(tile(f), tile(g), h);
+        return blockTop(Ground.tile(f), Ground.tile(g), h);
     }
 
-    /**
-     * Height walkers path along on tile (f, g): the top of its lowest run of blocks with room for an actor
-     * {@code clearance} tall above it, else its top.
-     */
+    @Override
     public float walkTop(int f, int g, float clearance) {
         return inside(f, g) ? columns[index(f, g)].walkTop(clearance) : FLOOR_H;
     }
@@ -461,19 +442,19 @@ public final class Level {
      * Height of the top of the single tile under the point (f, g), for things without a footprint like arrows.
      */
     public float topAt(float f, float g) {
-        return top(tile(f), tile(g));
+        return top(Ground.tile(f), Ground.tile(g));
     }
 
     /**
      * Whether projectiles never enter the tile under the point (f, g), at any height; false outside the grid.
      */
     public boolean sealedAt(float f, float g) {
-        int tf = tile(f), tg = tile(g);
+        int tf = Ground.tile(f), tg = Ground.tile(g);
         return inside(tf, tg) && columns[index(tf, tg)].sealed();
     }
 
     public boolean solidAt(float f, float g) {
-        return solid(tile(f), tile(g));
+        return solid(Ground.tile(f), Ground.tile(g));
     }
 
     public boolean inside(int f, int g) {
