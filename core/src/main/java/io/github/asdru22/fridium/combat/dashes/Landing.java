@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.DashBlow;
 import io.github.asdru22.fridium.combat.DashHits;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -13,7 +14,6 @@ import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.DashUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.AreaFlash;
 
 /**
  * Hits nobody on the way, then every foe within {@code radius} tiles of where the dash ends, pushing each away from

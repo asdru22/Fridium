@@ -36,10 +36,10 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Shield that takes damage before health | `components/combat/AbsorbComponent`. |
 | Player acts (to block or to end a status) | `systems/combat/AttackInputSystem`, `ShootInputSystem`, `systems/input/PlayerInputSystem` (casts), `systems/ability/ArtefactSystem`. |
 | Movement: slow, root, dash, knockback | Speed and jump are stats (`systems/physics/MovementStatsSystem`). Anything else in `physics/Movement`, shared with `systems/net/PredictionSystem`. |
-| Projectile behaviour | Data in `content/projectiles/ProjectileDef` (`gravity`, `pierce`, `splash`, `sticks`, `bounces`, `jumps`), flight and landing in `systems/combat/ProjectileSystem`, spawn in `entities/ProjectileSpawner`. |
+| Projectile behaviour | Data in `content/projectiles/ProjectileDef` (`gravity`, `pierce`, `splash`, `sticks`, `bounces`, `jumps`), flight and landing in `systems/combat/ProjectileSystem`, spawn in `combat/spawn/ProjectileSpawner`. |
 | Explosion | `splash` already exists, but only when a target is hit: ground and wall hits (`reachBlock`) do not splash. |
 | Projectile look | `content/projectiles/ProjectileStyle`, an `entities/ProjectileLook` class (`draw`, `launched`, `impact`; the last two also play its sounds), entry in `entities/ProjectileSprites`. |
-| Area on the floor, one-off flash | `components/ability/AreaComponent` with `content/AreaLook`, `entities/AreaFlash`. |
+| Area on the floor, one-off flash | `components/ability/AreaComponent` with `content/AreaLook`, `combat/spawn/AreaFlash`. |
 | Enemy or pet attack that is not a plain melee hit | A `combat/StrikeBlow` class in `combat/strikes/` (e.g. `ShotBlow`), passed to `combat/Strike`; run by `systems/combat/StrikeSystem`. |
 | Mob ability, only against 2 or more players (a boss's always, and one whose `alone()` is true) | A `content/enemies/MobAbility` class (e.g. `SpearWall`) set with `EnemyBuilder.ability`; its `give` adds the components and perks. Several: `Arsenal.of(...)`. |
 | Boss | `EnemyBuilder.boss()`, named by its zones in `content/route/Zones`; made of the parts in `docs/claude/combat.md`, "Bosses". |

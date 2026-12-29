@@ -4,9 +4,9 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.combat.StrikeBlow;
+import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
-import io.github.asdru22.fridium.entities.ProjectileSpawner;
 
 /**
  * Shoots {@code projectile} at where the target is now, at {@code speed} tiles per second, so it can be sidestepped. It

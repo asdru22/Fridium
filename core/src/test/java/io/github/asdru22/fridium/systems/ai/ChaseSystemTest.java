@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.combat.spawn.PetSpawner;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.CampComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -18,7 +19,6 @@ import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.entities.PetSpawner;
 import io.github.asdru22.fridium.systems.combat.StrikeSystem;
 import org.junit.jupiter.api.Test;
 

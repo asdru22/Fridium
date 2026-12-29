@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.combat.WeaponAttack;
+import io.github.asdru22.fridium.combat.spawn.WeaponShot;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.components.combat.RepeatShotsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -14,7 +15,6 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.items.ItemDef;
-import io.github.asdru22.fridium.entities.WeaponShot;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 

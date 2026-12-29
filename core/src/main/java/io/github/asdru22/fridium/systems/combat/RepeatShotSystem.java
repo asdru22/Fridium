@@ -2,10 +2,10 @@ package io.github.asdru22.fridium.systems.combat;
 
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.TimeStop;
+import io.github.asdru22.fridium.combat.spawn.WeaponShot;
 import io.github.asdru22.fridium.components.combat.RepeatShotsComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.WeaponShot;
 
 import java.util.ArrayList;
 import java.util.List;

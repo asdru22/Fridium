@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
 /**
  * A kind of pet: a creature a hero summons that fights for the hero's team, goes after foes that come near and follows
  * its owner otherwise. It has health, so foes go after it too. Data only, built into an entity by
- * {@link io.github.asdru22.fridium.entities.PetSpawner}.
+ * {@link io.github.asdru22.fridium.combat.spawn.PetSpawner}.
  *
  * @param id         unique among pets; its name is the bundle's {@code pet.<id>.name}
  * @param look       the strip of {@code characters/} clients draw it with

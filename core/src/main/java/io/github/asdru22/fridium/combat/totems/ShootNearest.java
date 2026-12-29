@@ -5,10 +5,10 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.combat.TotemAction;
+import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.content.totems.TotemBoost;
-import io.github.asdru22.fridium.entities.ProjectileSpawner;
 
 import java.util.Map;
 

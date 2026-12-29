@@ -1,10 +1,10 @@
 package io.github.asdru22.fridium.combat.artefacts;
 
 import io.github.asdru22.fridium.combat.ArtefactAction;
+import io.github.asdru22.fridium.combat.spawn.TotemSpawner;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.TotemDef;
-import io.github.asdru22.fridium.entities.TotemSpawner;
 import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Map;

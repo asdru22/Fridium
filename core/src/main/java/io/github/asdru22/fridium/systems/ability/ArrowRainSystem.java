@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.systems.ability;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
@@ -12,7 +13,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
-import io.github.asdru22.fridium.entities.ProjectileSpawner;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 
 import java.util.ArrayList;

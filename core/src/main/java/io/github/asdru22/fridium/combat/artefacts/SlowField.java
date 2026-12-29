@@ -1,12 +1,12 @@
 package io.github.asdru22.fridium.combat.artefacts;
 
 import io.github.asdru22.fridium.combat.ArtefactAction;
+import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.combat.SlowFieldComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.effects.EffectDef;
-import io.github.asdru22.fridium.entities.AreaFlash;
 import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Map;

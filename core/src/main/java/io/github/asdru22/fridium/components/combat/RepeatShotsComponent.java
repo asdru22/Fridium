@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.components.combat;
 
+import io.github.asdru22.fridium.combat.spawn.WeaponShot;
 import io.github.asdru22.fridium.components.control.ControlComponent;
-import io.github.asdru22.fridium.entities.WeaponShot;
 
 import java.util.ArrayList;
 import java.util.List;

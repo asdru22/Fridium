@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.ai;
 
+import io.github.asdru22.fridium.combat.spawn.PetSpawner;
 import io.github.asdru22.fridium.content.abilities.SummonAbility;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -16,7 +17,6 @@ import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.entities.PetSpawner;
 import io.github.asdru22.fridium.systems.combat.StrikeSystem;
 import com.badlogic.gdx.math.Vector2;
 import org.junit.jupiter.api.Test;

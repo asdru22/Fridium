@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.perks.Cover;
+import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ability.BastionComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
@@ -17,7 +18,6 @@ import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.AreaFlash;
 
 import java.util.ArrayList;
 import java.util.List;

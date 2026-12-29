@@ -1,11 +1,11 @@
 package io.github.asdru22.fridium.combat.artefacts;
 
 import io.github.asdru22.fridium.combat.ArtefactAction;
+import io.github.asdru22.fridium.combat.spawn.PetSpawner;
 import io.github.asdru22.fridium.components.ai.CalledByComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.pets.PetDef;
-import io.github.asdru22.fridium.entities.PetSpawner;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.Strength;
 

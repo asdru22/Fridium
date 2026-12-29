@@ -5,11 +5,11 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Launch;
+import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
-import io.github.asdru22.fridium.entities.ProjectileSpawner;
 import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Map;

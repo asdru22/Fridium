@@ -169,7 +169,7 @@ EnemyDef.builder(id)
   `EnemyDef.Chase.AGGRO_SECONDS`) and `.roaming(radius)` (default 0).
 - `new EnemyDef.Hop(speed, maxStep)`.
 - `new XpDrop(min, max)` / `XpDrop.NONE`, `new CoinDrop(min, max)` / `CoinDrop.NONE`.
-- Spawned by `entities/EnemySpawner.spawn(world, def, f, g)`; body from `entities/Creature.spawn`.
+- Spawned by `entities/EnemySpawner.spawn(world, def, f, g)`; body from `combat/spawn/Creature.spawn`.
 - Look: `sprites/characters/<look>.png`.
 - Place in a map with creative mode (`-Dfridium.creative`); maps live in `assets/maps/*.json`.
 
@@ -253,7 +253,7 @@ Design it first by `docs/skill-tree-design.md`; `content/skills/PaladinSkills` i
 Holder `content/totems/Totems`. `TotemDef.builder(id).sprite(..).lifetime(s).period(s).radius(tiles)
 .area(AreaLook.X).action(TotemAction).register()`, with `.healthShare(share)` of its owner's max health if not the
 default 0.5. `lifetime` is how long its health takes to wear down untouched. Text `totem.<id>.name`.
-Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by `entities/TotemSpawner`, run by
+Granted through `new TotemAbility(...)` in `Abilities`, then a skill. Spawned by `combat/spawn/TotemSpawner`, run by
 `systems/ability/TotemSystem`.
 
 New behaviour: implement `combat/TotemAction` in `combat/totems/` (examples `ShootNearest`, `ShieldAllies`,
@@ -265,13 +265,13 @@ damage and heals), `p.upgrades()` (the skills' `TotemUpgrade`s); plus `args(stat
 
 Holder `content/pets/Pets`. `PetDef.builder(id).look(..).sounds(ActorSounds).stat(Stat.X, v)....speed(v).strike(Strike)
 .aggroRange(tiles).leash(tiles).register()` (`leash` > `aggroRange`). Text `pet.<id>.name`. Granted through `new SummonAbility(...)` in `Abilities`, then a skill, or by an artefact with `SummonPet`. Spawned by
-`entities/PetSpawner`. Look = `sprites/characters/<look>.png`.
+`combat/spawn/PetSpawner`. Look = `sprites/characters/<look>.png`.
 
 ## Projectiles
 
 Holder `content/projectiles/Projectiles` (plain constants, no registry):
 `ProjectileDef.of(style)` (normal size, flies straight, no pierce/splash/bounce, vanishes on landing), then copies
-with `.scaled(s)`, `.falling(gravity)`, `.sticking()`, `.piercing(n)` (`ProjectileDef.EVERY` = all), `.bouncing(n)`, `.jumping(n)` (to another foe near), `.reaching(tiles)`, `.splash(r)`. Spawn with `entities/ProjectileSpawner.spawn(...)`.
+with `.scaled(s)`, `.falling(gravity)`, `.sticking()`, `.piercing(n)` (`ProjectileDef.EVERY` = all), `.bouncing(n)`, `.jumping(n)` (to another foe near), `.reaching(tiles)`, `.splash(r)`. Spawn with `combat/spawn/ProjectileSpawner.spawn(...)`.
 
 New look: add a constant to `content/projectiles/ProjectileStyle`, implement `entities/ProjectileLook` (examples
 `ArrowLook`, `LightBeamLook`; `launched` and `impact` also play its sounds), and map it in the `Map` in `entities/ProjectileSprites` (it refuses to load if one

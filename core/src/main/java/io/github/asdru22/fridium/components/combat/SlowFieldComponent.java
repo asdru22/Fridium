@@ -7,8 +7,9 @@ import io.github.asdru22.fridium.ecs.Entity;
 /**
  * Server side: a circle on the floor around the entity's
  * {@link io.github.asdru22.fridium.components.physics.TransformComponent} in which the foes of {@link #owner} and what
- * they shot are slow, for as long as the entity is there. {@link io.github.asdru22.fridium.systems.combat.SlowFieldSystem}
- * runs it; how it looks and when it ends is up to the {@link io.github.asdru22.fridium.entities.AreaFlash} it is on.
+ * they shot are slow, for as long as the entity is there.
+ * {@link io.github.asdru22.fridium.systems.combat.SlowFieldSystem} runs it; how it looks and when it ends is up to the
+ * {@link io.github.asdru22.fridium.combat.spawn.AreaFlash} it is on.
  */
 public final class SlowFieldComponent implements Component {
     /**

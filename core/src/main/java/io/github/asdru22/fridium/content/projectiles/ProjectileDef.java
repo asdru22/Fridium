@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * A kind of projectile, such as {@link Projectiles#ARROW}: data only, spawned by
- * {@link io.github.asdru22.fridium.entities.ProjectileSpawner} and landed by
+ * {@link io.github.asdru22.fridium.combat.spawn.ProjectileSpawner} and landed by
  * {@link io.github.asdru22.fridium.systems.combat.ProjectileSystem}. Immutable: start from {@link #of} and derive
  * variants with the other methods, e.g. {@code ProjectileDef.of(ProjectileStyle.ARROW).falling(12).sticking()} or
  * {@code Projectiles.ARROW.piercing(2).splash(1)}.

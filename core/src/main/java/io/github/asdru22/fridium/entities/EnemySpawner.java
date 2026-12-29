@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.combat.spawn.Creature;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;

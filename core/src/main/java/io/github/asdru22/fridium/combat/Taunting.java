@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.Targeting;
+import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -9,7 +10,6 @@ import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.AreaFlash;
 
 /**
  * Taunts foes: each living one in reach that can get angry ({@link AggroComponent}) goes for the taunter alone, at any

@@ -15,7 +15,7 @@ import java.util.Set;
  * entities with {@link HealthComponent} it touches, other than its shooter: the first one, plus {@link #pierce} more.
  * When it reaches the floor it sticks there for a moment, then disappears.
  * {@link io.github.asdru22.fridium.systems.combat.ProjectileSystem} handles both. Spawn through
- * {@link io.github.asdru22.fridium.entities.ProjectileSpawner#spawn}.
+ * {@link io.github.asdru22.fridium.combat.spawn.ProjectileSpawner#spawn}.
  */
 public final class ProjectileComponent implements Component {
     public final Entity shooter;

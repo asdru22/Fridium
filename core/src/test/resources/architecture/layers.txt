@@ -5,16 +5,7 @@ client.Session uses server.GameServer, of a higher layer
 combat.Crash uses level.LevelChanger, of a higher layer
 combat.Crash uses level.Pillars, of a higher layer
 combat.RushEnd uses level.LevelChanger, of a higher layer
-combat.Taunting uses entities.AreaFlash, of a higher layer
-combat.artefacts.PlantTotem uses entities.TotemSpawner, of a higher layer
-combat.artefacts.ShootBolt uses entities.ProjectileSpawner, of a higher layer
-combat.artefacts.SlowField uses entities.AreaFlash, of a higher layer
-combat.artefacts.SummonPet uses entities.PetSpawner, of a higher layer
-combat.dashes.Landing uses entities.AreaFlash, of a higher layer
-combat.strikes.ShotBlow uses entities.ProjectileSpawner, of a higher layer
-combat.totems.ShootNearest uses entities.ProjectileSpawner, of a higher layer
 components.combat.FoesComponent uses ai.Targeting, of a higher layer
-components.combat.RepeatShotsComponent uses entities.WeaponShot, of a higher layer
 components.inventory.InventoryComponent uses net.Protocol, of a higher layer
 components.level.DoorComponent uses entities.DoorLook, of a higher layer
 components.net.PlayerInputComponent uses net.Protocol, of a higher layer
@@ -23,9 +14,6 @@ components.render.FlightTarget uses IsoView, of a higher layer
 components.render.MapMarkComponent uses render.MapMark, of a higher layer
 components.render.PopupStyle uses render.Palette, of a higher layer
 components.render.PopupStyle uses text.Text, of a higher layer
-content.abilities.LightBeamAbility uses entities.ProjectileSpawner, of a higher layer
-content.abilities.SummonAbility uses entities.PetSpawner, of a higher layer
-content.abilities.TotemAbility uses entities.TotemSpawner, of a higher layer
 content.terrain.CastleDef uses level.area.AreaOrder, of a higher layer
 content.terrain.CastleDef uses level.castle.CastleGenerator, of a higher layer
 content.terrain.Terrain uses level.area.AreaOrder, of a higher layer

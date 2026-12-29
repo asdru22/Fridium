@@ -1,12 +1,12 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.combat.spawn.TotemSpawner;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.TotemSpawner;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Map;

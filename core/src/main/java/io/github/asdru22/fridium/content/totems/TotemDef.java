@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * A kind of totem: something a hero plants that stands still, acts on its own every {@code period} seconds and has
  * health that wears down to nothing over {@code lifetime} seconds, sooner when it is hit. Data only, built into an
- * entity by {@link io.github.asdru22.fridium.entities.TotemSpawner}.
+ * entity by {@link io.github.asdru22.fridium.combat.spawn.TotemSpawner}.
  *
  * @param id          name the server sends so clients find this def again, unique among totems; its name is the
  *                    bundle's {@code totem.<id>.name}
