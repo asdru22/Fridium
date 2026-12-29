@@ -5,7 +5,6 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.Palette;
-import io.github.asdru22.fridium.systems.render.hud.window.TooltipBox;
 import io.github.asdru22.fridium.ui.GamePixels;
 
 import java.util.ArrayList;

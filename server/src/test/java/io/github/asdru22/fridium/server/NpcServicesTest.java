@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
+import io.github.asdru22.fridium.server.start.HeroStart;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

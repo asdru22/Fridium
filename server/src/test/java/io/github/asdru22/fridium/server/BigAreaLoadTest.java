@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.Route;
+import io.github.asdru22.fridium.server.start.HeroStart;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

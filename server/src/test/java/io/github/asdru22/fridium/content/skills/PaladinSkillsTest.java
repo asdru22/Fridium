@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.content.skills;
 
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
-import io.github.asdru22.fridium.server.SkillPick;
+import io.github.asdru22.fridium.server.start.SkillPick;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

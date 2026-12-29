@@ -1,10 +1,8 @@
-package io.github.asdru22.fridium.systems.render.hud.window;
+package io.github.asdru22.fridium.systems.render.hud;
 
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.PixelFont;
-import io.github.asdru22.fridium.systems.render.hud.ItemTooltip;
-import io.github.asdru22.fridium.systems.render.hud.TextWrap;
 import io.github.asdru22.fridium.ui.GamePixels;
 
 import java.util.ArrayList;

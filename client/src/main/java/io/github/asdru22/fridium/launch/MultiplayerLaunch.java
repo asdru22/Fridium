@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.launch;
 
 import io.github.asdru22.fridium.screens.MenuScreen;
-import io.github.asdru22.fridium.server.HeroPreset;
+import io.github.asdru22.fridium.server.start.HeroPreset;
 
 /**
  * The default: the player's name the first time, then host or join, then the room and the lobby.

@@ -53,7 +53,9 @@ Package layout under `src/main/java/io/github/asdru22/fridium/`, whichever modul
 
 That the server and shared code use nothing of the client's is checked by the compiler (see "Modules"). `ArchitectureTest` (`client/src/test`, package `architecture`, as only there all classes are seen) fails on:
 
-- A class using one of a higher layer. `Layers.ORDER` lists the top packages lowest first; `Layers.TWO_WAY` the few pairs that use each other by design. A new top package needs a place in `ORDER`. Circles between packages inside one top package are not checked.
+- A class using one of a higher layer. `Layers.ORDER` lists the top packages lowest first; `Layers.TWO_WAY` the few pairs that use each other by design. A new top package needs a place in `ORDER`.
+- Packages inside one top package that use each other in a circle (`Circles`); `content` alone may, as definitions name each other.
+- A class of `shared` that one side alone uses (`Modules`): move it to that side's module. Kept whole on purpose: `content`, `net`, `strings`, `combat.perks` and what they use. A use of only a class's constants does not show, as the compiler copies them in: such a class goes in `Modules.CONSTANTS_ONLY`.
 - Code the server runs using libGDX graphics, sound or input (`ServerReach`): the compiler cannot tell, as all of libGDX is one library.
 
-What was wrong when the rules came is tolerated, one line each in `client/src/test/resources/architecture/*.txt`. When the test fails, move the code or turn the dependency around; do not add a line to those files or loosen a rule without asking the user. Fixing an old violation takes its line out on the next test run: commit the file, or the push fails. Renaming or moving a listed class counts as a new violation: edit its line by hand.
+What was wrong when the rules on layers and libGDX came is tolerated, one line each in `client/src/test/resources/architecture/*.txt`. When the test fails, move the code or turn the dependency around; do not add a line to those files or loosen a rule without asking the user. Fixing an old violation takes its line out on the next test run: commit the file, or the push fails. Renaming or moving a listed class counts as a new violation: edit its line by hand.

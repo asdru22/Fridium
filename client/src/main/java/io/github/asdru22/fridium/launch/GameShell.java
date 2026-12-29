@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.screens.Navigator;
-import io.github.asdru22.fridium.server.HeroPreset;
+import io.github.asdru22.fridium.server.start.HeroPreset;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 /**

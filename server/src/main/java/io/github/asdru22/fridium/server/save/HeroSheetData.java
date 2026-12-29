@@ -7,8 +7,8 @@ import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
-import io.github.asdru22.fridium.server.HeroStart;
-import io.github.asdru22.fridium.server.SkillPick;
+import io.github.asdru22.fridium.server.start.HeroStart;
+import io.github.asdru22.fridium.server.start.SkillPick;
 
 import java.util.ArrayList;
 import java.util.EnumMap;

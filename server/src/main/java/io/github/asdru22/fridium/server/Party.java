@@ -10,6 +10,8 @@ import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 import io.github.asdru22.fridium.server.save.SaveStore;
 import io.github.asdru22.fridium.server.save.SavedTotals;
+import io.github.asdru22.fridium.server.start.HeroPreset;
+import io.github.asdru22.fridium.server.start.HeroStart;
 
 import java.util.ArrayList;
 import java.util.HashMap;

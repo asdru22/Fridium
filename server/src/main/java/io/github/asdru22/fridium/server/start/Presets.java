@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.server;
+package io.github.asdru22.fridium.server.start;
 
 import io.github.asdru22.fridium.content.items.*;
 import io.github.asdru22.fridium.content.heroes.Heroes;

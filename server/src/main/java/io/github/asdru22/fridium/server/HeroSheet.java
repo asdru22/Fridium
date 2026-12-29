@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.progression.Progress;
 import io.github.asdru22.fridium.server.save.HeroSheetData;
 import io.github.asdru22.fridium.server.save.SavedItem;
+import io.github.asdru22.fridium.server.start.HeroStart;
 
 import java.util.ArrayList;
 import java.util.EnumSet;

@@ -7,7 +7,6 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sounds.Sounds;
-import io.github.asdru22.fridium.systems.render.hud.window.WindowTab;
 
 import java.util.List;
 import java.util.Optional;

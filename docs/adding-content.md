@@ -37,7 +37,7 @@ Where to look, and which functions to call, to add each kind of content. Rules b
 | Stat bonuses | `content/items/ItemDef.Bonus` | `Bonus.flat(stat, v)`, `Bonus.percent(stat, pct)`, `Bonus.multiplier(stat, v)`. |
 | Stat nodes (skills) | `stats/StatNode` | `StatNode.flat(stat, v, source)`, `StatNode.empty()`. |
 | Stats | `stats/Stat` | Enum; new stat = new constant (group, min, optional max). Read with `StatsComponent.value` or `combat/Combat.stat`. |
-| Melee strike (mobs, pets) | `combat/Strike` | `new Strike(reach, windup, cooldown, knockback)`. |
+| Melee strike (mobs, pets) | `combat/Strike` | `new Strike(reach, windup, cooldown, knockback, new MeleeBlow())`. |
 
 ## Items
 
@@ -245,7 +245,7 @@ Design it first by `docs/skill-tree-design.md`; `content/skills/PaladinSkills` i
 5. Add `skill.<id>.name/.description` to both bundles, and an icon `sprites/skills/<id>.png` when there is one (its cost
    is shown until then).
 6. Run `gradlew.bat shared:test`: `ArchetypeRulesTest` names each broken rule.
-7. To try a build, add its preset in `server/Presets` (`pure(name, archetype)`), then launch with
+7. To try a build, add its preset in `server/start/Presets` (`pure(name, archetype)`), then launch with
    `-Dfridium.preset=<name>`.
 
 ## Totems
@@ -286,7 +286,7 @@ style is missing).
 3. Add a `XxxSkills` class with a `TREE` in `content/skills/` (found on its own; a tree is required for every
    `HeroClass`).
 4. Sprites: `characters/<look>`, `ui/cursor_<hero>`, `inventory/weapon_<hero>`. Text `hero.<class>`.
-5. Starting kit: `server/HeroStart.basic`; presets in `server/Presets`.
+5. Starting kit: `server/start/HeroStart.basic`; presets in `server/start/Presets`.
 
 ## Level pieces
 

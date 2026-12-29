@@ -36,7 +36,7 @@ import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 import io.github.asdru22.fridium.combat.perks.HealOnHit;
 import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
-import io.github.asdru22.fridium.server.Presets;
+import io.github.asdru22.fridium.server.start.Presets;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;

@@ -7,7 +7,7 @@ import java.util.TreeSet;
 
 /**
  * The order of the game's top packages, so that they cannot come to depend on each other in a circle: a package may use
- * only those listed before it. Packages inside one top package may use each other freely.
+ * only those listed before it. {@link Circles} looks inside each top package.
  */
 final class Layers {
     /**
@@ -56,7 +56,7 @@ final class Layers {
     /**
      * The top package of {@code name}, or the class itself if it is in none.
      */
-    private static String layerOf(String name) {
+    static String layerOf(String name) {
         int dot = name.indexOf('.');
         return dot < 0 ? name : name.substring(0, dot);
     }

@@ -11,7 +11,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.physics.Movement;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.HeroStart;
+import io.github.asdru22.fridium.server.start.HeroStart;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 

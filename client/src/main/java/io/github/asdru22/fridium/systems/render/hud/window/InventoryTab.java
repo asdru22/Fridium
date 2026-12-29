@@ -36,6 +36,7 @@ import io.github.asdru22.fridium.strings.Numbers;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.hud.HeroPortrait;
 import io.github.asdru22.fridium.systems.render.hud.ItemTooltip;
+import io.github.asdru22.fridium.systems.render.hud.WindowTab;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.stage.UiSkin;

@@ -16,6 +16,8 @@ import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.hud.CharacterWindow;
+import io.github.asdru22.fridium.systems.render.hud.TooltipBox;
+import io.github.asdru22.fridium.systems.render.hud.WindowTab;
 import io.github.asdru22.fridium.ui.GamePixels;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 import io.github.asdru22.fridium.ui.stage.WindowText;

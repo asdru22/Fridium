@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.SavedItem;
+import io.github.asdru22.fridium.server.start.Presets;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 

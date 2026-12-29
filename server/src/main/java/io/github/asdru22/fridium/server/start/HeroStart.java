@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.server;
+package io.github.asdru22.fridium.server.start;
 
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What one new {@link HeroSheet} starts with, bound to one hero class. {@link #basic} is a real game's start;
- * a {@link HeroPreset} makes others.
+ * What one new {@link io.github.asdru22.fridium.server.HeroSheet} starts with, bound to one hero class. {@link #basic}
+ * is a real game's start; a {@link HeroPreset} makes others.
  *
  * @param hero        the class it is for
  * @param level       starting level
@@ -43,7 +43,7 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
     /**
      * {@code hero}'s {@link io.github.asdru22.fridium.content.heroes.HeroDef#starterWeapon}, plain, of level 1.
      */
-    static ItemInstance basicWeapon(HeroClass hero) {
+    public static ItemInstance basicWeapon(HeroClass hero) {
         return ItemInstance.plain(Heroes.of(hero).starterWeapon());
     }
 
@@ -52,7 +52,7 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
      *
      * @throws IllegalArgumentException for values no hero can have
      */
-    Progress newProgress() {
+    public Progress newProgress() {
         return new Progress(level, xp, coins);
     }
 

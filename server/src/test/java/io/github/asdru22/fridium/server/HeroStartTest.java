@@ -12,6 +12,9 @@ import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.server.start.HeroStart;
+import io.github.asdru22.fridium.server.start.Presets;
+import io.github.asdru22.fridium.server.start.SkillPick;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 

@@ -45,6 +45,15 @@ part of the commit, and the docs it makes stale are updated. No step changes how
    - No link had to be cut for it: neither `shared` nor `server` used a class of the client's.
    - `Presets` moved from `launch` to `server`, beside `HeroPreset`, so that the server's tests can use it.
    - `shared` is the largest (512 classes, against 153 and 310), as content names much of the rules.
+7. The circles between packages inside one top package are cut, and `ArchitectureTest` fails on a new one (`Circles`).
+   Only `content` is excepted: its definitions name each other.
+   - `combat`: a melee `Strike` names its `MeleeBlow` itself, and what taunts spawns its own `AreaFlash`.
+   - `HeroStart`, `HeroPreset`, `Presets`, `SkillPick` and `ArchetypeBuild` to `server.start`, which `server` and
+     `server.save` both use.
+   - `DoorLocks` to `server.route`; `server.lock` knows nothing of exits.
+   - `WindowTab` and `TooltipBox` to `systems.render.hud`; `hud.window` has only what is in the windows.
+8. `ArchitectureTest` fails on a class of `shared` that only one side uses (`Modules`). It found none to move.
+   `level.MapFiles` is excepted: the server uses only its `LOBBY`, a constant the compiler copies in.
 
 ## The 49 links left
 
@@ -62,24 +71,6 @@ The 6 server links are to libGDX and not to the client's classes, so the split d
   components hold definitions. Cutting it would make new content harder to add, and guard against no bug.
 - Moving `content.level` back up to `level`. It is map data and not definitions, but `components`, `combat`,
   `content.abilities` and `content.terrain` use it: 17 new links to a higher layer.
-
-## Later: circles inside a top package
-
-`Layers` does not see circles between packages inside one top package. There are five:
-
-- `combat`, `combat.spawn` and `combat.strikes`
-- `server` and `server.save`
-- `server.lock` and `server.route`
-- `systems.render.hud` and `systems.render.hud.window`
-- `content` and all 18 packages under it
-
-Cut the first four, then add a rule against new ones. `content` needs an exception in it: its definitions name each other.
-
-## Later: classes in too wide a module
-
-The compiler refuses a class that is in too narrow a module, but nothing notices one in too wide a module, such as a class
-in `shared` that only the client uses. A test beside `ArchitectureTest` could list them. Exceptions, as they are kept whole
-on purpose: `content` and what it names, `net`, `strings` and `combat.perks`.
 
 ## Habits
 

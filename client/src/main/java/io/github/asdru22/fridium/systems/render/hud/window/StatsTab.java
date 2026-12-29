@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.hud.StatLines;
+import io.github.asdru22.fridium.systems.render.hud.WindowTab;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 import io.github.asdru22.fridium.ui.stage.WheelPane;
 

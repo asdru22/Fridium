@@ -4,9 +4,11 @@ import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Taunting;
+import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.abilities.BraceUpgrade;
 import io.github.asdru22.fridium.content.effects.Effects;
@@ -25,7 +27,8 @@ public record Challenge(float radius, float seconds, float longer, float most) i
         self.getComponent(TransformComponent.class).ifPresent(t -> {
             var targets = new Targeting();
             targets.refresh(world);
-            Taunting.taunt(world, targets, self, t.pos, radius, seconds);
+            Taunting.taunt(targets, self, t.pos, radius, seconds);
+            AreaFlash.spawn(world, t.pos.x, t.pos.y, radius, AreaLook.DANGER, Taunting.FLASH_SECONDS);
         });
     }
 

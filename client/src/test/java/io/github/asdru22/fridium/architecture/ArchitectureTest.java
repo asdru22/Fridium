@@ -15,11 +15,13 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Keeps the code's structure from getting worse. What was wrong when a rule was added is listed in its file under
  * {@code src/test/resources/architecture} and tolerated; anything new fails. A run takes what was fixed out of the file:
- * commit that, so it cannot come back. What to do when it fails: {@code docs/claude/architecture.md}.
+ * commit that, so it cannot come back. A rule without a file tolerates nothing. What to do when it fails:
+ * {@code docs/claude/architecture.md}.
  */
 class ArchitectureTest {
     private static JavaClasses game;
@@ -42,6 +44,20 @@ class ArchitectureTest {
     @Test
     void theServerNeitherDrawsNorPlaysNorReadsInput() {
         check("server-reach", ServerReach.violations(game, links));
+    }
+
+    @Test
+    void packagesInsideATopPackageFormNoCircle() {
+        checkNone(Circles.violations(links));
+    }
+
+    @Test
+    void sharedHoldsOnlyWhatBothSidesUse() {
+        checkNone(Modules.violations(game, links));
+    }
+
+    private static void checkNone(Set<String> violations) {
+        assertTrue(violations.isEmpty(), () -> String.join("\n", violations));
     }
 
     /**

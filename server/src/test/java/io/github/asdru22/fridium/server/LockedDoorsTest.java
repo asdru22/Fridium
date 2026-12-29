@@ -21,6 +21,7 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Exit;
+import io.github.asdru22.fridium.server.start.HeroStart;
 import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

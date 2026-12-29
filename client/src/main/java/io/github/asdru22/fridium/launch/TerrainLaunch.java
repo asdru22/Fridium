@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.launch;
 import com.badlogic.gdx.Gdx;
 import io.github.asdru22.fridium.content.terrain.Terrain;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.HeroPreset;
+import io.github.asdru22.fridium.server.start.HeroPreset;
 
 import java.util.Random;
 

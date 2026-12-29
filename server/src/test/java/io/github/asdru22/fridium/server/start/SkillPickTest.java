@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.server;
+package io.github.asdru22.fridium.server.start;
 
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import org.junit.jupiter.api.Test;

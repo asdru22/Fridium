@@ -2,14 +2,11 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.Targeting;
-import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.ecs.World;
 
 /**
  * Taunts foes: each living one in reach that can get angry ({@link AggroComponent}) goes for the taunter alone, at any
@@ -18,7 +15,7 @@ import io.github.asdru22.fridium.ecs.World;
  */
 public final class Taunting {
     /**
-     * Seconds the circle of the area reached shows on the floor.
+     * Seconds a taunter shows the area reached on the floor, unless its reach shows anyway, as a totem's does.
      */
     public static final float FLASH_SECONDS = 0.6f;
 
@@ -27,17 +24,7 @@ public final class Taunting {
 
     /**
      * Taunts onto {@code taunter}, for {@code seconds}, its foes within {@code radius} tiles of {@code where} on the
-     * floor, and flashes the area reached for {@link #FLASH_SECONDS}. {@code targets} must be refreshed. Spawns an
-     * entity, so call it outside {@link World} iteration.
-     */
-    public static void taunt(World world, Targeting targets, Entity taunter, Vector3 where, float radius, float seconds) {
-        taunt(targets, taunter, where, radius, seconds);
-        AreaFlash.spawn(world, where.x, where.y, radius, AreaLook.DANGER, FLASH_SECONDS);
-    }
-
-    /**
-     * {@link #taunt(World, Targeting, Entity, Vector3, float, float)} without the flash, for a taunter whose reach
-     * shows anyway, such as a totem.
+     * floor. {@code targets} must be refreshed.
      */
     public static void taunt(Targeting targets, Entity taunter, Vector3 where, float radius, float seconds) {
         targets.eachHostile(taunter, where, radius, foe ->

@@ -13,6 +13,8 @@ import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
+import io.github.asdru22.fridium.server.start.HeroStart;
+import io.github.asdru22.fridium.server.start.Presets;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 

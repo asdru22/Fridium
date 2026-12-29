@@ -22,7 +22,7 @@ import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
-import io.github.asdru22.fridium.server.Presets;
+import io.github.asdru22.fridium.server.start.Presets;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

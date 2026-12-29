@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.RarityLooks;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.hud.ItemTooltip;
+import io.github.asdru22.fridium.systems.render.hud.TooltipBox;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.GamePixels;
 

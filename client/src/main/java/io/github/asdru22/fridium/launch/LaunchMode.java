@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.launch;
 
 import io.github.asdru22.fridium.screens.splash.SplashScreen;
-import io.github.asdru22.fridium.server.HeroPreset;
+import io.github.asdru22.fridium.server.start.HeroPreset;
 
 /**
  * What the game opens as, picked by JVM properties ({@link LaunchModes#parse}): the multiplayer menu by default,

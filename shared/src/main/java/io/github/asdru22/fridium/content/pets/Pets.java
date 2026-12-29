@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.pets;
 
 import io.github.asdru22.fridium.combat.Strike;
+import io.github.asdru22.fridium.combat.strikes.MeleeBlow;
 import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.sounds.Sounds;
@@ -29,7 +30,7 @@ public final class Pets {
         .stat(Stat.DAMAGE, 6)
         .stat(Stat.DEFENSE, 2)
         .speed(4.5f)
-        .strike(new Strike(1.2f, 0.2f, 0.9f, 0.3f))
+        .strike(new Strike(1.2f, 0.2f, 0.9f, 0.3f, new MeleeBlow()))
         .aggroRange(5)
         .leash(10)
         .register();

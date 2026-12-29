@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.systems.render.hud.window;
+package io.github.asdru22.fridium.systems.render.hud;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -8,9 +8,8 @@ import io.github.asdru22.fridium.strings.Txt;
 import java.util.Optional;
 
 /**
- * Client side: one tab of the {@link io.github.asdru22.fridium.systems.render.hud.CharacterWindow}. The window owns the
- * frame, the tab bar and the close button; a tab, only its page. A new tab is a new class and one entry in the window's
- * list.
+ * Client side: one tab of the {@link CharacterWindow}. The window owns the frame, the tab bar and the close button; a
+ * tab, only its page. A new tab is a new class in {@code window} and one entry in the window's list.
  */
 public interface WindowTab {
     /**

@@ -28,7 +28,7 @@ import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.server.lock.DoorLocks;
+import io.github.asdru22.fridium.server.route.DoorLocks;
 import io.github.asdru22.fridium.systems.combat.DeathSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 

@@ -17,6 +17,8 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
+import io.github.asdru22.fridium.server.start.HeroPreset;
+import io.github.asdru22.fridium.server.start.SkillPick;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

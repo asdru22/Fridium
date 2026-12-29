@@ -16,6 +16,8 @@ import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
+import io.github.asdru22.fridium.server.start.HeroPreset;
+import io.github.asdru22.fridium.server.start.HeroStart;
 import io.github.asdru22.fridium.strings.Txt;
 
 import java.io.IOException;

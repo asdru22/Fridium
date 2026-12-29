@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.server.lock;
+package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -6,7 +6,6 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.server.route.Exit;
 
 import java.util.Map;
 

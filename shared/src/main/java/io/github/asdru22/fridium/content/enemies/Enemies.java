@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.combat.Reinforcements;
 import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.combat.Slam;
 import io.github.asdru22.fridium.combat.Strike;
+import io.github.asdru22.fridium.combat.strikes.MeleeBlow;
 import io.github.asdru22.fridium.combat.strikes.ShotBlow;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.content.ActorSounds;
@@ -46,7 +47,7 @@ public final class Enemies {
         .level(1)
         .attackKind(Hit.Kind.MELEE)
         .chase(new EnemyDef.Chase(3.1f, 7, 9, 0.8f).roaming(3))
-        .strike(new Strike(1.4f, 0.3f, 1.2f, 0.3f))
+        .strike(new Strike(1.4f, 0.3f, 1.2f, 0.3f, new MeleeBlow()))
         .hop(new EnemyDef.Hop(9, 1))
         .loot(LootTables.MOB)
         .xp(new XpDrop(5, 10))
@@ -67,7 +68,7 @@ public final class Enemies {
         .level(1)
         .attackKind(Hit.Kind.MELEE)
         .chase(new EnemyDef.Chase(3.0f, 7, 9, 1.5f).roaming(3))
-        .strike(new Strike(2.0f, 0.45f, 1.5f, 0.4f))
+        .strike(new Strike(2.0f, 0.45f, 1.5f, 0.4f, new MeleeBlow()))
         .hop(new EnemyDef.Hop(9, 1))
         .loot(LootTables.MOB)
         .xp(new XpDrop(6, 12))
@@ -90,7 +91,7 @@ public final class Enemies {
         .level(2)
         .attackKind(Hit.Kind.MELEE)
         .chase(new EnemyDef.Chase(2.2f, 6, 8, 0.8f).roaming(2))
-        .strike(new Strike(1.5f, 0.65f, 2.0f, 1.0f))
+        .strike(new Strike(1.5f, 0.65f, 2.0f, 1.0f, new MeleeBlow()))
         .hop(new EnemyDef.Hop(9, 1))
         .loot(LootTables.MOB)
         .xp(new XpDrop(10, 18))
@@ -138,7 +139,7 @@ public final class Enemies {
         .level(5)
         .attackKind(Hit.Kind.MELEE)
         .chase(new EnemyDef.Chase(2.2f, 10, 40, 1))
-        .strike(new Strike(2.35f, 0.65f, 2.1f, 1.0f))
+        .strike(new Strike(2.35f, 0.65f, 2.1f, 1.0f, new MeleeBlow()))
         .hop(new EnemyDef.Hop(9, 1))
         .loot(LootTables.MOB)
         .xp(new XpDrop(90, 110))
