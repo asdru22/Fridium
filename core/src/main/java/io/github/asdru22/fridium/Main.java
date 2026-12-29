@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.SpriteAtlas;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.client.Controls;
+import io.github.asdru22.fridium.client.GameEnd;
 import io.github.asdru22.fridium.client.GameWindow;
 import io.github.asdru22.fridium.client.GdxRawInput;
 import io.github.asdru22.fridium.client.PreferencesSettingsStore;
@@ -21,7 +22,7 @@ import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.client.SettingsStore;
 import io.github.asdru22.fridium.launch.BackToEditor;
-import io.github.asdru22.fridium.launch.GameEnd;
+import io.github.asdru22.fridium.launch.GameShell;
 import io.github.asdru22.fridium.launch.LaunchMode;
 import io.github.asdru22.fridium.launch.LaunchModes;
 import io.github.asdru22.fridium.launch.LaunchOptions;
@@ -66,7 +67,7 @@ import java.util.function.Supplier;
  * properties picked, the {@link RoomScreen} where players pick heroes, a {@link GameScreen} for each level and the
  * {@link CreativeScreen}, which builds maps.
  */
-public class Main extends Game {
+public class Main extends Game implements GameShell {
     /**
      * Name a playtest plays under.
      */
@@ -118,21 +119,22 @@ public class Main extends Game {
         mode.start(this);
     }
 
+    @Override
     public PixelKit kit() {
         return kit;
     }
 
+    @Override
     public UiSkin skin() {
         return skin;
     }
 
+    @Override
     public LaunchOptions launchOptions() {
         return launchOptions;
     }
 
-    /**
-     * The name the player goes by; empty until it chose one ({@link #askName}).
-     */
+    @Override
     public String lastName() {
         return settings.name;
     }
@@ -140,22 +142,18 @@ public class Main extends Game {
     /**
      * Keeps {@code name} for every later game.
      */
-    public void rememberName(String name) {
+    private void rememberName(String name) {
         if (name.equals(settings.name)) return;
         settings.name = name;
         store.save(settings);
     }
 
-    /**
-     * Lets the player type its name, then goes on to {@code done}.
-     */
+    @Override
     public void askName(Runnable done) {
-        switchTo(new NameScreen(this, skin, done));
+        switchTo(new NameScreen(skin, settings.name, this::rememberName, done));
     }
 
-    /**
-     * Shows the options, which go back to the menu. Only these, not the options over a game, change the name.
-     */
+    @Override
     public void options() {
         switchTo(new OptionsScreen(this, skin, settings, store, controls, window));
     }
@@ -164,6 +162,7 @@ public class Main extends Game {
      * Leaves the current screen, if any, for where the launch mode goes when a game or the editor ends, which shows
      * {@code message} if not null.
      */
+    @Override
     public void showMenu(String message) {
         if (editing == null) {
             mode.menu(this, message);
@@ -179,6 +178,7 @@ public class Main extends Game {
      * Lets {@code name} choose between a new game and a saved one, then hosts it. A game started from a preset is never
      * saved, so it hosts a new game at once.
      */
+    @Override
     public void chooseGame(String name) {
         if (mode.preset() != null) host(name, null);
         else switchTo(new HostScreen(this, skin, saves(), name));
@@ -190,6 +190,7 @@ public class Main extends Game {
      * it starts from a preset. Friends join over the internet with the room's code, if there is a {@link Matchmaker}.
      * Back to the menu with the reason if that fails.
      */
+    @Override
     public void host(String name, GameSave save) {
         var lobby = load(MapFiles.LOBBY);
         if (lobby == null) return;
@@ -229,16 +230,12 @@ public class Main extends Game {
         return FileSaveStore.standard();
     }
 
-    /**
-     * Lets {@code name} say which game to join.
-     */
+    @Override
     public void findGames(String name) {
         switchTo(new JoinScreen(this, skin, name));
     }
 
-    /**
-     * Sits down as {@code name} in the room of the game {@code session} just joined, taking it over.
-     */
+    @Override
     public void join(String name, Session session) {
         sit(session, name, null);
     }
@@ -247,23 +244,18 @@ public class Main extends Game {
      * Plays the saved map {@code map} alone as {@code hero}, starting from {@code preset} (basic when null): hosts it for one player,
      * who picks {@code hero} and starts at once, so a playtest goes through the same room and server as a game.
      */
+    @Override
     public void playtest(String map, HeroClass hero, HeroPreset preset) {
         var level = load(map);
         if (level != null) playtest(level, map, hero, preset);
     }
 
-    /**
-     * Plays {@code level}, one only in memory, such as generated terrain, alone as {@code hero}, as the other
-     * {@link #playtest} does.
-     */
+    @Override
     public void playtest(Level level, HeroClass hero, HeroPreset preset) {
         playtest(level, null, hero, preset);
     }
 
-    /**
-     * Plays {@code level}, the map {@code from} is editing, alone as {@code hero}, as {@link #playtest} does. Leaving
-     * that game goes back to {@code from} as it was left.
-     */
+    @Override
     public void playFromCreative(CreativeScreen from, Level level, HeroClass hero) {
         editing = from;
         playtest(level, null, hero, Presets.MAXED);
@@ -281,6 +273,7 @@ public class Main extends Game {
      * editor for a game played from creative mode, otherwise where the launch mode says; a game that ends shows its
      * {@link SummaryScreen} first, from where everyone playing again goes back to the room; a move to another level plays that level the same way.
      */
+    @Override
     public void play(Session session, Level level, HeroClass hero) {
         GameEnd end = editing == null ? this::showMenu : new BackToEditor(this::showMenu);
         switchTo(new GameScreen(kit, skin, sprites, sounds, controls, settings, store, window, session, level, hero,
@@ -291,9 +284,7 @@ public class Main extends Game {
         music.mood(Mood.of(level));
     }
 
-    /**
-     * Opens the saved map {@code map} in creative mode, or a new map when it is null.
-     */
+    @Override
     public void create(String map) {
         EditorMap editing;
         try {
@@ -356,10 +347,16 @@ public class Main extends Game {
         switchTo(new RoomScreen(this, skin, sprites, session, null));
     }
 
+    @Override
+    public boolean shows(Screen screen) {
+        return getScreen() == screen;
+    }
+
     /**
      * Game.setScreen only hides the old screen; these screens own resources, so dispose it too. The music is the
      * menu's, unless the caller then says otherwise.
      */
+    @Override
     public void switchTo(Screen next) {
         var old = getScreen();
         setScreen(next);

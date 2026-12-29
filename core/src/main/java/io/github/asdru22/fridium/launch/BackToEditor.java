@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.launch;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
+import io.github.asdru22.fridium.client.GameEnd;
 
 import java.util.function.Consumer;
 

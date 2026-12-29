@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.launch;
 
 import com.badlogic.gdx.Gdx;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.content.terrain.Terrain;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.HeroPreset;
@@ -16,15 +15,15 @@ import java.util.Random;
  */
 public record TerrainLaunch(Terrain terrain, Long seed, HeroClass hero, HeroPreset preset) implements LaunchMode {
     @Override
-    public void start(Main main) {
+    public void start(GameShell shell) {
         // Rolled ones stay short, to be typed again.
         long rolled = seed != null ? seed : new Random().nextInt(1_000_000);
         Gdx.app.log("Terrain", "-D" + LaunchModes.TERRAIN + "=" + terrain.id() + " -D" + LaunchModes.SEED + "=" + rolled);
-        main.playtest(terrain.level(rolled), hero, preset);
+        shell.playtest(terrain.level(rolled), hero, preset);
     }
 
     @Override
-    public void menu(Main main, String message) {
+    public void menu(GameShell shell, String message) {
         if (message != null) Gdx.app.error("Playtest", message);
         Gdx.app.exit();
     }

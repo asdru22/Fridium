@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.launch;
 
 import com.badlogic.gdx.Gdx;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.HeroPreset;
 
@@ -11,12 +10,12 @@ import io.github.asdru22.fridium.server.HeroPreset;
  */
 public record PlaytestLaunch(String map, HeroClass hero, HeroPreset preset) implements LaunchMode {
     @Override
-    public void start(Main main) {
-        main.playtest(map, hero, preset);
+    public void start(GameShell shell) {
+        shell.playtest(map, hero, preset);
     }
 
     @Override
-    public void menu(Main main, String message) {
+    public void menu(GameShell shell, String message) {
         if (message != null) Gdx.app.error("Playtest", message);
         Gdx.app.exit();
     }

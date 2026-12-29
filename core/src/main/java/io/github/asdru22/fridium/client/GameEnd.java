@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.launch;
+package io.github.asdru22.fridium.client;
 
 /**
  * Where a game goes when it ends, handed to its {@link io.github.asdru22.fridium.screens.GameScreen}: to the launch

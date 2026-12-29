@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.screens;
 
+import io.github.asdru22.fridium.client.GameEnd;
 import io.github.asdru22.fridium.entities.Dust;
 import io.github.asdru22.fridium.entities.WorldSound;
 import io.github.asdru22.fridium.progression.HeroClass;
@@ -24,7 +25,6 @@ import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.level.LevelFormat;
 import io.github.asdru22.fridium.level.TileChange;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.audio.SoundBoard;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.CommandLine;
@@ -36,7 +36,6 @@ import io.github.asdru22.fridium.client.LevelWatch;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.client.SettingsStore;
-import io.github.asdru22.fridium.launch.GameEnd;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -194,8 +193,8 @@ public final class GameScreen extends ScreenAdapter {
     private final InputMultiplexer events = new InputMultiplexer();
 
     /**
-     * {@code kit} is what {@link Main} draws with, shared by the render systems, and {@code skin} the look of the options. {@code sounds} plays what is heard. Plays {@code level}, which the server
-     * just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
+     * {@code kit} is what every screen draws with, shared by the render systems, and {@code skin} the look of the
+     * options. {@code sounds} plays what is heard. Plays {@code level}, which the server just sent, as {@code hero}; the server's welcome to the hero and everything after it still wait in the session's
      * client. The command console opens only with {@code commands}. Leaving goes where {@code end} says; when the game is over, the session and the summary go to
      * {@code gameOver}; when the server moves the party to another level, the session and that level go to
      * {@code nextLevel}.

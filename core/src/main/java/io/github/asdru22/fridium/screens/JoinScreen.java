@@ -3,7 +3,6 @@ package io.github.asdru22.fridium.screens;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import io.github.asdru22.fridium.Log;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.JoinAttempt;
 import io.github.asdru22.fridium.client.discovery.KryoGameProbe;
 import io.github.asdru22.fridium.client.discovery.LocalGame;
@@ -36,7 +35,7 @@ public final class JoinScreen extends MenuStage {
      */
     private static String code = "";
 
-    private final Main main;
+    private final Navigator navigator;
     private final String name;
     private final LocalGame local = new LocalGame(new KryoGameProbe());
     /**
@@ -59,9 +58,9 @@ public final class JoinScreen extends MenuStage {
     /**
      * Joins as {@code name} the game that is chosen.
      */
-    public JoinScreen(Main main, UiSkin skin, String name) {
+    public JoinScreen(Navigator navigator, UiSkin skin, String name) {
         super(skin, Txt.JOIN_TITLE);
-        this.main = main;
+        this.navigator = navigator;
         this.name = name;
         message(() -> failure);
         choose();
@@ -76,7 +75,7 @@ public final class JoinScreen extends MenuStage {
             code = text;
             failure = null;
         });
-        Runnable back = () -> main.showMenu(null);
+        Runnable back = () -> navigator.showMenu(null);
         var page = page(Txt.JOIN_HINT);
         page.add(text(Text.get(Txt.JOIN_PROMPT), skin.dim)).growX().row();
         page.add(field).row();
@@ -145,7 +144,7 @@ public final class JoinScreen extends MenuStage {
         var done = attempt;
         attempt = null;
         try {
-            main.join(name, done.take());
+            navigator.join(name, done.take());
         } catch (IOException e) {
             Log.error("Join", "Joining failed", e);
             failure = Text.get(e instanceof JoinFailure known ? known.reason() : Txt.JOIN_NOT_REACHED);

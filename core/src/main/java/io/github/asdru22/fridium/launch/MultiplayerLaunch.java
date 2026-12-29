@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.launch;
 
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.screens.MenuScreen;
 import io.github.asdru22.fridium.server.HeroPreset;
 
@@ -10,8 +9,8 @@ import io.github.asdru22.fridium.server.HeroPreset;
  */
 public record MultiplayerLaunch(HeroPreset preset) implements LaunchMode {
     @Override
-    public void menu(Main main, String message) {
-        if (main.lastName().isEmpty()) main.askName(() -> menu(main, message));
-        else main.switchTo(new MenuScreen(main, main.skin(), message));
+    public void menu(GameShell shell, String message) {
+        if (shell.lastName().isEmpty()) shell.askName(() -> menu(shell, message));
+        else shell.switchTo(new MenuScreen(shell, shell.skin(), shell.lastName(), message));
     }
 }

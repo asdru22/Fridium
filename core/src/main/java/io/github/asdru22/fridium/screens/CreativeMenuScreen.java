@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Input.Keys;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
@@ -29,18 +28,18 @@ public final class CreativeMenuScreen extends MenuStage {
      */
     private final ChoiceList list;
 
-    public CreativeMenuScreen(Main main, UiSkin skin, String message) {
+    public CreativeMenuScreen(Navigator navigator, UiSkin skin, String message) {
         super(skin, Txt.CREATIVE_TITLE);
         var rows = new ArrayList<String>();
         rows.add(Text.get(Txt.CREATIVE_NEW_MAP));
         rows.addAll(maps);
         list = list(rows, maps.indexOf(chosen) + 1, row -> {
             if (row > 0) chosen = maps.get(row - 1);
-            main.create(row == 0 ? null : chosen);
+            navigator.create(row == 0 ? null : chosen);
         });
         page(Txt.CREATIVE_HINT).add(list);
-        key(Keys.NUM_1, () -> main.create(null));
-        key(Keys.NUM_2, () -> main.create(chosen));
+        key(Keys.NUM_1, () -> navigator.create(null));
+        key(Keys.NUM_2, () -> navigator.create(chosen));
         message(() -> message);
     }
 

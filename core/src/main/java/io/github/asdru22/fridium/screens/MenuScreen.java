@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Gdx;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.stage.MenuStage;
@@ -25,15 +24,18 @@ public final class MenuScreen extends MenuStage {
      */
     private static int last;
 
-    public MenuScreen(Main main, UiSkin skin, String message) {
+    /**
+     * The menu of the player called {@code name}, showing {@code message} if not null.
+     */
+    public MenuScreen(Navigator navigator, UiSkin skin, String name, String message) {
         super(skin, Txt.MENU_TITLE);
         var options = List.of(
-            new Option(Txt.MENU_HOST_GAME, () -> main.chooseGame(main.lastName())),
-            new Option(Txt.MENU_JOIN_GAME, () -> main.findGames(main.lastName())),
-            new Option(Txt.MENU_OPTIONS, main::options),
+            new Option(Txt.MENU_HOST_GAME, () -> navigator.chooseGame(name)),
+            new Option(Txt.MENU_JOIN_GAME, () -> navigator.findGames(name)),
+            new Option(Txt.MENU_OPTIONS, navigator::options),
             new Option(Txt.MENU_QUIT, Gdx.app::exit));
         var page = page(Txt.MENU_HINT);
-        page.add(text(Text.get(Txt.MENU_NAME, main.lastName()), skin.dim)).growX().row();
+        page.add(text(Text.get(Txt.MENU_NAME, name), skin.dim)).growX().row();
         page.add(list(options.stream().map(option -> Text.get(option.label)).toList(), last, row -> {
             last = row;
             options.get(row).pick.run();

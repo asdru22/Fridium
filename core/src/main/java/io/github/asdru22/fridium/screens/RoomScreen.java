@@ -6,7 +6,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.client.Session;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.level.LevelFormat;
@@ -41,7 +40,7 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
      */
     private static final long COPIED = 1500;
 
-    private final Main main;
+    private final Navigator navigator;
     private final ClientSprites sprites;
     private final MessageHandlers<Void> handlers = new MessageHandlers<Void>()
         .on(Protocol.RoomState.class, (none, m) -> report(m))
@@ -76,9 +75,10 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
      * {@code state} is the room when this player already sits in it, as after playing again; null while the server has yet
      * to seat it.
      */
-    public RoomScreen(Main main, UiSkin skin, ClientSprites sprites, Session session, Protocol.RoomState state) {
+    public RoomScreen(Navigator navigator, UiSkin skin, ClientSprites sprites, Session session,
+                      Protocol.RoomState state) {
         super(skin, Txt.ROOM_CHOOSE_HERO, true);
-        this.main = main;
+        this.navigator = navigator;
         this.sprites = sprites;
         this.session = session;
         page(null).add(text(Text.get(Txt.ROOM_JOINING), skin.dim)).growX();
@@ -129,17 +129,17 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
 
     private void leave() {
         if (explaining()) info.remove();
-        else main.showMenu(null);
+        else navigator.showMenu(null);
     }
 
     @Override
     protected void update() {
-        for (Object m; session != null && main.getScreen() == this && (m = session.client().poll()) != null; )
+        for (Object m; session != null && navigator.shows(this) && (m = session.client().poll()) != null; )
             handlers.handle(null, m);
         // Starting the game or leaving switched screens and disposed this one: nothing more to do with it.
-        if (main.getScreen() != this) return;
+        if (!navigator.shows(this)) return;
         if (!session.client().connected()) {
-            main.showMenu(Text.get(Txt.MENU_DISCONNECTED));
+            navigator.showMenu(Text.get(Txt.MENU_DISCONNECTED));
             return;
         }
         var now = session.invite().orElse(null);
@@ -209,17 +209,17 @@ public final class RoomScreen extends MenuStage implements HeroCards.Players {
             level = LevelFormat.read(json);
         } catch (IllegalArgumentException e) {
             Log.error("Room", "Bad level from host", e);
-            main.showMenu(Text.get(Txt.ROOM_BAD_LEVEL));
+            navigator.showMenu(Text.get(Txt.ROOM_BAD_LEVEL));
             return;
         }
         var hero = mine();
         var playing = session;
         session = null;
-        main.play(playing, level, hero);
+        navigator.play(playing, level, hero);
     }
 
     private void refused(String reason) {
-        main.showMenu(Text.refusal(reason));
+        navigator.showMenu(Text.refusal(reason));
     }
 
     private boolean hosting() {

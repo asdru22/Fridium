@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Input.Keys;
 import io.github.asdru22.fridium.Log;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
 import io.github.asdru22.fridium.sounds.Sounds;
@@ -26,7 +25,7 @@ import java.util.stream.Collectors;
 public final class HostScreen extends MenuStage {
     private static final SimpleDateFormat DATE = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 
-    private final Main main;
+    private final Navigator navigator;
     private final SaveStore store;
     private final String name;
     /**
@@ -37,9 +36,9 @@ public final class HostScreen extends MenuStage {
     /**
      * Hosts as {@code name} what is chosen, among the saves in {@code store}.
      */
-    public HostScreen(Main main, UiSkin skin, SaveStore store, String name) {
+    public HostScreen(Navigator navigator, UiSkin skin, SaveStore store, String name) {
         super(skin, Txt.HOST_TITLE);
-        this.main = main;
+        this.navigator = navigator;
         this.store = store;
         this.name = name;
         message(() -> failure);
@@ -54,12 +53,12 @@ public final class HostScreen extends MenuStage {
         var rows = new ArrayList<String>();
         rows.add(Text.get(Txt.HOST_NEW_GAME));
         for (var save : saves) rows.add(describe(save));
-        var list = list(rows, selected, row -> main.host(name, row == 0 ? null : saves.get(row - 1)));
+        var list = list(rows, selected, row -> navigator.host(name, row == 0 ? null : saves.get(row - 1)));
         Runnable delete = () -> {
             if (list.selected() > 0) confirm(saves.get(list.selected() - 1), list.selected());
             else skin.play(Sounds.UI_REFUSED);
         };
-        Runnable back = () -> main.showMenu(null);
+        Runnable back = () -> navigator.showMenu(null);
         var page = page(Txt.HOST_HINT);
         page.add(list).row();
         page.add(buttons(button(Txt.HOST_DELETE, () -> list.selected() > 0, delete), button(Txt.HOST_BACK, back)));

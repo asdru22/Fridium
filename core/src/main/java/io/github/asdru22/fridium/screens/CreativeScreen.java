@@ -10,7 +10,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
-import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.editor.Editor;
 import io.github.asdru22.fridium.editor.EditorMap;
 import io.github.asdru22.fridium.entities.ClientSprites;
@@ -24,7 +23,7 @@ import io.github.asdru22.fridium.render.PixelKit;
  * ESC in that game comes back here.
  */
 public final class CreativeScreen extends ScreenAdapter {
-    private final Main main;
+    private final Navigator navigator;
     private final ExtendViewport viewport = new ExtendViewport(240, 210, new OrthographicCamera());
     private final Editor editor;
     private final Vector3 mouse = new Vector3();
@@ -53,8 +52,8 @@ public final class CreativeScreen extends ScreenAdapter {
     /**
      * Edits {@code map}, saved before as {@code name}, or a new map when {@code name} is null.
      */
-    public CreativeScreen(Main main, PixelKit kit, ClientSprites sprites, EditorMap map, String name) {
-        this.main = main;
+    public CreativeScreen(Navigator navigator, PixelKit kit, ClientSprites sprites, EditorMap map, String name) {
+        this.navigator = navigator;
         editor = new Editor(kit, sprites, map, name);
     }
 
@@ -79,7 +78,7 @@ public final class CreativeScreen extends ScreenAdapter {
     public void render(float delta) {
         if (Gdx.input.isKeyJustPressed(Keys.ESCAPE) && !editor.back()) {
             if (editor.leave()) {
-                main.showMenu(null);
+                navigator.showMenu(null);
                 return;
             }
         }
@@ -108,7 +107,7 @@ public final class CreativeScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(Keys.I)) editor.toggleGrid();
         if (Gdx.input.isKeyJustPressed(Keys.P)) {
             var level = editor.playable();
-            if (level != null) main.playFromCreative(this, level, HeroClass.PALADIN);
+            if (level != null) navigator.playFromCreative(this, level, HeroClass.PALADIN);
             return;
         }
         if (Gdx.input.isKeyJustPressed(Keys.TAB)) {
