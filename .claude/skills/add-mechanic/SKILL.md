@@ -49,17 +49,17 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | Level changes in play | `level/LevelChanger`; a pillar that may fall: a `brittle` block, `level/Pillars`. |
 | Mob winds up something and must not walk or strike meanwhile | `components/ai/CommittedComponent`, as `systems/combat/RushSystem` does. |
 | Announced charge along a line | `combat/Rush` given by `content/enemies/BullRush`; `Rush.endingWith` hears what it ran into. |
-| Lane on the floor, as wide as an attack | `systems/render/ShadowQueue.lane`. |
-| Line on the floor between two points | `systems/render/ShadowQueue.link`, `LinkDraw`. |
+| Lane on the floor, as wide as an attack | `systems/render/world/ShadowQueue.lane`. |
+| Line on the floor between two points | `systems/render/world/ShadowQueue.link`, `LinkDraw`. |
 | New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/Match`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |
-| NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`, `SmithService`; players through `server/Customers`), an actor for `systems/render/NpcWindowSystem` in `screens/GameScreen`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs` (in every how many areas, and the first), and raise `BigAreas.VERSION`. |
+| NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`, `SmithService`; players through `server/Customers`), an actor for `systems/render/hud/NpcWindowSystem` in `screens/GameScreen`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs` (in every how many areas, and the first), and raise `BigAreas.VERSION`. |
 | Enchantments, what an enchanter offers | `content/enchantments/Enchantments`, `items/OfferRoll`, `server/EnchantService`. |
 | What raising an item costs | `content/progression/RaisePrice` (`RaisePriceTest` checks it against the coins found per depth). |
 | New kind of entity | `components/net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
-| Sprite transparency or tint | `systems/render/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes from `DyingComponent` and `HiddenComponent` (synced by `HiddenField`). Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
+| Sprite transparency or tint | `systems/render/world/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes from `DyingComponent` and `HiddenComponent` (synced by `HiddenField`). Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
 | Sound | `docs/claude/audio.md`, table "Who plays what": worked out by the client on the kind it belongs to, never sent by the server. |
-| Outline, flash | `assets/shaders/sprite.frag`, `systems/render/SpriteShader`. |
+| Outline, flash | `assets/shaders/sprite.frag`, `systems/render/shader/SpriteShader`. |
 | Survives level change or save | `server/save/VitalsData` (effects), `server/save/HeroSheetData`. |
 | Dies with the hero | Implement `components/control/ControlComponent`; `DeathSystem` strips it. |
 

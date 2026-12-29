@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Client side: the see-through wall in front of an entity whose guard is up, standing where hits are blocked. Kept up
- * to date by {@code net.sync.GuardField}, drawn by {@link io.github.asdru22.fridium.systems.render.RenderSystem}.
+ * to date by {@code net.sync.GuardField}, drawn by {@link io.github.asdru22.fridium.systems.render.world.RenderSystem}.
  */
 public final class GuardWallComponent implements Component {
     /**

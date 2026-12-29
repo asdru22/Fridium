@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Client side: the one place HUD tooltips come from. During a frame any HUD system {@link #offer}s the areas it drew
- * with what to say about them; {@link io.github.asdru22.fridium.systems.render.HudTooltipSystem} then shows the one
+ * with what to say about them; {@link io.github.asdru22.fridium.systems.render.hud.HudTooltipSystem} then shows the one
  * under the mouse, so no HUD part draws its own. Cleared every frame.
  */
 public final class HudTooltips {

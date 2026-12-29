@@ -371,7 +371,7 @@ public final class NetSyncSystem implements GameSystem {
 
     /**
      * The own hero took the item with network id {@code id}: its replica stops following snapshots, can no longer be
-     * hovered or clicked, and flies to the hero ({@link io.github.asdru22.fridium.systems.render.FlightSystem}).
+     * hovered or clicked, and flies to the hero ({@link io.github.asdru22.fridium.systems.render.world.FlightSystem}).
      */
     private void pickedUp(World world, int id) {
         var taken = replicas.remove(id);

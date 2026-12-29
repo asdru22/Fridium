@@ -17,7 +17,7 @@ import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.strings.Numbers;
 import io.github.asdru22.fridium.strings.Txt;
-import io.github.asdru22.fridium.systems.render.HeroPortrait;
+import io.github.asdru22.fridium.systems.render.hud.HeroPortrait;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.stage.MenuStage;
 import io.github.asdru22.fridium.ui.stage.UiSkin;

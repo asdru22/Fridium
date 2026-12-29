@@ -11,8 +11,8 @@ import java.util.random.RandomGenerator;
 
 /**
  * Client-side puffs of dust, as {@link ParticleComponent} entities that
- * {@link io.github.asdru22.fridium.systems.render.ParticleSystem} moves and draws. Each spawns entities: call outside
- * iteration.
+ * {@link io.github.asdru22.fridium.systems.render.world.ParticleSystem} moves and draws. Each spawns entities: call
+ * outside iteration.
  */
 public final class Dust {
     private static final Color[] COLORS = {

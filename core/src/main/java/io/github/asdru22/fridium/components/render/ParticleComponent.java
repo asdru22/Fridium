@@ -6,7 +6,8 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * A square speck on its own entity, in world space like {@link io.github.asdru22.fridium.components.physics.TransformComponent}. It falls, bounces on the floor and fades
- * out over the last part of its life. {@link io.github.asdru22.fridium.systems.render.ParticleSystem} moves and draws it.
+ * out over the last part of its life. {@link io.github.asdru22.fridium.systems.render.world.ParticleSystem} moves and
+ * draws it.
  */
 public final class ParticleComponent implements Component {
     public final Vector3 pos;

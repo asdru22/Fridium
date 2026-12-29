@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.ecs.Component;
  * marking where an area effect reaches. Its radius, outline and fill colours and pulse come from the server's
  * {@link io.github.asdru22.fridium.components.ability.AreaComponent} through
  * {@code net.sync.AreaField}. Drawn by
- * {@link io.github.asdru22.fridium.systems.render.RenderSystem} above the floor tiles and under every actor.
+ * {@link io.github.asdru22.fridium.systems.render.world.RenderSystem} above the floor tiles and under every actor.
  */
 public final class AreaIndicatorComponent implements Component {
     /**

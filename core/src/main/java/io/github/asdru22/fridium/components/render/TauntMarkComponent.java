@@ -4,8 +4,8 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Client side: the ">:(" a mob shows over its head for {@link #SECONDS} each time it is taunted. Set from the server's
- * taunt counter by {@code TauntField}; {@link io.github.asdru22.fridium.systems.render.TauntMarkSystem} counts it down
- * and draws it.
+ * taunt counter by {@code TauntField}; {@link io.github.asdru22.fridium.systems.render.hud.TauntMarkSystem} counts it
+ * down and draws it.
  */
 public final class TauntMarkComponent implements Component {
     /**

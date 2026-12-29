@@ -17,7 +17,7 @@ import io.github.asdru22.fridium.level.FloatShadows;
 import io.github.asdru22.fridium.looks.DecoOffsets;
 import io.github.asdru22.fridium.looks.DecoSprites;
 import io.github.asdru22.fridium.looks.TileSprites;
-import io.github.asdru22.fridium.systems.render.FloatShadowMasks;
+import io.github.asdru22.fridium.systems.render.world.FloatShadowMasks;
 
 import java.util.ArrayList;
 import java.util.Comparator;

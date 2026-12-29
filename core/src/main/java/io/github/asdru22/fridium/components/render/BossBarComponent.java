@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Client side: shows the health of a boss at the top of the window, in place of a bar over its head. Kept by
- * {@code net.sync.BossField}, drawn by {@link io.github.asdru22.fridium.systems.render.BossBarSystem}.
+ * {@code net.sync.BossField}, drawn by {@link io.github.asdru22.fridium.systems.render.hud.BossBarSystem}.
  */
 public final class BossBarComponent implements Component {
     /**

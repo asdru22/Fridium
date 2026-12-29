@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Client side: the area on the floor around a mob that its announced slam hits, less what has cover. Kept up to date by
- * {@code net.sync.SlamField}, drawn by {@link io.github.asdru22.fridium.systems.render.RenderSystem}.
+ * {@code net.sync.SlamField}, drawn by {@link io.github.asdru22.fridium.systems.render.world.RenderSystem}.
  */
 public final class SlamAreaComponent implements Component {
     /**

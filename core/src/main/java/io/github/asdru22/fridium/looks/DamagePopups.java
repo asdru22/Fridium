@@ -11,7 +11,7 @@ import java.util.Optional;
 
 /**
  * Client-side damage and heal numbers, as {@link DamagePopupComponent} entities that
- * {@link io.github.asdru22.fridium.systems.render.DamagePopupSystem} updates and draws.
+ * {@link io.github.asdru22.fridium.systems.render.hud.DamagePopupSystem} updates and draws.
  */
 public final class DamagePopups {
     private DamagePopups() {

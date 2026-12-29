@@ -6,8 +6,8 @@ import io.github.asdru22.fridium.ecs.Component;
  * Client side, on the own hero only: the mouse combo being typed and the HUD's message about the last one.
  * {@link io.github.asdru22.fridium.systems.input.ClientInputSystem} fills {@link #combo},
  * {@link io.github.asdru22.fridium.systems.net.NetSyncSystem} sets the message from the server's cast result, and
- * {@link io.github.asdru22.fridium.systems.render.PlayerHudSystem} draws both. Which combo casts what is the server's
- * {@link AbilitiesComponent}.
+ * {@link io.github.asdru22.fridium.systems.render.hud.PlayerHudSystem} draws both. Which combo casts what is the
+ * server's {@link AbilitiesComponent}.
  */
 public final class ComboComponent implements Component {
     /**

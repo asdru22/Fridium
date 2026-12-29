@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.screens;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
-import io.github.asdru22.fridium.systems.render.HeroPortrait;
+import io.github.asdru22.fridium.systems.render.hud.HeroPortrait;
 
 import java.util.List;
 

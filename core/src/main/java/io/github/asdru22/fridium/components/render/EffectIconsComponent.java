@@ -7,9 +7,9 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Client side: the effects an entity has, as the server last reported them, for
- * {@link io.github.asdru22.fridium.systems.render.EffectIconSystem} to draw as icons under it, or, for the player's own
- * hero, {@link io.github.asdru22.fridium.systems.render.EffectHudSystem} beside the HUD bars and the character window's
- * effects column.
+ * {@link io.github.asdru22.fridium.systems.render.hud.EffectIconSystem} to draw as icons under it, or, for the player's
+ * own hero, {@link io.github.asdru22.fridium.systems.render.hud.EffectHudSystem} beside the HUD bars and the character
+ * window's effects column.
  */
 public final class EffectIconsComponent implements Component {
     private EffectDef[] effects = new EffectDef[0];

@@ -12,9 +12,9 @@ import java.util.random.RandomGenerator;
 
 /**
  * Client-side sparks, as {@link ParticleComponent} entities that
- * {@link io.github.asdru22.fridium.systems.render.ParticleSystem} moves and draws, each in a colour picked from the
- * palette its projectile's look passes, such as {@link LightBeamLook#SPARKS}, or its effect's ({@link EffectSparks}). Each spawns entities: call outside
- * iteration.
+ * {@link io.github.asdru22.fridium.systems.render.world.ParticleSystem} moves and draws, each in a colour picked from
+ * the palette its projectile's look passes, such as {@link LightBeamLook#SPARKS}, or its effect's
+ * ({@link EffectSparks}). Each spawns entities: call outside iteration.
  */
 public final class Sparks {
     /**

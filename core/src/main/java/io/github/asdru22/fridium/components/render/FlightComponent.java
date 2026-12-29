@@ -5,9 +5,9 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Client side, on something only drawn that flies into a {@link FlightTarget} and vanishes there, such as an item the
- * client's own hero picked up or a speck of XP dust. {@link io.github.asdru22.fridium.systems.render.FlightSystem}
- * flies it: it takes off with {@link #launch}, coasts and slows for {@link #drift} seconds, then homes in on the
- * target, its speed growing by {@link #accel}.
+ * client's own hero picked up or a speck of XP dust.
+ * {@link io.github.asdru22.fridium.systems.render.world.FlightSystem} flies it: it takes off with {@link #launch},
+ * coasts and slows for {@link #drift} seconds, then homes in on the target, its speed growing by {@link #accel}.
  */
 public final class FlightComponent implements Component {
     /**

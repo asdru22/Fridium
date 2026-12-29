@@ -16,9 +16,9 @@ import java.util.random.RandomGenerator;
 /**
  * Client side: XP as fairy dust. Twinkling specks rise from a dead mob, float a moment, then drift into the own hero,
  * slowly at first and faster and faster, whatever the distance: moved by
- * {@link io.github.asdru22.fridium.systems.render.FlightSystem}, drawn by
- * {@link io.github.asdru22.fridium.systems.render.SpeckSystem}. Only a look: the server already gave the XP. Spawns
- * entities: call outside iteration.
+ * {@link io.github.asdru22.fridium.systems.render.world.FlightSystem}, drawn by
+ * {@link io.github.asdru22.fridium.systems.render.world.SpeckSystem}. Only a look: the server already gave the XP.
+ * Spawns entities: call outside iteration.
  */
 public final class XpDust {
     private static final Color[] COLORS = {

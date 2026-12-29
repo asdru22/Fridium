@@ -8,8 +8,9 @@ import io.github.asdru22.fridium.ecs.Component;
  * {@link io.github.asdru22.fridium.components.physics.TransformComponent}, marking where an area effect reaches, as
  * {@link AreaIndicatorComponent} does with a circle. Its radius, colours and pulse come from the server's
  * {@link io.github.asdru22.fridium.components.ability.DomeComponent} through {@code net.sync.DomeField}. Drawn by
- * {@link io.github.asdru22.fridium.systems.render.RenderSystem} in two halves: the far one behind what stands inside it,
- * the near one in front, over the circle it stands on. Colours are set in place, never shared; their alpha is how see-through that part is.
+ * {@link io.github.asdru22.fridium.systems.render.world.RenderSystem} in two halves: the far one behind what stands
+ * inside it, the near one in front, over the circle it stands on. Colours are set in place, never shared; their alpha
+ * is how see-through that part is.
  */
 public final class DomeIndicatorComponent implements Component {
     /**

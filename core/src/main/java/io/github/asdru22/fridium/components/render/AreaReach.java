@@ -7,7 +7,7 @@ import com.badlogic.gdx.math.MathUtils;
  * ({@link AreaIndicatorComponent}) or a dome
  * ({@link DomeIndicatorComponent}): its radius, and how strongly it shows
  * as it fades in and, if it pulses, throbs. Set in place by its component's {@code net.sync} field, aged by
- * {@link io.github.asdru22.fridium.systems.render.RenderSystem}.
+ * {@link io.github.asdru22.fridium.systems.render.world.RenderSystem}.
  */
 public final class AreaReach {
     /**

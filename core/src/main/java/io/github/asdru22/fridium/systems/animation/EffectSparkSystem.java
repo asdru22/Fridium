@@ -15,7 +15,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * Client side: lets sparks rise from everyone with an effect that throws them ({@link EffectSparks}), such as whoever
- * burns. Add it before {@link io.github.asdru22.fridium.systems.render.ParticleSystem}.
+ * burns. Add it before {@link io.github.asdru22.fridium.systems.render.world.ParticleSystem}.
  */
 public final class EffectSparkSystem implements GameSystem {
     /**

@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.ecs.Component;
 
 /**
  * Client side: a projectile's own sprite, turned to point along its velocity as it flies by
- * {@link io.github.asdru22.fridium.systems.render.ProjectilePointingSystem}.
+ * {@link io.github.asdru22.fridium.systems.render.world.ProjectilePointingSystem}.
  *
  * @param style the projectile's style, to pick its frames from
  *              {@link io.github.asdru22.fridium.looks.ProjectileSprites}

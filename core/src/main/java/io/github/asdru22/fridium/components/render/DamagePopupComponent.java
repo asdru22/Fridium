@@ -11,7 +11,7 @@ import io.github.asdru22.fridium.ecs.Entity;
  * A damage or heal number, on its own entity, above {@code target}. Hits on the same target while {@link #clock} merges
  * add to it: {@link #number} rolls from the old total to the new one and pops. Once a crit lands it grows and its
  * {@link PopupStyle} marks it. It follows the target until merging ends, then rises and fades out.
- * {@link io.github.asdru22.fridium.systems.render.DamagePopupSystem} updates and draws it.
+ * {@link io.github.asdru22.fridium.systems.render.hud.DamagePopupSystem} updates and draws it.
  */
 public final class DamagePopupComponent implements Component {
     private static final float POP = 0.45f;
