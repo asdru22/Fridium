@@ -83,8 +83,7 @@ final class ArchetypeRules {
             broken.add("the spine needs four abilities with four combos");
 
         var archetypes = tree.archetypes();
-        if (archetypes.size() != 3 || archetypes.stream().map(Archetype::role).distinct().count() != 3)
-            broken.add("there must be three archetypes, one per role");
+        if (archetypes.size() != 3) broken.add("there must be three archetypes");
         var signatures = new HashSet<SkillNode>();
         for (var a : archetypes) {
             var milestones = ofKind(a, SkillKind.MILESTONE);

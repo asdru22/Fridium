@@ -38,12 +38,16 @@ All three deal damage, each in its own way.
 - **Burn Through** (Deadeye): the charged bolt ignores part of a foe's defense, and so does Eternal Light.
 - **Overload** (Trapper): the smaller the field gets, the harder it hurts, so it is at its strongest just before Detonation.
 - **Endless Rain** (Skirmisher): each Pincushion burst makes Rain Shots last a little longer, up to a limit.
-- **Eternal Light's gate** is 8, not 9 like the other final forms: the Light Beam is lowest on the spine, so a Deadeye
-  already spends more there, and gate 9 would force a side node on it too.
+- **Final forms have gate 7**, the default. A higher one would force a side node, and then Detonation and Recall could not
+  be reached with all four abilities.
+- **Points to spare:** a pure build has 5 (Trapper), 6 (Skirmisher) or 3 (Deadeye) left at its final form. The Trapper and
+  the Skirmisher skip more of the spine, and need 4 and 5 of them to own all four abilities.
 - **Between milestone and final form** each archetype has an extra stat and version upgrade. They sit that low so that any
   two milestones still fit in 30 points.
 - **Heavy Arrow** is the Deadeye's extra change, on Arrow Rain, and locks Rain Shots: one huge arrow lands after a short
   warning, hits hard and stays as a totem with health. Foes near it take more damage from everyone.
+- **Deep Impact** (Deadeye, on Arrow Rain): the foe nearest the middle of where it lands takes double damage. It works with
+  every version of Arrow Rain: needing Heavy Arrow, it was too expensive for any build with a final form.
 - **Retrieval** (mana for walking over arrows in the ground) leaves the arrows where they are, so Recall still gets them.
 - **Bosses:** Ambush stuns them like any foe. Closing Net only slows them, it does not drag them.
 - **Full Quiver** (more arrows fall) drops a few arrows around a Heavy Arrow.
@@ -51,13 +55,6 @@ All three deal damage, each in its own way.
   faster and deal more damage. Each projectile gets this once, however many lines it crosses.
 - **No node ties two abilities together**, such as "Arrow Rain hits harder on foes your Tripwire hurt". Abilities may combine
   well by what they do, but no node says so.
-
-## Open
-
-- A pure Trapper and a pure Deadeye reach their final form with 3 points to spare, as the rules ask. A pure Skirmisher has
-  4, one too many: its signature ability is the root, so it spends less on the spine. Accepted for now.
-- Gates are set per kind of node in code (`SkillKind`, final forms at 7), so `SkillNodeBuilder` needs a way to give a node
-  its own: 9 for Detonation and Recall, 8 for Eternal Light.
 
 ## Dropped ideas
 

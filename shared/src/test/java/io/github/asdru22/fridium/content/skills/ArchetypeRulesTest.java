@@ -28,14 +28,15 @@ class ArchetypeRulesTest {
     @TestFactory
     Stream<DynamicTest> treesWithArchetypesFollowTheRules() {
         var trees = new LinkedHashMap<String, SkillTree>();
-        trees.put("planned", PlannedPaladin.tree());
+        trees.put("planned paladin", PlannedPaladin.tree());
+        trees.put("planned archer", PlannedArcher.tree());
         Arrays.stream(HeroClass.values()).map(SkillTrees::of).filter(t -> !t.archetypes().isEmpty())
             .forEach(t -> trees.put(t.hero().name(), t));
         return trees.entrySet().stream().map(e -> DynamicTest.dynamicTest(e.getKey(), () -> {
             var rules = new ArchetypeRules(e.getValue(), ArchetypeRules.BUDGET);
             assertEquals(List.of(), rules.shape());
             assertEquals(UNFINISHED.stream().map(HeroClass::name).anyMatch(e.getKey()::equals)
-                ? List.of("there must be three archetypes, one per role") : List.of(), rules.content());
+                ? List.of("there must be three archetypes") : List.of(), rules.content());
             assertEquals(List.of(), rules.builds());
         }));
     }
@@ -80,18 +81,18 @@ class ArchetypeRulesTest {
     /**
      * The rules over the planned tree with the node {@code id} changed.
      */
-    private static Edited edit(String id, UnaryOperator<PlannedPaladin.Row> change) {
+    private static Edited edit(String id, UnaryOperator<PlannedTree.Row> change) {
         return new Edited(only(id, change));
     }
 
-    private static UnaryOperator<PlannedPaladin.Row> only(String id, UnaryOperator<PlannedPaladin.Row> change) {
+    private static UnaryOperator<PlannedTree.Row> only(String id, UnaryOperator<PlannedTree.Row> change) {
         return row -> row.id().equals(id) ? change.apply(row) : row;
     }
 
     /**
      * The planned tree with rows changed, built when a rule is asked.
      */
-    private record Edited(UnaryOperator<PlannedPaladin.Row> edit) {
+    private record Edited(UnaryOperator<PlannedTree.Row> edit) {
         /**
          * Also hangs {@code id} below {@code parent}, which must be listed before it.
          */

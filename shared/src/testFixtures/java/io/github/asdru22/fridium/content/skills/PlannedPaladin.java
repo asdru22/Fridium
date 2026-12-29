@@ -1,10 +1,8 @@
 package io.github.asdru22.fridium.content.skills;
 
-import io.github.asdru22.fridium.content.abilities.Abilities;
-import io.github.asdru22.fridium.content.abilities.Ability;
+import io.github.asdru22.fridium.content.skills.PlannedTree.Row;
 import io.github.asdru22.fridium.progression.HeroClass;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
@@ -18,27 +16,8 @@ final class PlannedPaladin {
     static final Archetype WARDEN = new Archetype("warden", Archetype.Role.SUPPORT);
     static final Archetype BULWARK = new Archetype("bulwark", Archetype.Role.TANK);
 
-    /**
-     * One node: {@code below} names its parent (null for the root) and {@code touches} its ability (null for none).
-     */
-    record Row(String id, SkillKind kind, Archetype archetype, int col, int row, String below, String touches) {
-        Row at(int col, int row) {
-            return new Row(id, kind, archetype, col, row, below, touches);
-        }
-
-        Row below(String parent) {
-            return new Row(id, kind, archetype, col, row, parent, touches);
-        }
-
-        Row touching(String ability) {
-            return new Row(id, kind, archetype, col, row, below, ability);
-        }
-    }
-
-    private static final Map<String, String> COMBOS = Map.of("dash", "RRR", "totem", "RRL", "brace", "RLR",
-        "judgement", "RLL");
-
-    private static final List<Row> ROWS = List.of(
+    private static final PlannedTree PLANNED = new PlannedTree(HeroClass.PALADIN, Map.of("dash", "RRR",
+        "totem", "RRL", "brace", "RLR", "judgement", "RLL"), List.of(
         new Row("dash", SkillKind.ABILITY, null, 4, 0, null, null),
         new Row("toughness", SkillKind.STAT, null, 4, 1, "dash", null),
         new Row("totem", SkillKind.ABILITY, null, 3, 2, "toughness", null),
@@ -78,28 +57,17 @@ final class PlannedPaladin {
         new Row("challenge", SkillKind.MILESTONE, BULWARK, 8, 9, "guard", "brace"),
         new Row("shaken-faith", SkillKind.UPGRADE, BULWARK, 9, 10, "iron-will", "judgement"),
         new Row("spiked-shield", SkillKind.VERSION, BULWARK, 8, 10, "challenge", "brace"),
-        new Row("bastion", SkillKind.FINAL_FORM, BULWARK, 8, 11, "spiked-shield", "brace"));
+        new Row("bastion", SkillKind.FINAL_FORM, BULWARK, 8, 11, "spiked-shield", "brace")));
 
     static SkillTree tree() {
-        return tree(UnaryOperator.identity());
+        return PLANNED.tree();
     }
 
     /**
      * The tree with each row put through {@code edit}.
      */
     static SkillTree tree(UnaryOperator<Row> edit) {
-        var nodes = new LinkedHashMap<String, SkillNode>();
-        for (var planned : ROWS) {
-            var row = edit.apply(planned);
-            var builder = SkillNode.builder(row.id(), row.kind()).in(row.archetype()).at(row.col(), row.row());
-            if (row.below() != null) builder.below(nodes.get(row.below()));
-            Ability ability = row.kind() == SkillKind.CHANGE ? Abilities.LIGHT_BEAM : Abilities.DASH;
-            if (row.kind() == SkillKind.ABILITY) builder.casts(COMBOS.get(row.id()), ability);
-            else if (row.kind() == SkillKind.CHANGE) builder.changes(nodes.get(row.touches()), ability);
-            else if (row.touches() != null) builder.touches(nodes.get(row.touches()));
-            nodes.put(row.id(), builder.build());
-        }
-        return SkillTree.build(HeroClass.PALADIN, nodes.values().toArray(SkillNode[]::new));
+        return PLANNED.tree(edit);
     }
 
     private PlannedPaladin() {

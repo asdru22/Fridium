@@ -183,7 +183,7 @@ Cells are column, row. Heavy Arrow and Rain Shots are rivals, side by side on ro
 
 ## Steps
 
-1. **Fix the tree, and the rules it is tested by.**
+1. **Fix the tree, and the rules it is tested by.** Done.
    - The two changes above, in the drawing and in `docs/design/archer.md`.
    - `ArchetypeRules` lets roles repeat; the Javadoc of `Archetype.Role` follows.
    - `PlannedArcher`, a test class like `PlannedPaladin` with the table above. `ArchetypeRulesTest` checks it.

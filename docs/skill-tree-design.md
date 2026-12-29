@@ -112,8 +112,9 @@ the final form is a stronger version of an ability the hero already has.
 4. No node needs another archetype's change.
 5. Skipping an ability shuts off its changes, milestone and final form: an archetype whose signature ability is
    skipped cannot finish.
-6. The point budget buys roughly a third of the tree. A pure build reaches its final form with 2 or 3 points to
-   spare. A hybrid may own two milestones, but no build ever owns two final forms.
+6. The point budget buys roughly a third of the tree. A pure build has enough points to spare at its final
+   form for all four abilities, and no more than about 8. A hybrid may own two milestones, but no build ever owns two
+   final forms.
 7. Every node should be in at least one sensible build. A node in no build is dead: make it cheaper, move it or cut it.
    A node in every build is mandatory: make it a shared spine node.
 

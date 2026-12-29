@@ -7,7 +7,8 @@ package io.github.asdru22.fridium.content.skills;
  */
 public record Archetype(String id, Role role) {
     /**
-     * What a play style does for the party. A hero has one archetype of each, so any party can cover all three.
+     * What a play style does for the party. Chosen for each hero, and several of its archetypes may share one: all three
+     * of the archer deal damage.
      */
     public enum Role {
         /**
