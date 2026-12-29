@@ -10,8 +10,8 @@ how well builds cover the tree.
 - **Spine**: the middle of the tree. It holds the four abilities and a few shared stat nodes.
 - **Side node**: a node its archetype's final form does not need. Skipping it blocks nothing on the way down.
 - **Root**: the first node of the tree. It is always an ability.
-- **Archetype**: a play style of the hero (tank, damage, support). Each archetype is a **region** of the tree beside
-  the spine.
+- **Archetype**: a play style of the hero (such as tank, damage or support). Each archetype is a **region** of the tree
+  beside the spine.
 - **Signature ability**: the one ability an archetype cares about most. Its change, milestone and final form are on it.
 - **Theme**: what the archetype wants to happen in a fight (getting hit, killing, healing allies). Its nodes make that
   happen more or reward it.
@@ -41,10 +41,10 @@ how well builds cover the tree.
 
 ## The three archetypes
 
-1. Every hero has exactly three: one tank or control, one damage, one support or utility. Since no two players share
-   a hero, this lets any party cover every role.
-2. Each has a different verb (hold, hit, heal), one theme and one signature ability. Archetypes do not share a
-   signature ability. The root ability may be a signature ability.
+1. Every hero has exactly three. Their roles are chosen for each hero and may repeat: the Paladin has a tank, a damage and
+   a support archetype, while the Archer's three all deal damage, each in its own way.
+2. Each has a different verb (the Paladin: hold, hit, heal; the Archer: trap, spam, aim), one theme and one signature
+   ability. Archetypes do not share a signature ability. The root ability may be a signature ability.
 3. Each must work for a solo player, and each must give something to the party.
 4. Archetypes are never declared. A build's archetype is wherever its points went; the skill tab shows each
    archetype's counter.
@@ -120,8 +120,7 @@ the final form is a stronger version of an ability the hero already has.
 ## How to design one tree
 
 1. **Hero fantasy.** One sentence: what the hero feels like and what only it does.
-2. **Three archetypes.** For each: role (tank or control, damage, support or utility), verb, theme, signature
-   ability.
+2. **Three archetypes.** For each: role (whatever suits the hero, see above), verb, theme, signature ability.
 3. **Four abilities.** Pick the root. For each ability: its job, and the list of things every version of it will
    share (duration, area, cooldown, mana, count). Those are its shared upgrades.
 4. **Final forms first.** One per archetype, on its signature ability: the moment that says "now I am a Bulwark".
@@ -161,3 +160,23 @@ Bulwark's extra change is Taunt Totem (foes in reach must attack the totem). It 
 row, where the Warden and Bulwark regions meet, and the two lock each other: a Warden and Bulwark hybrid must pick one,
 while a pure Warden never misses it. Shared upgrades of the totem (lasts longer, more health, "+totem power") work with
 either. Judgement gets no change: every archetype only upgrades it, in a side node.
+
+## Example: Archer
+
+Agreed but not built. Every node, with its links and costs, is drawn in `design/archer-skill-tree.drawio`; the detailed
+rules of its abilities are in `design/archer.md`.
+
+The abilities, top to bottom: Arrow Rain (`RRL`, the root), Tripwire (`RLR`: an electric wire between the next two arrows
+shot), Grappling Hook (`RRR`) and Light Beam (`RLL`). The last one is a signature ability, so the abilities sit closer
+together than the Paladin's, to leave room below it.
+
+| | Trapper | Skirmisher | Deadeye |
+|---|---|---|---|
+| Role | Damage, over an area | Damage, with many arrows | Damage, with one heavy shot |
+| Signature ability | Tripwire | Arrow Rain | Light Beam |
+| Change | Electric Field | Rain Shots | Charged Shot |
+| Milestone | Closing Net | Pincushion | Overcharge |
+| Final form | Detonation | Recall | Eternal Light |
+
+Deadeye's extra change is Heavy Arrow, on Arrow Rain, next to Rain Shots on the same row; the two lock each other. The
+Grappling Hook gets no change: every archetype only upgrades it, in a side node.
