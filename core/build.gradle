@@ -18,6 +18,7 @@ dependencies {
 
   testImplementation platform("org.junit:junit-bom:5.12.2")
   testImplementation "org.junit.jupiter:junit-jupiter"
+  testImplementation "com.tngtech.archunit:archunit:$archUnitVersion"
   testRuntimeOnly "org.junit.platform:junit-platform-launcher"
   testRuntimeOnly("dev.onvoid.webrtc:webrtc-java:$webrtcVersion:${webrtcPlatform()}") { transitive = false }
 
@@ -193,7 +194,8 @@ test {
   testLogging {
     quiet {
       events 'failed'
-      exceptionFormat 'short'
+      exceptionFormat 'full'
+      stackTraceFilters 'entry_point'
     }
   }
 }

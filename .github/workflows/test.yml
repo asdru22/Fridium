@@ -1,0 +1,52 @@
+# Every push runs all tests: the game's, the structure of its code (ArchitectureTest) and the matchmaker's.
+name: Test
+
+on: push
+
+permissions:
+  contents: read
+
+# Only the newest push of a branch matters.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  game:
+    # As in release.yml: what is released is tested on Windows.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Test
+        run: .\gradlew.bat core:test
+      # The tests take what was fixed out of the baseline. Left uncommitted, it could come back unnoticed.
+      - name: Architecture baseline is up to date
+        shell: bash
+        run: |
+          changed=$(git status --porcelain -- core/src/test/resources/architecture)
+          if [ -n "$changed" ]; then
+            git diff -- core/src/test/resources/architecture
+            echo "::error::Run core:test and commit core/src/test/resources/architecture"
+            exit 1
+          fi
+  matchmaker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: matchmaker
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: matchmaker/package-lock.json
+      - run: npm ci
+      - run: npm test

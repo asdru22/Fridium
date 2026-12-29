@@ -35,3 +35,12 @@ Package layout under `core/src/main/java/io/github/asdru22/fridium/`:
 - `audio/`: client, plays sounds and music (`docs/claude/audio.md`). The server never plays or sends a sound.
 - Changing level: a tile of a `Level` in play changes only through `level/LevelChanger.change(world, TileChange)` on the server (`Match` makes one, for its systems to hold). It only opens tiles: one that would rise or close is refused (`Column.opens`), occupied or not. Actors on it fall, what has no velocity (chests, graves, stuck arrows) is put down; `NavGrid.update` follows; `Protocol.TileChanged` goes to the match's players. The client keeps two levels (`systems/net/LevelSync`): the newest, changed on arrival, only for `PredictionSystem`, and the drawn one, changed when its tick is drawn, for everything else in `GameScreen` (aim, squish, render, minimap). New client system reading the level: take the drawn one. What is worked out from the level and kept must follow in `GameScreen.tileShown`, which also plays a collapse's dust (`Dust.collapse`) and sound.
 - `physics/Collision`: how actors move through `Level` (footprint, step-up, walls, ground height). `physics/Movement` builds hero movement on it, shared by server and client prediction.
+
+## Rules the build checks
+
+`ArchitectureTest` (`core/src/test`, package `architecture`) fails on:
+
+- A class using one of a higher layer. `Layers.ORDER` lists the top packages lowest first; `Layers.TWO_WAY` the few pairs that use each other by design. A new top package needs a place in `ORDER`. Circles between packages inside one top package are not checked.
+- Code the server runs using the client's (`ServerReach`): its packages, or libGDX graphics, sound or input.
+
+What was wrong when the rules came is tolerated, one line each in `core/src/test/resources/architecture/*.txt`. When the test fails, move the code or turn the dependency around; do not add a line to those files or loosen a rule without asking the user. Fixing an old violation takes its line out on the next test run: commit the file, or the push fails. Renaming or moving a listed class counts as a new violation: edit its line by hand.
