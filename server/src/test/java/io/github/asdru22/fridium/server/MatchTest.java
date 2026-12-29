@@ -19,7 +19,6 @@ import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
-import io.github.asdru22.fridium.content.skills.CommonSkills;
 import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -227,7 +226,7 @@ class MatchTest {
         match.enter(ME, me());
         match.gainXp(ME, 1_000_000);
         double before = me().hero.getComponent(ManaComponent.class).orElseThrow().max();
-        for (var skill : List.of(CommonSkills.DAMAGE, ArcherSkills.SENTRY_TOTEM, ArcherSkills.TOTEM_MASTERY)) {
+        for (var skill : List.of(ArcherSkills.ARROW_RAIN, ArcherSkills.LIGHT_FEET, ArcherSkills.DEEP_FOCUS)) {
             var unlock = new Protocol.UnlockSkill();
             unlock.id = skill.id();
             match.handle(ME, unlock);

@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
-import io.github.asdru22.fridium.content.items.ArcherWeapons;
+import io.github.asdru22.fridium.content.items.MageWeapons;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.Hero;
@@ -25,21 +25,21 @@ class SkillTreeTest {
     /**
      * Five points, so what the tests below can afford does not change when the starting points do.
      */
-    private static SkillsComponent archerSkills() {
-        return new SkillsComponent(SkillTrees.of(HeroClass.ARCHER), 5);
+    private static SkillsComponent mageSkills() {
+        return new SkillsComponent(SkillTrees.of(HeroClass.MAGE), 5);
     }
 
     @Test
     void layoutPutsChildrenOneRowDown() {
-        var cells = SkillTrees.of(HeroClass.ARCHER).layout();
+        var cells = SkillTrees.of(HeroClass.MAGE).layout();
         var byNode = new java.util.HashMap<SkillNode, SkillTree.Cell>();
         for (var c : cells) byNode.put(c.node(), c);
         assertEquals(0, byNode.get(CommonSkills.DAMAGE).row());
-        assertEquals(1, byNode.get(ArcherSkills.ARROW_RAIN).row());
-        assertEquals(1, byNode.get(ArcherSkills.LIGHT_BEAM).row());
-        assertEquals(2, byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).row());
-        assertNotEquals(byNode.get(ArcherSkills.ARROW_RAIN).col(), byNode.get(ArcherSkills.LIGHT_BEAM).col());
-        assertEquals(byNode.get(ArcherSkills.LIGHT_BEAM).col(), byNode.get(ArcherSkills.LIGHT_BEAM_RANGE).col());
+        assertEquals(1, byNode.get(MageSkills.ARROW_RAIN).row());
+        assertEquals(1, byNode.get(MageSkills.LIGHT_BEAM).row());
+        assertEquals(2, byNode.get(MageSkills.LIGHT_BEAM_RANGE).row());
+        assertNotEquals(byNode.get(MageSkills.ARROW_RAIN).col(), byNode.get(MageSkills.LIGHT_BEAM).col());
+        assertEquals(byNode.get(MageSkills.LIGHT_BEAM).col(), byNode.get(MageSkills.LIGHT_BEAM_RANGE).col());
     }
 
     /**
@@ -59,7 +59,7 @@ class SkillTreeTest {
     @Test
     void damageSkillAddsATenth() {
         var stats = new StatsComponent().with(Stat.DAMAGE, 8);
-        var skills = archerSkills();
+        var skills = mageSkills();
         assertEquals(5, skills.points());
         assertTrue(skills.unlock(CommonSkills.DAMAGE, stats, new AbilitiesComponent()));
         assertEquals(8.8, stats.value(Stat.DAMAGE), 1e-9);
@@ -70,42 +70,42 @@ class SkillTreeTest {
     void childNeedsParentAndPoints() {
         var stats = new StatsComponent();
         var abilities = new AbilitiesComponent();
-        var skills = archerSkills();
-        assertFalse(skills.unlock(ArcherSkills.ARROW_RAIN, stats, abilities), "needs damage-1 first");
+        var skills = mageSkills();
+        assertFalse(skills.unlock(MageSkills.ARROW_RAIN, stats, abilities), "needs damage-1 first");
         assertNull(abilities.get("RRR"));
 
         skills.unlock(CommonSkills.DAMAGE, stats, abilities);
-        assertTrue(skills.unlock(ArcherSkills.ARROW_RAIN, stats, abilities));
+        assertTrue(skills.unlock(MageSkills.ARROW_RAIN, stats, abilities));
         assertNotNull(abilities.get("RRR"));
-        assertTrue(skills.unlock(ArcherSkills.ARROW_RAIN_ARROWS, stats, abilities));
+        assertTrue(skills.unlock(MageSkills.ARROW_RAIN_ARROWS, stats, abilities));
         assertEquals(5, stats.value(Stat.ARROW_RAIN_ARROWS), 1e-9);
 
         // 1 + 2 + 1 spent, 1 left: laser costs 2.
         assertEquals(1, skills.points());
-        assertFalse(skills.unlock(ArcherSkills.LIGHT_BEAM, stats, abilities));
+        assertFalse(skills.unlock(MageSkills.LIGHT_BEAM, stats, abilities));
         assertFalse(skills.unlock(CommonSkills.DAMAGE, stats, abilities), "already unlocked");
     }
 
     @Test
     void skillsSurviveRespawn() {
         var world = new World();
-        var skills = archerSkills();
-        var inventory = new InventoryComponent(HeroClass.ARCHER);
+        var skills = mageSkills();
+        var inventory = new InventoryComponent(HeroClass.MAGE);
         // The damage is all the weapon's, and the skill a share of it.
         int cell = inventory.firstFree();
-        assertTrue(inventory.store(ItemInstance.plain(ArcherWeapons.BOW)));
+        assertTrue(inventory.store(ItemInstance.plain(MageWeapons.CROOKED_STAFF)));
         assertTrue(inventory.move(cell, InventoryComponent.slotCell(EquipSlot.WEAPON)));
-        var first = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills, inventory);
+        var first = Hero.spawn(world, Heroes.MAGE, 1, 1, skills, inventory);
         var stats = first.getComponent(StatsComponent.class).orElseThrow();
         var abilities = first.getComponent(AbilitiesComponent.class).orElseThrow();
         assertNull(abilities.get("RLL"));
         double before = stats.value(Stat.DAMAGE);
         skills.unlock(CommonSkills.DAMAGE, stats, abilities);
-        skills.unlock(ArcherSkills.LIGHT_BEAM, stats, abilities);
+        skills.unlock(MageSkills.LIGHT_BEAM, stats, abilities);
         double withSkills = stats.value(Stat.DAMAGE);
         assertTrue(withSkills > before);
 
-        var second = Hero.spawn(world, Heroes.ARCHER, 1, 1, skills, inventory);
+        var second = Hero.spawn(world, Heroes.MAGE, 1, 1, skills, inventory);
         assertEquals(withSkills, second.getComponent(StatsComponent.class).orElseThrow().value(Stat.DAMAGE), 1e-9);
         assertNotNull(second.getComponent(AbilitiesComponent.class).orElseThrow().get("RLL"));
         assertEquals(2, skills.points());
@@ -212,10 +212,10 @@ class SkillTreeTest {
 
     @Test
     void anyChildSitsBelowItsDeepestParent() {
-        var cells = SkillTrees.of(HeroClass.ARCHER).layout();
+        var cells = SkillTrees.of(HeroClass.MAGE).layout();
         var byNode = new java.util.HashMap<SkillNode, SkillTree.Cell>();
         for (var c : cells) byNode.put(c.node(), c);
-        assertEquals(2, byNode.get(ArcherSkills.TOTEM_MASTERY).row());
+        assertEquals(2, byNode.get(MageSkills.TOTEM_MASTERY).row());
     }
 
     @Test

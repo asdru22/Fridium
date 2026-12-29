@@ -58,6 +58,7 @@ public final class TripwireAbility implements Ability {
     @Override
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("shots", (double) SHOTS,
+            "wait", (double) WAIT,
             "range", (double) LENGTH,
             "seconds", (double) SECONDS,
             "damage", stats.abilityDamage(DAMAGE),

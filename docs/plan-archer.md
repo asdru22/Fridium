@@ -205,9 +205,11 @@ Cells are column, row. Heavy Arrow and Rain Shots are rivals, side by side on ro
    - Left for step 5, where they are first used: `WireUpgrade`, and closing the wire into a field.
 
 4. **The new spine.** `ArcherSkills` with the seven spine nodes and no archetypes yet. The skills of the old tree go from it,
-   with the texts nobody else uses.
+   with the texts nobody else uses. Done.
+   - No text went: the Mage and the Rouge still use every one.
    - Old saves: skills a tree no longer has are dropped, and the points spent on them are given back, up to what the level
-     ever gave. Default: this needs no new `GameSave.VERSION`, and games go on.
+     ever gave. So are skills the new tree would not open, such as Light Beam without Keen Eye. Default: this needs no new
+     `GameSave.VERSION`, and games go on.
    - Until step 7 the Archer has fewer skills than before. Steps 4 and 5 should be released together.
    - Tests: an old Archer save loads with all its points.
 

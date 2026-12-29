@@ -158,7 +158,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   (level 5: second artefact slot), listed on the Level tab to spend in the class's **skill tree**. A skill needs its parent
   skills first (all of them, or for a skill where branches rejoin, any one) and either grants an ability or raises
   stats. Two ability skills of one tree with the same combo exclude each other: unlocking one locks the other for good. Some skills are shared by every class
-  (`content/skills/CommonSkills`; the paladin's tree starts at Dash instead). The paladin's four abilities are Dash, Shield
+  (`content/skills/CommonSkills`; the paladin's tree starts at Dash and the archer's at Arrow Rain instead). The paladin's four abilities are Dash, Shield
   Totem (a dome that gives allies defense), Brace (defense on itself for a while) and Judgement (marks one foe, which
   takes more damage from everyone). Beside them its tree has three archetypes. The **Vanguard**
   (damage): Dash becomes Intercept, a leap to the ally or foe nearest the cursor that passes over foes and hits everyone
@@ -173,6 +173,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   each block makes it last longer and hurts the attacker, and at the end allies behind it take no damage and what was blocked
   bursts out when it ends. The Shield Totem can become a Taunt Totem instead of a Mending Totem: foes in reach attack only it.
   A side skill makes the marked foe deal less damage. The big ones open only with enough skills of their archetype owned.
+  The archer's four abilities are Arrow Rain (arrows fall around the cursor), Tripwire (its next two shots get an electric
+  wire between them), Grappling Hook (pulls it up against the first wall or raised block toward the cursor) and Light Beam
+  (a fast bolt through many foes), with a little move speed, mana and crit chance between them. Its three archetypes are
+  still to come (`docs/plan-archer.md`).
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
   items. Items sell for coins (Shift + right click in the bag); rarity sets the price, whatever the level (`items/Rarity`).
 - **NPCs** stand in some rooms. Clicking one near by opens its window, at any time, mid-fight too; the game goes on

@@ -1,6 +1,7 @@
 # The Archer
 
-Not built yet. The tree, with every node, link and cost, is drawn in `archer-skill-tree.drawio`; the rules it follows are in
+The spine is built (`content/skills/ArcherSkills`), the archetypes are not yet (`docs/plan-archer.md`). The
+tree, with every node, link and cost, is drawn in `archer-skill-tree.drawio`; the rules it follows are in
 `docs/skill-tree-design.md`. Costs, gates and numbers are placeholders.
 
 **Fantasy:** the Archer picks the spot and the target: always out of reach, and whatever it aims at dies first.

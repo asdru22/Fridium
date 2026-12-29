@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.server.save;
 
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
+import io.github.asdru22.fridium.content.skills.ArcherSkills;
+import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
@@ -41,11 +43,53 @@ class HeroSheetDataTest {
         assertEquals(LevelCurve.xpToNext(2) - 1, data.toStart().xp());
     }
 
+    /**
+     * A save from before the archer had a tree of its own: its first skill is gone, some abilities now hang below skills
+     * it never had, and Arrow Rain costs less than it did.
+     */
     @Test
-    void anUnknownSkillIsRefused() {
+    void anOldArcherLoadsWithAllItsPoints() {
+        var data = new HeroSheetData();
+        data.hero = HeroClass.ARCHER;
+        data.level = 12;
+        data.skillPoints = 1;
+        data.skills = new String[]{"damage-1", "arrow-rain", "arrow-rain-arrows", "light-beam", "light-beam-bounce",
+            "healing-totem", "totem-mastery"};
+        var skills = data.toStart().newSkills();
+        assertArrayEquals(new String[]{ArcherSkills.ARROW_RAIN.id()}, skills.unlockedIds());
+        assertEquals(LevelRewards.skillPoints(12), skills.points() + ArcherSkills.ARROW_RAIN.cost());
+    }
+
+    @Test
+    void aSkillItsTreeDoesNotHaveIsDroppedAndTheOthersKept() {
         var data = paladin();
-        data.skills = new String[]{"no_such_skill"};
-        assertThrows(IllegalArgumentException.class, data::toStart);
+        data.level = 5;
+        data.skills = new String[]{PaladinSkills.DASH.id(), "no_such_skill", PaladinSkills.TOUGHNESS.id()};
+        var skills = data.toStart().newSkills();
+        assertArrayEquals(new String[]{PaladinSkills.DASH.id(), PaladinSkills.TOUGHNESS.id()}, skills.unlockedIds());
+        assertEquals(LevelRewards.skillPoints(5) - PaladinSkills.DASH.cost() - PaladinSkills.TOUGHNESS.cost(),
+            skills.points());
+    }
+
+    /**
+     * Only a dropped skill gives points back: a hero may have had fewer than its level gives.
+     */
+    @Test
+    void pointsStayAsTheyWereWhenEverySkillIsKept() {
+        var data = paladin();
+        data.level = 5;
+        data.skillPoints = 2;
+        data.skills = new String[]{PaladinSkills.DASH.id()};
+        assertEquals(2, data.toStart().skillPoints());
+    }
+
+    @Test
+    void droppedSkillsNeverGiveMorePointsThanTheLevelDid() {
+        var data = paladin();
+        data.level = 1;
+        data.skillPoints = 50;
+        data.skills = new String[]{"no_such_skill", "nor_this_one"};
+        assertEquals(LevelRewards.skillPoints(1), data.toStart().skillPoints());
     }
 
     @Test

@@ -90,8 +90,8 @@ final class Party {
      * The game {@code save} kept, going on being saved in {@code store}: every saved hero is kept in {@code room} for
      * its player, and the record goes on from the saved totals.
      *
-     * @throws IllegalArgumentException if the save is from another version, has a hero with no player id, or names a
-     *                                  skill, item, enchantment or effect that does not exist
+     * @throws IllegalArgumentException if the save is from another version, has a hero with no player id, or names an
+     *                                  item, enchantment or effect that does not exist
      */
     static Party restore(Room room, SaveStore store, GameSave save, LongSupplier clock) {
         // Newer ones too: what this version does not know of them would be gone with the next save.

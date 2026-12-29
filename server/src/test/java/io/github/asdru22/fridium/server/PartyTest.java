@@ -226,7 +226,7 @@ class PartyTest {
     void aSaveNamingUnknownContentIsRefused() {
         started(new Room(2)).save();
         GameSave save = store.load("game");
-        save.heroes[0].sheet.skills = new String[]{"no_such_skill"};
+        save.heroes[0].sheet.worn[0].id = "no_such_item";
         assertThrows(IllegalArgumentException.class, () -> Party.restore(new Room(2), store, save, () -> now));
     }
 

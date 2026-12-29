@@ -5,7 +5,6 @@ import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
-import io.github.asdru22.fridium.content.skills.CommonSkills;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -152,7 +151,8 @@ class HeroSheetTest {
         var hero = HeroSheet.of(HeroStart.basic(HeroClass.ARCHER));
         hero.gainXp(Integer.MAX_VALUE / 2);
         var body = hero.spawn(world, 1, 1);
-        var order = List.of(CommonSkills.DAMAGE, ArcherSkills.HEALING_TOTEM, ArcherSkills.LIGHT_BEAM, ArcherSkills.ARROW_RAIN);
+        var order = List.of(ArcherSkills.ARROW_RAIN, ArcherSkills.LIGHT_FEET, ArcherSkills.DEEP_FOCUS, ArcherSkills.GRAPPLING_HOOK,
+            ArcherSkills.TRIPWIRE);
         for (var node : order) assertFalse(hero.unlockSkill(node.id(), body).isEmpty(), node.id());
         var loaded = HeroSheet.of(hero.toData().toStart());
         assertArrayEquals(order.stream().map(SkillNode::id).toArray(), loaded.skills().unlockedIds());

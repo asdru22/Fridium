@@ -6,27 +6,27 @@ import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 
 /**
- * The archer's skills and the {@link #TREE} they form.
+ * The archer's skills and the {@link #TREE} they form ({@code docs/plan-archer.md}): so far its spine, the four abilities
+ * and the shared stats between them. Its root is {@link #ARROW_RAIN}.
  */
 public final class ArcherSkills {
-    public static final SkillNode ARROW_RAIN = SkillNode.ability("arrow-rain", 2, "RRR", Abilities.ARROW_RAIN, CommonSkills.DAMAGE);
-    public static final SkillNode ARROW_RAIN_ARROWS = SkillNode.of("arrow-rain-arrows", 1, s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 5, s), ARROW_RAIN);
-    public static final SkillNode LIGHT_BEAM = SkillNode.ability("light-beam", 2, "RLL", Abilities.LIGHT_BEAM, CommonSkills.DAMAGE);
-    public static final SkillNode LIGHT_BEAM_RANGE = SkillNode.of("light-beam-range", 1, s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), LIGHT_BEAM);
-    public static final SkillNode LIGHT_BEAM_BOUNCE = SkillNode.of("light-beam-bounce", 2, s -> StatNode.flat(Stat.LIGHT_BEAM_BOUNCES, 10, s), LIGHT_BEAM);
-    /**
-     * Sentry and healing totem share a combo, so the archer picks one ({@link SkillTree#rivals}); either leads to
-     * {@link #TOTEM_MASTERY}.
-     */
-    public static final SkillNode SENTRY_TOTEM = SkillNode.ability("sentry-totem", 2, "RLR", Abilities.SENTRY_TOTEM,
-        CommonSkills.DAMAGE);
-    public static final SkillNode HEALING_TOTEM = SkillNode.ability("healing-totem", 2, "RLR", Abilities.HEALING_TOTEM,
-        CommonSkills.DAMAGE);
-    public static final SkillNode TOTEM_MASTERY = SkillNode.of("totem-mastery", 1, s -> StatNode.flat(Stat.MAX_MANA, 20, s),
-        Need.any(SENTRY_TOTEM, HEALING_TOTEM));
+    public static final SkillNode ARROW_RAIN = SkillNode.builder("arrow-rain", SkillKind.ABILITY).at(4, 0)
+        .casts("RRL", Abilities.ARROW_RAIN).build();
+    public static final SkillNode LIGHT_FEET = SkillNode.builder("light-feet", SkillKind.STAT).at(4, 1)
+        .below(ARROW_RAIN).stats(s -> StatNode.flat(Stat.MOVE_SPEED, 0.3, s)).build();
+    public static final SkillNode TRIPWIRE = SkillNode.builder("tripwire", SkillKind.ABILITY).at(3, 2)
+        .below(LIGHT_FEET).casts("RLR", Abilities.TRIPWIRE).build();
+    public static final SkillNode DEEP_FOCUS = SkillNode.builder("deep-focus", SkillKind.STAT).at(4, 3)
+        .below(LIGHT_FEET).stats(s -> StatNode.flat(Stat.MAX_MANA, 20, s)).build();
+    public static final SkillNode GRAPPLING_HOOK = SkillNode.builder("grappling-hook", SkillKind.ABILITY).at(3, 4)
+        .below(DEEP_FOCUS).casts("RRR", Abilities.GRAPPLING_HOOK).build();
+    public static final SkillNode KEEN_EYE = SkillNode.builder("keen-eye", SkillKind.STAT).at(4, 5)
+        .below(DEEP_FOCUS).stats(s -> StatNode.flat(Stat.CRIT_CHANCE, 0.05, s)).build();
+    public static final SkillNode LIGHT_BEAM = SkillNode.builder("light-beam", SkillKind.ABILITY).at(3, 6)
+        .below(KEEN_EYE).casts("RLL", Abilities.LIGHT_BEAM).build();
 
-    public static final SkillTree TREE = SkillTree.of(HeroClass.ARCHER, CommonSkills.DAMAGE, ARROW_RAIN, ARROW_RAIN_ARROWS, LIGHT_BEAM,
-        LIGHT_BEAM_RANGE, LIGHT_BEAM_BOUNCE, SENTRY_TOTEM, HEALING_TOTEM, TOTEM_MASTERY);
+    public static final SkillTree TREE = SkillTree.of(HeroClass.ARCHER, ARROW_RAIN, LIGHT_FEET, TRIPWIRE, DEEP_FOCUS,
+        GRAPPLING_HOOK, KEEN_EYE, LIGHT_BEAM);
 
     private ArcherSkills() {
     }

@@ -39,24 +39,37 @@ public final class HeroSheetData {
     /**
      * What a new sheet made from this starts with. Values out of the rules' range are brought into it: level within
      * {@link LevelCurve#MAX_LEVEL}, XP short of the next level, coins and points not below 0, and no more points than
-     * the level ever gave.
+     * the level ever gave. Skills the hero could not unlock in its tree any more are dropped and their points given
+     * back: a tree that changed is no reason to lose a game.
      *
-     * @throws IllegalArgumentException for a missing hero class, or an id no skill, item or enchantment has,
-     *                                  or a worn item with no slot or in the same one as another
+     * @throws IllegalArgumentException for a missing hero class, or an id no item or enchantment has, or a worn item
+     *                                  with no slot or in the same one as another
      */
     public HeroStart toStart() {
         if (hero == null) throw new IllegalArgumentException("Save names no hero class");
         int lv = Math.clamp(level, 0, LevelCurve.MAX_LEVEL);
         int toNext = lv >= LevelCurve.MAX_LEVEL ? 0 : LevelCurve.xpToNext(lv);
         int x = toNext == 0 ? 0 : Math.clamp(xp, 0, toNext - 1);
-        var tree = SkillTrees.of(hero);
-        var picked = new ArrayList<SkillNode>();
-        for (var id : skills) picked.add(tree.require(id));
+        var picked = keptSkills();
         int earned = LevelRewards.skillPoints(lv);
         int spent = picked.stream().mapToInt(SkillNode::cost).sum();
-        int points = Math.clamp(skillPoints, 0, Math.max(0, earned - spent));
+        int left = Math.max(0, earned - spent);
+        // What a dropped skill cost is not known any more, so all points not spent on the kept ones are given back.
+        int points = picked.size() < skills.length ? left : Math.clamp(skillPoints, 0, left);
         return new HeroStart(hero, lv, x, Math.max(0, coins), SkillPick.of(picked.toArray(SkillNode[]::new)), points,
             worn(), items(bag));
+    }
+
+    /**
+     * Those of {@link #skills} the hero's tree still has and lets it unlock after the ones kept before them, in unlock
+     * order.
+     */
+    private List<SkillNode> keptSkills() {
+        var tree = SkillTrees.of(hero);
+        var kept = new ArrayList<SkillNode>();
+        for (var id : skills)
+            tree.get(id).filter(node -> !kept.contains(node) && tree.open(node, kept)).ifPresent(kept::add);
+        return kept;
     }
 
     private Map<EquipSlot, ItemInstance> worn() {

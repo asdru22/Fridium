@@ -48,7 +48,7 @@ class DescriptionsTest {
     @Test
     void statSkillNamesItsOwnModifier() {
         assertEquals("Raises your max mana by 20.",
-            Descriptions.of(ArcherSkills.TOTEM_MASTERY.description(), new StatsComponent()));
+            Descriptions.of(ArcherSkills.DEEP_FOCUS.description(), new StatsComponent()));
     }
 
     @Test

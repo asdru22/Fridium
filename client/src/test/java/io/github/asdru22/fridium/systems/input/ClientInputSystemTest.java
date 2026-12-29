@@ -15,7 +15,6 @@ import io.github.asdru22.fridium.components.net.AttackAnswerComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
-import io.github.asdru22.fridium.content.skills.CommonSkills;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.kryo.KryoConnector;
@@ -55,12 +54,12 @@ class ClientInputSystemTest {
     @Test
     void noComboWithoutAnAbility() {
         assertEquals("", comboAfterRightClick());
-        assertEquals("", comboAfterRightClick(CommonSkills.DAMAGE.id()));
+        assertEquals("", comboAfterRightClick(ArcherSkills.LIGHT_FEET.id()));
     }
 
     @Test
     void rightClickStartsAComboWithAnAbility() {
-        assertEquals("R", comboAfterRightClick(CommonSkills.DAMAGE.id(), ArcherSkills.ARROW_RAIN.id()));
+        assertEquals("R", comboAfterRightClick(ArcherSkills.ARROW_RAIN.id(), ArcherSkills.LIGHT_FEET.id()));
     }
 
     /**
