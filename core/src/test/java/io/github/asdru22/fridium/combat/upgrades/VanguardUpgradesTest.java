@@ -26,7 +26,6 @@ import io.github.asdru22.fridium.content.abilities.LeapAbility;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
 import io.github.asdru22.fridium.stats.Stat;
@@ -80,7 +79,7 @@ class VanguardUpgradesTest {
             .addComponent(AbilitiesComponent.class, new AbilitiesComponent())
             .addComponent(ManaComponent.class, new ManaComponent(1000))
             .addComponent(AimComponent.class, new AimComponent())
-            .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY))
+            .addComponent(GravityComponent.class, new GravityComponent(GravityComponent.ACTOR))
             .addComponent(VelocityComponent.class, new VelocityComponent());
     }
 

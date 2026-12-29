@@ -10,11 +10,11 @@ import io.github.asdru22.fridium.components.ability.LeapChainComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -53,7 +53,7 @@ public final class LeapAbility implements Ability {
     /**
      * Tiles per second upward at the start: back on level ground just as the leap ends.
      */
-    private static final float RISE = Hero.GRAVITY * SECONDS / 2;
+    private static final float RISE = GravityComponent.ACTOR * SECONDS / 2;
     private static final Impact IMPACT = new Impact(15, 1);
 
     @Override

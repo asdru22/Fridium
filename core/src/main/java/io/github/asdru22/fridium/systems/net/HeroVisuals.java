@@ -18,7 +18,6 @@ import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.render.MapMark;
@@ -61,7 +60,7 @@ final class HeroVisuals implements ReplicaVisuals {
             .addComponent(PredictionComponent.class, new PredictionComponent())
             .addComponent(WasdMovementComponent.class, new WasdMovementComponent(s.moveSpeed))
             .addComponent(JumpComponent.class, new JumpComponent(s.jumpSpeed))
-            .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY));
+            .addComponent(GravityComponent.class, new GravityComponent(GravityComponent.ACTOR));
     }
 
     @Override

@@ -35,7 +35,7 @@ public final class Creature {
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             // Same fall as a hero's.
-            .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY))
+            .addComponent(GravityComponent.class, new GravityComponent(GravityComponent.ACTOR))
             .addComponent(FacingComponent.class, new FacingComponent(facing))
             .addComponent(StatsComponent.class, stats)
             .addComponent(EffectsComponent.class, effects)

@@ -39,11 +39,6 @@ import java.util.List;
  * it is being built.
  */
 public final class Hero {
-    /**
-     * Downward acceleration, in tiles per second squared. Clients predict their own hero with it, so keep it shared;
-     * walking and jump speed are stats ({@link Stat#MOVE_SPEED}, {@link Stat#JUMP_STRENGTH}).
-     */
-    public static final float GRAVITY = 30;
 
     private Hero() {
     }
@@ -60,7 +55,7 @@ public final class Hero {
         var hero = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VelocityComponent.class, new VelocityComponent())
-            .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
+            .addComponent(GravityComponent.class, new GravityComponent(GravityComponent.ACTOR))
             .addComponent(WasdMovementComponent.class, new WasdMovementComponent((float) stats.value(Stat.MOVE_SPEED)))
             .addComponent(JumpComponent.class, new JumpComponent((float) stats.value(Stat.JUMP_STRENGTH)))
             .addComponent(PlayerComponent.class, new PlayerComponent())

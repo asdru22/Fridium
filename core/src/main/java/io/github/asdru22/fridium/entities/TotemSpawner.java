@@ -55,7 +55,7 @@ public final class TotemSpawner {
         var totem = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
-            .addComponent(GravityComponent.class, new GravityComponent(Hero.GRAVITY))
+            .addComponent(GravityComponent.class, new GravityComponent(GravityComponent.ACTOR))
             .addComponent(TotemComponent.class, planted)
             .addComponent(HealthComponent.class,
                 new HealthComponent(Combat.stat(owner, Stat.MAX_HEALTH) * def.healthShare() * boost.health()))

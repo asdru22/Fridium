@@ -116,7 +116,7 @@ public enum Stat {
     COIN_PICKUP_RANGE(OTHER, 0),
     /**
      * Upward speed a jump starts with, in tiles per second: how high a hero jumps, under
-     * {@link io.github.asdru22.fridium.entities.Hero#GRAVITY}.
+     * {@link io.github.asdru22.fridium.components.physics.GravityComponent#ACTOR}.
      */
     JUMP_STRENGTH(OTHER, 0),
     /**
