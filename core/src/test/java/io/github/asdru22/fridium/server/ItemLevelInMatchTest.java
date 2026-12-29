@@ -1,11 +1,11 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.items.ItemInstance;

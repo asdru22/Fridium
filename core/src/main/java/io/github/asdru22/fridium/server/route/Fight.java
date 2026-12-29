@@ -1,11 +1,11 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.route.ContentKind;
 import io.github.asdru22.fridium.content.route.MobGroups;
 import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.content.route.RouteTunings;
-import io.github.asdru22.fridium.level.MarkerKind;
 
 import java.util.List;
 import java.util.SplittableRandom;

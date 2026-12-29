@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.level;
+package io.github.asdru22.fridium.content.level;
 
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 
@@ -6,9 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The blocks stacked on one tile of a {@link io.github.asdru22.fridium.Level} and what follows from them: how high it
- * is, where it leaves room to stand, and whether anyone may enter it at all. Never changes: a tile that changes gets
- * another one, so levels may share them.
+ * The blocks stacked on one tile of a {@link Level} and what follows from them:
+ * how high it is, where it leaves room to stand, and whether anyone may enter it at all. Never changes: a tile that
+ * changes gets another one, so levels may share them.
  */
 public final class Column {
     /**

@@ -1,10 +1,10 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 
 import java.util.Map;
 

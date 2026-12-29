@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.AttackClock;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.CombatRecord;
@@ -29,6 +28,7 @@ import io.github.asdru22.fridium.content.abilities.AbilityUpgrade;
 import io.github.asdru22.fridium.content.abilities.JudgementAbility;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;

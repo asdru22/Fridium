@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.artefacts.PlantTotem;
 import io.github.asdru22.fridium.combat.dashes.Passing;
 import io.github.asdru22.fridium.components.ability.DashComponent;
@@ -9,6 +8,7 @@ import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;

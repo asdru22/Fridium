@@ -4,10 +4,10 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.DecoOffsets;
 

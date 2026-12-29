@@ -1,14 +1,14 @@
 package io.github.asdru22.fridium.level.terrain;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.route.MobGroups;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.TerrainDef;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.AreaPlaces;
 import io.github.asdru22.fridium.level.area.DoorSpot;

@@ -1,12 +1,13 @@
 package io.github.asdru22.fridium.editor;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.RoomPlacement;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.RoomPlacement;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -136,7 +137,7 @@ class EditorMapTest {
         map.place(f, g, Blocks.DIRT);
         map.breakAt(f, g, 0);
         var level = map.toLevel();
-        var read = io.github.asdru22.fridium.level.LevelFormat.read(io.github.asdru22.fridium.level.LevelFormat.writeCompact(level));
+        var read = LevelFormat.read(LevelFormat.writeCompact(level));
         assertEquals(List.of(Blocks.AIR, Blocks.DIRT), read.column(8, 8));
         assertEquals(2, read.top(8, 8));
     }

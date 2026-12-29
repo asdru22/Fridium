@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.route.RoomId;
@@ -7,7 +8,6 @@ import io.github.asdru22.fridium.content.route.RoomOdds;
 import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.content.route.ZoneDepth;
-import io.github.asdru22.fridium.level.RoomPlacement;
 
 import java.util.List;
 import java.util.Optional;

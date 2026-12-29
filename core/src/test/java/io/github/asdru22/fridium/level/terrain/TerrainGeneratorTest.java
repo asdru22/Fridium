@@ -1,9 +1,12 @@
 package io.github.asdru22.fridium.level.terrain;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.route.MobGroups;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.Hills;
@@ -12,9 +15,6 @@ import io.github.asdru22.fridium.content.terrain.Outline;
 import io.github.asdru22.fridium.content.terrain.Scatter;
 import io.github.asdru22.fridium.content.terrain.TerrainDef;
 import io.github.asdru22.fridium.content.terrain.Terrains;
-import io.github.asdru22.fridium.level.LevelFormat;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.area.DoorSpot;
 import io.github.asdru22.fridium.net.Network;
 import org.junit.jupiter.api.BeforeAll;

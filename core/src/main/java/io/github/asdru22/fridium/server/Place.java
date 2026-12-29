@@ -2,11 +2,11 @@ package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.route.RoomId;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.server.route.DoorPlan;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.route.Route;

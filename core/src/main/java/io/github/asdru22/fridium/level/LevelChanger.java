@@ -1,10 +1,11 @@
 package io.github.asdru22.fridium.level;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
@@ -13,10 +14,11 @@ import io.github.asdru22.fridium.physics.Ground;
  * Server side: the one way a level changes while it is played, for whatever makes it, such as a boss that runs into a
  * pillar. Each {@link io.github.asdru22.fridium.server.Match} has one, for its systems to hold.
  * <p>
- * A level in play only ever opens up ({@link Column#opens}): a pillar may fall and a hill may sink, but a tile that
- * would rise, or close, is refused, whether anyone is on it or not. It would bury who stands there, and also what is not
- * there to be seen: a grave whose player is away, the home a mob walks back to, the door a party comes in by. So nobody
- * is ever inside a block after a change, on the server or on a client that hears of it later.
+ * A level in play only ever opens up ({@link io.github.asdru22.fridium.content.level.Column#opens}): a pillar may fall
+ * and a hill may sink, but a tile that would rise, or close, is refused, whether anyone is on it or not. It would bury
+ * who stands there, and also what is not there to be seen: a grave whose player is away, the home a mob walks back to,
+ * the door a party comes in by. So nobody is ever inside a block after a change, on the server or on a client that
+ * hears of it later.
  */
 public final class LevelChanger {
     private final Level level;

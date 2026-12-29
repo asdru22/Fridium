@@ -5,7 +5,8 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
 import java.util.List;
 
 /**
- * One kind of block a level is built from. A tile of a {@link io.github.asdru22.fridium.Level} is a stack of them.
+ * One kind of block a level is built from. A tile of a {@link io.github.asdru22.fridium.content.level.Level} is a stack
+ * of them.
  *
  * @param id     name in saved maps and over the network
  * @param sprite drawn at the block's place; its cube sits at the bottom of the sprite, so a half block's top is

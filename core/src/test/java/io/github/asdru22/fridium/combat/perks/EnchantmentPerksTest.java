@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.combat.perks;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -26,6 +25,7 @@ import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;

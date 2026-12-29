@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -8,6 +7,7 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.sets.ArmorSets;

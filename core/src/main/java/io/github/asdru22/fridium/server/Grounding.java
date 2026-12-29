@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;

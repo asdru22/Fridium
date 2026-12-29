@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
 import io.github.asdru22.fridium.combat.artefacts.PlantTotem;
 import io.github.asdru22.fridium.combat.artefacts.ShootBolt;
@@ -33,6 +32,7 @@ import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.Armor;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.content.totems.TotemBoost;

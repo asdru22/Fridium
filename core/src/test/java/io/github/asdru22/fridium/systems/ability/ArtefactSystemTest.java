@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.systems.ability;
 
 import io.github.asdru22.fridium.content.items.TestItems;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
@@ -25,6 +24,7 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.EquipSlot;

@@ -8,11 +8,11 @@ import io.github.asdru22.fridium.components.inventory.ItemComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.net.OwnerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SavedItem;
 

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.net;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Slam;
@@ -12,6 +11,7 @@ import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.enemies.GroundSlam;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.net.Network;

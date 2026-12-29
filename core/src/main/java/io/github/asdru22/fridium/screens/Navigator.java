@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Screen;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.client.Session;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.save.GameSave;
 

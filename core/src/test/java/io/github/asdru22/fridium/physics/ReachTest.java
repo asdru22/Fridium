@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.physics;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import org.junit.jupiter.api.Test;
+import io.github.asdru22.fridium.content.level.Level;
 
 import static org.junit.jupiter.api.Assertions.*;
 

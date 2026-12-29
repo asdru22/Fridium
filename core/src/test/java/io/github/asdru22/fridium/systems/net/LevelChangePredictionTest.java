@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent.PendingInput;
@@ -9,8 +8,9 @@ import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.AirJumps;
 import io.github.asdru22.fridium.physics.Movement;

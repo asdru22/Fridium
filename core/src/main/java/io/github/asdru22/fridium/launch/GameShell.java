@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.launch;
 
 import com.badlogic.gdx.Screen;
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.screens.Navigator;

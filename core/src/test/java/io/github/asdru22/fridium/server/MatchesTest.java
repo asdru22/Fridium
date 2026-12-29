@@ -1,8 +1,10 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
@@ -16,8 +18,6 @@ import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.level.MapFiles;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;

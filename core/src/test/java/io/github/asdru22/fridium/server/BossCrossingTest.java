@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ai.CalledComponent;
 import io.github.asdru22.fridium.components.ai.ReinforcementsComponent;
 import io.github.asdru22.fridium.components.combat.BossComponent;
@@ -13,10 +12,11 @@ import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;

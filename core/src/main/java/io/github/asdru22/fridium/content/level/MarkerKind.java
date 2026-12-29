@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.level;
+package io.github.asdru22.fridium.content.level;
 
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;

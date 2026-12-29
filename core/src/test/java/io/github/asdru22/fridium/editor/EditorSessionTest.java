@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.editor;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.npcs.Npcs;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.text.Text;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

@@ -1,10 +1,10 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.route.ContentKind;
 
-import io.github.asdru22.fridium.Level;
 
 import java.util.List;
 import java.util.Locale;

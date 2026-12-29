@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.ai;
 
-import io.github.asdru22.fridium.Level;
 import org.junit.jupiter.api.Test;
+import io.github.asdru22.fridium.content.level.Level;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

@@ -1,11 +1,11 @@
 package io.github.asdru22.fridium.level.castle;
 
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.route.MobGroup;
 import io.github.asdru22.fridium.content.route.MobGroups;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.AreaPlaces;
 import io.github.asdru22.fridium.level.area.Muster;

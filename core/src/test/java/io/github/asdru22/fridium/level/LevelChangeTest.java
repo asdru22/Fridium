@@ -1,9 +1,14 @@
 package io.github.asdru22.fridium.level;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
+import io.github.asdru22.fridium.content.level.Column;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.TileChange;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

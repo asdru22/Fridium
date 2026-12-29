@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.GridPoint2;
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.LevelChanger;

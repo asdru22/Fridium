@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.combat.perks;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.*;
 import io.github.asdru22.fridium.components.ability.*;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
@@ -22,6 +21,7 @@ import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.content.items.MageWeapons;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.items.RougeWeapons;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;

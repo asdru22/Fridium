@@ -1,8 +1,9 @@
 package io.github.asdru22.fridium.level;
 
 import com.badlogic.gdx.math.GridPoint2;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.TileChange;
 
 import java.util.ArrayList;
 import java.util.List;

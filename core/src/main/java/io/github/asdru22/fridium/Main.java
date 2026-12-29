@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.audio.GdxSpeaker;
 import io.github.asdru22.fridium.audio.Mood;
 import io.github.asdru22.fridium.audio.MusicPlayer;
 import io.github.asdru22.fridium.audio.SoundBoard;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.editor.EditorMap;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.SpriteAtlas;

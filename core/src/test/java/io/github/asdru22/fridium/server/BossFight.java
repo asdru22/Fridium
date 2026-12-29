@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.ReinforcementsComponent;
 import io.github.asdru22.fridium.components.combat.BossComponent;
@@ -15,6 +14,7 @@ import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.StunnedComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.ItemInstance;

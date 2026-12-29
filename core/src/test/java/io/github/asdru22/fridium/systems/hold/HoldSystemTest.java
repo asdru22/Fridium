@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.hold;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
@@ -9,6 +8,7 @@ import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;

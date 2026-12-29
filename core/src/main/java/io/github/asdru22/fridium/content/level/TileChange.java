@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.level;
+package io.github.asdru22.fridium.content.level;
 
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.decos.DecoDef;
@@ -11,8 +11,8 @@ import java.util.List;
  * Tile (f, g) of a level in play becomes a stack of {@code blocks} under {@code deco}, whatever it was: a stone pillar
  * becomes the floor it stood on. It says all of the tile, not the difference, so what a level looks like never depends
  * on how often or in which order the changes of other tiles came. The server, its clients and a room rebuilt from the
- * save all make it with {@link io.github.asdru22.fridium.Level#change}. Blocks and decoration travel and are saved by
- * id, as {@link LevelFormat} writes them.
+ * save all make it with {@link Level#change}. Blocks and decoration travel and
+ * are saved by id, as {@link LevelFormat} writes them.
  *
  * @param blocks bottom first; none for a hole
  * @param deco   null for none

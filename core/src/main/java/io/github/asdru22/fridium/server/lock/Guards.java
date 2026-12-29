@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server.lock;
 
-import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.level.MobCamps;
 
 import java.util.Comparator;

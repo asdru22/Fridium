@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.components.inventory;
 
 import com.badlogic.gdx.utils.IntSet;
+import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.level.Marker;
 
 import java.util.Set;
 

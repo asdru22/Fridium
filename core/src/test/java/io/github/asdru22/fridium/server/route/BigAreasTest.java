@@ -1,6 +1,10 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.route.RoomId;
@@ -8,10 +12,6 @@ import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
 import io.github.asdru22.fridium.content.terrain.Terrains;
-import io.github.asdru22.fridium.level.LevelFormat;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.RoomPlacement;
 import io.github.asdru22.fridium.level.RoomTemplate;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.area.Spot;

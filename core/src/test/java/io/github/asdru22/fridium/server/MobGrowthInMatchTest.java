@@ -1,13 +1,13 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.progression.MobGrowth;

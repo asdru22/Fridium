@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.net.rtc;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.client.GameClient;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.net.JoinFailure;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;

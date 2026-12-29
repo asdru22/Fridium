@@ -10,8 +10,8 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
+import io.github.asdru22.fridium.content.level.Level;
 
 import java.util.ArrayList;
 import java.util.HashMap;

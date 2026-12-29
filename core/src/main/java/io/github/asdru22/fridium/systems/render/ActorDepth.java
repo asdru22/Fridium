@@ -4,7 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
 

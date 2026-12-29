@@ -1,11 +1,11 @@
 package io.github.asdru22.fridium.systems.animation;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.animation.SquishComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;

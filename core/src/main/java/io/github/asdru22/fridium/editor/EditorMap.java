@@ -1,14 +1,14 @@
 package io.github.asdru22.fridium.editor;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.RoomPlacement;
-import io.github.asdru22.fridium.level.SpawnPool;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.RoomPlacement;
+import io.github.asdru22.fridium.content.level.SpawnPool;
 
 import java.util.*;
 

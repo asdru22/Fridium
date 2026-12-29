@@ -2,9 +2,9 @@ package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.PlayerIds;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Reach;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.OwnerComponent;

@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.components.net.NetKind;
-import io.github.asdru22.fridium.level.Marker;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.physics.Reach;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;

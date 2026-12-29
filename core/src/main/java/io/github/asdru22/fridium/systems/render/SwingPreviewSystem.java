@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.render;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.Controls;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -9,6 +8,7 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Collision;

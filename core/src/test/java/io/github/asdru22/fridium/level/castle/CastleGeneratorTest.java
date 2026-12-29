@@ -1,18 +1,18 @@
 package io.github.asdru22.fridium.level.castle;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.SpawnPool;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
 import io.github.asdru22.fridium.content.terrain.Garrison;
 import io.github.asdru22.fridium.content.terrain.Span;
 import io.github.asdru22.fridium.content.terrain.Terrains;
-import io.github.asdru22.fridium.level.LevelFormat;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.SpawnPool;
 import io.github.asdru22.fridium.net.Network;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

@@ -1,12 +1,3 @@
-Level uses content.blocks.BlockDef, of a higher layer
-Level uses content.blocks.Blocks, of a higher layer
-Level uses content.decos.DecoDef, of a higher layer
-Level uses content.enemies.Enemies, of a higher layer
-Level uses level.Column, of a higher layer
-Level uses level.Marker, of a higher layer
-Level uses level.MarkerKind, of a higher layer
-Level uses level.SpawnPool, of a higher layer
-Level uses level.TileChange, of a higher layer
 ai.AttackChance uses combat.Combat, of a higher layer
 ai.Targeting uses combat.Combat, of a higher layer
 ai.Targeting uses combat.Team, of a higher layer
@@ -24,11 +15,8 @@ combat.strikes.ShotBlow uses entities.ProjectileSpawner, of a higher layer
 combat.totems.ShootNearest uses entities.ProjectileSpawner, of a higher layer
 components.combat.FoesComponent uses ai.Targeting, of a higher layer
 components.combat.RepeatShotsComponent uses entities.WeaponShot, of a higher layer
-components.inventory.ChestComponent uses level.Marker, of a higher layer
 components.inventory.InventoryComponent uses net.Protocol, of a higher layer
 components.level.DoorComponent uses entities.DoorLook, of a higher layer
-components.level.DoorComponent uses level.Marker, of a higher layer
-components.level.SpawnMarkerComponent uses level.Marker, of a higher layer
 components.net.PlayerInputComponent uses net.Protocol, of a higher layer
 components.progression.ProgressViewComponent uses net.Protocol, of a higher layer
 components.render.FlightTarget uses IsoView, of a higher layer
@@ -40,9 +28,7 @@ content.abilities.SummonAbility uses entities.PetSpawner, of a higher layer
 content.abilities.TotemAbility uses entities.TotemSpawner, of a higher layer
 content.terrain.CastleDef uses level.area.AreaOrder, of a higher layer
 content.terrain.CastleDef uses level.castle.CastleGenerator, of a higher layer
-content.terrain.Garrison uses level.SpawnPool, of a higher layer
 content.terrain.Terrain uses level.area.AreaOrder, of a higher layer
-content.terrain.TerrainBuilder uses level.SpawnPool, of a higher layer
 content.terrain.TerrainDef uses level.area.AreaOrder, of a higher layer
 content.terrain.TerrainDef uses level.terrain.TerrainGenerator, of a higher layer
 entities.ProjectileSprites uses IsoView, of a higher layer

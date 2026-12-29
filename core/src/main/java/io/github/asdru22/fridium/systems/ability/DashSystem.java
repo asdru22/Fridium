@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.systems.ability;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.DashHits;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -9,6 +8,7 @@ import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.DashUpgrade;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;

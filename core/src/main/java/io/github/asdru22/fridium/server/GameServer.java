@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.utils.Disposable;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Acceptor;
 import io.github.asdru22.fridium.net.Connections;

@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.utils.IntMap;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.perks.SwingAgain;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
@@ -17,6 +16,7 @@ import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.MageWeapons;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.EquipSlot;

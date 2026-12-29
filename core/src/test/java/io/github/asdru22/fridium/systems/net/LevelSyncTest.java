@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.systems.net;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.level.TileChange;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

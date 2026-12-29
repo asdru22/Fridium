@@ -1,10 +1,10 @@
 package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.GridPoint2;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.PillarBoundComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.Pillars;

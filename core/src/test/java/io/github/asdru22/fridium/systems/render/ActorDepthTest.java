@@ -3,9 +3,9 @@ package io.github.asdru22.fridium.systems.render;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.level.Level;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

@@ -1,11 +1,11 @@
 package io.github.asdru22.fridium.level.area;
 
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.SpawnPool;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.SpawnPool;
 
 import java.util.HashSet;
 import java.util.List;

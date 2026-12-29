@@ -1,6 +1,5 @@
-package io.github.asdru22.fridium.level;
+package io.github.asdru22.fridium.content.level;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;

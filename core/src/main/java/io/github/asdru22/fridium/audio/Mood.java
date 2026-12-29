@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.audio;
 
-import io.github.asdru22.fridium.Level;
-import io.github.asdru22.fridium.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 
 /**
  * Which music plays, and how present it is.

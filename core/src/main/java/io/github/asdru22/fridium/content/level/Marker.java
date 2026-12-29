@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.level;
+package io.github.asdru22.fridium.content.level;
 
 /**
  * A mark on tile (f, g) of a level: where something appears when the level starts.

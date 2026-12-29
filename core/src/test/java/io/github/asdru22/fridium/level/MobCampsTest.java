@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.level;
 
 import org.junit.jupiter.api.Test;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 
 import java.util.List;
 import java.util.Set;

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
 import io.github.asdru22.fridium.components.combat.FoesComponent;
@@ -11,6 +10,7 @@ import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;

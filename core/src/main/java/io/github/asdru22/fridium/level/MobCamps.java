@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.level;
 
+import io.github.asdru22.fridium.content.level.Marker;
+
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;

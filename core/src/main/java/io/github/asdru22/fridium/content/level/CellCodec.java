@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.level;
+package io.github.asdru22.fridium.content.level;
 
 /**
  * A row of palette indices as a string of {@code 0-9a-zA-Z}, one character per cell, so a map file takes little more

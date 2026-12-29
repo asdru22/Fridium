@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.entities;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
@@ -24,6 +23,7 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.*;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Loadout;

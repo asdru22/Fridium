@@ -1,11 +1,11 @@
 package io.github.asdru22.fridium.entities;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.hold.HoldableComponent;
 import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Reach;

@@ -1,10 +1,10 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.content.route.RoomId;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.random.Seeds;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;

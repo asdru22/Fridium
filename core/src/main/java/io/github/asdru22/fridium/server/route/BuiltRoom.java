@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
+
 
 /**
  * A room's level and what built it.

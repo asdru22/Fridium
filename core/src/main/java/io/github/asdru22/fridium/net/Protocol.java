@@ -17,8 +17,8 @@ public final class Protocol {
 
     /**
      * Server to client, when the game starts and whenever its player moves to another level: the level, as
-     * {@link io.github.asdru22.fridium.level.LevelFormat} JSON. The client builds its world from it; a {@link Welcome}
-     * to its hero follows.
+     * {@link io.github.asdru22.fridium.content.level.LevelFormat} JSON. The client builds its world from it; a
+     * {@link Welcome} to its hero follows.
      */
     public static final class LevelData implements Milestone {
         public String json;
@@ -26,8 +26,8 @@ public final class Protocol {
 
     /**
      * Server to every client on a level: one of its tiles changed
-     * ({@link io.github.asdru22.fridium.level.TileChange}), such as a pillar that fell. Only changes made since the
-     * client's {@link LevelData}, which has all earlier ones in it. Sent before the {@link Snapshot} of its tick.
+     * ({@link io.github.asdru22.fridium.content.level.TileChange}), such as a pillar that fell. Only changes made since
+     * the client's {@link LevelData}, which has all earlier ones in it. Sent before the {@link Snapshot} of its tick.
      * <p>
      * A milestone: a snapshot after it may have the client's own hero where the pillar stood. Over WebRTC it could come
      * first, and prediction would go on from inside a wall: it would hold the hero there until this arrives, up to a

@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.physics;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.net.Network;
 

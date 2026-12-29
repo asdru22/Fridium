@@ -2,7 +2,8 @@ package io.github.asdru22.fridium.physics;
 
 /**
  * What actors move over: a grid of tiles, each with blocks from h = 0 up and maybe air between them. All that physics
- * and path finding ask of a {@link io.github.asdru22.fridium.Level}, so they know nothing of what it is built of.
+ * and path finding ask of a {@link io.github.asdru22.fridium.content.level.Level}, so they know nothing of what it is
+ * built of.
  */
 public interface Ground {
     /**

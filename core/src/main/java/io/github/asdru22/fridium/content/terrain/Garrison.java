@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.terrain;
 
-import io.github.asdru22.fridium.level.SpawnPool;
+import io.github.asdru22.fridium.content.level.SpawnPool;
+
 
 /**
  * The mobs that hold a castle, in one camp per room. A room with no place far enough from the camps around it has none.

@@ -182,7 +182,7 @@ public final class GameSave {
     }
 
     /**
-     * A {@link io.github.asdru22.fridium.level.TileChange}.
+     * A {@link io.github.asdru22.fridium.content.level.TileChange}.
      */
     public static final class SavedTileChange {
         public int f, g;

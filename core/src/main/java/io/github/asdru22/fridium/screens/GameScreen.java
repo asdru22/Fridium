@@ -1,6 +1,9 @@
 package io.github.asdru22.fridium.screens;
 
 import io.github.asdru22.fridium.client.GameEnd;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.entities.Dust;
 import io.github.asdru22.fridium.entities.WorldSound;
 import io.github.asdru22.fridium.progression.HeroClass;
@@ -22,9 +25,6 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.Level;
-import io.github.asdru22.fridium.level.LevelFormat;
-import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.audio.SoundBoard;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.CommandLine;

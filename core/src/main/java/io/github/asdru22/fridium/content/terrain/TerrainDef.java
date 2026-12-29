@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.content.terrain;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.decos.DecoDef;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.terrain.TerrainGenerator;
 

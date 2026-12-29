@@ -1,12 +1,12 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.SpawnPool;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 
-import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.SpawnPool;
 
 /**
  * One marker a {@link Content} puts in a room, wherever the room's builder finds a free tile for it.

@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
@@ -9,8 +11,6 @@ import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.level.MapFiles;
-import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.RoomPlacement;
 import io.github.asdru22.fridium.server.route.Exit;
 
 import java.util.ArrayDeque;

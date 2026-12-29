@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.client.discovery.KryoGameProbe;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.WireVersion;
 import io.github.asdru22.fridium.net.kryo.KryoAcceptor;

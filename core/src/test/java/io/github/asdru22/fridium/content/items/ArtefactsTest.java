@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.content.items;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.Hit;
@@ -18,6 +17,7 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.heroes.Heroes;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.pets.Pets;
 import io.github.asdru22.fridium.content.progression.ItemGrowth;
 import io.github.asdru22.fridium.content.skills.SkillTrees;

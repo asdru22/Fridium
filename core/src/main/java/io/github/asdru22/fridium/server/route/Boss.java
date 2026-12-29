@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.route.ContentKind;
 import io.github.asdru22.fridium.level.BossMarkers;
 

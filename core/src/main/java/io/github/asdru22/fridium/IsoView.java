@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
+import io.github.asdru22.fridium.content.level.Level;
 
 /**
  * Client side: how one player sees the world, {@link Iso}'s projection after turning the world around a center in

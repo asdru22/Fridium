@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.level.LevelFormat;
-import io.github.asdru22.fridium.level.RoomPlacement;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.level.RoomTemplate;
 import io.github.asdru22.fridium.random.Weighted;
 

@@ -1,14 +1,14 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.route.FightSize;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.RouteTunings;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.route.Zones;
-import io.github.asdru22.fridium.level.LevelFormat;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;

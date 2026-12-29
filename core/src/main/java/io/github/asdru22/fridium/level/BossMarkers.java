@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.level;
 
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 
 import java.util.Set;
 import java.util.stream.Collectors;

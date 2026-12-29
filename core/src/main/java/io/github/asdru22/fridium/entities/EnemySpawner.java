@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.entities;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
@@ -21,6 +20,7 @@ import io.github.asdru22.fridium.components.physics.HopComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.enemies.MobAbility;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;

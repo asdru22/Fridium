@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
-import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.level.SpawnPool;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.SpawnPool;
 
 import java.util.stream.LongStream;
 

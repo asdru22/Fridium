@@ -1,16 +1,16 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.SpawnPool;
+import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.Npcs;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.Zones;
-import io.github.asdru22.fridium.level.Marker;
-import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.Pillars;
-import io.github.asdru22.fridium.level.SpawnPool;
-import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.level.area.Spot;
 import org.junit.jupiter.api.Test;
 

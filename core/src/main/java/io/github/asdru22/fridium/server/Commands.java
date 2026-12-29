@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.command.Arguments;
 import io.github.asdru22.fridium.command.CommandException;
 import io.github.asdru22.fridium.command.Param;
@@ -14,6 +13,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.progression.MobGrowth;

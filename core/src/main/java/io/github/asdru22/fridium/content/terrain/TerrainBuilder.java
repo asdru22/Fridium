@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.content.terrain;
 
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.level.SpawnPool;
+import io.github.asdru22.fridium.content.level.SpawnPool;
 
 import java.util.ArrayList;
 import java.util.List;

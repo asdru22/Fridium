@@ -1,12 +1,12 @@
-package io.github.asdru22.fridium.level;
+package io.github.asdru22.fridium.content.level;
 
 import java.util.Set;
 
 /**
  * Where in a run a hand-made map may go: its {@code room} block ({@link LevelFormat}). Only a zone's special rooms are
- * hand-made ({@link Slot}); every other one is generated. It is data about the run, not
- * about the map's tiles, so it sits beside the {@link io.github.asdru22.fridium.Level} rather than in it. What the map
- * holds is not said here: its markers say it.
+ * hand-made ({@link Slot}); every other one is generated. It is data about the run, not about the map's tiles, so it
+ * sits beside the {@link Level} rather than in it. What the map holds is not
+ * said here: its markers say it.
  *
  * @param from   shallowest depth of the run it may be used at, from 1
  * @param to     deepest, or {@link #NO_LIMIT} for every depth from {@code from} on

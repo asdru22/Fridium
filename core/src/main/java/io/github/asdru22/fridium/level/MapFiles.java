@@ -1,8 +1,10 @@
 package io.github.asdru22.fridium.level;
 
 import com.badlogic.gdx.Gdx;
-import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.LevelFormat;
+import io.github.asdru22.fridium.content.level.RoomPlacement;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

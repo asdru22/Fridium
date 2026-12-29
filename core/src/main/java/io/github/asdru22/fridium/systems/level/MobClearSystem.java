@@ -2,9 +2,9 @@ package io.github.asdru22.fridium.systems.level;
 
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.level.Marker;
 
 import java.util.function.Consumer;
 

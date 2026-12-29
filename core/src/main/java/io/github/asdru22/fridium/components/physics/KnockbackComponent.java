@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.components.physics;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.Level;
+import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.physics.Collision;
 
