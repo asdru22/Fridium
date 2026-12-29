@@ -6,12 +6,12 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Map;

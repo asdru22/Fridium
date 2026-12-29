@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server.save;
 
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.RoomId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

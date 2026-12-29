@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.content.skills.Archetype;
 import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.HeroPreset;
 import io.github.asdru22.fridium.server.SkillPick;

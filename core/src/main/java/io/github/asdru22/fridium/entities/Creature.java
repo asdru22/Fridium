@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
@@ -11,7 +12,6 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Stat;
 

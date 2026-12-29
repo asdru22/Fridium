@@ -17,9 +17,9 @@ import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.RoomId;
 import org.junit.jupiter.api.Test;
 

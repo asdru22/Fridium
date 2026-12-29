@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.save;
 
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.progression.HeroClass;
 
 /**
  * One player's statistics as a save keeps them. A class of its own, so a change of the message

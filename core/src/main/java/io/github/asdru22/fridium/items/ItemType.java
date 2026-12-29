@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * What kind of thing an item is: the slots it may be worn in, and, for weapons, what a
- * {@link io.github.asdru22.fridium.net.HeroClass} checks to allow it.
+ * {@link io.github.asdru22.fridium.progression.HeroClass} checks to allow it.
  */
 public enum ItemType {
     SWORD(EquipSlot.WEAPON),

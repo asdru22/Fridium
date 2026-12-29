@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.launch;
 
 import com.badlogic.gdx.Gdx;
 import io.github.asdru22.fridium.Main;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.HeroPreset;
 
 /**

@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.Progress;
 
 import java.util.List;

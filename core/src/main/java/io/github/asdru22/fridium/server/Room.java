@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.PlayerNames;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.WireVersion;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.ArrayList;

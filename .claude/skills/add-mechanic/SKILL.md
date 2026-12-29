@@ -56,7 +56,7 @@ Paths are relative to `core/src/main/java/io/github/asdru22/fridium/`.
 | NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`, `SmithService`; players through `server/Customers`), an actor for `systems/render/NpcWindowSystem` in `screens/GameScreen`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs` (in every how many areas, and the first), and raise `BigAreas.VERSION`. |
 | Enchantments, what an enchanter offers | `content/enchantments/Enchantments`, `items/OfferRoll`, `server/EnchantService`. |
 | What raising an item costs | `content/progression/RaisePrice` (`RaisePriceTest` checks it against the coins found per depth). |
-| New kind of entity | `net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
+| New kind of entity | `components/net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
 | Sprite transparency or tint | `systems/render/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes from `DyingComponent` and `HiddenComponent` (synced by `HiddenField`). Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
 | Sound | `docs/claude/audio.md`, table "Who plays what": worked out by the client on the kind it belongs to, never sent by the server. |
 | Outline, flash | `assets/shaders/sprite.frag`, `systems/render/SpriteShader`. |

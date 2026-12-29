@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.content.items;
 
 import io.github.asdru22.fridium.combat.CombatRecord;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

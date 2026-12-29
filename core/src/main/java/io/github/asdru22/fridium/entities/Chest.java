@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.Level;
@@ -10,7 +11,6 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.NetKind;
 
 import java.util.Set;
 

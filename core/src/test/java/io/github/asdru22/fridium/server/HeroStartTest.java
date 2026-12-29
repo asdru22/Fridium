@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.skills.PaladinSkills;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
@@ -12,7 +13,6 @@ import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
-import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 

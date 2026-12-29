@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.skills.Archetype;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.items.ItemType;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.strings.Txt;

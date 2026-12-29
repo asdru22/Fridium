@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import java.util.List;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
@@ -35,11 +36,10 @@ import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.VitalsData;

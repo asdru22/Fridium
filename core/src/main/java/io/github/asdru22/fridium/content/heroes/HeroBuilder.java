@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.ItemType;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.stats.Stat;
 

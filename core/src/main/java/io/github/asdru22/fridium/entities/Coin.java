@@ -2,15 +2,15 @@ package io.github.asdru22.fridium.entities;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.NetKind;
-import io.github.asdru22.fridium.net.PlayerIds;
 
 /**
  * Server side: a pile of coins lying in the world, usually for one player, taken by walking over it

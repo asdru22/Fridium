@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.net.rtc;
 
 import com.esotericsoftware.kryo.KryoException;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.items.ArcherWeapons;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
@@ -8,7 +9,6 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.net.FromClient;
 import io.github.asdru22.fridium.net.Milestone;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import org.junit.jupiter.api.Test;
 

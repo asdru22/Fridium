@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.components.net;
 
 import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.net.PlayerIds;
 
 import java.util.function.IntPredicate;
 

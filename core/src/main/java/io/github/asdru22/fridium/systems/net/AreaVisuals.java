@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.systems.net;
 
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 
 /**

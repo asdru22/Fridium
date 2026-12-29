@@ -3,6 +3,8 @@ package io.github.asdru22.fridium.net;
 import com.esotericsoftware.kryo.Kryo;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.strings.Txt;
 
 /**

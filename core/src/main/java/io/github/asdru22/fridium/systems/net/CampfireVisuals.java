@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.HoldToUseComponent;
@@ -16,7 +17,6 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Campfire;
 import io.github.asdru22.fridium.entities.PropSprites;
 import io.github.asdru22.fridium.entities.UiSprites;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.MapMark;
 

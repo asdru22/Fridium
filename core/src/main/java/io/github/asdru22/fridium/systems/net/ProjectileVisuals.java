@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.ProjectileVisualComponent;
 import io.github.asdru22.fridium.components.render.ShadowComponent;
@@ -14,7 +15,6 @@ import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ProjectileSprites;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 
 import java.util.random.RandomGenerator;

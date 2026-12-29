@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.content.items.TestItems;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.Level;
@@ -22,11 +23,10 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.net.NetKind;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.strings.Txt;

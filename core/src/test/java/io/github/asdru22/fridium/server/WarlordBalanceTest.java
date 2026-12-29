@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.level.Pillars;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import org.junit.jupiter.api.Test;

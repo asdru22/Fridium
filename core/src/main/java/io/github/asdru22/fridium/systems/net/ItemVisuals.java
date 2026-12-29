@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
@@ -18,7 +19,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.entities.InventorySprites;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.RarityLooks;
 

@@ -11,7 +11,7 @@ import io.github.asdru22.fridium.combat.perks.StoreDamage;
 import io.github.asdru22.fridium.combat.perks.WeaponHits;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.progression.ItemGrowth;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 
 import java.util.List;
 

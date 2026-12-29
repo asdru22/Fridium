@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import io.github.asdru22.fridium.content.heroes.Heroes;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;

@@ -22,7 +22,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.ProjectileSpawner;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.combat.AttackInputSystem;
 import io.github.asdru22.fridium.systems.combat.FollowUpSystem;

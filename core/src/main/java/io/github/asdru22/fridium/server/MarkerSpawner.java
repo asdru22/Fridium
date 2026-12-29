@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.ai.CampComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
@@ -23,7 +24,6 @@ import io.github.asdru22.fridium.level.BossMarkers;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.MobCamps;
-import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.server.route.Exit;
 
 import java.util.ArrayList;

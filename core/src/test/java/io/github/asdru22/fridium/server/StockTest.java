@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.Rarity;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SavedItem;
 import org.junit.jupiter.api.Test;

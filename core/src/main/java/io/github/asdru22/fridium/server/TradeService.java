@@ -10,10 +10,10 @@ import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Npc;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.progression.HeroClass;
 
 import java.util.Collection;
 import java.util.EnumSet;

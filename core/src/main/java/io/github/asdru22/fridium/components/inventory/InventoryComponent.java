@@ -6,8 +6,8 @@ import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Loadout;
 
 import java.util.ArrayList;

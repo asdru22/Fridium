@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.content.skills;
 
-import io.github.asdru22.fridium.net.HeroClass;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import io.github.asdru22.fridium.progression.HeroClass;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;

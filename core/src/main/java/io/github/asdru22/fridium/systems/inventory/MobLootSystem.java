@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.systems.inventory;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
@@ -10,7 +11,6 @@ import io.github.asdru22.fridium.content.loot.LootPlace;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.PlayerIds;
 
 import java.util.ArrayList;
 import java.util.List;

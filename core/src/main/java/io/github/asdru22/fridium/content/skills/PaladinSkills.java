@@ -22,7 +22,7 @@ import io.github.asdru22.fridium.combat.upgrades.Spite;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.abilities.LeapAbility;
 import io.github.asdru22.fridium.content.effects.Effects;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
 

@@ -22,7 +22,7 @@ import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.PetSpawner;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
 import io.github.asdru22.fridium.systems.ability.CooldownSystem;

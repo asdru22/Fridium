@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.inventory;
 
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.loot.LootPlace;
-import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
@@ -16,7 +16,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Chest;
 import io.github.asdru22.fridium.entities.Item;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.inventory.LootRolls;

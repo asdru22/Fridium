@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.inventory;
 
-import io.github.asdru22.fridium.net.PlayerIds;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.components.combat.DyingComponent;

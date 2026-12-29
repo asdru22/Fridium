@@ -5,9 +5,9 @@ import io.github.asdru22.fridium.combat.Healing;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.level.CampfireComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Campfire;
-import io.github.asdru22.fridium.net.PlayerIds;
 
 /**
  * What the campfires of one {@link Match} do: heal each hero once, for good. Tick thread only.

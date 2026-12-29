@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatNode;
 

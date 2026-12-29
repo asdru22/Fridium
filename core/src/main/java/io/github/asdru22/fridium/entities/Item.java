@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.physics.Reach;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Level;
@@ -14,8 +16,6 @@ import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.NetKind;
-import io.github.asdru22.fridium.net.PlayerIds;
 
 /**
  * Server side: an item lying in the world, for {@link io.github.asdru22.fridium.systems.inventory.PickupSystem}.

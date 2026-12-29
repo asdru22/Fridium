@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.components.net;
 
 import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.net.NetKind;
 
 /**
  * Client side: marks a copy of a server entity, which {@link io.github.asdru22.fridium.systems.net.NetSyncSystem} moves to

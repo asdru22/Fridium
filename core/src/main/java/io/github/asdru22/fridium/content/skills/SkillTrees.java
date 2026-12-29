@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.content.skills;
 
 import io.github.asdru22.fridium.content.Registry;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 
 /**
  * The skill tree of each {@link HeroClass}, each the {@code TREE} of its own class in this package, such as

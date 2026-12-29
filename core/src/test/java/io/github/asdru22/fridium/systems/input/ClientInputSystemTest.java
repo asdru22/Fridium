@@ -18,8 +18,8 @@ import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.CommonSkills;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.kryo.KryoConnector;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 

@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.IntFloatMap;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.Finder;
@@ -13,7 +14,6 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.SplittableRandom;

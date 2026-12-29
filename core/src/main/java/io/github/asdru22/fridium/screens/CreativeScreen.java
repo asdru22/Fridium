@@ -14,7 +14,7 @@ import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.editor.Editor;
 import io.github.asdru22.fridium.editor.EditorMap;
 import io.github.asdru22.fridium.entities.ClientSprites;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.render.PixelKit;
 
 /**

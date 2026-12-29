@@ -26,16 +26,12 @@ components.combat.FoesComponent uses ai.Targeting, of a higher layer
 components.combat.RepeatShotsComponent uses entities.WeaponShot, of a higher layer
 components.hold.HoldableComponent uses systems.hold.HoldRule, of a higher layer
 components.inventory.ChestComponent uses level.Marker, of a higher layer
-components.inventory.InventoryComponent uses net.HeroClass, of a higher layer
 components.inventory.InventoryComponent uses net.Protocol, of a higher layer
 components.level.DoorComponent uses entities.DoorLook, of a higher layer
 components.level.DoorComponent uses level.Marker, of a higher layer
 components.level.DoorComponent uses server.route.RoomId, of a higher layer
 components.level.SpawnMarkerComponent uses level.Marker, of a higher layer
-components.net.NetKindComponent uses net.NetKind, of a higher layer
 components.net.PlayerInputComponent uses net.Protocol, of a higher layer
-components.net.ReplicaComponent uses net.NetKind, of a higher layer
-components.net.VisibilityComponent uses net.PlayerIds, of a higher layer
 components.progression.ProgressViewComponent uses net.Protocol, of a higher layer
 components.render.AreaIndicatorComponent uses render.AreaReach, of a higher layer
 components.render.DomeIndicatorComponent uses render.AreaReach, of a higher layer

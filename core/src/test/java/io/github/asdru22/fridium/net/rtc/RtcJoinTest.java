@@ -2,13 +2,13 @@ package io.github.asdru22.fridium.net.rtc;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.client.GameClient;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.JoinFailure;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.WireVersion;
 import io.github.asdru22.fridium.net.kryo.KryoAcceptor;
 import io.github.asdru22.fridium.net.kryo.KryoConnector;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.GameServer;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.strings.Txt;

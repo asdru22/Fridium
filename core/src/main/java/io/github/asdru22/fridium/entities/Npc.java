@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.entities;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.npc.NpcComponent;
 import io.github.asdru22.fridium.components.npc.VisitComponent;
@@ -11,7 +12,6 @@ import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.Optional;

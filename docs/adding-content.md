@@ -279,7 +279,7 @@ style is missing).
 
 ## Heroes
 
-1. Add the class to `net/HeroClass`.
+1. Add the class to `progression/HeroClass`.
 2. Add `HeroDef.builder(heroClass).look(..).sounds(ActorSounds.hero(..)).cursor(..).weapons(ItemType...).weaponSlot(..).starterWeapon(..)
    .stat(Stat.X, v)....attackKind(Hit.Kind.X).attack((hero, inventory) -> /* add attack component */).register()` to
    `content/heroes/Heroes` (registry requires every `HeroClass`; coin reach, move speed and jump come preset).

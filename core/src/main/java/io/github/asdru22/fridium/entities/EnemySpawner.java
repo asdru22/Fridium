@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.combat.UnkillableComponent;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.physics.HopComponent;
@@ -23,7 +24,6 @@ import io.github.asdru22.fridium.content.enemies.MobAbility;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.stats.Stat;
 
 /**

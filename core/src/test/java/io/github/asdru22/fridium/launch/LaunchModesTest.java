@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.launch;
 
 import io.github.asdru22.fridium.content.terrain.Terrains;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

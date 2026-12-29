@@ -3,8 +3,8 @@ package io.github.asdru22.fridium.server;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.combat.CombatRecord;
 import io.github.asdru22.fridium.net.AwardKind;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.progression.HeroClass;
 
 import java.util.ArrayList;
 import java.util.List;

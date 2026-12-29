@@ -2,12 +2,12 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.client.GameClient;
-import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.net.NetKind;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.WireVersion;
 import io.github.asdru22.fridium.net.kryo.KryoAcceptor;
 import io.github.asdru22.fridium.net.kryo.KryoConnector;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

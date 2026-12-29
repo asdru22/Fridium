@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.screens;
 
 import io.github.asdru22.fridium.entities.Dust;
 import io.github.asdru22.fridium.entities.WorldSound;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.audio.LevelUpSoundSystem;
@@ -52,7 +53,6 @@ import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.Hero;
-import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.Palette;

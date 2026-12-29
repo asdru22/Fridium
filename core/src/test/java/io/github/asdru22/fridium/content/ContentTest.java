@@ -34,7 +34,7 @@ import io.github.asdru22.fridium.content.terrain.Terrains;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.EquipSlot;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.text.Language;
 import io.github.asdru22.fridium.text.Text;

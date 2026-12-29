@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.HoverTargetComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
@@ -12,7 +13,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.entities.Npc;
-import io.github.asdru22.fridium.net.NetKind;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.MapMark;
 import io.github.asdru22.fridium.text.Text;

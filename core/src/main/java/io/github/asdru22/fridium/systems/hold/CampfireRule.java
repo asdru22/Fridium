@@ -3,9 +3,9 @@ package io.github.asdru22.fridium.systems.hold;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.level.CampfireComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.net.PlayerIds;
 import io.github.asdru22.fridium.strings.Txt;
 
 /**

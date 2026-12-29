@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.screens;
 
 import io.github.asdru22.fridium.content.heroes.HeroDef;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatGroup;
 

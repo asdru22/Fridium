@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Exit;
 
 import java.util.EnumMap;

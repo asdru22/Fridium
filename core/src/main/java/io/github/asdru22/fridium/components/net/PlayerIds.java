@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.net;
+package io.github.asdru22.fridium.components.net;
 
 /**
  * Server side: which player plays on each connection, by its id in the game. A player who comes back has a new

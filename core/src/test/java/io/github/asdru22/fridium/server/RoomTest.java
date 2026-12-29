@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Test;
 

@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.content.skills;
 
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.abilities.Ability;
-import io.github.asdru22.fridium.net.HeroClass;
+import io.github.asdru22.fridium.progression.HeroClass;
 
 import java.util.LinkedHashMap;
 import java.util.List;

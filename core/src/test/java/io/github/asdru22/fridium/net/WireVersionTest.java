@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.net;
 
 import com.esotericsoftware.kryo.Kryo;
 import org.junit.jupiter.api.Test;
+import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.progression.HeroClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
