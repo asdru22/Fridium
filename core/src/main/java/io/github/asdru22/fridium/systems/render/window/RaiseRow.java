@@ -9,10 +9,10 @@ import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.RarityLooks;
+import io.github.asdru22.fridium.strings.Numbers;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.GamePixels;
-import io.github.asdru22.fridium.ui.Numbers;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 import io.github.asdru22.fridium.ui.stage.WindowText;
 

@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.ui;
+package io.github.asdru22.fridium.strings;
 
 import org.junit.jupiter.api.Test;
 

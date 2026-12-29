@@ -6,8 +6,8 @@ import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.progression.ItemGrowth;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.strings.Numbers;
 import io.github.asdru22.fridium.text.TestText;
-import io.github.asdru22.fridium.ui.Numbers;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

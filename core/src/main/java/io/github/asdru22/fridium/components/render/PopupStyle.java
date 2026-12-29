@@ -3,9 +3,9 @@ package io.github.asdru22.fridium.components.render;
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.strings.Numbers;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.ui.Numbers;
 
 import java.util.Map;
 

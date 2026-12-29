@@ -1,12 +1,12 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.strings.Numbers;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.combat.DerivedStats;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatGroup;
-import io.github.asdru22.fridium.ui.Numbers;
 
 import java.util.ArrayList;
 import java.util.EnumSet;

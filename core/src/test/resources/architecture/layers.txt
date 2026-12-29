@@ -36,7 +36,6 @@ components.render.FlightTarget uses IsoView, of a higher layer
 components.render.MapMarkComponent uses render.MapMark, of a higher layer
 components.render.PopupStyle uses render.Palette, of a higher layer
 components.render.PopupStyle uses text.Text, of a higher layer
-components.render.PopupStyle uses ui.Numbers, of a higher layer
 content.abilities.LightBeamAbility uses entities.ProjectileSpawner, of a higher layer
 content.abilities.SummonAbility uses entities.PetSpawner, of a higher layer
 content.abilities.TotemAbility uses entities.TotemSpawner, of a higher layer

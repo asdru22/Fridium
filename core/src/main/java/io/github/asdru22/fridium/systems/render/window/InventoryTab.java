@@ -32,12 +32,12 @@ import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.sounds.Sounds;
+import io.github.asdru22.fridium.strings.Numbers;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.HeroPortrait;
 import io.github.asdru22.fridium.systems.render.ItemTooltip;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.GamePixels;
-import io.github.asdru22.fridium.ui.Numbers;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 import io.github.asdru22.fridium.ui.stage.WindowText;
 
