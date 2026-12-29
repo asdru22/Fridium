@@ -10,10 +10,10 @@ import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.render.RadialSlot;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.ItemTooltip;
 import io.github.asdru22.fridium.systems.render.TextWrap;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.EffectText;
 import io.github.asdru22.fridium.ui.GamePixels;
 

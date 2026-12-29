@@ -23,7 +23,7 @@ import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

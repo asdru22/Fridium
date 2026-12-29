@@ -8,8 +8,8 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.render.PixelKit;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 
 import java.util.List;
 

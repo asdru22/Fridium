@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.systems.hold;
 
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 /**
  * What one kind of held thing asks of a hold beyond time and reach, which {@link HoldSystem} checks for all of them:

@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.command;
 
-import io.github.asdru22.fridium.text.Txt;
+
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.Collection;
 import java.util.List;

@@ -51,8 +51,8 @@ import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.FileSaveStore;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.io.IOException;

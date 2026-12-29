@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.text;
 
+import io.github.asdru22.fridium.strings.Txt;
+
 import java.util.Locale;
 
 /**

@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;

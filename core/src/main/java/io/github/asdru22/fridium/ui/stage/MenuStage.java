@@ -13,8 +13,8 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.sounds.Sounds;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 
 import java.util.HashMap;
 import java.util.List;

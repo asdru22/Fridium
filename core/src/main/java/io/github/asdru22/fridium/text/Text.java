@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.stats.Stat;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.ArrayList;
 import java.util.List;

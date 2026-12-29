@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.entities.Tombstone;
 import io.github.asdru22.fridium.server.route.RoomId;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

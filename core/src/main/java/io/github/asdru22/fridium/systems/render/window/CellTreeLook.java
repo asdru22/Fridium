@@ -9,9 +9,9 @@ import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.render.RoleLooks;
 import io.github.asdru22.fridium.render.SkillFrames;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.ItemTooltip;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.GamePixels;
 
 import java.util.ArrayList;

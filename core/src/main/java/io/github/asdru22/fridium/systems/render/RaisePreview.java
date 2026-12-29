@@ -5,8 +5,8 @@ import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.Descriptions;
 
 import java.util.ArrayList;

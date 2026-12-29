@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.HashMap;
 import java.util.Map;

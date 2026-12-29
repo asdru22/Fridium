@@ -24,7 +24,7 @@ import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.physics.Collision;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.HashMap;
 import java.util.List;

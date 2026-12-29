@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.systems.render.window;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import io.github.asdru22.fridium.client.Action;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.Optional;
 

@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.net;
 
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
+
 
 /**
  * How friends may join a hosted game now: with {@code code}, or, when that is null, not yet or not at all, as

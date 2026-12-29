@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.ui;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.Description;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 
 import java.util.Map;
 import java.util.regex.Matcher;

@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.render.PixelKit;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.IsoView;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;

@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.render.AttackBarLook;
 import io.github.asdru22.fridium.render.Hidden;
 import io.github.asdru22.fridium.render.OnCursor;
 import io.github.asdru22.fridium.render.UnderHero;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 /**
  * Where the attack cooldown bar is drawn, as the player chose.

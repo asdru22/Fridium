@@ -4,7 +4,7 @@ import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.List;
 import java.util.stream.Collectors;

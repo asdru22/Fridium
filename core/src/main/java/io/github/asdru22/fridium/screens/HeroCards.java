@@ -14,9 +14,9 @@ import io.github.asdru22.fridium.entities.CharacterSprites;
 import io.github.asdru22.fridium.net.HeroClass;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.sounds.Sounds;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.HeroPortrait;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.stage.PushButton;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 

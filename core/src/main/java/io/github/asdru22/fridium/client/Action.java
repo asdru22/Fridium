@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.client;
 
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.List;
 

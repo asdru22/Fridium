@@ -11,8 +11,8 @@ import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sounds.Sounds;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.window.WindowTab;
-import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

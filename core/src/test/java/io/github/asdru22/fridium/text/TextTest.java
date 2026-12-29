@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.text;
 
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.strings.Txt;
 
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData;

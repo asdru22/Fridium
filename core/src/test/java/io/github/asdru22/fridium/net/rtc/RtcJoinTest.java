@@ -11,7 +11,7 @@ import io.github.asdru22.fridium.net.kryo.KryoAcceptor;
 import io.github.asdru22.fridium.net.kryo.KryoConnector;
 import io.github.asdru22.fridium.server.GameServer;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

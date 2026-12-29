@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 /**
  * Server side: {@link NpcWindow#ENCHANT}, the enchanters of one {@link Match}. An enchanter keeps nothing itself: it

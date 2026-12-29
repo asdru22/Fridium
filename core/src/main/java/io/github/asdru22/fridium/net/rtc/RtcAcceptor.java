@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.net.FromClient;
 import io.github.asdru22.fridium.net.Invite;
 import io.github.asdru22.fridium.net.Link;
 import io.github.asdru22.fridium.net.LinkListener;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.ArrayList;
 import java.util.HashMap;

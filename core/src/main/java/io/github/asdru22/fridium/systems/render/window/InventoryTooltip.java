@@ -6,9 +6,9 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.RarityLooks;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.ItemTooltip;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.GamePixels;
 
 import java.util.List;

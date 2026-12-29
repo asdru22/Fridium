@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.net;
 
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Team;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 /**
  * Messages between the server and its clients, sent over a {@link Link}. Each is a plain class with public fields

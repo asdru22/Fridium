@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.PlayerIds;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 /**
  * A campfire: a hero at full health is refused, so it keeps its one use for when it is hurt. A hero that used it gets

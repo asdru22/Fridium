@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 import java.util.Map;

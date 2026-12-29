@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.screens;
 
 import com.badlogic.gdx.Gdx;
 import io.github.asdru22.fridium.Main;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.stage.MenuStage;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 

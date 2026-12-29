@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.net.JoinFailure;
 import io.github.asdru22.fridium.net.Link;
 import io.github.asdru22.fridium.net.LinkListener;
 import io.github.asdru22.fridium.net.Network;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.io.IOException;
 import java.net.InetAddress;

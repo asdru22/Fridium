@@ -6,8 +6,8 @@ import io.github.asdru22.fridium.Main;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
 import io.github.asdru22.fridium.sounds.Sounds;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.stage.MenuStage;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 

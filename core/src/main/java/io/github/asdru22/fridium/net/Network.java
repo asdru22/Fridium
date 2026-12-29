@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.net;
 import com.esotericsoftware.kryo.Kryo;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Team;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 /**
  * Settings both the server and its clients share, and the Kryo registration of every {@link Protocol} message.

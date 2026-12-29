@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.systems.render.window;
 
 import io.github.asdru22.fridium.content.skills.Shut;
 import io.github.asdru22.fridium.content.skills.SkillNode;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 
 import java.util.stream.Collectors;
 

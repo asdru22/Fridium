@@ -2,9 +2,9 @@ package io.github.asdru22.fridium.ui;
 
 import com.badlogic.gdx.files.FileHandle;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Language;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;

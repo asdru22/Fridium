@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.render.PixelKit;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.level.RoomPlacement;
 import com.badlogic.gdx.Gdx;

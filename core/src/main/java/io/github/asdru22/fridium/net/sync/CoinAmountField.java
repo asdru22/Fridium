@@ -6,8 +6,8 @@ import io.github.asdru22.fridium.components.render.HoverTargetComponent;
 import io.github.asdru22.fridium.components.render.ItemLabelComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.text.Txt;
 
 /**
  * How many coins a pile is worth: {@link CoinComponent#amount} into the replica's {@link CoinAmountComponent}, and its

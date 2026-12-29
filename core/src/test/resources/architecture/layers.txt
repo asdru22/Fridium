@@ -43,7 +43,6 @@ components.render.FlightTarget uses IsoView, of a higher layer
 components.render.MapMarkComponent uses render.MapMark, of a higher layer
 components.render.PopupStyle uses render.Palette, of a higher layer
 components.render.PopupStyle uses text.Text, of a higher layer
-components.render.PopupStyle uses text.Txt, of a higher layer
 components.render.PopupStyle uses ui.Numbers, of a higher layer
 content.abilities.LightBeamAbility uses entities.ProjectileSpawner, of a higher layer
 content.abilities.SummonAbility uses entities.PetSpawner, of a higher layer
@@ -77,19 +76,11 @@ launch.LaunchMode uses Main, of a higher layer
 launch.MultiplayerLaunch uses Main, of a higher layer
 launch.PlaytestLaunch uses Main, of a higher layer
 launch.TerrainLaunch uses Main, of a higher layer
-net.Invite uses text.Txt, of a higher layer
-net.JoinFailure uses text.Txt, of a higher layer
-net.Network uses text.Txt, of a higher layer
-net.Protocol uses text.Txt, of a higher layer
 net.WireVersion uses content.ContentFingerprint, of a higher layer
-net.kryo.KryoConnector uses text.Txt, of a higher layer
-net.rtc.RtcAcceptor uses text.Txt, of a higher layer
-net.rtc.RtcConnector uses text.Txt, of a higher layer
 net.sync.AreaField uses content.AreaLook, of a higher layer
 net.sync.AreaField uses render.AreaReach, of a higher layer
 net.sync.BossField uses content.enemies.Enemies, of a higher layer
 net.sync.CoinAmountField uses text.Text, of a higher layer
-net.sync.CoinAmountField uses text.Txt, of a higher layer
 net.sync.DomeField uses content.DomeLook, of a higher layer
 net.sync.DomeField uses render.AreaReach, of a higher layer
 net.sync.EffectsField uses content.effects.EffectDef, of a higher layer

@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
+
 
 /**
  * What became of a player's wish to buy from a merchant ({@link TradeService}).

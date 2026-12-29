@@ -16,7 +16,7 @@ import io.github.asdru22.fridium.net.WireVersion;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.SaveStore;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

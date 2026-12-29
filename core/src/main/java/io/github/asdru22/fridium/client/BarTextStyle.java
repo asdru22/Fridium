@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.client;
 
 import io.github.asdru22.fridium.render.BarTextLook;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.List;
 

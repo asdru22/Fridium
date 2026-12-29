@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Door;
 import io.github.asdru22.fridium.physics.Reach;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 
 /**
  * A door: held only while it {@link DoorComponent#open opens} (it awaits nobody and is no entrance), and counting only

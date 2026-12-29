@@ -8,7 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import io.github.asdru22.fridium.render.Palette;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.ui.stage.PushButton;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 

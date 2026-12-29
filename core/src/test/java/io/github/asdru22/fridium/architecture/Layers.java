@@ -15,7 +15,7 @@ final class Layers {
      */
     private static final List<String> ORDER = List.of(
         // Used by everything, know nothing of the game.
-        "Iso", "Log", "sprites", "sounds", "random", "ecs",
+        "Iso", "Log", "sprites", "sounds", "strings", "random", "ecs",
         // The game's rules and what they work on.
         "progression", "items", "stats", "Level", "physics", "components", "ai", "combat", "net", "content", "text",
         "level", "entities", "command",

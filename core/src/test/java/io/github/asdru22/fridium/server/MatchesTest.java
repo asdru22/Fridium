@@ -30,7 +30,7 @@ import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.RoomSource;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.text.Txt;
+import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
