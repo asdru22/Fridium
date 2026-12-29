@@ -23,6 +23,7 @@ import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DrawDepthComponent;
 import io.github.asdru22.fridium.components.render.GuardWallComponent;
 import io.github.asdru22.fridium.components.render.HitFlashComponent;
+import io.github.asdru22.fridium.components.render.HookLineComponent;
 import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.components.render.HoverBobComponent;
 import io.github.asdru22.fridium.components.render.LinkLinesComponent;
@@ -92,6 +93,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final ShadowQueue flat;
     private final DomeRaster domes;
     private final ActorDepth actorDepth;
+    private final HookRopes ropes = new HookRopes();
     /**
      * Shadows floating blocks cast on the blocks under them; found again when a tile changes.
      */
@@ -165,7 +167,10 @@ public final class RenderSystem implements GameSystem, Disposable {
         world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
             if (!e.hasComponent(GroundDepthComponent.class)) actorDepth.add(t.pos);
         });
+        ropes.clear();
+        world.each(HookLineComponent.class, TransformComponent.class, (line, t) -> ropes.add(t.pos, line.head, actorDepth));
         actorDepth.arrange();
+        ropes.queue(actorDepth, queue);
         world.eachEntity(TransformComponent.class, VisualComponent.class, this::queueEntity);
         queue.sort(ORDER);
         draw();

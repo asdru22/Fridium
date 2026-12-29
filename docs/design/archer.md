@@ -14,8 +14,8 @@ Top to bottom on the spine. The Sentry and Healing Totems leave the tree; artefa
     - Both shots still do their normal damage. An end of the wire is where its arrow stops, also at the feet of a foe.
     - A wire past its longest length stops short, and walls block it.
     - It lasts about 6 s. A foe standing in it is hurt again about every half second.
-- **Grappling Hook** (`RRR`): pulls the Archer toward the cursor, up to a limited range, over level ground only. No damage
-  and no change.
+- **Grappling Hook** (`RRR`): throws a hook toward the cursor, up to a limited range, that pulls the Archer up against the first
+  wall or raised block it meets. With nothing to hold it comes back, and the cast is lost. No damage and no change.
 - **Light Beam** (`RLL`): a fast bolt of light.
 
 The shared stats between them: Light Feet (move speed), Deep Focus (max mana), Keen Eye (crit chance).

@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.abilities.Abilities;
+import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -19,6 +20,7 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
+import io.github.asdru22.fridium.systems.ability.HookSystem;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
@@ -93,42 +95,59 @@ class MovementTest {
 		assertEquals(5, vel.y, 0);
 	}
 
-	/** The client learns of a leap from the snapshot after its first tick, and predicts the rest of it. */
 	@Test
 	void serverAndPredictionAgreeOnALeap() {
-		for (var target : List.of(new Vector2(5, 1), new Vector2(1.5f, 1), new Vector2(7, 4), new Vector2(1, 1))) {
-			var world = new World()
-					.addSystem(new PlayerInputSystem(LEVEL))
-					.addSystem(new DashSystem(LEVEL, new HitResolver(new SplittableRandom(1))))
-					.addSystem(new PhysicsSystem(LEVEL));
-			var hero = Hero.spawn(world, Heroes.PALADIN, 1, 1,
-					new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
-					Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
-			var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
-			var serverVel = hero.getComponent(VelocityComponent.class).orElseThrow().v;
-			var params = Movement.Params.of(hero);
-			hero.getComponent(PlayerInputComponent.class).orElseThrow().move.set(0, 1);
+		for (var target : List.of(new Vector2(5, 1), new Vector2(1.5f, 1), new Vector2(7, 4), new Vector2(1, 1)))
+			assertTrue(highestAgreed(Abilities.INTERCEPT, target) > Level.FLOOR_H + 0.3f, "there is an arc");
+	}
 
-			Abilities.INTERCEPT.cast(world, hero, target);
+	/** Up to the hill, a wall and a corner, straight and at an angle. */
+	@Test
+	void serverAndPredictionAgreeOnAHook() {
+		for (var target : List.of(new Vector2(5, 2.2f), new Vector2(7, 4), new Vector2(1, 9), new Vector2(2, 5),
+				new Vector2(1.7f, 4)))
+			highestAgreed(Abilities.GRAPPLING_HOOK, target);
+	}
+
+	/**
+	 * Casts {@code ability}, which dashes at once or soon, at {@code target} and checks that server and prediction agree
+	 * all the way. The client learns of the dash from the snapshot after its first tick, and predicts the rest. Returns
+	 * the highest the hero got.
+	 */
+	private static float highestAgreed(Ability ability, Vector2 target) {
+		var world = new World()
+				.addSystem(new PlayerInputSystem(LEVEL))
+				.addSystem(new HookSystem(LEVEL))
+				.addSystem(new DashSystem(LEVEL, new HitResolver(new SplittableRandom(1))))
+				.addSystem(new PhysicsSystem(LEVEL));
+		var hero = Hero.spawn(world, Heroes.PALADIN, 1, 1,
+				new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
+				Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
+		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
+		var serverVel = hero.getComponent(VelocityComponent.class).orElseThrow().v;
+		var params = Movement.Params.of(hero);
+		hero.getComponent(PlayerInputComponent.class).orElseThrow().move.set(0, 1);
+
+		ability.cast(world, hero, target);
+		world.update(Network.TICK);
+		for (int i = 0; i < 60 && !hero.hasComponent(DashComponent.class); i++) world.update(Network.TICK);
+		var pos = new Vector3(serverPos);
+		var vel = new Vector3(serverVel);
+		var dash = new Vector2(vel.x, vel.y);
+		int left = Math.round(hero.getComponent(DashComponent.class).orElseThrow().timeLeft(Network.TICK) / Network.TICK);
+		float highest = pos.z;
+		for (int tick = 0; tick < left; tick++) {
 			world.update(Network.TICK);
-			var pos = new Vector3(serverPos);
-			var vel = new Vector3(serverVel);
-			var dash = new Vector2(vel.x, vel.y);
-			int left = Math.round(hero.getComponent(DashComponent.class).orElseThrow().timeLeft(Network.TICK) / Network.TICK);
-			float highest = pos.z;
-			for (int tick = 0; tick < left; tick++) {
-				world.update(Network.TICK);
-				Movement.step(LEVEL, pos, vel, 0, 1, false, new AirJumps(), dash, Network.TICK, params);
-				assertEquals(serverPos.x, pos.x, 1e-6f, target + " f at tick " + tick);
-				assertEquals(serverPos.y, pos.y, 1e-6f, target + " g at tick " + tick);
-				assertEquals(serverPos.z, pos.z, 1e-6f, target + " h at tick " + tick);
-				assertTrue(hero.hasComponent(DashComponent.class), "it lasts as long as it said");
-				highest = Math.max(highest, pos.z);
-			}
-			assertTrue(highest > Level.FLOOR_H + 0.3f, "there is an arc");
-			world.update(Network.TICK);
-			assertFalse(hero.hasComponent(DashComponent.class));
+			Movement.step(LEVEL, pos, vel, 0, 1, false, new AirJumps(), dash, Network.TICK, params);
+			assertEquals(serverPos.x, pos.x, 1e-6f, target + " f at tick " + tick);
+			assertEquals(serverPos.y, pos.y, 1e-6f, target + " g at tick " + tick);
+			assertEquals(serverPos.z, pos.z, 1e-6f, target + " h at tick " + tick);
+			assertTrue(hero.hasComponent(DashComponent.class), "it lasts as long as it said");
+			highest = Math.max(highest, pos.z);
 		}
+		world.update(Network.TICK);
+		assertFalse(hero.hasComponent(DashComponent.class));
+		return highest;
 	}
 
 	@Test

@@ -388,6 +388,11 @@ public final class Protocol {
          */
         public int[] links;
         /**
+         * For a hero whose grappling hook is out ({@link io.github.asdru22.fridium.components.ability.HookComponent}):
+         * where the hook is, as f, g and h. Null otherwise.
+         */
+        public float[] hook;
+        /**
          * For a mob that announced a rush ({@link io.github.asdru22.fridium.components.combat.RushComponent}): where it
          * will stop, how far to each side of its line it hits, in tiles, and how far it is wound up, from 0 to 1 once it
          * runs. 0 width otherwise.

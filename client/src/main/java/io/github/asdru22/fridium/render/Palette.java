@@ -59,6 +59,13 @@ public final class Palette {
      */
     public static final Color LINK = new Color(1f, 0.45f, 0.2f, 0.8f);
     /**
+     * The rope of a grappling hook, its shaded side, and the hook's metal and its outline.
+     */
+    public static final Color ROPE = new Color(0.85f, 0.7f, 0.45f, 1f);
+    public static final Color ROPE_SHADE = new Color(0.45f, 0.3f, 0.18f, 1f);
+    public static final Color HOOK = new Color(0.86f, 0.89f, 0.94f, 1f);
+    public static final Color HOOK_SHADE = new Color(0.16f, 0.17f, 0.24f, 1f);
+    /**
      * The lane on the floor a mob is about to rush along, before opacity.
      */
     public static final Color RUSH_LANE = new Color(0.95f, 0.15f, 0.15f, 1f);

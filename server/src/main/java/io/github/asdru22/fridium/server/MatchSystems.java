@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
 import io.github.asdru22.fridium.systems.ability.BastionSystem;
 import io.github.asdru22.fridium.systems.ability.CooldownSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
+import io.github.asdru22.fridium.systems.ability.HookSystem;
 import io.github.asdru22.fridium.systems.ability.JudgementSystem;
 import io.github.asdru22.fridium.systems.ability.LeapChainSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
@@ -100,6 +101,7 @@ final class MatchSystems {
             .addSystem(new RoamSystem(nav, rng))
             .addSystem(new ChaseSystem(nav))
             .addSystem(new StrikeSystem(rng, hits, nav))
+            .addSystem(new HookSystem(level))
             .addSystem(new DashSystem(level, hits))
             .addSystem(new LeapChainSystem())
             .addSystem(new HopSystem(level))

@@ -70,8 +70,10 @@ The rules of each ability are in `docs/design/archer.md`. These fill its gaps.
 
 ### Rules
 
-- **Grappling Hook** stops at walls and at steps a walk does not climb. It passes foes without hurting them. It is refused
-  while another pull runs. With **High Ground** it flies in an arc that reaches ground up to 2 blocks higher (default).
+- **Grappling Hook** needs something to hold: it flies 6 tiles toward the cursor and pulls the hero up against the first
+  wall or raised block it meets. On open floor it comes back and does nothing, mana and cooldown spent. It passes foes
+  without hurting them. It is refused while another pull runs. With **High Ground** the pull goes in an arc onto the block
+  it holds, up to 2 blocks higher (default).
 - **Ambush**: a mob in the middle of a rush or slam is not stunned. The trap stays for it, the landing does nothing to it.
   The trap stuns the first foe that steps on it and is gone after 6 s (default).
 - **Tripwire** uses the next two attacks, not shots that a perk repeats. Without a second one within 6 s it is lost
@@ -95,7 +97,7 @@ The rules of each ability are in `docs/design/archer.md`. These fill its gaps.
   Abilities never ask which skill a hero has.
 - **Changes are abilities of their own**: `Abilities.ELECTRIC_FIELD`, `RAIN_SHOTS`, `HEAVY_ARROW` and `CHARGED_SHOT`, bound
   over the one they change.
-- **Grappling Hook is a `DashComponent`** whose `DashHits` hits nobody and calls the `HookUpgrade`s, so prediction needs
+- **Grappling Hook's pull is a `DashComponent`** whose `DashHits` hits nobody and calls the `HookUpgrade`s, so prediction needs
   nothing new.
 - **A projectile tells its end once** through a `ProjectileEnd` it may carry: called with the place when it sticks,
   hits its last target, or runs out of range or level. `ProjectileSystem` knows nothing of wires.
@@ -121,7 +123,7 @@ The rules of each ability are in `docs/design/archer.md`. These fill its gaps.
 | `light-feet` | STAT | 1 | 4,1 | arrow-rain |  | + move speed |
 | `tripwire` (`RLR`) | ABILITY | 1 | 3,2 | light-feet |  | Your next 2 arrows get an electric wire between them that hurts foes crossing it |
 | `deep-focus` | STAT | 1 | 4,3 | light-feet |  | + max mana |
-| `grappling-hook` (`RRR`) | ABILITY | 1 | 3,4 | deep-focus |  | Pulls you toward the cursor, over level ground, up to a limited range |
+| `grappling-hook` (`RRR`) | ABILITY | 1 | 3,4 | deep-focus |  | Throws a hook toward the cursor that pulls you up against the first wall or raised block it meets |
 | `keen-eye` | STAT | 1 | 4,5 | deep-focus |  | + crit chance |
 | `light-beam` (`RLL`) | ABILITY | 1 | 3,6 | keen-eye |  | A fast bolt of light that flies through foes |
 
@@ -169,7 +171,7 @@ The rules of each ability are in `docs/design/archer.md`. These fill its gaps.
 | `deep-impact` | UPGRADE | 2 | 7,3 | steady-hand | arrow-rain | The foe nearest the middle of where it lands takes double damage |
 | `first-shock` | UPGRADE | 2 | 9,3 | steady-hand | tripwire | Your Tripwire hurts each foe twice as much the first time |
 | `heavy-arrow` | CHANGE | 3 | 7,5 | steady-hand | arrow-rain | One huge arrow falls and stays as a totem; foes near it take more damage from everyone |
-| `high-ground` | UPGRADE | 2 | 9,5 | steady-hand | grappling-hook | The hook also reaches raised tiles |
+| `high-ground` | UPGRADE | 2 | 9,5 | steady-hand | grappling-hook | The hook also pulls you up onto the raised block it holds |
 | `long-sight` | UPGRADE | 2 | 8,6 | steady-hand | light-beam | Light Beam reaches farther |
 | `beam-power` | POWER | 2 | 8,7 | long-sight | light-beam | +20% Light Beam power |
 | `charged-shot` | CHANGE | 3 | 8,8 | beam-power | light-beam | Casting starts a charge; attacking releases it as one huge bolt |
@@ -189,8 +191,8 @@ Cells are column, row. Heavy Arrow and Rain Shots are rivals, side by side on ro
    - `PlannedArcher`, a test class like `PlannedPaladin` with the table above. `ArchetypeRulesTest` checks it.
    - The design rule about 2 or 3 spare points says instead: enough for all four abilities, and no more than about 8.
 
-2. **Grappling Hook.** `HookAbility` and `HookUpgrade`, tested without a skill.
-   - Tests: it stops at a wall and at a full block, never goes past its range, hurts nobody, and `MovementTest` finds
+2. **Grappling Hook.** `HookAbility`, `HookSystem` and `HookUpgrade`, with its rope drawn, tested without a skill. Done.
+   - Tests: it holds a wall and a full block and nothing else, never past its range, hurts nobody, and `MovementTest` finds
      prediction and server at the same place.
 
 3. **Tripwire.** `ProjectileEnd`, `TripwireAbility`, `WireComponent`, `WireSystem`, the network kind and its drawing (a
@@ -242,7 +244,7 @@ They live in the content classes, nowhere else.
 | Arrow Rain | as today: 25 mana, 15 arrows of 10 damage; Full Quiver +5 arrows, 5 around a Heavy Arrow |
 | Tripwire | 25 mana, 8 s cooldown, 6 tiles at most, 6 s, 6 damage every 0.5 s |
 | Long Wire, Lasting Charge | +3 tiles, +3 s |
-| Grappling Hook | 20 mana, 6 s cooldown, 6 tiles, 18 tiles per second |
+| Grappling Hook | 20 mana, 6 s cooldown, 6 tiles, thrown at 30 and pulls at 18 tiles per second |
 | Ambush, Flying Start | stuns 1.5 s within 1.5 tiles; +30% attack speed for 3 s |
 | Light Beam | as today: 30 mana, 1 s cooldown, 20 damage, 15 tiles; Long Sight +5 tiles |
 | Power nodes | +20% |

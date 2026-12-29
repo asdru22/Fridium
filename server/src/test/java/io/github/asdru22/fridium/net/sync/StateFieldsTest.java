@@ -1,10 +1,13 @@
 package io.github.asdru22.fridium.net.sync;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 
 import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.combat.Slam;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
+import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
@@ -25,6 +28,7 @@ import io.github.asdru22.fridium.components.render.BossBarComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
 import io.github.asdru22.fridium.components.render.GuardWallComponent;
+import io.github.asdru22.fridium.components.render.HookLineComponent;
 import io.github.asdru22.fridium.components.render.LinkLinesComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.components.render.RushLaneComponent;
@@ -349,5 +353,27 @@ class StateFieldsTest {
         var friend = new io.github.asdru22.fridium.components.animation.SquishComponent();
         read(world.spawn().addComponent(io.github.asdru22.fridium.components.animation.SquishComponent.class, friend), s, s, 1);
         assertEquals(1, friend.airJumps, "heard of any hero");
+    }
+
+    @Test
+    void aHookIsDrawnWhereItIsBetweenTwoStates() {
+        var world = new World();
+        var hook = new HookComponent(new Vector2(1, 0));
+        var server = world.spawn().addComponent(HookComponent.class, hook);
+        var none = write(server);
+        assertNull(none.hook, "not on its way yet");
+        hook.head = new Vector3(2, 1, 1.6f);
+        var near = write(server);
+        hook.head = new Vector3(4, 1, 1.6f);
+        var far = write(server);
+
+        var replica = world.spawn();
+        read(replica, none, near, 0.5f);
+        var line = replica.getComponent(HookLineComponent.class).orElseThrow();
+        assertEquals(new Vector3(2, 1, 1.6f), line.head);
+        read(replica, near, far, 0.25f);
+        assertEquals(2.5f, line.head.x, 1e-6f);
+        read(replica, far, none, 0.5f);
+        assertFalse(replica.hasComponent(HookLineComponent.class));
     }
 }

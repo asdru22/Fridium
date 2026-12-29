@@ -23,6 +23,7 @@ public final class Abilities {
     public static final Ability LIGHT_BEAM = add(new LightBeamAbility());
     public static final Ability DASH = add(new DashAbility());
     public static final Ability INTERCEPT = add(new LeapAbility());
+    public static final Ability GRAPPLING_HOOK = add(new HookAbility());
     public static final Ability SHIELD_TOTEM = add(new TotemAbility("shield_totem", 30, Totems.SHIELD));
     public static final Ability SENTRY_TOTEM = add(new TotemAbility("sentry_totem", 30, Totems.SENTRY));
     public static final Ability HEALING_TOTEM = add(new TotemAbility("healing_totem", 35,

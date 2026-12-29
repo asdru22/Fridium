@@ -9,7 +9,7 @@ import io.github.asdru22.fridium.stats.StatNode;
  * The archer's skills and the {@link #TREE} they form.
  */
 public final class ArcherSkills {
-    public static final SkillNode ARROW_RAIN = SkillNode.ability("arrow-rain", 2, "RRR", Abilities.ARROW_RAIN, CommonSkills.DAMAGE);
+    public static final SkillNode ARROW_RAIN = SkillNode.ability("arrow-rain", 2, "RRR", Abilities.GRAPPLING_HOOK, CommonSkills.DAMAGE);
     public static final SkillNode ARROW_RAIN_ARROWS = SkillNode.of("arrow-rain-arrows", 1, s -> StatNode.flat(Stat.ARROW_RAIN_ARROWS, 5, s), ARROW_RAIN);
     public static final SkillNode LIGHT_BEAM = SkillNode.ability("light-beam", 2, "RLL", Abilities.LIGHT_BEAM, CommonSkills.DAMAGE);
     public static final SkillNode LIGHT_BEAM_RANGE = SkillNode.of("light-beam-range", 1, s -> StatNode.flat(Stat.LIGHT_BEAM_RANGE, 5, s), LIGHT_BEAM);
