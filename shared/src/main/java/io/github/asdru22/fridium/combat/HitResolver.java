@@ -175,6 +175,13 @@ public final class HitResolver {
     }
 
     /**
+     * {@code attacker} shot {@code shot} with its weapon, the first of its attack: tells its perks ({@link Perk#onShot}).
+     */
+    public void shot(Entity attacker, ProjectileComponent shot) {
+        for (var perk : perks(attacker)) perk.onShot(attacker, shot);
+    }
+
+    /**
      * Takes {@code hit} from {@code target} as one tick of damage over time that {@code attacker} set off, such as a
      * burn. It is no hit: it cannot be dodged or blocked, does not push, grants no invulnerability frames and ignores
      * them, angers nobody anew, and no perk changes it or answers it. The target's {@link Stat#DAMAGE_TAKEN},

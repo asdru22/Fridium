@@ -196,10 +196,13 @@ Cells are column, row. Heavy Arrow and Rain Shots are rivals, side by side on ro
      prediction and server at the same place.
 
 3. **Tripwire.** `ProjectileEnd`, `TripwireAbility`, `WireComponent`, `WireSystem`, the network kind and its drawing (a
-   jagged line of pixels, flickering), and its sounds.
+   jagged line of pixels, flickering), and its sounds. Done.
    - Tests: a wire between two arrows; an end at the feet of a foe that was hit; cut short at its longest length and by a
      wall; a foe in it is hurt every half second and one beside it never; allies pass; a repeated shot does not count; it
      goes with its owner.
+   - Casting gives an effect, `Effects.TRIPWIRE`, so the time left for the two shots shows as an icon.
+   - Any block too high to step on cuts a wire short, not only a wall.
+   - Left for step 5, where they are first used: `WireUpgrade`, and closing the wire into a field.
 
 4. **The new spine.** `ArcherSkills` with the seven spine nodes and no archetypes yet. The skills of the old tree go from it,
    with the texts nobody else uses.

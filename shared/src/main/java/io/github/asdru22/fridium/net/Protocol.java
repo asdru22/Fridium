@@ -393,6 +393,11 @@ public final class Protocol {
          */
         public float[] hook;
         /**
+         * For an electric wire ({@link io.github.asdru22.fridium.components.ability.WireComponent}): the f, g and h of
+         * each point it runs through, one after the other. Null for anything else.
+         */
+        public float[] wire;
+        /**
          * For a mob that announced a rush ({@link io.github.asdru22.fridium.components.combat.RushComponent}): where it
          * will stop, how far to each side of its line it hits, in tiles, and how far it is wound up, from 0 to 1 once it
          * runs. 0 width otherwise.

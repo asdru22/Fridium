@@ -38,6 +38,7 @@ Paths are relative to `src/main/java/io/github/asdru22/fridium/` of `shared`, `s
 | Movement: slow, root, dash, knockback | Speed and jump are stats (`systems/physics/MovementStatsSystem`). Anything else in `physics/Movement`, shared with `systems/net/PredictionSystem`. |
 | Projectile behaviour | Data in `content/projectiles/ProjectileDef` (`gravity`, `pierce`, `splash`, `sticks`, `bounces`, `jumps`), flight and landing in `systems/combat/ProjectileSystem`, spawn in `combat/spawn/ProjectileSpawner`. |
 | Explosion | `splash` already exists, but only when a target is hit: ground and wall hits (`reachBlock`) do not splash. |
+| Something where a projectile stops | A `combat/ProjectileEnd` in `ProjectileComponent.ends`; a perk adds it to the player's own shot in `Perk.onShot` (not called for repeats), as `combat/perks/MarkWireEnds` does. |
 | Projectile look | `content/projectiles/ProjectileStyle`, an `looks/ProjectileLook` class (`draw`, `launched`, `impact`; the last two also play its sounds), entry in `looks/ProjectileSprites`. |
 | Area on the floor, one-off flash | `components/ability/AreaComponent` with `content/AreaLook`, `combat/spawn/AreaFlash`. |
 | Enemy or pet attack that is not a plain melee hit | A `combat/StrikeBlow` class in `combat/strikes/` (e.g. `ShotBlow`), passed to `combat/Strike`; run by `systems/combat/StrikeSystem`. |
@@ -51,6 +52,7 @@ Paths are relative to `src/main/java/io/github/asdru22/fridium/` of `shared`, `s
 | Announced charge along a line | `combat/Rush` given by `content/enemies/BullRush`; `Rush.endingWith` hears what it ran into. |
 | Lane on the floor, as wide as an attack | `systems/render/world/ShadowQueue.lane`. |
 | Line on the floor between two points | `systems/render/world/ShadowQueue.link`, `LinkDraw`. |
+| Line hanging in the air between two points | A drawable cut by `systems/render/world/LinePieces`: `HookDraw`, `WireDraw`. Damage along it: `systems/ability/WireSystem`. |
 | New AI behaviour | New system in `systems/ai/`, component in `components/ai/`, ordered in `server/MatchSystems`. |
 | New synced value | Field in `net/Protocol.EntityState`, a `net/sync/StateField` class, entry in `StateFields.ALL`. New classes go in `net/Network.register`. |
 | NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`, `SmithService`; players through `server/Customers`), an actor for `systems/render/hud/NpcWindowSystem` in `screens/GameWindows`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs` (in every how many areas, and the first), and raise `BigAreas.VERSION`. |

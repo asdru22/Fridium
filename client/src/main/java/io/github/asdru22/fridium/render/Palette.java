@@ -66,6 +66,13 @@ public final class Palette {
     public static final Color HOOK = new Color(0.86f, 0.89f, 0.94f, 1f);
     public static final Color HOOK_SHADE = new Color(0.16f, 0.17f, 0.24f, 1f);
     /**
+     * An electric wire, the glow around it, and the pegs it hangs from with their outline.
+     */
+    public static final Color WIRE = new Color(0.93f, 1f, 1f, 1f);
+    public static final Color WIRE_GLOW = new Color(0.25f, 0.65f, 1f, 0.5f);
+    public static final Color WIRE_PEG = new Color(0.62f, 0.66f, 0.76f, 1f);
+    public static final Color WIRE_PEG_EDGE = new Color(0.16f, 0.17f, 0.24f, 1f);
+    /**
      * The lane on the floor a mob is about to rush along, before opacity.
      */
     public static final Color RUSH_LANE = new Color(0.95f, 0.15f, 0.15f, 1f);

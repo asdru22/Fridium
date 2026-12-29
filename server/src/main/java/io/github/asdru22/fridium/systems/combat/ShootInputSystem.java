@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.combat.spawn.WeaponShot;
+import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.RangedAttackComponent;
 import io.github.asdru22.fridium.components.combat.RepeatShotsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -74,7 +75,8 @@ public final class ShootInputSystem implements GameSystem {
             for (int i = 1; i <= boost.repeats(); i++) pending.add(new RepeatShotsComponent.Pending(shot, i * REPEAT_TICKS));
         });
 
-        for (var shot : shots) shot.fly(world);
+        for (var shot : shots)
+            hits.shot(shot.shooter(), shot.fly(world).getComponent(ProjectileComponent.class).orElseThrow());
         shots.clear();
     }
 }

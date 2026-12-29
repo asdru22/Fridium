@@ -57,5 +57,9 @@ public enum NetKind {
     /**
      * A campfire on the floor; {@code look} says whether it still burns for the client's player.
      */
-    CAMPFIRE
+    CAMPFIRE,
+    /**
+     * An electric wire near the ground, running through the points in {@code wire}.
+     */
+    WIRE
 }

@@ -29,9 +29,9 @@ import java.util.Map;
 import java.util.function.DoubleFunction;
 
 /**
- * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, its level, one line per stat modifier, one
+ * Client side: the lines of an item's tooltip, top to bottom: its name (bigger), its type, one line per stat modifier, one
  * per enchantment (such as "Protection II"), and its armor set with how many of its pieces are worn.
- * The detailed tooltip (Ctrl held) adds what an artefact, or any other item that says so, does, what each enchantment does, what the set gives (grayed out until all its pieces
+ * The detailed tooltip (Ctrl held) puts the item's level in the type's line ("Level 24 Bow") and adds what an artefact, or any other item that says so, does, what each enchantment does, what the set gives (grayed out until all its pieces
  * are worn), the set's pieces, those worn brighter, the item's lore in gray italics, then what it sells for, and last a
  * warning when the player's hero cannot equip it.
  * {@link io.github.asdru22.fridium.systems.render.hud.window.InventoryTab} draws them. An empty line comes before the
@@ -70,8 +70,8 @@ public final class ItemTooltip {
         var lines = new ArrayList<Line>();
         var type = itemDef.type();
         lines.add(new Line(Text.item(itemDef), RarityLooks.color(itemDef.rarity()), NAME_SCALE));
-        lines.add(new Line(Text.itemType(type), Palette.LOCKED));
-        lines.add(new Line(Text.get(Txt.TOOLTIP_LEVEL, item.level()), Palette.LOCKED));
+        var typeName = Text.itemType(type);
+        lines.add(new Line(detailed ? Text.get(Txt.TOOLTIP_LEVEL, item.level(), typeName) : typeName, Palette.LOCKED));
         if (detailed && itemDef.described()) lines.add(new Line(Descriptions.of(item.description(), stats), Palette.DETAIL));
         var modifiers = new ArrayList<Line>();
         for (var m : item.stats().modifiers()) modifiers.add(new Line(describe(m, itemDef.combo()), Palette.READY));

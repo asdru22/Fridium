@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.combat.Slam;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.ability.WireComponent;
 import io.github.asdru22.fridium.components.combat.AbsorbComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.GuardComponent;
@@ -35,6 +36,7 @@ import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.net.AttackAnswerComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.render.SlamAreaComponent;
+import io.github.asdru22.fridium.components.render.WireLineComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.ecs.World;
@@ -375,5 +377,21 @@ class StateFieldsTest {
         assertEquals(2.5f, line.head.x, 1e-6f);
         read(replica, far, none, 0.5f);
         assertFalse(replica.hasComponent(HookLineComponent.class));
+    }
+
+    @Test
+    void aWireRunsWhereTheServerSays() {
+        var world = new World();
+        var corners = List.of(new Vector3(1, 2, 1), new Vector3(4, 2, 1.5f));
+        var s = write(world.spawn().addComponent(WireComponent.class, new WireComponent(world.spawn(), null, corners, 6)));
+        var replica = world.spawn();
+        read(replica, s, s, 1);
+        assertEquals(corners, replica.getComponent(WireLineComponent.class).orElseThrow().corners);
+
+        var none = write(world.spawn());
+        assertNull(none.wire);
+        var other = world.spawn();
+        read(other, none, none, 1);
+        assertFalse(other.hasComponent(WireLineComponent.class));
     }
 }

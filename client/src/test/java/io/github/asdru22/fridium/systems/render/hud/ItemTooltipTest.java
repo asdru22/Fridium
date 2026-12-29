@@ -101,11 +101,11 @@ class ItemTooltipTest {
     }
 
     @Test
-    void theLevelIsAlwaysShownUnderTheType() {
+    void theTypesLineNamesTheLevelInDetailOnly() {
         var item = ItemInstance.plain(TestItems.HELMET, 7);
-        for (boolean detailed : new boolean[]{false, true})
-            assertEquals(new ItemTooltip.Line("Level 7", Palette.LOCKED),
-                ItemTooltip.of(item, wearing(), STATS, detailed).get(2));
+        assertEquals(new ItemTooltip.Line("Helmet", Palette.LOCKED), ItemTooltip.of(item, wearing(), STATS, false).get(1));
+        assertEquals(new ItemTooltip.Line("Level 7 Helmet", Palette.LOCKED), ItemTooltip.of(item, wearing(), STATS, true).get(1));
+        assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, false)).stream().anyMatch(t -> t.contains("Level")));
     }
 
     @Test

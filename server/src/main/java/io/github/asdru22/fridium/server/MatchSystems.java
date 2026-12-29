@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.systems.ability.LeapChainSystem;
 import io.github.asdru22.fridium.systems.ability.ManaSystem;
 import io.github.asdru22.fridium.systems.ability.SanctuarySystem;
 import io.github.asdru22.fridium.systems.ability.TotemSystem;
+import io.github.asdru22.fridium.systems.ability.WireSystem;
 import io.github.asdru22.fridium.systems.ai.AggroSystem;
 import io.github.asdru22.fridium.systems.ai.CalledPetSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
@@ -113,6 +114,7 @@ final class MatchSystems {
             .addSystem(pickups)
             .addSystem(new CoinPickupSystem(level, listener))
             .addSystem(new ProjectileSystem(rng, level, hits))
+            .addSystem(new WireSystem(level, hits))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())
             .addSystem(new ManaSystem())

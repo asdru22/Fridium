@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
@@ -32,6 +33,7 @@ import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
+import io.github.asdru22.fridium.components.render.WireLineComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -93,7 +95,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final ShadowQueue flat;
     private final DomeRaster domes;
     private final ActorDepth actorDepth;
-    private final HookRopes ropes = new HookRopes();
+    private final LinePieces lines;
     /**
      * Shadows floating blocks cast on the blocks under them; found again when a tile changes.
      */
@@ -114,6 +116,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         this.flat = new ShadowQueue(level, view, queue);
         this.domes = new DomeRaster(level);
         this.actorDepth = new ActorDepth(level, view);
+        this.lines = new LinePieces(level);
         this.floatShadows = floatShadows();
     }
 
@@ -167,13 +170,28 @@ public final class RenderSystem implements GameSystem, Disposable {
         world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
             if (!e.hasComponent(GroundDepthComponent.class)) actorDepth.add(t.pos);
         });
-        ropes.clear();
-        world.each(HookLineComponent.class, TransformComponent.class, (line, t) -> ropes.add(t.pos, line.head, actorDepth));
+        lines.clear();
+        world.each(HookLineComponent.class, TransformComponent.class, (hook, t) ->
+            lines.add(over(t.pos, HookComponent.HEIGHT), hook.head, HookComponent.HEIGHT, HookDraw::new, actorDepth));
+        world.each(WireLineComponent.class, this::addWire);
         actorDepth.arrange();
-        ropes.queue(actorDepth, queue);
+        lines.queue(actorDepth, queue);
         world.eachEntity(TransformComponent.class, VisualComponent.class, this::queueEntity);
         queue.sort(ORDER);
         draw();
+    }
+
+    private void addWire(WireLineComponent wire) {
+        for (int i = 1; i < wire.corners.size(); i++)
+            lines.add(over(wire.corners.get(i - 1), WireDraw.HEIGHT), over(wire.corners.get(i), WireDraw.HEIGHT),
+                WireDraw.HEIGHT, WireDraw::new, actorDepth);
+    }
+
+    /**
+     * The point {@code height} blocks over {@code pos}.
+     */
+    private static Vector3 over(Vector3 pos, float height) {
+        return new Vector3(pos.x, pos.y, pos.z + height);
     }
 
     /**

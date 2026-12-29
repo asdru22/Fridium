@@ -2,12 +2,15 @@ package io.github.asdru22.fridium.components.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.ProjectileEnd;
 import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -69,6 +72,10 @@ public final class ProjectileComponent implements Component {
      * Targets already hit directly, so a piercing projectile hits each once.
      */
     public final Set<Entity> struck = new HashSet<>();
+    /**
+     * Those to tell where it stops, emptied once they are told; most carry none.
+     */
+    public final List<ProjectileEnd> ends = new ArrayList<>();
     /**
      * Seconds stuck in the floor; negative while flying.
      */

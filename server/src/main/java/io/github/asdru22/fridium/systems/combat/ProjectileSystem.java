@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 
 /**
@@ -41,7 +42,8 @@ import java.util.random.RandomGenerator;
  * despawns there at once. One with {@link ProjectileComponent#bounces} left bounces off a wall or side instead,
  * one without gravity despawns if it leaves the level, and one with a
  * {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#range} once it flew that far. Each target struck and each ground or wall reached spawns an {@link ImpactComponent}, so clients
- * can show it. Add it after {@link PhysicsSystem}.
+ * can show it, and where it stops for good its {@link ProjectileComponent#ends} are told. Add it after
+ * {@link PhysicsSystem}.
  */
 public final class ProjectileSystem implements GameSystem {
     /**
@@ -64,6 +66,10 @@ public final class ProjectileSystem implements GameSystem {
      * Impacts found this tick, spawned once iteration ends.
      */
     private final List<ImpactComponent> impacts = new ArrayList<>();
+    /**
+     * Those to tell where a projectile stopped this tick, once iteration ends.
+     */
+    private final List<Consumer<World>> stops = new ArrayList<>();
 
     private final HitResolver hits;
 
@@ -85,22 +91,38 @@ public final class ProjectileSystem implements GameSystem {
             float passed = Pace.delta(arrow, delta);
             // Without gravity it may fly level or upward, so past the edge of the level nothing would ever stop it.
             if (p.type.gravity() == 0 && !level.inside(Ground.tile(at.pos.x), Ground.tile(at.pos.y))) {
+                stop(p, at.pos);
                 world.despawn(arrow);
                 return;
             }
             p.flown += arrow.getComponent(VelocityComponent.class).map(v -> Vector2.len(v.v.x, v.v.y)).orElse(0f) * passed;
             // Targets on its way first, even in the tick it reaches a block: they stand in front of it.
             if (strike(world, arrow, p, at, way(arrow, at, passed))) {
+                stop(p, at.pos);
                 world.despawn(arrow);
                 return;
             }
             steer(arrow, p, at);
             reachBlock(world, arrow, p, at, passed);
-            if (p.type.range() > 0 && p.flown >= p.type.range()) world.despawn(arrow);
+            if (p.type.range() > 0 && p.flown >= p.type.range()) {
+                stop(p, at.pos);
+                world.despawn(arrow);
+            }
         });
         // Spawned after the loop: spawning adds to the entity list being iterated.
         for (var impact : impacts) world.spawn().addComponent(ImpactComponent.class, impact);
         impacts.clear();
+        for (var stop : stops) stop.accept(world);
+        stops.clear();
+    }
+
+    /**
+     * {@code p} stops {@code at} for good: has those it carries told so, this once.
+     */
+    private void stop(ProjectileComponent p, Vector3 at) {
+        var where = new Vector3(at);
+        for (var end : p.ends) stops.add(world -> end.ended(world, where));
+        p.ends.clear();
     }
 
     /**
@@ -145,6 +167,7 @@ public final class ProjectileSystem implements GameSystem {
         if (landed) at.pos.z = top;
         else at.pos.mulAdd(vel, -delta);
         impact(p, at.pos);
+        stop(p, at.pos);
         // A sealed tile may be invisible, so an arrow stuck in it would hang in the air.
         if (!p.type.sticks() || sealed) {
             world.despawn(arrow);
@@ -172,9 +195,10 @@ public final class ProjectileSystem implements GameSystem {
                 if (p.type.splash() > 0) splash(world, p, passed.at, h);
             });
             if (--p.pierce >= 0) continue;
-            if (!jump(world, arrow, p, passed.target, passed.at)) return true;
+            boolean jumps = jump(world, arrow, p, passed.target, passed.at);
+            // Where it turns, or stops.
             at.pos.set(passed.at);
-            return false;
+            return !jumps;
         }
     }
 

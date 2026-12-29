@@ -1,0 +1,17 @@
+package io.github.asdru22.fridium.components.render;
+
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.ecs.Component;
+
+import java.util.List;
+
+/**
+ * Client side: the electric wire this entity is. Kept up to date by {@code net.sync.WireField}, drawn by
+ * {@link io.github.asdru22.fridium.systems.render.world.RenderSystem}.
+ */
+public final class WireLineComponent implements Component {
+    /**
+     * The points on the ground it runs between, in order.
+     */
+    public List<Vector3> corners = List.of();
+}

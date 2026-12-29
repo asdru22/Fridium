@@ -6,9 +6,11 @@ import io.github.asdru22.fridium.combat.effects.RaiseGuard;
 import io.github.asdru22.fridium.combat.effects.RunBraceUpgrades;
 import io.github.asdru22.fridium.combat.effects.SlowTime;
 import io.github.asdru22.fridium.combat.effects.Stun;
+import io.github.asdru22.fridium.combat.effects.TieShots;
 import io.github.asdru22.fridium.combat.effects.WearArmor;
 import io.github.asdru22.fridium.combat.perks.Momentum;
 import io.github.asdru22.fridium.content.Registry;
+import io.github.asdru22.fridium.content.abilities.TripwireAbility;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.sprites.Sprites;
@@ -206,6 +208,15 @@ public final class Effects {
      */
     public static final EffectDef CALLING = EffectDef.builder("calling", Sprites.EFFECTS_CALLING)
         .sound(Sounds.ABILITY_TAUNT)
+        .register();
+
+    /**
+     * Cast Tripwire ({@link io.github.asdru22.fridium.content.abilities.TripwireAbility}): the next two shots get a wire
+     * between them, and the second ends it. Changes no stat.
+     */
+    public static final EffectDef TRIPWIRE = EffectDef.builder("tripwire", Sprites.EFFECTS_TRIPWIRE)
+        .rule(new TieShots(TripwireAbility.SHOTS))
+        .sound(Sounds.ABILITY_TRIPWIRE)
         .register();
 
     private Effects() {

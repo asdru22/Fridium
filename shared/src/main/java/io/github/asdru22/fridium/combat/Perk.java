@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -51,6 +52,13 @@ public interface Perk extends DescriptionArgs {
      */
     default double onAttack(HitResolver hits, Entity self, double mana) {
         return 1;
+    }
+
+    /**
+     * {@code self} just shot {@code shot} with its weapon, before it flies: called once per attack, not for the shots of
+     * one made again ({@link AttackBoost#repeats}). Called outside {@link World} iteration.
+     */
+    default void onShot(Entity self, ProjectileComponent shot) {
     }
 
     /**
