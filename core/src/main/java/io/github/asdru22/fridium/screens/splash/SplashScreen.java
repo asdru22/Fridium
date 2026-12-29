@@ -6,8 +6,8 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.asdru22.fridium.render.Palette;
-import io.github.asdru22.fridium.systems.render.PixelFont;
-import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 

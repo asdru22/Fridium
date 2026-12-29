@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.render;
 
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.render.RadialSlot;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;

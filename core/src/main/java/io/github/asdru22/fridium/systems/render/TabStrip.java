@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.window.WindowTab;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.stage.ShadowLabel;

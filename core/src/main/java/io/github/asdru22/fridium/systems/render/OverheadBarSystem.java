@@ -16,6 +16,8 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.ui.Pointer;
 
 /**

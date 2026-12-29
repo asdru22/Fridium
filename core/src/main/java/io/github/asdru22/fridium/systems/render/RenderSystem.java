@@ -37,6 +37,7 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.FloatShadows;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.render.PixelKit;
 
 import java.util.ArrayList;
 import java.util.Comparator;

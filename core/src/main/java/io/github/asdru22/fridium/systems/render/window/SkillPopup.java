@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.render.Palette;
-import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.Descriptions;

@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.ui.stage;
 
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
-import io.github.asdru22.fridium.systems.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelFont;
 
 /**
  * A page as wide as its room that scrolls up and down when it is taller, a step per notch of the wheel over it or by the

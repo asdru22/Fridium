@@ -1,13 +1,13 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.render.Palette;
-import io.github.asdru22.fridium.systems.render.PixelFont;
-import io.github.asdru22.fridium.systems.render.PixelKit;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

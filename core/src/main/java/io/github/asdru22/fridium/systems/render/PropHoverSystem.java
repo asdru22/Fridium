@@ -19,6 +19,8 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.render.RarityLooks;
 import io.github.asdru22.fridium.ui.FrontmostHover;
 import io.github.asdru22.fridium.ui.Pointer;

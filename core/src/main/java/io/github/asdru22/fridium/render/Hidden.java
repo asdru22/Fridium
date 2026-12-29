@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.render;
 
-import io.github.asdru22.fridium.systems.render.PixelKit;
 
 /**
  * No bar at all.

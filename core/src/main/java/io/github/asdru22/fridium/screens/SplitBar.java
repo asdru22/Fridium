@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.screens;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import io.github.asdru22.fridium.render.Palette;
-import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.ui.stage.UiSkin;
 
 import java.util.stream.IntStream;

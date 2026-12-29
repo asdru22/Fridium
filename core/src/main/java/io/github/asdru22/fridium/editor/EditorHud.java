@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -10,8 +12,6 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.render.Palette;
-import io.github.asdru22.fridium.systems.render.PixelFont;
-import io.github.asdru22.fridium.systems.render.PixelKit;
 
 import java.util.ArrayList;
 import java.util.List;

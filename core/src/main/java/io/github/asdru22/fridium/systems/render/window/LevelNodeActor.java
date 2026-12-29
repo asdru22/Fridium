@@ -8,8 +8,8 @@ import io.github.asdru22.fridium.render.LevelNode;
 import io.github.asdru22.fridium.render.LevelRoad;
 import io.github.asdru22.fridium.render.LevelRoad.State;
 import io.github.asdru22.fridium.render.Palette;
-import io.github.asdru22.fridium.systems.render.PixelFont;
-import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 
 import java.util.function.Supplier;
 

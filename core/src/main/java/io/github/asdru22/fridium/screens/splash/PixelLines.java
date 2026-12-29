@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.screens.splash;
 
 import com.badlogic.gdx.graphics.Color;
-import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.render.PixelKit;
 
 /**
  * Draws slanted lines out of font pixels, as sharp as the text next to them. Call between {@link PixelKit#beginScreen}

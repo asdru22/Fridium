@@ -1,6 +1,5 @@
-package io.github.asdru22.fridium.systems.render;
+package io.github.asdru22.fridium.render;
 
-import io.github.asdru22.fridium.render.Palette;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;

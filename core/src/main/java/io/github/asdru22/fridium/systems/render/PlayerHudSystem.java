@@ -20,6 +20,8 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.HudTooltips;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.ui.Numbers;

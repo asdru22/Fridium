@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EffectSprites;
 import io.github.asdru22.fridium.render.BossBarLayout;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.render.RadialSlot;
 import io.github.asdru22.fridium.text.Text;
 

@@ -11,6 +11,8 @@ import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.render.DamagePopupComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 
 /**
  * Updates {@link DamagePopupComponent}s, spawned by {@link io.github.asdru22.fridium.entities.DamagePopups}, despawns finished ones and draws them above their target in a

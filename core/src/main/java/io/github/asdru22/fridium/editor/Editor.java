@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.editor;
 
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.text.Txt;
 import io.github.asdru22.fridium.IsoView;
@@ -16,7 +17,6 @@ import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.level.MarkerKind;
-import io.github.asdru22.fridium.systems.render.PixelKit;
 
 import java.util.ArrayList;
 import java.util.HashSet;

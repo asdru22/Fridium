@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.render;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import io.github.asdru22.fridium.systems.render.PixelKit;
 
 /**
  * Client side: a dark outlined slot holding an icon of {@link #SIZE} pixels, with a clockwise radial wipe over it: a

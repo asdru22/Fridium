@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.render.AttackBarLook;
 import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.ui.Pointer;
 
 import java.util.Optional;

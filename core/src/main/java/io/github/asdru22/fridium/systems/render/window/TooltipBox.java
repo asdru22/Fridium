@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.systems.render.window;
 
 import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.ItemTooltip;
-import io.github.asdru22.fridium.systems.render.PixelFont;
 import io.github.asdru22.fridium.systems.render.TextWrap;
 import io.github.asdru22.fridium.ui.GamePixels;
 

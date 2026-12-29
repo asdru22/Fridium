@@ -98,11 +98,6 @@ physics.Movement uses components.physics.GravityComponent, of a higher layer
 physics.Movement uses components.physics.HopComponent, of a higher layer
 physics.Movement uses components.physics.JumpComponent, of a higher layer
 progression.Progress uses content.progression.LevelCurve, of a higher layer
-render.AttackBarLook uses systems.render.PixelKit, of a higher layer
-render.Hidden uses systems.render.PixelKit, of a higher layer
-render.OnCursor uses systems.render.PixelKit, of a higher layer
-render.RadialSlot uses systems.render.PixelKit, of a higher layer
-render.UnderHero uses systems.render.PixelKit, of a higher layer
 screens.CreativeMenuScreen uses Main, of a higher layer
 screens.CreativeScreen uses Main, of a higher layer
 screens.GameScreen uses launch.GameEnd, of a higher layer
@@ -118,10 +113,3 @@ stats.Loadout uses content.enchantments.EnchantmentDef, of a higher layer
 stats.Loadout uses content.items.ItemDef, of a higher layer
 stats.Loadout uses content.sets.ArmorSetDef, of a higher layer
 stats.Strength uses content.progression.ItemGrowth, of a higher layer
-ui.GamePixels uses systems.render.PixelFont, of a higher layer
-ui.GamePixels uses systems.render.PixelKit, of a higher layer
-ui.stage.ChoiceList uses systems.render.PixelFont, of a higher layer
-ui.stage.ChoiceList uses systems.render.PixelKit, of a higher layer
-ui.stage.UiSkin uses systems.render.PixelFont, of a higher layer
-ui.stage.UiSkin uses systems.render.PixelKit, of a higher layer
-ui.stage.UiStage uses systems.render.PixelKit, of a higher layer

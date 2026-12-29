@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.render;
 
-import io.github.asdru22.fridium.systems.render.PixelKit;
 
 /**
  * Centred under the own hero's feet.

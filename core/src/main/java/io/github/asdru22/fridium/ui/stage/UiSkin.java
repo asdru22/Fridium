@@ -11,8 +11,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import io.github.asdru22.fridium.render.Palette;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.sounds.SoundRef;
-import io.github.asdru22.fridium.systems.render.PixelKit;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;

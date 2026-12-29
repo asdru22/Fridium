@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.render;
 
-import io.github.asdru22.fridium.systems.render.PixelFont;
 
 /**
  * Client side: where each part of the bottom HUD goes, worked out in one place so the systems drawing them never

@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.components.render.ParticleComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.render.PixelKit;
 
 /**
  * Moves {@link ParticleComponent}s, spawned by {@link io.github.asdru22.fridium.entities.Dust}, with gravity, bounces them on the ground and off the sides of raised tiles, despawns finished ones and draws them as squares

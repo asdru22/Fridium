@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.editor.Editor;
 import io.github.asdru22.fridium.editor.EditorMap;
 import io.github.asdru22.fridium.entities.ClientSprites;
 import io.github.asdru22.fridium.net.HeroClass;
-import io.github.asdru22.fridium.systems.render.PixelKit;
+import io.github.asdru22.fridium.render.PixelKit;
 
 /**
  * Creative mode: builds a map block by block and marks where heroes, mobs, chests and items appear, then saves it as

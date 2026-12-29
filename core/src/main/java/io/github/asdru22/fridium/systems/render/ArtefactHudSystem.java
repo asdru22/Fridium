@@ -17,6 +17,8 @@ import io.github.asdru22.fridium.entities.InventorySprites;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.HudTooltips;
+import io.github.asdru22.fridium.render.PixelFont;
+import io.github.asdru22.fridium.render.PixelKit;
 import io.github.asdru22.fridium.render.RadialSlot;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.Descriptions;

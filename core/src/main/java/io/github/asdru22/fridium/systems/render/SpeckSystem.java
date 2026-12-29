@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.SpeckComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.render.PixelKit;
 
 /**
  * Client side: draws every {@link SpeckComponent} as a square snapped to screen pixels, its brightness twinkling. Add

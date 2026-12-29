@@ -7,7 +7,7 @@ import io.github.asdru22.fridium.render.Palette;
 
 /**
  * A label over a {@link Palette#SHADOW} copy of itself one font pixel below, as
- * {@link io.github.asdru22.fridium.systems.render.PixelKit#text} draws text.
+ * {@link io.github.asdru22.fridium.render.PixelKit#text} draws text.
  */
 public class ShadowLabel extends Label {
     private final Color shadow = new Color();

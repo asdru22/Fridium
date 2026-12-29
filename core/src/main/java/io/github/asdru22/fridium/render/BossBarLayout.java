@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.render;
 
-import io.github.asdru22.fridium.systems.render.PixelFont;
 
 /**
  * Client side: where the health of bosses goes at the top centre of the window, one under the other: a name, the bar
