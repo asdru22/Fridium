@@ -29,8 +29,7 @@ part of the commit, and the docs it makes stale are updated. No step changes how
    - What abilities, artefacts and totems spawn (`Creature`, pets, totems, projectiles, area flashes) to `combat.spawn`.
      No interface was needed: nothing there uses `entities` any more.
 4. The folders are sorted:
-   - The client's half of `entities` is in `looks`, above `render` and below `audio`, and in `ServerReach.CLIENT`.
-     `DoorLook` stayed: both sides use it.
+   - The client's half of `entities` is in `looks`, above `render` and below `audio`. `DoorLook` stayed: both sides use it.
    - `systems/render` is split into `world`, `hud` (with `window` under it) and `shader`. Bars, numbers, icons and names
      over heads are in `hud`. `world` and `hud` use `shader`, and nothing else of each other.
    - `StatLines` of `screens` is `BaseStatLines`; the character window's keeps the name.
@@ -56,10 +55,31 @@ components (4), the terrain and castle definitions naming their generators (5), 
 The 6 server links are to libGDX and not to the client's classes, so the split did not need them gone. Five are only a
 `Color`, a camera or an `Animation` type held by a class both sides use. None is known to draw on the server.
 
+## Decided against
+
+- A Gradle module for `content`. 161 other classes of `shared` both use content and are used by it, directly or through
+  others, and part of that is by design (`Layers.TWO_WAY`): perks and effects describe themselves as content does, and
+  components hold definitions. Cutting it would make new content harder to add, and guard against no bug.
+- Moving `content.level` back up to `level`. It is map data and not definitions, but `components`, `combat`,
+  `content.abilities` and `content.terrain` use it: 17 new links to a higher layer.
+
 ## Later: circles inside a top package
 
-`Layers` does not see circles between packages inside one top package, such as `systems.combat` and `systems.ability`. Add a
-rule for them now that step 4 has settled the folders.
+`Layers` does not see circles between packages inside one top package. There are five:
+
+- `combat`, `combat.spawn` and `combat.strikes`
+- `server` and `server.save`
+- `server.lock` and `server.route`
+- `systems.render.hud` and `systems.render.hud.window`
+- `content` and all 18 packages under it
+
+Cut the first four, then add a rule against new ones. `content` needs an exception in it: its definitions name each other.
+
+## Later: classes in too wide a module
+
+The compiler refuses a class that is in too narrow a module, but nothing notices one in too wide a module, such as a class
+in `shared` that only the client uses. A test beside `ArchitectureTest` could list them. Exceptions, as they are kept whole
+on purpose: `content` and what it names, `net`, `strings` and `combat.perks`.
 
 ## Habits
 
