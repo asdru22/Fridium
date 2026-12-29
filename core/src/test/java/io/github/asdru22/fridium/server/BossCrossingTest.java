@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
@@ -23,8 +24,8 @@ import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
+import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -144,7 +145,7 @@ class BossCrossingTest {
 
     private Set<RoomId> saved() {
         var rooms = new HashSet<RoomId>();
-        for (var room : party.toSave().rooms) rooms.add(RoomId.of(room.room));
+        for (var room : party.toSave().rooms) rooms.add(SavedRoomId.toRoom(room.room));
         return rooms;
     }
 

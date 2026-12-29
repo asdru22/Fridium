@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.items.Artefacts;
 import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -20,7 +21,6 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.route.RoomId;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

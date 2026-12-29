@@ -7,11 +7,11 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
 

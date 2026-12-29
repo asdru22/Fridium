@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.content.sets.ArmorSets;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -15,7 +16,6 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
 

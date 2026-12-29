@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.content.enchantments.Enchantments;
 import io.github.asdru22.fridium.content.items.Armor;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.Enchant;
@@ -26,7 +27,6 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Test;
 

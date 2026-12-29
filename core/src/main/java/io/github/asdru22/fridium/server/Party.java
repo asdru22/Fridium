@@ -1,12 +1,13 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.utils.IntMap;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.random.Seeds;
 import io.github.asdru22.fridium.Log;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.Route;
 import io.github.asdru22.fridium.server.save.GameSave;
+import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 import io.github.asdru22.fridium.server.save.SaveStore;
 import io.github.asdru22.fridium.server.save.SavedTotals;
 
@@ -103,14 +104,15 @@ final class Party {
         var party = new Party(room, null, GameRecord.restore(save.seconds, totals), store, save.id, save.created, seed,
             clock);
         for (var r : save.rooms) {
-            var id = RoomId.of(r.room);
+            var id = SavedRoomId.toRoom(r.room);
             party.rooms.put(id, LevelState.restore(id.seed(seed), r));
         }
-        party.current = save.room == null ? null : RoomId.of(save.room);
+        party.current = save.room == null ? null : SavedRoomId.toRoom(save.room);
         party.restored = true;
         for (var h : save.heroes) {
             var grave = h.grave == null ? null
-                : new Grave(h.grave.room == null ? null : RoomId.of(h.grave.room), h.grave.f, h.grave.g, h.grave.h);
+                : new Grave(h.grave.room == null ? null : SavedRoomId.toRoom(h.grave.room), h.grave.f, h.grave.g,
+                h.grave.h);
             var player = new Player(h.uid, h.name, HeroSheet.of(h.sheet.toStart()), grave);
             player.respawning = h.respawning && !player.dead();
             if (h.vitals != null && !player.dead() && !player.respawning) player.vitals = h.vitals.checked();
@@ -332,7 +334,7 @@ final class Party {
         save.id = id;
         save.created = created;
         save.played = clock.getAsLong();
-        save.room = current == null ? null : current.toSave();
+        save.room = current == null ? null : SavedRoomId.of(current);
         save.seed = seed;
         // Untouched rooms too: a room keeps its seed, so a living mob stays the same mob.
         save.rooms = rooms.entrySet().stream().map(e -> e.getValue().toSave(e.getKey()))
@@ -352,7 +354,7 @@ final class Party {
         h.respawning = player.respawning;
         if (player.grave != null) {
             h.grave = new GameSave.SavedGrave();
-            h.grave.room = player.grave.room() == null ? null : player.grave.room().toSave();
+            h.grave.room = player.grave.room() == null ? null : SavedRoomId.of(player.grave.room());
             h.grave.f = player.grave.f();
             h.grave.g = player.grave.g();
             h.grave.h = player.grave.h();

@@ -7,10 +7,10 @@ import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Tombstone;
-import io.github.asdru22.fridium.server.route.RoomId;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;

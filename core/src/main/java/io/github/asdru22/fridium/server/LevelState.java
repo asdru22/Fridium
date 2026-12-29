@@ -2,11 +2,12 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.items.ItemDef;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.TileChange;
 import io.github.asdru22.fridium.random.Seeds;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.GameSave;
+import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -239,7 +240,7 @@ final class LevelState {
      */
     GameSave.SavedRoom toSave(RoomId room) {
         var saved = new GameSave.SavedRoom();
-        saved.room = room.toSave();
+        saved.room = SavedRoomId.of(room);
         saved.used = used.stream().map(Tile::toSave).toArray(GameSave.SavedTile[]::new);
         saved.chests = opened.entrySet().stream().map(entry -> {
             var chest = new GameSave.SavedChest();

@@ -1,5 +1,8 @@
 package io.github.asdru22.fridium.server.save;
 
+import io.github.asdru22.fridium.content.route.RoomId;
+
+
 /**
  * One game as its host keeps it between sessions: every hero of the party, where the party got to, each room of the
  * depth as the party left it (what it did there for good, living mobs, loot on the floor), and the game's statistics
@@ -150,10 +153,28 @@ public final class GameSave {
     }
 
     /**
-     * A {@link io.github.asdru22.fridium.server.route.RoomId}.
+     * A {@link io.github.asdru22.fridium.content.route.RoomId}.
      */
     public static final class SavedRoomId {
         public int depth, branch, index;
+
+        public static SavedRoomId of(RoomId room) {
+            var saved = new SavedRoomId();
+            saved.depth = room.depth();
+            saved.branch = room.branch();
+            saved.index = room.index();
+            return saved;
+        }
+
+        /**
+         * The room {@code saved} names.
+         *
+         * @throws IllegalArgumentException if it is missing or names no room
+         */
+        public static RoomId toRoom(SavedRoomId saved) {
+            if (saved == null) throw new IllegalArgumentException("no room");
+            return new RoomId(saved.depth, saved.branch, saved.index);
+        }
     }
 
     public static final class SavedTile {

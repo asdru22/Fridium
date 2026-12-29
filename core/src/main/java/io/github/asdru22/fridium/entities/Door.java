@@ -8,10 +8,10 @@ import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Reach;
-import io.github.asdru22.fridium.server.route.RoomId;
 
 /**
  * Server side: a door standing on the floor, which a hero next to it holds open to go to another level

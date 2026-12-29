@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.server.lock.DoorLock;
 

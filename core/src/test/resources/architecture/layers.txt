@@ -28,7 +28,6 @@ components.inventory.ChestComponent uses level.Marker, of a higher layer
 components.inventory.InventoryComponent uses net.Protocol, of a higher layer
 components.level.DoorComponent uses entities.DoorLook, of a higher layer
 components.level.DoorComponent uses level.Marker, of a higher layer
-components.level.DoorComponent uses server.route.RoomId, of a higher layer
 components.level.SpawnMarkerComponent uses level.Marker, of a higher layer
 components.net.PlayerInputComponent uses net.Protocol, of a higher layer
 components.progression.ProgressViewComponent uses net.Protocol, of a higher layer
@@ -46,7 +45,6 @@ content.terrain.Terrain uses level.area.AreaOrder, of a higher layer
 content.terrain.TerrainBuilder uses level.SpawnPool, of a higher layer
 content.terrain.TerrainDef uses level.area.AreaOrder, of a higher layer
 content.terrain.TerrainDef uses level.terrain.TerrainGenerator, of a higher layer
-entities.Door uses server.route.RoomId, of a higher layer
 entities.ProjectileSprites uses IsoView, of a higher layer
 items.Enchant uses content.enchantments.EnchantmentDef, of a higher layer
 items.ItemInstance uses content.Description, of a higher layer

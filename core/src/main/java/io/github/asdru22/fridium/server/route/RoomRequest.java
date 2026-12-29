@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.loot.LootTable;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.ZoneDepth;
 import io.github.asdru22.fridium.content.route.Zones;
 

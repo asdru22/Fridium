@@ -2,13 +2,13 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.launch.Presets;
 import io.github.asdru22.fridium.level.Marker;
 import io.github.asdru22.fridium.level.MarkerKind;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.SavedItem;
@@ -196,7 +196,7 @@ class PartyTest {
 
         party.reached(RoomId.spine(2));
         assertEquals(1, party.toSave().rooms.length, "only the new depth is kept");
-        assertEquals(RoomId.spine(2).toSave().depth, party.toSave().rooms[0].room.depth);
+        assertEquals(2, party.toSave().rooms[0].room.depth);
     }
 
     @Test

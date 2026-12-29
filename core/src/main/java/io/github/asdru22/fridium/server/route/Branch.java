@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.route.RoomId;
+
 /**
  * One side branch of a depth: {@code length} rooms in a row off the spine room, numbered from 1. What each room holds
  * is up to {@link Route#contents}.

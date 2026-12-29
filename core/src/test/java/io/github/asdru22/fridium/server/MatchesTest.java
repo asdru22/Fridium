@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -21,7 +22,6 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.route.BuiltRoom;
 import io.github.asdru22.fridium.server.route.Content;
 import io.github.asdru22.fridium.server.route.GeneratedRooms;
@@ -29,6 +29,7 @@ import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.RoomSource;
 import io.github.asdru22.fridium.server.save.GameSave;
+import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Test;
@@ -488,7 +489,7 @@ class MatchesTest {
         double share = health.current() / health.max();
         holdDoorAt(matches, ANN, 3);
         matches.capture();
-        var saved = Arrays.stream(party.toSave().rooms).filter(r -> RoomId.of(r.room).equals(FIRST)).findFirst()
+        var saved = Arrays.stream(party.toSave().rooms).filter(r -> SavedRoomId.toRoom(r.room).equals(FIRST)).findFirst()
             .orElseThrow();
         assertNotNull(saved.contents, "the room the party left, not only its own");
         assertEquals(1, saved.contents.mobs.length);
@@ -528,7 +529,7 @@ class MatchesTest {
         holdDoor(matches, ANN);
         matches.capture();
         var save = party.toSave();
-        assertEquals("map:first#1", Arrays.stream(save.rooms).filter(r -> RoomId.of(r.room).equals(FIRST))
+        assertEquals("map:first#1", Arrays.stream(save.rooms).filter(r -> SavedRoomId.toRoom(r.room).equals(FIRST))
             .findFirst().orElseThrow().source);
 
         var same = reloaded(save, catalog(fittedSource(id -> "#.P.#", "map:first#1")));

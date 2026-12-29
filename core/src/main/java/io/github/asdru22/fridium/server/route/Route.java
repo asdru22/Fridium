@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.route.AreaNpcs;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.RouteTuning;
 import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.content.route.ZoneDepth;

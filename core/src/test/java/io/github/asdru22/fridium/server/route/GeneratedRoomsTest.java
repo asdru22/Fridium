@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.route.FightSize;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.RouteTunings;
 import io.github.asdru22.fridium.Level;
 import io.github.asdru22.fridium.content.route.Zones;

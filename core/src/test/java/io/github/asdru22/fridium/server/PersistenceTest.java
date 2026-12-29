@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Coin;
 import io.github.asdru22.fridium.entities.Item;
@@ -40,9 +41,9 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
-import io.github.asdru22.fridium.server.route.RoomId;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.VitalsData;
+import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.combat.DeathSystem;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
@@ -481,6 +482,6 @@ class PersistenceTest {
         party.levelState(CAVE);
         var saved = party.toSave().rooms;
         assertEquals(1, saved.length, "untouched, it keeps its seed");
-        assertEquals(CAVE, RoomId.of(saved[0].room));
+        assertEquals(CAVE, SavedRoomId.toRoom(saved[0].room));
     }
 }

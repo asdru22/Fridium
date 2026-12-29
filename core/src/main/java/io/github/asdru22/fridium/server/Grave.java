@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.server.route.RoomId;
+import io.github.asdru22.fridium.content.route.RoomId;
+
 
 /**
  * Where a hero died outside the lobby: its room (null on a level that is no room of the run, such as a playtested map)

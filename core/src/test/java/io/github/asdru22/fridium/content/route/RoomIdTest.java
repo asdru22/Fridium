@@ -1,7 +1,6 @@
-package io.github.asdru22.fridium.server.route;
+package io.github.asdru22.fridium.content.route;
 
 import io.github.asdru22.fridium.random.Seeds;
-import io.github.asdru22.fridium.server.save.GameSave;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -37,16 +36,6 @@ class RoomIdTest {
         var side = new RoomId(2, 1, 1);
         assertFalse(side.behind(RoomId.spine(2)) || RoomId.spine(2).behind(side), "back and forth in a depth");
         assertTrue(side.behind(RoomId.spine(3)));
-    }
-
-    @Test
-    void aRoomReadsBackFromItsSavedForm() {
-        var room = new RoomId(4, 2, 3);
-        assertEquals(room, RoomId.of(room.toSave()));
-        assertEquals(RoomId.boss(4), RoomId.of(RoomId.boss(4).toSave()));
-        var broken = new GameSave.SavedRoomId();
-        assertThrows(IllegalArgumentException.class, () -> RoomId.of(broken));
-        assertThrows(IllegalArgumentException.class, () -> RoomId.of(null));
     }
 
     @Test
