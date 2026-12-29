@@ -12,10 +12,13 @@ import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.control.ChargeStateComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.AttackAnswerComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
+import io.github.asdru22.fridium.components.render.BeamLineComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
+import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
@@ -41,7 +44,8 @@ import java.util.function.Supplier;
  * attacks like a window does.</li>
  * </ul>
  * Each attack click sent also starts the {@link AttackMirror}'s cooldown, which the server's answer
- * ({@link AttackAnswerComponent}) then puts right.
+ * ({@link AttackAnswerComponent}) then puts right. A click while the hero charges a Light Beam or holds an endless one
+ * starts none: the server shoots that, or ends it, instead.
  * Each input sent is also queued on the hero's {@link PredictionComponent}, for
  * {@link io.github.asdru22.fridium.systems.net.PredictionSystem}. Add it after {@link AimSystem}.
  */
@@ -153,8 +157,9 @@ public final class ClientInputSystem implements GameSystem {
             if (leftClick && !taken) {
                 input.attacks = 1;
                 var own = stats.get();
-                // An attack the hero lacks the mana for is refused by the server, so it starts no cooldown here either.
-                if (Combat.canPayAttack(e, own)) {
+                // One that lets go of a charge is no attack. An attack the hero lacks the mana for is refused by the
+                // server, so it starts no cooldown here either.
+                if (!holdsLight(e) && Combat.canPayAttack(e, own)) {
                     // Timed effects may change how fast it attacks, and only the server's snapshots tell of them.
                     e.getComponent(EffectIconsComponent.class).ifPresent(icons -> icons.addTo(own));
                     Combat.cooldown(own).ifPresent(cooldown -> attack.click(cooldown, input.seq));
@@ -170,6 +175,13 @@ public final class ClientInputSystem implements GameSystem {
             });
         });
         client.send(input);
+    }
+
+    /**
+     * Whether the hero charges a Light Beam or holds an endless one, so that the click is for that.
+     */
+    private static boolean holdsLight(Entity hero) {
+        return hero.hasComponent(ChargeStateComponent.class) || hero.hasComponent(BeamLineComponent.class);
     }
 
     /**

@@ -187,6 +187,19 @@ class WireSystemTest {
     }
 
     @Test
+    void anElectricFieldTakesThreeArrows() {
+        var hero = archer(10, 5);
+        Abilities.ELECTRIC_FIELD.cast(world, hero, new Vector2());
+        shoot(hero, 8, 10);
+        shoot(hero, 12, 10);
+        assertTrue(wires().isEmpty());
+        shoot(hero, 14, 6);
+        assertTrue(wire().closed);
+        assertEquals(3, wire().corners.size());
+        assertFalse(hero.getComponent(EffectsComponent.class).orElseThrow().has(Effects.ELECTRIC_FIELD));
+    }
+
+    @Test
     void anEndIsAtTheFeetOfAFoeThatWasHit() {
         var hero = archer(10, 3);
         var foe = actor(Team.MONSTERS, 10, 6);

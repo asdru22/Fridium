@@ -8,7 +8,8 @@ import io.github.asdru22.fridium.ecs.World;
 
 /**
  * A mob with the effect stands where it is and starts nothing, its guard down. It ends with the effect, whatever else
- * happens, so a stunned mob always wakes. Give it only to a mob that is not {@link CommittedComponent committed}.
+ * happens, so a stunned mob always wakes. Give it only to a mob that is not {@link CommittedComponent committed}, as
+ * {@link io.github.asdru22.fridium.combat.Stunning} sees to.
  */
 public final class Stun implements EffectRule {
     @Override

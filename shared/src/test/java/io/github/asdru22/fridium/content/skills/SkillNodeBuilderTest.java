@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content.skills;
 
+import io.github.asdru22.fridium.combat.perks.QuickReload;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
@@ -57,5 +58,13 @@ class SkillNodeBuilderTest {
     void anUpgradeOfNoAbilityIsRefused() {
         var node = upgrade().upgrades(new Wider(2));
         assertThrows(IllegalArgumentException.class, node::build);
+    }
+
+    @Test
+    void itsPerksAreKeptAndDescribedOnceIfTheyUpgradeToo() {
+        var reload = new QuickReload(0.1, 5);
+        var node = upgrade().touches(TestSkills.TOTEM).upgrades(reload).perks(reload).build();
+        assertEquals(List.of(reload), node.perks());
+        assertEquals(Map.of("cheaper", 10.0, "most", 50.0), args(node));
     }
 }

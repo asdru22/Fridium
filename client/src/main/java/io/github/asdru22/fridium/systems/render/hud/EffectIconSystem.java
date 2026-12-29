@@ -85,6 +85,7 @@ public final class EffectIconSystem implements GameSystem {
             for (int i = 0; i < n; i++) {
                 float x = left + i * pitch;
                 RadialSlot.draw(kit, sprites.icon(icons.effect(i)), x, y, SCALE, icons.progress(i), a);
+                if (icons.effect(i).counted()) RadialSlot.count(kit, Math.round(icons.power(i)), x, y, SCALE, a);
             }
         });
         batch.end();

@@ -38,14 +38,15 @@ final class ProjectileVisuals implements ReplicaVisuals {
         var style = ProjectileStyle.valueOf(s.look);
         // Pointed by ProjectilePointingSystem before it is first drawn.
         var sprite = new AtlasSprite(projectiles.pointing(style, 1, 0));
-        sprite.setScale(s.scale);
         if (!dir.set(s.vf, s.vg).isZero())
             projectiles.look(style).launched(world, new Vector3(s.f, s.g, s.h), dir.nor(), rng);
+        var visual = VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR);
+        // Not on the sprite: the renderer reads the size from here.
+        visual.size = s.scale;
         e.addComponent(ProjectileVisualComponent.class,
                 new ProjectileVisualComponent(sprite, style, new Vector3(s.vf, s.vg, s.vh)))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent())
             .addComponent(ShadowComponent.class, new ShadowComponent(3.6f * s.scale, Iso.FEET))
-            .addComponent(VisualComponent.class,
-                VisualComponent.of(new Animation<>(1f, Array.with(sprite)), VisualComponent.ACTOR));
+            .addComponent(VisualComponent.class, visual);
     }
 }

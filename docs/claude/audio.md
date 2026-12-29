@@ -25,7 +25,7 @@ Sound effects, music and their volumes. Client only: the server never plays or s
 | Creatures by look | `systems/net/CreatureSounds`: clients know a creature only by its look, so all that share one must sound alike (`CreatureSoundsTest`). |
 | Hit, crit, block, dodge | `systems/net/HitSounds`. |
 | Projectile launch and impact | `launched` and `impact` of its `looks/ProjectileLook`. |
-| Effect starts | `EffectBuilder.sound`, optional. Heard when the effect starts or is given anew, not when it is made longer. Not for one renewed all the time. Played by `systems/net/StateSounds`, with dash and taunt. |
+| Effect starts | `EffectBuilder.sound`, optional. Heard when the effect starts or is given anew, not when it is made longer. Not for one renewed all the time. Played by `systems/net/StateSounds`, with dash, taunt, and a charge of light starting and getting full. |
 | Thing appears or goes (drop, coins, totem, revive, chest) | `arrival()`, `departure()` of its `systems/net/ReplicaVisuals`. What the level holds from the start appears silently. |
 | Heal, XP, item and coins taken, refused cast | `NetSyncSystem`, from the message. |
 | Jump (in the air too), landing | `systems/audio/MovementSoundSystem`, from `SquishComponent`. |

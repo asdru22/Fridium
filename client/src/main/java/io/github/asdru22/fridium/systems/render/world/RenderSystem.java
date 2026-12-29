@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
@@ -19,6 +20,7 @@ import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
+import io.github.asdru22.fridium.components.render.BeamLineComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.DrawDepthComponent;
@@ -163,6 +165,9 @@ public final class RenderSystem implements GameSystem, Disposable {
         world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> flat.indicator(d.floor, t));
         world.each(LinkLinesComponent.class, TransformComponent.class,
             (lines, t) -> lines.ends.forEach(end -> flat.link(t.pos, end)));
+        world.each(WireLineComponent.class, wire -> {
+            if (wire.closed()) flat.field(wire.corners);
+        });
         domes.begin();
         world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> domes.queue(d, t.pos.x, t.pos.y,
             flat.surface(t.pos.x, t.pos.y, t.pos.z + Collision.STEP_UP), view, queue));
@@ -174,6 +179,7 @@ public final class RenderSystem implements GameSystem, Disposable {
         world.each(HookLineComponent.class, TransformComponent.class, (hook, t) ->
             lines.add(over(t.pos, HookComponent.HEIGHT), hook.head, HookComponent.HEIGHT, HookDraw::new, actorDepth));
         world.each(WireLineComponent.class, this::addWire);
+        world.each(BeamLineComponent.class, TransformComponent.class, this::addBeam);
         actorDepth.arrange();
         lines.queue(actorDepth, queue);
         world.eachEntity(TransformComponent.class, VisualComponent.class, this::queueEntity);
@@ -185,6 +191,12 @@ public final class RenderSystem implements GameSystem, Disposable {
         for (int i = 1; i < wire.corners.size(); i++)
             lines.add(over(wire.corners.get(i - 1), WireDraw.HEIGHT), over(wire.corners.get(i), WireDraw.HEIGHT),
                 WireDraw.HEIGHT, WireDraw::new, actorDepth);
+    }
+
+    private void addBeam(BeamLineComponent beam, TransformComponent t) {
+        var dir = new Vector2(beam.end.x - t.pos.x, beam.end.y - t.pos.y).nor();
+        lines.add(Launch.start(t.pos, dir), beam.end, Launch.HEIGHT, (from, to, start, end, depth) ->
+            new HeldBeamDraw(from, to, start, end, beam.strength, depth), actorDepth);
     }
 
     /**

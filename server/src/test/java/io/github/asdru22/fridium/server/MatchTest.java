@@ -455,6 +455,58 @@ class MatchTest {
     }
 
     /**
+     * {@link #heroAfter(Match, Protocol.Input, float)} for an archer aiming at f = 6.
+     */
+    private Protocol.EntityState archerAfter(Match match, String combo, int attacks, float seconds) {
+        var input = new Protocol.Input();
+        input.combo = combo;
+        input.attacks = attacks;
+        input.aimF = 6;
+        input.aimG = 1;
+        return heroAfter(match, input, seconds);
+    }
+
+    private Match archery(Player archer) {
+        players.put(ME, archer);
+        var match = new Match(place(Level.parse("#########", "#P......#", "#########"), false), new LevelState(7),
+            PartySize.SOLO, outbox, new SplittableRandom(1), record);
+        match.enter(ME, archer);
+        match.tick(Network.TICK);
+        return match;
+    }
+
+    @Test
+    void anEternalLightShinesAtOnceAndLetsOtherAbilitiesBeCastUntilAClick() {
+        var match = archery(new Player("me-pc", "me", HeroSheet.of(Presets.DEADEYE.startFor(HeroClass.ARCHER))));
+        assertEquals(0, archerAfter(match, null, 0, 0).charge);
+        var shining = archerAfter(match, "RLL", 0, 0);
+        assertNotNull(shining.beam);
+        assertEquals(0, shining.charge);
+        assertTrue(shining.facesAim);
+
+        var still = archerAfter(match, "RRL", 0, 0.5f);
+        assertTrue(still.beam[3] > shining.beam[3], "grows on");
+        var casts = outbox.to(ME, Protocol.CastResult.class).stream().map(cast -> cast.outcome).toList();
+        assertEquals(List.of(Protocol.CastResult.Outcome.CAST, Protocol.CastResult.Outcome.CAST), casts);
+
+        var after = archerAfter(match, null, 1, 0);
+        assertNull(after.beam);
+        assertFalse(after.facesAim);
+    }
+
+    @Test
+    void anEternalLightEndsBehindADoor() {
+        var archer = new Player("me-pc", "me", HeroSheet.of(Presets.DEADEYE.startFor(HeroClass.ARCHER)));
+        var match = archery(archer);
+        assertNotNull(archerAfter(match, "RLL", 0, 0.5f).beam);
+        match.leave(ME);
+        var behind = archery(archer);
+        var after = archerAfter(behind, null, 0, 0);
+        assertNull(after.beam);
+        assertFalse(after.facesAim);
+    }
+
+    /**
      * Network id of the door in the newest snapshots.
      */
     private Protocol.EntityState door() {

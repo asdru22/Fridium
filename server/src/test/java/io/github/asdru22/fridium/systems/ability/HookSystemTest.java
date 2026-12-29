@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.combat.upgrades.HighGround;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.HookComponent;
@@ -205,6 +206,44 @@ class HookSystemTest {
                 world.update(Network.TICK);
             }
             assertEquals(Optional.empty(), HOOK.refuse(world, hero, target));
+        }
+    }
+
+    private Entity climber(float f, float g) {
+        return actor(Team.HEROES, f, g)
+            .addComponent(AbilitiesComponent.class, new AbilitiesComponent().upgrade(new HighGround(2)));
+    }
+
+    @Test
+    void highGroundPullsOntoBlocksOfOneAndTwo() {
+        for (var column : List.of(new BlockDef[]{Blocks.GRASS, Blocks.DIRT},
+            new BlockDef[]{Blocks.GRASS, Blocks.DIRT, Blocks.DIRT})) {
+            level(column);
+            for (float from = 0; from < AGAINST; from += 0.15f) {
+                for (float aside : new float[]{0, 0.4f, 3}) {
+                    var hero = climber(from, ROW);
+                    hook(hero, BLOCK, ROW + aside);
+                    for (int i = 0; i < 10; i++) world.update(Network.TICK);
+                    String where = column.length + " high from " + from + " aside " + aside;
+                    assertEquals(BLOCK, Math.round(pos(hero).x), where + " at " + pos(hero));
+                    assertEquals(column.length, pos(hero).z, 1e-3f, where + " at " + pos(hero));
+                }
+            }
+            var against = climber(AGAINST - 0.01f, ROW);
+            hook(against, BLOCK, ROW);
+            assertEquals(column.length, pos(against).z, 1e-3f, "from right beside it");
+        }
+    }
+
+    @Test
+    void highGroundOnlyPullsUpAgainstWhatIsHigherOrAWall() {
+        for (var column : List.of(new BlockDef[]{Blocks.GRASS, Blocks.DIRT, Blocks.DIRT, Blocks.DIRT},
+            new BlockDef[]{Blocks.GRASS, Blocks.CASTLE_WALL}, new BlockDef[]{Blocks.GRASS, Blocks.ROCK})) {
+            level(column);
+            var hero = climber(1, ROW);
+            hook(hero, BLOCK, ROW);
+            assertEquals(AGAINST, pos(hero).x, 0.02f);
+            assertEquals(Level.FLOOR_H, pos(hero).z, 1e-3f);
         }
     }
 

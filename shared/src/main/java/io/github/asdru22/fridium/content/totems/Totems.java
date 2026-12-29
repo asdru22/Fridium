@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.combat.totems.HealAllies;
 import io.github.asdru22.fridium.combat.totems.ShieldAllies;
 import io.github.asdru22.fridium.combat.totems.ShootNearest;
 import io.github.asdru22.fridium.combat.totems.TauntFoes;
+import io.github.asdru22.fridium.combat.totems.WeakenFoes;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.DomeLook;
 import io.github.asdru22.fridium.content.Registry;
@@ -80,6 +81,19 @@ public final class Totems {
         .healthShare(1)
         .area(AreaLook.DANGER)
         .action(new TauntFoes(1))
+        .register();
+
+    /**
+     * What a Heavy Arrow ({@link io.github.asdru22.fridium.content.abilities.HeavyArrowAbility}) stands as for 8 seconds:
+     * foes within 4 tiles take 15% more damage ({@link Effects#EXPOSED}), and half a second after they leave.
+     */
+    public static final TotemDef HEAVY_ARROW = TotemDef.builder("heavy_arrow")
+        .sprite(Sprites.MISSING_ENTITY)
+        .lifetime(8)
+        .period(0.25f)
+        .radius(4)
+        .area(AreaLook.REACH)
+        .action(new WeakenFoes(Effects.EXPOSED, 0.5f))
         .register();
 
     private Totems() {

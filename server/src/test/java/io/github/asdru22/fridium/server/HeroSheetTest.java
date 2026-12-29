@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.content.items.TestItems;
+import io.github.asdru22.fridium.combat.perks.QuickReload;
+import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
@@ -162,5 +164,24 @@ class HeroSheetTest {
     @Test
     void unknownSkillChangesNothing() {
         assertTrue(sheet.unlockSkill("no such skill", sheet.spawn(world, 1, 1)).isEmpty());
+    }
+
+    private static long reloads(Entity body) {
+        return body.getComponent(PerksComponent.class).orElseThrow().all().stream()
+            .filter(QuickReload.class::isInstance).count();
+    }
+
+    @Test
+    void aSkillGivesItsPerksAtOnceAndToEveryLaterBody() {
+        var hero = HeroSheet.of(HeroStart.basic(HeroClass.ARCHER));
+        hero.gainXp(Integer.MAX_VALUE / 2);
+        var body = hero.spawn(world, 1, 1);
+        for (var node : List.of(ArcherSkills.ARROW_RAIN, ArcherSkills.LIGHT_FEET, ArcherSkills.QUICK_FINGERS,
+            ArcherSkills.FULL_QUIVER, ArcherSkills.SHARP_RAIN, ArcherSkills.TRIPWIRE, ArcherSkills.DEEP_FOCUS,
+            ArcherSkills.GRAPPLING_HOOK, ArcherSkills.KEEN_EYE, ArcherSkills.LIGHT_BEAM)) hero.unlockSkill(node.id(), body);
+        assertEquals(0, reloads(body));
+        assertFalse(hero.unlockSkill(ArcherSkills.QUICK_RELOAD.id(), body).isEmpty());
+        assertEquals(1, reloads(body));
+        assertEquals(1, reloads(hero.spawn(world, 1, 1)));
     }
 }

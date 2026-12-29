@@ -24,9 +24,11 @@ import java.util.Map;
  * @param range   tiles along the floor it flies before it vanishes, counted afresh from each bounce; 0 for no limit
  * @param jumps   how many times, out of {@link #pierce}, it turns to the nearest foe it has not hit yet within
  *                {@link #JUMP_REACH} instead of stopping; 0 for none
+ * @param ghostly whether it flies through walls and blocks, so nothing but its targets, its range or whatever else ends
+ *                it stops it
  */
 public record ProjectileDef(ProjectileStyle style, float scale, float gravity, int pierce, float splash,
-                            boolean sticks, int bounces, float range, int jumps)
+                            boolean sticks, int bounces, float range, int jumps, boolean ghostly)
     implements DescriptionArgs {
     /**
      * A {@link #pierce} that no line of foes ever uses up.
@@ -42,48 +44,55 @@ public record ProjectileDef(ProjectileStyle style, float scale, float gravity, i
      * splash, vanishes where it lands, does not bounce and flies any distance.
      */
     public static ProjectileDef of(ProjectileStyle style) {
-        return new ProjectileDef(style, 1, 0, 0, 0, false, 0, 0, 0);
+        return new ProjectileDef(style, 1, 0, 0, 0, false, 0, 0, 0, false);
     }
 
     public ProjectileDef scaled(float scale) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, ghostly);
     }
 
     public ProjectileDef falling(float gravity) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, ghostly);
     }
 
     /**
      * This projectile, staying stuck where it lands for a moment.
      */
     public ProjectileDef sticking() {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, true, bounces, range, jumps);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, true, bounces, range, jumps, ghostly);
     }
 
     public ProjectileDef piercing(int pierce) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, ghostly);
     }
 
     public ProjectileDef bouncing(int bounces) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, ghostly);
     }
 
     /**
      * This projectile, vanishing {@code range} tiles from where it started or last bounced.
      */
     public ProjectileDef reaching(float range) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, ghostly);
     }
 
     /**
      * This projectile, turning up to {@code jumps} times to another foe near the one it hit.
      */
     public ProjectileDef jumping(int jumps) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, ghostly);
+    }
+
+    /**
+     * This projectile, flying through walls and blocks.
+     */
+    public ProjectileDef throughWalls() {
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, true);
     }
 
     public ProjectileDef splash(float splash) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps);
+        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, ghostly);
     }
 
     /**

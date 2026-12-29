@@ -4,8 +4,12 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 
+import io.github.asdru22.fridium.combat.HeldWeapon;
 import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.combat.Slam;
+import io.github.asdru22.fridium.combat.upgrades.EternalLight;
+import io.github.asdru22.fridium.components.ability.BeamComponent;
+import io.github.asdru22.fridium.components.ability.ChargeComponent;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
@@ -19,12 +23,14 @@ import io.github.asdru22.fridium.components.combat.RushComponent;
 import io.github.asdru22.fridium.components.combat.SlamComponent;
 import io.github.asdru22.fridium.components.combat.SpearWallComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.control.ChargeStateComponent;
 import io.github.asdru22.fridium.components.control.FaceAimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
+import io.github.asdru22.fridium.components.render.BeamLineComponent;
 import io.github.asdru22.fridium.components.render.BossBarComponent;
 import io.github.asdru22.fridium.components.render.DomeIndicatorComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
@@ -380,10 +386,37 @@ class StateFieldsTest {
     }
 
     @Test
+    void aChargeAndABeamAreSeenUntilTheyEnd() {
+        var world = new World();
+        var hero = world.spawn();
+        var none = write(hero);
+        var charge = new ChargeComponent(HeldWeapon.of(hero));
+        charge.full = 1;
+        charge.over = 0.5f;
+        hero.addComponent(ChargeComponent.class, charge);
+        var charging = write(hero);
+        var replica = world.spawn();
+        read(replica, charging, charging, 1);
+        assertEquals(1.5f, replica.getComponent(ChargeStateComponent.class).orElseThrow().fill, 1e-6f);
+        read(replica, none, none, 1);
+        assertFalse(replica.hasComponent(ChargeStateComponent.class));
+
+        var beam = new BeamComponent(new EternalLight(0.15, 0.2f, 15, 90), charge, new Vector2(1, 0));
+        beam.end = new Vector3(5, 0, 2);
+        hero.addComponent(BeamComponent.class, beam);
+        var shining = write(hero);
+        read(replica, shining, shining, 1);
+        assertEquals(new Vector3(5, 0, 2), replica.getComponent(BeamLineComponent.class).orElseThrow().end);
+        assertEquals(2.5f, replica.getComponent(BeamLineComponent.class).orElseThrow().strength, 1e-6f);
+        read(replica, none, none, 1);
+        assertFalse(replica.hasComponent(BeamLineComponent.class));
+    }
+
+    @Test
     void aWireRunsWhereTheServerSays() {
         var world = new World();
         var corners = List.of(new Vector3(1, 2, 1), new Vector3(4, 2, 1.5f));
-        var s = write(world.spawn().addComponent(WireComponent.class, new WireComponent(world.spawn(), null, corners, 6)));
+        var s = write(world.spawn().addComponent(WireComponent.class, new WireComponent(world.spawn(), null, corners, false, 6, List.of())));
         var replica = world.spawn();
         read(replica, s, s, 1);
         assertEquals(corners, replica.getComponent(WireLineComponent.class).orElseThrow().corners);
@@ -393,5 +426,21 @@ class StateFieldsTest {
         var other = world.spawn();
         read(other, none, none, 1);
         assertFalse(other.hasComponent(WireLineComponent.class));
+    }
+
+    @Test
+    void aFieldComesBackToItsFirstCorner() {
+        var world = new World();
+        var corners = List.of(new Vector3(1, 2, 1), new Vector3(4, 2, 1), new Vector3(3, 5, 1));
+        for (boolean closed : new boolean[]{true, false}) {
+            var s = write(world.spawn().addComponent(WireComponent.class,
+                new WireComponent(world.spawn(), null, corners, closed, 6, List.of())));
+            var replica = world.spawn();
+            read(replica, s, s, 1);
+            var line = replica.getComponent(WireLineComponent.class).orElseThrow();
+            assertEquals(closed, line.closed());
+            assertEquals(closed ? 4 : 3, line.corners.size());
+            assertEquals(corners, line.corners.subList(0, 3));
+        }
     }
 }

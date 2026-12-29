@@ -150,6 +150,11 @@ public final class Palette {
      * The empty part of the attack cooldown bar.
      */
     public static final Color COOLDOWN_EMPTY = new Color(0.2f, 0.2f, 0.25f, 1f);
+    /**
+     * The bar of a Light Beam being charged, and its part beyond full: the beam's glow, then gold.
+     */
+    public static final Color CHARGE = new Color(0.3f, 0.85f, 1f, 1f);
+    public static final Color OVERCHARGE = new Color(1f, 0.85f, 0.3f, 1f);
 
     /**
      * One colour per player of a game, by seat: their share of a split bar in the game summary. As many as

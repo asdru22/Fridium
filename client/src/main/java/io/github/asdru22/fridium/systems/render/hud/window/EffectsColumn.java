@@ -86,6 +86,7 @@ final class EffectsColumn extends Widget {
         boolean over = canvas.over(x, y, (int) getWidth(), ROW);
         if (over) hovered = lines(effect, icons.power(i));
         RadialSlot.draw(canvas.kit(), sprites.icon(effect), x + 1, y + 1, 1, icons.progress(i), 1);
+        if (effect.counted()) RadialSlot.count(canvas.kit(), Math.round(icons.power(i)), x + 1, y + 1, 1, 1);
         canvas.text(EffectText.named(effect, icons.secondsLeft(i), Txt.WINDOW_EFFECT_TIME), x + ROW + TEXT_GAP,
             y + (ROW - PixelFont.HEIGHT) / 2, over ? Palette.GOLD : Color.WHITE);
     }

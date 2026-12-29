@@ -56,13 +56,22 @@ public enum Stat {
      */
     MOVE_SPEED(BASIC, 0),
     /**
-     * Arrows added to each Arrow Rain, on top of {@link io.github.asdru22.fridium.content.abilities.ArrowRainAbility#ARROWS}.
+     * Arrows added to each Arrow Rain, on top of {@link io.github.asdru22.fridium.content.abilities.ArrowRainAbility#ARROWS};
+     * Rain Shots drops a share of them all.
      */
     ARROW_RAIN_ARROWS(SKILL, 0),
+    /**
+     * Percent added to the damage of Arrow Rain, whatever version of it, before {@link #ABILITY_DAMAGE}.
+     */
+    ARROW_RAIN_POWER(SKILL, 0),
     /**
      * Tiles added to the reach of each Light Beam, on top of {@link LightBeamAbility#RANGE}.
      */
     LIGHT_BEAM_RANGE(SKILL, 0),
+    /**
+     * Percent added to the damage of Light Beam, whatever version of it, before {@link #ABILITY_DAMAGE}.
+     */
+    LIGHT_BEAM_POWER(SKILL, 0),
     /**
      * Times each Light Beam bounces off walls. With any, it flies level, its whole range again after each bounce.
      */
@@ -105,6 +114,18 @@ public enum Stat {
      * Percent added to how strong Brace is.
      */
     BRACE_POWER(SKILL, 0),
+    /**
+     * Tiles added to the longest a Tripwire can be, and each side of an Electric Field.
+     */
+    TRIPWIRE_LENGTH(SKILL, 0),
+    /**
+     * Seconds added to the time a Tripwire or an Electric Field stays.
+     */
+    TRIPWIRE_SECONDS(SKILL, 0),
+    /**
+     * Percent added to the damage of Tripwire, whatever version of it, before {@link #ABILITY_DAMAGE}.
+     */
+    TRIPWIRE_POWER(SKILL, 0),
     /**
      * Percent taken off the cooldown of abilities and active artefacts: 10 makes them ready again 10% sooner. At most
      * 80, so nothing becomes free to spam.

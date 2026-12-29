@@ -404,6 +404,22 @@ def wire_gone(rng):
     return 0.8 * sink + 0.5 * crackle(rng, t, 8, 0.25, 2600) * decay(t, 0.1)
 
 
+@sound("ability/charge", level=0.4)
+def charge(rng):
+    """Light starting to gather in a drawn bow: a thin tone climbing and fading, as the charge may be let go early."""
+    t = times(0.7)
+    climb = (t / t[-1]) ** 1.4
+    tone = sine(np.cumsum(220 + 330 * climb) / RATE) + 0.4 * sine(np.cumsum(331 + 497 * climb) / RATE)
+    return tone * bump(t, 0.32, 0.17) + 0.25 * swoosh(rng, t, 0.3, 0.14, 700, 2200, 0.6)
+
+
+@sound("ability/charged", level=0.4)
+def charged(rng):
+    """The charge is full: a bright glint."""
+    t = times(0.5)
+    return note(t, 1318.5, 0.09) + 0.7 * note(t, 1975.5, 0.09, 0.05)
+
+
 @sound("life/heal", level=0.4)
 def heal(rng):
     """Two soft notes going up. Heard every second near a healing totem, so quiet and short."""

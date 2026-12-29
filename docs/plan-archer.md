@@ -81,9 +81,9 @@ The rules of each ability are in `docs/design/archer.md`. These fill its gaps.
 - **A wire's end** is on the ground below where its arrow stopped, for bows whose arrows fly on or jump too: the last place.
 - **Electric Field** needs all three sides free. If a wall blocks one, the free sides stay as plain wires (default).
 - **Accelerator**: a projectile is boosted once, however many lines it crosses. It counts for all heroes, pets and totems.
-- **Rain Shots** drops three arrows around where each shot ends (default). At most 40 arrows lie on the ground for one
+- **Rain Shots** drops 15% of Arrow Rain's arrows around where each shot ends: two, three with Full Quiver (default). At most 40 arrows lie on the ground for one
   Archer; the oldest goes first (default), so snapshots stay small.
-- **Recall**: arrows fly back through walls (default), and each hits a foe once.
+- **Recall**: arrows fly back through walls (default), and each hits a foe once, the one it was stuck in too.
 - **Charging** slows the walk. Casting Light Beam again while charging does nothing. Dying, leaving through a door and
   changing weapon end a charge and an Eternal Light, and give no mana back (default).
 - **Where time stands still**, as in the lobby, Overcharge and Eternal Light drain nothing, and both end after 5 s
@@ -179,7 +179,7 @@ The rules of each ability are in `docs/design/archer.md`. These fill its gaps.
 | `sure-footing` | VERSION | 2 | 8,10 | overcharge | light-beam | You are slowed less while charging or firing |
 | `deep-breath` | STAT | 1 | 8,11 | sure-footing |  | + mana regen |
 | `burn-through` | VERSION | 2 | 8,12 | deep-breath | light-beam | The charged bolt ignores part of a foe's defense |
-| `eternal-light` | FINAL_FORM | 5 | 8,13 | burn-through | light-beam | The shot keeps firing, ever stronger and hungrier, until you attack or run out of mana |
+| `eternal-light` | FINAL_FORM | 5 | 8,13 | burn-through | light-beam | Casting starts a beam at once, weak at first and soon at its strongest, until you attack or run out of mana |
 
 Cells are column, row. Heavy Arrow and Rain Shots are rivals, side by side on row 5.
 
@@ -215,24 +215,50 @@ Cells are column, row. Heavy Arrow and Rain Shots are rivals, side by side on ro
 
 5. **Trapper.** Its 13 nodes. New: Electric Field, `Effects` for the slow of Blinding Light, Closing Net's pull (bosses are
    slowed instead), Ambush's trap, Thorny Ground's area, Detonation. Preset `trapper`. The Archer joins `UNFINISHED` in
-   `ArchetypeRulesTest`.
+   `ArchetypeRulesTest`. Done, but for the look in the game.
    - Tests: inside and outside of a triangle; a blocked side makes no field; it shrinks to its middle and never turns inside
      out; a boss is not dragged; a mob in a rush is not stunned; Detonation counts whom it caught.
+   - Electric Field with a side longer than allowed is drawn in toward its middle instead of failing (default). With one side
+     blocked the other two stay as one plain wire, which Closing Net, Feeding Current, Overload and Detonation leave alone.
+   - A field that a new one replaces does not explode; only one whose time is up does (default).
+   - Closing Net shrinks evenly over the time that is left, so Feeding Current also slows the shrinking (default). It drags
+     at 1.5 tiles per second, slower than mobs walk. Mobs in the middle of a rush or slam are slowed like bosses.
+   - Bosses in the net and foes hit by Blinding Light get the same effect, `Effects.HINDERED`.
+   - The trap (0.6 tiles), the thorns and the explosion show as coloured circles on the ground (`AreaLook`).
 
 6. **Skirmisher.** Its 13 nodes. New: Rain Shots, arrows that stay (`StuckArrowsComponent` on a foe, a longer stay on the
    ground), Pincushion, Retrieval, Recall, Accelerator's boost, and `SkillNodeBuilder.perks(...)` for Quick Reload. Preset
-   `skirmisher`.
+   `skirmisher`. Done, but for the look in the game: it starts and Rain Shots drops arrows that hurt, nobody judged how it looks.
    - A foe shows how many arrows are in it by an effect icon with a number (default); arrows drawn on its body can come later.
    - Tests: the 8th arrow bursts and empties the count; arrows of two Archers count apart; the cap of 40; Recall hits each
      foe once per arrow; Retrieval leaves the arrows; a projectile is boosted once in a field; Quick Reload stops at half
      price and starts over after a cast.
+   - Every arrow of Rain Shots, shot or dropped, stays 10 s, in the ground or in a foe (default). Each foe an arrow hits counts
+     one, also when it flies on or jumps. Sunbeams do not stick, and shots a perk repeats drop nothing.
+   - Dropped arrows fall 0.16 s apart, longer than a foe's invulnerability frames. Their circles are not shown.
+   - Retrieval gives mana once per arrow, and an arrow walked over with full mana keeps it (default).
+   - Recall also takes the arrows in foes, not those still in the air, and does nothing if the Archer died (default).
+   - Quick Reload's hits are lost 10 s after the last one (default).
+   - The icon on a foe shows the count of the Archer with the most arrows in it.
+   - Thorny Ground no longer piles up: a rain on thorns that reach as far renews them instead.
 
 7. **Deadeye.** Its 13 nodes. New: Heavy Arrow, Charged Shot, Overcharge, Eternal Light, Burn Through (a share of defense a
-   `Hit` ignores), High Ground's arc. Preset `deadeye`. The Archer leaves `UNFINISHED`.
+   `Hit` ignores), High Ground's arc. Preset `deadeye`. The Archer leaves `UNFINISHED`. Done. Filmed with scripted input in the
+   test room; the 100 ms of delay is only simulated (`ChargeOverDelayTest`), nobody played it over the internet yet.
    - This is the riskiest step. Build Charged Shot first and try it with 100 ms of delay before going on to Eternal Light.
    - Tests: a click while charging fires the bolt and no arrow; the charge ends with death, a door and a change of weapon;
      the beam ends without mana and on a click; abilities can be cast meanwhile; it turns no faster than its limit; High
      Ground lands on a block of 2 and not of 3; Heavy Arrow and Rain Shots lock each other.
+   - Changed after the first try: Eternal Light is not charged and released. Casting starts the beam at once, weak, and it grows
+     as the charge would have, to a cap. Its mana drain no longer rises, and Overcharge grows the beam for no more mana: with it,
+     the mana was gone before the cap.
+   - A hit of the beam deals 15% of what a bolt charged for as long would (default). It gives no invulnerability frames and
+     ignores those of others.
+   - Overcharge takes 1.6 s, 40 mana in all, and stays as it is without mana. The charge bar turns yellow for it.
+   - The preset spends its 3 spare points on side skills and has neither Heavy Arrow nor High Ground: like the other pure
+     builds, it is no way to try every node.
+   - Heavy Arrow's totem can be destroyed like any other. One aimed into a wall stands beside it, toward the archer.
+   - Fixed on the way: projectiles were never drawn bigger than normal, whatever their scale, Fireballs of artefacts neither.
 
 8. **Balance and clean-up.** Tune the numbers below by playing each preset alone and in a party, look at the size of
    snapshots with Rain Shots, bring `docs/claude/game.md` up to date, and move this plan to `docs/archive/`.
@@ -258,7 +284,7 @@ They live in the content classes, nowhere else.
 | Feeding Current, Overload | +0.5 s per kill, 3 s at most; up to +50% damage at its smallest |
 | Detonation | 30 damage, +20% per foe caught, up to 5 |
 | Accelerator | +40% speed, +20% damage |
-| Rain Shots, Endless Rain | 6 s, 12 s cooldown, 3 arrows of 6 damage per shot; +0.5 s per burst, 3 s at most |
+| Rain Shots, Endless Rain | 6 s, 25 mana, 12 s cooldown, 2 arrows of 6 damage per shot, 3 with Full Quiver; +0.5 s per burst, 3 s at most |
 | Pincushion, Shrapnel | 40 damage at the 8th arrow; half of it within 1.5 tiles |
 | Retrieval, Recall | 1 mana per arrow; 8 damage per arrow |
 | Quick Reload | -10% of the price per hit, 50% at most |
@@ -267,7 +293,7 @@ They live in the content classes, nowhere else.
 | Charged Shot | full after 1.2 s, up to 80 damage, -40% move speed; Sure Footing halves the slow |
 | Overcharge | up to 160 damage, for 25 mana per second |
 | Burn Through | ignores 50% of defense |
-| Eternal Light | a hit every 0.2 s, from 15 mana per second, both rising by 15% each second; turns 90 degrees per second |
+| Eternal Light | a hit every 0.2 s for 15% of the bolt, growing as the charge does (1.2 s, and 1.6 s of Overcharge); 15 mana per second; turns 90 degrees per second |
 
 ## Risks
 
@@ -281,6 +307,8 @@ They live in the content classes, nowhere else.
 
 ## Open questions
 
-- Sprites and effect icons: the trap, the stuck arrows, the Heavy Arrow totem, Pincushion's count, Rain Shots, charging.
+- Should Detonation get a sound of its own? Now only the wire's end and the hits are heard.
+- Sprites and effect icons: the trap, Electric Field and Hindered (now the icons of Tripwire and Slowed), the Heavy Arrow totem, charging;
+  Rain Shots, Pincushion, Flying Start and Quick Reload (now icons of other effects); arrows drawn on a foe's body.
   `missing_entity.png` works until they are drawn.
 - Should the charge show as a bar over the hero, or in place of the attack bar? Default: in place of the attack bar.

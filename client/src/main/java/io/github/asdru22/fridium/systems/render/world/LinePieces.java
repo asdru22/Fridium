@@ -44,7 +44,7 @@ final class LinePieces {
         int count = Math.max(1, MathUtils.ceil(from.dst(to) / PIECE));
         for (int i = 0; i < count; i++) {
             var under = new Vector3(from).lerp(to, (i + 0.5f) / count);
-            under.z -= height;
+            under.z = standing(under, height);
             clearOfBlocks(under);
             depths.add(under);
             pieces.add(new Piece(from, to, (float) i / count, (i + 1f) / count, look, under));
@@ -53,6 +53,15 @@ final class LinePieces {
 
     void queue(ActorDepth depths, List<WorldDrawable> queue) {
         for (var p : pieces) queue.add(p.look.piece(p.from, p.to, p.start, p.end, depths.of(p.under)));
+    }
+
+    /**
+     * How high an actor under {@code on}, a point of a line {@code height} blocks over the ground, stands: that much
+     * lower, but on top of the blocks a line that rises or falls comes closer to.
+     */
+    private float standing(Vector3 on, float height) {
+        float ground = level.floor(Ground.tile(on.x), Ground.tile(on.y), on.z);
+        return Float.isNaN(ground) ? on.z - height : Math.max(on.z - height, ground);
     }
 
     /**

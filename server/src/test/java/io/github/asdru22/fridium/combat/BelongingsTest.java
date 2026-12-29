@@ -4,8 +4,13 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
+import io.github.asdru22.fridium.components.ability.HeavyArrowComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.ability.WireComponent;
+import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
+import io.github.asdru22.fridium.components.combat.StuckArrowsComponent;
+import io.github.asdru22.fridium.components.combat.TrapComponent;
+import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.content.totems.Totems;
@@ -28,12 +33,20 @@ class BelongingsTest {
         var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, ann, "test"));
         var gone = List.of(totem, arrow(world, ann), arrow(world, totem), world.spawn()
             .addComponent(ArrowRainComponent.class, new ArrowRainComponent(ann, 3, 1, 0, null)), world.spawn()
-            .addComponent(WireComponent.class, new WireComponent(ann, null, List.of(), 6)));
+            .addComponent(WireComponent.class, new WireComponent(ann, null, List.of(), false, 6, List.of())), world.spawn()
+            .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(ann, null, 0, 1)), world.spawn()
+            .addComponent(TrapComponent.class, new TrapComponent(ann, 1, Effects.STUNNED, 1)), world.spawn()
+            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(ann, null, 1, 1)));
         var stays = List.of(arrow(world, bob), arrow(world, orc));
+        var stuck = orc.getOrAdd(StuckArrowsComponent.class, StuckArrowsComponent::new);
+        stuck.add(ann, 10);
+        stuck.add(bob, 10);
         // Despawns happen as a system finishes.
         world.addSystem((w, delta) -> Belongings.despawn(w, ann)).update(0);
         for (var e : gone) assertFalse(world.contains(e));
         for (var e : stays) assertTrue(world.contains(e));
+        assertEquals(0, stuck.take(ann));
+        assertEquals(1, stuck.take(bob));
     }
 
     private static Entity arrow(World world, Entity shooter) {

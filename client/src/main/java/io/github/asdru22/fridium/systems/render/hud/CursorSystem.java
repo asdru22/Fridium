@@ -8,6 +8,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.client.AttackBarStyle;
+import io.github.asdru22.fridium.components.control.ChargeStateComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.hold.HoldStateComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -29,7 +30,8 @@ import java.util.function.Supplier;
  * {@link AttackBarStyle}'s {@link AttackBarLook}. The screen hides the system
  * cursor. Over a window or a thing in reach, the grab cursor takes the hero's place; over a door, a grave or a campfire
  * in reach, that thing's own cursor (door, locked door, revive, campfire), over an item about to be sold the sell cursor,
- * and while the player holds one the bar fills with the hold ({@link HoldStateComponent}) instead. Sizes are in game pixels, drawn as whole screen pixels like the HUD. Add it last, so it is on top of the
+ * and while the player holds one the bar fills with the hold ({@link HoldStateComponent}) instead. It shows the charge of
+ * a Light Beam in place of the cooldown ({@link ChargeStateComponent}). Sizes are in game pixels, drawn as whole screen pixels like the HUD. Add it last, so it is on top of the
  * windows too.
  */
 public final class CursorSystem implements GameSystem, Disposable {
@@ -94,17 +96,33 @@ public final class CursorSystem implements GameSystem, Disposable {
         shader.end();
 
         float hold = hold(world);
-        float readiness = hold > 0 ? hold : attack.readiness();
-        if (readiness < 1) {
+        var fill = hold > 0 ? Optional.of(AttackBarLook.Fill.attack(hold)) : charge(world).or(this::cooldown);
+        fill.ifPresent(shown -> {
             var frame = new AttackBarLook.Frame(size,
                 x + (cursor.originalWidth - AttackBarLook.WIDTH) / 2 * size, y - (AttackBarLook.HEIGHT + PROGRESS_BAR_OFFSET) * size,
                 // A hold shows its bar even under a hold cursor, which OnCursor would otherwise skip.
                 grabs && hold <= 0, heroFeet(world).orElse(null));
             kit.beginScreen();
-            style.get().look().draw(kit, frame, readiness);
+            style.get().look().draw(kit, frame, shown);
             batch.end();
-        }
+        });
         batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * The cooldown of the attack; empty once it is ready.
+     */
+    private Optional<AttackBarLook.Fill> cooldown() {
+        float readiness = attack.readiness();
+        return readiness < 1 ? Optional.of(AttackBarLook.Fill.attack(readiness)) : Optional.empty();
+    }
+
+    /**
+     * The Light Beam the own hero charges, full or not; empty while it charges none.
+     */
+    private static Optional<AttackBarLook.Fill> charge(World world) {
+        return world.firstWith(PlayerComponent.class, ChargeStateComponent.class)
+            .map(charge -> AttackBarLook.Fill.charge(charge.fill));
     }
 
     /**

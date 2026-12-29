@@ -1,8 +1,5 @@
 package io.github.asdru22.fridium.combat;
 
-import io.github.asdru22.fridium.components.ai.CommittedComponent;
-import io.github.asdru22.fridium.components.combat.EffectsComponent;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.level.Pillars;
 
@@ -18,11 +15,6 @@ public record Crash(EffectDef stun, float seconds) implements RushEnd {
         var at = stop.ranInto();
         if (at == null || !Pillars.stands(stop.level(), at.x, at.y)) return;
         if (!stop.changer().change(stop.world(), Pillars.fall(stop.level(), at.x, at.y))) return;
-        var effects = stop.mob().getComponent(EffectsComponent.class);
-        var stats = stop.mob().getComponent(StatsComponent.class);
-        if (effects.isEmpty() || stats.isEmpty()) return;
-        effects.get().apply(stats.get(), stun, seconds);
-        // The effect's rule runs next tick: until then nothing else may start.
-        stop.mob().addComponent(CommittedComponent.class, new CommittedComponent());
+        Stunning.stun(stop.mob(), stun, seconds);
     }
 }

@@ -10,7 +10,8 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sounds.Sounds;
 
 /**
- * Client side: what is heard when something a snapshot says of an entity starts: a dash, a taunt, an effect.
+ * Client side: what is heard when something a snapshot says of an entity starts: a dash, a taunt, a
+ * charge or a beam of light, an effect.
  */
 final class StateSounds {
     /**
@@ -38,6 +39,13 @@ final class StateSounds {
 
         if (!first && s.taunts != heard.taunts) WorldSound.play(world, Sounds.ABILITY_TAUNT, pos);
         heard.taunts = s.taunts;
+
+        if (!first && s.charge > 0 && heard.charge <= 0) WorldSound.play(world, Sounds.ABILITY_CHARGE, pos);
+        if (!first && s.charge >= 1 && heard.charge < 1) WorldSound.play(world, Sounds.ABILITY_CHARGED, pos);
+        heard.charge = s.charge;
+
+        if (!first && s.beam != null && !heard.beam) WorldSound.play(world, Sounds.PROJECTILE_BEAM_LAUNCH, pos);
+        heard.beam = s.beam != null;
 
         if (!first) startedEffects(world, s, heard, pos);
         heard.effects.clear();

@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.combat.AttackMirror;
 import io.github.asdru22.fridium.components.ability.ComboComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.control.ChargeStateComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.AttackAnswerComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
@@ -116,5 +117,27 @@ class ClientInputSystemTest {
         world.update(0.25f);
         client.dispose();
         assertEquals(0.25f, mirror.readiness(), 1e-5f);
+    }
+
+    /**
+     * The click that lets go of a charged Light Beam is no attack, so nothing cools down for it.
+     */
+    @Test
+    void aClickWhileChargingStartsNoCooldown() {
+        var mirror = new AttackMirror();
+        var raw = new ScriptedRawInput();
+        var world = new World();
+        world.spawn().addComponent(PlayerComponent.class, new PlayerComponent())
+            .addComponent(AimComponent.class, new AimComponent())
+            .addComponent(ComboComponent.class, new ComboComponent())
+            .addComponent(ChargeStateComponent.class, new ChargeStateComponent());
+        var client = new GameClient(new KryoConnector());
+        world.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
+            () -> false, new IsoView(0, 0), mirror, () -> new StatsComponent().with(Stat.ATTACK_SPEED, 1),
+            new SkillsComponent(SkillTrees.of(HeroClass.ARCHER), 0), () -> -1));
+        raw.pressButton(Buttons.LEFT);
+        world.update(0);
+        client.dispose();
+        assertEquals(1, mirror.readiness());
     }
 }

@@ -6,6 +6,6 @@ package io.github.asdru22.fridium.render;
  */
 public final class Hidden implements AttackBarLook {
     @Override
-    public void draw(PixelKit kit, Frame frame, float readiness) {
+    public void draw(PixelKit kit, Frame frame, Fill fill) {
     }
 }

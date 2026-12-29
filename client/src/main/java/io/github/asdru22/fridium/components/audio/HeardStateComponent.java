@@ -18,6 +18,11 @@ public final class HeardStateComponent implements Component {
      */
     public int taunts;
     /**
+     * How full its charged Light Beam was, 0 without one, and whether it held an endless one.
+     */
+    public float charge;
+    public boolean beam;
+    /**
      * By effect id, seconds each effect it had had been running.
      */
     public final Map<String, Float> effects = new HashMap<>();

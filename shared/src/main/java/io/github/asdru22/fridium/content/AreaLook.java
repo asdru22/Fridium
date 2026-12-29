@@ -35,6 +35,24 @@ public record AreaLook(int outline, int fill, boolean pulse) implements AreaShap
      */
     public static final AreaLook SLOW = new AreaLook(0x8FB8FFFF, 0x8FB8FF38, true);
 
+    /**
+     * Brown, filled, steady: ground full of thorns that hurts foes on it.
+     */
+    public static final AreaLook THORNS = new AreaLook(0xB8763DFF, 0xB8763D48, false);
+    /**
+     * Yellow, filled, steady: a trap waiting for a foe, or where one just sprang.
+     */
+    public static final AreaLook TRAP = new AreaLook(0xFFE34DFF, 0xFFE34D48, false);
+    /**
+     * Bright blue, filled: where electricity bursts.
+     */
+    public static final AreaLook SHOCK = new AreaLook(0x9FE8FFFF, 0x4DB8FF90, true);
+
+    /**
+     * Steel grey, filled: where arrows burst.
+     */
+    public static final AreaLook SHRAPNEL = new AreaLook(0xD8DCE6FF, 0xD8DCE660, false);
+
     @Override
     public void mark(Entity e, float radius) {
         e.addComponent(AreaComponent.class, new AreaComponent(radius, this));

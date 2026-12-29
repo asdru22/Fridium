@@ -49,6 +49,8 @@ public final class EffectHudSystem implements GameSystem {
             RadialSlot.draw(kit, sprites.icon(icons.effect(i)), (slot.x() + 1) * size, (slot.y() + 1) * size, size,
                 icons.progress(i), 1);
             var effect = icons.effect(i);
+            if (effect.counted()) RadialSlot.count(kit, Math.round(icons.power(i)), (slot.x() + 1) * size,
+                (slot.y() + 1) * size, size, 1);
             tooltips.offer(slot, List.of(EffectText.named(effect, icons.secondsLeft(i), Txt.HUD_EFFECT_TOOLTIP),
                 EffectText.description(effect, icons.power(i))));
         }

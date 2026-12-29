@@ -21,10 +21,29 @@ public final class Abilities {
 
     public static final Ability ARROW_RAIN = add(new ArrowRainAbility());
     public static final Ability LIGHT_BEAM = add(new LightBeamAbility());
+    /**
+     * The Deadeye's Light Beam.
+     */
+    public static final Ability CHARGED_SHOT = add(new ChargedShotAbility());
     public static final Ability DASH = add(new DashAbility());
     public static final Ability INTERCEPT = add(new LeapAbility());
     public static final Ability GRAPPLING_HOOK = add(new HookAbility());
-    public static final Ability TRIPWIRE = add(new TripwireAbility());
+    public static final Ability TRIPWIRE = add(new TripwireAbility("tripwire", Effects.TRIPWIRE,
+        TripwireAbility.SHOTS));
+    public static final Ability ELECTRIC_FIELD = add(new TripwireAbility("electric_field", Effects.ELECTRIC_FIELD,
+        TripwireAbility.FIELD_SHOTS));
+    /**
+     * The Skirmisher's Arrow Rain: drops nothing itself, but for a while each shot does.
+     */
+    public static final EffectAbility RAIN_SHOTS = add(EffectAbility.builder("rain_shots", Effects.RAIN_SHOTS)
+        .manaCost(25)
+        .duration(6)
+        .cooldown(12)
+        .build());
+    /**
+     * The Deadeye's Arrow Rain.
+     */
+    public static final Ability HEAVY_ARROW = add(new HeavyArrowAbility());
     public static final Ability SHIELD_TOTEM = add(new TotemAbility("shield_totem", 30, Totems.SHIELD));
     public static final Ability SENTRY_TOTEM = add(new TotemAbility("sentry_totem", 30, Totems.SENTRY));
     public static final Ability HEALING_TOTEM = add(new TotemAbility("healing_totem", 35,

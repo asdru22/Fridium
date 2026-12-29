@@ -24,9 +24,10 @@ import java.util.List;
  * @param sound         heard when it starts, or starts over, on whoever gets it; null for one that starts silently
  * @param renewed       whether it is given again and again for as long as its cause holds, so the seconds it has left say
  *                      nothing and are not shown
+ * @param counted       whether its power is a number of things, shown on its icon
  */
 public record EffectDef(String id, SpriteRef sprite, List<Bonus> bonuses, List<EffectRule> rules, boolean endedByAttack,
-                        SoundRef sound, boolean renewed)
+                        SoundRef sound, boolean renewed, boolean counted)
     implements StatGiver {
     public EffectDef {
         bonuses = List.copyOf(bonuses);

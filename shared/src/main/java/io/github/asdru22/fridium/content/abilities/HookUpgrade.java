@@ -19,6 +19,14 @@ public interface HookUpgrade extends AbilityUpgrade {
     }
 
     /**
+     * How many blocks higher than where its hero stands the block it holds may be for the pull to end on top of it; 0 to
+     * be pulled up against it.
+     */
+    default float climb() {
+        return 0;
+    }
+
+    /**
      * The hook holds on to a block and is about to pull {@code self} away from {@code from}. Never called for one that
      * found nothing to hold. Called outside {@link World} iteration.
      */

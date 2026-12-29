@@ -9,8 +9,10 @@ import java.util.List;
  *               an ability, an artefact or an answer to another hit: only such hits meet the weapon's enchantments
  * @param with   for a weapon's hit, the perks of that weapon ({@link Perk#ofWeapon}) it meets, those the attacker had as
  *               the {@link WeaponAttack} started; null for those it has as the hit lands
+ * @param ignored share of the target's defense that does not count against it, from 0 to 1
  */
-public record Hit(double amount, boolean crit, Kind hitKind, Result result, boolean weapon, List<Perk> with) {
+public record Hit(double amount, boolean crit, Kind hitKind, Result result, boolean weapon, List<Perk> with,
+                  double ignored) {
     public enum Kind {
         MELEE, RANGED, MAGIC
     }
@@ -33,7 +35,7 @@ public record Hit(double amount, boolean crit, Kind hitKind, Result result, bool
      * One that ended as {@code result}, such as a client hears of: it need not know whether a weapon dealt it.
      */
     public Hit(double amount, boolean crit, Kind hitKind, Result result) {
-        this(amount, crit, hitKind, result, false, null);
+        this(amount, crit, hitKind, result, false, null, 0);
     }
 
     /**
@@ -47,7 +49,7 @@ public record Hit(double amount, boolean crit, Kind hitKind, Result result, bool
      * This hit as an attack of a weapon with {@code perks}, whatever its attacker wears as it lands.
      */
     public Hit byWeapon(List<Perk> perks) {
-        return new Hit(amount, crit, hitKind, result, true, perks);
+        return new Hit(amount, crit, hitKind, result, true, perks, ignored);
     }
 
     /**
@@ -61,20 +63,27 @@ public record Hit(double amount, boolean crit, Kind hitKind, Result result, bool
      * This hit dealing {@code amount} damage instead.
      */
     public Hit withAmount(double amount) {
-        return new Hit(amount, crit, hitKind, result, weapon, with);
+        return new Hit(amount, crit, hitKind, result, weapon, with, ignored);
+    }
+
+    /**
+     * This hit going past {@code share} of its target's defense, from 0 to 1.
+     */
+    public Hit ignoring(double share) {
+        return new Hit(amount, crit, hitKind, result, weapon, with, share);
     }
 
     /**
      * This hit as the target dodged it: no damage.
      */
     public Hit dodge() {
-        return new Hit(0, false, hitKind, Result.DODGED, weapon, with);
+        return new Hit(0, false, hitKind, Result.DODGED, weapon, with, ignored);
     }
 
     /**
      * This hit as the target blocked it: no damage.
      */
     public Hit block() {
-        return new Hit(0, false, hitKind, Result.BLOCKED, weapon, with);
+        return new Hit(0, false, hitKind, Result.BLOCKED, weapon, with, ignored);
     }
 }

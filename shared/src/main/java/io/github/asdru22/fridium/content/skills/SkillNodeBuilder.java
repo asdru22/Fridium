@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content.skills;
 
+import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.abilities.Ability;
@@ -25,6 +26,7 @@ public final class SkillNodeBuilder {
     private Ability ability;
     private Function<Source, StatNode> effect = s -> StatNode.empty();
     private List<AbilityUpgrade> upgrades = List.of();
+    private List<Perk> perks = List.of();
 
     SkillNodeBuilder(String id, SkillKind kind) {
         this.id = id;
@@ -102,6 +104,15 @@ public final class SkillNodeBuilder {
     }
 
     /**
+     * What the ability it {@link #touches} needs to know of its hero's hits: held for as long as the hero has the skill,
+     * whatever it wears. Its description may name their numbers too.
+     */
+    public SkillNodeBuilder perks(Perk... perks) {
+        this.perks = List.of(perks);
+        return this;
+    }
+
+    /**
      * @throws IllegalArgumentException for parts that are missing or do not suit its kind
      */
     public SkillNode build() {
@@ -113,15 +124,18 @@ public final class SkillNodeBuilder {
             throw new IllegalArgumentException(id + " has a gate but no archetype to count");
         if (!upgrades.isEmpty() && touches == null)
             throw new IllegalArgumentException(id + " upgrades an ability but touches none");
+        if (!perks.isEmpty() && touches == null)
+            throw new IllegalArgumentException(id + " has perks but touches no ability");
         // Captured here, so changing the builder afterwards does not change the node.
         var clicks = combo;
         var cast = ability;
         var added = upgrades;
         var described = cast == null ? SkillNode.describe(id, effect) : SkillNode.describe(id, cast);
-        var description = new Description(described.keys(), described.args().and(DescriptionArgs.all(added)));
+        var description = new Description(described.keys(), described.args()
+            .and(DescriptionArgs.all(added)).and(DescriptionArgs.all(perks)));
         return new SkillNode(id, description, kind, archetype, spot, clicks, touches, requires, kind.cost(), effect, a -> {
             if (cast != null) a.bind(clicks, cast);
             added.forEach(a::upgrade);
-        });
+        }, perks);
     }
 }

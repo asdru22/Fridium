@@ -11,7 +11,14 @@ import java.util.List;
  */
 public final class WireLineComponent implements Component {
     /**
-     * The points on the ground it runs between, in order.
+     * The points on the ground it runs between, in order; the first one again at the end if it closes a field.
      */
     public List<Vector3> corners = List.of();
+
+    /**
+     * Whether it closes a field, which reaches everything inside.
+     */
+    public boolean closed() {
+        return corners.size() > 3 && corners.getFirst().equals(corners.getLast());
+    }
 }

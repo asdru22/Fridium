@@ -311,6 +311,16 @@ public final class Protocol {
         public int attackInput;
         public float attackWait;
         /**
+         * For a hero charging a Light Beam ({@link io.github.asdru22.fridium.components.ability.ChargeComponent}): how
+         * full it is, up to 1, and up to 2 beyond that; 0 while it charges none.
+         */
+        public float charge;
+        /**
+         * For a hero holding an endless Light Beam ({@link io.github.asdru22.fridium.components.ability.BeamComponent}):
+         * where it stops, as f, g and h, and how many times as strong as it began it is; null otherwise.
+         */
+        public float[] beam;
+        /**
          * For an entity that swings a weapon: how far its attacks reach, in tiles; 0 otherwise.
          */
         public float reach;
@@ -394,7 +404,7 @@ public final class Protocol {
         public float[] hook;
         /**
          * For an electric wire ({@link io.github.asdru22.fridium.components.ability.WireComponent}): the f, g and h of
-         * each point it runs through, one after the other. Null for anything else.
+         * each point it runs through, one after the other, the first once more at the end for a field. Null for anything else.
          */
         public float[] wire;
         /**

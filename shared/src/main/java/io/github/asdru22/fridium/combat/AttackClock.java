@@ -48,6 +48,15 @@ public final class AttackClock {
     }
 
     /**
+     * Takes this tick's click for something other than an attack; whether there was one.
+     */
+    public boolean take() {
+        boolean clicked = pressed;
+        pressed = false;
+        return clicked;
+    }
+
+    /**
      * Makes the wait after the latest attack {@code seconds} in all, however much of it has passed: 0 for no wait.
      */
     public void changeWait(float seconds) {

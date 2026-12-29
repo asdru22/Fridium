@@ -52,6 +52,15 @@ public final class RadialSlot {
     }
 
     /**
+     * Draws {@code count} in the bottom right corner of the slot whose icon {@link #draw} drew at (x, y) with the same
+     * {@code unit}. Leaves the batch's colour changed.
+     */
+    public static void count(PixelKit kit, int count, float x, float y, float unit, float alpha) {
+        var text = Integer.toString(count);
+        kit.text(text, x + (SIZE - kit.font().width(text)) * unit, y + unit, unit, Color.WHITE, Palette.OUTLINE, alpha);
+    }
+
+    /**
      * Covers the pixels that {@code progress} has swept past, as one rectangle per run in a row.
      */
     private static void wipe(PixelKit kit, float x, float y, float unit, float progress, float alpha) {

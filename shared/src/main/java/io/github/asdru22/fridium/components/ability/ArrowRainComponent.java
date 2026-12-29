@@ -20,6 +20,10 @@ public final class ArrowRainComponent implements Component {
     public final Hit hit;
     public int remaining;
     /**
+     * Whether its arrows stay where they land ({@link io.github.asdru22.fridium.combat.KeptArrows}).
+     */
+    public boolean keeps;
+    /**
      * Seconds until the next arrow.
      */
     public float timer;
@@ -34,5 +38,13 @@ public final class ArrowRainComponent implements Component {
         this.interval = interval;
         this.knockback = knockback;
         this.hit = hit;
+    }
+
+    /**
+     * This rain, of arrows that stay.
+     */
+    public ArrowRainComponent keeping() {
+        keeps = true;
+        return this;
     }
 }

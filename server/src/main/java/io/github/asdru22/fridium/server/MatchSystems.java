@@ -9,8 +9,12 @@ import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.ArtefactSystem;
 import io.github.asdru22.fridium.systems.ability.BastionSystem;
+import io.github.asdru22.fridium.systems.ability.BeamSystem;
+import io.github.asdru22.fridium.systems.ability.ChargeSystem;
 import io.github.asdru22.fridium.systems.ability.CooldownSystem;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
+import io.github.asdru22.fridium.systems.ability.HeavyArrowSystem;
+import io.github.asdru22.fridium.systems.ability.HeldLightSystem;
 import io.github.asdru22.fridium.systems.ability.HookSystem;
 import io.github.asdru22.fridium.systems.ability.JudgementSystem;
 import io.github.asdru22.fridium.systems.ability.LeapChainSystem;
@@ -88,6 +92,7 @@ final class MatchSystems {
             .addSystem(new MovementStatsSystem())
             .addSystem(new CooldownSystem())
             .addSystem(new PlayerInputSystem(level, hits, listener))
+            .addSystem(new ChargeSystem(hits.record()))
             .addSystem(new ArtefactSystem(hits))
             .addSystem(new PerkTickSystem())
             .addSystem(new SanctuarySystem())
@@ -109,12 +114,17 @@ final class MatchSystems {
             .addSystem(new RushSystem(rng, level, hits, changer))
             .addSystem(new SlamSystem(rng, level, hits))
             .addSystem(new ReinforcementSystem(level, nav, rng))
+            .addSystem(new ReturningArrowSystem())
             .addSystem(new PhysicsSystem(level))
             .addSystem(new SpearWallSystem())
             .addSystem(pickups)
             .addSystem(new CoinPickupSystem(level, listener))
             .addSystem(new ProjectileSystem(rng, level, hits))
+            .addSystem(new KeptArrowSystem(hits))
             .addSystem(new WireSystem(level, hits))
+            .addSystem(new BeamSystem(level, hits))
+            .addSystem(new HeldLightSystem())
+            .addSystem(new TrapSystem(hits))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())
             .addSystem(new ManaSystem())
@@ -124,7 +134,9 @@ final class MatchSystems {
             .addSystem(new FollowUpSystem(rng, hits))
             .addSystem(new RepeatShotSystem())
             .addSystem(new ShootInputSystem(hits))
+            .addSystem(new HeavyArrowSystem(level, hits))
             .addSystem(new ArrowRainSystem(rng))
+            .addSystem(new HurtingGroundSystem(hits))
             .addSystem(new TotemSystem(hits))
             .addSystem(new BurnSystem(hits))
             .addSystem(new AftermathSystem(hits))

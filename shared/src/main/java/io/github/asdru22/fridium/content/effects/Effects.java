@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.content.effects;
 
+import io.github.asdru22.fridium.combat.effects.DropArrows;
+import io.github.asdru22.fridium.combat.effects.FaceAim;
 import io.github.asdru22.fridium.combat.effects.Hide;
 import io.github.asdru22.fridium.combat.effects.KeepWhirling;
 import io.github.asdru22.fridium.combat.effects.RaiseGuard;
@@ -9,6 +11,7 @@ import io.github.asdru22.fridium.combat.effects.Stun;
 import io.github.asdru22.fridium.combat.effects.TieShots;
 import io.github.asdru22.fridium.combat.effects.WearArmor;
 import io.github.asdru22.fridium.combat.perks.Momentum;
+import io.github.asdru22.fridium.combat.perks.RainOnShot;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.abilities.TripwireAbility;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
@@ -197,7 +200,8 @@ public final class Effects {
         .renewed()
         .register();
     /**
-     * On a boss that ran into a pillar: stands still, its guard down, and takes 50% more damage.
+     * On a boss that ran into a pillar, or a foe caught by an archer's Ambush
+     * ({@link io.github.asdru22.fridium.combat.upgrades.Ambush}): stands still, its guard down, and takes 50% more damage.
      */
     public static final EffectDef STUNNED = EffectDef.builder("stunned", Sprites.EFFECTS_STUNNED)
         .bonus(Bonus.flat(Stat.DAMAGE_TAKEN, 50))
@@ -215,8 +219,72 @@ public final class Effects {
      * between them, and the second ends it. Changes no stat.
      */
     public static final EffectDef TRIPWIRE = EffectDef.builder("tripwire", Sprites.EFFECTS_TRIPWIRE)
-        .rule(new TieShots(TripwireAbility.SHOTS))
+        .rule(new TieShots(TripwireAbility.SHOTS, () -> Effects.TRIPWIRE))
         .sound(Sounds.ABILITY_TRIPWIRE)
+        .register();
+    /**
+     * Cast Electric Field, the Trapper's Tripwire: the next three shots close a triangle, and the third ends it. Changes
+     * no stat.
+     */
+    public static final EffectDef ELECTRIC_FIELD = EffectDef.builder("electric_field", Sprites.EFFECTS_TRIPWIRE)
+        .rule(new TieShots(TripwireAbility.FIELD_SHOTS, () -> Effects.ELECTRIC_FIELD))
+        .sound(Sounds.ABILITY_TRIPWIRE)
+        .register();
+    /**
+     * Dazzled by a Light Beam of an archer with Blinding Light
+     * ({@link io.github.asdru22.fridium.combat.upgrades.BlindingLight}), or too heavy for its Closing Net to drag
+     * ({@link io.github.asdru22.fridium.combat.upgrades.ClosingNet}): walks 30% slower.
+     */
+    public static final EffectDef HINDERED = EffectDef.builder("hindered", Sprites.EFFECTS_SLOWED)
+        .bonus(Bonus.percent(Stat.MOVE_SPEED, -30))
+        .register();
+
+    /**
+     * Cast Rain Shots, the Skirmisher's Arrow Rain ({@link io.github.asdru22.fridium.content.abilities.Abilities#RAIN_SHOTS}):
+     * each shot drops 15% of the arrows of an Arrow Rain within a tile of where it stops. Changes no stat.
+     */
+    public static final EffectDef RAIN_SHOTS = EffectDef.builder("rain_shots", Sprites.EFFECTS_STEADY_AIM)
+        .rule(new DropArrows(new RainOnShot(0.15, 1, 6)))
+        .sound(Sounds.ABILITY_STRENGTH)
+        .register();
+    /**
+     * Arrows of an archer with Pincushion ({@link io.github.asdru22.fridium.combat.upgrades.Pincushion}) are stuck in it: as
+     * many as its power says, of the archer who has the most in it. Changes no stat.
+     */
+    public static final EffectDef PINCUSHION = EffectDef.builder("pincushion", Sprites.EFFECTS_RETALIATION)
+        .counted()
+        .register();
+    /**
+     * Just landed from a Grappling Hook of an archer with Flying Start
+     * ({@link io.github.asdru22.fridium.combat.upgrades.FlyingStart}): attacks 30% faster.
+     */
+    public static final EffectDef FLYING_START = EffectDef.builder("flying_start", Sprites.EFFECTS_SWIFT)
+        .bonus(Bonus.percent(Stat.ATTACK_SPEED, 30))
+        .register();
+    /**
+     * Hits of an archer with Quick Reload ({@link io.github.asdru22.fridium.combat.perks.QuickReload}) made its next Light
+     * Beam cheaper: by as many steps as its power says. Changes no stat.
+     */
+    public static final EffectDef QUICK_RELOAD = EffectDef.builder("quick_reload", Sprites.EFFECTS_SPELLBLADE)
+        .counted()
+        .register();
+
+    /**
+     * Near a Heavy Arrow ({@link io.github.asdru22.fridium.content.totems.Totems#HEAVY_ARROW}): takes 15% more damage.
+     * Renewed while near, gone shortly after.
+     */
+    public static final EffectDef EXPOSED = EffectDef.builder("exposed", Sprites.EFFECTS_MARKED)
+        .bonus(Bonus.flat(Stat.DAMAGE_TAKEN, 15))
+        .renewed()
+        .register();
+    /**
+     * Charging a Light Beam ({@link io.github.asdru22.fridium.content.abilities.ChargedShotAbility}) or holding an endless
+     * one: walks 40% slower and faces where it aims. Renewed all the time.
+     */
+    public static final EffectDef CHARGING = EffectDef.builder("charging", Sprites.EFFECTS_STEADY_AIM)
+        .bonus(Bonus.percent(Stat.MOVE_SPEED, -40))
+        .rule(new FaceAim())
+        .renewed()
         .register();
 
     private Effects() {

@@ -219,9 +219,11 @@ public final class HitResolver {
     /**
      * {@link #land} for a follow-up strike of one attack: it grants no invulnerability frames, so it neither extends
      * those of the first hit nor protects the target from anyone else. Callers check {@link #canFollowUp} first.
+     *
+     * @return what became of the hit
      */
-    public void followUp(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
-        land(attacker, target, hit, away, knockback, NO_FRAMES);
+    public Hit.Result followUp(Entity attacker, Entity target, Hit hit, Vector2 away, float knockback) {
+        return land(attacker, target, hit, away, knockback, NO_FRAMES);
     }
 
     /**
@@ -338,12 +340,15 @@ public final class HitResolver {
     }
 
     /**
-     * The hit with its amount changed by the target's {@link Stat#DAMAGE_TAKEN} and {@link Stat#DEFENSE}, so clients
-     * show the damage actually dealt.
+     * The hit with its amount changed by the target's {@link Stat#DAMAGE_TAKEN} and what of its {@link Stat#DEFENSE} the
+     * hit does not {@linkplain Hit#ignored ignore}, so clients show the damage actually dealt.
      */
     private static Hit reduce(Entity target, Hit hit) {
         double raised = raised(hit.amount(), Combat.stat(target, Stat.DAMAGE_TAKEN));
-        return hit.withAmount(defended(raised, Combat.stat(target, Stat.DEFENSE)));
+        double defense = Combat.stat(target, Stat.DEFENSE);
+        // One brought below 0 already helps the attacker: there is nothing to ignore.
+        if (defense > 0) defense *= 1 - hit.ignored();
+        return hit.withAmount(defended(raised, defense));
     }
 
     /**

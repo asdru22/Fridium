@@ -4,14 +4,17 @@ import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
+import io.github.asdru22.fridium.content.skills.SkillKind;
 import io.github.asdru22.fridium.content.skills.SkillNode;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
+import io.github.asdru22.fridium.server.start.HeroPreset;
 import io.github.asdru22.fridium.server.start.HeroStart;
 import io.github.asdru22.fridium.server.start.Presets;
 import io.github.asdru22.fridium.server.start.SkillPick;
@@ -123,31 +126,40 @@ class HeroStartTest {
     }
 
     @Test
-    void anArchetypePresetGivesThePaladinItsPureBuildAndOtherHeroesThePoints() {
-        var builds = Map.of(
-            Presets.VANGUARD, PaladinSkills.FALLEN_STAR,
-            Presets.WARDEN, PaladinSkills.SANCTUARY,
-            Presets.BULWARK, PaladinSkills.BASTION);
-        int points = SkillTrees.START_POINTS + LevelRewards.skillPoints(LevelCurve.MAX_LEVEL);
-        builds.forEach((preset, last) -> {
-            var skills = HeroSheet.of(preset.startFor(HeroClass.PALADIN)).skills();
-            var owned = SkillTrees.of(HeroClass.PALADIN).nodes().stream().filter(skills::has).toList();
-            assertTrue(skills.has(last), last.id());
-            for (var ability : List.of(PaladinSkills.DASH, PaladinSkills.SHIELD_TOTEM, PaladinSkills.BRACE,
-                PaladinSkills.JUDGEMENT))
-                assertTrue(skills.has(ability), ability.id());
-            assertTrue(owned.stream().allMatch(n -> n.archetype() == null || n.archetype().equals(last.archetype())),
-                last.id() + " is a pure build");
-            assertEquals(points, owned.stream().mapToInt(SkillNode::cost).sum() + skills.points(), last.id());
-            // Nothing else of its region is still affordable.
-            assertTrue(owned.stream().noneMatch(skills::canUnlock));
-            assertTrue(SkillTrees.of(HeroClass.PALADIN).nodes().stream()
-                .filter(n -> last.archetype().equals(n.archetype())).noneMatch(skills::canUnlock), last.id());
+    void anArchetypePresetGivesItsHeroThePureBuildAndOtherHeroesThePoints() {
+        purelyBuilds(Presets.VANGUARD, HeroClass.PALADIN, PaladinSkills.FALLEN_STAR);
+        purelyBuilds(Presets.WARDEN, HeroClass.PALADIN, PaladinSkills.SANCTUARY);
+        purelyBuilds(Presets.BULWARK, HeroClass.PALADIN, PaladinSkills.BASTION);
+        purelyBuilds(Presets.TRAPPER, HeroClass.ARCHER, ArcherSkills.DETONATION);
+        purelyBuilds(Presets.SKIRMISHER, HeroClass.ARCHER, ArcherSkills.RECALL);
+        purelyBuilds(Presets.DEADEYE, HeroClass.ARCHER, ArcherSkills.ETERNAL_LIGHT);
+    }
 
-            var other = HeroSheet.of(preset.startFor(HeroClass.ARCHER)).skills();
-            assertArrayEquals(new String[0], other.unlockedIds());
-            assertEquals(points, other.points());
-        });
+    /**
+     * Whether {@code preset} takes {@code hero} down to {@code last}, the final form of an archetype, with all its
+     * abilities and nothing of other archetypes, and leaves any other hero its points.
+     */
+    private static void purelyBuilds(HeroPreset preset, HeroClass hero, SkillNode last) {
+        int points = SkillTrees.START_POINTS + LevelRewards.skillPoints(LevelCurve.MAX_LEVEL);
+        var tree = SkillTrees.of(hero).nodes();
+        var skills = HeroSheet.of(preset.startFor(hero)).skills();
+        var owned = tree.stream().filter(skills::has).toList();
+        assertTrue(skills.has(last), last.id());
+        for (var node : tree)
+            if (node.kind() == SkillKind.ABILITY) assertTrue(skills.has(node), node.id());
+        assertTrue(owned.stream().allMatch(n -> n.archetype() == null || n.archetype().equals(last.archetype())),
+            last.id() + " is a pure build");
+        assertEquals(points, owned.stream().mapToInt(SkillNode::cost).sum() + skills.points(), last.id());
+        // Nothing else of its region is still affordable.
+        assertTrue(tree.stream().filter(n -> last.archetype().equals(n.archetype())).noneMatch(skills::canUnlock),
+            last.id());
+
+        for (var other : HeroClass.values()) {
+            if (other == hero) continue;
+            var none = HeroSheet.of(preset.startFor(other)).skills();
+            assertArrayEquals(new String[0], none.unlockedIds());
+            assertEquals(points, none.points());
+        }
     }
 
     @Test

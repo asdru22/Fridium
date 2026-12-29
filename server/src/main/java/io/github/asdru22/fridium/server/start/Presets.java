@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.content.items.*;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.skills.Archetype;
+import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -51,12 +52,15 @@ public final class Presets {
         List.of()));
 
     /**
-     * A level 30 paladin with the pure build of one archetype ({@link SkillPick#archetype}); other heroes get the level
-     * and its points to spend. Each wears its starter weapon as found deep in a run.
+     * A level 30 hero with the pure build of one archetype ({@link SkillPick#archetype}); heroes without that archetype
+     * get the level and its points to spend. Each wears its starter weapon as found deep in a run.
      */
     public static final HeroPreset VANGUARD = pure("vanguard", PaladinSkills.VANGUARD);
     public static final HeroPreset WARDEN = pure("warden", PaladinSkills.WARDEN);
     public static final HeroPreset BULWARK = pure("bulwark", PaladinSkills.BULWARK);
+    public static final HeroPreset TRAPPER = pure("trapper", ArcherSkills.TRAPPER);
+    public static final HeroPreset SKIRMISHER = pure("skirmisher", ArcherSkills.SKIRMISHER);
+    public static final HeroPreset DEADEYE = pure("deadeye", ArcherSkills.DEADEYE);
 
     private Presets() {
     }

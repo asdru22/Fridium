@@ -10,6 +10,12 @@ public final class Projectiles {
      */
     public static final ProjectileDef ARROW = ProjectileDef.of(ProjectileStyle.ARROW).falling(12).sticking();
     /**
+     * An arrow on its way back to its archer ({@link io.github.asdru22.fridium.combat.upgrades.Recall}): no gravity, flies
+     * through every foe, wall and block.
+     */
+    public static final ProjectileDef RETURNING_ARROW = ProjectileDef.of(ProjectileStyle.ARROW)
+        .piercing(ProjectileDef.EVERY).throughWalls();
+    /**
      * A bolt of light: no gravity, so it flies straight, and it vanishes where it hits the floor or a wall instead of
      * sticking there. Flies through 5 targets, stops on the 6th.
      */

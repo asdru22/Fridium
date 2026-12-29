@@ -20,6 +20,7 @@ final class EffectBuilder {
     private boolean endedByAttack;
     private SoundRef sound;
     private boolean renewed;
+    private boolean counted;
 
     EffectBuilder(String id, SpriteRef sprite) {
         this.id = id;
@@ -67,9 +68,17 @@ final class EffectBuilder {
     }
 
     /**
+     * Its power is a number of things, such as arrows, which its icon shows.
+     */
+    EffectBuilder counted() {
+        counted = true;
+        return this;
+    }
+
+    /**
      * The effect, registered in {@link Effects}: only call it for a constant there.
      */
     EffectDef register() {
-        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules, endedByAttack, sound, renewed));
+        return Effects.REGISTRY.register(new EffectDef(id, sprite, bonuses, rules, endedByAttack, sound, renewed, counted));
     }
 }

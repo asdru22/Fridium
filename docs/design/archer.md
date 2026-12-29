@@ -1,6 +1,6 @@
 # The Archer
 
-The spine is built (`content/skills/ArcherSkills`), the archetypes are not yet (`docs/plan-archer.md`). The
+The whole tree is built (`content/skills/ArcherSkills`); its numbers are not balanced yet (`docs/plan-archer.md`). The
 tree, with every node, link and cost, is drawn in `archer-skill-tree.drawio`; the rules it follows are in
 `docs/skill-tree-design.md`. Costs, gates and numbers are placeholders.
 
@@ -31,11 +31,11 @@ All three deal damage, each in its own way.
 | Signature ability | Tripwire | Arrow Rain | Light Beam |
 | Change | Electric Field: three arrows close a triangle, and everything inside keeps taking damage | Rain Shots: casting drops nothing, but for a few seconds each normal shot also drops arrows where it hits | Charged Shot: casting starts a charge, attacking releases it as one huge bolt |
 | Milestone | Closing Net: the triangle slowly shrinks and drags foes to its middle | Pincushion: arrows stay stuck in foes, and the 8th in one foe makes them all burst | Overcharge: keep charging past full, draining mana, for an even bigger bolt |
-| Final form | Detonation: the field explodes when its time is up, harder for each foe caught | Recall: when Rain Shots ends, every stuck arrow flies back to the Archer, hurting all in its way | Eternal Light: the shot keeps firing until the Archer attacks or runs out of mana |
+| Final form | Detonation: the field explodes when its time is up, harder for each foe caught | Recall: when Rain Shots ends, every stuck arrow flies back to the Archer, hurting all in its way | Eternal Light: casting starts a beam at once, which shines until the Archer attacks or runs out of mana |
 
-- **Eternal Light** starts at the power charged. Its damage and its mana drain keep rising, and the beam trails the cursor with
-  some weight, so it is harder to aim. The Archer walks slower while charging and firing, but can cast abilities, the hook
-  too.
+- **Eternal Light** needs no charging and no second click: the beam starts with the cast, weak, and grows as the charge would
+  have, up to the power of a full one, Overcharge included, about 3 seconds later. The beam trails the cursor with some
+  weight, so it is harder to aim. The Archer walks slower while charging and firing, but can cast abilities, the hook too.
 - **Burn Through** (Deadeye): the charged bolt ignores part of a foe's defense, and so does Eternal Light.
 - **Overload** (Trapper): the smaller the field gets, the harder it hurts, so it is at its strongest just before Detonation.
 - **Endless Rain** (Skirmisher): each Pincushion burst makes Rain Shots last a little longer, up to a limit.

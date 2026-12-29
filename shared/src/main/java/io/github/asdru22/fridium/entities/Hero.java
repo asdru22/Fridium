@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.entities;
 
+import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
@@ -76,7 +77,17 @@ public final class Hero {
             .addComponent(AbilitiesComponent.class, abilities)
             .addComponent(SkillsComponent.class, skills);
         def.attack().accept(hero, inventory);
+        skillsChanged(hero);
         return hero;
+    }
+
+    /**
+     * Gives the hero the perks its skills now have, after one was unlocked; its stats and abilities got theirs as it was
+     * ({@link SkillsComponent#unlock}).
+     */
+    public static void skillsChanged(Entity hero) {
+        hero.getComponent(SkillsComponent.class).ifPresent(skills -> hero.getComponent(PerksComponent.class)
+            .ifPresent(perks -> perks.add(SkillsComponent.class, skills.perks().toArray(Perk[]::new))));
     }
 
     /**

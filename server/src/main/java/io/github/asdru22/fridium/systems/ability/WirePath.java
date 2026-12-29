@@ -15,7 +15,7 @@ record WirePath(Vector3 from, Vector3 to) {
     /**
      * Tiles between the points looked at along the way.
      */
-    private static final float STEP = 0.1f;
+    static final float STEP = 0.1f;
 
     /**
      * The wire from the ground below {@code first} to the ground below {@code second}: only as far as it is
@@ -44,7 +44,7 @@ record WirePath(Vector3 from, Vector3 to) {
     /**
      * The ground below {@code at}; {@code at} itself where there is none.
      */
-    private static Vector3 below(Level level, Vector3 at) {
+    static Vector3 below(Level level, Vector3 at) {
         float floor = level.floor(Ground.tile(at.x), Ground.tile(at.y), at.z + Collision.EPSILON);
         return new Vector3(at.x, at.y, Float.isNaN(floor) ? at.z : floor);
     }

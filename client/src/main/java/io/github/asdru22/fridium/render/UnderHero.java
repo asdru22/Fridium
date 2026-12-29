@@ -11,10 +11,10 @@ public final class UnderHero implements AttackBarLook {
     private static final int DROP = 3;
 
     @Override
-    public void draw(PixelKit kit, Frame frame, float readiness) {
+    public void draw(PixelKit kit, Frame frame, Fill fill) {
         var feet = frame.heroFeet();
         if (feet == null) return;
         int size = frame.size();
-        AttackBarLook.bar(kit, Math.round(feet.x - WIDTH * size / 2f), Math.round(feet.y) - DROP * size, size, readiness);
+        AttackBarLook.bar(kit, Math.round(feet.x - WIDTH * size / 2f), Math.round(feet.y) - DROP * size, size, fill);
     }
 }

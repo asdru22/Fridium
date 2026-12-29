@@ -175,8 +175,25 @@ next game starts a new one from the beginning. Judge new work against this, even
   A side skill makes the marked foe deal less damage. The big ones open only with enough skills of their archetype owned.
   The archer's four abilities are Arrow Rain (arrows fall around the cursor), Tripwire (its next two shots get an electric
   wire between them), Grappling Hook (pulls it up against the first wall or raised block toward the cursor) and Light Beam
-  (a fast bolt through many foes), with a little move speed, mana and crit chance between them. Its three archetypes are
-  still to come (`docs/plan-archer.md`).
+  (a fast bolt through many foes), with a little move speed, mana and crit chance between them.
+  The **Trapper** (damage over an
+  area): Tripwire becomes Electric Field, three shots that close a triangle which hurts every foe inside; it slowly shrinks
+  and drags them to its middle (bosses are only slowed), hurts more the smaller it gets, stays longer for each foe that dies
+  in it, and explodes when its time is up, harder for each foe caught. Side skills leave thorns where Arrow Rain fell, make
+  Light Beam slow whom it hits, and let Grappling Hook leave a trap behind that stuns and stun foes where it lands. The **Skirmisher** (damage with many
+  arrows): Arrow Rain becomes Rain Shots, a few seconds in which each shot also drops arrows where it stops, and all of them
+  stay in the ground or in the foe they hit. The eighth in one foe makes them all burst, hurting those around it too, and
+  each burst makes Rain Shots last longer; walking over arrows gives mana, and at the end all of them fly back to the archer
+  through everyone in the way. Side skills make shots that cross the wire faster and stronger, for allies too, make Light
+  Beam cheaper with each hit of the bow, and let it shoot faster after a Grappling Hook. The **Deadeye** (damage with few
+  heavy shots): Light Beam becomes Charged Shot. Casting it only starts a charge, during which the archer walks slower but can
+  cast anything else, and the next attack shoots it, whenever that is: the fuller, the harder. A full one can be charged further
+  for mana. Later it ignores half of a foe's defense, and at the end there is nothing left to shoot: casting starts a beam at once that
+  slowly follows the cursor, weak at first and at its strongest after about three seconds, until the archer attacks or has no mana left. Death,
+  a door or another weapon end charge and beam. Arrow Rain can become Heavy Arrow instead of Rain Shots: one huge arrow lands after a
+  short warning and stays as a totem, near which foes take more damage from everyone. Side skills double the damage to the
+  foe in the middle of a rain and that of the first hit of a wire, and let Grappling Hook pull the archer up onto blocks up
+  to two higher.
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
   items. Items sell for coins (Shift + right click in the bag); rarity sets the price, whatever the level (`items/Rarity`).
 - **NPCs** stand in some rooms. Clicking one near by opens its window, at any time, mid-fight too; the game goes on

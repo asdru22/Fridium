@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.components.ability;
 
+import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.content.skills.Archetype;
@@ -75,6 +76,13 @@ public final class SkillsComponent implements Component {
         this.points = points;
         unlocked.clear();
         for (var id : ids) unlocked.add(tree.require(id));
+    }
+
+    /**
+     * The perks of every unlocked skill, in unlock order.
+     */
+    public List<Perk> perks() {
+        return unlocked.stream().flatMap(node -> node.perks().stream()).toList();
     }
 
     public boolean has(SkillNode node) {

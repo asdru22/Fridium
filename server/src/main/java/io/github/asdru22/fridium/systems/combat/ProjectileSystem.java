@@ -38,7 +38,7 @@ import java.util.random.RandomGenerator;
  * and flies straight at that one, whether the last one took the hit, dodged or blocked it; each target it hits
  * also lands the same hit on others within {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#splash} tiles, pushed away from the impact. A
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
- * {@link #STICK_TIME} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#sticks}
+ * {@link ProjectileComponent#stays} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#sticks}
  * despawns there at once. One with {@link ProjectileComponent#bounces} left bounces off a wall or side instead,
  * one without gravity despawns if it leaves the level, and one with a
  * {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#range} once it flew that far. Each target struck and each ground or wall reached spawns an {@link ImpactComponent}, so clients
@@ -50,7 +50,6 @@ public final class ProjectileSystem implements GameSystem {
      * How wide a target counts as, in tiles, plus the arrow's own width.
      */
     private static final float HIT_RADIUS = 0.35f;
-    private static final float STICK_TIME = 1.2f;
     /**
      * How tall a target counts as, in tiles above its feet: arrows passing higher miss, like ones falling from the sky.
      */
@@ -84,7 +83,7 @@ public final class ProjectileSystem implements GameSystem {
         world.eachEntity(ProjectileComponent.class, TransformComponent.class, (arrow, p, at) -> {
             if (!p.flying()) {
                 p.stuck += delta;
-                if (p.stuck >= STICK_TIME) world.despawn(arrow);
+                if (p.stuck >= p.stays) world.despawn(arrow);
                 return;
             }
             // As long as PhysicsSystem let it fly, slowed or not.
@@ -97,13 +96,13 @@ public final class ProjectileSystem implements GameSystem {
             }
             p.flown += arrow.getComponent(VelocityComponent.class).map(v -> Vector2.len(v.v.x, v.v.y)).orElse(0f) * passed;
             // Targets on its way first, even in the tick it reaches a block: they stand in front of it.
-            if (strike(world, arrow, p, at, way(arrow, at, passed))) {
+            if (strike(world, arrow, p, at, way(arrow, p, at, passed))) {
                 stop(p, at.pos);
                 world.despawn(arrow);
                 return;
             }
             steer(arrow, p, at);
-            reachBlock(world, arrow, p, at, passed);
+            if (!p.type.ghostly()) reachBlock(world, arrow, p, at, passed);
             if (p.type.range() > 0 && p.flown >= p.type.range()) {
                 stop(p, at.pos);
                 world.despawn(arrow);
@@ -126,13 +125,13 @@ public final class ProjectileSystem implements GameSystem {
     }
 
     /**
-     * What the flying {@code arrow} flew since the last tick, up to the block it is in now, if any.
+     * What the flying {@code arrow} flew since the last tick, up to the block it is in now, if any that stops it.
      */
-    private Way way(Entity arrow, TransformComponent at, float delta) {
+    private Way way(Entity arrow, ProjectileComponent p, TransformComponent at, float delta) {
         var to = new Vector3(at.pos);
         var from = arrow.getComponent(VelocityComponent.class).map(v -> new Vector3(at.pos).mulAdd(v.v, -delta))
             .orElseGet(() -> new Vector3(at.pos));
-        if (!blocked(to.x, to.y, to.z)) return new Way(from, to);
+        if (p.type.ghostly() || !blocked(to.x, to.y, to.z)) return new Way(from, to);
         int steps = Math.max(1, (int) Math.ceil(from.dst(to) / ENTRY_STEP));
         var free = new Vector3(from);
         var next = new Vector3();
@@ -183,6 +182,7 @@ public final class ProjectileSystem implements GameSystem {
      * did, and does not jump on.
      */
     private boolean strike(World world, Entity arrow, ProjectileComponent p, TransformComponent at, Way way) {
+        if (p.harmless) return false;
         // Each target joins `struck`, so the loop ends.
         while (true) {
             var passed = firstPassed(world, p, way);
@@ -191,7 +191,7 @@ public final class ProjectileSystem implements GameSystem {
             impact(p, passed.at);
             var hit = hit(p);
             hit.ifPresent(h -> {
-                hits.land(p.shooter, p.source, passed.target, h, p.dir, p.knockback);
+                land(world, p, passed.target, h, p.dir);
                 if (p.type.splash() > 0) splash(world, p, passed.at, h);
             });
             if (--p.pierce >= 0) continue;
@@ -203,11 +203,21 @@ public final class ProjectileSystem implements GameSystem {
     }
 
     /**
-     * What {@code p} deals to one target, with a crit roll of its own unless its hit is fixed.
+     * Lands {@code hit} of {@code p}, as those it carries change it, on {@code target}, and has those it carries told if it took it.
+     */
+    private void land(World world, ProjectileComponent p, Entity target, Hit hit, Vector2 away) {
+        for (var strike : p.strikes) hit = strike.striking(world, target, hit);
+        if (hits.land(p.shooter, p.source, target, hit, away, p.knockback) != Hit.Result.LANDED) return;
+        for (var strike : p.strikes) strike.struck(target);
+    }
+
+    /**
+     * What {@code p} deals to one target, with a crit roll of its own unless its hit is fixed, times its {@link ProjectileComponent#power}.
      */
     private Optional<Hit> hit(ProjectileComponent p) {
-        if (p.hit != null) return Optional.of(p.hit);
-        return p.attack == null ? Combat.attack(p.shooter, rng) : Optional.of(p.attack.roll(rng, false));
+        var hit = p.hit != null ? Optional.of(p.hit)
+            : p.attack == null ? Combat.attack(p.shooter, rng) : Optional.of(p.attack.roll(rng, false));
+        return hit.map(h -> h.scaled(p.power));
     }
 
     /**
@@ -336,7 +346,7 @@ public final class ProjectileSystem implements GameSystem {
             if (t.pos.z > at.z + p.type.splash() || at.z > t.pos.z + HIT_HEIGHT + p.type.splash()) return;
             var away = new Vector2(t.pos.x - at.x, t.pos.y - at.y);
             if (away.isZero(0.01f)) away.set(p.dir);
-            hits.land(p.shooter, p.source, target, hit, away.nor(), p.knockback);
+            land(world, p, target, hit, away.nor());
         });
     }
 

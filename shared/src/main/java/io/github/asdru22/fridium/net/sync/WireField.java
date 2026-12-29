@@ -9,18 +9,20 @@ import io.github.asdru22.fridium.net.Protocol;
 import java.util.ArrayList;
 
 /**
- * Where an electric wire runs, from the server's {@link WireComponent} to the client's {@link WireLineComponent}.
+ * Where an electric wire runs, a closed one back to its first corner, from the server's {@link WireComponent} to the client's {@link WireLineComponent}.
  */
 final class WireField implements StateField {
     @Override
     public void write(Entity e, Protocol.EntityState s) {
         e.getComponent(WireComponent.class).ifPresent(wire -> {
-            s.wire = new float[3 * wire.corners.size()];
+            var points = new ArrayList<>(wire.corners);
+            if (wire.closed) points.add(wire.corners.getFirst());
+            s.wire = new float[3 * points.size()];
             int i = 0;
-            for (var corner : wire.corners) {
-                s.wire[i++] = corner.x;
-                s.wire[i++] = corner.y;
-                s.wire[i++] = corner.z;
+            for (var point : points) {
+                s.wire[i++] = point.x;
+                s.wire[i++] = point.y;
+                s.wire[i++] = point.z;
             }
         });
     }

@@ -164,7 +164,7 @@ either. Judgement gets no change: every archetype only upgrades it, in a side no
 
 ## Example: Archer
 
-Agreed but not built. Every node, with its links and costs, is drawn in `design/archer-skill-tree.drawio`; the detailed
+The whole tree is built (`content/skills/ArcherSkills`). Every node, with its links and costs, is drawn in `design/archer-skill-tree.drawio`; the detailed
 rules of its abilities are in `design/archer.md`.
 
 The abilities, top to bottom: Arrow Rain (`RRL`, the root), Tripwire (`RLR`: an electric wire between the next two arrows

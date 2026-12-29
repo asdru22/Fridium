@@ -2,12 +2,14 @@ package io.github.asdru22.fridium.content.skills;
 
 import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.content.Description;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.stats.Source;
 import io.github.asdru22.fridium.stats.StatNode;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -32,10 +34,11 @@ import java.util.stream.Collectors;
  * @param touches   the ability skill it improves or changes, needed as well as {@code requires} but with no line drawn
  *                  to it; null for none
  * @param requires  the skills it hangs below; every one is a line in the drawn tree
+ * @param perks     what the hero does about its hits from then on, whatever it wears
  */
 public record SkillNode(String id, Description description, SkillKind kind, Archetype archetype, Spot spot,
                         String combo, SkillNode touches, Need requires, int cost,
-                        Function<Source, StatNode> effect, Consumer<AbilitiesComponent> grant) {
+                        Function<Source, StatNode> effect, Consumer<AbilitiesComponent> grant, List<Perk> perks) {
     /**
      * The cell a designer chose for a node, counted from the left and from the top.
      */
@@ -75,7 +78,7 @@ public record SkillNode(String id, Description description, SkillKind kind, Arch
      */
     public static SkillNode of(String id, int cost, Function<Source, StatNode> effect, Need requires) {
         return new SkillNode(id, describe(id, effect), SkillKind.STAT, null, null, null, null, requires, cost, effect, a -> {
-        });
+        }, List.of());
     }
 
     /**
@@ -92,7 +95,7 @@ public record SkillNode(String id, Description description, SkillKind kind, Arch
      */
     public static SkillNode ability(String id, int cost, String combo, Ability ability, Need requires) {
         return new SkillNode(id, describe(id, ability), SkillKind.ABILITY, null, null, combo, null, requires, cost,
-            s -> StatNode.empty(), a -> a.bind(combo, ability));
+            s -> StatNode.empty(), a -> a.bind(combo, ability), List.of());
     }
 
     /**

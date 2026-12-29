@@ -1,17 +1,21 @@
 package io.github.asdru22.fridium.combat;
 
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
+import io.github.asdru22.fridium.components.ability.HeavyArrowComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.ability.WireComponent;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
+import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.SlowFieldComponent;
+import io.github.asdru22.fridium.components.combat.StuckArrowsComponent;
+import io.github.asdru22.fridium.components.combat.TrapComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
 /**
- * Server side: what an entity brought into the world that acts for it: its pets, totems, projectiles, arrow rains, slow fields
- * and wires, and what those brought in turn.
+ * Server side: what an entity brought into the world that acts for it: its pets, totems, projectiles, arrow rains, heavy arrows, slow fields,
+ * hurting ground, traps, wires and arrows stuck in foes, and what those brought in turn.
  */
 public final class Belongings {
     /**
@@ -30,7 +34,11 @@ public final class Belongings {
         world.eachEntity(TotemComponent.class, (e, totem) -> despawn(world, e, totem.owner, owner));
         world.eachEntity(ProjectileComponent.class, (e, shot) -> despawn(world, e, shot.shooter, owner));
         world.eachEntity(ArrowRainComponent.class, (e, rain) -> despawn(world, e, rain.shooter, owner));
+        world.eachEntity(HeavyArrowComponent.class, (e, arrow) -> despawn(world, e, arrow.shooter, owner));
         world.eachEntity(SlowFieldComponent.class, (e, field) -> despawn(world, e, field.owner, owner));
+        world.eachEntity(HurtingGroundComponent.class, (e, ground) -> despawn(world, e, ground.owner, owner));
+        world.eachEntity(TrapComponent.class, (e, trap) -> despawn(world, e, trap.owner(), owner));
+        world.each(StuckArrowsComponent.class, stuck -> stuck.take(owner));
         world.eachEntity(WireComponent.class, (e, wire) -> despawn(world, e, wire.owner, owner));
     }
 

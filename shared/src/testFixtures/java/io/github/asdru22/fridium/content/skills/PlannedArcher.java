@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The archer tree of {@code docs/plan-archer.md}, not built yet, so that {@link ArchetypeRules} checks it before it is.
+ * The archer tree as {@code docs/plan-archer.md} plans it, for {@link ArchetypeRules} to check, and to compare the one in
+ * {@link ArcherSkills} with.
  */
 final class PlannedArcher {
     static final Archetype TRAPPER = new Archetype("trapper", Archetype.Role.DAMAGE);

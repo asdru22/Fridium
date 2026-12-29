@@ -3,11 +3,15 @@ package io.github.asdru22.fridium.systems.ability;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.KeptArrows;
+import io.github.asdru22.fridium.combat.ProjectileStrike;
 import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.abilities.RainUpgrade;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -22,7 +26,7 @@ import java.util.random.RandomGenerator;
 /**
  * Drops the arrows of each {@link ArrowRainComponent}: each starts {@link #HEIGHT} tiles up, falls at a slight slant and lands
  * on a random spot inside the rain's circle (its {@link AreaComponent}, which it must have), then {@link ProjectileSystem} lands it like a shot arrow. Despawns a rain
- * once its last arrow is down. Clients draw the rain's circle from its radius in snapshots.
+ * once its last arrow is down, and tells the {@link RainUpgrade}s of its shooter. Clients draw the rain's circle from its radius in snapshots.
  */
 public final class ArrowRainSystem implements GameSystem {
     /**
@@ -50,6 +54,10 @@ public final class ArrowRainSystem implements GameSystem {
 
     private final RandomGenerator rng;
     private final List<Drop> drops = new ArrayList<>();
+    /**
+     * What this tick's last arrows leave to do, once iteration ends.
+     */
+    private final List<Runnable> landed = new ArrayList<>();
 
     public ArrowRainSystem(RandomGenerator rng) {
         this.rng = rng;
@@ -60,7 +68,11 @@ public final class ArrowRainSystem implements GameSystem {
         world.eachEntity(ArrowRainComponent.class, TransformComponent.class, (e, rain, at) -> {
             if (rain.remaining == 0) {
                 rain.linger -= delta;
-                if (rain.linger <= 0) world.despawn(e);
+                if (rain.linger > 0) return;
+                world.despawn(e);
+                float reached = e.getComponent(AreaComponent.class).orElseThrow().radius();
+                for (var upgrade : RainUpgrade.of(rain.shooter))
+                    landed.add(() -> upgrade.landed(world, rain.shooter, at.pos, reached));
                 return;
             }
             rain.timer -= delta;
@@ -70,7 +82,7 @@ public final class ArrowRainSystem implements GameSystem {
                 float r = radius * (float) Math.pow(rng.nextDouble(), CONVERGENCE);
                 float angle = (float) rng.nextDouble() * MathUtils.PI2;
                 var offset = new Vector2(MathUtils.cos(angle) * r, MathUtils.sin(angle) * r);
-                drops.add(new Drop(e, rain, at.pos.x + offset.x, at.pos.y + offset.y, offset));
+                drops.add(new Drop(e, rain, at.pos.x + offset.x, at.pos.y + offset.y, offset, at.pos));
                 rain.remaining--;
                 rain.timer += rain.interval;
             }
@@ -83,11 +95,33 @@ public final class ArrowRainSystem implements GameSystem {
             // Push hit targets away from the middle of the area.
             var away = d.offset.isZero(0.01f) ? new Vector2(0, -1) : d.offset.nor();
             ProjectileSpawner.spawn(world, Projectiles.ARROW, d.rain.shooter, start, vel, away, d.rain.knockback, d.rain.hit)
-                .getComponent(ProjectileComponent.class).ifPresent(arrow -> arrow.source = d.cast);
+                .getComponent(ProjectileComponent.class).ifPresent(arrow -> {
+                    arrow.source = d.cast;
+                    if (!RainUpgrade.of(d.rain.shooter).isEmpty())
+                        arrow.strikes.add(new RainStrike(d.rain.shooter, d.middle));
+                    if (d.rain.keeps) KeptArrows.keep(d.rain.shooter, arrow);
+                });
         }
         drops.clear();
+        landed.forEach(Runnable::run);
+        landed.clear();
     }
 
-    private record Drop(Entity cast, ArrowRainComponent rain, float f, float g, Vector2 offset) {
+    private record Drop(Entity cast, ArrowRainComponent rain, float f, float g, Vector2 offset, Vector3 middle) {
+    }
+
+    /**
+     * Has the {@link RainUpgrade}s of {@code shooter} change the hits of an arrow that falls around {@code middle}.
+     */
+    private record RainStrike(Entity shooter, Vector3 middle) implements ProjectileStrike {
+        @Override
+        public Hit striking(World world, Entity target, Hit hit) {
+            for (var upgrade : RainUpgrade.of(shooter)) hit = upgrade.striking(world, shooter, target, middle, hit);
+            return hit;
+        }
+
+        @Override
+        public void struck(Entity target) {
+        }
     }
 }

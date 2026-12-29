@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.ability.HookComponent.Phase;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.HookAbility;
 import io.github.asdru22.fridium.content.abilities.HookUpgrade;
 import io.github.asdru22.fridium.content.level.Level;
@@ -21,6 +22,7 @@ import io.github.asdru22.fridium.physics.Collision;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Flies each {@link HookComponent} out along its {@link HookPath}. One that ends at a block pulls its hero up against it,
@@ -96,32 +98,51 @@ public final class HookSystem implements GameSystem {
     }
 
     /**
-     * Starts pulling {@code hero} up against the block {@code hook} holds; false if it stands there already, or another
-     * dash moves it.
+     * Starts pulling {@code hero} up against the block {@code hook} holds, or in an arc onto it ({@link HookArc}) if it
+     * can; false if it stands against it already, or another dash moves it.
      */
-    private static boolean pull(World world, Entity hero, HookComponent hook, Vector3 pos) {
+    private boolean pull(World world, Entity hero, HookComponent hook, Vector3 pos) {
         // From where it stands now: it may have walked since it threw the hook.
         var way = new Vector2(hook.end.x - pos.x, hook.end.y - pos.y);
         float length = way.len();
         way.nor();
         float distance = Math.min(length, distance(pos, way, hook.tile)) - CLEAR;
-        if (distance < CLEAR || hero.hasComponent(DashComponent.class)) return false;
+        if (hero.hasComponent(DashComponent.class)) return false;
+        var arc = arc(hero, hook, pos);
+        if (arc.isEmpty() && distance < CLEAR) return false;
         for (var upgrade : HookUpgrade.of(hero)) upgrade.tookOff(world, hero, pos);
+        if (arc.isPresent()) {
+            hero.getComponent(VelocityComponent.class).ifPresent(v -> v.v.z = arc.get().lift());
+            dash(hero, arc.get().dir(), arc.get().speed(), arc.get().ticks());
+            return true;
+        }
 
         // Whole ticks, each as much slower as it takes to end on the spot.
         int ticks = MathUtils.ceil(distance / (HookAbility.PULL_SPEED * Network.TICK));
+        dash(hero, way, distance / (ticks * Network.TICK), ticks);
+        return true;
+    }
+
+    /**
+     * The jump onto the block, if one of the hero's upgrades lets it go up there.
+     */
+    private Optional<HookArc> arc(Entity hero, HookComponent hook, Vector3 pos) {
+        float climb = 0;
+        for (var upgrade : HookUpgrade.of(hero)) climb = Math.max(climb, upgrade.climb());
+        return climb > 0 ? HookArc.of(level, pos, hook.end, hook.tile, climb) : Optional.empty();
+    }
+
+    private static void dash(Entity hero, Vector2 way, float speed, int ticks) {
         // Half a tick short of its last one, so that rounding cannot add another.
         float seconds = (ticks - 0.5f) * Network.TICK;
-        hero.addComponent(DashComponent.class,
-            new DashComponent(way, distance / (ticks * Network.TICK), seconds, new Pull(), 0));
+        hero.addComponent(DashComponent.class, new DashComponent(way, speed, seconds, new Pull(), 0));
         hero.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(way));
-        return true;
     }
 
     /**
      * Tiles an actor at {@code pos} goes along {@code dir}, a unit vector toward {@code tile}, until it touches it.
      */
-    private static float distance(Vector3 pos, Vector2 dir, GridPoint2 tile) {
+    static float distance(Vector3 pos, Vector2 dir, GridPoint2 tile) {
         return Math.max(distance(pos.x, dir.x, tile.x), distance(pos.y, dir.y, tile.y));
     }
 

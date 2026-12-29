@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.components.combat;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.ProjectileEnd;
+import io.github.asdru22.fridium.combat.ProjectileStrike;
 import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -21,6 +22,10 @@ import java.util.Set;
  * {@link io.github.asdru22.fridium.combat.spawn.ProjectileSpawner#spawn}.
  */
 public final class ProjectileComponent implements Component {
+    /**
+     * Seconds one that sticks usually {@link #stays}.
+     */
+    private static final float STICK_TIME = 1.2f;
     public final Entity shooter;
     /**
      * Whose hits the invulnerability frames it grants stop: the shooter, or for one of many from a single cast that
@@ -76,6 +81,31 @@ public final class ProjectileComponent implements Component {
      * Those to tell where it stops, emptied once they are told; most carry none.
      */
     public final List<ProjectileEnd> ends = new ArrayList<>();
+    /**
+     * Those to tell whom it hits, each time; most carry none.
+     */
+    public final List<ProjectileStrike> strikes = new ArrayList<>();
+    /**
+     * Times what its hit or attack says it deals: above 1 for one made stronger in flight.
+     */
+    public double power = 1;
+    /**
+     * Seconds it stays stuck where it lands, if its type {@link ProjectileDef#sticks} at all.
+     */
+    public float stays = STICK_TIME;
+    /**
+     * Whether it is one of the arrows of Rain Shots, which skills do more with once they landed
+     * ({@link io.github.asdru22.fridium.combat.KeptArrows}).
+     */
+    public boolean kept;
+    /**
+     * Whether a {@link #kept} one already gave its hero what walking over it gives.
+     */
+    public boolean drained;
+    /**
+     * Whether it flies through everyone, as one that is only there to be seen.
+     */
+    public boolean harmless;
     /**
      * Seconds stuck in the floor; negative while flying.
      */

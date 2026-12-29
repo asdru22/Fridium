@@ -240,6 +240,7 @@ final class HeroSheet {
         var abilities = body.getComponent(AbilitiesComponent.class);
         boolean unlocked = id != null && stats.isPresent() && abilities.isPresent()
             && skills.unlockById(id, stats.get(), abilities.get());
+        if (unlocked) Hero.skillsChanged(body);
         return unlocked ? EnumSet.of(Part.SKILLS) : EnumSet.noneOf(Part.class);
     }
 

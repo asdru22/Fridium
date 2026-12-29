@@ -71,6 +71,11 @@ public final class SnapshotSystem implements GameSystem {
         e.getComponent(DashComponent.class).ifPresent(d -> {
             s.dashLeft = d.timeLeft(Network.TICK);
             s.dashDust = d.dust;
+            // Not what a block left of it: the dash pushes on, and goes over the block once it is high enough.
+            if (s.dashLeft > 0) {
+                s.vf = d.dir.x * d.speed;
+                s.vg = d.dir.y * d.speed;
+            }
         });
         e.getComponent(PlayerInputComponent.class).ifPresent(in -> s.inputSeq = in.seq);
         e.getComponent(AnimatorComponent.class).ifPresent(a -> s.attackSeq = a.seq());

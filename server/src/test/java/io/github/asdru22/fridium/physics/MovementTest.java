@@ -3,11 +3,14 @@ package io.github.asdru22.fridium.physics;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.combat.upgrades.HighGround;
+import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.content.abilities.AbilityUpgrade;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.abilities.Abilities;
@@ -109,18 +112,30 @@ class MovementTest {
 			highestAgreed(Abilities.GRAPPLING_HOOK, target);
 	}
 
+	/** Onto the hill, straight, from beside it and at an angle, though its side stops the hero at first. */
+	@Test
+	void serverAndPredictionAgreeOnHighGround() {
+		for (var from : List.of(new Vector2(1, 3), new Vector2(2.2f, 3), new Vector2(1, 1)))
+			assertTrue(highestAgreed(Abilities.GRAPPLING_HOOK, from, new Vector2(3, 3), new HighGround(2))
+					> Level.FLOOR_H + 1.3f, "there is an arc");
+	}
+
+	private static float highestAgreed(Ability ability, Vector2 target) {
+		return highestAgreed(ability, new Vector2(1, 1), target);
+	}
+
 	/**
 	 * Casts {@code ability}, which dashes at once or soon, at {@code target} and checks that server and prediction agree
 	 * all the way. The client learns of the dash from the snapshot after its first tick, and predicts the rest. Returns
 	 * the highest the hero got.
 	 */
-	private static float highestAgreed(Ability ability, Vector2 target) {
+	private static float highestAgreed(Ability ability, Vector2 from, Vector2 target, AbilityUpgrade... upgrades) {
 		var world = new World()
 				.addSystem(new PlayerInputSystem(LEVEL))
 				.addSystem(new HookSystem(LEVEL))
 				.addSystem(new DashSystem(LEVEL, new HitResolver(new SplittableRandom(1))))
 				.addSystem(new PhysicsSystem(LEVEL));
-		var hero = Hero.spawn(world, Heroes.PALADIN, 1, 1,
+		var hero = Hero.spawn(world, Heroes.PALADIN, from.x, from.y,
 				new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
 				Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
 		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
@@ -128,12 +143,16 @@ class MovementTest {
 		var params = Movement.Params.of(hero);
 		hero.getComponent(PlayerInputComponent.class).orElseThrow().move.set(0, 1);
 
+		for (var upgrade : upgrades) hero.getComponent(AbilitiesComponent.class).orElseThrow().upgrade(upgrade);
+
 		ability.cast(world, hero, target);
 		world.update(Network.TICK);
 		for (int i = 0; i < 60 && !hero.hasComponent(DashComponent.class); i++) world.update(Network.TICK);
 		var pos = new Vector3(serverPos);
 		var vel = new Vector3(serverVel);
-		var dash = new Vector2(vel.x, vel.y);
+		var running = hero.getComponent(DashComponent.class).orElseThrow();
+		// As snapshots send it: a block in its way leaves the hero none of it.
+		var dash = new Vector2(running.dir).scl(running.speed);
 		int left = Math.round(hero.getComponent(DashComponent.class).orElseThrow().timeLeft(Network.TICK) / Network.TICK);
 		float highest = pos.z;
 		for (int tick = 0; tick < left; tick++) {

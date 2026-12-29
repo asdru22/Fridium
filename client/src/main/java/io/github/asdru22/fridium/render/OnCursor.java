@@ -6,7 +6,7 @@ package io.github.asdru22.fridium.render;
  */
 public final class OnCursor implements AttackBarLook {
     @Override
-    public void draw(PixelKit kit, Frame frame, float readiness) {
-        if (!frame.grabbing()) AttackBarLook.bar(kit, frame.cursorX(), frame.cursorY(), frame.size(), readiness);
+    public void draw(PixelKit kit, Frame frame, Fill fill) {
+        if (!frame.grabbing()) AttackBarLook.bar(kit, frame.cursorX(), frame.cursorY(), frame.size(), fill);
     }
 }
