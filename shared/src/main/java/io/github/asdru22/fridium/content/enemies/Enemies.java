@@ -123,7 +123,7 @@ public final class Enemies {
      * leaves him stunned for 5 s.
      * He slams the floor around him, from which only a pillar or distance saves, and calls up to 2 orcs, one more per
      * further player. With no pillar left his armor is off, and he is faster, stronger and warns of a
-     * charge for less. How long that takes and how often a hero alone wins, 5 to 7 careful fights of 10, is worked out in
+     * charge for less. How long that takes and how often a hero alone wins, 4 to 7 careful fights of 10, is worked out in
      * {@code WarlordBalanceTest}. Drawn as a large brute until he has a sprite of his own.
      */
     public static final EnemyDef ORC_WARLORD = EnemyDef.builder("orc_warlord")

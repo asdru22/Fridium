@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AreaNpcsTest {
     @Test
-    void theMerchantComesEveryBigAreaTheOthersTakeTurnsAndNobodyInAZonesLastDepth() {
+    void theMerchantComesEveryBigAreaTheEnchanterEveryOtherAndNobodyInAZonesLastDepth() {
         for (long seed = 0; seed < 50; seed++) {
             int areas = 0;
             for (int depth = 1; depth <= 40; depth++) {
@@ -18,11 +18,17 @@ class AreaNpcsTest {
                     continue;
                 }
                 areas++;
-                assertTrue(AreaNpcs.in(at).contains(ContentKind.MERCHANT), "depth " + depth);
-                assertEquals(areas % 2 == 1, AreaNpcs.in(at).contains(ContentKind.ENCHANTER), "depth " + depth);
-                assertEquals(areas % 2 == 0, AreaNpcs.in(at).contains(ContentKind.BLACKSMITH), "depth " + depth);
-                assertEquals(2, AreaNpcs.in(at).size(), "depth " + depth);
+                var due = areas % 2 == 1 ? List.of(ContentKind.MERCHANT, ContentKind.ENCHANTER) : List.of(ContentKind.MERCHANT);
+                assertEquals(due, AreaNpcs.in(at), "depth " + depth);
             }
         }
+    }
+
+    @Test
+    void theBlacksmithStandsInNoBigAreaButInEveryCampfireRoom() {
+        for (long seed = 0; seed < 50; seed++)
+            for (int depth = 1; depth <= 40; depth++)
+                assertFalse(AreaNpcs.in(Zones.of(seed, depth)).contains(ContentKind.BLACKSMITH), "depth " + depth);
+        for (var odds : RouteTunings.CAMPFIRE_ROOM) assertTrue(odds.holds().contains(ContentKind.BLACKSMITH));
     }
 }

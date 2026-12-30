@@ -19,14 +19,14 @@ class RaisePriceTest {
 
     @Test
     void eachLevelCostsAsMuchAsItsDepthAsksUntilAreasStopGrowing() {
-        assertEquals(List.of(6, 7, 7, 8, 8, 9, 9, 10, 10, 10, 10),
+        assertEquals(List.of(42, 49, 49, 56, 56, 63, 63, 70, 70, 70, 70),
             IntStream.rangeClosed(2, 12).mapToObj(depth -> RaisePrice.of(depth - 1, depth)).toList());
-        assertEquals(10, RaisePrice.of(99, 100));
+        assertEquals(70, RaisePrice.of(99, 100));
     }
 
     @Test
     void severalLevelsAtOnceCostWhatTheyCostOneByOne() {
-        assertEquals(6 + 7 + 7 + 8, RaisePrice.of(1, 5));
+        assertEquals(42 + 49 + 49 + 56, RaisePrice.of(1, 5));
         for (int from = 1; from < DEPTHS; from++)
             for (int to = from + 1; to <= DEPTHS; to++) {
                 int steps = 0;
@@ -44,11 +44,11 @@ class RaisePriceTest {
 
     /**
      * The average of a depth swings with how many games end a zone there, whose two rooms give a third of the coins of a
-     * big area: so over the whole run it must be 60%, and at any one depth near it. Fails when mobs, their coins, or the
+     * big area: so over the whole run it must be 4.2 times, and at any one depth near it. Fails when mobs, their coins, or the
      * rooms change enough: then tune {@link RaisePrice}.
      */
     @Test
-    void raisingAllAHeroWearsByADepthTakesThreeFifthsOfTheCoinsFoundThere() {
+    void raisingAllAHeroWearsByADepthTakesAboutFourTimesTheCoinsFoundThere() {
         assertEquals(6, WORN);
         double found = 0, paid = 0;
         var table = new ArrayList<String>();
@@ -63,7 +63,7 @@ class RaisePriceTest {
         }
         var all = String.join("\n", table);
         System.out.println(all + String.format("%nrun: found %.0f, all raised %.0f, %.1f%%", found, paid, 100 * paid / found));
-        assertEquals(0.6, paid / found, 0.03, all);
-        for (double share : shares) assertTrue(share > 0.5 && share < 0.8, all);
+        assertEquals(4.2, paid / found, 0.2, all);
+        for (double share : shares) assertTrue(share > 3.5 && share < 5.6, all);
     }
 }

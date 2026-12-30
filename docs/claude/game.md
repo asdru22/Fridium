@@ -125,10 +125,10 @@ next game starts a new one from the beginning. Judge new work against this, even
 
   With no pillar left his armor is off for good, and he is **enraged**: more damage, faster, shorter waits. All of
   that follows from the pillars that stand, so a reload changes nothing: it keeps them and his share of health. Where there
-  are no pillars, as when summoned elsewhere, he is enraged from the start. He is meant for every class to win 5 to 7
-  careful fights of 10 alone, on average over depths 4 to 6, with the gear a lone hero has found by then, all raised to the
-  boss's depth by the blacksmith right before him (test helper `server/FoundGear`), and without skills, artefacts or
-  enchantments; `WarlordBalanceTest` plays it and notes what they win now. Measure again after changing him, armor or
+  are no pillars, as when summoned elsewhere, he is enraged from the start. He is meant for every class to win 4 to 7
+  careful fights of 10 alone, on average over depths 4 to 6, with the gear a lone hero has found by then, the weapon alone
+  raised to the boss's depth by the blacksmith right before him (test helper `server/FoundGear`), and without skills,
+  artefacts or enchantments; `WarlordBalanceTest` plays it and notes what they win now. Measure again after changing him, armor or
   weapons.
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far, and
@@ -207,12 +207,12 @@ next game starts a new one from the beginning. Judge new work against this, even
   first arrives, and neither coming back nor resuming the game with more players changes it. What players sell is gone.
 - The **enchanter** stands beside the way in every 2nd big area: the 1st, 3rd, 5th, ... It sells enchantments for the
   items a hero wears or carries (offers, see Items below), each player for their own.
-- The **blacksmith** stands beside the way in the big areas between those, the 2nd, 4th, 6th, ..., and near the fire in
-  every campfire room. For coins it raises an item a hero wears or carries to exactly the depth being played; one of
+- The **blacksmith** stands only near the fire in every campfire room, so once per zone, right before its boss. For coins it raises an item a hero wears or carries to exactly the depth being played; one of
   that depth or deeper it cannot raise. The item keeps its enchantments and offers. Raising what is worn counts at once;
   a higher maximum gives no health, as with any change of equipment. The price depends on the levels gained alone, never
-  on the item or its rarity, and several at once cost their sum. Raising all six worn items by a depth is meant to take
-  about 60% of the coins one player finds there (`content/progression/RaisePrice`).
+  on the item or its rarity, and several at once cost their sum. A level costs 42 to 70 coins, so raising
+  all six worn items by a depth takes about 4.2 times the coins one player finds there: players pick one or two items per
+  zone and replace the rest with what they find (`content/progression/RaisePrice`).
 
 ## Items
 

@@ -58,7 +58,7 @@ class SmithTest {
     /**
      * Coins from level 1 to 5, and from 3.
      */
-    private static final int FROM_1 = 6 + 7 + 7 + 8, FROM_3 = 7 + 8;
+    private static final int FROM_1 = 42 + 49 + 49 + 56, FROM_3 = 49 + 56;
     private static final int CHEST = InventoryComponent.slotCell(EquipSlot.CHESTPLATE),
         WEAPON = InventoryComponent.slotCell(EquipSlot.WEAPON);
     /**

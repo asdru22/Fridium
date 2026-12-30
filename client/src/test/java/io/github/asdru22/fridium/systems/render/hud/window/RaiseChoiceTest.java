@@ -56,7 +56,7 @@ class RaiseChoiceTest {
         assertEquals(List.of(WEAPON, 0, 2, 3), entries.stream().map(RaiseChoice.Entry::cell).toList());
         assertEquals(List.of(true, false, false, false), entries.stream().map(RaiseChoice.Entry::worn).toList());
         assertEquals(List.of(2, 3, 1, 1), entries.stream().map(e -> e.item().level()).toList());
-        assertEquals(List.of(7 + 7 + 8, 7 + 8, 6 + 7 + 7 + 8, 6 + 7 + 7 + 8),
+        assertEquals(List.of(49 + 49 + 56, 49 + 56, 42 + 49 + 49 + 56, 42 + 49 + 49 + 56),
             entries.stream().map(RaiseChoice.Entry::price).toList());
         assertTrue(entries.stream().allMatch(e -> e.to() == DEPTH));
     }

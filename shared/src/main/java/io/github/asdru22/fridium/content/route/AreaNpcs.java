@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * Who stands in the big areas of the run. Areas are counted over the whole run ({@link ZoneDepth#area}), so the last
  * depth of a zone, which is none, neither has any of them nor counts. Several may be due in one area: the merchant is in
- * each, and the enchanter and the blacksmith take turns beside it: the enchanter first, as nothing is below the depth yet
- * in the first area, so a blacksmith could raise nothing there.
+ * each, and the enchanter beside it in every other one, from the first on. The blacksmith is in none: it stands only in
+ * the campfire room of a zone's last depth ({@link RouteTunings#CAMPFIRE_ROOM}).
  */
 public final class AreaNpcs {
     /**
@@ -21,7 +21,7 @@ public final class AreaNpcs {
     }
 
     private static final List<Every> ALL = List.of(new Every(ContentKind.MERCHANT, 1, 1),
-        new Every(ContentKind.ENCHANTER, 2, 1), new Every(ContentKind.BLACKSMITH, 2, 2));
+        new Every(ContentKind.ENCHANTER, 2, 1));
 
     private AreaNpcs() {
     }

@@ -215,27 +215,27 @@ class BigAreasTest {
     }
 
     /**
-     * Every area has two, each with a place of its own.
+     * Where two are due, each has a place of its own. The blacksmith is in no area, only in campfire rooms.
      */
     @Test
-    void aMerchantStandsInEveryBigAreaOfTheRunWithAnEnchanterAndABlacksmithInTurns() {
+    void aMerchantStandsInEveryBigAreaOfTheRunWithAnEnchanterInEveryOther() {
         everywhere(area -> {
             int number = area.request.zone().area().orElse(0);
             var due = new HashSet<String>();
             if (number > 0) due.add(Npcs.MERCHANT.id());
-            if (number > 0) due.add((number % 2 == 0 ? Npcs.BLACKSMITH : Npcs.ENCHANTER).id());
+            if (number % 2 == 1) due.add(Npcs.ENCHANTER.id());
             var there = area.level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList();
             assertEquals(due, new HashSet<>(there), area.toString());
             assertEquals(due.size(), there.size(), area.toString());
             if (due.size() == 2) assertTrue(distance(area.npcs().get(0), area.npcs().get(1)) >= 4, area.toString());
         });
-        for (var npc : Npcs.all()) assertTrue(built.stream().filter(Built::castle).flatMap(area ->
+        for (var npc : List.of(Npcs.MERCHANT, Npcs.ENCHANTER)) assertTrue(built.stream().filter(Built::castle).flatMap(area ->
             area.level.markers(MarkerKind.NPC).stream()).anyMatch(at -> at.ref().equals(npc.id())), npc + " in castles too");
         assertTrue(built.stream().anyMatch(area -> area.npcs().size() == 2));
     }
 
     /**
-     * As every area has: here with the enchanter in any of them.
+     * As every other area has: here with the enchanter in any of them.
      */
     @Test
     void twoNpcsFitInAnyAreaApartFromEachOther() {
