@@ -5,6 +5,8 @@ import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.npc.NpcComponent;
 import io.github.asdru22.fridium.components.npc.VisitComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.props.PropDef;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
@@ -18,8 +20,8 @@ import java.util.Queue;
 /**
  * Server side: which NPC's window each hero has open ({@link VisitComponent}). A living hero opens it when its player
  * clicks the NPC (a {@link io.github.asdru22.fridium.net.Protocol.Interact} that {@link #request} queues) within
- * {@link Npc#REACH}, unless it is still {@link NpcComponent#shut}; it closes once the hero dies or is farther than {@link Npc#KEEP}, or its player closes it
- * ({@link #leave}). The {@link Listener} hears only of changes, so a second click on the same NPC says nothing. Add it
+ * {@link PropDef#reach}, unless it is still {@link NpcComponent#shut}; it closes once the hero dies or is farther than
+ * {@link Npc#KEEP}, or its player closes it ({@link #leave}). The {@link Listener} hears only of changes, so a second click on the same NPC says nothing. Add it
  * after physics, after {@link io.github.asdru22.fridium.systems.combat.DeathSystem}, so a death closes it in the same
  * tick, and after {@link io.github.asdru22.fridium.systems.level.DoorLockSystem}.
  */
@@ -71,7 +73,7 @@ public final class VisitSystem implements GameSystem {
         if (npc == null || hero.getComponent(VisitComponent.class).filter(v -> v.npc() == npc).isPresent()) return;
         var from = hero.getComponent(TransformComponent.class);
         var at = npc.getComponent(TransformComponent.class);
-        if (from.isEmpty() || at.isEmpty() || !Reach.within(from.get().pos, at.get().pos, Npc.REACH)) return;
+        if (from.isEmpty() || at.isEmpty() || !Reach.within(from.get().pos, at.get().pos, Props.NPC.reach())) return;
         hero.addComponent(VisitComponent.class, new VisitComponent(npc));
         listener.opened(hero, npc);
     }

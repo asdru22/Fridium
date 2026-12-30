@@ -6,12 +6,12 @@ import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.combat.UnhealableComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -61,7 +61,7 @@ public final class TotemSpawner {
                 new HealthComponent(Combat.stat(owner, Stat.MAX_HEALTH) * def.healthShare() * boost.health()))
             .addComponent(UnhealableComponent.class, new UnhealableComponent())
             .addComponent(ImmovableComponent.class, new ImmovableComponent())
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.TOTEM, def.id()));
+            .addComponent(NetKindComponent.class, NetKindComponent.of(Props.TOTEM, def.id()));
         def.area().mark(totem, planted.radius);
         owner.getComponent(TeamComponent.class).ifPresent(team -> totem.addComponent(TeamComponent.class, team));
         for (var upgrade : planted.upgrades) upgrade.planted(totem);

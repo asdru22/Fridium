@@ -62,7 +62,7 @@ final class CoinVisuals implements ReplicaVisuals {
     }
 
     @Override
-    public SoundRef arrival() {
+    public SoundRef arrival(String look) {
         return Sounds.LOOT_COIN_DROP;
     }
 }

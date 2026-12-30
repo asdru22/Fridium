@@ -16,7 +16,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.level.KeeperComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
@@ -26,7 +26,7 @@ import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.DoorLook;
+import io.github.asdru22.fridium.content.props.DoorLook;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +54,7 @@ class StuckKeeperSystemTest {
         .addComponent(PlayerInputComponent.class, new PlayerInputComponent())
         .addComponent(TransformComponent.class, new TransformComponent(1, 1, Level.FLOOR_H));
     private final Entity mob = EnemySpawner.spawn(world, Enemies.ORC, 2, 2)
-        .addComponent(SpawnMarkerComponent.class, new SpawnMarkerComponent(marker));
+        .addComponent(PlacedComponent.class, new PlacedComponent(marker));
     private final DoorComponent door = new DoorComponent(RoomId.spine(2), DoorLook.WOODEN);
 
     StuckKeeperSystemTest() {
@@ -125,7 +125,7 @@ class StuckKeeperSystemTest {
     void aMobPushedOntoASpotItCannotLeaveGoesBackThoughNear() {
         // Close enough to be within its roaming, were it on the floor.
         var near = new Marker(MarkerKind.MOB, 6, 2, "orcs");
-        mob.addComponent(SpawnMarkerComponent.class, new SpawnMarkerComponent(near));
+        mob.addComponent(PlacedComponent.class, new PlacedComponent(near));
         door.keepers = Set.of(near);
         mob.getComponent(RoamComponent.class).orElseThrow().home.set(6, 2, level.top(6, 2));
         stuckAt(8, 2);

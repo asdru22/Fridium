@@ -2,16 +2,15 @@ package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.components.hold.HoldableComponent;
 import io.github.asdru22.fridium.components.level.CampfireComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.List;
 import java.util.Set;
@@ -24,21 +23,9 @@ import java.util.Set;
  */
 public final class Campfire {
     /**
-     * How close a hero must be to use it.
-     */
-    public static final Reach.Range REACH = new Reach.Range(1.5f, 1f);
-    /**
-     * Seconds a player holds the button on it.
-     */
-    public static final float HOLD = 2f;
-    /**
      * Share of its own max health it heals a hero.
      */
     public static final double HEAL = 0.5;
-    /**
-     * The looks sent with it: burning, and burnt out.
-     */
-    public static final String FIRE = "fire", ASHES = "ashes";
 
     private Campfire() {
     }
@@ -53,16 +40,16 @@ public final class Campfire {
         var fire = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(CampfireComponent.class, campfire)
-            .addComponent(HoldableComponent.class, new HoldableComponent(HOLD, REACH, new CampfireRule(ids)))
+            .addComponent(HoldableComponent.class, new HoldableComponent(Props.CAMPFIRE, new CampfireRule(ids)))
             .addComponent(VisibilityComponent.class,
                 new VisibilityComponent(connection -> !campfire.usedBy.contains(ids.of(connection))))
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.CAMPFIRE, FIRE));
-        AreaLook.WARMTH.mark(fire, REACH.radius());
+            .addComponent(NetKindComponent.class, NetKindComponent.of(Props.CAMPFIRE, null));
+        AreaLook.WARMTH.mark(fire, Props.CAMPFIRE.reach().radius());
         var ashes = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VisibilityComponent.class,
                 new VisibilityComponent(connection -> campfire.usedBy.contains(ids.of(connection))))
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.CAMPFIRE, ASHES));
+            .addComponent(NetKindComponent.class, NetKindComponent.of(Props.CAMPFIRE, Props.ASHES));
         return List.of(fire, ashes);
     }
 }

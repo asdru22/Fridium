@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.server.lock;
 
 
 import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 
 import java.util.List;
 import java.util.Set;
@@ -26,7 +27,7 @@ public interface DoorLock {
     DoorLock GUARDS = Guards::of;
 
     /**
-     * The markers, of the room's mob markers {@code mobs}, whose mobs keep the door on marker {@code door} shut.
+     * The markers, of the room's mob markers {@code mobs}, whose mobs keep {@code door} shut.
      */
-    Set<Marker> keepers(List<Marker> mobs, Marker door);
+    Set<Marker> keepers(List<Marker> mobs, PlacedProp door);
 }

@@ -1,13 +1,16 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Placed;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.level.SpawnPool;
 import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.Npcs;
-import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.level.Pillars;
@@ -36,8 +39,8 @@ class SpecialMapsTest {
         return RoomRequest.of(RoomId.boss(depth), Route.of(seed, depth), seed);
     }
 
-    private static Spot at(Marker marker) {
-        return new Spot(marker.f(), marker.g());
+    private static Spot at(Placed thing) {
+        return new Spot(thing.f(), thing.g());
     }
 
     /**
@@ -59,13 +62,13 @@ class SpecialMapsTest {
     @Test
     void everythingOnBothMapsIsReachedFromTheEntrance() {
         for (var level : List.of(CAMPFIRE, BOSS)) {
-            var entrance = level.markers(MarkerKind.DOOR).stream().filter(d -> d.ref().equals("entrance")).findFirst()
+            var entrance = level.props(Props.DOOR).stream().filter(d -> d.ref().equals("entrance")).findFirst()
                 .orElseThrow();
             var walked = walked(level, at(entrance));
             var spots = new HashSet<Spot>();
-            for (var marker : level.markers()) {
-                assertTrue(walked.contains(at(marker)), marker + " cut off");
-                assertTrue(spots.add(at(marker)), "two markers at " + marker);
+            for (var placed : level.placed()) {
+                assertTrue(walked.contains(at(placed)), placed + " cut off");
+                assertTrue(spots.add(at(placed)), "two things at " + placed);
             }
         }
     }
@@ -109,17 +112,17 @@ class SpecialMapsTest {
 
     @Test
     void theMerchantAndTheBlacksmithStandNearTheCampfireWithNothingBesideThem() {
-        var npcs = CAMPFIRE.markers(MarkerKind.NPC);
-        assertEquals(List.of(Npcs.MERCHANT.id(), Npcs.BLACKSMITH.id()), npcs.stream().map(Marker::ref).toList());
-        var fire = at(CAMPFIRE.markers(MarkerKind.CAMPFIRE).getFirst());
+        var npcs = CAMPFIRE.props(Props.NPC);
+        assertEquals(List.of(Npcs.MERCHANT.id(), Npcs.BLACKSMITH.id()), npcs.stream().map(PlacedProp::ref).toList());
+        var fire = at(CAMPFIRE.props(Props.CAMPFIRE).getFirst());
         for (var npc : npcs) {
             var trader = at(npc);
             assertTrue(Math.hypot(trader.f() - fire.f(), trader.g() - fire.g()) <= 3, trader + " by " + fire);
             assertTrue(walked(CAMPFIRE, fire).contains(trader));
             assertFalse(CAMPFIRE.column(trader.f(), trader.g()).getLast().block().flat(), "in a plant");
-            for (var marker : CAMPFIRE.markers()) if (!marker.equals(npc))
-                assertTrue(Math.max(Math.abs(marker.f() - trader.f()), Math.abs(marker.g() - trader.g())) > 1,
-                    marker + " beside " + trader);
+            for (var placed : CAMPFIRE.placed()) if (!placed.equals(npc))
+                assertTrue(Math.max(Math.abs(placed.f() - trader.f()), Math.abs(placed.g() - trader.g())) > 1,
+                    placed + " beside " + trader);
         }
     }
 
@@ -132,13 +135,13 @@ class SpecialMapsTest {
             var request = boss(seed, Depths.last(seed));
             for (var level : List.of(MapFill.fill(BOSS, request), new GeneratedRooms().level(request))) {
                 assertTrue(RoomFit.misfit(request, level).isEmpty());
-                var npcs = level.markers(MarkerKind.NPC);
-                assertEquals(List.of(Npcs.DRUID.id()), npcs.stream().map(Marker::ref).toList());
+                var npcs = level.props(Props.NPC);
+                assertEquals(List.of(Npcs.DRUID.id()), npcs.stream().map(PlacedProp::ref).toList());
                 var druid = npcs.getFirst();
                 assertFalse(level.column(druid.f(), druid.g()).getLast().block().flat(), "in a plant");
-                for (var marker : level.markers()) if (!marker.equals(druid))
-                    assertTrue(Math.max(Math.abs(marker.f() - druid.f()), Math.abs(marker.g() - druid.g())) > 1,
-                        marker + " beside " + druid);
+                for (var placed : level.placed()) if (!placed.equals(druid))
+                    assertTrue(Math.max(Math.abs(placed.f() - druid.f()), Math.abs(placed.g() - druid.g())) > 1,
+                        placed + " beside " + druid);
             }
         }
     }
@@ -154,7 +157,7 @@ class SpecialMapsTest {
             assertEquals(middle, at(mobs.getFirst()));
             var pool = filled.pool(mobs.getFirst().ref());
             assertEquals(List.of(Zones.of(seed, depth).boss()), pool.entries().stream().map(SpawnPool.Entry::enemy).toList());
-            assertEquals(LootTables.id(Zones.of(seed, depth).zone() == 1 ? LootTables.BOSS_CHEST : LootTables.GREATER_BOSS_CHEST), filled.markers(MarkerKind.CHEST).getFirst().ref());
+            assertEquals(LootTables.id(Zones.of(seed, depth).zone() == 1 ? LootTables.BOSS_CHEST : LootTables.GREATER_BOSS_CHEST), filled.props(Props.CHEST).getFirst().ref());
             assertEquals(1, filled.pools().size(), "the map's own pool is gone");
         }
     }
@@ -174,7 +177,7 @@ class SpecialMapsTest {
         var b = Level.builder(4, 1);
         for (int f = 0; f < 4; f++) b.column(f, 0, Blocks.stack(Blocks.GRASS));
         var level = b.pool(Level.parse("O").pool(Level.PARSED_POOL)).mark(new Marker(MarkerKind.MOB, 0, 0, Level.PARSED_POOL))
-            .mark(new Marker(MarkerKind.CHEST, 1, 0, "chest_prize")).build();
+            .place(new PlacedProp(Props.CHEST, 1, 0, "chest_prize")).build();
         assertSame(level, MapFill.fill(level, boss(1, Depths.last(1))), "nothing to fill");
     }
 }

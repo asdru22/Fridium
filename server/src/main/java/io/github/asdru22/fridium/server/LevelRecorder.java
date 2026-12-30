@@ -1,10 +1,10 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.Placed;
 import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
@@ -15,16 +15,16 @@ import java.util.SplittableRandom;
 import java.util.function.Function;
 
 /**
- * Server side, one per {@link Match}: ties what the match spawns from its map's markers to the map's
- * {@link LevelState}. Says what is gone for good, marks what is spawned with its marker
- * ({@link SpawnMarkerComponent}), records kills, pickups and opened chests, keeps what lives and lies in the room
+ * Server side, one per {@link Match}: ties what the match spawns from its map's markers and props to the map's
+ * {@link LevelState}. Says what is gone for good, marks what is spawned with what it is on the map
+ * ({@link PlacedComponent}), records kills, pickups and opened chests, keeps what lives and lies in the room
  * ({@link RoomContents}), and gives the rolls that must come out the
  * same on every visit: which mob a marker spawns, and each player's loot from a chest. Tick thread only.
  */
 final class LevelRecorder {
     private final LevelState state;
     /**
-     * For loot of a chest and stock of a merchant that came from no marker, which need not roll the same again.
+     * For loot of a chest and stock of a merchant that is not of the map, which need not roll the same again.
      */
     private final SplittableRandom rng;
     /**
@@ -55,10 +55,10 @@ final class LevelRecorder {
     }
 
     /**
-     * Whether what {@code marker} spawns is gone for good: a mob killed or an item taken.
+     * Whether what {@code thing} spawns is gone for good: a mob killed or an item taken.
      */
-    boolean gone(Marker marker) {
-        return state.used(marker);
+    boolean gone(Placed thing) {
+        return state.used(thing);
     }
 
     /**
@@ -77,58 +77,58 @@ final class LevelRecorder {
     }
 
     /**
-     * Random numbers for which mob {@code marker} spawns: the same mob on every visit.
+     * Random numbers for which mob {@code thing} spawns: the same mob on every visit.
      */
-    SplittableRandom mobRoll(Marker marker) {
-        return state.rng(marker, "mob");
+    SplittableRandom mobRoll(Placed thing) {
+        return state.rng(thing, "mob");
     }
 
     /**
-     * Keeps {@code marker} on {@code e}, which it spawned, so what happens to {@code e} is recorded for it.
+     * Keeps {@code thing} on {@code e}, which it spawned, so what happens to {@code e} is recorded for it.
      */
-    Entity mark(Marker marker, Entity e) {
-        return e.addComponent(SpawnMarkerComponent.class, new SpawnMarkerComponent(marker));
+    Entity mark(Placed thing, Entity e) {
+        return e.addComponent(PlacedComponent.class, new PlacedComponent(thing));
     }
 
     /**
-     * The mob of {@code marker} is dying. Told every tick until it is gone; only the first time changes anything. Not
+     * The mob of {@code thing} is dying. Told every tick until it is gone; only the first time changes anything. Not
      * saved at once: a game killed before the next save gets the mob back, but also loses what its kill gave.
      */
-    void killed(Marker marker) {
-        state.use(marker);
+    void killed(Placed thing) {
+        state.use(thing);
     }
 
     /**
-     * {@code drop} was picked up; if it came from a marker, it stays taken.
+     * {@code drop} was picked up; if it is of the map, it stays taken.
      */
     void taken(Entity drop) {
-        marker(drop).ifPresent(state::use);
+        placed(drop).ifPresent(state::use);
     }
 
     /**
-     * The player with id {@code uid} opened {@code chest}; if it came from a marker, it stays open for that player.
+     * The player with id {@code uid} opened {@code chest}; if it is of the map, it stays open for that player.
      */
     void opened(Entity chest, String uid) {
-        marker(chest).ifPresent(marker -> {
-            state.open(marker, uid);
+        placed(chest).ifPresent(thing -> {
+            state.open(thing, uid);
             changed = true;
         });
     }
 
     /**
-     * Ids of the players whose heroes the campfire of {@code marker} healed.
+     * Ids of the players whose heroes the campfire of {@code thing} healed.
      */
-    Set<String> warmedAt(Marker marker) {
-        return state.warmed(marker);
+    Set<String> warmedAt(Placed thing) {
+        return state.warmed(thing);
     }
 
     /**
-     * {@code fire} healed the hero of the player with id {@code uid}; if it came from a marker, it stays out for that
+     * {@code fire} healed the hero of the player with id {@code uid}; if it is of the map, it stays out for that
      * player, saved at once.
      */
     void warmed(Entity fire, String uid) {
-        marker(fire).ifPresent(marker -> {
-            state.warm(marker, uid);
+        placed(fire).ifPresent(thing -> {
+            state.warm(thing, uid);
             changed = true;
         });
     }
@@ -138,8 +138,8 @@ final class LevelRecorder {
      * {@code connection}.
      */
     void reopen(World world, int connection, String uid) {
-        world.each(ChestComponent.class, SpawnMarkerComponent.class, (chest, from) -> {
-            if (state.opened(from.marker(), uid)) chest.openedBy.add(connection);
+        world.each(ChestComponent.class, PlacedComponent.class, (chest, from) -> {
+            if (state.opened(from.as(), uid)) chest.openedBy.add(connection);
         });
     }
 
@@ -148,7 +148,7 @@ final class LevelRecorder {
      * every time for that player.
      */
     SplittableRandom chestRolls(Entity chest, String uid) {
-        return marker(chest).map(marker -> state.rng(marker, "loot " + uid)).orElse(rng);
+        return placed(chest).map(thing -> state.rng(thing, "loot " + uid)).orElse(rng);
     }
 
     /**
@@ -189,13 +189,13 @@ final class LevelRecorder {
 
     /**
      * What {@code merchant} sells: for one of the map, rolled by {@code roll} the first time, with random numbers of
-     * its own, and kept from then on. One that came from no marker, as a summoned one, is lost on a reload, so its
+     * its own, and kept from then on. One not of the map, as a summoned one, is lost on a reload, so its
      * stock is rolled on every call and not kept.
      */
     Stock stock(Entity merchant, Function<SplittableRandom, Stock> roll) {
-        return marker(merchant).map(marker -> state.stock(marker).orElseGet(() -> {
-            var stock = roll.apply(state.rng(marker, "stock"));
-            state.stock(marker, stock);
+        return placed(merchant).map(thing -> state.stock(thing).orElseGet(() -> {
+            var stock = roll.apply(state.rng(thing, "stock"));
+            state.stock(thing, stock);
             changed = true;
             return stock;
         })).orElseGet(() -> roll.apply(rng));
@@ -218,7 +218,7 @@ final class LevelRecorder {
         return taken;
     }
 
-    private static Optional<Marker> marker(Entity e) {
-        return e.getComponent(SpawnMarkerComponent.class).map(SpawnMarkerComponent::marker);
+    private static Optional<Placed> placed(Entity e) {
+        return e.getComponent(PlacedComponent.class).map(PlacedComponent::as);
     }
 }

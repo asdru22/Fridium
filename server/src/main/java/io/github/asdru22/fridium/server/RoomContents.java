@@ -5,7 +5,7 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.components.net.OwnerComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Marker;
@@ -41,11 +41,11 @@ record RoomContents(List<Mob> mobs, List<Loot> loot) {
      */
     static RoomContents of(World world) {
         var mobs = new ArrayList<Mob>();
-        world.eachEntity(SpawnMarkerComponent.class, HealthComponent.class, (e, from, health) -> {
-            if (from.marker().kind() != MarkerKind.MOB || e.hasComponent(DyingComponent.class) || health.isDead())
-                return;
+        world.eachEntity(PlacedComponent.class, HealthComponent.class, (e, from, health) -> {
+            if (!(from.as() instanceof Marker marker) || marker.kind() != MarkerKind.MOB
+                || e.hasComponent(DyingComponent.class) || health.isDead()) return;
             e.getComponent(TransformComponent.class).ifPresent(at -> mobs.add(new Mob(
-                LevelState.Tile.of(from.marker()), new Vector3(at.pos), health.current() / health.max())));
+                LevelState.Tile.of(from.as()), new Vector3(at.pos), health.current() / health.max())));
         });
         var loot = new ArrayList<Loot>();
         world.eachEntity(ItemComponent.class, TransformComponent.class, (e, item, at) -> {
@@ -58,7 +58,7 @@ record RoomContents(List<Mob> mobs, List<Loot> loot) {
     }
 
     private static LevelState.Tile marker(Entity e) {
-        return e.getComponent(SpawnMarkerComponent.class).map(m -> LevelState.Tile.of(m.marker())).orElse(null);
+        return e.getComponent(PlacedComponent.class).map(placed -> LevelState.Tile.of(placed.as())).orElse(null);
     }
 
     private static String owner(Entity e) {

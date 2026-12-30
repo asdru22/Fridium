@@ -1,7 +1,8 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.ContentKind;
 
 
@@ -19,11 +20,11 @@ final class Loot implements Content {
 
     @Override
     public List<Cluster> clusters(RoomRequest request, SplittableRandom rng) {
-        return List.of(Cluster.of(Piece.chest(request.chest())));
+        return List.of(Cluster.of(Piece.prop(Props.CHEST, LootTables.id(request.chest()))));
     }
 
     @Override
     public boolean in(Level level) {
-        return !level.markers(MarkerKind.CHEST).isEmpty();
+        return !level.props(Props.CHEST).isEmpty();
     }
 }

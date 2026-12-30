@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import org.junit.jupiter.api.Test;
 
@@ -16,8 +16,8 @@ class DoorPlanTest {
     private static final Exit SECOND = new Exit(Exit.Way.BRANCH, new RoomId(1, 2, 1));
     private static final List<Exit> EXITS = List.of(MAIN, FIRST, SECOND);
 
-    private static Marker door(int f, String ref) {
-        return new Marker(MarkerKind.DOOR, f, 0, ref);
+    private static PlacedProp door(int f, String ref) {
+        return new PlacedProp(Props.DOOR, f, 0, ref);
     }
 
     @Test

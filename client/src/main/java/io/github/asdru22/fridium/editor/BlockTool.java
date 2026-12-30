@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.editor;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.BlockState;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Ref;
 import io.github.asdru22.fridium.looks.TileSprites;
 import io.github.asdru22.fridium.strings.Txt;
 
@@ -35,7 +35,7 @@ final class BlockTool implements Tool {
     }
 
     @Override
-    public TextureRegion icon(EditorMap map, Map<MarkerKind.Ref, String> chosen) {
+    public TextureRegion icon(EditorMap map, Map<Ref, String> chosen) {
         return tiles.sprite(block.state());
     }
 

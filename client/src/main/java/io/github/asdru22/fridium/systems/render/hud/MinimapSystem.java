@@ -84,14 +84,16 @@ public final class MinimapSystem implements GameSystem, Disposable {
         shown.setRegion(firstColumn, layout.rows() - firstRow - rows, columns, rows);
         canvas.draw(shown, x, y, w, h);
         canvas.clipped(x, y, w, h, () -> {
-            for (var mark : MapMark.values()) {
+            for (int layer = 0; layer <= MapMark.TOP; layer++) {
+                int drawn = layer;
                 world.eachEntity(MapMarkComponent.class, TransformComponent.class, (e, m, t) -> {
-                    if (m.mark() != mark || e.hasComponent(DyingComponent.class)) return;
+                    var mark = m.mark();
+                    if (mark.layer() != drawn || e.hasComponent(DyingComponent.class)) return;
                     // A tile's center is half a tile past its left and lower edges.
                     float column = layout.column(t.pos.x, t.pos.y) + 0.5f - firstColumn;
                     float row = layout.row(t.pos.x, t.pos.y) + 0.5f - firstRow;
-                    canvas.fill(mark.color, x + (int) Math.floor(column * cell) - mark.size / 2,
-                        y + (int) Math.floor(row * cell) - mark.size / 2, mark.size, mark.size);
+                    canvas.fill(mark.color(), x + (int) Math.floor(column * cell) - mark.size() / 2,
+                        y + (int) Math.floor(row * cell) - mark.size() / 2, mark.size(), mark.size());
                 });
             }
         });

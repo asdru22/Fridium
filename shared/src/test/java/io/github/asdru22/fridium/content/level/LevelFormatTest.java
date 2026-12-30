@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.Props;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ class LevelFormatTest {
                 }
             }
             assertEquals(level.markers(), read.markers());
+            assertEquals(level.props(), read.props());
             assertEquals(level.pool(Level.PARSED_POOL).entries(), read.pool(Level.PARSED_POOL).entries());
         }
     }
@@ -70,29 +72,31 @@ class LevelFormatTest {
     }
 
     @Test
-    void turnedMarkersKeepTheirTurnAndOthersNeverTurn() {
+    void turnedPropsKeepTheirTurnAndOthersNeverTurn() {
         var level = Level.builder(3, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).column(1, 0, Blocks.stack(Blocks.GRASS))
             .column(2, 0, Blocks.stack(Blocks.GRASS))
             .mark(new Marker(MarkerKind.HERO, 2, 0))
-            .mark(new Marker(MarkerKind.DOOR, 0, 0, Level.PARSED_DOOR, 3))
-            .mark(new Marker(MarkerKind.CHEST, 1, 0, null, 2))
+            .place(new PlacedProp(Props.DOOR, 0, 0, Level.PARSED_DOOR, 3))
+            .place(new PlacedProp(Props.CHEST, 1, 0, null, 2))
             .build();
         var text = LevelFormat.writeCompact(level);
         assertEquals(1, text.split("\"turn\"").length - 1, text);
         var read = LevelFormat.read(text);
         assertEquals(level.markers(), read.markers());
-        assertEquals(3, read.markers(MarkerKind.DOOR).getFirst().turn());
-        assertEquals(0, read.markers(MarkerKind.CHEST).getFirst().turn());
+        assertEquals(level.props(), read.props());
+        assertEquals(3, read.props(Props.DOOR).getFirst().turn());
+        assertEquals(0, read.props(Props.CHEST).getFirst().turn());
     }
 
     @Test
-    void markersWriteWhatTheyNameUnderTheirKindsKeyOnly() {
+    void whatIsPlacedWritesWhatItNamesUnderItsKeyOnly() {
         var level = Level.parse("PDO");
         var text = LevelFormat.writeCompact(level);
         assertTrue(text.contains("\"to\":\"" + Level.PARSED_DOOR + "\""), text);
         assertTrue(text.contains("\"pool\":\"" + Level.PARSED_POOL + "\""), text);
         assertFalse(text.substring(text.indexOf("\"markers\"")).contains("null"), text);
         assertEquals(level.markers(), LevelFormat.read(text).markers());
+        assertEquals(level.props(), LevelFormat.read(text).props());
         // A key belonging to another kind's ref is ignored, not taken as this kind's.
         var read = LevelFormat.read("""
             {"width": 1, "height": 1, "tiles": ["", "grass"], "rows": [[1]],
@@ -100,36 +104,65 @@ class LevelFormatTest {
         assertEquals(List.of(new Marker(MarkerKind.HERO, 0, 0)), read.markers());
     }
 
+    /**
+     * A map from before props had a list of their own, of every format there was: chests, doors, campfires and NPCs were
+     * markers. They read as the same things, turned the same way, and are saved as props.
+     */
+    @Test
+    void anOldMapsMarkersOfPropsReadAsProps() {
+        for (var format : List.of("", "\"format\": 1, ", "\"format\": 2, ", "\"format\": 3, ")) {
+            var level = LevelFormat.read("{" + format + """
+                "width": 6, "height": 1, "tiles": ["grass"], "rows": ["000000"],
+                 "markers": [{"kind": "hero", "f": 0, "g": 0}, {"kind": "door", "f": 1, "g": 0, "to": "main", "turn": 3},
+                  {"kind": "chest", "f": 2, "g": 0}, {"kind": "chest", "f": 3, "g": 0, "table": "armor"},
+                  {"kind": "npc", "f": 4, "g": 0, "npc": "merchant"}, {"kind": "campfire", "f": 5, "g": 0}]}""");
+            assertEquals(List.of(new Marker(MarkerKind.HERO, 0, 0)), level.markers(), format);
+            assertEquals(List.of(new PlacedProp(Props.DOOR, 1, 0, "main", 3), new PlacedProp(Props.CHEST, 2, 0),
+                new PlacedProp(Props.CHEST, 3, 0, "armor"), new PlacedProp(Props.NPC, 4, 0, Npcs.MERCHANT.id()),
+                new PlacedProp(Props.CAMPFIRE, 5, 0)), level.props(), format);
+            var saved = LevelFormat.write(level);
+            assertEquals(level.props(), LevelFormat.read(saved).props(), format);
+            assertEquals(saved, LevelFormat.write(LevelFormat.read(saved)), format);
+        }
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
+            {"format": 4, "width": 1, "height": 1, "tiles": ["grass"], "rows": ["0"],
+             "markers": [{"kind": "campfire", "f": 0, "g": 0}]}"""), "gone since");
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
+            {"format": 4, "width": 1, "height": 1, "tiles": ["grass"], "rows": ["0"],
+             "props": [{"prop": "grave", "f": 0, "g": 0}]}"""), "no map places a grave");
+    }
+
     @Test
     void npcsNameWhoTheyAreAndMustBeKnown() {
         var level = Level.builder(1, 1).column(0, 0, Blocks.stack(Blocks.GRASS))
-            .mark(new Marker(MarkerKind.NPC, 0, 0, Npcs.MERCHANT.id()))
+            .place(new PlacedProp(Props.NPC, 0, 0, Npcs.MERCHANT.id()))
             .build();
         var text = LevelFormat.writeCompact(level);
         assertTrue(text.contains("\"npc\":\"merchant\""), text);
-        assertEquals(level.markers(), LevelFormat.read(text).markers());
+        assertEquals(level.props(), LevelFormat.read(text).props());
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read(text.replace("merchant", "nobody")));
     }
 
     @Test
     void chestsAndItemsNameWhatTheyHoldAndWriteNothingForTheUsual() {
         var usual = Level.builder(2, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).column(1, 0, Blocks.stack(Blocks.GRASS))
-            .mark(new Marker(MarkerKind.CHEST, 0, 0))
+            .place(new PlacedProp(Props.CHEST, 0, 0))
             .mark(new Marker(MarkerKind.ITEM, 1, 0))
             .build();
         var text = LevelFormat.writeCompact(usual);
         assertFalse(text.contains("table") || text.contains("\"item\":"), text);
         var read = LevelFormat.read(text);
-        assertEquals(LootTables.CHEST_ID, read.markers(MarkerKind.CHEST).getFirst().ref());
+        assertEquals(LootTables.CHEST_ID, read.props(Props.CHEST).getFirst().ref());
         assertEquals(PaladinWeapons.DULL_SWORD.id(), read.markers(MarkerKind.ITEM).getFirst().ref());
 
         var named = Level.builder(2, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).column(1, 0, Blocks.stack(Blocks.GRASS))
-            .mark(new Marker(MarkerKind.CHEST, 0, 0, "armor"))
+            .place(new PlacedProp(Props.CHEST, 0, 0, "armor"))
             .mark(new Marker(MarkerKind.ITEM, 1, 0, PaladinWeapons.SPEAR.id()))
             .build();
         assertEquals(named.markers(), LevelFormat.read(LevelFormat.write(named)).markers());
+        assertEquals(named.props(), LevelFormat.read(LevelFormat.write(named)).props());
 
-        assertThrows(IllegalArgumentException.class, () -> new Marker(MarkerKind.CHEST, 0, 0, "no-such-table"));
+        assertThrows(IllegalArgumentException.class, () -> new PlacedProp(Props.CHEST, 0, 0, "no-such-table"));
         assertThrows(IllegalArgumentException.class, () -> new Marker(MarkerKind.ITEM, 0, 0, "no-such-item"));
     }
 

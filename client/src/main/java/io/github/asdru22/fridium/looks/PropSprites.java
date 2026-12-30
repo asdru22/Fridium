@@ -1,8 +1,11 @@
 package io.github.asdru22.fridium.looks;
 
+import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.entities.DoorLook;
+import io.github.asdru22.fridium.content.props.DoorLook;
+import io.github.asdru22.fridium.content.props.PropPicture;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;
 
@@ -11,60 +14,53 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Client side: things that stand in the world without being characters, items or blocks, such as chests and doors, from the
- * {@link SpriteAtlas}.
+ * Client side: the {@link io.github.asdru22.fridium.content.props.PropDef props} that stand in the world, as their
+ * {@link PropPicture}s say, and coins, from the {@link SpriteAtlas}.
  */
 public final class PropSprites {
     /**
      * Width in pixels of one frame of the coin's strip.
      */
     static final int COIN_FRAME_W = 11;
-    /**
-     * The same for the burning campfire's.
-     */
-    static final int CAMPFIRE_FRAME_W = 16;
 
     private final SpriteAtlas atlas;
-    private final AtlasRegion chest, grave, ashes;
+    private final CharacterSprites characters;
     private final Map<DoorLook.Sides, AtlasRegion[]> doors = new HashMap<>();
-    private final Array<AtlasRegion> coin, campfire;
+    private final Array<AtlasRegion> coin;
 
-    public PropSprites(SpriteAtlas atlas) {
+    public PropSprites(SpriteAtlas atlas, CharacterSprites characters) {
         this.atlas = atlas;
-        // Sprites.PROPS_CHEST once someone draws sprites/props/chest.png.
-        chest = atlas.region(Sprites.PROPS_CHEST);
-        grave = atlas.region(Sprites.PROPS_GRAVE);
-        ashes = atlas.region(Sprites.PROPS_CAMPFIRE_ASHES);
-        campfire = atlas.strip(Sprites.PROPS_CAMPFIRE, CAMPFIRE_FRAME_W);
+        this.characters = characters;
         coin = atlas.strip(Sprites.PROPS_COIN, COIN_FRAME_W);
         for (var look : DoorLook.ALL)
             for (var sides : List.of(look.open(), look.shut()))
                 doors.put(sides, new AtlasRegion[]{drawn(sides.right()), drawn(sides.left())});
     }
 
-    public AtlasRegion chest() {
-        return chest;
+    /**
+     * {@code picture} as a prop shows it, looping; the {@code missing} sprite if nobody drew it yet.
+     */
+    public Animation<AtlasSprite> animation(PropPicture picture) {
+        if (picture.character()) return characters.idle(picture.sprite());
+        var frames = frames(picture);
+        // Typed backing array: Animation.getKeyFrames returns it as AtlasSprite[].
+        var sprites = new AtlasSprite[frames.size];
+        for (int i = 0; i < frames.size; i++) sprites[i] = new AtlasSprite(frames.get(i));
+        // A still picture has no frame time, which an animation divides by.
+        return new Animation<>(picture.frameWidth() == 0 ? 1 : picture.frameTime(), new Array<>(sprites),
+            Animation.PlayMode.LOOP);
     }
 
     /**
-     * A dead hero's grave.
+     * The first frame of {@code picture}, as a still picture of it.
      */
-    public AtlasRegion grave() {
-        return grave;
+    public AtlasRegion still(PropPicture picture) {
+        return picture.character() ? characters.still(picture.sprite()) : frames(picture).first();
     }
 
-    /**
-     * The frames of a burning campfire, one full flicker.
-     */
-    public Array<AtlasRegion> campfire() {
-        return campfire;
-    }
-
-    /**
-     * A campfire that burnt out.
-     */
-    public AtlasRegion ashes() {
-        return ashes;
+    private Array<AtlasRegion> frames(PropPicture picture) {
+        return picture.frameWidth() == 0 ? Array.with(atlas.region(picture.sprite()))
+            : atlas.strip(picture.sprite(), picture.frameWidth());
     }
 
     private AtlasRegion drawn(SpriteRef ref) {
@@ -85,12 +81,5 @@ public final class PropSprites {
      */
     public Array<AtlasRegion> coin() {
         return coin;
-    }
-
-    /**
-     * The still picture {@code ref} names, such as a totem's; the {@code missing} sprite if nobody drew it yet.
-     */
-    public AtlasRegion still(SpriteRef ref) {
-        return atlas.region(ref);
     }
 }

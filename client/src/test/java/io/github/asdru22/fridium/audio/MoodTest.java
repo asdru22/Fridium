@@ -22,7 +22,7 @@ class MoodTest {
         return Level.builder(2, 1)
             .column(0, 0, Blocks.stack(Blocks.GRASS))
             .pool(new SpawnPool("mobs", List.of(new SpawnPool.Entry(enemy, 1))))
-            .mark(new Marker(MarkerKind.MOB, 0, 0, "mobs", 0))
+            .mark(new Marker(MarkerKind.MOB, 0, 0, "mobs"))
             .build();
     }
 

@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.props.Props;
 
 import java.util.Optional;
 
@@ -20,7 +20,7 @@ public final class RoomFit {
      * Why {@code level} does not fit {@code request}, or empty if it does.
      */
     public static Optional<String> misfit(RoomRequest request, Level level) {
-        var doors = level.markers(MarkerKind.DOOR);
+        var doors = level.props(Props.DOOR);
         boolean naming = doors.stream().anyMatch(door -> Exit.wayNamed(door.ref()).isPresent());
         for (var exit : request.exits())
             if (naming && exit.way().opens && request.room().behind(exit.to())

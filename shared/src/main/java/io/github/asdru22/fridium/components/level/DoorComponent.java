@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.components.level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.entities.DoorLook;
+import io.github.asdru22.fridium.content.props.DoorLook;
 
 import java.util.List;
 import java.util.Set;

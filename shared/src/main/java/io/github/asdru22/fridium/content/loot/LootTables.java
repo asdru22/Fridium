@@ -9,7 +9,7 @@ import java.util.Map;
  */
 public final class LootTables {
     /**
-     * The id of {@link #CHEST}, the table of a chest marker that names none.
+     * The id of {@link #CHEST}, the table of a chest on a map that names none.
      */
     public static final String CHEST_ID = "chest";
 

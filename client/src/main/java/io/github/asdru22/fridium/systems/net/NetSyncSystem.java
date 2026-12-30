@@ -233,7 +233,7 @@ public final class NetSyncSystem implements GameSystem {
             var e = replicas.get(s.id);
             if (e == null) {
                 replicas.put(s.id, e = factory.spawn(world, s, heroId));
-                if (populated) playAt(world, factory.arrival(s.kind), e);
+                if (populated) playAt(world, factory.arrival(s.kind, s.look), e);
             }
             follow(world, e, before.get(s.id, s), s, alpha, delta);
         }
@@ -244,7 +244,7 @@ public final class NetSyncSystem implements GameSystem {
             var entry = entries.next();
             if (present.contains(entry.key)) continue;
             entry.value.getComponent(ReplicaComponent.class)
-                .ifPresent(r -> playAt(world, factory.departure(r.kind), entry.value));
+                .ifPresent(r -> playAt(world, factory.departure(r.kind, r.look), entry.value));
             world.despawn(entry.value);
             entries.remove();
         }

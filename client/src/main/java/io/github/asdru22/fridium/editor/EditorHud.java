@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.editor;
 
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Ref;
 import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.render.PixelFont;
 import io.github.asdru22.fridium.render.PixelKit;
@@ -37,9 +37,9 @@ final class EditorHud {
     /**
      * The refs chosen from a fixed list of names, each with its heading in the panel.
      */
-    private static final List<Named> NAMED = List.of(new Named(MarkerKind.Ref.EXIT, Txt.EDITOR_DOOR_TO),
-        new Named(MarkerKind.Ref.TABLE, Txt.EDITOR_CHEST_LOOT), new Named(MarkerKind.Ref.ITEM, Txt.EDITOR_ITEM),
-        new Named(MarkerKind.Ref.NPC, Txt.EDITOR_NPC));
+    private static final List<Named> NAMED = List.of(new Named(Ref.EXIT, Txt.EDITOR_DOOR_TO),
+        new Named(Ref.TABLE, Txt.EDITOR_CHEST_LOOT), new Named(Ref.ITEM, Txt.EDITOR_ITEM),
+        new Named(Ref.NPC, Txt.EDITOR_NPC));
 
     private final PixelKit kit;
     private final SpriteBatch batch;
@@ -134,11 +134,11 @@ final class EditorHud {
         y -= LINE * size;
         if (hover != null) {
             var stack = session.map.stack(hover.f(), hover.g());
-            var marker = session.map.marker(hover.f(), hover.g());
+            var thing = session.map.thing(hover.f(), hover.g());
             var tile = Text.get(Txt.EDITOR_TILE, String.valueOf(hover.f()), String.valueOf(hover.g()),
                 format(session.map.top(hover.f(), hover.g())))
                 + (stack.isEmpty() ? "  " + Text.get(Txt.EDITOR_HOLE) : "  " + stack.getLast().id())
-                + (marker == null ? "" : "  " + marker.kind().id + (marker.ref() == null ? "" : " " + marker.ref()));
+                + (thing == null ? "" : "  " + thing.id() + (thing.ref() == null ? "" : " " + thing.ref()));
             text(tile, Color.WHITE, x, y, size);
         }
         y -= LINE * size * 3 / 2;
@@ -295,7 +295,7 @@ final class EditorHud {
         return height == (int) height ? String.valueOf((int) height) : String.valueOf(height);
     }
 
-    private record Named(MarkerKind.Ref ref, Txt label) {
+    private record Named(Ref ref, Txt label) {
     }
 
     private record Button(Rectangle area, Runnable action) {

@@ -64,7 +64,7 @@ final class HeroVisuals implements ReplicaVisuals {
     }
 
     @Override
-    public SoundRef arrival() {
+    public SoundRef arrival(String look) {
         return Sounds.LIFE_REVIVE;
     }
 }

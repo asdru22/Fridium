@@ -5,9 +5,9 @@ import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.combat.spawn.PetSpawner;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
-import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
+import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.npc.NpcComponent;
@@ -17,9 +17,11 @@ import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.pets.Pets;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.content.skills.SkillNode;
@@ -58,9 +60,9 @@ class DruidTest {
         var b = Level.builder(16, 4);
         for (int f = 0; f < 16; f++) for (int g = 0; g < 4; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         return b.mark(new Marker(MarkerKind.HERO, 1, 1))
-            .mark(new Marker(MarkerKind.NPC, 2, 1, Npcs.DRUID.id()))
-            .mark(new Marker(MarkerKind.NPC, 1, 2, Npcs.BLACKSMITH.id()))
-            .mark(new Marker(MarkerKind.NPC, 14, 1, Npcs.DRUID.id())).build();
+            .place(new PlacedProp(Props.NPC, 2, 1, Npcs.DRUID.id()))
+            .place(new PlacedProp(Props.NPC, 1, 2, Npcs.BLACKSMITH.id()))
+            .place(new PlacedProp(Props.NPC, 14, 1, Npcs.DRUID.id())).build();
     }
 
     /**

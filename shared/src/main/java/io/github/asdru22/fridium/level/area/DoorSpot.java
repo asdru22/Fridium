@@ -2,8 +2,8 @@ package io.github.asdru22.fridium.level.area;
 
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.props.Props;
 
 import java.util.List;
 
@@ -11,7 +11,7 @@ import java.util.List;
  * Where a door stands and which way it leans on a piece of wall of its own ({@link #wall}): rooms have no other walls,
  * as their edge is an invisible barrier.
  *
- * @param turn quarter turns as its marker keeps them: {@link #BACK} or {@link #SIDE}
+ * @param turn quarter turns as the map keeps them: {@link #BACK} or {@link #SIDE}
  */
 public record DoorSpot(Spot at, int turn) {
     /**
@@ -51,9 +51,9 @@ public record DoorSpot(Spot at, int turn) {
     }
 
     /**
-     * The door's marker, called {@code name}.
+     * The door itself, naming the exit {@code name}.
      */
-    public Marker marker(String name) {
-        return new Marker(MarkerKind.DOOR, at.f(), at.g(), name, turn);
+    public PlacedProp door(String name) {
+        return new PlacedProp(Props.DOOR, at.f(), at.g(), name, turn);
     }
 }

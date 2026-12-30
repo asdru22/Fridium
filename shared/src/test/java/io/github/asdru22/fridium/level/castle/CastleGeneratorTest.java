@@ -5,10 +5,11 @@ import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
-import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Placed;
 import io.github.asdru22.fridium.content.level.SpawnPool;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
 import io.github.asdru22.fridium.content.terrain.Fittings;
 import io.github.asdru22.fridium.content.terrain.Garrison;
@@ -188,7 +189,7 @@ class CastleGeneratorTest {
     void theCarpetLeadsFromTheStartToTheDoor() {
         for (var level : levels) {
             var carpet = walk(level, t -> level.column(t.f(), t.g()).equals(Blocks.stack(Blocks.CASTLE_CARPET)));
-            assertTrue(carpet.containsKey(at(level.markers(MarkerKind.DOOR).getFirst())));
+            assertTrue(carpet.containsKey(at(level.props(Props.DOOR).getFirst())));
             int all = 0;
             for (int f = 0; f < level.width(); f++)
                 for (int g = 0; g < level.height(); g++) if (has(level, f, g, Blocks.CASTLE_CARPET)) all++;
@@ -200,8 +201,8 @@ class CastleGeneratorTest {
     void theDoorLeansOnABackWallFarFromTheStart() {
         for (var level : levels) {
             assertEquals(1, level.markers(MarkerKind.HERO).size());
-            assertEquals(1, level.markers(MarkerKind.DOOR).size());
-            var door = level.markers(MarkerKind.DOOR).getFirst();
+            assertEquals(1, level.props(Props.DOOR).size());
+            var door = level.props(Props.DOOR).getFirst();
             boolean back = door.turn() == 0;
             assertTrue(back || door.turn() == 3, "turned " + door.turn());
             assertTrue(has(level, back ? door.f() : door.f() + 1, back ? door.g() + 1 : door.g(), Blocks.WALL));
@@ -211,15 +212,15 @@ class CastleGeneratorTest {
     }
 
     @Test
-    void markersStandOnFreeFloorOfTheirOwn() {
+    void allThatIsPlacedStandsOnFreeFloorOfItsOwn() {
         for (var level : levels) {
             var spots = new HashSet<Tile>();
-            for (var marker : level.markers()) {
-                assertFalse(level.closed(marker.f(), marker.g()), marker.toString());
-                assertTrue(spots.add(at(marker)), "two markers at " + marker);
-                assertTrue(bare(level, at(marker)), "on something at " + marker);
+            for (var placed : level.placed()) {
+                assertFalse(level.closed(placed.f(), placed.g()), placed.toString());
+                assertTrue(spots.add(at(placed)), "two things at " + placed);
+                assertTrue(bare(level, at(placed)), "on something at " + placed);
             }
-            assertFalse(level.markers(MarkerKind.CHEST).isEmpty());
+            assertFalse(level.props(Props.CHEST).isEmpty());
         }
     }
 
@@ -258,7 +259,7 @@ class CastleGeneratorTest {
             new Span(9, 9), 0.5, 5, new Span(6, 6), new Garrison(orcs, 12, five, five, five),
             new Fittings(five, five, 1, five), LootTables.CHEST);
         for (long seed = 0; seed < 20; seed++) {
-            assertEquals(3, tiny.level(seed).markers().size());
+            assertEquals(3, tiny.level(seed).placed().size());
             int size = LevelFormat.writeCompact(big.level(seed)).length();
             assertTrue(size < Network.OBJECT_BUFFER / 2, "level of " + size);
         }
@@ -296,8 +297,8 @@ class CastleGeneratorTest {
         return count;
     }
 
-    private static Tile at(Marker marker) {
-        return new Tile(marker.f(), marker.g());
+    private static Tile at(Placed thing) {
+        return new Tile(thing.f(), thing.g());
     }
 
     private static boolean has(Level level, int f, int g, BlockDef block) {

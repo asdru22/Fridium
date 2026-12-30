@@ -3,9 +3,9 @@ package io.github.asdru22.fridium.server;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.props.DoorLook;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
-import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.route.GeneratedRooms;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
@@ -81,7 +81,7 @@ class PlaceTest {
     }
 
     private static void assertArrives(Place place, RoomId from, String door) {
-        var at = place.level().markers(MarkerKind.DOOR).stream().filter(d -> d.ref().equals(door)).findFirst().orElseThrow();
+        var at = place.level().props(Props.DOOR).stream().filter(d -> d.ref().equals(door)).findFirst().orElseThrow();
         assertEquals(Array.with(new Vector2(at.f(), at.g())), place.arrivals(from), place.room() + " from " + from);
     }
 
@@ -125,7 +125,7 @@ class PlaceTest {
         var level = Level.parse("D.D");
         var place = Place.start(level, RoomId.spine(3), LevelRules.LOBBY);
         assertNull(place.room());
-        assertEquals(level.markers(MarkerKind.DOOR), List.copyOf(place.doors().keySet()));
+        assertEquals(level.props(Props.DOOR), List.copyOf(place.doors().keySet()));
         assertTrue(place.doors().values().stream().allMatch(e -> e.to().equals(RoomId.spine(3))));
     }
 }

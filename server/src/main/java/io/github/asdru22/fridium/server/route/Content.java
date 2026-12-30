@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
- * One kind of thing a room may hold, such as a fight or loot: it says which markers it puts in the room's map, and the
+ * One kind of thing a room may hold, such as a fight or loot: it says what it puts in the room's map, and the
  * room's builder finds them a place. A new kind of content is a {@link ContentKind}, a new implementation and a constant
  * here, plus its odds in the tunings, or for an NPC its areas in
  * {@link io.github.asdru22.fridium.content.route.AreaNpcs}; no builder changes.
@@ -101,7 +101,7 @@ public interface Content {
     }
 
     /**
-     * Whether {@code level} holds this content, built or hand-made: it has the markers this content would put there.
+     * Whether {@code level} holds this content, built or hand-made: it has what this content would put there.
      */
     boolean in(Level level);
 }

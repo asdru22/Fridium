@@ -3,11 +3,13 @@ package io.github.asdru22.fridium.server.route;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
-import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Placed;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
@@ -52,11 +54,11 @@ class BigAreasTest {
          * Where NPCs stand.
          */
         List<Spot> npcs() {
-            return level.markers(MarkerKind.NPC).stream().map(BigAreasTest::at).toList();
+            return level.props(Props.NPC).stream().map(BigAreasTest::at).toList();
         }
 
-        Marker door(Exit.Way way) {
-            return level.markers(MarkerKind.DOOR).stream().filter(d -> d.ref().equals(way.id)).findFirst().orElseThrow();
+        PlacedProp door(Exit.Way way) {
+            return level.props(Props.DOOR).stream().filter(d -> d.ref().equals(way.id)).findFirst().orElseThrow();
         }
 
         boolean castle() {
@@ -146,8 +148,8 @@ class BigAreasTest {
     void everyExitHasADoorOfItsNameLeaningOnAWall() {
         everywhere(area -> {
             var level = area.level;
-            var doors = level.markers(MarkerKind.DOOR);
-            assertEquals(area.request.exits().stream().map(Exit::name).toList(), doors.stream().map(Marker::ref).toList());
+            var doors = level.props(Props.DOOR);
+            assertEquals(area.request.exits().stream().map(Exit::name).toList(), doors.stream().map(PlacedProp::ref).toList());
             assertEquals("", misfit(area), area.toString());
             for (var door : doors) {
                 boolean back = door.turn() == 0;
@@ -182,9 +184,9 @@ class BigAreasTest {
     private static void reachable(Built area) {
         var steps = walk(area.level, area.door(Exit.Way.ENTRANCE));
         var spots = new HashSet<Spot>();
-        for (var marker : area.level.markers()) {
-            assertTrue(steps.containsKey(at(marker)), marker + " cut off in " + area);
-            assertTrue(spots.add(at(marker)), "two markers at " + marker + " in " + area);
+        for (var placed : area.level.placed()) {
+            assertTrue(steps.containsKey(at(placed)), placed + " cut off in " + area);
+            assertTrue(spots.add(at(placed)), "two things at " + placed + " in " + area);
         }
         for (var npc : area.npcs()) for (var spot : spots) if (!spot.equals(npc))
             assertTrue(Math.max(Math.abs(spot.f() - npc.f()), Math.abs(spot.g() - npc.g())) > 1,
@@ -225,13 +227,13 @@ class BigAreasTest {
             var due = new HashSet<String>();
             if (number > 0) due.add(Npcs.MERCHANT.id());
             if (number % 2 == 1) due.add(Npcs.ENCHANTER.id());
-            var there = area.level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList();
+            var there = area.level.props(Props.NPC).stream().map(PlacedProp::ref).toList();
             assertEquals(due, new HashSet<>(there), area.toString());
             assertEquals(due.size(), there.size(), area.toString());
             if (due.size() == 2) assertTrue(distance(area.npcs().get(0), area.npcs().get(1)) >= 4, area.toString());
         });
         for (var npc : List.of(Npcs.MERCHANT, Npcs.ENCHANTER)) assertTrue(built.stream().filter(Built::castle).flatMap(area ->
-            area.level.markers(MarkerKind.NPC).stream()).anyMatch(at -> at.ref().equals(npc.id())), npc + " in castles too");
+            area.level.props(Props.NPC).stream()).anyMatch(at -> at.ref().equals(npc.id())), npc + " in castles too");
         assertTrue(built.stream().anyMatch(area -> area.npcs().size() == 2));
     }
 
@@ -341,14 +343,14 @@ class BigAreasTest {
     void chestsAreOrdinaryAtEveryDepth() {
         everywhere(area -> {
             var table = LootTables.CHEST_ID;
-            var chests = area.level.markers(MarkerKind.CHEST);
+            var chests = area.level.props(Props.CHEST);
             assertEquals(AreaSize.CHESTS, chests.size(), area.toString());
             for (var chest : chests) assertEquals(table, chest.ref(), area.toString());
         });
     }
 
-    private static Spot at(Marker marker) {
-        return new Spot(marker.f(), marker.g());
+    private static Spot at(Placed thing) {
+        return new Spot(thing.f(), thing.g());
     }
 
     private static double distance(Spot a, Spot b) {
@@ -358,14 +360,14 @@ class BigAreasTest {
     /**
      * Steps from {@code from} to each tile a hero gets to and back from: straight ones, up or down a block at most.
      */
-    private static Map<Spot, Integer> walk(Level level, Marker from) {
+    private static Map<Spot, Integer> walk(Level level, Placed from) {
         return walk(level, from, spot -> true);
     }
 
     /**
-     * As {@link #walk(Level, Marker)}, but only over tiles that are {@code open}.
+     * As {@link #walk(Level, Placed)}, but only over tiles that are {@code open}.
      */
-    private static Map<Spot, Integer> walk(Level level, Marker from, Predicate<Spot> open) {
+    private static Map<Spot, Integer> walk(Level level, Placed from, Predicate<Spot> open) {
         var steps = new HashMap<Spot, Integer>();
         steps.put(at(from), 0);
         var next = new ArrayDeque<>(List.of(at(from)));

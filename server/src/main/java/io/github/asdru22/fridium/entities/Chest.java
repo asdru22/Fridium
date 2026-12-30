@@ -1,9 +1,8 @@
 package io.github.asdru22.fridium.entities;
 
-import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
@@ -19,10 +18,6 @@ import java.util.Set;
  * interact key next to it ({@link io.github.asdru22.fridium.systems.inventory.ChestSystem}).
  */
 public final class Chest {
-    /**
-     * How close a hero must be to open a chest.
-     */
-    public static final Reach.Range REACH = new Reach.Range(1.5f, 1f);
     private Chest() {
     }
 
@@ -40,6 +35,6 @@ public final class Chest {
             .addComponent(ChestComponent.class, chest)
             // A chest a player opened is gone for them only.
             .addComponent(VisibilityComponent.class, new VisibilityComponent(id -> !chest.shut && !chest.openedBy.contains(id)))
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.CHEST, null));
+            .addComponent(NetKindComponent.class, NetKindComponent.of(Props.CHEST, null));
     }
 }

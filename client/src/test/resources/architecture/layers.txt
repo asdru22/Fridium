@@ -4,7 +4,6 @@ ai.Targeting uses combat.Team, of a higher layer
 client.Session uses server.GameServer, of a higher layer
 components.combat.FoesComponent uses ai.Targeting, of a higher layer
 components.inventory.InventoryComponent uses net.Protocol, of a higher layer
-components.level.DoorComponent uses entities.DoorLook, of a higher layer
 components.net.PlayerInputComponent uses net.Protocol, of a higher layer
 components.progression.ProgressViewComponent uses net.Protocol, of a higher layer
 components.render.FlightTarget uses IsoView, of a higher layer

@@ -1,5 +1,5 @@
 {
-"format": 3,
+"format": 4,
 "width": 16,
 "height": 17,
 "room": null,
@@ -25,8 +25,10 @@
 ],
 "pools": [],
 "markers": [
-	{ "kind": "hero", "f": 11, "g": 14 },
-	{ "kind": "door", "f": 9, "g": 13, "to": "lobby", "turn": 2 },
-	{ "kind": "door", "f": 7, "g": 10, "to": "level1", "turn": 3 }
+	{ "kind": "hero", "f": 11, "g": 14 }
+],
+"props": [
+	{ "prop": "door", "f": 9, "g": 13, "to": "lobby", "turn": 2 },
+	{ "prop": "door", "f": 7, "g": 10, "to": "level1", "turn": 3 }
 ]
 }

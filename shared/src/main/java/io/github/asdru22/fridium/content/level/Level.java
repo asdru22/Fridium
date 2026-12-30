@@ -6,6 +6,8 @@ import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.props.PropDef;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
 
@@ -17,6 +19,8 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The play area: a grid of tiles, each a stack of {@link BlockState blocks} from h = 0 up, so a plain floor tile is one
@@ -27,9 +31,9 @@ import java.util.Map;
  * enough: see {@link #floor} and {@link #ceiling}. A {@link BlockDef#flat flat} block on top, such as a bush, is only to
  * be seen. Tile (f, g) covers world positions within half a tile of (f, g). Nobody enters what is
  * outside the grid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
- * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
- * {@link LevelFormat JSON}, which is also how maps are saved. Its size, markers and pools never change; a tile may, while
- * it is played ({@link #change}).
+ * starts, mobs from the level's {@link SpawnPool spawn pools}, and {@link PlacedProp props} what stands on it. The host
+ * sends it to every client as {@link LevelFormat JSON}, which is also how maps are saved. Its size, markers, props and
+ * pools never change; a tile may, while it is played ({@link #change}).
  */
 public final class Level implements Ground {
     /**
@@ -37,7 +41,7 @@ public final class Level implements Ground {
      */
     public static final int WALL_BLOCKS = 1;
     /**
-     * What {@link #parse} makes its {@code D} door markers name, and generated terrain its door: no exit, so in a
+     * What {@link #parse} makes its {@code D} doors name, and generated terrain its door: no exit, so in a
      * room each takes the next one.
      */
     public static final String PARSED_DOOR = "next";
@@ -55,10 +59,12 @@ public final class Level implements Ground {
     private final TileStack[] columns;
     private final List<Marker> markers;
     private final Map<MarkerKind, List<Marker>> byKind;
+    private final List<PlacedProp> props;
+    private final Map<PropDef, List<PlacedProp>> byProp;
     private final Map<String, SpawnPool> pools;
     private final Array<Vector2> heroSpawns;
     /**
-     * Every door's tile, in marker order.
+     * Every door's tile, in map order.
      */
     private final Array<Vector2> doors;
     /**
@@ -77,19 +83,26 @@ public final class Level implements Ground {
         byKind = new EnumMap<>(MarkerKind.class);
         for (var kind : MarkerKind.values()) byKind.put(kind, new ArrayList<>());
         for (var marker : markers) {
-            if (!inside(marker.f(), marker.g()))
-                throw new IllegalArgumentException("Marker outside the level at " + marker.f() + ", " + marker.g());
-            if (marker.kind().ref == MarkerKind.Ref.POOL && !pools.containsKey(marker.ref()))
+            checkInside(marker);
+            if (marker.kind().ref == Ref.POOL && !pools.containsKey(marker.ref()))
                 throw new IllegalArgumentException("Marker names unknown spawn pool " + marker.ref());
             byKind.get(marker.kind()).add(marker);
         }
         byKind.replaceAll((kind, list) -> List.copyOf(list));
+        props = List.copyOf(b.props);
+        props.forEach(this::checkInside);
+        byProp = props.stream().collect(Collectors.groupingBy(PlacedProp::prop, Collectors.toUnmodifiableList()));
         heroSpawns = new Array<>();
         for (var spawn : byKind.get(MarkerKind.HERO)) heroSpawns.add(new Vector2(spawn.f(), spawn.g()));
         doors = new Array<>();
-        for (var door : byKind.get(MarkerKind.DOOR)) doors.add(new Vector2(door.f(), door.g()));
+        for (var door : props(Props.DOOR)) doors.add(new Vector2(door.f(), door.g()));
         // A level with neither hero spawns nor doors still has somewhere to stand.
         if (heroSpawns.isEmpty() && doors.isEmpty()) standable = firstFloor();
+    }
+
+    private void checkInside(Placed thing) {
+        if (!inside(thing.f(), thing.g()))
+            throw new IllegalArgumentException("A " + thing.id() + " outside the level at " + thing.f() + ", " + thing.g());
     }
 
     /**
@@ -105,6 +118,8 @@ public final class Level implements Ground {
         pools = other.pools;
         markers = other.markers;
         byKind = other.byKind;
+        props = other.props;
+        byProp = other.byProp;
         heroSpawns = other.heroSpawns;
         doors = other.doors;
     }
@@ -229,11 +244,11 @@ public final class Level implements Ground {
                         for (int h = 0; h <= WALL_BLOCKS; h++) stack.add(Blocks.WALL.state());
                     }
                     case '.' -> stack.add(Blocks.GRASS.state());
-                    case 'P' -> mark(b, stack, new Marker(MarkerKind.HERO, f, g));
-                    case 'O' -> mark(b, stack, new Marker(MarkerKind.MOB, f, g, PARSED_POOL));
-                    case 'I' -> mark(b, stack, new Marker(MarkerKind.ITEM, f, g));
-                    case 'C' -> mark(b, stack, new Marker(MarkerKind.CHEST, f, g));
-                    case 'D' -> mark(b, stack, new Marker(MarkerKind.DOOR, f, g, PARSED_DOOR));
+                    case 'P' -> put(b, stack, new Marker(MarkerKind.HERO, f, g));
+                    case 'O' -> put(b, stack, new Marker(MarkerKind.MOB, f, g, PARSED_POOL));
+                    case 'I' -> put(b, stack, new Marker(MarkerKind.ITEM, f, g));
+                    case 'C' -> put(b, stack, new PlacedProp(Props.CHEST, f, g));
+                    case 'D' -> put(b, stack, new PlacedProp(Props.DOOR, f, g, PARSED_DOOR));
                     default -> {
                         if (c >= '0' && c <= '9') {
                             for (int h = 0; h < c - '0'; h++) stack.add(Blocks.DIRT.state());
@@ -252,9 +267,9 @@ public final class Level implements Ground {
         return b.build();
     }
 
-    private static void mark(Builder b, List<BlockState> stack, Marker marker) {
+    private static void put(Builder b, List<BlockState> stack, Placed thing) {
         stack.add(Blocks.GRASS.state());
-        b.mark(marker);
+        b.put(thing);
     }
 
     @Override
@@ -416,6 +431,13 @@ public final class Level implements Ground {
     }
 
     /**
+     * All the map places: every marker, then every prop.
+     */
+    public List<Placed> placed() {
+        return Stream.<Placed>concat(markers.stream(), props.stream()).toList();
+    }
+
+    /**
      * Every marker, in the order they were added.
      */
     public List<Marker> markers() {
@@ -424,6 +446,20 @@ public final class Level implements Ground {
 
     public List<Marker> markers(MarkerKind kind) {
         return byKind.get(kind);
+    }
+
+    /**
+     * Every prop the map places, in the order they were added.
+     */
+    public List<PlacedProp> props() {
+        return props;
+    }
+
+    /**
+     * Those of {@link #props} that are a {@code prop}.
+     */
+    public List<PlacedProp> props(PropDef prop) {
+        return byProp.getOrDefault(prop, List.of());
     }
 
     public Collection<SpawnPool> pools() {
@@ -455,13 +491,14 @@ public final class Level implements Ground {
     }
 
     /**
-     * Collects a level's tiles, markers and pools, then checks them in {@link #build}: every tile starts a hole.
+     * Collects a level's tiles, markers, props and pools, then checks them in {@link #build}: every tile starts a hole.
      */
     public static final class Builder {
         private final int width;
         private final int height;
         private final TileStack[] columns;
         private final List<Marker> markers = new ArrayList<>();
+        private final List<PlacedProp> props = new ArrayList<>();
         private final Map<String, SpawnPool> pools = new LinkedHashMap<>();
 
         private Builder(int width, int height) {
@@ -487,6 +524,21 @@ public final class Level implements Ground {
             return this;
         }
 
+        public Builder place(PlacedProp prop) {
+            props.add(prop);
+            return this;
+        }
+
+        /**
+         * Adds {@code thing}, whichever it is.
+         */
+        public Builder put(Placed thing) {
+            return switch (thing) {
+                case Marker marker -> mark(marker);
+                case PlacedProp prop -> place(prop);
+            };
+        }
+
         public Builder pool(SpawnPool pool) {
             if (pools.put(pool.name(), pool) != null)
                 throw new IllegalArgumentException("Duplicate spawn pool " + pool.name());
@@ -494,7 +546,7 @@ public final class Level implements Ground {
         }
 
         /**
-         * @throws IllegalArgumentException if a marker is outside the grid or names a pool the level lacks, or
+         * @throws IllegalArgumentException if a marker or prop is outside the grid, or one names a pool the level lacks, or
          *                                  there is nowhere to stand
          */
         public Level build() {

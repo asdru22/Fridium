@@ -12,8 +12,9 @@ public record ClientSprites(TileSprites tiles, BlockColors blockColors, Characte
     implements Disposable {
     public static ClientSprites load(SpriteAtlas atlas) {
         var tiles = new TileSprites(atlas);
-        return new ClientSprites(tiles, new BlockColors(tiles), new CharacterSprites(atlas), new InventorySprites(atlas),
-            new EffectSprites(atlas), new ProjectileSprites(), new PropSprites(atlas), new UiSprites(atlas));
+        var characters = new CharacterSprites(atlas);
+        return new ClientSprites(tiles, new BlockColors(tiles), characters, new InventorySprites(atlas),
+            new EffectSprites(atlas), new ProjectileSprites(), new PropSprites(atlas, characters), new UiSprites(atlas));
     }
 
     /**

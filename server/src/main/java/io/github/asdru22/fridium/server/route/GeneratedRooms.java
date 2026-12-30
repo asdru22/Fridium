@@ -21,8 +21,8 @@ import java.util.function.BiConsumer;
 /**
  * Builds a room of the run from its seed alone, a side room or, should its big area or its hand-made map fail, any
  * other: a grass room of a rolled size with an invisible barrier around it, where heroes appear in the middle, a door per
- * exit on the two back edges (+g and +f), named for its exit and leaning on a piece of wall, a few pillars, and the
- * markers of what the room holds ({@link Route#contents}). Pillars never touch each other or the edge, so every floor
+ * exit on the two back edges (+g and +f), named for its exit and leaning on a piece of wall, a few pillars, and
+ * what the room holds ({@link Route#contents}). Pillars never touch each other or the edge, so every floor
  * tile stays reachable. Answers every request. Pure.
  */
 public final class GeneratedRooms implements RoomSource {
@@ -106,7 +106,7 @@ public final class GeneratedRooms implements RoomSource {
         shuffle(spots, rng);
         for (int i = 0; i < exits.size(); i++) {
             var spot = spots.get(i);
-            b.mark(spot.marker(exits.get(i).name()));
+            b.place(spot.door(exits.get(i).name()));
             plan.keep(spot.at().f(), spot.at().g());
             // The tile in front of the door, where heroes gather.
             plan.keep(spot.front().f(), spot.front().g());
@@ -132,7 +132,7 @@ public final class GeneratedRooms implements RoomSource {
                         ? plan.place(piece.away(), cluster.pieces().size() - 1, heroF, heroG, rng)
                         : plan.placeBy(first, piece.away(), heroF, heroG, rng);
                     if (first == null) first = at;
-                    b.mark(new Marker(piece.kind(), at[0], at[1], piece.ref()));
+                    b.put(piece.thing().moved(at[0], at[1]));
                 }
             }
 

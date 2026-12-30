@@ -1,5 +1,5 @@
 {
-"format": 3,
+"format": 4,
 "width": 12,
 "height": 12,
 "room": null,
@@ -31,7 +31,9 @@
 	{ "kind": "hero", "f": 6, "g": 5 },
 	{ "kind": "hero", "f": 5, "g": 6 },
 	{ "kind": "hero", "f": 6, "g": 6 },
-	{ "kind": "mob", "f": 3, "g": 3, "pool": "dummy" },
-	{ "kind": "door", "f": 9, "g": 6, "to": "test", "turn": 3 }
+	{ "kind": "mob", "f": 3, "g": 3, "pool": "dummy" }
+],
+"props": [
+	{ "prop": "door", "f": 9, "g": 6, "to": "test", "turn": 3 }
 ]
 }

@@ -6,8 +6,8 @@ import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.blocks.Edge;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Placed;
+import io.github.asdru22.fridium.content.level.Ref;
 import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.content.level.SpawnPool;
 import io.github.asdru22.fridium.content.level.TileStack;
@@ -16,7 +16,7 @@ import java.util.*;
 
 /**
  * The map the creative mode edits: a canvas of tiles larger than the level, so it can grow in any direction, each a
- * stack of blocks; at most one {@link Marker} per tile; the spawn pools mob markers name, each an enemy weight
+ * stack of blocks; at most one {@link Placed marker or prop} per tile; the spawn pools mob markers name, each an enemy weight
  * table; and where in a run the map may go, if anywhere ({@link RoomPlacement}). {@link #toLevel} cuts the canvas down to what was built. A block taken from under others leaves
  * {@link Blocks#AIR}, so those float; a stack is never topped by air, as {@link Level} needs. A block that joins its
  * neighbours, such as a path, does so as it is put down, and those around it as one comes or goes ({@link #joined}).
@@ -45,7 +45,7 @@ public final class EditorMap {
     private final int width;
     private final int height;
     private final List<List<BlockState>> columns;
-    private final Map<Integer, Marker> markers = new LinkedHashMap<>();
+    private final Map<Integer, Placed> things = new LinkedHashMap<>();
     /**
      * Each pool's weight per enemy, by name, in the order they were made; a weight is at least 1.
      */
@@ -63,7 +63,7 @@ public final class EditorMap {
     }
 
     /**
-     * A grass floor in the middle of an empty canvas, with no markers and no pools.
+     * A grass floor in the middle of an empty canvas, with nothing placed and no pools.
      */
     public static EditorMap blank() {
         var map = new EditorMap(MIN_CANVAS, MIN_CANVAS);
@@ -89,7 +89,7 @@ public final class EditorMap {
             for (var entry : pool.entries()) weights.merge(entry.enemy(), entry.weight(), Integer::sum);
             map.pools.put(pool.name(), weights);
         }
-        for (var m : level.markers()) map.mark(m.moved(df, dg));
+        for (var thing : level.placed()) map.put(thing.moved(df, dg));
         return map;
     }
 
@@ -281,7 +281,7 @@ public final class EditorMap {
         for (var c : columns) cols.add(new ArrayList<>(c));
         var poolCopy = new LinkedHashMap<String, Map<EnemyDef, Integer>>();
         pools.forEach((name, weights) -> poolCopy.put(name, new LinkedHashMap<>(weights)));
-        return new Snapshot(cols, new LinkedHashMap<>(markers), poolCopy, placement);
+        return new Snapshot(cols, new LinkedHashMap<>(things), poolCopy, placement);
     }
 
     /**
@@ -292,8 +292,8 @@ public final class EditorMap {
             columns.get(i).clear();
             columns.get(i).addAll(s.columns.get(i));
         }
-        markers.clear();
-        markers.putAll(s.markers);
+        things.clear();
+        things.putAll(s.things);
         pools.clear();
         s.pools.forEach((name, weights) -> pools.put(name, new LinkedHashMap<>(weights)));
         placement = s.placement;
@@ -304,46 +304,49 @@ public final class EditorMap {
      */
     public static final class Snapshot {
         private final List<List<BlockState>> columns;
-        private final Map<Integer, Marker> markers;
+        private final Map<Integer, Placed> things;
         private final Map<String, Map<EnemyDef, Integer>> pools;
         private final RoomPlacement placement;
 
-        private Snapshot(List<List<BlockState>> columns, Map<Integer, Marker> markers,
+        private Snapshot(List<List<BlockState>> columns, Map<Integer, Placed> things,
                          Map<String, Map<EnemyDef, Integer>> pools, RoomPlacement placement) {
             this.columns = columns;
-            this.markers = markers;
+            this.things = things;
             this.pools = pools;
             this.placement = placement;
         }
     }
 
     /**
-     * The marker on tile (f, g), or null.
+     * The marker or prop on tile (f, g), or null.
      */
-    public Marker marker(int f, int g) {
-        return inside(f, g) ? markers.get(index(f, g)) : null;
-    }
-
-    public Collection<Marker> markers() {
-        return markers.values();
+    public Placed thing(int f, int g) {
+        return inside(f, g) ? things.get(index(f, g)) : null;
     }
 
     /**
-     * Puts {@code marker} on its tile, replacing the one there. False outside the canvas, or for a pool that does not
+     * Every marker and prop.
+     */
+    public Collection<Placed> things() {
+        return things.values();
+    }
+
+    /**
+     * Puts {@code thing} on its tile, replacing what is placed there. False outside the canvas, or for a pool that does not
      * exist.
      */
-    public boolean mark(Marker marker) {
-        if (!inside(marker.f(), marker.g())) return false;
-        if (marker.kind().ref == MarkerKind.Ref.POOL && !pools.containsKey(marker.ref())) return false;
-        markers.put(index(marker.f(), marker.g()), marker);
+    public boolean put(Placed thing) {
+        if (!inside(thing.f(), thing.g())) return false;
+        if (thing.what() == Ref.POOL && !pools.containsKey(thing.ref())) return false;
+        things.put(index(thing.f(), thing.g()), thing);
         return true;
     }
 
     /**
-     * Takes the marker off tile (f, g); false if it has none.
+     * Takes what is placed off tile (f, g); false if nothing is.
      */
-    public boolean unmark(int f, int g) {
-        return inside(f, g) && markers.remove(index(f, g)) != null;
+    public boolean take(int f, int g) {
+        return inside(f, g) && things.remove(index(f, g)) != null;
     }
 
     /**
@@ -410,12 +413,12 @@ public final class EditorMap {
      * Deletes {@code pool}; false, deleting nothing, while a marker names it.
      */
     public boolean removePool(String pool) {
-        for (var m : markers.values()) if (m.names(MarkerKind.Ref.POOL, pool)) return false;
+        for (var thing : things.values()) if (thing.names(Ref.POOL, pool)) return false;
         return pools.remove(pool) != null;
     }
 
     /**
-     * The level built here: the smallest rectangle holding every block and marker, with every pool that has an
+     * The level built here: the smallest rectangle holding every block, marker and prop, with every pool that has an
      * enemy.
      *
      * @throws IllegalArgumentException saying what is wrong, such as a marker over a hole or in a wall
@@ -424,7 +427,7 @@ public final class EditorMap {
         int f0 = width, g0 = height, f1 = -1, g1 = -1;
         for (int f = 0; f < width; f++) {
             for (int g = 0; g < height; g++) {
-                if (column(f, g).isEmpty() && marker(f, g) == null) continue;
+                if (column(f, g).isEmpty() && thing(f, g) == null) continue;
                 f0 = Math.min(f0, f);
                 g0 = Math.min(g0, g);
                 f1 = Math.max(f1, f);
@@ -442,12 +445,12 @@ public final class EditorMap {
             entry.getValue().forEach((enemy, weight) -> mobs.add(new SpawnPool.Entry(enemy, weight)));
             b.pool(new SpawnPool(entry.getKey(), mobs));
         }
-        for (var m : markers.values()) {
-            if (column(m.f(), m.g()).isEmpty()) throw new IllegalArgumentException(m.kind().id + " marker over a hole");
-            if (walled(m.f(), m.g())) throw new IllegalArgumentException(m.kind().id + " marker in a wall");
-            if (m.kind().ref == MarkerKind.Ref.POOL && pools.get(m.ref()).isEmpty())
-                throw new IllegalArgumentException("Pool " + m.ref() + " has no mob");
-            b.mark(m.moved(-f0, -g0));
+        for (var thing : things.values()) {
+            if (column(thing.f(), thing.g()).isEmpty()) throw new IllegalArgumentException(thing.id() + " over a hole");
+            if (walled(thing.f(), thing.g())) throw new IllegalArgumentException(thing.id() + " in a wall");
+            if (thing.what() == Ref.POOL && pools.get(thing.ref()).isEmpty())
+                throw new IllegalArgumentException("Pool " + thing.ref() + " has no mob");
+            b.put(thing.moved(-f0, -g0));
         }
         return b.build();
     }

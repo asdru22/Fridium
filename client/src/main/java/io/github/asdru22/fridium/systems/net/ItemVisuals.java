@@ -47,7 +47,7 @@ final class ItemVisuals implements ReplicaVisuals {
     }
 
     @Override
-    public SoundRef arrival() {
+    public SoundRef arrival(String look) {
         return Sounds.LOOT_DROP;
     }
 }

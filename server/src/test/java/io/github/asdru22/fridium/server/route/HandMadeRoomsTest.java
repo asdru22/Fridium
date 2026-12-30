@@ -1,11 +1,12 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.level.RoomPlacement;
-import io.github.asdru22.fridium.content.npcs.Npcs;
-import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.level.RoomTemplate;
 import org.junit.jupiter.api.Test;
@@ -33,14 +34,14 @@ class HandMadeRoomsTest {
         var exits = route.exits(room).stream().filter(e -> e.way().opens).toList();
         var b = Level.builder(width + exits.size() + 2, 1);
         for (int f = 0; f < width + exits.size() + 2; f++) b.column(f, 0, Blocks.stack(Blocks.GRASS));
-        for (int i = 0; i < exits.size(); i++) b.mark(new Marker(MarkerKind.DOOR, i, 0, exits.get(i).name()));
+        for (int i = 0; i < exits.size(); i++) b.place(new PlacedProp(Props.DOOR, i, 0, exits.get(i).name()));
         var contents = route.contents(room);
         if (contents.has(Content.FIGHT)) b.pool(Level.parse("O").pool(Level.PARSED_POOL))
             .mark(new Marker(MarkerKind.MOB, exits.size(), 0, Level.PARSED_POOL));
-        if (contents.has(Content.LOOT)) b.mark(new Marker(MarkerKind.CHEST, exits.size() + 1, 0));
-        if (contents.has(Content.CAMPFIRE)) b.mark(new Marker(MarkerKind.CAMPFIRE, exits.size() + 1, 0));
+        if (contents.has(Content.LOOT)) b.place(new PlacedProp(Props.CHEST, exits.size() + 1, 0));
+        if (contents.has(Content.CAMPFIRE)) b.place(new PlacedProp(Props.CAMPFIRE, exits.size() + 1, 0));
         int free = exits.size() + 2;
-        for (var npc : contents.npcs()) b.mark(new Marker(MarkerKind.NPC, free++, 0, npc.id()));
+        for (var npc : contents.npcs()) b.place(new PlacedProp(Props.NPC, free++, 0, npc.id()));
         return b.build();
     }
 
@@ -69,7 +70,7 @@ class HandMadeRoomsTest {
         assertTrue(new HandMadeRooms(Map.of("there", campfireAt(LAST + 1, fitting(ROUTE, 4)))).answer(campfire())
             .isEmpty(), "depths no map may go");
         var bare = Level.builder(1, 1).column(0, 0, Blocks.stack(Blocks.GRASS))
-            .mark(new Marker(MarkerKind.CAMPFIRE, 0, 0)).build();
+            .place(new PlacedProp(Props.CAMPFIRE, 0, 0)).build();
         assertTrue(new HandMadeRooms(Map.of("bare", campfireAt(LAST, bare))).answer(campfire()).isEmpty(),
             "too few doors");
     }

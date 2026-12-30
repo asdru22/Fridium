@@ -3,9 +3,9 @@ package io.github.asdru22.fridium.server;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.loot.LootPlace;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.server.route.DoorPlan;
 import io.github.asdru22.fridium.server.route.Exit;
@@ -17,14 +17,14 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Where a {@link Match} plays: its level, which room of the run it is, and the room each door marker leads to.
+ * Where a {@link Match} plays: its level, which room of the run it is, and the room each door leads to.
  *
  * @param room  the room of the run it is, null for the level the game starts on (the lobby, a playtested map)
- * @param doors the door markers that get a door, each with the exit it is, in marker order
+ * @param doors the doors of the map that lead anywhere, each with the exit it is, in map order
  * @param route the route of the room's depth, null on the level the game starts on
  * @param rules how the level differs from others, such as whether its dead respawn
  */
-record Place(RoomId room, Level level, Map<Marker, Exit> doors, Route route, LevelRules rules) {
+record Place(RoomId room, Level level, Map<PlacedProp, Exit> doors, Route route, LevelRules rules) {
     Place {
         doors = Collections.unmodifiableMap(new LinkedHashMap<>(doors));
     }
@@ -32,7 +32,7 @@ record Place(RoomId room, Level level, Map<Marker, Exit> doors, Route route, Lev
     /**
      * A place of no route, with the rules of a room of the run.
      */
-    Place(RoomId room, Level level, Map<Marker, Exit> doors) {
+    Place(RoomId room, Level level, Map<PlacedProp, Exit> doors) {
         this(room, level, doors, null, LevelRules.RUN);
     }
 
@@ -40,8 +40,8 @@ record Place(RoomId room, Level level, Map<Marker, Exit> doors, Route route, Lev
      * The level the game starts on, played by {@code rules}: every door leads into the run, to {@code entry}.
      */
     static Place start(Level level, RoomId entry, LevelRules rules) {
-        var doors = new LinkedHashMap<Marker, Exit>();
-        for (var door : level.markers(MarkerKind.DOOR)) doors.put(door, new Exit(Exit.Way.MAIN, entry));
+        var doors = new LinkedHashMap<PlacedProp, Exit>();
+        for (var door : level.props(Props.DOOR)) doors.put(door, new Exit(Exit.Way.MAIN, entry));
         return new Place(null, level, doors, null, rules);
     }
 
@@ -49,8 +49,8 @@ record Place(RoomId room, Level level, Map<Marker, Exit> doors, Route route, Lev
      * {@code room} of {@code route}, built as {@code level}: its doors are the room's exits ({@link DoorPlan}).
      */
     static Place room(RoomId room, Level level, Route route) {
-        var doors = new LinkedHashMap<Marker, Exit>();
-        DoorPlan.of(route.exits(room), level.markers(MarkerKind.DOOR)).forEach(doors::put);
+        var doors = new LinkedHashMap<PlacedProp, Exit>();
+        DoorPlan.of(route.exits(room), level.props(Props.DOOR)).forEach(doors::put);
         return new Place(room, level, doors, route, LevelRules.RUN);
     }
 

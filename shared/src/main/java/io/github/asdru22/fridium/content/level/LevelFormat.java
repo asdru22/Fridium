@@ -8,6 +8,7 @@ import com.badlogic.gdx.utils.SerializationException;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.props.Props;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,14 +33,15 @@ import java.util.stream.Collectors;
  * {@code format}, or none, are made of other blocks ({@link OldStacks}), and what grows on them is in a grid of its own
  * ({@link OldDecos}).
  * <pre>
- * { "format": 3, "width": 2, "height": 1,
+ * { "format": 4, "width": 2, "height": 1,
  *   "tiles": [ "", "grass", "dirt grass bush" ],
  *   "rows": [ "12" ],
  *   "pools": [ { "name": "orcs", "mobs": [ { "enemy": "orc", "weight": 1 } ] } ],
- *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ] }
+ *   "markers": [ { "kind": "hero", "f": 0, "g": 0 }, { "kind": "mob", "f": 1, "g": 0, "pool": "orcs" } ],
+ *   "props": [ { "prop": "door", "f": 0, "g": 0, "to": "main" } ] }
  * </pre>
- * A marker that names something writes it under its kind's {@link MarkerKind.Ref#key}: a mob its pool, a door the
- * exit it is, {@code { "kind": "door", "f": 0, "g": 0, "to": "main" }}. A map that may be a room of the run says
+ * A marker or prop that names something writes it under its {@link Ref#key}: a mob its pool, a door the exit it is. Older
+ * maps list their props among the markers ({@link OldMarkers}). A map that may be a room of the run says
  * where ({@link RoomPlacement}) as {@code "room": { "slot": "boss", "from": 1, "to": 0, "weight": 1 }}; nothing, or
  * null, is nowhere. It is no part of the {@link Level}: {@link #placement} reads it. Older maps named slots
  * of rooms that are always generated now ({@link RoomPlacement.Slot#retired}), or wrote {@code "depth": 3} instead: they
@@ -47,9 +49,10 @@ import java.util.stream.Collectors;
  */
 public final class LevelFormat {
     /**
-     * What {@code format} a map is written with now. {@link OldStacks} and {@link OldDecos} say what came with which.
+     * What {@code format} a map is written with now. {@link OldStacks}, {@link OldDecos} and
+     * {@link OldMarkers} say what came with which.
      */
-    static final int FORMAT = 3;
+    static final int FORMAT = 4;
     /**
      * Arrays and objects shorter than this many characters are written on one line, so each row of tiles is one.
      */
@@ -115,16 +118,8 @@ public final class LevelFormat {
             }).toArray(MobFile[]::new);
             return p;
         }).toArray(PoolFile[]::new);
-        file.markers = level.markers().stream().map(marker -> {
-            var m = new MarkerFile();
-            m.kind = marker.kind().id;
-            m.f = marker.f();
-            m.g = marker.g();
-            // Left out when it is the fallback, so a map that names nothing is written, and pinned, as before.
-            m.ref = Objects.equals(marker.ref(), marker.kind().fallback) ? null : marker.ref();
-            m.turn = marker.turn();
-            return m;
-        }).toArray(MarkerFile[]::new);
+        file.markers = level.markers().stream().map(MarkerFile::of).toArray(MarkerFile[]::new);
+        file.props = level.props().stream().map(PropFile::of).toArray(PropFile[]::new);
         return file;
     }
 
@@ -166,10 +161,12 @@ public final class LevelFormat {
             }
         }
         if (file.markers != null) {
-            for (var m : file.markers) {
-                b.mark(new Marker(MarkerKind.byId(m.kind), m.f, m.g, m.ref, m.turn));
-            }
+            for (var m : file.markers)
+                if (!OldMarkers.prop(m.id, file.format)) b.mark(new Marker(MarkerKind.byId(m.id), m.f, m.g, m.ref));
         }
+        OldMarkers.props(root, file.format).forEach(b::place);
+        if (file.props != null)
+            for (var p : file.props) b.place(new PlacedProp(Props.get(p.id), p.f, p.g, p.ref, p.turn));
         return b.build();
     }
 
@@ -289,6 +286,7 @@ public final class LevelFormat {
         public Row[] rows;
         public PoolFile[] pools;
         public MarkerFile[] markers;
+        public PropFile[] props;
     }
 
     /**
@@ -354,48 +352,114 @@ public final class LevelFormat {
     }
 
     /**
-     * A marker, written with its ref under the key its kind's {@link MarkerKind.Ref} names, and that key only, so
-     * a new kind of ref needs no field here. Keys of other refs are ignored when read.
+     * A {@link Placed} thing, written with its ref under the key its {@link Ref} names, and that key only, so a new kind of
+     * ref needs no field here. Keys of other refs are ignored when read.
      */
-    public static final class MarkerFile implements Json.Serializable {
-        public String kind;
+    public abstract static class PlacedFile implements Json.Serializable {
+        /**
+         * {@link Placed#id}.
+         */
+        public String id;
         public int f, g;
         /**
-         * What the marker names; null when its kind names nothing.
+         * What it names; null when it names nothing, or its fallback.
          */
         public String ref;
+
         /**
-         * {@link Marker#turn}; written only when not 0.
+         * The key {@link #id} is written under.
+         */
+        abstract String idKey();
+
+        /**
+         * What a thing called {@link #id} names; {@link Ref#NONE} for an unknown one, which {@link LevelFormat#read}
+         * refuses.
+         */
+        abstract Ref what();
+
+        @Override
+        public void write(Json json) {
+            json.writeValue(idKey(), id);
+            json.writeValue("f", f);
+            json.writeValue("g", g);
+            var key = what().key;
+            if (key != null && ref != null) json.writeValue(key, ref);
+        }
+
+        @Override
+        public void read(Json json, JsonValue data) {
+            id = data.getString(idKey(), null);
+            f = data.getInt("f", 0);
+            g = data.getInt("g", 0);
+            var key = what().key;
+            ref = key == null ? null : data.getString(key, null);
+        }
+
+        /**
+         * Takes over what {@code thing} is. Its ref is left out when it is the {@code fallback}, so a map that names
+         * nothing is written, and pinned, as before.
+         */
+        void copy(Placed thing, String fallback) {
+            id = thing.id();
+            f = thing.f();
+            g = thing.g();
+            ref = Objects.equals(thing.ref(), fallback) ? null : thing.ref();
+        }
+    }
+
+    public static final class MarkerFile extends PlacedFile {
+        @Override
+        String idKey() {
+            return "kind";
+        }
+
+        @Override
+        Ref what() {
+            for (var kind : MarkerKind.values()) if (kind.id.equals(id)) return kind.ref;
+            return Ref.NONE;
+        }
+
+        private static MarkerFile of(Marker marker) {
+            var file = new MarkerFile();
+            file.copy(marker, marker.kind().fallback);
+            return file;
+        }
+    }
+
+    public static final class PropFile extends PlacedFile {
+        /**
+         * {@link PlacedProp#turn}; written only when not 0.
          */
         public int turn;
 
         @Override
+        String idKey() {
+            return "prop";
+        }
+
+        @Override
+        Ref what() {
+            return Props.placeable().stream().filter(prop -> prop.id().equals(id)).findFirst()
+                .map(prop -> prop.placing().ref()).orElse(Ref.NONE);
+        }
+
+        private static PropFile of(PlacedProp prop) {
+            var file = new PropFile();
+            file.copy(prop, prop.prop().placing().fallback());
+            file.turn = prop.turn();
+            return file;
+        }
+
+        @Override
         public void write(Json json) {
-            json.writeValue("kind", kind);
-            json.writeValue("f", f);
-            json.writeValue("g", g);
-            var key = key(kind);
-            if (key != null && ref != null) json.writeValue(key, ref);
+            super.write(json);
             if (turn != 0) json.writeValue("turn", turn);
         }
 
         @Override
         public void read(Json json, JsonValue data) {
-            kind = data.getString("kind", null);
-            f = data.getInt("f", 0);
-            g = data.getInt("g", 0);
-            var key = key(kind);
-            ref = key == null ? null : data.getString(key, null);
+            super.read(json, data);
             turn = data.getInt("turn", 0);
-        }
-
-        /**
-         * The key {@code kind}'s ref is written under; null for a kind naming nothing, or an unknown kind, which
-         * {@link LevelFormat#read} refuses.
-         */
-        private static String key(String kind) {
-            for (var k : MarkerKind.values()) if (k.id.equals(kind)) return k.ref.key;
-            return null;
         }
     }
 }

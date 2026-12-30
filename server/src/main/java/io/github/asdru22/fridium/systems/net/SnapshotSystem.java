@@ -56,6 +56,7 @@ public final class SnapshotSystem implements GameSystem {
         s.id = id.id();
         s.kind = kind.kind();
         s.look = kind.look();
+        s.names = kind.names();
         s.scale = kind.scale();
         s.f = t.pos.x;
         s.g = t.pos.y;

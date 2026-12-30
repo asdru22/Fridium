@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.server.lock;
 
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.server.route.Exit;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +15,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class GuardsTest {
-    private static final Marker DOOR = new Marker(MarkerKind.DOOR, 50, 98, "main");
+    private static final PlacedProp DOOR = new PlacedProp(Props.DOOR, 50, 98, "main");
 
     private static Marker mob(int f, int g) {
         return new Marker(MarkerKind.MOB, f, g, "orcs");

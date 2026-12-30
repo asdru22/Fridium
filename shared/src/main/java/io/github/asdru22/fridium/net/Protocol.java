@@ -221,8 +221,8 @@ public final class Protocol {
         public int artefacts;
         /**
          * Network id of the thing the player holds the left button on this frame, or -1: a door opens once held for
-         * {@link io.github.asdru22.fridium.entities.Door#HOLD} seconds, a grave brings its hero back once held for
-         * {@link io.github.asdru22.fridium.entities.Tombstone#REVIVE} seconds.
+         * {@link io.github.asdru22.fridium.content.props.PropDef.Hold#seconds} seconds, a grave brings its hero back once held for
+         * as long as it says.
          */
         public int held = -1;
     }
@@ -246,6 +246,13 @@ public final class Protocol {
          * {@link io.github.asdru22.fridium.components.net.NetKindComponent}.
          */
         public String look;
+        /**
+         * For a prop ({@link NetKind#PROP}): what it names, which may decide how it looks: the
+         * {@link io.github.asdru22.fridium.content.props.DoorLook} of a door, the id of the NPC or totem it is, the player
+         * whose grave it is, {@link io.github.asdru22.fridium.content.props.Props#ASHES} for a campfire that burnt out.
+         * Null for one that names nothing, and for all else.
+         */
+        public String names;
         /**
          * Sprite and shadow size, 1 for normal.
          */

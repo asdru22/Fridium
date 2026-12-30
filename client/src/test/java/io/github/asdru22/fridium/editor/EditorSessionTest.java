@@ -4,7 +4,9 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Ref;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.text.Text;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -42,12 +44,14 @@ class EditorSessionTest {
     }
 
     @Test
-    void everyKindOfMarkerThatMustNameSomethingFromAListHasItChosen() {
+    void everyMarkerAndPropThatMustNameSomethingFromAListHasItChosen() {
         var session = new EditorSession(EditorMap.blank(), List.of(), null);
         for (var kind : MarkerKind.values())
-            if (kind.ref != MarkerKind.Ref.NONE && kind.ref != MarkerKind.Ref.POOL)
+            if (kind.ref != Ref.NONE && kind.ref != Ref.POOL)
                 assertNotNull(session.chosen(kind.ref), kind.id);
-        assertEquals(Npcs.MERCHANT.id(), session.chosen(MarkerKind.Ref.NPC));
+        for (var prop : Props.placeable())
+            if (prop.placing().ref() != Ref.NONE) assertNotNull(session.chosen(prop.placing().ref()), prop.id());
+        assertEquals(Npcs.MERCHANT.id(), session.chosen(Ref.NPC));
     }
 
     @Test

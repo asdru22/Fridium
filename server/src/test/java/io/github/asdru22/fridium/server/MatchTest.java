@@ -1,22 +1,25 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.components.net.NetKind;
-import io.github.asdru22.fridium.content.items.TestItems;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.combat.Combat;
-import io.github.asdru22.fridium.components.ai.AggroComponent;
-import io.github.asdru22.fridium.components.combat.EffectsComponent;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
-import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.components.ai.AggroComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.props.PropDef;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.skills.ArcherSkills;
 import io.github.asdru22.fridium.content.skills.PaladinSkills;
@@ -25,6 +28,7 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.start.HeroStart;
@@ -87,8 +91,8 @@ class MatchTest {
      * {@code level} as room {@link #ROOM}, its doors leading to {@link #NEXT}.
      */
     private static Place place(Level level, boolean lobby) {
-        var doors = new LinkedHashMap<Marker, Exit>();
-        for (var door : level.markers(MarkerKind.DOOR)) doors.put(door, new Exit(Exit.Way.MAIN, NEXT));
+        var doors = new LinkedHashMap<PlacedProp, Exit>();
+        for (var door : level.props(Props.DOOR)) doors.put(door, new Exit(Exit.Way.MAIN, NEXT));
         return new Place(ROOM, level, doors, null, lobby ? LevelRules.LOBBY : LevelRules.RUN);
     }
 
@@ -508,7 +512,7 @@ class MatchTest {
         Protocol.EntityState door = null;
         for (int to : new int[]{RecordingOutbox.ALL, ME})
             for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
-                for (var e : snapshot.entities) if (e.kind == NetKind.DOOR) door = e;
+                for (var e : snapshot.entities) if (SentProps.is(e, Props.DOOR)) door = e;
         assertNotNull(door, "door in no snapshot");
         return door;
     }
@@ -607,13 +611,13 @@ class MatchTest {
      * The newest state of the entity of kind {@code kind} in the snapshots {@link #ME} got, or null if the newest
      * snapshot has none.
      */
-    private Protocol.EntityState newest(NetKind kind) {
+    private Protocol.EntityState newest(PropDef prop) {
         Protocol.Snapshot last = null;
         for (int to : new int[]{RecordingOutbox.ALL, ME})
             for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
                 if (last == null || snapshot.tick > last.tick) last = snapshot;
         assertNotNull(last, "no snapshot");
-        for (var e : last.entities) if (e.kind == kind) return e;
+        for (var e : last.entities) if (SentProps.is(e, prop)) return e;
         return null;
     }
 
@@ -623,9 +627,9 @@ class MatchTest {
         var friend = players.get(FRIEND);
         kill(friend);
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
-        var grave = newest(NetKind.GRAVE);
+        var grave = newest(Props.GRAVE);
         assertNotNull(grave, "the grave stands once the body is gone");
-        assertEquals("p" + FRIEND, grave.look);
+        assertEquals("p" + FRIEND, grave.names);
         match.takeSaveDue();
         int welcomes = outbox.to(FRIEND, Protocol.Welcome.class).size();
 
@@ -641,7 +645,7 @@ class MatchTest {
         assertEquals(grave.g, at.y, 0.01f);
         assertTrue(match.takeSaveDue(), "a revive is saved");
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
-        assertNull(newest(NetKind.GRAVE), "the grave is gone");
+        assertNull(newest(Props.GRAVE), "the grave is gone");
     }
 
     @Test
@@ -659,7 +663,7 @@ class MatchTest {
         friend.hero.getComponent(TransformComponent.class).orElseThrow().pos.set(1, 0, Level.FLOOR_H);
         kill(friend);
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
-        var grave = newest(NetKind.GRAVE);
+        var grave = newest(Props.GRAVE);
         assertNotNull(grave);
         assertEquals(Level.FLOOR_H, grave.h, 1e-4f, "on the floor, not on the block over it");
 
@@ -673,10 +677,10 @@ class MatchTest {
         var match = game(false, ME, FRIEND);
         kill(players.get(FRIEND));
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
-        assertNotNull(newest(NetKind.GRAVE));
+        assertNotNull(newest(Props.GRAVE));
         match.leave(FRIEND);
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
-        assertNull(newest(NetKind.GRAVE));
+        assertNull(newest(Props.GRAVE));
     }
 
     @Test

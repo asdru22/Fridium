@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.route.RoomId;
-import io.github.asdru22.fridium.entities.DoorLook;
+import io.github.asdru22.fridium.content.props.DoorLook;
 import io.github.asdru22.fridium.server.lock.DoorLock;
 
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import java.util.Optional;
  */
 public record Exit(Way way, RoomId to) {
     /**
-     * What a door marker of a room's map names to be this exit ({@link DoorPlan}): the way's name, and for a branch
+     * What a door of a room's map names to be this exit ({@link DoorPlan}): the way's name, and for a branch
      * door its branch number, as {@code "branch 2"}.
      */
     public String name() {
@@ -27,7 +27,7 @@ public record Exit(Way way, RoomId to) {
     }
 
     /**
-     * Every name a door marker may give, in the order the creative mode offers them: each way, a branch door once per
+     * Every name a door of a map may give, in the order the creative mode offers them: each way, a branch door once per
      * branch number up to {@link Route#MAX_BRANCHES}.
      */
     public static List<String> names() {
@@ -40,7 +40,7 @@ public record Exit(Way way, RoomId to) {
     }
 
     /**
-     * The way a door marker's {@code name} ({@link #name}) stands for, if it names one.
+     * The way a map's door's {@code name} ({@link #name}) stands for, if it names one.
      */
     public static Optional<Way> wayNamed(String name) {
         if (name == null) return Optional.empty();
@@ -85,7 +85,7 @@ public record Exit(Way way, RoomId to) {
         SHORTCUT("shortcut", DoorLook.TUNNEL, true, DoorLock.ROOM_MOBS);
 
         /**
-         * Name in a door marker.
+         * Name a map's door gives.
          */
         public final String id;
         /**

@@ -16,12 +16,12 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.StruckComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.KegUpgrade;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
@@ -165,7 +165,7 @@ public final class KegSystem implements GameSystem {
             .addComponent(KegComponent.class, new KegComponent(hero, ability.hit(hero), reach, ability.stepped(),
                 ability.seconds(), cast, upgrades))
             .addComponent(StruckComponent.class, new StruckComponent(hero))
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.KEG, null));
+            .addComponent(NetKindComponent.class, NetKindComponent.of(Props.KEG, null));
     }
 
     /**

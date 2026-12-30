@@ -1,17 +1,20 @@
 package io.github.asdru22.fridium.editor;
 
-import io.github.asdru22.fridium.content.level.MarkerKind;
-import io.github.asdru22.fridium.content.level.RoomPlacement;
-import io.github.asdru22.fridium.strings.Txt;
-import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Ref;
+import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.PropDef;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.server.route.Exit;
+import io.github.asdru22.fridium.strings.Txt;
+import io.github.asdru22.fridium.text.Text;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -22,7 +25,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * What the creative mode is doing besides the map itself: the palette and its chosen tool, what markers put down name
+ * What the creative mode is doing besides the map itself: the palette and its chosen tool, what is put down names
  * (the chosen spawn pool and the exit doors are), the map's name and whether it changed since it was saved, and the
  * last message for the player. The HUD and the screen both act through it.
  */
@@ -46,18 +49,18 @@ final class EditorSession {
     final List<Tool> tools;
     private int selected;
     /**
-     * Quarter turns, 0 to 3, given to what is put down: directional blocks such as paths, and markers that
-     * {@link MarkerKind#turns}.
+     * Quarter turns, 0 to 3, given to what is put down: directional blocks such as paths, and props that
+     * {@link PropDef.Placing#turns}.
      */
     private int turn;
     /**
-     * What markers put down name, by {@link MarkerKind.Ref}; a ref without an entry has nothing chosen.
+     * What is put down names, by {@link Ref}; a ref without an entry has nothing chosen.
      */
-    private final Map<MarkerKind.Ref, String> chosen = new EnumMap<>(MarkerKind.Ref.class);
+    private final Map<Ref, String> chosen = new EnumMap<>(Ref.class);
     /**
      * Every name a ref may be, for the refs whose names do not depend on the map.
      */
-    private final Map<MarkerKind.Ref, List<String>> choices = new EnumMap<>(MarkerKind.Ref.class);
+    private final Map<Ref, List<String>> choices = new EnumMap<>(Ref.class);
     private String name;
     private boolean dirty;
     private String message;
@@ -79,13 +82,15 @@ final class EditorSession {
         this.tools = List.copyOf(tools);
         this.name = name;
         firstPool();
-        chosen.put(MarkerKind.Ref.EXIT, Exit.names().getFirst());
-        chosen.put(MarkerKind.Ref.NPC, Npcs.all().getFirst().id());
+        chosen.put(Ref.EXIT, Exit.names().getFirst());
+        chosen.put(Ref.NPC, Npcs.all().getFirst().id());
         for (var kind : MarkerKind.values()) if (kind.fallback != null) chosen.put(kind.ref, kind.fallback);
-        choices.put(MarkerKind.Ref.EXIT, Exit.names());
-        choices.put(MarkerKind.Ref.TABLE, LootTables.ids());
-        choices.put(MarkerKind.Ref.ITEM, Items.all().stream().map(ItemDef::id).toList());
-        choices.put(MarkerKind.Ref.NPC, Npcs.all().stream().map(NpcDef::id).toList());
+        for (var prop : Props.placeable())
+            if (prop.placing().fallback() != null) chosen.put(prop.placing().ref(), prop.placing().fallback());
+        choices.put(Ref.EXIT, Exit.names());
+        choices.put(Ref.TABLE, LootTables.ids());
+        choices.put(Ref.ITEM, Items.all().stream().map(ItemDef::id).toList());
+        choices.put(Ref.NPC, Npcs.all().stream().map(NpcDef::id).toList());
     }
 
     void update(float delta) {
@@ -106,8 +111,8 @@ final class EditorSession {
     }
 
     /**
-     * Chooses the tool for what {@code hit} points at; false if none has it. Later palette entries win, so a marker
-     * is picked over the block it sits on.
+     * Chooses the tool for what {@code hit} points at; false if none has it. Later palette entries win, so what is
+     * placed on a block is picked over it.
      */
     boolean pick(BlockPicker.Hit hit) {
         for (int i = tools.size() - 1; i >= 0; i--) {
@@ -130,19 +135,19 @@ final class EditorSession {
      * The spawn pool mob markers get, null while the map has none.
      */
     String pool() {
-        return chosen.get(MarkerKind.Ref.POOL);
+        return chosen.get(Ref.POOL);
     }
 
     /**
-     * What markers of {@code ref} put down name: an exit ({@link Exit#name}), a loot table or an item; null if nothing
+     * What things naming a {@code ref} name when put down: an exit ({@link Exit#name}), a loot table or an item; null if nothing
      * is chosen.
      */
-    String chosen(MarkerKind.Ref ref) {
+    String chosen(Ref ref) {
         return chosen.get(ref);
     }
 
     /**
-     * What markers put down name, by ref, as it changes; a ref without an entry has nothing chosen.
+     * Quarter turns, 0 to 3, given to what is put down.
      */
     int turn() {
         return turn;
@@ -155,14 +160,17 @@ final class EditorSession {
         turn = (turn + 1) % 4;
     }
 
-    Map<MarkerKind.Ref, String> chosen() {
+    /**
+     * What is put down names, by ref, as it changes; a ref without an entry has nothing chosen.
+     */
+    Map<Ref, String> chosen() {
         return Collections.unmodifiableMap(chosen);
     }
 
     /**
      * Moves the choice for {@code ref}, one of those with fixed names, by {@code step}, wrapping around.
      */
-    void cycle(MarkerKind.Ref ref, int step) {
+    void cycle(Ref ref, int step) {
         var names = choices.get(ref);
         int at = Math.max(0, names.indexOf(chosen.get(ref)));
         chosen.put(ref, names.get(Math.floorMod(at + step, names.size())));
@@ -239,8 +247,8 @@ final class EditorSession {
     }
 
     private void choosePool(String pool) {
-        if (pool == null) chosen.remove(MarkerKind.Ref.POOL);
-        else chosen.put(MarkerKind.Ref.POOL, pool);
+        if (pool == null) chosen.remove(Ref.POOL);
+        else chosen.put(Ref.POOL, pool);
     }
 
     /**

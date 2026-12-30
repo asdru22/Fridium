@@ -45,7 +45,7 @@ import java.util.SplittableRandom;
 
 /**
  * One level being played: its {@link World}, with every server system ({@link MatchSystems}), and the players in it
- * with their heroes. Mobs, items and chests appear at the level's markers when it is made, or, in a room
+ * with their heroes. Mobs, items and props appear where the level places them when it is made, or, in a room
  * {@link #capture kept} before, what lived and lay there then ({@link RoomContents}); each player's hero once it
  * {@link #enter enters}. What clients ask of it is for {@link HeroRequests}, {@link SheetRequests},
  * {@link CommandRequests} and each {@link NpcService} to do.
@@ -158,10 +158,7 @@ final class Match {
         new SheetRequests(world, roster, this.outbox, place.rules().keepsDrops()).listen(handlers);
         new CommandRequests(commands, roster, npcs, this.record, this.outbox).listen(handlers);
 
-        var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth, place.loot());
-        spawner.spawn(place.doors());
-        // What an NPC sells or did is kept in the room's state, which a level that counts for nothing does not save.
-        if (place.rules().recorded()) spawner.spawnNpcs();
+        new MarkerSpawner(world, this.place, recorder, ids, size, growth).spawn();
         // The level the game starts on is no room of the run, and is never locked.
         if (place.room() != null) DoorLocks.apply(world, level, place.doors());
     }

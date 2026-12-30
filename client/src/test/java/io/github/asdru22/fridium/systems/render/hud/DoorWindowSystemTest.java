@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.client.Settings;
 import io.github.asdru22.fridium.components.level.DoorStateComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sounds.SoundRef;
@@ -32,7 +33,7 @@ class DoorWindowSystemTest {
     void clickTheDoor() {
         door.waiting = List.of("ann", "bob");
         world.spawn()
-            .addComponent(ReplicaComponent.class, new ReplicaComponent(7, NetKind.DOOR, 0))
+            .addComponent(ReplicaComponent.class, new ReplicaComponent(7, NetKind.PROP, Props.DOOR.id(), 0))
             .addComponent(DoorStateComponent.class, door);
         raw.pressButton(Buttons.LEFT);
         world.update(0.01f);

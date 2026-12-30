@@ -36,9 +36,9 @@ public final class CastleGenerator {
         var held = new CastleHoldings(castle, layout, plan, any, 0, rng(seed, "holdings"));
         var b = tiles(plan, fittings(castle, layout, plan, held, seed));
         b.mark(new Marker(MarkerKind.HERO, plan.start.f(), plan.start.g()));
-        b.mark(new Marker(MarkerKind.DOOR, plan.door.at().f(), plan.door.at().g(), Level.PARSED_DOOR, plan.door.turn()));
+        b.place(plan.door.door(Level.PARSED_DOOR));
         AreaPlaces.mark(b, held.mobs);
-        AreaPlaces.mark(b, held.chests, castle.chest());
+        AreaPlaces.place(b, held.chests, castle.chest());
         return b.build();
     }
 

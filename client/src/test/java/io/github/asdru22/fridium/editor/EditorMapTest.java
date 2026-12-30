@@ -7,7 +7,9 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.level.RoomPlacement;
+import io.github.asdru22.fridium.content.props.Props;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,17 +27,19 @@ class EditorMapTest {
         for (int f = 0; f < level.width(); f++)
             for (int g = 0; g < level.height(); g++) assertEquals(testRoom.column(f, g), level.column(f, g));
         assertEquals(testRoom.markers().size(), level.markers().size());
+        assertEquals(testRoom.props().size(), level.props().size());
     }
 
     @Test
-    void turnedMarkersKeepTheirTurnThroughEditing() {
+    void turnedPropsKeepTheirTurnThroughEditing() {
         var level = Level.builder(2, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).column(1, 0, Blocks.stack(Blocks.GRASS))
             .mark(new Marker(MarkerKind.HERO, 0, 0))
-            .mark(new Marker(MarkerKind.DOOR, 1, 0, Level.PARSED_DOOR, 2))
+            .place(new PlacedProp(Props.DOOR, 1, 0, Level.PARSED_DOOR, 2))
             .build();
         var edited = EditorMap.of(level);
-        assertTrue(edited.markers().stream().anyMatch(m -> m.kind() == MarkerKind.DOOR && m.turn() == 2));
-        assertEquals(2, edited.toLevel().markers(MarkerKind.DOOR).getFirst().turn());
+        assertTrue(edited.things().stream()
+            .anyMatch(thing -> thing instanceof PlacedProp prop && prop.prop() == Props.DOOR && prop.turn() == 2));
+        assertEquals(2, edited.toLevel().props(Props.DOOR).getFirst().turn());
     }
 
     @Test
@@ -132,11 +136,11 @@ class EditorMapTest {
     void savingNeedsNoHeroButUsablePools() {
         var map = EditorMap.blank();
         assertNotNull(map.toLevel(), "doors or the floor stand in for hero spawns");
-        assertTrue(map.mark(new Marker(MarkerKind.HERO, 10, 10)));
+        assertTrue(map.put(new Marker(MarkerKind.HERO, 10, 10)));
 
-        assertFalse(map.mark(new Marker(MarkerKind.MOB, 11, 11, "pool1")), "no such pool yet");
+        assertFalse(map.put(new Marker(MarkerKind.MOB, 11, 11, "pool1")), "no such pool yet");
         var pool = map.addPool();
-        assertTrue(map.mark(new Marker(MarkerKind.MOB, 11, 11, pool)));
+        assertTrue(map.put(new Marker(MarkerKind.MOB, 11, 11, pool)));
         assertThrows(IllegalArgumentException.class, map::toLevel, "the pool has no mob");
         assertFalse(map.removePool(pool), "a marker uses it");
 
@@ -290,7 +294,7 @@ class EditorMapTest {
     void floatingBlocksSurviveSaving() {
         var map = EditorMap.blank();
         int f = 16, g = 16;
-        map.mark(new Marker(MarkerKind.HERO, 10, 10));
+        map.put(new Marker(MarkerKind.HERO, 10, 10));
         map.place(f, g, Blocks.DIRT.state());
         map.breakAt(f, g, 0);
         var level = map.toLevel();
@@ -302,7 +306,7 @@ class EditorMapTest {
     @Test
     void markersUnderBarriersAreRefused() {
         var map = EditorMap.blank();
-        map.mark(new Marker(MarkerKind.HERO, 10, 10));
+        map.put(new Marker(MarkerKind.HERO, 10, 10));
         map.toLevel();
         map.place(10, 10, Blocks.BARRIER.state());
         assertThrows(IllegalArgumentException.class, map::toLevel);
@@ -311,7 +315,7 @@ class EditorMapTest {
     @Test
     void markersOverHolesAreRefused() {
         var map = EditorMap.blank();
-        map.mark(new Marker(MarkerKind.HERO, 10, 10));
+        map.put(new Marker(MarkerKind.HERO, 10, 10));
         map.breakTop(10, 10);
         assertThrows(IllegalArgumentException.class, map::toLevel);
     }

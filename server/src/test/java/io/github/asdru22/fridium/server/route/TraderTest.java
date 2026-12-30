@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.props.Props;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,7 +19,7 @@ class TraderTest {
         for (var content : List.of(Content.MERCHANT, Content.ENCHANTER, Content.BLACKSMITH, Content.DRUID)) {
             var request = new RoomRequest(room.room(), room.exits(), Contents.of(content), room.zone(), room.seed());
             var level = new GeneratedRooms().level(request);
-            assertEquals(List.of(content.npc().orElseThrow().id()), level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList());
+            assertEquals(List.of(content.npc().orElseThrow().id()), level.props(Props.NPC).stream().map(PlacedProp::ref).toList());
             assertTrue(RoomFit.misfit(request, level).isEmpty());
             assertTrue(content.in(level));
             var none = new RoomRequest(room.room(), room.exits(), Contents.NONE, room.zone(), room.seed());

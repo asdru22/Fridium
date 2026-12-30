@@ -3,8 +3,8 @@ package io.github.asdru22.fridium.server.route;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.ecs.World;
 
 import java.util.Map;
@@ -18,13 +18,13 @@ public final class DoorLocks {
     }
 
     /**
-     * Locks the doors of {@code world}, which stand on the markers of {@code doors}, for the mobs of {@code level}.
+     * Locks the doors of {@code world}, which are the {@code doors} of the map, for the mobs of {@code level}.
      */
-    public static void apply(World world, Level level, Map<Marker, Exit> doors) {
+    public static void apply(World world, Level level, Map<PlacedProp, Exit> doors) {
         var mobs = level.markers(MarkerKind.MOB);
-        doors.forEach((marker, exit) -> world.each(DoorComponent.class, TransformComponent.class, (door, t) -> {
-            if (Math.round(t.pos.x) == marker.f() && Math.round(t.pos.y) == marker.g())
-                door.keepers = exit.way().lock.keepers(mobs, marker);
+        doors.forEach((placed, exit) -> world.each(DoorComponent.class, TransformComponent.class, (door, t) -> {
+            if (Math.round(t.pos.x) == placed.f() && Math.round(t.pos.y) == placed.g())
+                door.keepers = exit.way().lock.keepers(mobs, placed);
         }));
     }
 }

@@ -2,13 +2,12 @@ package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.components.hold.HoldableComponent;
 import io.github.asdru22.fridium.components.level.TombstoneComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Reach;
 
 /**
  * Server side: the grave a dead hero leaves where it fell ({@link io.github.asdru22.fridium.server.Grave}), standing
@@ -16,14 +15,6 @@ import io.github.asdru22.fridium.physics.Reach;
  * ({@link io.github.asdru22.fridium.systems.hold.HoldSystem}, {@link GraveRule}).
  */
 public final class Tombstone {
-    /**
-     * How close a hero must be to revive at a grave.
-     */
-    public static final Reach.Range REACH = new Reach.Range(1.5f, 1f);
-    /**
-     * Seconds a living teammate holds the button on a grave, without taking damage, to bring its hero back.
-     */
-    public static final float REVIVE = 5f;
     /**
      * Share of its max health a hero brought back at its grave has.
      */
@@ -43,7 +34,7 @@ public final class Tombstone {
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(TombstoneComponent.class, new TombstoneComponent())
-            .addComponent(HoldableComponent.class, new HoldableComponent(REVIVE, REACH, GraveRule.RULE))
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.GRAVE, name));
+            .addComponent(HoldableComponent.class, new HoldableComponent(Props.GRAVE, GraveRule.RULE))
+            .addComponent(NetKindComponent.class, NetKindComponent.of(Props.GRAVE, name));
     }
 }

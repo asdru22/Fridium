@@ -44,9 +44,9 @@ public final class TerrainGenerator {
         for (var behind : placed.entrance.wall()) laid.plan.wall[placed.index(behind)] = false;
         var b = grown(laid.plan, terrain, placed.index(start), seed);
         b.mark(new Marker(MarkerKind.HERO, start.f(), start.g()));
-        b.mark(placed.exit.marker(Level.PARSED_DOOR));
+        b.place(placed.exit.door(Level.PARSED_DOOR));
         AreaPlaces.mark(b, placed.mobs);
-        AreaPlaces.mark(b, placed.chests(), LootTables.CHEST);
+        AreaPlaces.place(b, placed.chests(), LootTables.CHEST);
         return b.build();
     }
 

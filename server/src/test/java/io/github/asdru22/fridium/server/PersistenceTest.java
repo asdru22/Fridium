@@ -1,56 +1,60 @@
 package io.github.asdru22.fridium.server;
 
-import java.util.List;
+import io.github.asdru22.fridium.combat.Cooldowns;
+import io.github.asdru22.fridium.combat.Healing;
+import io.github.asdru22.fridium.components.ability.CooldownsComponent;
+import io.github.asdru22.fridium.components.ability.ManaComponent;
+import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
+import io.github.asdru22.fridium.components.combat.EffectsComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
+import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
+import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
+import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Coin;
+import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Item;
+import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.Offers;
-import io.github.asdru22.fridium.components.inventory.InventoryComponent;
-import java.util.ArrayList;
-import java.util.Comparator;
-import io.github.asdru22.fridium.combat.Healing;
-import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
-import io.github.asdru22.fridium.combat.Cooldowns;
-import io.github.asdru22.fridium.components.ability.CooldownsComponent;
-import io.github.asdru22.fridium.components.ability.ManaComponent;
-import io.github.asdru22.fridium.components.combat.EffectsComponent;
-import io.github.asdru22.fridium.components.combat.HealthComponent;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
-import io.github.asdru22.fridium.components.net.NetIdComponent;
-import io.github.asdru22.fridium.components.net.PlayerInputComponent;
-import io.github.asdru22.fridium.content.effects.Effects;
-import io.github.asdru22.fridium.content.enemies.Enemies;
-import io.github.asdru22.fridium.content.npcs.Npcs;
-import io.github.asdru22.fridium.ecs.Component;
-import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
+import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.VitalsData;
-import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.combat.DeathSystem;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
 import java.util.SplittableRandom;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -129,11 +133,11 @@ class PersistenceTest {
         match.handle(connection, buy);
     }
 
-    private Protocol.EntityState seen(Match match, int connection, NetKind kind) {
+    private Protocol.EntityState seen(Match match, int connection, Predicate<Protocol.EntityState> wanted) {
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
         return Arrays.stream(outbox.to(connection, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> e.kind == kind).findFirst().orElse(null);
+            .filter(wanted).findFirst().orElse(null);
     }
 
     private static void interact(Match match, int connection, int id) {
@@ -150,7 +154,7 @@ class PersistenceTest {
         party.levelState(CAVE).use(MOB);
         for (var p : new Party[]{party, reloaded(party)}) {
             var match = entered(p, ANN, rows);
-            assertNotNull(seen(match, ANN, NetKind.ACTOR), "the other mob lives");
+            assertNotNull(seen(match, ANN, e -> e.kind == NetKind.ACTOR), "the other mob lives");
             assertEquals(1, Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
                 .filter(e -> e.kind == NetKind.ACTOR).count());
             match.leave(ANN);
@@ -175,8 +179,8 @@ class PersistenceTest {
             .addSystem(new DeathSystem())
             .addSystem(new MobClearSystem(party.levelState(CAVE)::use));
         var orc = EnemySpawner.spawn(world, Enemies.ORC, 2, 1)
-            .addComponent(SpawnMarkerComponent.class,
-                new SpawnMarkerComponent(MOB));
+            .addComponent(PlacedComponent.class,
+                new PlacedComponent(MOB));
         world.update(Network.TICK);
         assertFalse(party.levelState(CAVE).used(MOB));
         orc.getComponent(HealthComponent.class).orElseThrow().hurt(Double.MAX_VALUE);
@@ -189,12 +193,12 @@ class PersistenceTest {
         String[] rows = {"#####", "#PI.#", "#####"};
         var party = fresh(ANN);
         var match = entered(party, ANN, rows);
-        int item = seen(match, ANN, NetKind.ITEM).id;
+        int item = seen(match, ANN, e -> e.kind == NetKind.ITEM).id;
         for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
         interact(match, ANN, item);
         match.leave(ANN);
-        assertNull(seen(entered(party, ANN, rows), ANN, NetKind.ITEM));
-        assertNull(seen(entered(reloaded(party), ANN, rows), ANN, NetKind.ITEM));
+        assertNull(seen(entered(party, ANN, rows), ANN, e -> e.kind == NetKind.ITEM));
+        assertNull(seen(entered(reloaded(party), ANN, rows), ANN, e -> e.kind == NetKind.ITEM));
     }
 
     @Test
@@ -203,14 +207,14 @@ class PersistenceTest {
         var match = match(party, "#####", "#PC.#", "#####");
         match.enter(ANN, party.players().get(ANN));
         match.enter(BOB, party.players().get(BOB));
-        interact(match, ANN, seen(match, ANN, NetKind.CHEST).id);
-        assertNull(seen(match, ANN, NetKind.CHEST));
+        interact(match, ANN, seen(match, ANN, e -> SentProps.is(e, Props.CHEST)).id);
+        assertNull(seen(match, ANN, e -> SentProps.is(e, Props.CHEST)));
 
         var ann = match.leave(ANN).orElseThrow();
         match.enter(ANN_AGAIN, ann);
-        assertNull(seen(match, ANN_AGAIN, NetKind.CHEST), "no second roll for rejoining");
-        assertNotNull(seen(match, BOB, NetKind.CHEST));
-        assertNull(seen(entered(reloaded(party), ANN, "#####", "#PC.#", "#####"), ANN, NetKind.CHEST));
+        assertNull(seen(match, ANN_AGAIN, e -> SentProps.is(e, Props.CHEST)), "no second roll for rejoining");
+        assertNotNull(seen(match, BOB, e -> SentProps.is(e, Props.CHEST)));
+        assertNull(seen(entered(reloaded(party), ANN, "#####", "#PC.#", "#####"), ANN, e -> SentProps.is(e, Props.CHEST)));
     }
 
     /**
@@ -237,7 +241,7 @@ class PersistenceTest {
         var match = match(party, rows);
         match.enter(ANN, party.players().get(ANN));
         match.enter(BOB, party.players().get(BOB));
-        interact(match, ANN, seen(match, ANN, NetKind.CHEST).id);
+        interact(match, ANN, seen(match, ANN, e -> SentProps.is(e, Props.CHEST)).id);
         var mobs = mobs(match);
         assertEquals(2, mobs.size());
         mobs.get(0).getComponent(HealthComponent.class).orElseThrow().hurt(Double.MAX_VALUE);
@@ -270,8 +274,8 @@ class PersistenceTest {
         assertEquals(0.4, restored.current() / restored.max(), 1e-9, "as hurt as it was");
         again.enter(ANN, back.players().get(ANN));
         again.enter(BOB, back.players().get(BOB));
-        assertNull(seen(again, ANN, NetKind.CHEST), "the chest stays opened for Ann");
-        assertNotNull(seen(again, BOB, NetKind.CHEST));
+        assertNull(seen(again, ANN, e -> SentProps.is(e, Props.CHEST)), "the chest stays opened for Ann");
+        assertNotNull(seen(again, BOB, e -> SentProps.is(e, Props.CHEST)));
         assertEquals(annItems + 1, seenCount(again, ANN, NetKind.ITEM), "her loot and the public item");
         assertEquals(annCoins + 1, seenCount(again, ANN, NetKind.COIN));
         assertEquals(bobItems + 2, seenCount(again, BOB, NetKind.ITEM), "his own item and the public one");
@@ -424,7 +428,7 @@ class PersistenceTest {
      * Opens the chest of {@code match} as Ann; the ids of what came out.
      */
     private List<String> chestLoot(Match match) {
-        interact(match, ANN, seen(match, ANN, NetKind.CHEST).id);
+        interact(match, ANN, seen(match, ANN, e -> SentProps.is(e, Props.CHEST)).id);
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
         return Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
@@ -469,7 +473,7 @@ class PersistenceTest {
         party.levelState(CAVE).use(MOB);
         assertEquals(roll, reloaded(party).levelState(CAVE).rng(MOB, "mob").nextLong());
         assertNotEquals(roll, party.levelState(RoomId.spine(2)).rng(MOB, "mob").nextLong());
-        assertNotEquals(roll, party.levelState(CAVE).rng(new Marker(MarkerKind.CHEST, 1, 2), "mob").nextLong());
+        assertNotEquals(roll, party.levelState(CAVE).rng(new PlacedProp(Props.CHEST, 1, 2), "mob").nextLong());
         assertNotEquals(roll, party.levelState(CAVE).rng(MOB, "loot").nextLong(), "each roll of a marker is its own");
     }
 

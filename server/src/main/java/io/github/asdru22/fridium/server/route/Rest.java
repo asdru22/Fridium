@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.ContentKind;
 
 import java.util.List;
@@ -18,11 +18,11 @@ final class Rest implements Content {
 
     @Override
     public List<Cluster> clusters(RoomRequest request, SplittableRandom rng) {
-        return List.of(Cluster.of(new Piece(MarkerKind.CAMPFIRE, null, null, false)));
+        return List.of(Cluster.of(Piece.prop(Props.CAMPFIRE, null)));
     }
 
     @Override
     public boolean in(Level level) {
-        return !level.markers(MarkerKind.CAMPFIRE).isEmpty();
+        return !level.props(Props.CAMPFIRE).isEmpty();
     }
 }

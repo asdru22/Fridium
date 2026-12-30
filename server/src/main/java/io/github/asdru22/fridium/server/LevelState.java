@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.Placed;
 import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.random.Seeds;
@@ -20,8 +20,8 @@ import java.util.SplittableRandom;
  * One room's whole state: what the party did for good on its map (mobs killed, items taken, chests opened, and by
  * whom, tiles that changed), and, once the room was {@link #keep kept}, what lived and lay in it ({@link RoomContents}). It outlives each
  * {@link Match} on the map and goes into the save, so a cleared level stays cleared and a reload finds every room as
- * the party left it. What the map placed is kept by marker tile: the map says the rest, a tile has one marker at most,
- * and a tile still names the same thing after other markers were added to the map. While the party plays the room's
+ * the party left it. What the map placed is kept by its tile: the map says the rest, a tile has one thing at most,
+ * and a tile still names the same thing after others were added to the map. While the party plays the room's
  * depth its {@link Match} is kept ({@link Matches}) and is the room; this catches up with it before each save.
  */
 final class LevelState {
@@ -108,12 +108,12 @@ final class LevelState {
     }
 
     /**
-     * Random numbers for the roll called {@code roll} of {@code marker}, such as which mob it spawns: the same each
+     * Random numbers for the roll called {@code roll} of {@code thing}, such as which mob it spawns: the same each
      * time, so a mob that was not killed is the same mob when the party comes back. Each roll has its own, so one says
      * nothing of another.
      */
-    SplittableRandom rng(Marker marker, String roll) {
-        return new SplittableRandom(Seeds.of(Seeds.of(seed, marker.f(), marker.g()), roll));
+    SplittableRandom rng(Placed thing, String roll) {
+        return new SplittableRandom(Seeds.of(Seeds.of(seed, thing.f(), thing.g()), roll));
     }
 
     /**
@@ -134,50 +134,50 @@ final class LevelState {
     }
 
     /**
-     * The mob or item of {@code marker} is gone for good. Doing it again changes nothing.
+     * The mob or item of {@code thing} is gone for good. Doing it again changes nothing.
      */
-    void use(Marker marker) {
-        used.add(Tile.of(marker));
+    void use(Placed thing) {
+        used.add(Tile.of(thing));
     }
 
-    boolean used(Marker marker) {
-        return spent || used.contains(Tile.of(marker));
+    boolean used(Placed thing) {
+        return spent || used.contains(Tile.of(thing));
     }
 
     /**
-     * The player with id {@code uid} opened the chest of {@code marker}.
+     * The player with id {@code uid} opened the chest of {@code thing}.
      */
-    void open(Marker marker, String uid) {
-        open(Tile.of(marker), uid);
+    void open(Placed thing, String uid) {
+        open(Tile.of(thing), uid);
     }
 
     private void open(Tile tile, String uid) {
         opened.computeIfAbsent(tile, t -> new LinkedHashSet<>()).add(uid);
     }
 
-    boolean opened(Marker marker, String uid) {
-        return opened.getOrDefault(Tile.of(marker), Set.of()).contains(uid);
+    boolean opened(Placed thing, String uid) {
+        return opened.getOrDefault(Tile.of(thing), Set.of()).contains(uid);
     }
 
     /**
-     * What the merchant of {@code marker} sells, or empty before its first {@link #stock(Marker, Stock) stock}.
+     * What the merchant of {@code thing} sells, or empty before its first {@link #stock(Placed, Stock) stock}.
      */
-    Optional<Stock> stock(Marker marker) {
-        return Optional.ofNullable(stocks.get(Tile.of(marker)));
+    Optional<Stock> stock(Placed thing) {
+        return Optional.ofNullable(stocks.get(Tile.of(thing)));
     }
 
     /**
-     * The merchant of {@code marker} sells {@code stock} from now on.
+     * The merchant of {@code thing} sells {@code stock} from now on.
      */
-    void stock(Marker marker, Stock stock) {
-        stocks.put(Tile.of(marker), stock);
+    void stock(Placed thing, Stock stock) {
+        stocks.put(Tile.of(thing), stock);
     }
 
     /**
-     * The campfire of {@code marker} healed the hero of the player with id {@code uid}.
+     * The campfire of {@code thing} healed the hero of the player with id {@code uid}.
      */
-    void warm(Marker marker, String uid) {
-        warm(Tile.of(marker), uid);
+    void warm(Placed thing, String uid) {
+        warm(Tile.of(thing), uid);
     }
 
     private void warm(Tile tile, String uid) {
@@ -185,10 +185,10 @@ final class LevelState {
     }
 
     /**
-     * Ids of the players whose heroes the campfire of {@code marker} healed.
+     * Ids of the players whose heroes the campfire of {@code thing} healed.
      */
-    Set<String> warmed(Marker marker) {
-        return Set.copyOf(warmed.getOrDefault(Tile.of(marker), Set.of()));
+    Set<String> warmed(Placed thing) {
+        return Set.copyOf(warmed.getOrDefault(Tile.of(thing), Set.of()));
     }
 
     /**
@@ -275,11 +275,11 @@ final class LevelState {
     }
 
     /**
-     * A tile of the level; that of a marker names it on its map.
+     * A tile of the level; that of something the map placed names it there.
      */
     record Tile(int f, int g) {
-        static Tile of(Marker marker) {
-            return new Tile(marker.f(), marker.g());
+        static Tile of(Placed thing) {
+            return new Tile(thing.f(), thing.g());
         }
 
         GameSave.SavedTile toSave() {

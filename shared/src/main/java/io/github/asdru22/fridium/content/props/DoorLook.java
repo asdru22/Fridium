@@ -1,4 +1,4 @@
-package io.github.asdru22.fridium.entities;
+package io.github.asdru22.fridium.content.props;
 
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;

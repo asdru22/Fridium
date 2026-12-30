@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.systems.net;
 
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.components.level.DoorStateComponent;
-import io.github.asdru22.fridium.entities.DoorLook;
+import io.github.asdru22.fridium.content.props.DoorLook;
 import io.github.asdru22.fridium.sprites.Sprites;
 import org.junit.jupiter.api.Test;
 

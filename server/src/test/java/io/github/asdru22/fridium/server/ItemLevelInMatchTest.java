@@ -1,27 +1,31 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.components.combat.HealthComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
-import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
+import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.loot.LootPlace;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -67,12 +71,12 @@ class ItemLevelInMatchTest {
         return found;
     }
 
-    private void click(Match match, NetKind kind) {
+    private void click(Match match, Predicate<Protocol.EntityState> wanted) {
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
         var interact = new Protocol.Interact();
         interact.id = Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> e.kind == kind).findFirst().orElseThrow().id;
+            .filter(wanted).findFirst().orElseThrow().id;
         match.handle(ANN, interact);
         match.tick(Network.TICK);
     }
@@ -83,7 +87,7 @@ class ItemLevelInMatchTest {
             var party = fresh();
             var match = match(party, depth);
             assertEquals(List.of(depth), floor(match).stream().map(ItemInstance::level).toList(), "the one placed");
-            click(match, NetKind.CHEST);
+            click(match, e -> SentProps.is(e, Props.CHEST));
             assertEquals(2, floor(match).size());
 
             // One orc in 12 or so drops something.
@@ -108,7 +112,7 @@ class ItemLevelInMatchTest {
         var party = fresh();
         var match = match(party, 5);
         for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
-        click(match, NetKind.ITEM);
+        click(match, e -> e.kind == NetKind.ITEM);
         var sheet = party.players().get(ANN).sheet;
         var item = sheet.inventory().get(0).orElseThrow();
         assertEquals(5, item.level());

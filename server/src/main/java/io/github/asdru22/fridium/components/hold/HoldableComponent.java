@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.components.hold;
 
+import io.github.asdru22.fridium.content.props.PropDef;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.physics.Reach;
 
@@ -12,4 +13,10 @@ import io.github.asdru22.fridium.physics.Reach;
  * @param rule    what else the hold needs, which is what tells one kind of thing from another
  */
 public record HoldableComponent(float seconds, Reach.Range reach, HoldRule rule) implements Component {
+    /**
+     * A {@code prop}, held as long and from as close as it says.
+     */
+    public HoldableComponent(PropDef prop, HoldRule rule) {
+        this(prop.hold().seconds(), prop.reach(), rule);
+    }
 }

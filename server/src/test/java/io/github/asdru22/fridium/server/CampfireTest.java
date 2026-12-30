@@ -2,14 +2,13 @@ package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.level.TombstoneComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
-import io.github.asdru22.fridium.entities.Campfire;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
@@ -17,6 +16,7 @@ import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -71,7 +71,7 @@ class CampfireTest {
     }
 
     private static void besideFire(Match match, Player player) {
-        var fire = match.level().markers(MarkerKind.CAMPFIRE).getFirst();
+        var fire = match.level().props(Props.CAMPFIRE).getFirst();
         player.hero.getComponent(TransformComponent.class).orElseThrow().pos.set(fire.f() - 1, fire.g(), 1);
     }
 
@@ -94,11 +94,11 @@ class CampfireTest {
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
         return Arrays.stream(outbox.to(connection, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> e.kind == NetKind.CAMPFIRE).toList();
+            .filter(e -> SentProps.is(e, Props.CAMPFIRE)).toList();
     }
 
-    private void assertSees(Match match, int connection, String look) {
-        assertEquals(List.of(look), seenBy(match, connection).stream().map(e -> e.look).toList());
+    private void assertSees(Match match, int connection, String names) {
+        assertEquals(Collections.singletonList(names), seenBy(match, connection).stream().map(e -> e.names).toList());
     }
 
     /**
@@ -117,28 +117,28 @@ class CampfireTest {
     void itHealsHalfOfTheHerosOwnHealthOnceAndSaysSoToThatPlayerOnly() {
         var party = fresh();
         var match = entered(party);
-        assertSees(match, ANN, Campfire.FIRE);
+        assertSees(match, ANN, null);
         hurtTo(party, ANN, 0.2);
         hurtTo(party, BOB, 0.3);
         match.takeSaveDue();
-        hold(match, ANN, Campfire.HOLD / 2);
+        hold(match, ANN, Props.CAMPFIRE.hold().seconds() / 2);
         assertEquals(0.2, health(party, ANN).current() / health(party, ANN).max(), 0.05, "let go too soon");
         assertFalse(match.takeSaveDue());
 
-        hold(match, ANN, Campfire.HOLD + 0.1f);
+        hold(match, ANN, Props.CAMPFIRE.hold().seconds() + 0.1f);
         assertEquals(0.7, health(party, ANN).current() / health(party, ANN).max(), 0.05);
         assertEquals(0.3, health(party, BOB).current() / health(party, BOB).max(), 0.05, "nobody else is healed");
         assertTrue(match.takeSaveDue(), "saved at once, so closing the game never brings it back");
-        assertSees(match, ANN, Campfire.ASHES);
-        assertSees(match, BOB, Campfire.FIRE);
+        assertSees(match, ANN, Props.ASHES);
+        assertSees(match, BOB, null);
 
         double before = health(party, ANN).current();
         outbox.clear();
-        hold(match, ANN, 2 * Campfire.HOLD);
+        hold(match, ANN, 2 * Props.CAMPFIRE.hold().seconds());
         assertEquals(before, health(party, ANN).current(), health(party, ANN).max() * 0.1, "only once");
         assertTrue(outbox.to(ANN, Protocol.Denied.class).isEmpty(), "ashes speak for themselves");
 
-        hold(match, BOB, Campfire.HOLD + 0.1f);
+        hold(match, BOB, Props.CAMPFIRE.hold().seconds() + 0.1f);
         assertEquals(0.8, health(party, BOB).current() / health(party, BOB).max(), 0.05, "each hero has its own use");
     }
 
@@ -150,26 +150,26 @@ class CampfireTest {
         var party = fresh();
         var match = entered(party);
         hurtTo(party, ANN, 0.9);
-        hold(match, ANN, 3 * Campfire.HOLD);
+        hold(match, ANN, 3 * Props.CAMPFIRE.hold().seconds());
         assertEquals(health(party, ANN).max(), health(party, ANN).current(), 1e-6);
         assertTrue(outbox.to(ANN, Protocol.Denied.class).isEmpty());
-        assertSees(match, ANN, Campfire.ASHES);
+        assertSees(match, ANN, Props.ASHES);
     }
 
     @Test
     void aHeroAtFullHealthIsRefusedAndKeepsItsUse() {
         var party = fresh();
         var match = entered(party);
-        assertSees(match, ANN, Campfire.FIRE);
+        assertSees(match, ANN, null);
         // The merchant rolled its stock as the party came in, which is saved.
         match.takeSaveDue();
-        hold(match, ANN, Campfire.HOLD + 0.5f);
+        hold(match, ANN, Props.CAMPFIRE.hold().seconds() + 0.5f);
         assertEquals(List.of(Txt.CAMPFIRE_FULL_HEALTH),
             outbox.to(ANN, Protocol.Denied.class).stream().map(d -> d.reason).toList());
         assertFalse(match.takeSaveDue());
-        assertSees(match, ANN, Campfire.FIRE);
+        assertSees(match, ANN, null);
         hurtTo(party, ANN, 0.2);
-        hold(match, ANN, Campfire.HOLD + 0.1f);
+        hold(match, ANN, Props.CAMPFIRE.hold().seconds() + 0.1f);
         assertEquals(0.7, health(party, ANN).current() / health(party, ANN).max(), 0.05);
     }
 
@@ -178,11 +178,11 @@ class CampfireTest {
         var party = fresh();
         var match = entered(party);
         hurtTo(party, ANN, 0.2);
-        hold(match, ANN, Campfire.HOLD + 0.1f);
+        hold(match, ANN, Props.CAMPFIRE.hold().seconds() + 0.1f);
         var ann = match.leave(ANN).orElseThrow();
         match.enter(ANN_AGAIN, ann);
-        assertSees(match, ANN_AGAIN, Campfire.ASHES);
-        assertSees(match, BOB, Campfire.FIRE);
+        assertSees(match, ANN_AGAIN, Props.ASHES);
+        assertSees(match, BOB, null);
     }
 
     @Test
@@ -190,11 +190,11 @@ class CampfireTest {
         var party = fresh();
         var match = entered(party);
         hurtTo(party, ANN, 0.2);
-        hold(match, ANN, Campfire.HOLD + 0.1f);
+        hold(match, ANN, Props.CAMPFIRE.hold().seconds() + 0.1f);
         var again = entered(reloaded(party));
-        assertSees(again, ANN, Campfire.ASHES);
-        assertSees(again, BOB, Campfire.FIRE);
-        assertSees(entered(reloaded(reloaded(party))), ANN, Campfire.ASHES);
+        assertSees(again, ANN, Props.ASHES);
+        assertSees(again, BOB, null);
+        assertSees(entered(reloaded(reloaded(party))), ANN, Props.ASHES);
     }
 
     @Test
@@ -207,7 +207,7 @@ class CampfireTest {
             match.tick(Network.TICK);
         assertTrue(bob.dead());
         hurtTo(party, ANN, 0.2);
-        hold(match, ANN, Campfire.HOLD + 0.1f);
+        hold(match, ANN, Props.CAMPFIRE.hold().seconds() + 0.1f);
         assertTrue(bob.dead());
         assertTrue(match.world().first(TombstoneComponent.class).isPresent());
     }

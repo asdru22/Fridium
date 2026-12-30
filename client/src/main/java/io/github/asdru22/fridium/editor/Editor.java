@@ -1,11 +1,5 @@
 package io.github.asdru22.fridium.editor;
 
-import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.MarkerKind;
-import io.github.asdru22.fridium.render.PixelKit;
-import io.github.asdru22.fridium.strings.Txt;
-import io.github.asdru22.fridium.text.Text;
-import io.github.asdru22.fridium.IsoView;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.MathUtils;
@@ -13,9 +7,16 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.looks.ClientSprites;
+import io.github.asdru22.fridium.render.PixelKit;
+import io.github.asdru22.fridium.strings.Txt;
+import io.github.asdru22.fridium.text.Text;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -84,10 +85,11 @@ public final class Editor implements Disposable {
      * Edits {@code map}, saved before as {@code name}, or a new map when {@code name} is null.
      */
     public Editor(PixelKit kit, ClientSprites sprites, EditorMap map, String name) {
-        var looks = new MarkerLooks(sprites);
+        var looks = new PlacedLooks(new MarkerLooks(sprites), new PropLooks(sprites.props()));
         var tools = new ArrayList<Tool>();
         for (var block : Blocks.all()) tools.add(new BlockTool(block, sprites.tiles()));
         for (var kind : MarkerKind.values()) tools.add(new MarkerTool(kind, looks));
+        for (var prop : Props.placeable()) tools.add(new PropTool(prop, looks));
         session = new EditorSession(map, tools, name);
         rotation = new IsoView((map.width() - 1) / 2f, (map.height() - 1) / 2f);
         focus = new Vector2((map.width() - 1) / 2f, (map.height() - 1) / 2f);

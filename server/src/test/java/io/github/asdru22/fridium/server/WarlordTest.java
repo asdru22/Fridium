@@ -7,32 +7,33 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.RushEnd;
 import io.github.asdru22.fridium.components.ai.CalledComponent;
-import io.github.asdru22.fridium.components.ai.ReinforcementsComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
-import io.github.asdru22.fridium.components.physics.FacingComponent;
-import io.github.asdru22.fridium.components.combat.BossComponent;
 import io.github.asdru22.fridium.components.ai.CommittedComponent;
+import io.github.asdru22.fridium.components.ai.ReinforcementsComponent;
+import io.github.asdru22.fridium.components.combat.BossComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
 import io.github.asdru22.fridium.components.combat.RushComponent;
 import io.github.asdru22.fridium.components.combat.SlamComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.StunnedComponent;
-import io.github.asdru22.fridium.components.progression.XpDropComponent;
-import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.npc.NpcComponent;
 import io.github.asdru22.fridium.components.npc.VisitComponent;
+import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.PropDef;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -40,6 +41,7 @@ import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
@@ -269,7 +271,7 @@ class WarlordTest {
         for (var orc : living) {
             assertFalse(orc.hasComponent(LootComponent.class));
             assertFalse(orc.hasComponent(XpDropComponent.class));
-            assertFalse(orc.hasComponent(SpawnMarkerComponent.class));
+            assertFalse(orc.hasComponent(PlacedComponent.class));
         }
 
         assertTrue(onward(fight).shut);
@@ -367,14 +369,14 @@ class WarlordTest {
      * Chests in what player {@code c} is sent now.
      */
     private static long chestsSeen(BossFight fight, int c) {
-        return seen(fight, c, NetKind.CHEST);
+        return seen(fight, c, Props.CHEST);
     }
 
-    private static long seen(BossFight fight, int c, NetKind kind) {
+    private static long seen(BossFight fight, int c, PropDef prop) {
         fight.outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) fight.match.tick(Network.TICK);
         return Arrays.stream(fight.outbox.to(c, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> e.kind == kind).count();
+            .filter(e -> SentProps.is(e, prop)).count();
     }
 
     private static void open(BossFight fight, int c, int id) {
@@ -419,7 +421,7 @@ class WarlordTest {
         var druid = fight.match.world().first(NpcComponent.class).orElseThrow();
         var at = BossFight.pos(druid);
         BossFight.pos(fight.hero(1)).set(at.x, at.y, 1);
-        assertEquals(0, seen(fight, 1, NetKind.NPC), "hidden");
+        assertEquals(0, seen(fight, 1, Props.NPC), "hidden");
         for (int guess = 0; guess < 50; guess++) open(fight, 1, guess);
         druid.getComponent(NetIdComponent.class).ifPresent(id -> open(fight, 1, id.id()));
         assertFalse(fight.hero(1).hasComponent(VisitComponent.class), "whoever asks for him anyway");
@@ -427,7 +429,7 @@ class WarlordTest {
         var boss = BossFight.health(fight.boss());
         boss.hurt(boss.current());
         fight.match.tick(Network.TICK);
-        assertEquals(1, seen(fight, 1, NetKind.NPC));
+        assertEquals(1, seen(fight, 1, Props.NPC));
         open(fight, 1, druid.getComponent(NetIdComponent.class).orElseThrow().id());
         assertTrue(fight.hero(1).hasComponent(VisitComponent.class));
         assertEquals(Npcs.DRUID.id(), fight.outbox.to(1, Protocol.NpcVisit.class).getLast().kind);

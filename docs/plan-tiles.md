@@ -17,7 +17,7 @@ networked. Each step updates the `docs/claude/*.md` files it makes stale and add
 | 2 (done) | Block states for paths and bridges | medium |
 | 3 (done) | Decorations become blocks, new map format | medium |
 | 4 (done) | Block behaviours: pillars, spikes, vases | large |
-| 5 | One definition for all props | large |
+| 5 (done) | One definition for all props | large |
 | 6 | Props sent only when they change | medium |
 
 Steps 1 to 4 build on each other. Step 5 needs step 3 (the map format), step 6 needs step 5.
@@ -230,6 +230,18 @@ what is a block nobody bumps into.
 - The editor has one `PropTool`. Its pictures come from the definition, and `MarkerLooks` keeps hero, mob and item.
 - To go over, as they ask for a `MarkerKind` that goes: `Place`, `RoomFit`, `Trader`, `Rest`, `Loot`, `Piece`, `MapFill`,
   `AreaPlaces`, `DoorSpot`, `CastleGenerator`, `Level.parse`.
+
+**As built**
+- `MarkerKind.Ref` is `content/level/Ref`, as props name things too. What a map places is a `Placed`: a `Marker` or a
+  `PlacedProp`, one per tile. Only props turn.
+- `EntityState` got `names`, what a prop names (an NPC's id, a door's look, a player for a grave), as `look` names the
+  `PropDef`.
+- What a prop is drawn as is a `PropLook`, asked with what it names, so an NPC, a totem, a door and a campfire need no
+  sprite code of their own. What is left are five small `PropPart`s, the NPC's name among them.
+- The minimap's dots are no enum any more: a prop's colour is in its definition.
+- `Door`, `Chest`, `Campfire`, `Npc` and `Tombstone` and the hold rules moved to `server`, as clients no longer read their
+  reach from them.
+- No version was raised: rooms are laid out as before.
 
 **Tests**
 - Every `PropDef` has its sprites, and every placeable one a spawner and a tool.

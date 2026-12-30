@@ -18,17 +18,18 @@ interface ReplicaVisuals {
     void build(World world, Entity e, Protocol.EntityState s, boolean own);
 
     /**
-     * Heard where one appears during play, not for those already there when the level starts; null for nothing.
+     * Heard where one that looks {@code look} ({@link Protocol.EntityState#look}) appears during play, not for those
+     * already there when the level starts; null for nothing.
      */
-    default SoundRef arrival() {
+    default SoundRef arrival(String look) {
         return null;
     }
 
     /**
-     * Heard where one was when it is gone from this client's view, unless the client takes it away itself, as an item
-     * picked up; null for nothing.
+     * Heard where one that looked {@code look} was when it is gone from this client's view, unless the client takes it
+     * away itself, as an item picked up; null for nothing.
      */
-    default SoundRef departure() {
+    default SoundRef departure(String look) {
         return null;
     }
 }

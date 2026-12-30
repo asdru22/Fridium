@@ -22,7 +22,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Draws the map the creative mode edits through its {@link IsoView}: every block, every marker as a picture of
+ * Draws the map the creative mode edits through its {@link IsoView}: every block, every prop, and every marker as a picture of
  * what appears there, back to front, and a faint diamond on each tile of the canvas with no block so its edges show.
  * The block under the cursor is lit, and what a click would put down is drawn faintly where it would go. Floating
  * blocks cast their {@link FloatShadows shadows} as in game.
@@ -39,13 +39,13 @@ final class EditorRenderer implements Disposable {
     private static final float LIT_ALPHA = 0.35f;
     private static final float HOLE_ALPHA = 0.18f;
     /**
-     * Alpha kept by a marker seen from behind, which the game does not draw, so it can still be found and turned.
+     * Alpha kept by a prop seen from behind, which the game does not draw, so it can still be found and turned.
      */
     private static final float BEHIND_ALPHA = 0.35f;
     /**
-     * Depth added to a marker, so it is drawn after the top block of its tile at the same spot.
+     * Depth added to a marker or prop, so it is drawn after the top block of its tile at the same spot.
      */
-    private static final float MARKER_BIAS = 0.01f;
+    private static final float PLACED_BIAS = 0.01f;
     /**
      * Depth added to a floating block's shadow, so it is drawn after the block it lies on.
      */
@@ -53,7 +53,7 @@ final class EditorRenderer implements Disposable {
 
     private final SpriteBatch batch;
     private final TileSprites tiles;
-    private final MarkerLooks looks;
+    private final PlacedLooks looks;
     /**
      * Outline of a tile's top face, 16x8 pixels, for holes.
      */
@@ -63,7 +63,7 @@ final class EditorRenderer implements Disposable {
     private final Vector2 view = new Vector2();
     private final Vector2 offset = new Vector2();
 
-    EditorRenderer(SpriteBatch batch, TileSprites tiles, MarkerLooks looks) {
+    EditorRenderer(SpriteBatch batch, TileSprites tiles, PlacedLooks looks) {
         this.batch = batch;
         this.tiles = tiles;
         this.looks = looks;
@@ -125,12 +125,12 @@ final class EditorRenderer implements Disposable {
             queue.add(new Draw(mask, view.x, view.y, s.surface(),
                 Iso.depth(view.x, view.y, s.surface() - 1) + SHADOW_BIAS, shadows.alpha(s), false, true));
         }
-        for (var m : map.markers()) {
-            rotation.toView(m.f(), m.g(), view);
-            float top = map.top(m.f(), m.g());
-            var facing = looks.facing(m.kind(), m.turn());
+        for (var thing : map.things()) {
+            rotation.toView(thing.f(), thing.g(), view);
+            float top = map.top(thing.f(), thing.g());
+            var facing = thing.facing();
             var inView = facing == null ? null : rotation.facing(facing);
-            queue.add(actor(looks.of(m.kind(), map, m.ref(), inView), view.x, view.y, top, 1, inView));
+            queue.add(actor(looks.of(thing, map, inView), view.x, view.y, top, 1, inView));
         }
         if (ghost != null) {
             rotation.toView(ghost.f(), ghost.g(), view);
@@ -149,12 +149,12 @@ final class EditorRenderer implements Disposable {
     }
 
     /**
-     * A marker's picture, faint when {@code facing} (in the view; null for one that looks the same from everywhere)
+     * A marker's or prop's picture, faint when {@code facing} (in the view; null for one that looks the same from everywhere)
      * looks away, as the game hides it behind its wall.
      */
     private static Draw actor(TextureRegion region, float f, float g, float h, float alpha, Direction facing) {
         if (facing != null && facing.back) alpha *= BEHIND_ALPHA;
-        return new Draw(region, f, g, h, Iso.depth(f, g, h) + MARKER_BIAS, alpha, false);
+        return new Draw(region, f, g, h, Iso.depth(f, g, h) + PLACED_BIAS, alpha, false);
     }
 
     private void draw(Draw d, float scale) {

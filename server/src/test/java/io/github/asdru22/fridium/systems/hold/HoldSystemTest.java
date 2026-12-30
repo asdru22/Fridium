@@ -9,11 +9,12 @@ import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.props.DoorLook;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Door;
-import io.github.asdru22.fridium.entities.DoorLook;
 import io.github.asdru22.fridium.entities.Tombstone;
 import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Nested;
@@ -29,7 +30,7 @@ class HoldSystemTest {
     private static final int DOOR = 7;
     private static final int GRAVE = 8;
     /**
-     * Exact in binary, so {@link Door#HOLD} (8 steps) and {@link Tombstone#REVIVE} (40) are whole numbers of steps.
+     * Exact in binary, so the holds of {@link Props#DOOR} (8 steps) and {@link Props#GRAVE} (40) are whole numbers of steps.
      */
     private static final float STEP = 0.125f;
     private final List<Entity> done = new ArrayList<>();
@@ -51,7 +52,7 @@ class HoldSystemTest {
     private final Entity hero = world.spawn()
         .addComponent(PlayerInputComponent.class, new PlayerInputComponent())
         .addComponent(TransformComponent.class, new TransformComponent(1, 1, Level.FLOOR_H));
-    private final Entity door = withId(Door.spawn(world, CAVE, DoorLook.WOODEN, true, 2, 1, Door.facing(0)), DOOR);
+    private final Entity door = withId(Door.spawn(world, CAVE, DoorLook.WOODEN, true, 2, 1, Props.DOOR.facing(0)), DOOR);
     private final Entity grave = withId(Tombstone.spawn(world, "Ann", 1, 2), GRAVE);
 
     private static Entity withId(Entity e, int id) {
@@ -122,7 +123,7 @@ class HoldSystemTest {
 
         @Test
         void anEntranceIsNeverHeld() {
-            var entrance = withId(Door.spawn(world, CAVE, DoorLook.GATE, false, 2, 1, Door.facing(0)), DOOR + 10);
+            var entrance = withId(Door.spawn(world, CAVE, DoorLook.GATE, false, 2, 1, Props.DOOR.facing(0)), DOOR + 10);
             hold(DOOR + 10, 30);
             assertTrue(done.isEmpty());
             assertTrue(refused.isEmpty());

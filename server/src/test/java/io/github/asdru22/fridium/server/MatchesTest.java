@@ -1,26 +1,27 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
-import io.github.asdru22.fridium.content.items.PaladinWeapons;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.items.ItemInstance;
-import io.github.asdru22.fridium.components.combat.HealthComponent;
-import io.github.asdru22.fridium.components.progression.XpDropComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
-import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.BuiltRoom;
 import io.github.asdru22.fridium.server.route.Content;
@@ -28,8 +29,8 @@ import io.github.asdru22.fridium.server.route.GeneratedRooms;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.route.RoomRequest;
 import io.github.asdru22.fridium.server.route.RoomSource;
-import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
+import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Test;
@@ -144,14 +145,14 @@ class MatchesTest {
         var b = Level.builder(level.width(), level.height());
         for (int f = 0; f < level.width(); f++) for (int g = 0; g < level.height(); g++) b.column(f, g, level.column(f, g));
         level.pools().forEach(b::pool);
-        level.markers().forEach(b::mark);
+        level.placed().forEach(b::put);
         int f = 1;
         while (taken(level, f)) f++;
-        return b.mark(new Marker(MarkerKind.NPC, f, 1, npc.id())).build();
+        return b.place(new PlacedProp(Props.NPC, f, 1, npc.id())).build();
     }
 
     private static boolean taken(Level level, int f) {
-        return level.markers().stream().anyMatch(marker -> marker.f() == f);
+        return level.placed().stream().anyMatch(placed -> placed.f() == f);
     }
 
     private Player player(int connection) {
@@ -168,7 +169,7 @@ class MatchesTest {
     }
 
     private int doorSeenBy(int connection) {
-        return seenBy(connection).stream().filter(e -> e.kind == NetKind.DOOR).findFirst().orElseThrow().id;
+        return seenBy(connection).stream().filter(e -> SentProps.is(e, Props.DOOR)).findFirst().orElseThrow().id;
     }
 
     private long heroesSeenBy(int connection) {
@@ -194,7 +195,7 @@ class MatchesTest {
         for (int c : new int[]{ANN, BOB}) if (player(c) != null && player(c).hero != null) standAt(c, f == 1 ? 2 : f - 1);
         tickSnapshots(matches);
         var input = new Protocol.Input();
-        input.held = seenBy(connection).stream().filter(e -> e.kind == NetKind.DOOR && Math.round(e.f) == f)
+        input.held = seenBy(connection).stream().filter(e -> SentProps.is(e, Props.DOOR) && Math.round(e.f) == f)
             .findFirst().orElseThrow().id;
         Asks.input(matches, connection, input);
         var from = matches.match();
@@ -221,7 +222,7 @@ class MatchesTest {
      * Kills every mob of the map in the party's room, as a fight shuts doors until then ({@link LockedDoorsTest}).
      */
     private static void clear(Matches matches) {
-        matches.match().world().each(SpawnMarkerComponent.class, HealthComponent.class,
+        matches.match().world().each(PlacedComponent.class, HealthComponent.class,
             (mob, health) -> health.hurt(Double.MAX_VALUE));
         matches.tick(Network.TICK);
     }
@@ -307,7 +308,7 @@ class MatchesTest {
         standAt(ANN, 4);
         tickSnapshots(matches);
         var click = new Protocol.Interact();
-        click.id = seenBy(ANN).stream().filter(e -> e.kind == NetKind.NPC).findFirst().orElseThrow().id;
+        click.id = seenBy(ANN).stream().filter(e -> SentProps.is(e, Props.NPC)).findFirst().orElseThrow().id;
         matches.handle(ANN, click);
         matches.tick(Network.TICK);
         assertEquals(click.id, outbox.to(ANN, Protocol.NpcVisit.class).getLast().npc);

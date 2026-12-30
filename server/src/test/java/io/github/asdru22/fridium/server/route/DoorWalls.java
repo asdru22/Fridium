@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.level.area.DoorSpot;
 import io.github.asdru22.fridium.level.area.Spot;
 
@@ -24,7 +24,7 @@ final class DoorWalls {
      */
     static void assertOnlyBehindDoors(Level level, String room) {
         var behind = new HashSet<Spot>();
-        for (var door : level.markers(MarkerKind.DOOR))
+        for (var door : level.props(Props.DOOR))
             behind.addAll(new DoorSpot(new Spot(door.f(), door.g()), door.turn()).wall());
         for (int f = 0; f < level.width(); f++)
             for (int g = 0; g < level.height(); g++) {

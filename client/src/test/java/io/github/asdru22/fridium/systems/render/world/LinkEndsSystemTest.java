@@ -18,7 +18,7 @@ class LinkEndsSystemTest {
 
     private Entity replica(int id, float f) {
         return world.spawn()
-            .addComponent(ReplicaComponent.class, new ReplicaComponent(id, NetKind.ACTOR, 0))
+            .addComponent(ReplicaComponent.class, new ReplicaComponent(id, NetKind.ACTOR, null, 0))
             .addComponent(TransformComponent.class, new TransformComponent(f, 1, 1));
     }
 

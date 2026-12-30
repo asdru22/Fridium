@@ -7,27 +7,28 @@ import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.components.npc.NpcComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Placed;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
-import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
+import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -113,7 +114,7 @@ class BossCrossingTest {
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) matches.tick(Network.TICK);
         var input = new Protocol.Input();
         input.held = Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> e.kind == NetKind.DOOR && Math.hypot(e.f - at.x, e.g - at.y) < 0.5).findFirst().orElseThrow().id;
+            .filter(e -> SentProps.is(e, Props.DOOR) && Math.hypot(e.f - at.x, e.g - at.y) < 0.5).findFirst().orElseThrow().id;
         Asks.input(matches, ANN, input);
         for (int i = 0; i < 2 * Network.TICK_RATE && matches.match() == from; i++) {
             // The fight is not what is tested: nobody dies on the way out.
@@ -130,17 +131,17 @@ class BossCrossingTest {
     /**
      * The mobs that live in the party's room, by the marker each came from.
      */
-    private Set<Marker> living() {
-        var living = new HashSet<Marker>();
-        matches.match().world().each(SpawnMarkerComponent.class, HealthComponent.class, (from, health) -> {
-            if (!health.isDead()) living.add(from.marker());
+    private Set<Placed> living() {
+        var living = new HashSet<Placed>();
+        matches.match().world().each(PlacedComponent.class, HealthComponent.class, (from, health) -> {
+            if (!health.isDead()) living.add(from.as());
         });
         return living;
     }
 
     private void killMobs(int count) {
         var mobs = new ArrayList<Entity>();
-        matches.match().world().eachEntity(SpawnMarkerComponent.class, HealthComponent.class, (e, m, h) -> mobs.add(e));
+        matches.match().world().eachEntity(PlacedComponent.class, HealthComponent.class, (e, m, h) -> mobs.add(e));
         for (var mob : mobs.subList(0, count)) mob.getComponent(HealthComponent.class).orElseThrow().hurt(Double.MAX_VALUE);
         matches.tick(Network.TICK);
     }
@@ -310,7 +311,7 @@ class BossCrossingTest {
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) matches.tick(Network.TICK);
         return Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> e.kind == NetKind.NPC).count();
+            .filter(e -> SentProps.is(e, Props.NPC)).count();
     }
 
     /**
@@ -373,7 +374,7 @@ class BossCrossingTest {
         atTheCampfire();
         cross(BOSS);
         var level = matches.match().level();
-        assertEquals(1, level.markers(MarkerKind.CHEST).size());
-        assertEquals(List.of("entrance", "onward"), level.markers(MarkerKind.DOOR).stream().map(Marker::ref).sorted().toList());
+        assertEquals(1, level.props(Props.CHEST).size());
+        assertEquals(List.of("entrance", "onward"), level.props(Props.DOOR).stream().map(PlacedProp::ref).sorted().toList());
     }
 }

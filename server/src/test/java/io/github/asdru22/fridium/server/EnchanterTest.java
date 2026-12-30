@@ -15,8 +15,10 @@ import io.github.asdru22.fridium.content.items.Armor;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.Item;
@@ -60,9 +62,9 @@ class EnchanterTest {
         var b = Level.builder(16, 4);
         for (int f = 0; f < 16; f++) for (int g = 0; g < 4; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         return b.mark(new Marker(MarkerKind.HERO, 1, 1))
-            .mark(new Marker(MarkerKind.NPC, 2, 1, Npcs.ENCHANTER.id()))
-            .mark(new Marker(MarkerKind.NPC, 1, 2, Npcs.MERCHANT.id()))
-            .mark(new Marker(MarkerKind.NPC, 14, 1, Npcs.ENCHANTER.id())).build();
+            .place(new PlacedProp(Props.NPC, 2, 1, Npcs.ENCHANTER.id()))
+            .place(new PlacedProp(Props.NPC, 1, 2, Npcs.MERCHANT.id()))
+            .place(new PlacedProp(Props.NPC, 14, 1, Npcs.ENCHANTER.id())).build();
     }
 
     /**

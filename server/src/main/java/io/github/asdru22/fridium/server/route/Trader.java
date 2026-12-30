@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.ContentKind;
 
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.SplittableRandom;
 record Trader(ContentKind kind, NpcDef who) implements Content {
     @Override
     public List<Cluster> clusters(RoomRequest request, SplittableRandom rng) {
-        return List.of(Cluster.of(Piece.npc(who)));
+        return List.of(Cluster.of(Piece.prop(Props.NPC, who.id())));
     }
 
     @Override
@@ -28,6 +28,6 @@ record Trader(ContentKind kind, NpcDef who) implements Content {
 
     @Override
     public boolean in(Level level) {
-        return level.markers(MarkerKind.NPC).stream().anyMatch(at -> who.id().equals(at.ref()));
+        return level.props(Props.NPC).stream().anyMatch(at -> who.id().equals(at.ref()));
     }
 }

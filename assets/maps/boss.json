@@ -1,5 +1,5 @@
 {
-"format": 3,
+"format": 4,
 "width": 25,
 "height": 25,
 "room": { "slot": "boss", "from": 1, "to": 0, "weight": 1 },
@@ -44,10 +44,12 @@
 	{ "kind": "hero", "f": 22, "g": 3 },
 	{ "kind": "hero", "f": 22, "g": 5 },
 	{ "kind": "hero", "f": 21, "g": 4 },
-	{ "kind": "door", "f": 23, "g": 4, "to": "entrance", "turn": 3 },
-	{ "kind": "door", "f": 12, "g": 23, "to": "onward" },
-	{ "kind": "mob", "f": 12, "g": 12, "pool": "boss" },
-	{ "kind": "chest", "f": 3, "g": 21 },
-	{ "kind": "npc", "f": 7, "g": 21, "npc": "druid" }
+	{ "kind": "mob", "f": 12, "g": 12, "pool": "boss" }
+],
+"props": [
+	{ "prop": "door", "f": 23, "g": 4, "to": "entrance", "turn": 3 },
+	{ "prop": "door", "f": 12, "g": 23, "to": "onward" },
+	{ "prop": "chest", "f": 3, "g": 21 },
+	{ "prop": "npc", "f": 7, "g": 21, "npc": "druid" }
 ]
 }

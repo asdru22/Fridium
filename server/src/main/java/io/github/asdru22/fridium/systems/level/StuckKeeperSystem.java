@@ -15,7 +15,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HitsTakenComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.level.KeeperComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -55,7 +55,7 @@ public final class StuckKeeperSystem implements GameSystem {
     public void update(World world, float delta) {
         boolean reachable = world.find(PlayerInputComponent.class, TransformComponent.class,
             (hero, in, at) -> !hero.hasComponent(DyingComponent.class) && !TimeStop.stopped(hero)).isPresent();
-        world.eachEntity(KeeperComponent.class, SpawnMarkerComponent.class, (mob, keeper, from) -> {
+        world.eachEntity(KeeperComponent.class, PlacedComponent.class, (mob, keeper, from) -> {
             if (mob.hasComponent(DyingComponent.class) || TimeStop.stopped(mob)) return;
             double health = mob.getComponent(HealthComponent.class).map(HealthComponent::current).orElse(0.0);
             boolean hurt = health < keeper.health
@@ -79,11 +79,11 @@ public final class StuckKeeperSystem implements GameSystem {
     /**
      * Calms {@code mob}, and puts it back on its marker unless it is there already.
      */
-    private void sendHome(Entity mob, SpawnMarkerComponent from) {
+    private void sendHome(Entity mob, PlacedComponent from) {
         var t = mob.getComponent(TransformComponent.class).orElse(null);
         if (t == null) return;
         var roam = mob.getComponent(RoamComponent.class).orElse(null);
-        var marker = from.marker();
+        var marker = from.as();
         var home = roam != null ? roam.home
             : new Vector3(marker.f(), marker.g(), level.top(marker.f(), marker.g()));
         boolean away = !atHome(mob, t.pos, home, roam == null ? 0 : roam.radius);

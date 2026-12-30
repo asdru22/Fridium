@@ -2,9 +2,9 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.level.RoomPlacement;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.level.RoomTemplate;
 import org.junit.jupiter.api.Test;
@@ -87,7 +87,7 @@ class RoomCatalogTest {
         var asked = new RoomRequest(boss.room(), boss.exits(), Contents.NONE, boss.zone(), boss.seed());
         var b = Level.builder(3, 1);
         for (int f = 0; f < 3; f++) b.column(f, 0, Blocks.stack(Blocks.GRASS));
-        b.mark(new Marker(MarkerKind.DOOR, 0, 0, "entrance")).mark(new Marker(MarkerKind.DOOR, 2, 0, "main"));
+        b.place(new PlacedProp(Props.DOOR, 0, 0, "entrance")).place(new PlacedProp(Props.DOOR, 2, 0, "main"));
         assertEquals(Optional.of("its doors name exits, but none onward"), RoomFit.misfit(asked, b.build()));
     }
 
@@ -99,7 +99,7 @@ class RoomCatalogTest {
         // Every exit gets a door, but only the branch doors are named: the main exit lands on an unnamed one.
         for (int i = 0; i < exits.size(); i++) {
             var way = exits.get(i).way();
-            b.mark(new Marker(MarkerKind.DOOR, i, 0, way == Exit.Way.BRANCH ? exits.get(i).name() : Level.PARSED_DOOR));
+            b.place(new PlacedProp(Props.DOOR, i, 0, way == Exit.Way.BRANCH ? exits.get(i).name() : Level.PARSED_DOOR));
         }
         var request = new RoomRequest(ROUTE.spine(), exits, Contents.NONE, SPINE.zone(), SEED);
         assertEquals(Optional.of("its doors name exits, but none main"), RoomFit.misfit(request, b.build()));

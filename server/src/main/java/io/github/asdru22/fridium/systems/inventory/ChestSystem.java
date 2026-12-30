@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.loot.Finder;
 import io.github.asdru22.fridium.content.loot.LootPlace;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
@@ -88,7 +89,7 @@ public final class ChestSystem implements GameSystem {
         var at = found.get().getComponent(TransformComponent.class);
         int id = connection.get().connectionId();
         if (at.isEmpty() || contents.shut || contents.openedBy.contains(id)) return;
-        if (!Reach.within(from.get().pos, at.get().pos, Chest.REACH)) return;
+        if (!Reach.within(from.get().pos, at.get().pos, Props.CHEST.reach())) return;
         var owner = ids.of(id);
         if (owner == null) return;
         contents.openedBy.add(id);

@@ -2,9 +2,10 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
-import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.FightSize;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.RouteTunings;
@@ -49,7 +50,7 @@ class GeneratedRoomsTest {
                 var route = Route.of(seed, depth);
                 for (var room : route.rooms()) {
                     var level = build(seed, room);
-                    var names = level.markers(MarkerKind.DOOR).stream().map(Marker::ref).toList();
+                    var names = level.props(Props.DOOR).stream().map(PlacedProp::ref).toList();
                     assertEquals(route.exits(room).stream().map(Exit::name).toList(), names, room.toString());
                     assertEquals(1, level.markers(MarkerKind.HERO).size());
                 }
@@ -64,7 +65,7 @@ class GeneratedRoomsTest {
                 var contents = route.contents(room);
                 var level = build(seed, room);
                 assertEquals(contents.has(Content.FIGHT), !level.markers(MarkerKind.MOB).isEmpty(), room + " " + contents);
-                assertEquals(contents.has(Content.LOOT) ? 1 : 0, level.markers(MarkerKind.CHEST).size(),
+                assertEquals(contents.has(Content.LOOT) ? 1 : 0, level.props(Props.CHEST).size(),
                     room + " " + contents);
                 int mobs = level.markers(MarkerKind.MOB).size();
                 if (mobs > 0) assertTrue(mobs >= FIGHTS.min() && mobs <= FIGHTS.most(), "mobs " + mobs);
@@ -79,7 +80,7 @@ class GeneratedRoomsTest {
                 for (var room : Route.of(seed, depth).rooms()) {
                     var table = !room.boss() ? LootTables.CHEST
                         : Zones.of(seed, depth).zone() == 1 ? LootTables.BOSS_CHEST : LootTables.GREATER_BOSS_CHEST;
-                    for (var chest : build(seed, room).markers(MarkerKind.CHEST))
+                    for (var chest : build(seed, room).props(Props.CHEST))
                         assertEquals(LootTables.id(table), chest.ref(), room.toString());
                 }
     }
@@ -113,7 +114,7 @@ class GeneratedRoomsTest {
         var seen = new HashSet<List<String>>();
         for (long seed = 0; seed < 300; seed++)
             for (var cluster : Content.FIGHT.clusters(fight(RoomId.spine(depth)), new SplittableRandom(seed)))
-                seen.add(cluster.pieces().stream().map(Piece::ref).toList());
+                seen.add(cluster.pieces().stream().map(piece -> piece.thing().ref()).toList());
         return seen;
     }
 
@@ -152,17 +153,17 @@ class GeneratedRoomsTest {
     }
 
     @Test
-    void everyMarkerStandsOnFloorEveryOtherReaches() {
+    void everythingStandsOnFloorAllElseReaches() {
         for (long seed = 0; seed < 30; seed++)
             for (var room : Route.of(seed, 2).rooms()) {
                 var level = build(seed, room);
                 var hero = level.markers(MarkerKind.HERO).getFirst();
                 var reached = reach(level, hero.f(), hero.g());
                 var spots = new HashSet<Long>();
-                for (var marker : level.markers()) {
-                    assertFalse(level.closed(marker.f(), marker.g()), marker + " in " + room);
-                    assertTrue(reached.contains(key(marker.f(), marker.g())), marker + " cut off in " + room);
-                    assertTrue(spots.add(key(marker.f(), marker.g())), "two markers on one tile in " + room);
+                for (var placed : level.placed()) {
+                    assertFalse(level.closed(placed.f(), placed.g()), placed + " in " + room);
+                    assertTrue(reached.contains(key(placed.f(), placed.g())), placed + " cut off in " + room);
+                    assertTrue(spots.add(key(placed.f(), placed.g())), "two things on one tile in " + room);
                 }
             }
     }

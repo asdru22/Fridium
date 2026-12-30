@@ -1,5 +1,5 @@
 {
-"format": 3,
+"format": 4,
 "width": 16,
 "height": 16,
 "room": null,
@@ -24,7 +24,9 @@
 ],
 "pools": [],
 "markers": [
-	{ "kind": "hero", "f": 6, "g": 7 },
-	{ "kind": "door", "f": 11, "g": 4, "to": "test" }
+	{ "kind": "hero", "f": 6, "g": 7 }
+],
+"props": [
+	{ "prop": "door", "f": 11, "g": 4, "to": "test" }
 ]
 }

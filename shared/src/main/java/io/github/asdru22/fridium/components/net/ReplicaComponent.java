@@ -10,6 +10,10 @@ public final class ReplicaComponent implements Component {
     public final int id;
     public final NetKind kind;
     /**
+     * The name it is drawn by within {@link #kind} ({@link io.github.asdru22.fridium.net.Protocol.EntityState#look}).
+     */
+    public final String look;
+    /**
      * The last attack counter seen; a new one plays the attack animation.
      */
     public int attackSeq;
@@ -22,9 +26,10 @@ public final class ReplicaComponent implements Component {
      */
     public float reach;
 
-    public ReplicaComponent(int id, NetKind kind, int attackSeq) {
+    public ReplicaComponent(int id, NetKind kind, String look, int attackSeq) {
         this.id = id;
         this.kind = kind;
+        this.look = look;
         this.attackSeq = attackSeq;
     }
 }

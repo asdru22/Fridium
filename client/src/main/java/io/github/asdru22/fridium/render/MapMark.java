@@ -3,32 +3,28 @@ package io.github.asdru22.fridium.render;
 import com.badlogic.gdx.graphics.Color;
 
 /**
- * Client side: the dots that show entities on the minimap, in the order they are drawn: later ones cover earlier ones
- * on the same spot. A new kind of dot is a constant here, given to the entity's replica with a
+ * Client side: a dot that shows an entity on the minimap, given to its replica with a
  * {@link io.github.asdru22.fridium.components.render.MapMarkComponent}.
+ *
+ * @param color never change it in place
+ * @param size  side of the dot's square, in game pixels
+ * @param layer dots of a higher layer cover those of a lower one on the same spot; 0 to {@link #TOP}
  */
-public enum MapMark {
-    DOOR(new Color(0.36f, 0.78f, 1f, 1f), 2),
-    CHEST(new Color(1f, 0.88f, 0.25f, 1f), 2),
-    NPC(new Color(0.85f, 0.45f, 1f, 1f), 2),
-    GRAVE(new Color(0.93f, 0.93f, 0.98f, 1f), 2),
-    CAMPFIRE(new Color(1f, 0.6f, 0.2f, 1f), 2),
-    PET(new Color(0.2f, 0.55f, 0.3f, 1f), 1),
-    MONSTER(new Color(0.95f, 0.55f, 0.13f, 1f), 1),
-    TEAMMATE(new Color(0.2f, 0.62f, 0.32f, 1f), 2),
-    OWN_HERO(new Color(0.4f, 1f, 0.4f, 1f), 3);
+public record MapMark(Color color, int size, int layer) {
+    public static final MapMark PET = new MapMark(new Color(0.2f, 0.55f, 0.3f, 1f), 1, 1);
+    public static final MapMark MONSTER = new MapMark(new Color(0.95f, 0.55f, 0.13f, 1f), 1, 2);
+    public static final MapMark TEAMMATE = new MapMark(new Color(0.2f, 0.62f, 0.32f, 1f), 2, 3);
+    public static final MapMark OWN_HERO = new MapMark(new Color(0.4f, 1f, 0.4f, 1f), 3, 4);
+    /**
+     * The highest layer.
+     */
+    public static final int TOP = OWN_HERO.layer;
 
     /**
-     * Never change it in place.
+     * The dot of a prop, under those of all that moves, in its colour {@code rgba}
+     * ({@link io.github.asdru22.fridium.content.props.PropDef#mark}).
      */
-    public final Color color;
-    /**
-     * Side of the dot's square, in game pixels.
-     */
-    public final int size;
-
-    MapMark(Color color, int size) {
-        this.color = color;
-        this.size = size;
+    public static MapMark prop(int rgba) {
+        return new MapMark(new Color(rgba), 2, 0);
     }
 }

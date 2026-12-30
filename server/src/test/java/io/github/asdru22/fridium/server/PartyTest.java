@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.enchantments.Enchantments;
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.items.TestItems;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -153,16 +153,16 @@ class PartyTest {
         party.reached(branch);
         assertEquals(2, party.depth());
         assertEquals(branch, party.entry());
-        party.levelState(RoomId.spine(2)).use(new Marker(MarkerKind.CHEST, 2, 1));
+        party.levelState(RoomId.spine(2)).use(new PlacedProp(Props.CHEST, 2, 1));
         party.save();
 
         var restored = Party.restore(new Room(2), store, store.load("game"), () -> now);
         assertEquals(2, restored.depth());
         assertEquals(branch, restored.entry());
         assertEquals(2, restored.toSave().rooms.length, "depth 1 was forgotten when depth 2 was reached");
-        assertTrue(restored.levelState(RoomId.spine(2)).used(new Marker(MarkerKind.CHEST, 2, 1)));
-        assertEquals(party.levelState(branch).rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong(),
-            restored.levelState(branch).rng(new Marker(MarkerKind.CHEST, 2, 1), "mob").nextLong());
+        assertTrue(restored.levelState(RoomId.spine(2)).used(new PlacedProp(Props.CHEST, 2, 1)));
+        assertEquals(party.levelState(branch).rng(new PlacedProp(Props.CHEST, 2, 1), "mob").nextLong(),
+            restored.levelState(branch).rng(new PlacedProp(Props.CHEST, 2, 1), "mob").nextLong());
         assertEquals(party.route(2).branches(), restored.route(2).branches(), "the same seed, the same route");
     }
 
@@ -186,7 +186,7 @@ class PartyTest {
     @Test
     void reachingADeeperDepthForgetsEveryRoomOfTheDepthsBehind() {
         var party = started(new Room(2));
-        var chest = new Marker(MarkerKind.CHEST, 2, 1);
+        var chest = new PlacedProp(Props.CHEST, 2, 1);
         party.reached(RoomId.spine(1));
         party.reached(new RoomId(1, 1, 1));
         party.levelState(new RoomId(1, 1, 1)).use(chest);

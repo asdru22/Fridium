@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.Ref;
 import io.github.asdru22.fridium.strings.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
@@ -24,9 +24,9 @@ interface Tool {
     Txt group();
 
     /**
-     * Drawn in the palette; {@code chosen} is what markers put down name, by ref.
+     * Drawn in the palette; {@code chosen} is what things put down name, by ref.
      */
-    TextureRegion icon(EditorMap map, Map<MarkerKind.Ref, String> chosen);
+    TextureRegion icon(EditorMap map, Map<Ref, String> chosen);
 
     /**
      * Whether what {@code hit} points at is this tool's thing, so Ctrl picks this tool.
@@ -34,7 +34,7 @@ interface Tool {
     boolean shows(EditorMap map, BlockPicker.Hit hit);
 
     /**
-     * Whether {@code hit} points at the top face of its tile's top block, where markers sit.
+     * Whether {@code hit} points at the top face of its tile's top block, where what is placed sits.
      */
     static boolean onTop(EditorMap map, BlockPicker.Hit hit) {
         return hit.face() == BlockPicker.Face.TOP && hit.index() == map.stack(hit.f(), hit.g()).size() - 1;
@@ -57,14 +57,14 @@ interface Tool {
 
     /**
      * Where the cursor is: {@code hit} is what it shows, ({@code f}, {@code g}) the tile a thing put down goes on,
-     * {@code chosen} what a marker put there names, by its kind's ref (a ref without an entry has nothing chosen),
+     * {@code chosen} what is put there names, by {@link Ref} (a ref without an entry has nothing chosen),
      * {@code turn} the quarter turns given to what is put down, {@code view} the quarter turns of the view it is seen in.
      */
-    record Target(BlockPicker.Hit hit, int f, int g, Map<MarkerKind.Ref, String> chosen, int turn, int view) {
+    record Target(BlockPicker.Hit hit, int f, int g, Map<Ref, String> chosen, int turn, int view) {
         /**
-         * What a marker naming a {@code ref} gets, null while nothing is chosen.
+         * What one naming a {@code ref} gets, null while nothing is chosen.
          */
-        String chosen(MarkerKind.Ref ref) {
+        String chosen(Ref ref) {
             return chosen.get(ref);
         }
 

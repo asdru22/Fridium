@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.systems.level;
 
 import io.github.asdru22.fridium.components.combat.DyingComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
-import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
+import io.github.asdru22.fridium.content.level.Placed;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 
@@ -14,14 +14,14 @@ import java.util.function.Consumer;
  * mob dying: the kill is then known in the tick its loot and XP are given, so a save never has one without the other.
  */
 public final class MobClearSystem implements GameSystem {
-    private final Consumer<Marker> killed;
+    private final Consumer<Placed> killed;
 
-    public MobClearSystem(Consumer<Marker> killed) {
+    public MobClearSystem(Consumer<Placed> killed) {
         this.killed = killed;
     }
 
     @Override
     public void update(World world, float delta) {
-        world.each(SpawnMarkerComponent.class, DyingComponent.class, (from, dying) -> killed.accept(from.marker()));
+        world.each(PlacedComponent.class, DyingComponent.class, (from, dying) -> killed.accept(from.as()));
     }
 }

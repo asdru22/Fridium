@@ -5,20 +5,20 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
-import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.content.level.Marker;
-import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.start.HeroStart;
@@ -56,8 +56,8 @@ class LockedDoorsTest {
     private final LevelState state = new LevelState(7);
 
     private Match match(Exit.Way upper, Exit.Way lower, RoomId room) {
-        var doors = new LinkedHashMap<Marker, Exit>();
-        for (var marker : LEVEL.markers(MarkerKind.DOOR))
+        var doors = new LinkedHashMap<PlacedProp, Exit>();
+        for (var marker : LEVEL.props(Props.DOOR))
             doors.put(marker, new Exit(marker.g() == 2 ? upper : lower, NEXT));
         var match = new Match(new Place(room, LEVEL, doors, null, LevelRules.RUN), state, PartySize.SOLO, outbox,
             new SplittableRandom(1), record);
@@ -95,8 +95,8 @@ class LockedDoorsTest {
      */
     private static List<Entity> mobs(Match match, int from, int to) {
         var mobs = new ArrayList<Entity>();
-        match.world().eachEntity(SpawnMarkerComponent.class, HealthComponent.class, (e, mob, health) -> {
-            if (mob.marker().f() >= from && mob.marker().f() < to) mobs.add(e);
+        match.world().eachEntity(PlacedComponent.class, HealthComponent.class, (e, mob, health) -> {
+            if (mob.as().f() >= from && mob.as().f() < to) mobs.add(e);
         });
         return mobs;
     }
@@ -121,7 +121,7 @@ class LockedDoorsTest {
     private int netId(int connection) {
         int id = -1;
         for (var snapshot : snapshots(connection))
-            for (var e : snapshot.entities) if (e.kind == NetKind.DOOR && Math.round(e.g) == 2) id = e.id;
+            for (var e : snapshot.entities) if (SentProps.is(e, Props.DOOR) && Math.round(e.g) == 2) id = e.id;
         assertTrue(id >= 0, "door in no snapshot");
         return id;
     }
@@ -136,7 +136,7 @@ class LockedDoorsTest {
     private Protocol.EntityState lastSent(int g) {
         Protocol.EntityState door = null;
         for (var snapshot : snapshots(ME))
-            for (var e : snapshot.entities) if (e.kind == NetKind.DOOR && Math.round(e.g) == g) door = e;
+            for (var e : snapshot.entities) if (SentProps.is(e, Props.DOOR) && Math.round(e.g) == g) door = e;
         return door;
     }
 
@@ -252,7 +252,7 @@ class LockedDoorsTest {
         for (int i = 0; i < 5 * Network.TICK_RATE; i++) match.tick(Network.TICK);
         var grave = new int[]{-1};
         for (var snapshot : snapshots(ME))
-            for (var e : snapshot.entities) if (e.kind == NetKind.GRAVE) grave[0] = e.id;
+            for (var e : snapshot.entities) if (SentProps.is(e, Props.GRAVE)) grave[0] = e.id;
         var input = new Protocol.Input();
         input.held = grave[0];
         Asks.input(match, ME, input);

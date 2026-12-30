@@ -29,14 +29,8 @@ final class ReplicaFactory {
         visuals.put(NetKind.PROJECTILE, new ProjectileVisuals(sprites.projectiles(), rng));
         visuals.put(NetKind.AREA, new AreaVisuals());
         visuals.put(NetKind.ITEM, new ItemVisuals(sprites.inventory()));
-        visuals.put(NetKind.CHEST, new ChestVisuals(sprites.props()));
-        visuals.put(NetKind.DOOR, new DoorVisuals(sprites.props(), sprites.ui()));
-        visuals.put(NetKind.TOTEM, new TotemVisuals(sprites.props()));
+        visuals.put(NetKind.PROP, new PropVisuals(sprites.props(), sprites.ui()));
         visuals.put(NetKind.COIN, new CoinVisuals(sprites.props()));
-        visuals.put(NetKind.GRAVE, new GraveVisuals(sprites.props(), sprites.ui()));
-        visuals.put(NetKind.NPC, new NpcVisuals(sprites.characters()));
-        visuals.put(NetKind.CAMPFIRE, new CampfireVisuals(sprites.props(), sprites.ui()));
-        visuals.put(NetKind.KEG, new KegVisuals(sprites.props()));
         for (var kind : NetKind.values())
             if (!visuals.containsKey(kind)) throw new IllegalStateException("No replica visuals for " + kind);
     }
@@ -48,22 +42,22 @@ final class ReplicaFactory {
         var e = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(s.f, s.g, s.h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
-            .addComponent(ReplicaComponent.class, new ReplicaComponent(s.id, s.kind, s.attackSeq));
+            .addComponent(ReplicaComponent.class, new ReplicaComponent(s.id, s.kind, s.look, s.attackSeq));
         visuals.get(s.kind).build(world, e, s, s.id == heroId);
         return e;
     }
 
     /**
-     * What is heard as a {@code kind} appears, or null.
+     * What is heard as a {@code kind} that looks {@code look} appears, or null.
      */
-    SoundRef arrival(NetKind kind) {
-        return visuals.get(kind).arrival();
+    SoundRef arrival(NetKind kind, String look) {
+        return visuals.get(kind).arrival(look);
     }
 
     /**
-     * What is heard as a {@code kind} is gone, or null.
+     * What is heard as a {@code kind} that looked {@code look} is gone, or null.
      */
-    SoundRef departure(NetKind kind) {
-        return visuals.get(kind).departure();
+    SoundRef departure(NetKind kind, String look) {
+        return visuals.get(kind).departure(look);
     }
 }

@@ -22,12 +22,12 @@ final class WireVisuals implements ReplicaVisuals {
     }
 
     @Override
-    public SoundRef arrival() {
+    public SoundRef arrival(String look) {
         return STRUNG;
     }
 
     @Override
-    public SoundRef departure() {
+    public SoundRef departure(String look) {
         return GONE;
     }
 }

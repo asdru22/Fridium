@@ -62,7 +62,8 @@ Paths are relative to `src/main/java/io/github/asdru22/fridium/` of `shared`, `s
 | NPC, or a window an NPC opens | `content/npcs/Npcs` and `NpcWindow`, a `server/NpcService` in the map `Match.services` makes (`TradeService`, `EnchantService`, `SmithService`, `DruidService`; players through `server/Customers`), an actor for `systems/render/hud/NpcWindowSystem` in `screens/GameWindows`. Who is in reach: `entities/Npc.visited`. In the run: a `ContentKind`, a `Trader` in `server/route/Content`, a line in `content/route/AreaNpcs` (in every how many areas, and the first), and raise `BigAreas.VERSION`. |
 | Enchantments, what an enchanter offers | `content/enchantments/Enchantments`, `items/OfferRoll`, `server/EnchantService`. |
 | What raising an item costs | `content/progression/RaisePrice` (`RaisePriceTest` checks it against the coins found per depth). |
-| New kind of entity | `components/net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
+| Something that stands in the level (as a chest, a door, a keg) | A constant in `content/props/Props`; `NetKindComponent.of(def, names)` on its server entity. If maps place it, a line in `server/PropSpawners` (the creative mode has it by itself). Drawn with something no other prop has: a `systems/net/PropPart`. |
+| New kind of entity that is no prop | `components/net/NetKind`, a `systems/net/ReplicaVisuals` class, entry in `systems/net/ReplicaFactory`. |
 | Sprite transparency or tint | `systems/render/world/RenderSystem.queueEntity` builds `SpriteDraw`; alpha comes from `DyingComponent` and `HiddenComponent` (synced by `HiddenField`). Shadow uses the same alpha. Bars and icons are separate: `OverheadBarSystem`, `EffectIconSystem`. |
 | Sound | `docs/claude/audio.md`, table "Who plays what": worked out by the client on the kind it belongs to, never sent by the server. |
 | Outline, flash | `assets/shaders/sprite.frag`, `systems/render/shader/SpriteShader`. |

@@ -2,9 +2,9 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
-import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.content.route.Zones;
 import io.github.asdru22.fridium.level.Pillars;
@@ -90,13 +90,13 @@ class WholeRunTest {
         assertEquals(slot.isPresent() && maps, built.pin().startsWith("map:"), name + " is " + built.pin());
         if (slot.isPresent() && maps) assertTrue(built.pin().startsWith("map:" + slot.get().id + "#"), built.pin());
 
-        var plan = DoorPlan.of(route.exits(room), level.markers(MarkerKind.DOOR));
+        var plan = DoorPlan.of(route.exits(room), level.props(Props.DOOR));
         for (var exit : route.exits(room)) {
             var doors = plan.entrySet().stream().filter(door -> door.getValue().equals(exit)).toList();
             assertEquals(1, doors.size(), exit + " of " + name);
             assertEquals(exit.name(), doors.getFirst().getKey().ref(), name);
         }
-        assertEquals(route.exits(room).size(), level.markers(MarkerKind.DOOR).size(), "no door leads nowhere: " + name);
+        assertEquals(route.exits(room).size(), level.props(Props.DOOR).size(), "no door leads nowhere: " + name);
         var again = rooms.build(request, built.pin());
         assertEquals(built.pin(), again.pin());
         assertEquals(LevelFormat.writeCompact(level), LevelFormat.writeCompact(again.level()), "after a reload: " + name);
@@ -108,19 +108,19 @@ class WholeRunTest {
      */
     private static void special(RoomRequest request, Level level, String name) {
         if (request.kind() == RoomKind.CAMPFIRE) {
-            assertEquals(1, level.markers(MarkerKind.CAMPFIRE).size(), name);
-            assertTrue(level.markers(MarkerKind.MOB).isEmpty() && level.markers(MarkerKind.CHEST).isEmpty(), name);
+            assertEquals(1, level.props(Props.CAMPFIRE).size(), name);
+            assertTrue(level.markers(MarkerKind.MOB).isEmpty() && level.props(Props.CHEST).isEmpty(), name);
             assertTrue(Content.MERCHANT.in(level), "no merchant in " + name);
             assertTrue(Content.BLACKSMITH.in(level), "no blacksmith in " + name);
-        } else assertTrue(level.markers(MarkerKind.CAMPFIRE).isEmpty(), name);
+        } else assertTrue(level.props(Props.CAMPFIRE).isEmpty(), name);
         if (request.kind() != RoomKind.BOSS) return;
         assertTrue(Content.DRUID.in(level), "no Druid in " + name);
         var mobs = level.markers(MarkerKind.MOB);
         assertEquals(1, mobs.size(), name);
         assertEquals(request.zone().boss(), level.pool(mobs.getFirst().ref()).entries().getFirst().enemy(), name);
         assertEquals(4, Pillars.standing(level).size(), name);
-        assertEquals(1, level.markers(MarkerKind.CHEST).size(), name);
-        for (Marker chest : level.markers(MarkerKind.CHEST))
+        assertEquals(1, level.props(Props.CHEST).size(), name);
+        for (var chest : level.props(Props.CHEST))
             assertEquals(LootTables.id(request.zone().zone() == 1 ? LootTables.BOSS_CHEST : LootTables.GREATER_BOSS_CHEST), chest.ref(), name);
     }
 }

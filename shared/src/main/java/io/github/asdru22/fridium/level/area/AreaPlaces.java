@@ -3,9 +3,11 @@ package io.github.asdru22.fridium.level.area;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.level.SpawnPool;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.props.Props;
 
 import java.util.HashSet;
 import java.util.List;
@@ -19,7 +21,7 @@ import java.util.List;
 public record AreaPlaces(DoorSpot entrance, DoorSpot exit, List<DoorSpot> sides, List<Camp.Mob> mobs,
                          List<Spot> chests, List<Spot> npcs) {
     /**
-     * Builds {@code b}, whose tiles are laid, with a marker for everything, the doors named as {@code order} says.
+     * Builds {@code b}, whose tiles are laid, with everything on it, the doors named as {@code order} says.
      */
     public Level build(Level.Builder b, AreaOrder order) {
         if (sides.size() != order.sides().size())
@@ -28,13 +30,13 @@ public record AreaPlaces(DoorSpot entrance, DoorSpot exit, List<DoorSpot> sides,
             throw new IllegalStateException(npcs.size() + " places for " + order.npcs());
         // The door's own tile is taken, and heroes who come in other than through it start beside it.
         b.mark(new Marker(MarkerKind.HERO, entrance.front().f(), entrance.front().g()));
-        b.mark(entrance.marker(order.entrance()));
-        b.mark(exit.marker(order.exit()));
-        for (int i = 0; i < sides.size(); i++) b.mark(sides.get(i).marker(order.sides().get(i)));
+        b.place(entrance.door(order.entrance()));
+        b.place(exit.door(order.exit()));
+        for (int i = 0; i < sides.size(); i++) b.place(sides.get(i).door(order.sides().get(i)));
         mark(b, mobs);
-        mark(b, chests, order.chest());
+        place(b, chests, order.chest());
         for (int i = 0; i < npcs.size(); i++)
-            b.mark(new Marker(MarkerKind.NPC, npcs.get(i).f(), npcs.get(i).g(), order.npcs().get(i).id()));
+            b.place(new PlacedProp(Props.NPC, npcs.get(i).f(), npcs.get(i).g(), order.npcs().get(i).id()));
         return b.build();
     }
 
@@ -51,9 +53,9 @@ public record AreaPlaces(DoorSpot entrance, DoorSpot exit, List<DoorSpot> sides,
     }
 
     /**
-     * Marks {@code chests}, giving {@code table}.
+     * Places {@code chests}, giving {@code table}.
      */
-    public static void mark(Level.Builder b, List<Spot> chests, LootTable table) {
-        for (var chest : chests) b.mark(new Marker(MarkerKind.CHEST, chest.f(), chest.g(), LootTables.id(table)));
+    public static void place(Level.Builder b, List<Spot> chests, LootTable table) {
+        for (var chest : chests) b.place(new PlacedProp(Props.CHEST, chest.f(), chest.g(), LootTables.id(table)));
     }
 }

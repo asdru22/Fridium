@@ -7,6 +7,8 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.MobGroups;
 import io.github.asdru22.fridium.content.terrain.AreaSize;
 import io.github.asdru22.fridium.content.terrain.Hills;
@@ -207,15 +209,15 @@ class TerrainGeneratorTest {
     void everythingIsThere() {
         everywhere((terrain, level) -> {
             assertEquals(1, level.markers(MarkerKind.HERO).size());
-            assertEquals(AreaSize.CHESTS, level.markers(MarkerKind.CHEST).size(), terrain.id());
-            assertEquals(List.of(Level.PARSED_DOOR), level.markers(MarkerKind.DOOR).stream().map(Marker::ref).toList());
+            assertEquals(AreaSize.CHESTS, level.props(Props.CHEST).size(), terrain.id());
+            assertEquals(List.of(Level.PARSED_DOOR), level.props(Props.DOOR).stream().map(PlacedProp::ref).toList());
             var size = AreaSize.at(AreaSize.FULL_FROM).mobs();
             int mobs = level.markers(MarkerKind.MOB).size();
             assertTrue(mobs >= size.min() && mobs <= size.max(), "mobs " + mobs);
             var spots = new HashSet<Integer>();
-            for (var marker : level.markers()) {
-                assertFalse(inTheWay(level, marker.f(), marker.g()), marker.toString());
-                assertTrue(spots.add(marker.g() * level.width() + marker.f()), "two markers at " + marker);
+            for (var placed : level.placed()) {
+                assertFalse(inTheWay(level, placed.f(), placed.g()), placed.toString());
+                assertTrue(spots.add(placed.g() * level.width() + placed.f()), "two things at " + placed);
             }
             int walls = tiles(level, (f, g) -> level.column(f, g).equals(DoorSpot.WALL));
             assertEquals(3, walls, "only the door out leans on a wall");
@@ -257,7 +259,7 @@ class TerrainGeneratorTest {
             int tiles = 0;
             for (int tile : land(level)) if (path(level, tile % level.width(), tile / level.width()) != null) tiles++;
             assertEquals(tiles, walked.size(), "some path is apart from the rest");
-            for (var chest : level.markers(MarkerKind.CHEST))
+            for (var chest : level.props(Props.CHEST))
                 assertTrue(walked.contains(chest.g() * level.width() + chest.f()), "no path to " + chest);
             for (var mob : level.markers(MarkerKind.MOB)) {
                 boolean near = false;

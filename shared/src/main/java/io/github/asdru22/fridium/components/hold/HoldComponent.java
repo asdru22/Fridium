@@ -14,7 +14,7 @@ public final class HoldComponent implements Component {
     public int target = -1;
     public float seconds;
     /**
-     * Seconds the thing held needs ({@link HoldableComponent#seconds}), 0 while nothing is held.
+     * Seconds the thing held needs ({@code HoldableComponent#seconds}), 0 while nothing is held.
      */
     public float needed;
     /**

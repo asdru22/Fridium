@@ -14,7 +14,9 @@ import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.level.PlacedProp;
 import io.github.asdru22.fridium.content.npcs.Npcs;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.ItemInstance;
@@ -44,17 +46,17 @@ class MerchantTest {
     /**
      * Flat grass: the heroes appear on its left, the merchant stands a tile from them.
      */
-    private static final Level LEVEL = level(new Marker(MarkerKind.NPC, 2, 1, Npcs.MERCHANT.id()));
+    private static final Level LEVEL = level(new PlacedProp(Props.NPC, 2, 1, Npcs.MERCHANT.id()));
 
     private final RecordingOutbox outbox = new RecordingOutbox(ANN, BOB, CAT);
     private final IntMap<Player> players = new IntMap<>();
     private LevelState state = new LevelState(7);
 
-    private static Level level(Marker... markers) {
+    private static Level level(PlacedProp... props) {
         var b = Level.builder(16, 4);
         for (int f = 0; f < 16; f++) for (int g = 0; g < 4; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         b.mark(new Marker(MarkerKind.HERO, 1, 1));
-        for (var marker : markers) b.mark(marker);
+        for (var prop : props) b.place(prop);
         return b.build();
     }
 
@@ -140,7 +142,7 @@ class MerchantTest {
     }
 
     private Stock stock() {
-        return state.stock(LEVEL.markers(MarkerKind.NPC).getFirst()).orElseThrow();
+        return state.stock(LEVEL.props(Props.NPC).getFirst()).orElseThrow();
     }
 
     private Protocol.StockState lastStock(int connection) {
@@ -372,7 +374,7 @@ class MerchantTest {
     @Test
     void theStockIsRolledOnceForThePartyAndSavedAtOnce() {
         var match = match(LevelRules.RUN);
-        assertTrue(state.stock(LEVEL.markers(MarkerKind.NPC).getFirst()).isEmpty(), "nobody is there yet");
+        assertTrue(state.stock(LEVEL.props(Props.NPC).getFirst()).isEmpty(), "nobody is there yet");
         join(match, ANN, HeroClass.MAGE);
         join(match, BOB, HeroClass.ARCHER);
         match.tick(Network.TICK);
