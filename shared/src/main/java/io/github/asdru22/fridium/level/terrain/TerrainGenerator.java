@@ -1,7 +1,8 @@
 package io.github.asdru22.fridium.level.terrain;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.blocks.Edges;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
@@ -110,14 +111,14 @@ public final class TerrainGenerator {
      * The blocks of {@code tile}: ground and what stands on it, or off the land a barrier beside it and nothing
      * further out.
      */
-    private static List<BlockDef> column(TerrainPlan plan, int tile, SplittableRandom rng) {
-        if (!plan.land[tile]) return besideLand(plan, tile) ? List.of(Blocks.BARRIER) : List.of();
+    private static List<BlockState> column(TerrainPlan plan, int tile, SplittableRandom rng) {
+        if (!plan.land[tile]) return besideLand(plan, tile) ? Blocks.stack(Blocks.BARRIER) : List.of();
         if (plan.wall[tile]) return DoorSpot.WALL;
-        if (plan.path[tile] != 0) return List.of(PathBlocks.of(plan.path[tile]));
-        var stack = new ArrayList<BlockDef>();
+        if (plan.path[tile] != 0) return List.of(Blocks.GRASS_PATH.state(Edges.name(plan.path[tile])));
+        var stack = new ArrayList<BlockState>();
         float rise = plan.rise[tile];
-        for (int h = 0; h < Math.ceil(rise); h++) stack.add(Blocks.DIRT);
-        stack.add(rise == Math.rint(rise) ? Blocks.GRASS : Blocks.HALF_GRASS);
+        for (int h = 0; h < Math.ceil(rise); h++) stack.add(Blocks.DIRT.state());
+        stack.add(rise == Math.rint(rise) ? Blocks.GRASS.state() : Blocks.HALF_GRASS.state());
         if (plan.obstacles[tile] != null) stack.addAll(plan.obstacles[tile].grow(rng));
         return stack;
     }

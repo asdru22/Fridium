@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.level.terrain;
 
+import io.github.asdru22.fridium.content.blocks.Edge;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.terrain.ObstacleDef;
 
@@ -11,7 +12,7 @@ import java.util.Arrays;
  */
 final class TerrainPlan {
     /**
-     * Offsets to the four straight neighbours, in the order of {@link PathBlocks}' edges: +f, -g, -f, +g. The one
+     * Offsets to the four straight neighbours, in the order of {@link Edge}: +f, -g, -f, +g. The one
      * opposite {@code d} is {@code (d + 2) % 4}.
      */
     static final int[] DF = {1, 0, -1, 0}, DG = {0, -1, 0, 1};
@@ -39,7 +40,7 @@ final class TerrainPlan {
      */
     final boolean[] ledge;
     /**
-     * Edges a path leaves the tile by, one bit per direction of {@link #DF}; 0 for no path.
+     * Edges a path leaves the tile by, one {@link Edge#bit} per direction of {@link #DF}; 0 for no path.
      */
     final int[] path;
     /**

@@ -12,7 +12,6 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
-import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.level.FloatShadows;
 import io.github.asdru22.fridium.looks.DecoOffsets;
 import io.github.asdru22.fridium.looks.DecoSprites;
@@ -100,19 +99,20 @@ final class EditorRenderer implements Disposable {
                 rotation.toView(f, g, view);
                 var stack = map.stack(f, g);
                 // A floating stack shows the hole under it too.
-                if (stack.isEmpty() || stack.getFirst().air())
+                if (stack.isEmpty() || stack.getFirst().block().air())
                     queue.add(new Draw(null, view.x, view.y, 0, Iso.depth(view.x, view.y, -1), HOLE_ALPHA, false));
                 if (stack.isEmpty()) continue;
                 float h = 0;
                 for (int i = 0; i < stack.size(); i++) {
-                    if (stack.get(i).air()) {
-                        h += stack.get(i).height();
+                    var block = stack.get(i).block();
+                    if (block.air()) {
+                        h += block.height();
                         continue;
                     }
                     boolean lit = hover != null && hover.f() == f && hover.g() == g && hover.index() == i;
-                    var look = Blocks.inView(stack.get(i), rotation.quarters());
+                    var look = stack.get(i).turned(rotation.quarters());
                     queue.add(new Draw(tiles.sprite(look), view.x, view.y, h, Iso.depth(view.x, view.y, h), 1, lit));
-                    h += stack.get(i).height();
+                    h += block.height();
                 }
                 var deco = map.deco(f, g);
                 // Drawn as a block on top of the stack would be: its sprite stands on the tile's top, a little off

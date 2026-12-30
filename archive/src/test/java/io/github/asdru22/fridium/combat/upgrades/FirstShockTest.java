@@ -44,7 +44,7 @@ class FirstShockTest {
 
     private static Level open() {
         var b = Level.builder(SIZE, SIZE);
-        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) b.column(f, g, List.of(Blocks.GRASS));
+        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         return b.build();
     }
 

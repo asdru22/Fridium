@@ -31,7 +31,7 @@ final class MinimapTexture implements Disposable {
                 if (block == null) continue;
                 color.set(colors.of(block));
                 // Trees and walls keep their colour: their height is not one to climb.
-                float light = level.closed(f, g) || block.seeThrough() ? 1 : 1 + Math.clamp(level.blocks(f, g) * RAISED, 0, MOST_RAISED);
+                float light = level.closed(f, g) || block.block().seeThrough() ? 1 : 1 + Math.clamp(level.blocks(f, g) * RAISED, 0, MOST_RAISED);
                 color.r *= light;
                 color.g *= light;
                 color.b *= light;

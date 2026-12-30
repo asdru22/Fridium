@@ -52,7 +52,7 @@ class MerchantTest {
 
     private static Level level(Marker... markers) {
         var b = Level.builder(16, 4);
-        for (int f = 0; f < 16; f++) for (int g = 0; g < 4; g++) b.column(f, g, List.of(Blocks.GRASS));
+        for (int f = 0; f < 16; f++) for (int g = 0; g < 4; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         b.mark(new Marker(MarkerKind.HERO, 1, 1));
         for (var marker : markers) b.mark(marker);
         return b.build();

@@ -33,7 +33,7 @@ final class DoorWalls {
                 assertEquals(behind.contains(spot), stack.equals(DoorSpot.WALL), spot + " of " + room);
                 boolean edge = f == 0 || g == 0 || f == level.width() - 1 || g == level.height() - 1;
                 if (edge && !behind.contains(spot))
-                    assertTrue(Set.of(List.of(), List.of(Blocks.BARRIER)).contains(stack), spot + " of " + room);
+                    assertTrue(Set.of(List.of(), Blocks.stack(Blocks.BARRIER)).contains(stack), spot + " of " + room);
             }
     }
 }

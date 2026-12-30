@@ -5,8 +5,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.components.render.VisualComponent;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
-import io.github.asdru22.fridium.content.blocks.Blocks;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.looks.ClientSprites;
 import io.github.asdru22.fridium.looks.DecoOffsets;
@@ -27,9 +26,9 @@ public final class LevelScenery {
     private final Level level;
     private final RenderSystem render;
     /**
-     * Blocks of a kind share their sprites: a big level has tens of thousands of blocks.
+     * Blocks in the same state share their sprites: a big level has tens of thousands of blocks.
      */
-    private final Map<BlockDef, List<Animation<AtlasSprite>>> looks = new HashMap<>();
+    private final Map<BlockState, List<Animation<AtlasSprite>>> looks = new HashMap<>();
     private final Vector2 offset = new Vector2();
 
     /**
@@ -52,9 +51,10 @@ public final class LevelScenery {
 
     private void add(int f, int g) {
         float h = 0;
-        for (var block : level.column(f, g)) {
+        for (var state : level.column(f, g)) {
+            var block = state.block();
             int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-            if (!block.hidden()) render.addScenery(f, g, h, looks.computeIfAbsent(block, this::looks), layer,
+            if (!block.hidden()) render.addScenery(f, g, h, looks.computeIfAbsent(state, this::looks), layer,
                 block.seeThrough());
             h += block.height();
         }
@@ -69,9 +69,9 @@ public final class LevelScenery {
      * One look of {@code block} per view quarter, so a path or a bridge keeps its direction in the world as the view
      * turns.
      */
-    private List<Animation<AtlasSprite>> looks(BlockDef block) {
+    private List<Animation<AtlasSprite>> looks(BlockState block) {
         var looks = new ArrayList<Animation<AtlasSprite>>(4);
-        for (int q = 0; q < 4; q++) looks.add(still(new AtlasSprite(sprites.tiles().sprite(Blocks.inView(block, q)))));
+        for (int q = 0; q < 4; q++) looks.add(still(new AtlasSprite(sprites.tiles().sprite(block.turned(q)))));
         return looks;
     }
 

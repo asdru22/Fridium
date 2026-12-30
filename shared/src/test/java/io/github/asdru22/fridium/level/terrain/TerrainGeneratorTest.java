@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.level.terrain;
 
 import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.level.Level;
@@ -36,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TerrainGeneratorTest {
     private static final int SEEDS = 12;
     /**
-     * Next tiles by the letters of path blocks: n is +f, e is -g, s is -f, w is +g.
+     * Next tiles by the letters of a path's variants: n is +f, e is -g, s is -f, w is +g.
      */
     private static final String EDGES = "nesw";
     private static final int[] DF = {1, 0, -1, 0}, DG = {0, -1, 0, 1};
@@ -291,8 +292,8 @@ class TerrainGeneratorTest {
         var trees = new HashSet<List<BlockDef>>();
         everywhere((terrain, level) -> tiles(level, (f, g) -> {
             var stack = level.column(f, g);
-            int foot = stack.indexOf(Blocks.TRUNK);
-            if (foot >= 0) trees.add(stack.subList(foot, stack.size()));
+            int foot = stack.indexOf(Blocks.TRUNK.state());
+            if (foot >= 0) trees.add(stack.stream().skip(foot).map(BlockState::block).toList());
             return foot >= 0;
         }));
         for (var tree : trees) {
@@ -357,7 +358,7 @@ class TerrainGeneratorTest {
 
     private static boolean isLand(Level level, int f, int g) {
         var stack = level.column(f, g);
-        return !stack.isEmpty() && stack.getFirst() != Blocks.BARRIER && !stack.equals(DoorSpot.WALL);
+        return !stack.isEmpty() && stack.getFirst().block() != Blocks.BARRIER && !stack.equals(DoorSpot.WALL);
     }
 
     /**
@@ -365,7 +366,7 @@ class TerrainGeneratorTest {
      * land hangs together without that.
      */
     private static boolean inTheWay(Level level, int f, int g) {
-        return level.closed(f, g) || level.column(f, g).stream().anyMatch(GROWN::contains);
+        return level.closed(f, g) || level.column(f, g).stream().map(BlockState::block).anyMatch(GROWN::contains);
     }
 
     private static Set<Integer> land(Level level) {
@@ -380,7 +381,7 @@ class TerrainGeneratorTest {
      */
     private static float rise(Level level, int f, int g) {
         float top = 0;
-        for (var block : level.column(f, g)) if (!GROWN.contains(block)) top += block.height();
+        for (var block : level.column(f, g)) if (!GROWN.contains(block.block())) top += block.block().height();
         return top - Level.FLOOR_H;
     }
 
@@ -388,9 +389,8 @@ class TerrainGeneratorTest {
      * The letters of the edges the path on (f, g) leaves by, or null for no path.
      */
     private static String path(Level level, int f, int g) {
-        for (BlockDef block : level.column(f, g))
-            if (block.id().startsWith("grass_path_")) return block == Blocks.GRASS_PATH_CROSS ? EDGES
-                : block.id().substring("grass_path_".length());
+        for (var block : level.column(f, g))
+            if (block.block() == Blocks.GRASS_PATH) return block.id().replaceAll(".*\\[|]", "");
         return null;
     }
 

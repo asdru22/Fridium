@@ -56,9 +56,9 @@ class RushPathTest {
         var pillar = Level.builder(8, 1);
         var hole = Level.builder(8, 1);
         for (int f = 0; f < 8; f++) {
-            var floor = List.of(Blocks.GRASS);
-            wall.column(f, 0, f == 5 ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : floor);
-            pillar.column(f, 0, f == 5 ? List.of(Blocks.DIRT, Blocks.DIRT, Blocks.DIRT, Blocks.GRASS) : floor);
+            var floor = Blocks.stack(Blocks.GRASS);
+            wall.column(f, 0, f == 5 ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : floor);
+            pillar.column(f, 0, f == 5 ? Blocks.stack(Blocks.DIRT, Blocks.DIRT, Blocks.DIRT, Blocks.GRASS) : floor);
             hole.column(f, 0, f == 5 ? List.of() : floor);
         }
         for (float speed : SPEEDS) {

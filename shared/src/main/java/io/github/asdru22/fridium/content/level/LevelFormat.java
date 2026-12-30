@@ -5,7 +5,7 @@ import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
 import com.badlogic.gdx.utils.SerializationException;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.decos.Decos;
@@ -30,10 +30,11 @@ import java.util.stream.Collectors;
  * of a row is the index in {@code tiles} of a tile along f. {@code decos} lists every decoration the map uses, "" for none,
  * and {@code decoRows}, laid out as {@code rows}, picks one per tile; maps without them have no decorations. Palettes
  * name content by id, so a map stays readable and survives new blocks and enemies. Index 0 of each palette is written
- * as "", so 0 always means nothing there. Older maps wrote each row as an array of numbers; those still read. A map
- * with no {@code format} is from before blocks had shapes, and its walls are made of other blocks ({@link OldStacks}).
+ * as "", so 0 always means nothing there. Older maps wrote each row as an array of numbers; those still read. A
+ * block that comes in variants names the one it is, as {@code grass_path[ne]}. The tiles of a map with an older
+ * {@code format}, or none, are made of other blocks ({@link OldStacks}).
  * <pre>
- * { "format": 1, "width": 2, "height": 1,
+ * { "format": 2, "width": 2, "height": 1,
  *   "tiles": [ "", "grass", "dirt grass" ],
  *   "rows": [ "12" ],
  *   "decos": [ "", "bush" ],
@@ -50,9 +51,9 @@ import java.util.stream.Collectors;
  */
 public final class LevelFormat {
     /**
-     * What {@code format} a map is written with now, and from which on its blocks have shapes.
+     * What {@code format} a map is written with now. {@link OldStacks} says what came with which.
      */
-    private static final int FORMAT = 1, SHAPES = 1;
+    static final int FORMAT = 2;
     /**
      * Arrays and objects shorter than this many characters are written on one line, so each row of tiles is one.
      */
@@ -163,9 +164,9 @@ public final class LevelFormat {
             throw new IllegalArgumentException("Level needs " + (file == null ? "rows" : file.height + " rows"));
         if (file.decoRows != null && file.decoRows.length != file.height)
             throw new IllegalArgumentException("Level needs " + file.height + " deco rows");
-        var tiles = new ArrayList<List<BlockDef>>();
+        var tiles = new ArrayList<List<BlockState>>();
         if (file.tiles != null)
-            for (var ids : file.tiles) tiles.add(file.format < SHAPES ? OldStacks.read(ids) : stack(ids));
+            for (var ids : file.tiles) tiles.add(OldStacks.read(ids, file.format));
         var decos = new ArrayList<DecoDef>();
         if (file.decos != null)
             for (var id : file.decos) decos.add(id == null || id.isBlank() ? null : Decos.byId(id.trim()));
@@ -243,8 +244,8 @@ public final class LevelFormat {
     /**
      * Ids of {@code stack}, bottom first, separated by spaces; "" for a hole.
      */
-    static String ids(List<BlockDef> stack) {
-        return stack.stream().map(BlockDef::id).collect(Collectors.joining(" "));
+    static String ids(List<BlockState> stack) {
+        return stack.stream().map(BlockState::id).collect(Collectors.joining(" "));
     }
 
     /**
@@ -252,10 +253,10 @@ public final class LevelFormat {
      *
      * @throws IllegalArgumentException for an unknown id
      */
-    static List<BlockDef> stack(String ids) {
-        var stack = new ArrayList<BlockDef>();
+    static List<BlockState> stack(String ids) {
+        var stack = new ArrayList<BlockState>();
         if (ids == null || ids.isBlank()) return stack;
-        for (var id : ids.trim().split("\\s+")) stack.add(Blocks.byId(id));
+        for (var id : ids.trim().split("\\s+")) stack.add(Blocks.state(id));
         return stack;
     }
 

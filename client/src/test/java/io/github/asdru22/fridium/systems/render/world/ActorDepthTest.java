@@ -3,13 +3,11 @@ package io.github.asdru22.fridium.systems.render.world;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,10 +20,10 @@ class ActorDepthTest {
      */
     private static Level wall(int blocks) {
         var level = Level.builder(SIZE, SIZE);
-        var stack = new ArrayList<BlockDef>(List.of(Blocks.GRASS));
-        for (int i = 0; i < blocks; i++) stack.add(Blocks.WALL);
+        var stack = new ArrayList<>(Blocks.stack(Blocks.GRASS));
+        for (int i = 0; i < blocks; i++) stack.add(Blocks.WALL.state());
         for (int f = 0; f < SIZE; f++)
-            for (int g = 0; g < SIZE; g++) level.column(f, g, g == WALL ? stack : List.of(Blocks.GRASS));
+            for (int g = 0; g < SIZE; g++) level.column(f, g, g == WALL ? stack : Blocks.stack(Blocks.GRASS));
         return level.build();
     }
 
@@ -67,9 +65,9 @@ class ActorDepthTest {
     @Test
     void anActorBesideATrunkIsInFrontOfItAndBehindItsLeaves() {
         var level = Level.builder(SIZE, SIZE);
-        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) level.column(f, g, List.of(Blocks.GRASS));
+        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) level.column(f, g, Blocks.stack(Blocks.GRASS));
         var view = new IsoView(0, 0);
-        var depths = new ActorDepth(level.column(5, 5, List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build(), view);
+        var depths = new ActorDepth(level.column(5, 5, Blocks.stack(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build(), view);
         // On the tree's own tile: nearer the camera than the trunk, then farther.
         var near = new Vector3(5, 4.6f, Level.FLOOR_H);
         depths.add(near);

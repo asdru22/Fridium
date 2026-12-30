@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.level;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
@@ -19,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The play area: a grid of tiles, each a stack of {@link BlockDef blocks} from h = 0 up, so a plain floor tile is one
+ * The play area: a grid of tiles, each a stack of {@link BlockState blocks} from h = 0 up, so a plain floor tile is one
  * block whose top is at {@link #FLOOR_H}; every extra block raises the top by its height. What of a tile is in the way
  * depends on the {@link io.github.asdru22.fridium.content.blocks.BlockShape shapes} of its blocks: one walks past a
  * trunk, and gets over a barrier at no height. Nobody enters a tile with no block at all, a hole in the map. A stack may
@@ -176,7 +177,7 @@ public final class Level implements Ground {
      *
      * @throws IllegalArgumentException if it does not stack
      */
-    private static TileStack column(int f, int g, List<BlockDef> stack) {
+    private static TileStack column(int f, int g, List<BlockState> stack) {
         try {
             return new TileStack(stack);
         } catch (IllegalArgumentException e) {
@@ -238,12 +239,12 @@ public final class Level implements Ground {
             int g = rows.length - 1 - r;
             for (int f = 0; f < width; f++) {
                 char c = rows[r].charAt(f);
-                var stack = new ArrayList<BlockDef>();
+                var stack = new ArrayList<BlockState>();
                 switch (c) {
                     case '#' -> {
-                        for (int h = 0; h <= WALL_BLOCKS; h++) stack.add(Blocks.WALL);
+                        for (int h = 0; h <= WALL_BLOCKS; h++) stack.add(Blocks.WALL.state());
                     }
-                    case '.' -> stack.add(Blocks.GRASS);
+                    case '.' -> stack.add(Blocks.GRASS.state());
                     case 'P' -> mark(b, stack, new Marker(MarkerKind.HERO, f, g));
                     case 'O' -> mark(b, stack, new Marker(MarkerKind.MOB, f, g, PARSED_POOL));
                     case 'I' -> mark(b, stack, new Marker(MarkerKind.ITEM, f, g));
@@ -251,11 +252,11 @@ public final class Level implements Ground {
                     case 'D' -> mark(b, stack, new Marker(MarkerKind.DOOR, f, g, PARSED_DOOR));
                     default -> {
                         if (c >= '0' && c <= '9') {
-                            for (int h = 0; h < c - '0'; h++) stack.add(Blocks.DIRT);
-                            stack.add(Blocks.GRASS);
+                            for (int h = 0; h < c - '0'; h++) stack.add(Blocks.DIRT.state());
+                            stack.add(Blocks.GRASS.state());
                         } else if (c >= 'a' && c <= 'j') {
-                            for (int h = 0; h <= c - 'a'; h++) stack.add(Blocks.DIRT);
-                            stack.add(Blocks.HALF_GRASS);
+                            for (int h = 0; h <= c - 'a'; h++) stack.add(Blocks.DIRT.state());
+                            stack.add(Blocks.HALF_GRASS.state());
                         } else {
                             throw new IllegalArgumentException("Unknown level tile '" + c + "'");
                         }
@@ -267,8 +268,8 @@ public final class Level implements Ground {
         return b.build();
     }
 
-    private static void mark(Builder b, List<BlockDef> stack, Marker marker) {
-        stack.add(Blocks.GRASS);
+    private static void mark(Builder b, List<BlockState> stack, Marker marker) {
+        stack.add(Blocks.GRASS.state());
         b.mark(marker);
     }
 
@@ -285,7 +286,7 @@ public final class Level implements Ground {
     /**
      * The blocks of tile (f, g), bottom first; empty outside the grid and for a hole.
      */
-    public List<BlockDef> column(int f, int g) {
+    public List<BlockState> column(int f, int g) {
         return inside(f, g) ? columns[index(f, g)].blocks() : List.of();
     }
 
@@ -293,8 +294,8 @@ public final class Level implements Ground {
      * The highest block of tile (f, g) that players see, or null where the map ends for them: outside the grid, over a
      * hole, and where every block is {@link BlockDef#hidden hidden}, like the invisible wall around open land.
      */
-    public BlockDef highestDrawn(int f, int g) {
-        for (var block : column(f, g).reversed()) if (!block.hidden()) return block;
+    public BlockState highestDrawn(int f, int g) {
+        for (var block : column(f, g).reversed()) if (!block.block().hidden()) return block;
         return null;
     }
 
@@ -491,7 +492,7 @@ public final class Level implements Ground {
          * Sets the blocks of tile (f, g), bottom first. Only the top one may {@link BlockDef#capsStack cap} the stack,
          * and it may not be {@link BlockDef#air air}.
          */
-        public Builder column(int f, int g, List<BlockDef> stack) {
+        public Builder column(int f, int g, List<BlockState> stack) {
             if (f < 0 || g < 0 || f >= width || g >= height)
                 throw new IllegalArgumentException("Tile outside the level at " + f + ", " + g);
             columns[g * width + f] = Level.column(f, g, stack);

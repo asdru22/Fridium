@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MoodTest {
     private static Level holding(EnemyDef enemy) {
         return Level.builder(2, 1)
-            .column(0, 0, List.of(Blocks.GRASS))
+            .column(0, 0, Blocks.stack(Blocks.GRASS))
             .pool(new SpawnPool("mobs", List.of(new SpawnPool.Entry(enemy, 1))))
             .mark(new Marker(MarkerKind.MOB, 0, 0, "mobs", 0))
             .build();
@@ -33,7 +33,7 @@ class MoodTest {
 
     @Test
     void aLevelWithoutOneIsCalm() {
-        assertEquals(Mood.CALM, Mood.of(Level.builder(1, 1).column(0, 0, List.of(Blocks.GRASS)).build()));
+        assertEquals(Mood.CALM, Mood.of(Level.builder(1, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).build()));
         assertEquals(Mood.CALM, Mood.of(holding(Enemies.DUMMY)));
     }
 

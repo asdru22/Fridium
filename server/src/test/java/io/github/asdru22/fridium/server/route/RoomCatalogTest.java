@@ -86,7 +86,7 @@ class RoomCatalogTest {
         var boss = RoomRequest.of(RoomId.boss(LAST.depth()), LAST, SEED);
         var asked = new RoomRequest(boss.room(), boss.exits(), Contents.NONE, boss.zone(), boss.seed());
         var b = Level.builder(3, 1);
-        for (int f = 0; f < 3; f++) b.column(f, 0, List.of(Blocks.GRASS));
+        for (int f = 0; f < 3; f++) b.column(f, 0, Blocks.stack(Blocks.GRASS));
         b.mark(new Marker(MarkerKind.DOOR, 0, 0, "entrance")).mark(new Marker(MarkerKind.DOOR, 2, 0, "main"));
         assertEquals(Optional.of("its doors name exits, but none onward"), RoomFit.misfit(asked, b.build()));
     }
@@ -95,7 +95,7 @@ class RoomCatalogTest {
     void aSpineMapNamingExitsMustNameMain() {
         var exits = ROUTE.exits(ROUTE.spine());
         var b = Level.builder(exits.size() + 2, 1);
-        for (int f = 0; f < exits.size() + 2; f++) b.column(f, 0, List.of(Blocks.GRASS));
+        for (int f = 0; f < exits.size() + 2; f++) b.column(f, 0, Blocks.stack(Blocks.GRASS));
         // Every exit gets a door, but only the branch doors are named: the main exit lands on an unnamed one.
         for (int i = 0; i < exits.size(); i++) {
             var way = exits.get(i).way();

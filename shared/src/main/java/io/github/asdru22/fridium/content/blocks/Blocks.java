@@ -4,27 +4,19 @@ import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.blocks.BlockDef.Trait;
 import io.github.asdru22.fridium.sprites.Sprites;
 
+import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Every kind of block levels are built from, in the order the creative mode offers them. Add a new one here, with its
- * sprite under {@code sprites/blocks/}.
+ * sprite under {@code sprites/blocks/}. Levels hold {@link BlockState states} of them.
  */
 public final class Blocks {
     /**
      * Declared before the constants: each registers itself here as {@link BlockDef#of} builds it.
      */
     static final Registry<String, BlockDef> REGISTRY = new Registry<>("block", BlockDef::id);
-    /**
-     * For each directional block, the block whose sprite shows it once the view turns one quarter turn
-     * counterclockwise. Letters name the edges of a tile's top in the unturned view: n upper right (+f), e lower
-     * right (-g), s lower left (-f), w upper left (+g); a quarter turn draws n as w, e as n, s as e and w as s.
-     */
-    private static final Map<BlockDef, BlockDef> TURNED = new HashMap<>();
-
     /**
      * Dirt topped with grass: the top block of a tile.
      */
@@ -38,65 +30,9 @@ public final class Blocks {
      */
     public static final BlockDef HALF_GRASS = BlockDef.of("half_grass", Sprites.BLOCKS_HALF_GRASS, 0.5f);
     /**
-     * Grass with a dirt path leading off its north and east edges, as drawn in the unturned view.
+     * Grass with a dirt path leading off some of its edges, one variant for each set of them.
      */
-    public static final BlockDef GRASS_PATH_NE = BlockDef.of("grass_path_ne", Sprites.BLOCKS_GRASS_PATH_NE, 1);
-    /**
-     * Grass with a dirt path leading off its west and east edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_WE = BlockDef.of("grass_path_we", Sprites.BLOCKS_GRASS_PATH_WE, 1);
-    /**
-     * Grass with a dirt path leading off its north and south edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_NS = BlockDef.of("grass_path_ns", Sprites.BLOCKS_GRASS_PATH_NS, 1);
-    /**
-     * Grass with a dirt path leading off its north and west edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_NW = BlockDef.of("grass_path_nw", Sprites.BLOCKS_GRASS_PATH_NW, 1);
-    /**
-     * Grass with a dirt path leading off its south and east edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_SE = BlockDef.of("grass_path_se", Sprites.BLOCKS_GRASS_PATH_SE, 1);
-    /**
-     * Grass with a dirt path leading off its south and west edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_SW = BlockDef.of("grass_path_sw", Sprites.BLOCKS_GRASS_PATH_SW, 1);
-    /**
-     * Grass with a dirt path leading off its north, south and west edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_NSW = BlockDef.of("grass_path_nsw", Sprites.BLOCKS_GRASS_PATH_NSW, 1);
-    /**
-     * Grass with a dirt path leading off its east, south and west edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_ESW = BlockDef.of("grass_path_esw", Sprites.BLOCKS_GRASS_PATH_ESW, 1);
-    /**
-     * Grass with a dirt path leading off its north, east and south edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_NES = BlockDef.of("grass_path_nes", Sprites.BLOCKS_GRASS_PATH_NES, 1);
-    /**
-     * Grass with a dirt path leading off its north, east and west edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_NEW = BlockDef.of("grass_path_new", Sprites.BLOCKS_GRASS_PATH_NEW, 1);
-    /**
-     * Grass with a dirt path crossing it, leading off all four edges, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_CROSS = BlockDef.of("grass_path_cross", Sprites.BLOCKS_GRASS_PATH_CROSS, 1);
-    /**
-     * Grass where a dirt path coming off its north edge ends, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_N = BlockDef.of("grass_path_n", Sprites.BLOCKS_GRASS_PATH_N, 1);
-    /**
-     * Grass where a dirt path coming off its east edge ends, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_E = BlockDef.of("grass_path_e", Sprites.BLOCKS_GRASS_PATH_E, 1);
-    /**
-     * Grass where a dirt path coming off its south edge ends, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_S = BlockDef.of("grass_path_s", Sprites.BLOCKS_GRASS_PATH_S, 1);
-    /**
-     * Grass where a dirt path coming off its west edge ends, as drawn in the unturned view.
-     */
-    public static final BlockDef GRASS_PATH_W = BlockDef.of("grass_path_w", Sprites.BLOCKS_GRASS_PATH_W, 1);
+    public static final BlockDef GRASS_PATH = BlockDef.of("grass_path", Edges.ALL);
     /**
      * The foot of a tree's trunk, with its roots: a post in the middle of the tile, which one walks and shoots past.
      */
@@ -141,57 +77,42 @@ public final class Blocks {
     public static final BlockDef BARRIER = BlockDef.of("barrier", Sprites.BLOCKS_BARRIER, 1, BlockShape.BARRIER,
         Trait.HIDDEN);
     /**
+     * A bridge, along the north and south edges of its tile or the west and east ones.
+     */
+    public static final BlockDef BRIDGE = BlockDef.of("bridge", Axis.BOTH);
+    /**
      * An empty place in a stack, left where a block under others was taken out, so they float. Not offered by the
      * creative mode's palette, and missing from {@link #all}: nothing draws it.
      */
-
-    public static final BlockDef BRIDGE_NS = BlockDef.of("bridge_ns", Sprites.BLOCKS_BRIDGE_NS, 1);
-    public static final BlockDef BRIDGE_WE = BlockDef.of("bridge_we", Sprites.BLOCKS_BRIDGE_WE, 1);
-
     public static final BlockDef AIR = BlockDef.of("air", Sprites.MISSING_BLOCK, 1, BlockShape.NONE, Trait.AIR);
 
     private static final List<BlockDef> PALETTE = REGISTRY.all().stream().filter(b -> !b.air()).toList();
-
-    static {
-        turns(GRASS_PATH_NS, GRASS_PATH_WE); // straight
-        turns(GRASS_PATH_N, GRASS_PATH_W, GRASS_PATH_S, GRASS_PATH_E); // dead end
-        turns(GRASS_PATH_NE, GRASS_PATH_NW, GRASS_PATH_SW, GRASS_PATH_SE); // 90 degree turn
-        turns(GRASS_PATH_NSW, GRASS_PATH_ESW, GRASS_PATH_NES, GRASS_PATH_NEW); // T
-        turns(BRIDGE_NS, BRIDGE_WE);
-    }
 
     private Blocks() {
     }
 
     /**
-     * Each of {@code looks} is drawn as the next once the view turns a quarter turn, the last as the first.
+     * {@code blocks} on top of each other, bottom first, each in its {@link BlockDef#state() first} state.
      */
-    private static void turns(BlockDef... looks) {
-        for (int i = 0; i < looks.length; i++) {
-            if (TURNED.put(looks[i], looks[(i + 1) % looks.length]) != null)
-                throw new IllegalStateException("Block " + looks[i].id() + " turns twice");
-        }
+    public static List<BlockState> stack(BlockDef... blocks) {
+        return Arrays.stream(blocks).map(BlockDef::state).toList();
     }
 
     /**
-     * {@code block} turned {@code quarters} quarter turns, the way a view turned that far shows it: another block for a
-     * directional one, like a path or a bridge, otherwise itself. The creative mode turns what it puts down with it.
+     * The state a saved map or the server called {@code id}, as {@link BlockState#id} writes it. The variant of a block
+     * that has some must be named.
+     *
+     * @throws IllegalArgumentException for an unknown id
      */
-    public static BlockDef turned(BlockDef block, int quarters) {
-        return inView(block, quarters);
+    public static BlockState state(String id) {
+        int open = id.indexOf('[');
+        if (open < 0) return byId(id).state("");
+        if (!id.endsWith("]")) throw new IllegalArgumentException("Unknown block " + id);
+        return byId(id.substring(0, open)).state(id.substring(open + 1, id.length() - 1));
     }
 
     /**
-     * The block whose sprite shows {@code block} in a view turned {@code quarters} quarter turns counterclockwise:
-     * itself unless it has a direction, like a path or a bridge. The world keeps {@code block}; only drawing changes.
-     */
-    public static BlockDef inView(BlockDef block, int quarters) {
-        for (int i = 0; i < Math.floorMod(quarters, 4); i++) block = TURNED.getOrDefault(block, block);
-        return block;
-    }
-
-    /**
-     * The block a saved map or the server called {@code id}.
+     * The kind of block called {@code id}, without a variant.
      *
      * @throws IllegalArgumentException for an unknown id
      */
@@ -204,5 +125,12 @@ public final class Blocks {
      */
     public static Collection<BlockDef> all() {
         return PALETTE;
+    }
+
+    /**
+     * Every state of {@link #all}.
+     */
+    public static List<BlockState> states() {
+        return PALETTE.stream().flatMap(block -> block.states().stream()).toList();
     }
 }

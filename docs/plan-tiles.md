@@ -14,7 +14,7 @@ networked. Each step updates the `docs/claude/*.md` files it makes stale and add
 | Step | What | Size |
 |---|---|---|
 | 1 (done) | Collision shapes, paths of mobs, rocks and trees | large |
-| 2 | Block states for paths and bridges | medium |
+| 2 (done) | Block states for paths and bridges | medium |
 | 3 | Decorations become blocks, new map format | medium |
 | 4 | Block behaviours: pillars, spikes, vases | large |
 | 5 | One definition for all props | large |

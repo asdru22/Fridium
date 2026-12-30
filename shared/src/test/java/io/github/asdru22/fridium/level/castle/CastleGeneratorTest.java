@@ -127,7 +127,7 @@ class CastleGeneratorTest {
     @Test
     void theCarpetLeadsFromTheStartToTheDoor() {
         for (var level : levels) {
-            var carpet = walk(level, t -> level.column(t.f(), t.g()).equals(List.of(Blocks.CASTLE_CARPET)));
+            var carpet = walk(level, t -> level.column(t.f(), t.g()).equals(Blocks.stack(Blocks.CASTLE_CARPET)));
             assertTrue(carpet.containsKey(at(level.markers(MarkerKind.DOOR).getFirst())));
             int all = 0;
             for (int f = 0; f < level.width(); f++)
@@ -225,6 +225,6 @@ class CastleGeneratorTest {
     }
 
     private static boolean has(Level level, int f, int g, BlockDef block) {
-        return level.column(f, g).contains(block);
+        return level.column(f, g).contains(block.state());
     }
 }

@@ -52,7 +52,7 @@ class HookSystemTest {
     private void level(BlockDef... column) {
         var level = Level.builder(SIZE, SIZE);
         for (int f = 0; f < SIZE; f++)
-            for (int g = 0; g < SIZE; g++) level.column(f, g, f == BLOCK ? List.of(column) : List.of(Blocks.GRASS));
+            for (int g = 0; g < SIZE; g++) level.column(f, g, f == BLOCK ? Blocks.stack(column) : Blocks.stack(Blocks.GRASS));
         run(level.build());
     }
 
@@ -116,8 +116,8 @@ class HookSystemTest {
     @Test
     void aTrunkIsCaughtOnlyWhereTheHookMeetsIt() {
         var level = Level.builder(SIZE, SIZE);
-        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) level.column(f, g, List.of(Blocks.GRASS));
-        run(level.column(BLOCK, ROW, List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build());
+        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) level.column(f, g, Blocks.stack(Blocks.GRASS));
+        run(level.column(BLOCK, ROW, Blocks.stack(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build());
         var at = actor(Team.HEROES, 1, ROW);
         hook(at, 9, ROW);
         assertEquals(BLOCK - Blocks.TRUNK.shape().half() - Collision.RADIUS, pos(at).x, 0.02f);
@@ -207,7 +207,7 @@ class HookSystemTest {
         var level = Level.builder(SIZE, SIZE);
         for (int f = 0; f < SIZE; f++)
             for (int g = 0; g < SIZE; g++)
-                level.column(f, g, f < BLOCK ? List.of(Blocks.GRASS, Blocks.DIRT) : List.of(Blocks.GRASS));
+                level.column(f, g, f < BLOCK ? Blocks.stack(Blocks.GRASS, Blocks.DIRT) : Blocks.stack(Blocks.GRASS));
         run(level.build());
         var hero = actor(Team.HEROES, 2, ROW);
         pos(hero).z = 2;

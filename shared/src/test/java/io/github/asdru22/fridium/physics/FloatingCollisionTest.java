@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.physics;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
@@ -14,10 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Actors walk under floating blocks with room, and bump into those without. */
 class FloatingCollisionTest {
-    private static final BlockDef A = Blocks.AIR, G = Blocks.GRASS, D = Blocks.DIRT;
+    private static final BlockState A = Blocks.AIR.state(), G = Blocks.GRASS.state(), D = Blocks.DIRT.state();
 
     /** A 3x1 strip: floor, then {@code middle}, then floor. */
-    private static Level strip(List<BlockDef> middle) {
+    private static Level strip(List<BlockState> middle) {
         return Level.builder(3, 1)
             .column(0, 0, List.of(G)).column(1, 0, middle).column(2, 0, List.of(G))
             .mark(new Marker(MarkerKind.HERO, 0, 0)).build();

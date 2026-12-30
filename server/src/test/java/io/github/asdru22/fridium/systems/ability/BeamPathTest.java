@@ -7,7 +7,6 @@ import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,7 +22,7 @@ class BeamPathTest {
     private static Level level(BlockDef... column) {
         var level = Level.builder(SIZE, SIZE);
         for (int f = 0; f < SIZE; f++)
-            for (int g = 0; g < SIZE; g++) level.column(f, g, f == BLOCK ? List.of(column) : List.of(Blocks.GRASS));
+            for (int g = 0; g < SIZE; g++) level.column(f, g, f == BLOCK ? Blocks.stack(column) : Blocks.stack(Blocks.GRASS));
         return level.build();
     }
 

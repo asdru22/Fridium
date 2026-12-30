@@ -46,7 +46,7 @@ class LevelChangeInMatchTest {
     private final String mapBefore = LevelFormat.writeCompact(map);
 
     private static TileChange fall(int f) {
-        return new TileChange(f, 1, List.of(Blocks.GRASS), null);
+        return new TileChange(f, 1, Blocks.stack(Blocks.GRASS), null);
     }
 
     private Party seated(Party party, Room room, int... connections) {
@@ -108,7 +108,7 @@ class LevelChangeInMatchTest {
         outbox.clear();
         var ann = party.players().get(ANN).hero.getComponent(TransformComponent.class).orElseThrow().pos;
         assertFalse(match.changer().change(match.world(), new TileChange(Math.round(ann.x), Math.round(ann.y),
-            List.of(Blocks.GRASS, Blocks.BARRIER), null)), "would trap her");
+            Blocks.stack(Blocks.GRASS, Blocks.BARRIER), null)), "would trap her");
         assertTrue(match.changer().change(match.world(), fall(4)));
         assertFalse(match.changer().change(match.world(), fall(4)), "the second time it is so already");
         assertEquals(1, outbox.to(ANN, Protocol.TileChanged.class).size());
@@ -142,8 +142,8 @@ class LevelChangeInMatchTest {
         var match = entered(party, ANN);
         match.changer().change(match.world(), fall(4));
         var deco = Decos.all().iterator().next();
-        match.changer().change(match.world(), new TileChange(6, 1, List.of(Blocks.DIRT, Blocks.HALF_GRASS), null));
-        match.changer().change(match.world(), new TileChange(6, 1, List.of(Blocks.GRASS), deco));
+        match.changer().change(match.world(), new TileChange(6, 1, Blocks.stack(Blocks.DIRT, Blocks.HALF_GRASS), null));
+        match.changer().change(match.world(), new TileChange(6, 1, Blocks.stack(Blocks.GRASS), deco));
         var changed = LevelFormat.writeCompact(match.level());
         assertEquals(mapBefore, LevelFormat.writeCompact(map));
 
@@ -171,11 +171,11 @@ class LevelChangeInMatchTest {
     @Test
     void aSaveKeepsWhatAChangeNames() {
         var state = new LevelState(7);
-        var change = new TileChange(3, 1, List.of(Blocks.DIRT, Blocks.AIR, Blocks.GRASS),
+        var change = new TileChange(3, 1, Blocks.stack(Blocks.DIRT, Blocks.AIR, Blocks.GRASS),
             Decos.all().iterator().next());
         state.change(change);
         var saved = state.toSave(CAVE);
-        assertEquals(14, GameSave.VERSION);
+        assertEquals(15, GameSave.VERSION);
         assertEquals("dirt air grass", saved.changes[0].blocks);
         assertEquals(change.deco().id(), saved.changes[0].deco);
         var level = map.copy();

@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content;
 
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.progression.HeroClass;
 
@@ -19,6 +20,8 @@ public final class ContentFingerprint {
         // Skills are found through their tree, not in a registry.
         for (var hero : HeroClass.values())
             for (var node : SkillTrees.of(hero).nodes()) names.add("skill " + hero + " " + node.id());
+        // Blocks travel by the names of their states.
+        for (var state : Blocks.states()) names.add("state " + state.id());
         Collections.sort(names);
         return String.join("\n", names).hashCode();
     }

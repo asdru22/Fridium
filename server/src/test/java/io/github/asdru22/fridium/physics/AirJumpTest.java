@@ -11,7 +11,7 @@ import io.github.asdru22.fridium.components.physics.JumpComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.Artefacts;
@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * the same tick for tick.
  */
 class AirJumpTest {
-    private static final BlockDef A = Blocks.AIR, G = Blocks.GRASS;
+    private static final BlockState A = Blocks.AIR.state(), G = Blocks.GRASS.state();
     /**
      * Highest a jump from the ground gets above it, and a tick by which it has.
      */
@@ -62,7 +62,7 @@ class AirJumpTest {
     /**
      * A strip along f of these columns, the hero with the charm on the one at {@code f}.
      */
-    private void start(float f, List<List<BlockDef>> columns) {
+    private void start(float f, List<List<BlockState>> columns) {
         var b = Level.builder(columns.size(), 1);
         for (int i = 0; i < columns.size(); i++) b.column(i, 0, columns.get(i));
         level = b.build();
@@ -80,7 +80,7 @@ class AirJumpTest {
         pos.set(at());
     }
 
-    private static List<List<BlockDef>> flat(int length) {
+    private static List<List<BlockState>> flat(int length) {
         return Collections.nCopies(length, List.of(G));
     }
 
@@ -234,7 +234,7 @@ class AirJumpTest {
      */
     @Test
     void itLandsOnABridgeOneJumpDoesNotReach() {
-        List<BlockDef> bridge = List.of(G, A, G);
+        List<BlockState> bridge = List.of(G, A, G);
         start(1, List.of(List.of(G), List.of(G), List.of(G), bridge, bridge, bridge, bridge, bridge, bridge));
         run(APEX, 0, 0);
         run(80, 1);
@@ -257,7 +257,7 @@ class AirJumpTest {
      */
     @Test
     void aBridgeOverNothingIsOnlyEnteredFromAbove() {
-        List<BlockDef> bridge = List.of(A, G);
+        List<BlockState> bridge = List.of(A, G);
         start(4, List.of(bridge, bridge, bridge, List.of(G), List.of(G), List.of(G)));
         run(60, -1);
         assertTrue(pos.x > 2.5f, "stopped at " + pos.x);

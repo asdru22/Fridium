@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.physics;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
@@ -28,7 +28,7 @@ class CollisionTest {
         "#Pa#",
         "####");
     private static final float FLOOR = Level.FLOOR_H;
-    private static final List<BlockDef> TREE = List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES);
+    private static final List<BlockState> TREE = Blocks.stack(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES);
 
     @Test
     void aWallBlocksOneAxisAndTheOtherStillSlides() {
@@ -41,8 +41,8 @@ class CollisionTest {
     @Test
     void aHoleIsNeverEntered() {
         var level = Level.builder(3, 1)
-            .column(0, 0, List.of(Blocks.GRASS))
-            .column(2, 0, List.of(Blocks.GRASS))
+            .column(0, 0, Blocks.stack(Blocks.GRASS))
+            .column(2, 0, Blocks.stack(Blocks.GRASS))
             .mark(new Marker(MarkerKind.HERO, 0, 0))
             .build();
         var pos = new Vector3(0, 0, FLOOR);
@@ -97,9 +97,9 @@ class CollisionTest {
     /**
      * Grass 5 by 3 with {@code blocks} on it at each of the tiles (f, 1).
      */
-    private static Level with(List<BlockDef> blocks, int... at) {
+    private static Level with(List<BlockState> blocks, int... at) {
         var b = Level.builder(5, 3);
-        for (int f = 0; f < 5; f++) for (int g = 0; g < 3; g++) b.column(f, g, List.of(Blocks.GRASS));
+        for (int f = 0; f < 5; f++) for (int g = 0; g < 3; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         for (int f : at) b.column(f, 1, blocks);
         return b.build();
     }
@@ -125,15 +125,15 @@ class CollisionTest {
     @Test
     void anActorDoesNotFitBetweenATrunkAndAFullBlock() {
         var level = Level.builder(5, 3);
-        for (int f = 0; f < 5; f++) for (int g = 0; g < 3; g++) level.column(f, g, List.of(Blocks.GRASS));
-        var gap = level.column(1, 1, List.of(Blocks.GRASS, Blocks.WALL)).column(2, 1, TREE).build();
+        for (int f = 0; f < 5; f++) for (int g = 0; g < 3; g++) level.column(f, g, Blocks.stack(Blocks.GRASS));
+        var gap = level.column(1, 1, Blocks.stack(Blocks.GRASS, Blocks.WALL)).column(2, 1, TREE).build();
         for (float f = 1; f <= 2.3f; f += 0.05f) assertTrue(walked(gap, f) < 1, "through at " + f);
         assertTrue(walked(gap, 2.5f) > 2, "past the other side of the trunk");
     }
 
     @Test
     void aRockTakesAJumpToGetOnto() {
-        var rock = with(List.of(Blocks.GRASS, Blocks.ROCK), 2);
+        var rock = with(Blocks.stack(Blocks.GRASS, Blocks.ROCK), 2);
         assertEquals(0.5f - Collision.RADIUS, walked(rock, 2), 0.04f);
         assertFalse(Collision.fits(rock, 2, 1, FLOOR + 0.2f, Collision.STEP_UP));
         var pos = new Vector3(2, 0, FLOOR + 1);
@@ -157,7 +157,7 @@ class CollisionTest {
 
     @Test
     void aBarrierOverAPillarIsPassedAtNoHeight() {
-        var level = with(List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER), 2);
+        var level = with(Blocks.stack(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER), 2);
         for (float h = FLOOR; h < 40; h += 0.25f)
             for (float stepUp : new float[]{0, Collision.STEP_UP, 1})
                 assertFalse(Collision.fits(level, 1.3f, 1, h, stepUp), "at " + h);
@@ -167,7 +167,7 @@ class CollisionTest {
 
     @Test
     void aBarrierHangingOverATileLeavesTheWayUnderIt() {
-        var level = with(List.of(Blocks.GRASS, Blocks.AIR, Blocks.BARRIER), 2);
+        var level = with(Blocks.stack(Blocks.GRASS, Blocks.AIR, Blocks.BARRIER), 2);
         assertTrue(walked(level, 2) > 2);
         assertFalse(Collision.fits(level, 2, 1, FLOOR + 0.2f, 0));
     }

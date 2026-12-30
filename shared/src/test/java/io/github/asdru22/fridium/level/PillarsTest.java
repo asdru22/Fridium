@@ -15,10 +15,10 @@ class PillarsTest {
      */
     private static Level level() {
         return Level.builder(4, 1)
-            .column(0, 0, List.of(Blocks.GRASS))
-            .column(1, 0, List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER))
-            .column(2, 0, List.of(Blocks.PILLAR))
-            .column(3, 0, List.of(Blocks.GRASS, Blocks.DIRT)).build();
+            .column(0, 0, Blocks.stack(Blocks.GRASS))
+            .column(1, 0, Blocks.stack(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER))
+            .column(2, 0, Blocks.stack(Blocks.PILLAR))
+            .column(3, 0, Blocks.stack(Blocks.GRASS, Blocks.DIRT)).build();
     }
 
     @Test
@@ -33,7 +33,7 @@ class PillarsTest {
     void oneThatFellLeavesTheFloorItStoodOn() {
         var level = level();
         var fall = Pillars.fall(level, 1, 0);
-        assertEquals(List.of(Blocks.GRASS), fall.blocks());
+        assertEquals(Blocks.stack(Blocks.GRASS), fall.blocks());
         level.change(fall);
         assertTrue(Pillars.standing(level).isEmpty());
         assertThrows(IllegalArgumentException.class, () -> Pillars.fall(level, 1, 0));

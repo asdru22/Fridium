@@ -81,7 +81,7 @@ final class WeaponArena {
         var rng = new SplittableRandom(rolls);
         var floor = Level.builder(40, 20);
         for (int f = 0; f < 40; f++) for (int g = 0; g < 20; g++)
-            floor.column(f, g, Collections.nCopies(wall.test(f, g) ? 5 : 1, Blocks.GRASS));
+            floor.column(f, g, Collections.nCopies(wall.test(f, g) ? 5 : 1, Blocks.GRASS.state()));
         var flat = floor.build();
         hits = new HitResolver(rng, record);
         var inventory = new InventoryComponent(heroClass);

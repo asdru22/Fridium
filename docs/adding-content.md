@@ -291,8 +291,11 @@ style is missing).
 
 - Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`HIDDEN`, `AIR`, `BRITTLE`, `SEE_THROUGH`), with a
   `BlockShape` before the traits when it does not fill its place (`TRUNK`, `BOULDER`, `BARRIER`, `NONE`).
-  Directional blocks also need an entry in `Blocks.TURNED`. Sprite under `sprites/blocks/`. Order = creative palette
-  order.
+  Sprite under `sprites/blocks/`. Order = creative palette order.
+- Blocks that come in variants, such as directional ones: `BlockDef.of(id, Variants)`, with `Edges.ALL` (leads off any set
+  of edges and joins its neighbours in creative mode, as paths), `Axis.BOTH` (one way or across, as bridges) or a new
+  `content/blocks/Variants`. One sprite per variant, `sprites/blocks/<id>_<variant>`, found by name
+  (`BlockStateTest` checks they exist).
 - Decorations: `content/decos/Decos`, `DecoDef.of(id, sprite)`. Sprite under `sprites/deco/`. No collision.
 - Maps: build in creative mode; saved under `assets/maps/`. See `docs/claude/creative.md`.
 

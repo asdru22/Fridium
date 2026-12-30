@@ -6,7 +6,7 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.AreaIndicatorComponent;
 import io.github.asdru22.fridium.components.render.RushLaneComponent;
 import io.github.asdru22.fridium.components.render.SlamAreaComponent;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Ground;
@@ -24,7 +24,7 @@ class ShadowQueueTest {
     /**
      * Two blocks, so what lies on them goes to the sorted queue the test reads.
      */
-    private static final List<BlockDef> LAND = List.of(Blocks.DIRT, Blocks.GRASS);
+    private static final List<BlockState> LAND = Blocks.stack(Blocks.DIRT, Blocks.GRASS);
 
     @Test
     void aRingInsideTheMapIsDrawnWhole() {
@@ -40,7 +40,7 @@ class ShadowQueueTest {
 
     @Test
     void aRingIsCutOffOverHolesAndInvisibleWalls() {
-        var level = land().column(4, 3, List.of()).column(2, 3, List.of(Blocks.BARRIER, Blocks.BARRIER)).build();
+        var level = land().column(4, 3, List.of()).column(2, 3, Blocks.stack(Blocks.BARRIER, Blocks.BARRIER)).build();
         var tiles = ring(level, 3, 3, 1);
         assertEquals(7, tiles.size());
         assertFalse(tiles.contains(List.of(4, 3)), "hole");
@@ -50,7 +50,7 @@ class ShadowQueueTest {
     @Test
     void aRushsLaneCoversWhatItHitsAndNoWall() {
         // On the row g = 3, a wall at its end and a hole beside it.
-        var level = land().column(5, 3, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.WALL, Blocks.BARRIER))
+        var level = land().column(5, 3, Blocks.stack(Blocks.DIRT, Blocks.GRASS, Blocks.WALL, Blocks.BARRIER))
             .column(3, 4, List.of()).build();
         var tiles = lane(level, 1);
         for (int f = 1; f <= 4; f++) assertTrue(tiles.contains(List.of(f, 3)), "tile " + f);
@@ -66,7 +66,7 @@ class ShadowQueueTest {
     @Test
     void aSlamsAreaLeavesFreeWhatHasCover() {
         // The mob in the middle, a pillar next to it, a hole on the other side.
-        var level = land().column(4, 3, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER))
+        var level = land().column(4, 3, Blocks.stack(Blocks.DIRT, Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER))
             .column(1, 3, List.of()).build();
         for (float charge : new float[]{0, 0.5f, 1}) {
             var raised = new ArrayList<WorldDrawable>();

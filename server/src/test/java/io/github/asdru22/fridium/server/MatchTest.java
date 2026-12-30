@@ -646,8 +646,8 @@ class MatchTest {
 
     @Test
     void aHeroFallenUnderAFloatingBlockIsRevivedThere() {
-        var floor = List.of(Blocks.GRASS);
-        var roofed = List.of(Blocks.GRASS, Blocks.AIR, Blocks.AIR, Blocks.DIRT);
+        var floor = Blocks.stack(Blocks.GRASS);
+        var roofed = Blocks.stack(Blocks.GRASS, Blocks.AIR, Blocks.AIR, Blocks.DIRT);
         var level = Level.builder(3, 1).column(0, 0, floor).column(1, 0, roofed).column(2, 0, floor)
             .mark(new Marker(MarkerKind.HERO, 0, 0)).build();
         for (int id : new int[]{ME, FRIEND})

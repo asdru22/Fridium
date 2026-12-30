@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.terrain;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 
 import java.util.List;
 import java.util.random.RandomGenerator;
@@ -14,5 +14,5 @@ public interface ObstacleDef {
     /**
      * What stands on the ground block, bottom first, as {@code rng} has it this time.
      */
-    List<BlockDef> grow(RandomGenerator rng);
+    List<BlockState> grow(RandomGenerator rng);
 }

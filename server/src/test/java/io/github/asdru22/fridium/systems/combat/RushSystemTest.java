@@ -195,7 +195,7 @@ class RushSystemTest {
     void someoneOnABridgeItRunsUnderIsNotHit() {
         var b = Level.builder(20, 11);
         for (int f = 0; f < 20; f++) for (int g = 0; g < 11; g++)
-            b.column(f, g, f == 7 ? List.of(Blocks.GRASS, Blocks.AIR, Blocks.GRASS) : List.of(Blocks.GRASS));
+            b.column(f, g, f == 7 ? Blocks.stack(Blocks.GRASS, Blocks.AIR, Blocks.GRASS) : Blocks.stack(Blocks.GRASS));
         on(b.build());
         var brute = brute(3, 5);
         var bait = hero(9, 5);

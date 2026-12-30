@@ -58,15 +58,15 @@ class LevelChangerTest {
 
     private static Level walled() {
         var b = Level.builder(9, 12);
-        for (int f = 0; f < 9; f++) for (int g = 0; g < 12; g++) b.column(f, g, List.of(FLOOR));
-        for (int g = 0; g < 11; g++) b.column(4, g, List.of(Blocks.GRASS, Blocks.WALL, Blocks.WALL, Blocks.BARRIER));
+        for (int f = 0; f < 9; f++) for (int g = 0; g < 12; g++) b.column(f, g, Blocks.stack(FLOOR));
+        for (int g = 0; g < 11; g++) b.column(4, g, Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.WALL, Blocks.BARRIER));
         // A hill one can stand on.
-        return b.column(7, 7, List.of(Blocks.DIRT, Blocks.DIRT, Blocks.GRASS))
+        return b.column(7, 7, Blocks.stack(Blocks.DIRT, Blocks.DIRT, Blocks.GRASS))
             .mark(new Marker(MarkerKind.HERO, 0, 0)).build();
     }
 
     private boolean change(int f, int g, BlockDef... blocks) {
-        return changer.change(world, new TileChange(f, g, List.of(blocks), null));
+        return changer.change(world, new TileChange(f, g, Blocks.stack(blocks), null));
     }
 
     private void ticks(int count) {

@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.level;
 
 import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.BlockShape;
 
 import java.util.ArrayList;
@@ -23,7 +24,7 @@ public final class TileStack {
      */
     public static final TileStack HOLE = new TileStack(List.of());
 
-    private final List<BlockDef> blocks;
+    private final List<BlockState> blocks;
     /**
      * Its shapes as wide as the tile: all there is on nearly every tile.
      */
@@ -41,17 +42,19 @@ public final class TileStack {
     private final boolean closed;
 
     /**
-     * A stack of {@code blocks}, bottom first. Only the top one may {@link BlockDef#capsStack cap} the stack, though
+     * A tile of the blocks {@code stack}, bottom first. Only the top one may {@link BlockDef#capsStack cap} the stack, though
      * something endless may still go over it, and it may not be {@link BlockDef#air air}.
      *
      * @throws IllegalArgumentException if they do not stack so
      */
-    public TileStack(List<BlockDef> blocks) {
+    public TileStack(List<BlockState> stack) {
+        // What is in the way never depends on a block's variant.
+        var blocks = stack.stream().map(BlockState::block).toList();
         if (!blocks.isEmpty() && blocks.getLast().air()) throw new IllegalArgumentException("Stack topped by air");
         for (int i = 0; i < blocks.size() - 1; i++)
             if (blocks.get(i).capsStack() && !blocks.get(i + 1).shape().endless())
                 throw new IllegalArgumentException("Block " + blocks.get(i).id() + " must top its stack");
-        this.blocks = List.copyOf(blocks);
+        this.blocks = List.copyOf(stack);
         wide = Runs.of(blocks, block -> block.shape().wide());
         aimed = Runs.of(blocks, block -> block.shape().wide() && !block.hidden() && !block.seeThrough());
         var narrow = blocks.stream().map(BlockDef::shape).filter(shape -> !shape.empty() && !shape.wide())
@@ -80,7 +83,7 @@ public final class TileStack {
     /**
      * Its blocks, bottom first; none for a hole.
      */
-    public List<BlockDef> blocks() {
+    public List<BlockState> blocks() {
         return blocks;
     }
 
@@ -148,7 +151,8 @@ public final class TileStack {
      */
     public boolean endless(float h) {
         float bottom = 0;
-        for (var block : blocks) {
+        for (var state : blocks) {
+            var block = state.block();
             if (block.shape().endless() && h > bottom + block.shape().bottom()) return true;
             bottom += block.height();
         }

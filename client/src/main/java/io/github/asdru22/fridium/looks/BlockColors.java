@@ -4,14 +4,14 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Client side: the one colour each {@link BlockDef} in {@link Blocks} has seen from afar, as on the minimap: the average
+ * Client side: the one colour each {@link BlockState} of {@link Blocks} has seen from afar, as on the minimap: the average
  * of its sprite's top face, so a new block needs no colour of its own.
  */
 public final class BlockColors {
@@ -20,12 +20,12 @@ public final class BlockColors {
      */
     private static final int HALF_WIDTH = 8, HALF_HEIGHT = 4;
 
-    private final Map<BlockDef, Color> colors = new HashMap<>();
+    private final Map<BlockState, Color> colors = new HashMap<>();
 
     public BlockColors(TileSprites tiles) {
         // Blocks share the atlas's few pages, each read back once.
         var pages = new HashMap<Texture, Pixmap>();
-        for (var block : Blocks.all()) {
+        for (var block : Blocks.states()) {
             var sprite = tiles.sprite(block);
             colors.put(block, topFace(sprite, pages.computeIfAbsent(sprite.getTexture(), BlockColors::pixels)));
         }
@@ -37,7 +37,7 @@ public final class BlockColors {
      *
      * @throws IllegalArgumentException if {@code block} is not one of {@link Blocks}
      */
-    public Color of(BlockDef block) {
+    public Color of(BlockState block) {
         var color = colors.get(block);
         if (color == null) throw new IllegalArgumentException("No colour for " + block.id());
         return color;

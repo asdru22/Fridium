@@ -49,7 +49,7 @@ class EnchantmentPerksTest {
 
     private static Level flat() {
         var b = Level.builder(12, 12);
-        for (int f = 0; f < 12; f++) for (int g = 0; g < 12; g++) b.column(f, g, List.of(Blocks.GRASS));
+        for (int f = 0; f < 12; f++) for (int g = 0; g < 12; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         return b.build();
     }
 

@@ -112,7 +112,7 @@ class EditorSessionTest {
     void pickingABlockThatWasJustErasedPicksNothing() {
         var map = EditorMap.blank();
         int middle = EditorMap.MIN_CANVAS / 2;
-        assertTrue(map.placeAt(middle, middle, 1, Blocks.ROCK));
+        assertTrue(map.placeAt(middle, middle, 1, Blocks.ROCK.state()));
         var session = new EditorSession(map, List.of(new BlockTool(Blocks.GRASS, null), new BlockTool(Blocks.ROCK, null)), null);
         var hit = new BlockPicker.Hit(middle, middle, 1, BlockPicker.Face.TOP);
         assertTrue(session.pick(hit));

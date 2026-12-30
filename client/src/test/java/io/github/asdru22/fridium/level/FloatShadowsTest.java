@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.level;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import org.junit.jupiter.api.Test;
 
@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FloatShadowsTest {
-    private static final BlockDef A = Blocks.AIR, D = Blocks.DIRT, G = Blocks.GRASS;
+    private static final BlockState A = Blocks.AIR.state(), D = Blocks.DIRT.state(), G = Blocks.GRASS.state();
 
     @Test
     void floatingBlocksShadeTheBlockUnderTheirGap() {

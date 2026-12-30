@@ -30,7 +30,7 @@ class WirePathTest {
     private static Level walls(Integer... walls) {
         var level = Level.builder(10, 1);
         for (int f = 0; f < 10; f++)
-            level.column(f, 0, List.of(walls).contains(f) ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : List.of(Blocks.GRASS));
+            level.column(f, 0, List.of(walls).contains(f) ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : Blocks.stack(Blocks.GRASS));
         return level.build();
     }
 

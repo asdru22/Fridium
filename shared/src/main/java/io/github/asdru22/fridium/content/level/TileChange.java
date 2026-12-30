@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.level;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.net.Protocol;
@@ -17,7 +17,7 @@ import java.util.List;
  * @param blocks bottom first; none for a hole
  * @param deco   null for none
  */
-public record TileChange(int f, int g, List<BlockDef> blocks, DecoDef deco) {
+public record TileChange(int f, int g, List<BlockState> blocks, DecoDef deco) {
     public TileChange {
         blocks = List.copyOf(blocks);
     }

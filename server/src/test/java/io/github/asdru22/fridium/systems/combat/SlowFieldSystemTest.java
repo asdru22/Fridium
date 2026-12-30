@@ -38,7 +38,6 @@ import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -66,7 +65,7 @@ class SlowFieldSystemTest {
 
     private static Level floor() {
         var b = Level.builder(40, 13);
-        for (int f = 0; f < 40; f++) for (int g = 0; g < 13; g++) b.column(f, g, List.of(Blocks.GRASS));
+        for (int f = 0; f < 40; f++) for (int g = 0; g < 13; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         return b.build();
     }
 

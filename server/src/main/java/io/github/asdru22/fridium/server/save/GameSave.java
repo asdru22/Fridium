@@ -13,7 +13,7 @@ public final class GameSave {
     /**
      * Format of this class; a save with another one is refused.
      */
-    public static final int VERSION = 14;
+    public static final int VERSION = 15;
 
     public int version = VERSION;
     /**

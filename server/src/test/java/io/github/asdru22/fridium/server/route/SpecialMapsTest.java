@@ -100,7 +100,7 @@ class SpecialMapsTest {
     void aPillarOfTheArenaMayFallToFloor() {
         var level = Depths.map("boss");
         for (var pillar : pillars()) {
-            var fall = new TileChange(pillar.f(), pillar.g(), List.of(Blocks.CASTLE_FLOOR), null);
+            var fall = new TileChange(pillar.f(), pillar.g(), Blocks.stack(Blocks.CASTLE_FLOOR), null);
             level.change(fall);
             assertFalse(level.closed(pillar.f(), pillar.g()));
             assertEquals(level.top(12, 12), level.top(pillar.f(), pillar.g()), "level with the floor");
@@ -166,13 +166,13 @@ class SpecialMapsTest {
         var level = Depths.map("boss");
         for (var at : standing) level.change(Pillars.fall(level, at.f(), at.g()));
         assertTrue(Pillars.standing(level).isEmpty());
-        assertTrue(pillars().stream().allMatch(at -> level.column(at.f(), at.g()).equals(List.of(Blocks.CASTLE_FLOOR))));
+        assertTrue(pillars().stream().allMatch(at -> level.column(at.f(), at.g()).equals(Blocks.stack(Blocks.CASTLE_FLOOR))));
     }
 
     @Test
     void whatAMapNamesItselfStaysAsItIs() {
         var b = Level.builder(4, 1);
-        for (int f = 0; f < 4; f++) b.column(f, 0, List.of(Blocks.GRASS));
+        for (int f = 0; f < 4; f++) b.column(f, 0, Blocks.stack(Blocks.GRASS));
         var level = b.pool(Level.parse("O").pool(Level.PARSED_POOL)).mark(new Marker(MarkerKind.MOB, 0, 0, Level.PARSED_POOL))
             .mark(new Marker(MarkerKind.CHEST, 1, 0, "chest_prize")).build();
         assertSame(level, MapFill.fill(level, boss(1, Depths.last(1))), "nothing to fill");

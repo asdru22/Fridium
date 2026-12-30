@@ -80,8 +80,8 @@ class SkirmisherUpgradesTest {
      */
     private static Level walled() {
         var b = Level.builder(SIZE, SIZE);
-        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) b.column(f, g, List.of(Blocks.GRASS));
-        return b.column(3, 3, List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER)).build();
+        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
+        return b.column(3, 3, Blocks.stack(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER)).build();
     }
 
     private Entity actor(Team team, float f, float g) {

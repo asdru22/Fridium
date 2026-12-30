@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
 import io.github.asdru22.fridium.content.level.Marker;
@@ -205,7 +206,7 @@ class BigAreasTest {
         var to = walk(area.level, area.door(Exit.Way.MAIN));
         var exit = at(area.door(Exit.Way.MAIN));
         int way = area.castle() ? from.get(exit) : walk(area.level, area.door(Exit.Way.ENTRANCE),
-            spot -> area.level.column(spot.f(), spot.g()).getLast().id().startsWith("grass_path")).get(exit);
+            spot -> area.level.column(spot.f(), spot.g()).getLast().block() == Blocks.GRASS_PATH).get(exit);
         for (var npc : area.npcs()) {
             int over = from.get(npc) + to.get(npc);
             // At most two tiles between it and the path, so three steps there and three back.

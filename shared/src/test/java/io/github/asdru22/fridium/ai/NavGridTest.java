@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.ai;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import org.junit.jupiter.api.Test;
@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NavGridTest {
     private static final float CLIMB = 0.5f;
-    private static final List<BlockDef> TREE = List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES);
+    private static final List<BlockState> TREE = Blocks.stack(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES);
 
     private final NavGrid grid = NavGrid.of(Level.parse(
         "....",
@@ -58,7 +58,7 @@ class NavGridTest {
     private static NavGrid cut(int... open) {
         var b = Level.builder(6, 5);
         for (int f = 0; f < 6; f++) for (int g = 0; g < 5; g++)
-            b.column(f, g, g == 2 ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : List.of(Blocks.GRASS));
+            b.column(f, g, g == 2 ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : Blocks.stack(Blocks.GRASS));
         for (int f : open) b.column(f, 2, TREE);
         return NavGrid.of(b.build());
     }
@@ -85,7 +85,7 @@ class NavGridTest {
     @Test
     void someoneRightBesideATrunkOrUnderATreeIsReached() {
         var b = Level.builder(5, 5);
-        for (int f = 0; f < 5; f++) for (int g = 0; g < 5; g++) b.column(f, g, List.of(Blocks.GRASS));
+        for (int f = 0; f < 5; f++) for (int g = 0; g < 5; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         var grid = NavGrid.of(b.column(2, 2, TREE).build());
         for (float[] at : new float[][]{{1.62f, 2}, {2.38f, 2}, {2, 1.62f}, {2.4f, 2.4f}, {1.7f, 1.6f}}) {
             var path = path(grid, 0, 0, at[0], at[1]);

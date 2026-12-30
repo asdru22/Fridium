@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.level;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 
@@ -38,7 +39,7 @@ class LevelFormatTest {
 
     @Test
     void aMapKeepsWhereItMayGoInARun() {
-        var level = Level.builder(1, 1).column(0, 0, List.of(Blocks.GRASS)).build();
+        var level = Level.builder(1, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).build();
         var placed = new RoomPlacement(RoomPlacement.Slot.BOSS, 2, RoomPlacement.NO_LIMIT, 3);
         assertEquals(Optional.of(placed), LevelFormat.placement(LevelFormat.write(level, placed)));
         assertEquals(Optional.empty(), LevelFormat.placement(LevelFormat.write(level)));
@@ -71,8 +72,8 @@ class LevelFormatTest {
 
     @Test
     void turnedMarkersKeepTheirTurnAndOthersNeverTurn() {
-        var level = Level.builder(3, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
-            .column(2, 0, List.of(Blocks.GRASS))
+        var level = Level.builder(3, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).column(1, 0, Blocks.stack(Blocks.GRASS))
+            .column(2, 0, Blocks.stack(Blocks.GRASS))
             .mark(new Marker(MarkerKind.HERO, 2, 0))
             .mark(new Marker(MarkerKind.DOOR, 0, 0, Level.PARSED_DOOR, 3))
             .mark(new Marker(MarkerKind.CHEST, 1, 0, null, 2))
@@ -102,7 +103,7 @@ class LevelFormatTest {
 
     @Test
     void npcsNameWhoTheyAreAndMustBeKnown() {
-        var level = Level.builder(1, 1).column(0, 0, List.of(Blocks.GRASS))
+        var level = Level.builder(1, 1).column(0, 0, Blocks.stack(Blocks.GRASS))
             .mark(new Marker(MarkerKind.NPC, 0, 0, Npcs.MERCHANT.id()))
             .build();
         var text = LevelFormat.writeCompact(level);
@@ -113,7 +114,7 @@ class LevelFormatTest {
 
     @Test
     void chestsAndItemsNameWhatTheyHoldAndWriteNothingForTheUsual() {
-        var usual = Level.builder(2, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
+        var usual = Level.builder(2, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).column(1, 0, Blocks.stack(Blocks.GRASS))
             .mark(new Marker(MarkerKind.CHEST, 0, 0))
             .mark(new Marker(MarkerKind.ITEM, 1, 0))
             .build();
@@ -123,7 +124,7 @@ class LevelFormatTest {
         assertEquals(LootTables.CHEST_ID, read.markers(MarkerKind.CHEST).getFirst().ref());
         assertEquals(PaladinWeapons.DULL_SWORD.id(), read.markers(MarkerKind.ITEM).getFirst().ref());
 
-        var named = Level.builder(2, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS))
+        var named = Level.builder(2, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).column(1, 0, Blocks.stack(Blocks.GRASS))
             .mark(new Marker(MarkerKind.CHEST, 0, 0, "armor"))
             .mark(new Marker(MarkerKind.ITEM, 1, 0, PaladinWeapons.SPEAR.id()))
             .build();
@@ -142,7 +143,7 @@ class LevelFormatTest {
         var read = LevelFormat.read(LevelFormat.write(level));
         assertNull(read.deco(0, 0));
         assertSame(Decos.SHRUB, read.deco(1, 0));
-        assertEquals(List.of(Blocks.GRASS_PATH_WE), read.column(1, 0));
+        assertEquals(List.of(Blocks.GRASS_PATH.state("we")), read.column(1, 0));
         assertFalse(read.closed(1, 0));
         assertEquals(Level.FLOOR_H, read.top(1, 0));
     }
@@ -155,15 +156,43 @@ class LevelFormatTest {
         var level = LevelFormat.read("""
             {"width": 4, "height": 1, "tiles": ["castle_floor", "castle_floor castle_wall castle_wall",
              "castle_floor pillar", "castle_floor pillar barrier"], "rows": [[0, 1, 2, 3]]}""");
-        assertEquals(List.of(Blocks.CASTLE_FLOOR), level.column(0, 0));
-        assertEquals(List.of(Blocks.CASTLE_FLOOR, Blocks.WALL, Blocks.WALL, Blocks.BARRIER), level.column(1, 0));
-        assertEquals(List.of(Blocks.CASTLE_FLOOR, Blocks.PILLAR, Blocks.BARRIER), level.column(2, 0));
-        assertEquals(List.of(Blocks.CASTLE_FLOOR, Blocks.PILLAR, Blocks.BARRIER), level.column(3, 0));
+        assertEquals(Blocks.stack(Blocks.CASTLE_FLOOR), level.column(0, 0));
+        assertEquals(Blocks.stack(Blocks.CASTLE_FLOOR, Blocks.WALL, Blocks.WALL, Blocks.BARRIER), level.column(1, 0));
+        assertEquals(Blocks.stack(Blocks.CASTLE_FLOOR, Blocks.PILLAR, Blocks.BARRIER), level.column(2, 0));
+        assertEquals(Blocks.stack(Blocks.CASTLE_FLOOR, Blocks.PILLAR, Blocks.BARRIER), level.column(3, 0));
         for (int f = 1; f < 4; f++) assertTrue(level.closed(f, 0));
 
-        var now = Level.builder(2, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS, Blocks.PILLAR))
+        var now = Level.builder(2, 1).column(0, 0, Blocks.stack(Blocks.GRASS)).column(1, 0, Blocks.stack(Blocks.GRASS, Blocks.PILLAR))
             .build();
         assertEquals(now.column(1, 0), LevelFormat.read(LevelFormat.write(now)).column(1, 0), "one saved today is as saved");
+    }
+
+    /**
+     * A map from before blocks had variants, with and without shapes: each path and bridge was a block of its own.
+     */
+    @Test
+    void everyOldPathAndBridgeReadsAsItsVariant() {
+        var now = Map.ofEntries(Map.entry("grass_path_n", "grass_path[n]"), Map.entry("grass_path_e", "grass_path[e]"),
+            Map.entry("grass_path_s", "grass_path[s]"), Map.entry("grass_path_w", "grass_path[w]"),
+            Map.entry("grass_path_ne", "grass_path[ne]"), Map.entry("grass_path_ns", "grass_path[ns]"),
+            Map.entry("grass_path_nw", "grass_path[nw]"), Map.entry("grass_path_se", "grass_path[se]"),
+            Map.entry("grass_path_sw", "grass_path[sw]"), Map.entry("grass_path_we", "grass_path[we]"),
+            Map.entry("grass_path_nes", "grass_path[nes]"), Map.entry("grass_path_new", "grass_path[new]"),
+            Map.entry("grass_path_nsw", "grass_path[nsw]"), Map.entry("grass_path_esw", "grass_path[esw]"),
+            Map.entry("grass_path_cross", "grass_path[nesw]"),
+            Map.entry("bridge_ns", "bridge[ns]"), Map.entry("bridge_we", "bridge[we]"));
+        now.forEach((was, is) -> {
+            for (var format : List.of("", "\"format\": 1, ")) {
+                var level = LevelFormat.read("{" + format
+                    + "\"width\": 1, \"height\": 1, \"tiles\": [\"dirt " + was + "\"], \"rows\": [[0]]}");
+                assertEquals(List.of(Blocks.DIRT.state(), Blocks.state(is)), level.column(0, 0), was);
+                var saved = LevelFormat.write(level);
+                assertTrue(saved.contains("\"dirt " + is + "\""), saved);
+                assertEquals(level.column(0, 0), LevelFormat.read(saved).column(0, 0), is);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
+            {"format": 2, "width": 1, "height": 1, "tiles": ["bridge_ns"], "rows": [[0]]}"""), "gone since");
     }
 
     @Test
@@ -175,7 +204,7 @@ class LevelFormatTest {
         assertEquals(Level.FLOOR_H + 1, level.top(2, 1));
         assertEquals(Level.FLOOR_H + 0.5f, level.top(3, 1));
         assertEquals(Level.FLOOR_H + 1.5f, level.top(3, 0));
-        assertEquals(List.of(Blocks.DIRT, Blocks.HALF_GRASS), level.column(3, 1));
+        assertEquals(Blocks.stack(Blocks.DIRT, Blocks.HALF_GRASS), level.column(3, 1));
         assertEquals(1.5f, level.maxBlocks());
     }
 
@@ -239,8 +268,8 @@ class LevelFormatTest {
         // 64 different stacks of six blocks, plus the hole the palette always starts with.
         var builder = Level.builder(64, 1);
         for (int f = 0; f < 64; f++) {
-            var stack = new ArrayList<BlockDef>();
-            for (int bit = 0; bit < 6; bit++) stack.add((f >> bit & 1) == 0 ? Blocks.GRASS : Blocks.DIRT);
+            var stack = new ArrayList<BlockState>();
+            for (int bit = 0; bit < 6; bit++) stack.add((f >> bit & 1) == 0 ? Blocks.GRASS.state() : Blocks.DIRT.state());
             builder.column(f, 0, stack);
         }
         var level = builder.build();

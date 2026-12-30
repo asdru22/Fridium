@@ -52,7 +52,7 @@ public final class Pillars {
     private static OptionalInt foot(Level level, int f, int g) {
         if (!level.inside(f, g)) return OptionalInt.empty();
         var blocks = level.column(f, g);
-        for (int i = 0; i < blocks.size(); i++) if (blocks.get(i).brittle()) return i == 0 ? OptionalInt.empty() : OptionalInt.of(i);
+        for (int i = 0; i < blocks.size(); i++) if (blocks.get(i).block().brittle()) return i == 0 ? OptionalInt.empty() : OptionalInt.of(i);
         return OptionalInt.empty();
     }
 }

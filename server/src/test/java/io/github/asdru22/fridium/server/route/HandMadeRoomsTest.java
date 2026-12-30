@@ -11,7 +11,6 @@ import io.github.asdru22.fridium.level.RoomTemplate;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,7 +32,7 @@ class HandMadeRoomsTest {
         var room = route.spine();
         var exits = route.exits(room).stream().filter(e -> e.way().opens).toList();
         var b = Level.builder(width + exits.size() + 2, 1);
-        for (int f = 0; f < width + exits.size() + 2; f++) b.column(f, 0, List.of(Blocks.GRASS));
+        for (int f = 0; f < width + exits.size() + 2; f++) b.column(f, 0, Blocks.stack(Blocks.GRASS));
         for (int i = 0; i < exits.size(); i++) b.mark(new Marker(MarkerKind.DOOR, i, 0, exits.get(i).name()));
         var contents = route.contents(room);
         if (contents.has(Content.FIGHT)) b.pool(Level.parse("O").pool(Level.PARSED_POOL))
@@ -69,7 +68,7 @@ class HandMadeRoomsTest {
         assertTrue(rooms.answer(RoomRequest.of(RoomId.boss(LAST), ROUTE, SEED)).isEmpty(), "the boss's room");
         assertTrue(new HandMadeRooms(Map.of("there", campfireAt(LAST + 1, fitting(ROUTE, 4)))).answer(campfire())
             .isEmpty(), "depths no map may go");
-        var bare = Level.builder(1, 1).column(0, 0, List.of(Blocks.GRASS))
+        var bare = Level.builder(1, 1).column(0, 0, Blocks.stack(Blocks.GRASS))
             .mark(new Marker(MarkerKind.CAMPFIRE, 0, 0)).build();
         assertTrue(new HandMadeRooms(Map.of("bare", campfireAt(LAST, bare))).answer(campfire()).isEmpty(),
             "too few doors");

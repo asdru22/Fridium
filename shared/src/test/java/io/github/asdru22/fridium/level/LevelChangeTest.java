@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.level;
 
 import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.level.Level;
@@ -15,20 +16,20 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LevelChangeTest {
-    private static final List<BlockDef> FLOOR = List.of(Blocks.CASTLE_FLOOR);
-    private static final List<BlockDef> PILLAR = List.of(Blocks.CASTLE_FLOOR, Blocks.WALL, Blocks.WALL, Blocks.BARRIER);
+    private static final List<BlockState> FLOOR = Blocks.stack(Blocks.CASTLE_FLOOR);
+    private static final List<BlockState> PILLAR = Blocks.stack(Blocks.CASTLE_FLOOR, Blocks.WALL, Blocks.WALL, Blocks.BARRIER);
 
     /**
      * Floor 5 by 3 with a hero spawn at (0, 0) and {@code middle} at (2, 1).
      */
-    private static Level around(List<BlockDef> middle) {
+    private static Level around(List<BlockState> middle) {
         var b = Level.builder(5, 3);
         for (int f = 0; f < 5; f++) for (int g = 0; g < 3; g++) b.column(f, g, FLOOR);
         return b.column(2, 1, middle).mark(new Marker(MarkerKind.HERO, 0, 0)).build();
     }
 
     private static TileChange middle(BlockDef... blocks) {
-        return new TileChange(2, 1, List.of(blocks), null);
+        return new TileChange(2, 1, Blocks.stack(blocks), null);
     }
 
     @Test
@@ -46,7 +47,7 @@ class LevelChangeTest {
         assertTrue(Float.isNaN(level.blockTop(2, 1, 2)));
         assertEquals(0, level.maxBlocks(), "no tile is raised any more");
         assertEquals(FLOOR, level.column(2, 1));
-        assertSame(Blocks.CASTLE_FLOOR, level.highestDrawn(2, 1));
+        assertSame(Blocks.CASTLE_FLOOR.state(), level.highestDrawn(2, 1));
         assertSame(Decos.all().iterator().next(), level.deco(2, 1));
     }
 
@@ -57,7 +58,7 @@ class LevelChangeTest {
     void aChangedLevelIsTheLevelBuiltSo() {
         var changed = around(PILLAR);
         changed.change(middle(Blocks.DIRT, Blocks.AIR, Blocks.DIRT));
-        var built = around(List.of(Blocks.DIRT, Blocks.AIR, Blocks.DIRT));
+        var built = around(Blocks.stack(Blocks.DIRT, Blocks.AIR, Blocks.DIRT));
         assertEquals(LevelFormat.write(built), LevelFormat.write(changed));
         for (float h = 0; h < 4; h += 0.25f) {
             assertEquals(built.floor(2, 1, h), changed.floor(2, 1, h));

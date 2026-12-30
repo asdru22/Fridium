@@ -58,7 +58,7 @@ class LevelChangePredictionTest {
      * later, just before that tick's snapshot, as a milestone.
      */
     private static Run walk(Level map, int lag, float from, float h, int walked, BlockDef... after) {
-        var change = new TileChange(4, 1, List.of(after), null);
+        var change = new TileChange(4, 1, Blocks.stack(after), null);
         Level server = map.copy(), client = map.copy();
         var params = new Movement.Params(SPEED, 0, 0, GRAVITY);
         Vector3 pos = new Vector3(from, 1, h), vel = new Vector3();
@@ -101,8 +101,8 @@ class LevelChangePredictionTest {
 
     private static Level map(BlockDef... middle) {
         var b = Level.builder(12, 3);
-        for (int f = 0; f < 12; f++) for (int g = 0; g < 3; g++) b.column(f, g, List.of(Blocks.GRASS));
-        return b.column(4, 1, List.of(middle)).build();
+        for (int f = 0; f < 12; f++) for (int g = 0; g < 3; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
+        return b.column(4, 1, Blocks.stack(middle)).build();
     }
 
     /**
@@ -131,7 +131,7 @@ class LevelChangePredictionTest {
     void aHeroOnASinkingHillLandsWithTheServer() {
         var hill = new BlockDef[]{Blocks.DIRT, Blocks.DIRT, Blocks.GRASS};
         var b = Level.builder(12, 3);
-        for (int f = 0; f < 12; f++) for (int g = 0; g < 3; g++) b.column(f, g, List.of(hill));
+        for (int f = 0; f < 12; f++) for (int g = 0; g < 3; g++) b.column(f, g, Blocks.stack(hill));
         var plateau = b.build();
         for (int lag : new int[]{0, 3, 6}) {
             var standing = walk(plateau, lag, 4, 3, 0, Blocks.GRASS);

@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.terrain;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 
 import java.util.ArrayList;
@@ -18,16 +18,16 @@ public final class Obstacles {
     /**
      * One block tall, always.
      */
-    public static final ObstacleDef ROCK = rng -> List.of(Blocks.ROCK);
-    private static final List<BlockDef> LEAVES = List.of(Blocks.LEAVES, Blocks.LEAVES_LIGHT);
+    public static final ObstacleDef ROCK = rng -> Blocks.stack(Blocks.ROCK);
+    private static final List<BlockState> LEAVES = Blocks.stack(Blocks.LEAVES, Blocks.LEAVES_LIGHT);
 
     private Obstacles() {
     }
 
-    private static List<BlockDef> tree(RandomGenerator rng) {
-        var blocks = new ArrayList<BlockDef>();
-        blocks.add(Blocks.TRUNK);
-        if (rng.nextBoolean()) blocks.add(Blocks.TRUNK_TOP);
+    private static List<BlockState> tree(RandomGenerator rng) {
+        var blocks = new ArrayList<BlockState>();
+        blocks.add(Blocks.TRUNK.state());
+        if (rng.nextBoolean()) blocks.add(Blocks.TRUNK_TOP.state());
         for (int i = rng.nextInt(1, 3); i > 0; i--) blocks.add(LEAVES.get(rng.nextInt(LEAVES.size())));
         return blocks;
     }

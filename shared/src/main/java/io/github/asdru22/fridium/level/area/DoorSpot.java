@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.level.area;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
@@ -22,7 +22,7 @@ public record DoorSpot(Spot at, int turn) {
     /**
      * The blocks of each tile of the wall, which nobody gets over.
      */
-    public static final List<BlockDef> WALL = List.of(Blocks.WALL, Blocks.WALL, Blocks.BARRIER);
+    public static final List<BlockState> WALL = Blocks.stack(Blocks.WALL, Blocks.WALL, Blocks.BARRIER);
 
     public DoorSpot {
         if (turn != BACK && turn != SIDE) throw new IllegalArgumentException("door turned " + turn);

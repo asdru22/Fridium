@@ -11,7 +11,7 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.AbilityUpgrade;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
@@ -53,9 +53,9 @@ class MovementTest {
 			"#P......#",
 			"#########");
 
-	private static final List<List<BlockDef>> WOOD = List.of(
-			List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES), List.of(Blocks.GRASS, Blocks.ROCK),
-			List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.BARRIER));
+	private static final List<List<BlockState>> WOOD = List.of(
+			Blocks.stack(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES), Blocks.stack(Blocks.GRASS, Blocks.ROCK),
+			Blocks.stack(Blocks.GRASS, Blocks.PILLAR, Blocks.BARRIER));
 
 	private record Input(float moveF, float moveG, boolean jump) {
 	}
@@ -73,10 +73,10 @@ class MovementTest {
 		float highest = 0;
 		for (int walk = 0; walk < 20; walk++) {
 			var b = Level.builder(9, 9);
-			for (int f = 0; f < 9; f++) for (int g = 0; g < 9; g++) b.column(f, g, List.of(Blocks.GRASS));
+			for (int f = 0; f < 9; f++) for (int g = 0; g < 9; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
 			for (int i = 0; i < 30; i++)
 				b.column(rng.nextInt(9), rng.nextInt(9), WOOD.get(rng.nextInt(WOOD.size())));
-			var level = b.column(4, 4, List.of(Blocks.GRASS)).mark(new Marker(MarkerKind.HERO, 4, 4)).build();
+			var level = b.column(4, 4, Blocks.stack(Blocks.GRASS)).mark(new Marker(MarkerKind.HERO, 4, 4)).build();
 			var inputs = new ArrayList<Input>();
 			for (int leg = 0; leg < 30; leg++) {
 				double way = rng.nextDouble(2 * Math.PI);

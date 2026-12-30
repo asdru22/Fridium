@@ -72,8 +72,8 @@ class ProjectileEndTest {
     void atATrunkButNotBesideOne() {
         for (float aside : new float[]{0, 0.1f, -0.1f, 0.2f, -0.2f, 0.45f}) {
             var b = Level.builder(12, 3);
-            for (int f = 0; f < 12; f++) for (int g = 0; g < 3; g++) b.column(f, g, List.of(Blocks.GRASS));
-            var level = b.column(6, 1, List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build();
+            for (int f = 0; f < 12; f++) for (int g = 0; g < 3; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
+            var level = b.column(6, 1, Blocks.stack(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build();
             for (float speed : new float[]{8, 15, 35, 60}) {
                 var world = new World().addSystem(new PhysicsSystem(level)).addSystem(
                     new ProjectileSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))));

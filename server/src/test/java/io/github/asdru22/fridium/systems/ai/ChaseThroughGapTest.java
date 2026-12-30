@@ -39,7 +39,7 @@ class ChaseThroughGapTest {
     private static Level walled() {
         var level = Level.builder(11, 9);
         for (int f = 0; f < 11; f++) for (int g = 0; g < 9; g++)
-            level.column(f, g, g == 4 && f != 5 ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : List.of(Blocks.GRASS));
+            level.column(f, g, g == 4 && f != 5 ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : Blocks.stack(Blocks.GRASS));
         return level.build();
     }
 

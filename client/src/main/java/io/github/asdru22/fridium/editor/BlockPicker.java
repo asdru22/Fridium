@@ -37,9 +37,9 @@ final class BlockPicker {
                 rotation.toView(f, g, view);
                 float h = 0;
                 for (int i = 0; i < stack.size(); i++) {
-                    float blockH = stack.get(i).height();
+                    float blockH = stack.get(i).block().height();
                     float px = x - Iso.screenX(view.x, view.y), py = y - Iso.screenY(view.x, view.y, h);
-                    var face = stack.get(i).air() ? null : face(px, py, blockH);
+                    var face = stack.get(i).block().air() ? null : face(px, py, blockH);
                     float depth = Iso.depth(view.x, view.y, h);
                     if (face != null && depth > bestDepth) {
                         bestDepth = depth;

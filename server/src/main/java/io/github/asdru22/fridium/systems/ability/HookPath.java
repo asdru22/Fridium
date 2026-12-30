@@ -39,7 +39,8 @@ record HookPath(Vector3 end, float length, Held held) {
         while (true) {
             float bottom = 0, nearest = Float.POSITIVE_INFINITY;
             Held held = null;
-            for (var block : level.column(f, g)) {
+            for (var state : level.column(f, g)) {
+                var block = state.block();
                 var shape = block.shape();
                 if (bottom + shape.bottom() < from.z && from.z <= bottom + shape.top()) {
                     float into = into(from, dir, f, g, shape.half());

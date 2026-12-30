@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.level.castle;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.level.area.DoorSpot;
 
@@ -139,15 +139,15 @@ final class CastlePlan {
     /**
      * The blocks of tile (f, g), bottom first; none away from the castle.
      */
-    List<BlockDef> column(int f, int g) {
+    List<BlockState> column(int f, int g) {
         var tile = new Tile(f, g);
-        if (is(pillar, tile)) return List.of(Blocks.CASTLE_FLOOR, Blocks.WALL, Blocks.WALL, Blocks.BARRIER);
-        if (is(carpet, tile)) return List.of(Blocks.CASTLE_CARPET);
-        if (is(floor, tile)) return List.of(Blocks.CASTLE_FLOOR);
+        if (is(pillar, tile)) return Blocks.stack(Blocks.CASTLE_FLOOR, Blocks.WALL, Blocks.WALL, Blocks.BARRIER);
+        if (is(carpet, tile)) return Blocks.stack(Blocks.CASTLE_CARPET);
+        if (is(floor, tile)) return Blocks.stack(Blocks.CASTLE_FLOOR);
         if (is(walls, tile)) return DoorSpot.WALL;
         for (int df = -1; df <= 1; df++)
             for (int dg = -1; dg <= 1; dg++)
-                if (is(floor, new Tile(f + df, g + dg))) return List.of(Blocks.BARRIER);
+                if (is(floor, new Tile(f + df, g + dg))) return Blocks.stack(Blocks.BARRIER);
         return List.of();
     }
 

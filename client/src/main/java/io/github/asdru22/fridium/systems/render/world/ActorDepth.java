@@ -112,7 +112,8 @@ final class ActorDepth {
             for (int tg = g0 - REACH; tg <= g0 + REACH; tg++) {
                 view.toView(tf, tg, block);
                 float h = 0;
-                for (var def : level.column(tf, tg)) {
+                for (var state : level.column(tf, tg)) {
+                    var def = state.block();
                     float bottom = h;
                     h += def.height();
                     // The floor block is drawn before every actor anyway, and hidden blocks are not drawn.

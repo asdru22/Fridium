@@ -320,21 +320,4 @@ class ContentTest {
             }
         }
     }
-
-    @Test
-    void directionalBlocksComeBackAfterAFullTurn() {
-        for (var block : Blocks.all()) {
-            assertSame(block, Blocks.inView(block, 4), block.id());
-            for (int q = 0; q < 4; q++) {
-                var look = Blocks.inView(block, q);
-                assertEquals(block.height(), look.height(), block.id() + " turned " + q);
-                assertEquals(block.shape(), look.shape(), block.id() + " turned " + q);
-            }
-        }
-        assertSame(Blocks.BRIDGE_WE, Blocks.inView(Blocks.BRIDGE_NS, 1));
-        assertSame(Blocks.GRASS_PATH_NW, Blocks.inView(Blocks.GRASS_PATH_NE, 1));
-        assertSame(Blocks.GRASS_PATH_ESW, Blocks.inView(Blocks.GRASS_PATH_NSW, 1));
-        assertSame(Blocks.GRASS_PATH_CROSS, Blocks.inView(Blocks.GRASS_PATH_CROSS, 1));
-        assertSame(Blocks.GRASS_PATH_SE, Blocks.inView(Blocks.GRASS_PATH_NE, -1));
-    }
 }

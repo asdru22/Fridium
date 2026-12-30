@@ -2,30 +2,47 @@ package io.github.asdru22.fridium.content.blocks;
 
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 /**
  * One kind of block a level is built from. A tile of a {@link io.github.asdru22.fridium.content.level.Level} is a stack
- * of them.
- *
- * @param id     name in saved maps and over the network
- * @param sprite drawn at the block's place; its cube sits at the bottom of the sprite, so a half block's top is
- *               lower
- * @param height in blocks: 1, or 0.5 for a half block, which only ever tops a stack
- * @param shape  what of its place nobody can be in
- * @param hidden whether only creative mode draws it, so a level's edge can be walled off without a visible wall
- * @param air    whether it is an empty place in a stack, a gap under a floating block: nobody draws or picks it, and
- *               it never tops a stack
- * @param brittle whether what charges into it brings it down ({@link io.github.asdru22.fridium.level.Pillars})
- * @param seeThrough whether it turns see-through while someone is behind it, and is looked past when aiming
+ * of them, each in one of its {@link #states}. Each is made once, so they are compared by identity.
  */
-public record BlockDef(String id, SpriteRef sprite, float height, BlockShape shape, boolean hidden, boolean air,
-                       boolean brittle, boolean seeThrough) {
-    public BlockDef {
+public final class BlockDef {
+    /**
+     * Where the sprites of blocks with variants are, each named after its block and variant.
+     */
+    private static final String SPRITES = "blocks/";
+
+    private final String id;
+    private final float height;
+    private final BlockShape shape;
+    private final boolean hidden, air, brittle, seeThrough;
+    private final Variants variants;
+    private final Map<String, BlockState> states = new LinkedHashMap<>();
+
+    /**
+     * @param sprite gives the sprite of each variant
+     */
+    private BlockDef(String id, float height, BlockShape shape, List<Trait> traits, Variants variants,
+                     Function<String, SpriteRef> sprite) {
+        this.id = id;
+        this.height = height;
+        this.shape = shape;
+        this.variants = variants;
+        air = traits.contains(Trait.AIR);
+        hidden = air || traits.contains(Trait.HIDDEN);
+        brittle = traits.contains(Trait.BRITTLE);
+        seeThrough = traits.contains(Trait.SEE_THROUGH);
         if (height != 1 && height != 0.5f) throw new IllegalArgumentException("Block height must be 1 or 0.5: " + id);
         if (!shape.endless() && shape.top() > height)
             throw new IllegalArgumentException("Block " + id + " is taller than its place");
-        if (air && !hidden) throw new IllegalArgumentException("Air must be hidden: " + id);
+        for (var name : variants.names()) states.put(name, new BlockState(this, name, sprite.apply(name)));
     }
 
     /**
@@ -51,12 +68,101 @@ public record BlockDef(String id, SpriteRef sprite, float height, BlockShape sha
 
     /**
      * A block with {@code traits}. Registers itself in {@link Blocks}, so only call it for a constant there.
+     *
+     * @param sprite drawn at the block's place; its cube sits at the bottom of the sprite, so a half block's top is
+     *               lower
      */
     static BlockDef of(String id, SpriteRef sprite, float height, BlockShape shape, Trait... traits) {
-        var set = List.of(traits);
-        boolean air = set.contains(Trait.AIR);
-        return Blocks.REGISTRY.register(new BlockDef(id, sprite, height, shape, air || set.contains(Trait.HIDDEN), air,
-            set.contains(Trait.BRITTLE), set.contains(Trait.SEE_THROUGH)));
+        return Blocks.REGISTRY.register(new BlockDef(id, height, shape, List.of(traits), Variants.NONE, name -> sprite));
+    }
+
+    /**
+     * A plain block that fills its place and comes in {@code variants}, the sprite of each found by name: a block
+     * {@code bridge} has {@code sprites/blocks/bridge_ns.png} for its variant {@code ns}. Registers itself like the
+     * others.
+     */
+    static BlockDef of(String id, Variants variants) {
+        return Blocks.REGISTRY.register(new BlockDef(id, 1, BlockShape.FULL, List.of(), variants,
+            name -> new SpriteRef(SPRITES + id + "_" + variants.sprite(name))));
+    }
+
+    /**
+     * Name in saved maps and over the network.
+     */
+    public String id() {
+        return id;
+    }
+
+    /**
+     * In blocks: 1, or 0.5 for a half block, which only ever tops a stack.
+     */
+    public float height() {
+        return height;
+    }
+
+    /**
+     * What of its place nobody can be in.
+     */
+    public BlockShape shape() {
+        return shape;
+    }
+
+    /**
+     * Whether only creative mode draws it, so a level's edge can be walled off without a visible wall.
+     */
+    public boolean hidden() {
+        return hidden;
+    }
+
+    /**
+     * Whether it is an empty place in a stack, a gap under a floating block: nobody draws or picks it, and it never tops
+     * a stack.
+     */
+    public boolean air() {
+        return air;
+    }
+
+    /**
+     * Whether what charges into it brings it down ({@link io.github.asdru22.fridium.level.Pillars}).
+     */
+    public boolean brittle() {
+        return brittle;
+    }
+
+    /**
+     * Whether it turns see-through while someone is behind it, and is looked past when aiming.
+     */
+    public boolean seeThrough() {
+        return seeThrough;
+    }
+
+    Variants variants() {
+        return variants;
+    }
+
+    /**
+     * Every state of it, {@link #state()} first.
+     */
+    public Collection<BlockState> states() {
+        return Collections.unmodifiableCollection(states.values());
+    }
+
+    /**
+     * The only state of a block without variants, or the first of one with.
+     */
+    public BlockState state() {
+        return states.values().iterator().next();
+    }
+
+    /**
+     * The state of variant {@code name}.
+     *
+     * @throws IllegalArgumentException if it has no such variant
+     */
+    public BlockState state(String name) {
+        var state = states.get(name);
+        if (state == null) throw new IllegalArgumentException("Block " + id + " has no variant '" + name + "'");
+        return state;
     }
 
     /**
@@ -65,5 +171,10 @@ public record BlockDef(String id, SpriteRef sprite, float height, BlockShape sha
      */
     public boolean capsStack() {
         return height < 1;
+    }
+
+    @Override
+    public String toString() {
+        return id;
     }
 }

@@ -57,7 +57,7 @@ public final class KegArena {
         var b = Level.builder(SIZE_F, SIZE_G);
         for (int f = 0; f < SIZE_F; f++)
             for (int g = 0; g < SIZE_G; g++)
-                b.column(f, g, f == WALL ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.WALL) : List.of(Blocks.GRASS));
+                b.column(f, g, f == WALL ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.WALL) : Blocks.stack(Blocks.GRASS));
         var level = b.build();
         world.addSystem(new ChargeSystem(CombatRecord.NONE)).addSystem(new PhysicsSystem(level))
             .addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits)).addSystem(new KegSystem(level, hits))

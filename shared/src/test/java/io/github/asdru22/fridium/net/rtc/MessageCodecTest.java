@@ -49,7 +49,7 @@ class MessageCodecTest {
      */
     @Test
     void aChangedTileComesBackAsAMilestoneAndTheHostTakesNone() {
-        var changed = new TileChange(3, 4, List.of(Blocks.DIRT, Blocks.HALF_GRASS), null).toMessage(9);
+        var changed = new TileChange(3, 4, List.of(Blocks.DIRT.state(), Blocks.GRASS_PATH.state("ne")), null).toMessage(9);
         var bytes = new MessageCodec(Object.class).encode(changed);
         var read = new MessageCodec(Object.class).decode(bytes, 0);
         assertInstanceOf(Milestone.class, read);

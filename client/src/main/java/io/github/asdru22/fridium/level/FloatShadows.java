@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.level;
 
 import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,7 +31,8 @@ public final class FloatShadows {
             for (int g = 0; g < height; g++) {
                 float h = 0, surface = -1;
                 boolean overAir = false;
-                for (var block : columns.column(f, g)) {
+                for (var state : columns.column(f, g)) {
+                    var block = state.block();
                     if (block.air()) {
                         overAir = true;
                     } else {
@@ -65,7 +67,7 @@ public final class FloatShadows {
      * The blocks of tile (f, g), bottom first; empty outside the grid.
      */
     public interface Columns {
-        List<BlockDef> column(int f, int g);
+        List<BlockState> column(int f, int g);
     }
 
     /**

@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server.route;
 
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.level.Level;
@@ -73,7 +73,7 @@ public final class GeneratedRooms implements RoomSource {
     /**
      * The blocks of a pillar no boss brings down.
      */
-    private static final List<BlockDef> PILLAR = List.of(Blocks.WALL, Blocks.WALL);
+    private static final List<BlockState> PILLAR = Blocks.stack(Blocks.WALL, Blocks.WALL);
     /**
      * Chance a free floor tile gets a tuft of grass.
      */
@@ -135,18 +135,18 @@ public final class GeneratedRooms implements RoomSource {
         for (int f = 0; f < width; f++)
             for (int g = 0; g < height; g++) {
                 if (plan.brittle[f][g]) {
-                    b.column(f, g, List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.BARRIER));
+                    b.column(f, g, Blocks.stack(Blocks.GRASS, Blocks.PILLAR, Blocks.BARRIER));
                     continue;
                 }
                 if (plan.edge(f, g)) {
-                    b.column(f, g, List.of(Blocks.BARRIER));
+                    b.column(f, g, Blocks.stack(Blocks.BARRIER));
                     continue;
                 }
                 if (plan.pillar(f, g)) {
                     b.column(f, g, PILLAR);
                     continue;
                 }
-                b.column(f, g, List.of(Blocks.GRASS));
+                b.column(f, g, Blocks.stack(Blocks.GRASS));
                 if (plan.free(f, g) && rng.nextDouble() < GRASS_CHANCE) b.deco(f, g, Decos.GRASS);
             }
         for (var spot : spots)

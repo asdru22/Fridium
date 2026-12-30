@@ -94,7 +94,7 @@ class DeadeyeUpgradesTest {
         var b = Level.builder(SIZE, SIZE);
         for (int f = 0; f < SIZE; f++)
             for (int g = 0; g < SIZE; g++)
-                b.column(f, g, f == WALL ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.WALL) : List.of(Blocks.GRASS));
+                b.column(f, g, f == WALL ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.WALL) : Blocks.stack(Blocks.GRASS));
         return b.build();
     }
 
