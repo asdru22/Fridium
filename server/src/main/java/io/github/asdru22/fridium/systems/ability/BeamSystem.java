@@ -78,7 +78,7 @@ public final class BeamSystem implements GameSystem {
             if (hits.followUp(hero, foe, hit, beam.dir, 0) != Hit.Result.LANDED) return;
             for (var upgrade : BeamUpgrade.of(hero)) upgrade.struck(hero, foe);
         });
-        StruckThings.strike(world, hero, path::touches);
+        StruckThings.strike(world, hits, hero, path::touches);
     }
 
     /**

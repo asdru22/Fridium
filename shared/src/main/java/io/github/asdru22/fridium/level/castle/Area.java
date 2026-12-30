@@ -1,5 +1,8 @@
 package io.github.asdru22.fridium.level.castle;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A rectangle of tiles, from (f0, g0) to (f1, g1), both included. Its line {@code n} for a {@link Heading} is the row of
  * tiles going that way at n on the other axis.
@@ -49,6 +52,15 @@ record Area(int f0, int g0, int f1, int g1) {
      */
     Area grown(int tiles) {
         return new Area(f0 - tiles, g0 - tiles, f1 + tiles, g1 + tiles);
+    }
+
+    /**
+     * Every tile of it, in a list of its own.
+     */
+    List<Tile> tiles() {
+        var tiles = new ArrayList<Tile>();
+        for (int f = f0; f <= f1; f++) for (int g = g0; g <= g1; g++) tiles.add(new Tile(f, g));
+        return tiles;
     }
 
     boolean overlaps(Area other) {

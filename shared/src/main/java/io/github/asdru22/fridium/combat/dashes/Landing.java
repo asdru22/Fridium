@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.DashBlow;
 import io.github.asdru22.fridium.combat.DashHits;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -37,6 +38,7 @@ public record Landing(DashBlow blow, float radius, Entity reached) implements Da
             blow.followUp(hits, self, target, away.isZero() ? dash.dir : away);
             if (health.isDead()) kills[0]++;
         });
+        hits.strikeBlocks(world, self, StruckArea.around(at, radius));
         AreaFlash.spawn(world, at.x, at.y, radius, AreaLook.DANGER, FLASH_SECONDS);
         // Whoever it hit may have hurt it back.
         if (!Combat.alive(self)) return;

@@ -2,6 +2,10 @@ package io.github.asdru22.fridium.content.blocks;
 
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.blocks.BlockDef.Trait;
+import io.github.asdru22.fridium.content.blocks.behaviour.BreaksWhenCharged;
+import io.github.asdru22.fridium.content.blocks.behaviour.BreaksWhenStruck;
+import io.github.asdru22.fridium.content.blocks.behaviour.Spikes;
+import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;
 
@@ -75,7 +79,19 @@ public final class Blocks {
     /**
      * A stone pillar on a floor, under a {@link #BARRIER}: a {@link #WALL} a boss brings down by charging into it.
      */
-    public static final BlockDef PILLAR = BlockDef.of("pillar", Sprites.BLOCKS_WALL, 1, Trait.BRITTLE);
+    public static final BlockDef PILLAR = BlockDef.of("pillar", Sprites.BLOCKS_WALL,
+        List.of(new BreaksWhenCharged()));
+    /**
+     * A clay vase with a few coins for each player, for whoever breaks it. As big as a hero, so one walks past it on its own
+     * tile; until it breaks one may jump onto it, and it is in the way of arrows.
+     */
+    public static final BlockDef VASE = BlockDef.of("vase", Sprites.BLOCKS_VASE, BlockShape.JAR,
+        List.of(new BreaksWhenStruck(new CoinDrop(1, 3))));
+    /**
+     * Spikes in the floor under them, which take a tenth of one's health.
+     */
+    public static final BlockDef SPIKES = spikes("spikes",
+        new Spikes(Sprites.BLOCKS_SPIKES_UP, Sprites.BLOCKS_SPIKES_DOWN, 0.1));
     /**
      * Dark flagstones, the floor of a castle.
      */
@@ -109,6 +125,13 @@ public final class Blocks {
      */
     private static BlockDef plant(String id, SpriteRef sprite) {
         return BlockDef.of(id, sprite, 0, BlockShape.NONE, Trait.SCATTERED);
+    }
+
+    /**
+     * What lies on top of a tile and hurts who walks there.
+     */
+    private static BlockDef spikes(String id, Spikes spikes) {
+        return BlockDef.of(id, spikes, 0, BlockShape.NONE, List.of(spikes));
     }
 
     /**

@@ -49,7 +49,9 @@ Paths are relative to `src/main/java/io/github/asdru22/fridium/` of `shared`, `s
 | Attack a mob announces on the floor | Lane: `combat/Rush` (`BullRush`), what it does as it ends: a `combat/RushEnd` class. Area with cover: `combat/Slam` (`GroundSlam`). A new kind: a system beside `SlamSystem` that asks `ai/AttackChance`, adds `CommittedComponent` and warns `Network.DRAWN_LATE` longer. |
 | Mob calls others | `combat/Reinforcements` (`CallToArms`), `systems/ai/ReinforcementSystem`. |
 | Stun of a mob | `Effects.STUNNED`, rule `combat/effects/Stun`. |
-| Level changes in play | `level/LevelChanger`; a pillar that may fall: a `brittle` block, `level/Pillars`. |
+| Level changes in play | `level/LevelChanger`; a pillar that may fall: a block with `BreaksWhenCharged`, `level/Pillars`. |
+| A block does something when stood on, struck or charged into | a `content/blocks/behaviour/BlockBehaviour`, done by `level/BlockEvents` (`docs/claude/architecture.md`). |
+| An area attack of a hero | `HitResolver.strikeBlocks` next to its hits, or vases stand through it. |
 | Mob winds up something and must not walk or strike meanwhile | `components/ai/CommittedComponent`, as `systems/combat/RushSystem` does. |
 | Announced charge along a line | `combat/Rush` given by `content/enemies/BullRush`; `Rush.endingWith` hears what it ran into. |
 | Lane on the floor, as wide as an attack | `systems/render/world/ShadowQueue.lane`. |

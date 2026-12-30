@@ -26,6 +26,10 @@ public record BlockShape(float half, float bottom, float top) {
      */
     public static final BlockShape TRUNK = new BlockShape(0.125f, 0, 1);
     /**
+     * Half a tile wide in the middle and nearly as high as a block: about the size of an actor.
+     */
+    public static final BlockShape JAR = new BlockShape(0.25f, 0, 0.875f);
+    /**
      * As wide as the tile and hardly lower than a block, so it still takes a jump.
      */
     public static final BlockShape BOULDER = new BlockShape(0.5f, 0, 0.75f);

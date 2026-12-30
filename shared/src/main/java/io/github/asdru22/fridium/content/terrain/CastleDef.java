@@ -20,10 +20,12 @@ import io.github.asdru22.fridium.level.castle.CastleGenerator;
  * @param loops      most passages that join a side room to a second room, so there is more than one way on
  * @param passage    how long a passage between two rooms is
  * @param garrison   the mobs
+ * @param fittings   the vases and spikes
  * @param chest      what a chest gives: one is in the last room, the others in side rooms that lead nowhere else
  */
 public record CastleDef(String id, Span halls, Span hallLength, Span hallWidth, Span end, Span sides, Span sideSize,
-                        double deeper, int loops, Span passage, Garrison garrison, LootTable chest) implements Terrain {
+                        double deeper, int loops, Span passage, Garrison garrison, Fittings fittings,
+                        LootTable chest) implements Terrain {
     /**
      * Tiles of floor across the smallest room: a passage is 3 wide, and a camp stands beside it.
      */
@@ -40,7 +42,7 @@ public record CastleDef(String id, Span halls, Span hallLength, Span hallWidth, 
         if (halls.min() < 1) throw new IllegalArgumentException("castle " + id + " has " + halls + " halls");
         if (!(deeper >= 0 && deeper <= 1) || loops < 0)
             throw new IllegalArgumentException("castle " + id + " deeper " + deeper + ", loops " + loops);
-        if (garrison == null || chest == null) throw new IllegalArgumentException("castle " + id + " needs mobs and a chest");
+        if (garrison == null || fittings == null || chest == null) throw new IllegalArgumentException("castle " + id + " needs mobs, fittings and a chest");
     }
 
     @Override
@@ -58,6 +60,6 @@ public record CastleDef(String id, Span halls, Span hallLength, Span hallWidth, 
      */
     public CastleDef scaled(double share) {
         return new CastleDef(id, halls.scaled(share), hallLength, hallWidth, end, sides.scaled(share), sideSize, deeper,
-            loops, passage, garrison, chest);
+            loops, passage, garrison, fittings, chest);
     }
 }

@@ -1,9 +1,7 @@
 package io.github.asdru22.fridium.systems.render.world;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
@@ -86,7 +84,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final List<WorldDrawable> queue = new ArrayList<>();
     /**
      * The level's blocks, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
-     * every query down. They never move or animate; only their depth changes, when the view turns. Those of a tile that
+     * every query down. They never move; only their depth changes, when the view turns, and what they look like. Those of a tile that
      * changes are replaced ({@link #levelChanged}).
      */
     private final List<Scenery> scenery = new ArrayList<>();
@@ -140,18 +138,13 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Adds a level block at (f, g), in tiles, {@code h} blocks up, drawn with the first frame of one of
-     * {@code looks}: the one for the view's {@link IsoView#quarters}, so a block with a direction, like a bridge, keeps
-     * pointing the same way in the world as the view turns. One look serves every quarter. A block stands on whole
+     * Adds a level block at (f, g), in tiles, {@code h} blocks up, drawn each frame as {@code look} says then. A block stands on whole
      * (f, g); one that is scattered, such as a bush, a little off its tile's center. One that is {@code seeThrough} fades while a hero
      * or mob is behind it.
      */
-    public void addScenery(float f, float g, float h, List<Animation<AtlasSprite>> looks, int layer,
-                           boolean seeThrough) {
-        if (looks.size() != 1 && looks.size() != 4)
-            throw new IllegalArgumentException("Scenery needs 1 look or 4, got " + looks.size());
+    public void addScenery(float f, float g, float h, SceneryLook look, int layer, boolean seeThrough) {
         var t = new TransformComponent(f, g, h);
-        scenery.add(new Scenery(t, looks, layer, seeThrough ? new SeeThrough() : null));
+        scenery.add(new Scenery(t, look, layer, seeThrough ? new SeeThrough() : null));
     }
 
     @Override
@@ -228,7 +221,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             float depth = view.depth(b.transform.pos);
             float alpha = b.seeThrough == null ? 1
                 : b.seeThrough.update(behind.hidden(screen.x, screen.y, depth), delta);
-            queue.add(new SpriteDraw(b.transform, b.looks.get(view.quarters() % b.looks.size()), 0, false, 0, b.layer,
+            queue.add(new SpriteDraw(b.transform, b.look.at(view.quarters()), 0, false, 0, b.layer,
                 depth, 0, alpha, false, 1, 1, 0));
         }
         for (var s : floatShadows.all()) {
@@ -309,10 +302,8 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * A level block: a sprite that never moves, with one look per view quarter or one for all.
-     * {@code seeThrough} is null for one that is always opaque.
+     * A level block: a sprite that never moves. {@code seeThrough} is null for one that is always opaque.
      */
-    private record Scenery(TransformComponent transform, List<Animation<AtlasSprite>> looks, int layer,
-                           SeeThrough seeThrough) {
+    private record Scenery(TransformComponent transform, SceneryLook look, int layer, SeeThrough seeThrough) {
     }
 }

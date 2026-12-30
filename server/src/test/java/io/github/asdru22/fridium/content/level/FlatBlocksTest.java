@@ -12,7 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Blocks without height, such as a bush: only to be seen.
+ * Blocks without height, such as a bush: in nobody's way.
  */
 class FlatBlocksTest {
     private static final List<BlockDef> FLAT = Blocks.all().stream().filter(BlockDef::flat).toList();
@@ -33,7 +33,7 @@ class FlatBlocksTest {
 
     @Test
     void nobodyAndNothingBumpsIntoThem() {
-        assertEquals(List.of(Blocks.TALL_GRASS, Blocks.SHRUB, Blocks.BUSH), FLAT);
+        assertEquals(List.of(Blocks.TALL_GRASS, Blocks.SHRUB, Blocks.BUSH, Blocks.SPIKES), FLAT);
         var bare = grown(null);
         var paths = NavGrid.of(bare);
         for (var flat : FLAT) {

@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.combat.Combo;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
+import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.components.combat.FollowUpComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -80,6 +81,8 @@ public final class AttackInputSystem implements GameSystem {
                 var hit = attack.roll(rng, combo.crits(0)).scaled(combo.share(0));
                 if (hits.land(attacker, target, hit, away, knockback) == Hit.Result.LANDED) landed[0]++;
             });
+            hits.strikeBlocks(world, attacker, (feet, wide) -> Math.abs(feet.z - at.pos.z) <= StruckArea.HEIGHT
+                && weapon.shape().hits(offset.set(feet.x - at.pos.x, feet.y - at.pos.y), dir, range, wide));
             hits.swung(attacker, landed[0]);
         });
     }

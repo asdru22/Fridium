@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.StruckThings;
 import io.github.asdru22.fridium.combat.spawn.TotemSpawner;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
@@ -82,7 +83,7 @@ public final class HeavyArrowSystem implements GameSystem {
         int around = shooter.getComponent(StatsComponent.class)
             .map(stats -> (int) Math.round(stats.value(Stat.ARROW_RAIN_ARROWS))).orElse(0);
         if (around > 0) ArrowRainAbility.rain(world, shooter, new Vector2(at.x, at.y), radius, around);
-        StruckThings.strike(world, shooter, pos -> Reach.within(at, pos, radius, HEIGHT));
+        StruckThings.strike(world, hits, shooter, StruckArea.around(at, radius));
         var spot = new Vector2(at.x, at.y);
         var stands = Standing.nearest(level, spot, shooter.getComponent(TransformComponent.class)
             .map(t -> new Vector2(t.pos.x, t.pos.y)).orElse(spot));

@@ -27,6 +27,7 @@ public final class LevelSync {
      * Changes not drawn yet, oldest first.
      */
     private final Array<Protocol.TileChanged> pending = new Array<>();
+    private int drawnTick;
 
     /**
      * Keeps {@code newest}, for prediction, as the server's level is, and {@code drawn}, another copy, as it was at the
@@ -48,6 +49,14 @@ public final class LevelSync {
     }
 
     /**
+     * The server tick being drawn, for blocks that look different as time goes on
+     * ({@link io.github.asdru22.fridium.content.blocks.BlockLook}).
+     */
+    public int drawnTick() {
+        return drawnTick;
+    }
+
+    /**
      * The server changed a tile.
      */
     void received(Protocol.TileChanged message) {
@@ -59,6 +68,7 @@ public final class LevelSync {
      * Shows the changes made up to server tick {@code tick}, the one being drawn.
      */
     void show(World world, float tick) {
+        drawnTick = (int) tick;
         while (!pending.isEmpty() && pending.first().tick <= tick) {
             var change = TileChange.of(pending.removeIndex(0));
             drawn.change(change);

@@ -289,9 +289,13 @@ style is missing).
 
 ## Level pieces
 
-- Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`HIDDEN`, `AIR`, `BRITTLE`, `SEE_THROUGH`, `SCATTERED`), with a
-  `BlockShape` before the traits when it does not fill its place (`TRUNK`, `BOULDER`, `BARRIER`, `NONE`).
+- Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`HIDDEN`, `AIR`, `SEE_THROUGH`, `SCATTERED`), with a
+  `BlockShape` before the traits when it does not fill its place (`TRUNK`, `JAR`, `BOULDER`, `BARRIER`, `NONE`).
   Sprite under `sprites/blocks/`. Order = creative palette order.
+- Blocks that do something: `BlockDef.of(id, sprite, List.of(behaviour, ...))`, each a class in `content/blocks/behaviour/`
+  that implements `StoodOn`, `Struck` or `Charged`: `BreaksWhenStruck(coins)` (vase), `BreaksWhenCharged` (pillar), `Spikes`.
+  A block may have several. What a new one needs from the server goes in `BlockContext`, done in `level/BlockEvents`.
+- Blocks that change their picture with time: a `content/blocks/BlockLook` in place of the sprite, as `Spikes` is.
 - Blocks that come in variants, such as directional ones: `BlockDef.of(id, Variants)`, with `Edges.ALL` (leads off any set
   of edges and joins its neighbours in creative mode, as paths), `Axis.BOTH` (one way or across, as bridges) or a new
   `content/blocks/Variants`. One sprite per variant, `sprites/blocks/<id>_<variant>`, found by name

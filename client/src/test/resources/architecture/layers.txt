@@ -2,9 +2,6 @@ ai.AttackChance uses combat.Combat, of a higher layer
 ai.Targeting uses combat.Combat, of a higher layer
 ai.Targeting uses combat.Team, of a higher layer
 client.Session uses server.GameServer, of a higher layer
-combat.Crash uses level.LevelChanger, of a higher layer
-combat.Crash uses level.Pillars, of a higher layer
-combat.RushEnd uses level.LevelChanger, of a higher layer
 components.combat.FoesComponent uses ai.Targeting, of a higher layer
 components.inventory.InventoryComponent uses net.Protocol, of a higher layer
 components.level.DoorComponent uses entities.DoorLook, of a higher layer

@@ -40,10 +40,17 @@ record BeamPath(Vector3 from, Vector3 to) {
      * Whether someone with its feet at {@code feet} stands in it.
      */
     boolean touches(Vector3 feet) {
+        return touches(feet, 0);
+    }
+
+    /**
+     * {@link #touches(Vector3)} for a thing {@code radius} tiles wider to each side than someone.
+     */
+    boolean touches(Vector3 feet, float radius) {
         float df = to.x - from.x, dg = to.y - from.y, length2 = df * df + dg * dg;
         // How far along, from 0 to 1, it comes closest on the floor.
         float share = length2 == 0 ? 0 : Math.clamp(((feet.x - from.x) * df + (feet.y - from.y) * dg) / length2, 0f, 1f);
-        return Vector2.dst(from.x + df * share, from.y + dg * share, feet.x, feet.y) <= RADIUS
+        return Vector2.dst(from.x + df * share, from.y + dg * share, feet.x, feet.y) <= RADIUS + radius
             && Math.abs(from.z + (to.z - from.z) * share - feet.z) <= HEIGHT;
     }
 }

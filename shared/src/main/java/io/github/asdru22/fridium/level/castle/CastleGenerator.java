@@ -17,7 +17,8 @@ import java.util.stream.Stream;
 
 /**
  * Generates a castle from a {@link CastleDef} and a seed alone: where its rooms are ({@link CastleLayout}), what they
- * are built of ({@link CastlePlan}) and what they hold ({@link CastleHoldings}). Heroes appear in the first room, and
+ * are built of ({@link CastlePlan}), what they hold ({@link CastleHoldings}) and what stands about in what room that
+ * leaves ({@link CastleFittings}). Heroes appear in the first room, and
  * the door out is in the last. Each step rolls from its own part of the seed. Pure.
  */
 public final class CastleGenerator {
@@ -33,7 +34,7 @@ public final class CastleGenerator {
         var pool = castle.garrison().mobs();
         Muster any = (count, rng) -> Stream.generate(() -> new MobGroup(1, 1, List.of(pool.roll(rng)))).limit(count).toList();
         var held = new CastleHoldings(castle, layout, plan, any, 0, rng(seed, "holdings"));
-        var b = tiles(plan);
+        var b = tiles(plan, fittings(castle, layout, plan, held, seed));
         b.mark(new Marker(MarkerKind.HERO, plan.start.f(), plan.start.g()));
         b.mark(new Marker(MarkerKind.DOOR, plan.door.at().f(), plan.door.at().g(), Level.PARSED_DOOR, plan.door.turn()));
         AreaPlaces.mark(b, held.mobs);
@@ -61,16 +62,21 @@ public final class CastleGenerator {
             throw new IllegalStateException("No room beside the way of castle " + castle.id());
         return new AreaPlaces(entrance, plan.door, branches, held.mobs, held.chests,
             held.npcs.stream().map(Tile::spot).toList())
-            .build(tiles(plan), order);
+            .build(tiles(plan, fittings(sized, layout, plan, held, seed)), order);
     }
 
     private static SplittableRandom rng(long seed, String part) {
         return new SplittableRandom(Seeds.of(seed, part));
     }
 
-    private static Level.Builder tiles(CastlePlan plan) {
+    private static CastleFittings fittings(CastleDef castle, CastleLayout layout, CastlePlan plan, CastleHoldings held,
+                                           long seed) {
+        return new CastleFittings(castle.fittings(), layout, plan, held.taken, rng(seed, "fittings"));
+    }
+
+    private static Level.Builder tiles(CastlePlan plan, CastleFittings fittings) {
         var b = Level.builder(plan.width, plan.height);
-        for (int f = 0; f < plan.width; f++) for (int g = 0; g < plan.height; g++) b.column(f, g, plan.column(f, g));
+        for (int f = 0; f < plan.width; f++) for (int g = 0; g < plan.height; g++) b.column(f, g, fittings.column(f, g));
         return b;
     }
 }

@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.combat.Pace;
+import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
@@ -106,7 +107,12 @@ public final class ProjectileSystem implements GameSystem {
                 return;
             }
             steer(arrow, p, at);
-            if (!p.type.ghostly()) reachBlock(world, arrow, p, at, way);
+            if (p.type.ghostly()) strikePassed(world, p, way);
+            else {
+                var into = new Vector3(at.pos);
+                // Struck last: one that breaks then lets fall what just stuck in it.
+                if (reachBlock(world, arrow, p, at, way)) strikeBlock(world, p, into);
+            }
             if (p.type.range() > 0 && p.flown >= p.type.range()) {
                 stop(p, at.pos);
                 world.despawn(arrow);
@@ -155,15 +161,15 @@ public final class ProjectileSystem implements GameSystem {
 
     /**
      * If the flying {@code arrow} is inside a block, it lands on its top, bounces off its side or sticks in it (or
-     * despawns where it cannot stick).
+     * despawns where it cannot stick). Returns whether it was.
      *
      * @param way what it flew this tick
      */
-    private void reachBlock(World world, Entity arrow, ProjectileComponent p, TransformComponent at, Way way) {
+    private boolean reachBlock(World world, Entity arrow, ProjectileComponent p, TransformComponent at, Way way) {
         // Under a floating block it flies on, until it hits the block or the floor. A barrier has no top, so it always
         // flies into the side of what is under one.
         float top = level.blockTopAt(at.pos.x, at.pos.y, at.pos.z);
-        if (Float.isNaN(top)) return;
+        if (Float.isNaN(top)) return false;
         // A barrier is invisible, so an arrow stuck in it would hang in the air.
         boolean unseen = level.barredAt(at.pos.x, at.pos.y, at.pos.z);
         // Where it was before this tick's move: above the top means it came down onto the tile, below means it
@@ -173,7 +179,7 @@ public final class ProjectileSystem implements GameSystem {
         if (!landed && p.bounces > 0) {
             bounce(p, at.pos, vel, way);
             impact(p, at.pos);
-            return;
+            return true;
         }
         if (landed) at.pos.z = top;
         else at.pos.set(way.from);
@@ -181,11 +187,33 @@ public final class ProjectileSystem implements GameSystem {
         stop(p, at.pos);
         if (!p.type.sticks() || unseen) {
             world.despawn(arrow);
-            return;
+            return true;
         }
         // Keep the pitch of the last frame in the air, so it stays nose-down in the ground.
         arrow.removeComponent(VelocityComponent.class).removeComponent(GravityComponent.class);
         p.stuck = 0;
+        return true;
+    }
+
+    /**
+     * {@code p} flew into the block that the point {@code into} is in.
+     */
+    private void strikeBlock(World world, ProjectileComponent p, Vector3 into) {
+        if (p.harmless) return;
+        hits.strikeBlocks(world, p.shooter, (feet, wide) -> Math.abs(into.x - feet.x) <= wide
+            && Math.abs(into.y - feet.y) <= wide && into.z > feet.z && into.z <= feet.z + 1);
+    }
+
+    /**
+     * {@code p}, which nothing stops, flew through the blocks on {@code way}.
+     */
+    private void strikePassed(World world, ProjectileComponent p, Way way) {
+        if (p.harmless) return;
+        hits.strikeBlocks(world, p.shooter, (feet, wide) -> {
+            var at = new Vector3(way.from).lerp(way.to, way.nearest(feet));
+            return Vector2.dst(at.x, at.y, feet.x, feet.y) <= HIT_RADIUS + wide
+                && at.z >= feet.z && at.z <= feet.z + HIT_HEIGHT;
+        });
     }
 
     /**
@@ -365,6 +393,7 @@ public final class ProjectileSystem implements GameSystem {
             if (away.isZero(0.01f)) away.set(p.dir);
             land(world, p, target, hit, away.nor());
         });
+        hits.strikeBlocks(world, p.shooter, StruckArea.around(at, p.type.splash()));
     }
 
     /**

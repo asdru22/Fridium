@@ -207,14 +207,14 @@ class WarlordTest {
         var crash = new Crash(Effects.STUNNED, 5);
         var pillar = new GridPoint2(8, 16);
         for (var mob : List.of(first, second))
-            crash.ended(new RushEnd.Stop(fight.match.world(), fight.level, fight.match.changer(), hits, mob, pillar));
+            crash.ended(new RushEnd.Stop(fight.match.world(), fight.match.hits(), mob, pillar));
         assertEquals(3, Pillars.standing(fight.level).size());
         ticks(fight, 0.1f);
         assertTrue(first.hasComponent(StunnedComponent.class));
         assertFalse(second.hasComponent(StunnedComponent.class));
         assertFalse(second.hasComponent(CommittedComponent.class));
-        crash.ended(new RushEnd.Stop(fight.match.world(), fight.level, fight.match.changer(), hits, second, null));
-        crash.ended(new RushEnd.Stop(fight.match.world(), fight.level, fight.match.changer(), hits, second, new GridPoint2(-1, 99)));
+        crash.ended(new RushEnd.Stop(fight.match.world(), fight.match.hits(), second, null));
+        crash.ended(new RushEnd.Stop(fight.match.world(), fight.match.hits(), second, new GridPoint2(-1, 99)));
         ticks(fight, 0.1f);
         assertFalse(second.hasComponent(StunnedComponent.class));
     }

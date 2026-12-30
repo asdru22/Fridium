@@ -49,9 +49,9 @@ final class CastleHoldings {
      */
     private final List<Tile> camps = new ArrayList<>();
     /**
-     * Tiles that hold something already.
+     * Tiles that hold something already, or must stay free for a way in.
      */
-    private final Set<Tile> taken = new HashSet<>();
+    final Set<Tile> taken = new HashSet<>();
 
     CastleHoldings(CastleDef castle, CastleLayout layout, CastlePlan plan, Muster muster, int npcs,
                    SplittableRandom rng) {
@@ -72,6 +72,7 @@ final class CastleHoldings {
         // Every other camp is further from the door than its guards.
         camps.add(door);
         this.npcs = beside(npcs);
+        taken.addAll(this.npcs);
         for (int i = layout.start() + 1; i < layout.end(); i++) camp(i, garrison.hall(), this::clearOfNpc);
         for (int i = layout.way(); i < layout.rooms.size(); i++) camp(i, garrison.side(), this::clearOfNpc);
     }
@@ -82,7 +83,7 @@ final class CastleHoldings {
 
     private void chest(int room) {
         var ways = plan.ways(room);
-        tiles(layout.rooms.get(room).area().grown(-1)).stream()
+        layout.rooms.get(room).area().grown(-1).tiles().stream()
             .filter(t -> plan.open(t) && !plan.carpet(t) && !taken.contains(t))
             .max(Comparator.comparingDouble(t -> ways.stream().mapToDouble(t::distance).min().orElse(0)))
             .ifPresent(t -> {
@@ -99,10 +100,10 @@ final class CastleHoldings {
         var spots = new ArrayList<Tile>();
         for (int i = layout.start() + 1; i < layout.end(); i++) {
             var ways = plan.ways(i);
-            for (var t : tiles(layout.rooms.get(i).area().grown(-1)))
+            for (var t : layout.rooms.get(i).area().grown(-1).tiles())
                 if (plan.open(t) && !plan.carpet(t) && ways.stream().allMatch(way -> way.distance(t) > 2)
                     && camps.stream().allMatch(c -> c.distance(t) >= NPC_APART)
-                    && tiles(new Area(t.f(), t.g(), t.f(), t.g()).grown((int) NPC_ASIDE)).stream().anyMatch(plan::carpet))
+                    && new Area(t.f(), t.g(), t.f(), t.g()).grown((int) NPC_ASIDE).tiles().stream().anyMatch(plan::carpet))
                     spots.add(t);
         }
         var picked = new ArrayList<Tile>();
@@ -121,7 +122,7 @@ final class CastleHoldings {
      */
     private void camp(int room, Span size, Predicate<Tile> fit) {
         int count = size.roll(rng);
-        var middles = tiles(layout.rooms.get(room).area().grown(-1));
+        var middles = layout.rooms.get(room).area().grown(-1).tiles();
         middles.removeIf(t -> !fit.test(t) || camps.stream().anyMatch(c -> c.distance(t) < garrison.spacing())
             || spots(t).size() < count);
         if (count == 0 || middles.isEmpty()) return;
@@ -136,15 +137,8 @@ final class CastleHoldings {
      * The free ones of the 3 by 3 tiles around {@code middle}.
      */
     private List<Tile> spots(Tile middle) {
-        var spots = tiles(new Area(middle.f(), middle.g(), middle.f(), middle.g()).grown(1));
+        var spots = new Area(middle.f(), middle.g(), middle.f(), middle.g()).grown(1).tiles();
         spots.removeIf(t -> !plan.open(t) || taken.contains(t));
         return spots;
-    }
-
-    private static List<Tile> tiles(Area area) {
-        var tiles = new ArrayList<Tile>();
-        for (int f = area.f0(); f <= area.f1(); f++)
-            for (int g = area.g0(); g <= area.g1(); g++) tiles.add(new Tile(f, g));
-        return tiles;
     }
 }

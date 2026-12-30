@@ -47,7 +47,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   where the party arrives. Open land is a winding strip about 20 tiles wide, 70 long with 15 to 20 mobs at depth 1,
   growing to 100 long with 24 to 34 from depth 10 on; the entrance is at one end and the exit at the other, side doors and
   chests are in pockets off it, and so is about every third camp. A castle has 4 to 5 halls and 4 side rooms at full size,
-  with 25 mobs on average. No room is ringed by walls: its edge is an invisible barrier, and only doors have a piece of
+  with 25 mobs on average. **Vases** stand along the walls of its halls and side rooms: any attack of a hero breaks one, for
+  1 to 3 coins for each player, and it stays broken for the run. About a third of the side rooms have a patch of
+  **spikes**, out for 1 s in every 3, which take a tenth of the health of whoever stands on them, hero or mob, once each
+  time. There is always a way around them, and mobs do not avoid them: they can be led across. No room is ringed by walls: its edge is an invisible barrier, and only doors have a piece of
   wall behind them. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
   the same twice in a row, then a castle, then a last depth with no big area and no side rooms: the **campfire room**,
   whose main exit leads one-way to the **boss's room**, whose exit leads to the next depth. It holds the zone's boss
@@ -198,7 +201,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   short warning and stays as a totem, near which foes take more damage from everyone. Side skills double the damage to the
   foe in the middle of a rain, make kegs hit from far away hurt more, and let Grappling Hook pull the archer up onto blocks up
   to two higher.
-- **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
+- **Coins** drop from mobs, and from vases, as piles on the floor, picked up by walking over them (no click). They are a number, not
   items. Items sell for coins (Shift + right click in the bag); rarity sets the price, whatever the level (`items/Rarity`).
 - **NPCs** stand in some rooms. Clicking one near by opens its window, at any time, mid-fight too; the game goes on
   meanwhile, and walking away or dying closes it. Nothing hurts an NPC, mobs ignore it, and it blocks nobody. The lobby

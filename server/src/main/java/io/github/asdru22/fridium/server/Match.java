@@ -25,12 +25,15 @@ import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Tombstone;
+import io.github.asdru22.fridium.level.BlockEvents;
 import io.github.asdru22.fridium.level.LevelChanger;
+import io.github.asdru22.fridium.level.StruckTiles;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.server.route.DoorLocks;
 import io.github.asdru22.fridium.systems.combat.DeathSystem;
+import io.github.asdru22.fridium.systems.inventory.BlockLootSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 
 import java.util.ArrayList;
@@ -96,6 +99,7 @@ final class Match {
      * Changes {@link #level} for the systems that may.
      */
     private final LevelChanger changer;
+    private final HitResolver hits;
     /**
      * The NPCs' windows and who has one open.
      */
@@ -133,15 +137,19 @@ final class Match {
         ids = roster::uid;
         var nav = NavGrid.of(level);
         snapshots = new SnapshotSystem(this.outbox);
+        var struck = new StruckTiles(level);
         changer = new LevelChanger(level, nav, change -> {
+            struck.changed(change.f(), change.g());
             recorder.changed(change);
             this.outbox.toAll(change.toMessage(snapshots.tick()));
         });
-        var hits = new HitResolver(rng, this.record);
+        var blockLoot = new BlockLootSystem(rng, this.outbox::connections, ids);
+        var blocks = new BlockEvents(level, changer, struck, snapshots::tick, blockLoot);
+        hits = new HitResolver(rng, this.record, blocks);
         campfires = new Campfires(hits.healing(), recorder, ids);
         npcs = new NpcServices(this.outbox, services(), handlers);
-        var systems = new MatchSystems(world, this.place, nav, rng, hits, changer, recorder, roster, this.outbox,
-            snapshots, npcs, new Reports());
+        var systems = new MatchSystems(world, this.place, nav, rng, hits, blocks, blockLoot, recorder, roster,
+            this.outbox, snapshots, npcs, new Reports());
         // The level the game starts on is no room of the run, so it has no depth.
         var growth = place.room() == null ? MobGrowth.NONE : MobGrowth.atDepth(place.room().depth());
         var commands = new Commands(world, level, size, growth, place.loot(), rng, npc -> npcs.came(npc, roster.all()));
@@ -250,6 +258,13 @@ final class Match {
      */
     LevelChanger changer() {
         return changer;
+    }
+
+    /**
+     * What lands the hits of the match; for tests.
+     */
+    HitResolver hits() {
+        return hits;
     }
 
     /**

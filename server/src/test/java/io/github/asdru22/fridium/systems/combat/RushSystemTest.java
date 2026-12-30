@@ -40,7 +40,6 @@ import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.stats.Stat;
@@ -103,8 +102,7 @@ class RushSystemTest {
             .addSystem(new ChaseSystem(nav))
             .addSystem(new StrikeSystem(rng, hits, nav))
             .addSystem(new HopSystem(level))
-            .addSystem(new RushSystem(rng, level, hits, new LevelChanger(level, nav, change -> {
-            })))
+            .addSystem(new RushSystem(rng, level, hits))
             .addSystem(new PhysicsSystem(level))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new FacingSystem())

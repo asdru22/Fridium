@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.perks.Cover;
 import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ability.BastionComponent;
@@ -82,6 +83,7 @@ public final class BastionSystem implements GameSystem {
             var away = new Vector2(pos.x - guard.at.x, pos.y - guard.at.y);
             hits.followUp(guard.hero, foe, hit, away.isZero() ? guard.dir : away, KNOCKBACK);
         });
+        hits.strikeBlocks(world, guard.hero, StruckArea.around(guard.at, radius));
         AreaFlash.spawn(world, guard.at.x, guard.at.y, radius, AreaLook.DANGER, FLASH_SECONDS);
     }
 

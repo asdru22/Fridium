@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.HitWaits;
 import io.github.asdru22.fridium.combat.Hits;
+import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -45,5 +46,6 @@ public final class HurtingGroundSystem implements GameSystem {
             hits.land(ground.owner, e, foe, ground.hit, new Vector2(), 0);
             ground.waits.start(foe, ground.every);
         });
+        hits.strikeBlocks(world, ground.owner, StruckArea.around(at, ground.radius));
     }
 }

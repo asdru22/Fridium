@@ -9,7 +9,8 @@ import io.github.asdru22.fridium.physics.Ground;
 /**
  * Client side: the floor spot the player means by a point on screen, from the block surface drawn there. The top of a
  * block gives the spot under the point. The side of one gives the spot at its foot, so shots fly into the side instead
- * of climbing over to whatever floor the block hides. It looks past trees and what nobody ever stands on
+ * of climbing over to whatever floor the block hides. A block to be struck, such as a vase, gives the middle of its tile
+ * wherever it is pointed at, as a creature does, so shots do not go by it. It looks past trees and what nobody ever stands on
  * ({@link Level#aimedTopAt}), such as pillars, to what is behind them.
  */
 public final class GroundPick {
@@ -41,6 +42,10 @@ public final class GroundPick {
         view.screenToWorld(x, y, highest + STEP, before);
         for (float h = highest; h >= 0; h -= STEP) {
             view.screenToWorld(x, y, h, out);
+            if (level.strikableAt(out.x, out.y, h)) {
+                out.set(Ground.tile(out.x), Ground.tile(out.y));
+                return;
+            }
             float top = level.aimedTopAt(out.x, out.y, h);
             if (!Float.isNaN(top)) {
                 int f = Ground.tile(before.x), g = Ground.tile(before.y);

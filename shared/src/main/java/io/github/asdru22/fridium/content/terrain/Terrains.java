@@ -71,6 +71,8 @@ public final class Terrains {
         new Span(3, 6),
         // Mobs per camp: in a hall, a side room, the last room.
         new Garrison(TerrainBuilder.ORCS, 12, new Span(2, 4), new Span(1, 3), new Span(4, 5)),
+        // Vases in a hall and in a side room, chance of spikes in a side room, tiles of them.
+        new Fittings(new Span(0, 2), new Span(1, 3), 1 / 3.0, new Span(3, 6)),
         LootTables.CHEST));
 
     private Terrains() {

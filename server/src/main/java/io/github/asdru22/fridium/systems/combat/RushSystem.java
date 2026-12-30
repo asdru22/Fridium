@@ -24,7 +24,6 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
@@ -70,10 +69,6 @@ public final class RushSystem implements GameSystem {
     private final RandomGenerator rng;
     private final Level level;
     private final HitResolver hits;
-    /**
-     * For what a rush does when it stops.
-     */
-    private final LevelChanger changer;
     private final Targeting targets = new Targeting();
     /**
      * This tick's steps and stops, dealt with after iterating: a stop may spawn entities.
@@ -81,11 +76,10 @@ public final class RushSystem implements GameSystem {
     private final List<Step> steps = new ArrayList<>();
     private final List<Stopped> stops = new ArrayList<>();
 
-    public RushSystem(RandomGenerator rng, Level level, HitResolver hits, LevelChanger changer) {
+    public RushSystem(RandomGenerator rng, Level level, HitResolver hits) {
         this.rng = rng;
         this.level = level;
         this.hits = hits;
-        this.changer = changer;
     }
 
     @Override
@@ -95,7 +89,7 @@ public final class RushSystem implements GameSystem {
         world.eachEntity(RushComponent.class, TransformComponent.class, (mob, rush, t) ->
             mob.getComponent(VelocityComponent.class).ifPresent(v -> advance(mob, rush, t.pos, v.v, delta)));
         for (var step : steps) strike(world, step);
-        for (var stop : stops) stop.end.ended(stop.at(world, level, changer, hits));
+        for (var stop : stops) stop.end.ended(stop.at(world, hits));
         steps.clear();
         stops.clear();
     }
@@ -218,8 +212,8 @@ public final class RushSystem implements GameSystem {
     }
 
     private record Stopped(RushEnd end, Entity mob, GridPoint2 ranInto) {
-        RushEnd.Stop at(World world, Level level, LevelChanger changer, HitResolver hits) {
-            return new RushEnd.Stop(world, level, changer, hits, mob, ranInto);
+        RushEnd.Stop at(World world, HitResolver hits) {
+            return new RushEnd.Stop(world, hits, mob, ranInto);
         }
     }
 }

@@ -1,10 +1,8 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.GridPoint2;
-import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.level.LevelChanger;
 
 /**
  * What a {@link Rush} does when it stops, such as hurting the rusher that hit a pillar. Shared by every mob with that
@@ -27,11 +25,11 @@ public interface RushEnd {
     void ended(Stop stop);
 
     /**
-     * @param changer what the level is changed with, such as to bring down a pillar
-     * @param mob     who rushed, alive, standing where it stopped
+     * @param hits     tells the block it ran into, too ({@link HitResolver#charge})
+     * @param mob      who rushed, alive, standing where it stopped
      * @param ranInto the tile that stopped it: a wall, a pillar or a ledge it cannot hop, for the implementation to tell
      *                apart; null if it ran its length
      */
-    record Stop(World world, Level level, LevelChanger changer, HitResolver hits, Entity mob, GridPoint2 ranInto) {
+    record Stop(World world, HitResolver hits, Entity mob, GridPoint2 ranInto) {
     }
 }

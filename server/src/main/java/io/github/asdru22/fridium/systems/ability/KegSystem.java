@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
+import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.KegBlast;
 import io.github.asdru22.fridium.combat.KegCast;
 import io.github.asdru22.fridium.combat.KegChain;
@@ -266,5 +267,6 @@ public final class KegSystem implements GameSystem {
             if (hits.followUp(owner, foe, hit, away, PUSH) != Hit.Result.LANDED || Combat.alive(foe)) return;
             for (var upgrade : blast.keg().upgrades) upgrade.killed(blast, foe);
         });
+        hits.strikeBlocks(world, owner, StruckArea.around(blast.at(), reach));
     }
 }

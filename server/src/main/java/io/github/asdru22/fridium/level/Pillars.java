@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.level;
 
 import com.badlogic.gdx.math.GridPoint2;
-import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.behaviour.Charged;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.TileChange;
 
@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.OptionalInt;
 
 /**
- * The pillars of a level that may still fall: a {@link BlockDef#brittle} block standing on something. Read from the level
- * alone, so what follows from them is right after a reload and in a kept match, with nothing else to save. Nothing
- * puts one up during play, so one that fell is gone for good.
+ * The pillars of a level that may still fall: a block that hears what {@linkplain Charged charges} into it, standing on
+ * something. Read from the level alone, so what follows from them is right after a reload and in a kept match, with
+ * nothing else to save. Nothing puts one up during play, so one that fell is gone for good.
  */
 public final class Pillars {
     private Pillars() {
@@ -36,7 +36,8 @@ public final class Pillars {
     }
 
     /**
-     * What tile (f, g) becomes when its pillar falls: what the pillar stood on.
+     * What tile (f, g) becomes when its pillar falls: what the pillar stood on. For tests: in play the block
+     * itself breaks ({@link BlockEvents#charged}).
      *
      * @throws IllegalArgumentException if none stands there
      */
@@ -46,13 +47,14 @@ public final class Pillars {
     }
 
     /**
-     * How many blocks the pillar on tile (f, g) stands on. A brittle block at the very bottom is no pillar: nothing would
+     * How many blocks the pillar on tile (f, g) stands on. Such a block at the very bottom is no pillar: nothing would
      * be left but a hole.
      */
     private static OptionalInt foot(Level level, int f, int g) {
         if (!level.inside(f, g)) return OptionalInt.empty();
         var blocks = level.column(f, g);
-        for (int i = 0; i < blocks.size(); i++) if (blocks.get(i).block().brittle()) return i == 0 ? OptionalInt.empty() : OptionalInt.of(i);
+        for (int i = 0; i < blocks.size(); i++)
+            if (!blocks.get(i).block().behaviours(Charged.class).isEmpty()) return i == 0 ? OptionalInt.empty() : OptionalInt.of(i);
         return OptionalInt.empty();
     }
 }

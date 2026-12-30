@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content.blocks;
 
+import io.github.asdru22.fridium.content.blocks.behaviour.BlockBehaviour;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
 import java.util.Collection;
@@ -22,29 +23,30 @@ public final class BlockDef {
     private final String id;
     private final float height;
     private final BlockShape shape;
-    private final boolean hidden, air, brittle, seeThrough, scattered;
+    private final boolean hidden, air, seeThrough, scattered;
+    private final List<BlockBehaviour> does;
     private final Variants variants;
     private final Map<String, BlockState> states = new LinkedHashMap<>();
 
     /**
-     * @param sprite gives the sprite of each variant
+     * @param look gives the look of each variant
      */
-    private BlockDef(String id, float height, BlockShape shape, List<Trait> traits, Variants variants,
-                     Function<String, SpriteRef> sprite) {
+    private BlockDef(String id, float height, BlockShape shape, List<Trait> traits, List<BlockBehaviour> does,
+                     Variants variants, Function<String, BlockLook> look) {
         this.id = id;
         this.height = height;
         this.shape = shape;
+        this.does = List.copyOf(does);
         this.variants = variants;
         air = traits.contains(Trait.AIR);
         hidden = air || traits.contains(Trait.HIDDEN);
-        brittle = traits.contains(Trait.BRITTLE);
         seeThrough = traits.contains(Trait.SEE_THROUGH);
         scattered = traits.contains(Trait.SCATTERED);
         if (height != 1 && height != 0.5f && height != 0)
             throw new IllegalArgumentException("Block height must be 1, 0.5 or 0: " + id);
         if (!shape.endless() && shape.top() > height)
             throw new IllegalArgumentException("Block " + id + " is taller than its place");
-        for (var name : variants.names()) states.put(name, new BlockState(this, name, sprite.apply(name)));
+        for (var name : variants.names()) states.put(name, new BlockState(this, name, look.apply(name)));
     }
 
     /**
@@ -55,8 +57,6 @@ public final class BlockDef {
         HIDDEN,
         /** An empty place in a stack; implies {@link #HIDDEN}. */
         AIR,
-        /** A boss that charges into it brings it down, with all that stands on it. */
-        BRITTLE,
         /** It turns see-through while someone is behind it, and aiming looks past it. */
         SEE_THROUGH,
         /** It is drawn a little off the middle of its tile, so that rows of it do not line up like a grid. */
@@ -77,7 +77,30 @@ public final class BlockDef {
      *               lower
      */
     static BlockDef of(String id, SpriteRef sprite, float height, BlockShape shape, Trait... traits) {
-        return Blocks.REGISTRY.register(new BlockDef(id, height, shape, List.of(traits), Variants.NONE, name -> sprite));
+        return of(id, BlockLook.still(sprite), height, shape, List.of(), traits);
+    }
+
+    /**
+     * A plain block that fills its place and does something when something happens to it.
+     */
+    static BlockDef of(String id, SpriteRef sprite, List<BlockBehaviour> does) {
+        return of(id, sprite, BlockShape.FULL, does);
+    }
+
+    /**
+     * A block of its own {@code shape} that does something when something happens to it.
+     */
+    static BlockDef of(String id, SpriteRef sprite, BlockShape shape, List<BlockBehaviour> does) {
+        return of(id, BlockLook.still(sprite), 1, shape, does);
+    }
+
+    /**
+     * A block with {@code traits} and all it {@code does}, drawn as {@code look} says.
+     */
+    static BlockDef of(String id, BlockLook look, float height, BlockShape shape, List<BlockBehaviour> does,
+                       Trait... traits) {
+        return Blocks.REGISTRY.register(new BlockDef(id, height, shape, List.of(traits), does, Variants.NONE,
+            name -> look));
     }
 
     /**
@@ -86,8 +109,8 @@ public final class BlockDef {
      * others.
      */
     static BlockDef of(String id, Variants variants) {
-        return Blocks.REGISTRY.register(new BlockDef(id, 1, BlockShape.FULL, List.of(), variants,
-            name -> new SpriteRef(SPRITES + id + "_" + variants.sprite(name))));
+        return Blocks.REGISTRY.register(new BlockDef(id, 1, BlockShape.FULL, List.of(), List.of(), variants,
+            name -> BlockLook.still(new SpriteRef(SPRITES + id + "_" + variants.sprite(name)))));
     }
 
     /**
@@ -135,13 +158,6 @@ public final class BlockDef {
     }
 
     /**
-     * Whether what charges into it brings it down ({@link io.github.asdru22.fridium.level.Pillars}).
-     */
-    public boolean brittle() {
-        return brittle;
-    }
-
-    /**
      * Whether it turns see-through while someone is behind it, and is looked past when aiming.
      */
     public boolean seeThrough() {
@@ -153,6 +169,14 @@ public final class BlockDef {
      */
     public boolean scattered() {
         return scattered;
+    }
+
+    /**
+     * What of it hears {@code heard}, such as {@link io.github.asdru22.fridium.content.blocks.behaviour.StoodOn}, in the
+     * order it was given them; none for most blocks.
+     */
+    public <T extends BlockBehaviour> List<T> behaviours(Class<T> heard) {
+        return does.stream().filter(heard::isInstance).map(heard::cast).toList();
     }
 
     Variants variants() {

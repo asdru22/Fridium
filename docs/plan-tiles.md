@@ -16,7 +16,7 @@ networked. Each step updates the `docs/claude/*.md` files it makes stale and add
 | 1 (done) | Collision shapes, paths of mobs, rocks and trees | large |
 | 2 (done) | Block states for paths and bridges | medium |
 | 3 (done) | Decorations become blocks, new map format | medium |
-| 4 | Block behaviours: pillars, spikes, vases | large |
+| 4 (done) | Block behaviours: pillars, spikes, vases | large |
 | 5 | One definition for all props | large |
 | 6 | Props sent only when they change | medium |
 
@@ -162,7 +162,7 @@ what is a block nobody bumps into.
 - `BRITTLE` becomes "breaks when charged into".
 - **Spikes** are down 2 s and up 1 s, all in step, and hurt heroes and mobs alike. Mobs do not avoid them. Both sides work
   out from the server's tick whether they are up, so nothing is sent.
-- **The vase** is a normal block. Any attack of a hero breaks it, each player gets a small pile of coins, and it stays broken
+- **The vase** is a normal block, as big as a hero. Any attack of a hero breaks it, each player gets a small pile of coins, and it stays broken
   for the rest of the run.
 - Generated castles get both: vases along the walls of rooms, spikes in side rooms and never across the main way. Open land
   gets neither. The editor offers both everywhere.
@@ -187,6 +187,13 @@ what is a block nobody bumps into.
 - `CastleHoldings` places both after doors, chests, NPCs and camps, and off the ways in. A room must stay passable without
   stepping on spikes.
 - A broken vase is a tile change, which `LevelState` already keeps and saves.
+
+**As built**
+- `BlockContext` offers what a behaviour may do (break, drop coins, hurt) rather than the world and the `LevelChanger`, as
+  `content` may not use `level`. `level/BlockEvents` does it.
+- `CastleFittings`, a class of its own, places vases and spikes, after `CastleHoldings`.
+- The vase is as big as a hero, not a whole block (`BlockShape.JAR`): one walks past it on its tile. Pointing at it aims at
+  the middle of its tile (`GroundPick`), as shots would go by it otherwise.
 
 **Tests**
 - Each behaviour alone, on a level of a few tiles. A block with two of them does both.

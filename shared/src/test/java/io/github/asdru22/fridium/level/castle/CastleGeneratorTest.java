@@ -10,10 +10,12 @@ import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.level.SpawnPool;
 import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.terrain.CastleDef;
+import io.github.asdru22.fridium.content.terrain.Fittings;
 import io.github.asdru22.fridium.content.terrain.Garrison;
 import io.github.asdru22.fridium.content.terrain.Span;
 import io.github.asdru22.fridium.content.terrain.Terrains;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.random.Seeds;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +29,7 @@ import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Predicate;
 import java.util.stream.LongStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,12 +39,18 @@ class CastleGeneratorTest {
 
     private static List<Level> levels;
     private static List<CastleLayout> layouts;
+    /**
+     * The layouts of {@link #levels}, rolled again from the same part of the seed; {@link #layouts} are others.
+     */
+    private static List<CastleLayout> built;
 
     @BeforeAll
     static void generate() {
         levels = LongStream.range(0, SEEDS).parallel().mapToObj(CASTLE::level).toList();
         layouts = LongStream.range(0, SEEDS).parallel()
             .mapToObj(seed -> CastleLayout.roll(CASTLE, 0, new SplittableRandom(seed))).toList();
+        built = LongStream.range(0, SEEDS).parallel()
+            .mapToObj(seed -> CastleLayout.roll(CASTLE, 0, new SplittableRandom(Seeds.of(seed, "layout")))).toList();
     }
 
     @Test
@@ -114,14 +123,65 @@ class CastleGeneratorTest {
         }
     }
 
+    /**
+     * And without a step on spikes or over a vase.
+     */
     @Test
     void everyFloorTileIsReachedFromWhereHeroesAppear() {
         for (var level : levels) {
-            var reached = walk(level, t -> !level.closed(t.f(), t.g())).keySet();
+            var reached = walk(level, t -> bare(level, t)).keySet();
             for (int f = 0; f < level.width(); f++)
-                for (int g = 0; g < level.height(); g++)
-                    assertTrue(level.closed(f, g) || reached.contains(new Tile(f, g)), "cut off at " + f + ", " + g);
+                for (int g = 0; g < level.height(); g++) {
+                    var tile = new Tile(f, g);
+                    assertTrue(!bare(level, tile) || reached.contains(tile), "cut off at " + f + ", " + g);
+                }
         }
+    }
+
+    @Test
+    void vasesStandAlongTheWallsOfHallsAndSideRooms() {
+        int inHalls = 0;
+        for (int i = 0; i < SEEDS; i++) {
+            var level = levels.get(i);
+            var layout = built.get(i);
+            int found = 0;
+            for (int r = 0; r < layout.rooms.size(); r++) {
+                var area = layout.rooms.get(r).area();
+                var vases = area.tiles().stream().filter(t -> has(level, t.f(), t.g(), Blocks.VASE)).toList();
+                assertTrue(vases.stream().noneMatch(area.grown(-1)::contains), "off the wall");
+                boolean side = r >= layout.way(), hall = r > layout.start() && r < layout.end();
+                var count = side ? CASTLE.fittings().sideVases() : hall ? CASTLE.fittings().hallVases() : new Span(0, 0);
+                assertTrue(vases.size() >= count.min() && vases.size() <= count.max(), vases.size() + " in room " + r);
+                found += vases.size();
+                if (hall) inHalls += vases.size();
+            }
+            assertEquals(count(level, Blocks.VASE), found, "a vase in a passage");
+        }
+        assertTrue(inHalls > SEEDS, "vases in all halls: " + inHalls);
+    }
+
+    @Test
+    void someSideRoomsHaveAPatchOfSpikesAndNothingElseHas() {
+        double spiked = 0, sides = 0;
+        for (int i = 0; i < SEEDS; i++) {
+            var level = levels.get(i);
+            var layout = built.get(i);
+            int found = 0;
+            for (var room : layout.rooms.subList(layout.way(), layout.rooms.size())) {
+                sides++;
+                var spikes = new HashSet<>(room.area().tiles());
+                spikes.removeIf(t -> !has(level, t.f(), t.g(), Blocks.SPIKES));
+                if (spikes.isEmpty()) continue;
+                spiked++;
+                found += spikes.size();
+                var size = CASTLE.fittings().spikes();
+                assertTrue(spikes.size() >= size.min() && spikes.size() <= size.max(), "patch of " + spikes.size());
+                for (var tile : spikes)
+                    assertTrue(Stream.of(Heading.values()).anyMatch(h -> spikes.contains(tile.step(h, 1))), "alone " + tile);
+            }
+            assertEquals(count(level, Blocks.SPIKES), found, "spikes on the way");
+        }
+        assertEquals(CASTLE.fittings().spiked(), spiked / sides, 0.08);
     }
 
     @Test
@@ -157,6 +217,7 @@ class CastleGeneratorTest {
             for (var marker : level.markers()) {
                 assertFalse(level.closed(marker.f(), marker.g()), marker.toString());
                 assertTrue(spots.add(at(marker)), "two markers at " + marker);
+                assertTrue(bare(level, at(marker)), "on something at " + marker);
             }
             assertFalse(level.markers(MarkerKind.CHEST).isEmpty());
         }
@@ -192,9 +253,10 @@ class CastleGeneratorTest {
         var none = new Span(0, 0);
         var five = new Span(5, 5);
         var tiny = new CastleDef("tiny", one, five, five, five, none, five, 0, 0, new Span(2, 2),
-            new Garrison(orcs, 3, none, none, none), LootTables.CHEST);
+            new Garrison(orcs, 3, none, none, none), Fittings.NONE, LootTables.CHEST);
         var big = new CastleDef("big", new Span(14, 14), new Span(17, 17), new Span(9, 9), new Span(15, 15), new Span(14, 14),
-            new Span(9, 9), 0.5, 5, new Span(6, 6), new Garrison(orcs, 12, five, five, five), LootTables.CHEST);
+            new Span(9, 9), 0.5, 5, new Span(6, 6), new Garrison(orcs, 12, five, five, five),
+            new Fittings(five, five, 1, five), LootTables.CHEST);
         for (long seed = 0; seed < 20; seed++) {
             assertEquals(3, tiny.level(seed).markers().size());
             int size = LevelFormat.writeCompact(big.level(seed)).length();
@@ -218,6 +280,20 @@ class CastleGeneratorTest {
             }
         }
         return steps;
+    }
+
+    /**
+     * Whether one may walk on {@code tile} without climbing or getting hurt.
+     */
+    private static boolean bare(Level level, Tile tile) {
+        return !level.closed(tile.f(), tile.g()) && !has(level, tile.f(), tile.g(), Blocks.VASE)
+            && !has(level, tile.f(), tile.g(), Blocks.SPIKES);
+    }
+
+    private static int count(Level level, BlockDef block) {
+        int count = 0;
+        for (int f = 0; f < level.width(); f++) for (int g = 0; g < level.height(); g++) if (has(level, f, g, block)) count++;
+        return count;
     }
 
     private static Tile at(Marker marker) {

@@ -9,12 +9,12 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
 public final class BlockState {
     private final BlockDef block;
     private final String variant;
-    private final SpriteRef sprite;
+    private final BlockLook look;
 
-    BlockState(BlockDef block, String variant, SpriteRef sprite) {
+    BlockState(BlockDef block, String variant, BlockLook look) {
         this.block = block;
         this.variant = variant;
-        this.sprite = sprite;
+        this.look = look;
     }
 
     public BlockDef block() {
@@ -24,8 +24,15 @@ public final class BlockState {
     /**
      * Drawn at the block's place in the unturned view; for a turned one, draw what it is {@link #turned} to.
      */
+    public BlockLook look() {
+        return look;
+    }
+
+    /**
+     * The first picture of its {@link #look}, for where no match runs.
+     */
     public SpriteRef sprite() {
-        return sprite;
+        return look.pictures().getFirst();
     }
 
     /**

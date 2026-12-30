@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.server;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.level.LevelChanger;
+import io.github.asdru22.fridium.level.BlockEvents;
 import io.github.asdru22.fridium.net.Outbox;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
@@ -32,12 +32,14 @@ import io.github.asdru22.fridium.systems.animation.AnimationSystem;
 import io.github.asdru22.fridium.systems.combat.*;
 import io.github.asdru22.fridium.systems.hold.HoldSystem;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
+import io.github.asdru22.fridium.systems.inventory.BlockLootSystem;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
 import io.github.asdru22.fridium.systems.inventory.CoinPickupSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
 import io.github.asdru22.fridium.systems.level.DoorLockSystem;
 import io.github.asdru22.fridium.systems.level.MobClearSystem;
+import io.github.asdru22.fridium.systems.level.StandingSystem;
 import io.github.asdru22.fridium.systems.level.StuckKeeperSystem;
 import io.github.asdru22.fridium.systems.net.SnapshotSystem;
 import io.github.asdru22.fridium.systems.npc.VisitSystem;
@@ -74,10 +76,10 @@ final class MatchSystems {
 
     /**
      * Adds them to {@code world}, for a match at {@code place}. {@code snapshots}, the last, is made by the match,
-     * which needs its tick; {@code npcs} hears who visits an NPC.
+     * which needs its tick, and so is {@code blockLoot}, which {@code blocks} drop into; {@code npcs} hears who visits an NPC.
      */
-    MatchSystems(World world, Place place, NavGrid nav, SplittableRandom rng, HitResolver hits, LevelChanger changer,
-                 LevelRecorder recorder, Roster roster, Outbox outbox, SnapshotSystem snapshots,
+    MatchSystems(World world, Place place, NavGrid nav, SplittableRandom rng, HitResolver hits, BlockEvents blocks,
+                 BlockLootSystem blockLoot, LevelRecorder recorder, Roster roster, Outbox outbox, SnapshotSystem snapshots,
                  VisitSystem.Listener npcs, Listener listener) {
         var level = place.level();
         pickups = new PickupSystem(listener);
@@ -111,11 +113,12 @@ final class MatchSystems {
             .addSystem(new DashSystem(level, hits))
             .addSystem(new LeapChainSystem())
             .addSystem(new HopSystem(level))
-            .addSystem(new RushSystem(rng, level, hits, changer))
+            .addSystem(new RushSystem(rng, level, hits))
             .addSystem(new SlamSystem(rng, level, hits))
             .addSystem(new ReinforcementSystem(level, nav, rng))
             .addSystem(new ReturningArrowSystem())
             .addSystem(new PhysicsSystem(level))
+            .addSystem(new StandingSystem(blocks, hits))
             .addSystem(new SpearWallSystem())
             .addSystem(pickups)
             .addSystem(new CoinPickupSystem(level, listener))
@@ -148,6 +151,7 @@ final class MatchSystems {
             .addSystem(new DoorLockSystem())
             .addSystem(new StuckKeeperSystem(level, nav))
             .addSystem(new MobLootSystem(rng, outbox::connections, roster::uid, roster::heroOf, place.loot()))
+            .addSystem(blockLoot)
             .addSystem(new XpRewardSystem(rng, listener))
             .addSystem(chests)
             .addSystem(visits)

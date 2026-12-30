@@ -1,14 +1,17 @@
 package io.github.asdru22.fridium.combat;
 
+import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.CampComponent;
 import io.github.asdru22.fridium.components.combat.*;
+import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.List;
@@ -42,6 +45,10 @@ public final class HitResolver {
     private final CombatRecord record;
     private final Healing healing;
     /**
+     * Hears what hits the blocks of the level.
+     */
+    private final BlockHits blocks;
+    /**
      * Whether the hit landing now is a {@link #hitBack}.
      */
     private boolean hittingBack;
@@ -57,8 +64,16 @@ public final class HitResolver {
      * A resolver telling {@code record} the damage of every hit and, through {@link #healing}, every heal.
      */
     public HitResolver(RandomGenerator rng, CombatRecord record) {
+        this(rng, record, BlockHits.NONE);
+    }
+
+    /**
+     * One that also tells {@code blocks} what hits the blocks of the level.
+     */
+    public HitResolver(RandomGenerator rng, CombatRecord record, BlockHits blocks) {
         this.rng = rng;
         this.record = record;
+        this.blocks = blocks;
         this.healing = new Healing(record);
     }
 
@@ -77,7 +92,22 @@ public final class HitResolver {
     }
 
     /**
-     * Whether {@code attacker} may hit {@code target} now: the target is someone else, has health and is alive, is not
+     * An attack of {@code attacker} hits the blocks in {@code area}, next to the foes it lands on: call it once for each
+     * strike of anything a hero attacks with. Only a hero's own attacks count, not those of its pets and totems.
+     */
+    public void strikeBlocks(World world, Entity attacker, StruckArea area) {
+        if (attacker != null && attacker.hasComponent(PlayerComponent.class)) blocks.struck(world, this, attacker, area);
+    }
+
+    /**
+     * {@code mob} charged into {@code tile}, which may be off the level. Returns whether that broke something there.
+     */
+    public boolean charge(World world, Entity mob, GridPoint2 tile) {
+        return blocks.charged(world, this, mob, tile);
+    }
+
+    /**
+     * Whether {@code attacker}, null for a hit nobody deals, may hit {@code target} now: the target is someone else, has health and is alive, is not
      * {@link Combat#invulnerable} to the attacker and is not on the attacker's {@link Team}. An entity without a team is hostile to all.
      */
     public boolean canHit(Entity attacker, Entity target) {
@@ -102,9 +132,10 @@ public final class HitResolver {
     }
 
     /**
-     * Whether both are on the same team. Allies never hurt each other.
+     * Whether both are on the same team. Allies never hurt each other. Nobody, null for {@code a}, is no one's ally.
      */
     public static boolean allied(Entity a, Entity b) {
+        if (a == null) return false;
         var team = a.getComponent(TeamComponent.class);
         return team.isPresent() && b.getComponent(TeamComponent.class).filter(team.get()::equals).isPresent();
     }

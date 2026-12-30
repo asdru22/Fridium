@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.BlockShape;
+import io.github.asdru22.fridium.content.blocks.behaviour.Struck;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -94,11 +95,24 @@ public final class TileStack {
     }
 
     /**
-     * Height of the ground on it, the top of its highest block one aims at: not of a barrier over it, nor of a tree on
-     * it. 0 for a hole.
+     * Height of the ground on it, the top of its highest block one aims at: not of a barrier over it, nor of a tree or a
+     * vase on it. 0 for a hole.
      */
     public float top() {
         return aimed.tops.length == 0 ? 0 : aimed.tops[aimed.tops.length - 1];
+    }
+
+    /**
+     * Height of the highest thing on it one points at: its {@link #top}, or a {@link #strikable} block over that.
+     */
+    public float pointedTop() {
+        float highest = top(), bottom = 0;
+        for (var state : blocks) {
+            var block = state.block();
+            if (!block.behaviours(Struck.class).isEmpty()) highest = Math.max(highest, bottom + block.shape().top());
+            bottom += block.height();
+        }
+        return highest;
     }
 
     /**
@@ -150,6 +164,21 @@ public final class TileStack {
      */
     public float aimedTop(float h) {
         return aimed.around(h);
+    }
+
+    /**
+     * Whether the point (df, dg) at height {@code h} is in a block that hears attacks, such as a vase.
+     */
+    public boolean strikable(float df, float dg, float h) {
+        float bottom = 0;
+        for (var state : blocks) {
+            var block = state.block();
+            var shape = block.shape();
+            if (Math.abs(df) < shape.half() && Math.abs(dg) < shape.half() && h > bottom + shape.bottom()
+                && h <= bottom + shape.top() && !block.behaviours(Struck.class).isEmpty()) return true;
+            bottom += block.height();
+        }
+        return false;
     }
 
     /**

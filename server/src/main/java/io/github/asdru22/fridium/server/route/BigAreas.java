@@ -18,7 +18,7 @@ public final class BigAreas implements RoomSource {
      * the numbers in {@code content/terrain} included, so a saved room's state, kept by marker tile, is dropped rather
      * than applied to other tiles.
      */
-    static final int VERSION = 10;
+    static final int VERSION = 11;
     /**
      * How the pin of every room built here starts; the id of its terrain follows.
      */

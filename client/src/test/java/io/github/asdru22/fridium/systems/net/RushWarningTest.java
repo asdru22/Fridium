@@ -13,7 +13,6 @@ import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
@@ -53,9 +52,7 @@ class RushWarningTest {
         var nav = NavGrid.of(level);
         var world = new World()
             .addSystem(new ChaseSystem(nav))
-            .addSystem(new RushSystem(new SplittableRandom(1), level, hits,
-                new LevelChanger(level, nav, change -> {
-                })))
+            .addSystem(new RushSystem(new SplittableRandom(1), level, hits))
             .addSystem(new PhysicsSystem(level))
             .addSystem(new SnapshotSystem(outbox));
         var brute = EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 1, 0, MobGrowth.NONE, true);

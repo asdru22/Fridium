@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntSupplier;
 
 /**
  * Gives {@link RenderSystem} the pictures of a {@link Level}, one sprite per block of every tile: the bottom block in
@@ -25,19 +26,21 @@ public final class LevelScenery {
     private final ClientSprites sprites;
     private final Level level;
     private final RenderSystem render;
+    private final IntSupplier tick;
     /**
      * Blocks in the same state share their sprites: a big level has tens of thousands of blocks.
      */
-    private final Map<BlockState, List<Animation<AtlasSprite>>> looks = new HashMap<>();
+    private final Map<BlockState, SceneryLook> looks = new HashMap<>();
     private final Vector2 offset = new Vector2();
 
     /**
-     * Adds every tile of {@code level}, the one {@code render} draws on.
+     * Adds every tile of {@code level}, the one {@code render} draws on. {@code tick} is the server tick it draws.
      */
-    public LevelScenery(ClientSprites sprites, Level level, RenderSystem render) {
+    public LevelScenery(ClientSprites sprites, Level level, RenderSystem render, IntSupplier tick) {
         this.sprites = sprites;
         this.level = level;
         this.render = render;
+        this.tick = tick;
         for (int f = 0; f < level.width(); f++) for (int g = 0; g < level.height(); g++) add(f, g);
     }
 
@@ -63,13 +66,14 @@ public final class LevelScenery {
     }
 
     /**
-     * One look of {@code block} per view quarter, so a path or a bridge keeps its direction in the world as the view
-     * turns.
+     * {@code block} as it is turned to each view quarter, so a path or a bridge keeps its direction in the world as the
+     * view turns, and in the picture it shows at the tick being drawn.
      */
-    private List<Animation<AtlasSprite>> looks(BlockState block) {
-        var looks = new ArrayList<Animation<AtlasSprite>>(4);
-        for (int q = 0; q < 4; q++) looks.add(still(new AtlasSprite(sprites.tiles().sprite(block.turned(q)))));
-        return looks;
+    private SceneryLook looks(BlockState block) {
+        var quarters = new ArrayList<List<Animation<AtlasSprite>>>(4);
+        for (int q = 0; q < 4; q++)
+            quarters.add(sprites.tiles().pictures(block.turned(q)).stream().map(s -> still(new AtlasSprite(s))).toList());
+        return quarter -> quarters.get(quarter).get(block.look().shown(tick.getAsInt()));
     }
 
     private static Animation<AtlasSprite> still(AtlasSprite sprite) {

@@ -153,11 +153,11 @@ public final class Level implements Ground {
     }
 
     /**
-     * Height of the highest tile, at least {@link #FLOOR_H}.
+     * Height of the highest thing one points at on any tile, at least {@link #FLOOR_H}.
      */
     private float highest() {
         float highest = FLOOR_H;
-        for (var column : columns) highest = Math.max(highest, column.top());
+        for (var column : columns) highest = Math.max(highest, column.pointedTop());
         return highest;
     }
 
@@ -292,7 +292,7 @@ public final class Level implements Ground {
     }
 
     /**
-     * The most blocks the ground of any tile is above the floor block, walls included.
+     * The most blocks anything one points at is above the floor block: ground, walls included, and vases.
      */
     public float maxBlocks() {
         return maxBlocks;
@@ -353,6 +353,14 @@ public final class Level implements Ground {
         int tf = Ground.tile(f), tg = Ground.tile(g);
         if (closed(tf, tg)) return Float.NaN;
         return h <= 0 ? 0 : columns[index(tf, tg)].aimedTop(h);
+    }
+
+    /**
+     * Whether the point (f, g) at height {@code h} is in a block that an attack does something to, such as a vase.
+     */
+    public boolean strikableAt(float f, float g, float h) {
+        int tf = Ground.tile(f), tg = Ground.tile(g);
+        return inside(tf, tg) && columns[index(tf, tg)].strikable(f - tf, g - tg, h);
     }
 
     /**

@@ -127,7 +127,7 @@ final class ClientSystems implements Disposable {
                 () -> windows.mouseTaken() ? windows.cursor() : hover.heldInReach(), own.attack,
                 () -> settings.attackBar));
 
-        var scenery = new LevelScenery(sprites, drawn, render);
+        var scenery = new LevelScenery(sprites, drawn, render, levels::drawnTick);
         levels.follow((w, change) -> scenery.levelChanged(change.f(), change.g()))
             .follow((w, change) -> minimap.levelChanged())
             .follow((w, change) -> Collapse.show(w, drawn, change, rng));
