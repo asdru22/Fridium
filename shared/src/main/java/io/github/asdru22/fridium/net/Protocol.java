@@ -637,7 +637,11 @@ public final class Protocol {
             /**
              * The ability needs someone to cast it on, and nobody is where it was aimed.
              */
-            NO_TARGET(true);
+            NO_TARGET(true),
+            /**
+             * It was aimed nearer to the caster than the ability works.
+             */
+            TOO_CLOSE(true);
 
             /**
              * Whether the ability was refused: the HUD shows it as a failure.

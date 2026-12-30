@@ -4,7 +4,6 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -15,16 +14,21 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Grappling Hook: throws a hook on a rope toward the cursor, {@link #RANGE} tiles far wherever the cursor is
- * ({@link HookComponent}). It holds on to the first wall or raised block in its way, too high to walk up, and pulls the
- * caster up against it, past foes and without hurting them. One that meets no block comes back and does nothing, but was
- * cast all the same. Cannot be cast while the last one is out, or in the middle of a dash.
+ * Grappling Hook: throws a hook on a rope to the cursor, {@link #RANGE} tiles far at most ({@link HookComponent}), and
+ * pulls the caster to where it lands, past foes and without hurting them. The first wall or raised block in its way, too
+ * high to walk up, catches it earlier, and the caster is pulled up against that. One that cannot move the caster at all
+ * comes back and does nothing, but was cast all the same. Cannot be cast at a cursor nearer than {@link #NEAREST} tiles,
+ * while the last one is out, or in the middle of a dash.
  */
 public final class HookAbility implements Ability {
     /**
      * Farthest the hook flies, in tiles.
      */
-    public static final float RANGE = 6;
+    public static final float RANGE = 10;
+    /**
+     * Nearest cursor it is thrown at, in tiles.
+     */
+    public static final float NEAREST = 1;
     /**
      * Tiles per second the hook flies, out and back.
      */
@@ -34,7 +38,7 @@ public final class HookAbility implements Ability {
      */
     public static final float PULL_SPEED = 18;
     private static final double COST = 20;
-    private static final float COOLDOWN = 6;
+    private static final float COOLDOWN = 3;
 
     @Override
     public String id() {
@@ -61,19 +65,20 @@ public final class HookAbility implements Ability {
      */
     @Override
     public Optional<Outcome> refuse(World world, Entity caster, Vector2 target) {
-        return caster.hasComponent(HookComponent.class) || caster.hasComponent(DashComponent.class)
-            ? Optional.of(Outcome.ON_COOLDOWN) : Optional.empty();
+        if (caster.hasComponent(HookComponent.class) || caster.hasComponent(DashComponent.class))
+            return Optional.of(Outcome.ON_COOLDOWN);
+        boolean near = caster.getComponent(TransformComponent.class)
+            .map(t -> target.dst(t.pos.x, t.pos.y) < NEAREST).orElse(false);
+        return near ? Optional.of(Outcome.TOO_CLOSE) : Optional.empty();
     }
 
     @Override
     public void cast(World world, Entity caster, Vector2 target) {
         caster.getComponent(TransformComponent.class).ifPresent(t -> {
             var way = new Vector2(target).sub(t.pos.x, t.pos.y);
-            // At its own feet, it throws where it aimed last.
-            if (way.isZero(1e-3f))
-                way.set(caster.getComponent(AimComponent.class).map(aim -> aim.dir).orElse(Vector2.X));
+            float reach = Math.min(way.len(), RANGE);
             way.nor();
-            caster.addComponent(HookComponent.class, new HookComponent(way));
+            caster.addComponent(HookComponent.class, new HookComponent(way, reach));
             caster.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(way));
         });
     }

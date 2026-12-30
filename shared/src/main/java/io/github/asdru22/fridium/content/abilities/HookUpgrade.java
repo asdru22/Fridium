@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Ground;
 
 import java.util.List;
 
@@ -27,14 +28,14 @@ public interface HookUpgrade extends AbilityUpgrade {
     }
 
     /**
-     * The hook holds on to a block and is about to pull {@code self} away from {@code from}. Never called for one that
-     * found nothing to hold. Called outside {@link World} iteration.
+     * The hook got where it was thrown and is about to pull {@code self} away from {@code from}, in {@code level}. Never
+     * called for one that comes back without pulling. Called outside {@link World} iteration.
      */
-    default void tookOff(World world, Entity self, Vector3 from) {
+    default void tookOff(World world, Ground level, Entity self, Vector3 from) {
     }
 
     /**
-     * The pull of {@code self}, still alive, is over and it stands {@code at}, short of the block if something stopped
+     * The pull of {@code self}, still alive, is over and it stands {@code at}, short of the hook if something stopped
      * it. Called outside {@link World} iteration.
      */
     default void landed(World world, Entity self, Vector3 at) {

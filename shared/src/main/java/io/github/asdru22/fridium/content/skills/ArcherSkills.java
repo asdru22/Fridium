@@ -12,10 +12,10 @@ import io.github.asdru22.fridium.combat.upgrades.EndlessRain;
 import io.github.asdru22.fridium.combat.upgrades.EternalLight;
 import io.github.asdru22.fridium.combat.upgrades.FeedingCurrent;
 import io.github.asdru22.fridium.combat.upgrades.FirstShock;
-import io.github.asdru22.fridium.combat.upgrades.FlyingStart;
 import io.github.asdru22.fridium.combat.upgrades.HighGround;
 import io.github.asdru22.fridium.combat.upgrades.Overcharge;
 import io.github.asdru22.fridium.combat.upgrades.Overload;
+import io.github.asdru22.fridium.combat.upgrades.PartingShots;
 import io.github.asdru22.fridium.combat.upgrades.Pincushion;
 import io.github.asdru22.fridium.combat.upgrades.Recall;
 import io.github.asdru22.fridium.combat.upgrades.Retrieval;
@@ -76,7 +76,7 @@ public final class ArcherSkills {
         .at(1, 4).below(LONG_WIRE).touches(TRIPWIRE)
         .stats(s -> StatNode.flat(Stat.TRIPWIRE_POWER, 20, s)).build();
     public static final SkillNode AMBUSH = SkillNode.builder("ambush", SkillKind.UPGRADE).in(TRAPPER)
-        .at(0, 5).below(HIGH_VOLTAGE).touches(GRAPPLING_HOOK).upgrades(new Ambush(1.5f, 1.5f, 6)).build();
+        .at(0, 5).below(HIGH_VOLTAGE).touches(GRAPPLING_HOOK).upgrades(new Ambush(1, 1.5f, 6)).build();
     public static final SkillNode ELECTRIC_FIELD = SkillNode.builder("electric-field", SkillKind.CHANGE).in(TRAPPER)
         .at(1, 5).below(HIGH_VOLTAGE).changes(TRIPWIRE, Abilities.ELECTRIC_FIELD).build();
     public static final SkillNode BLINDING_LIGHT = SkillNode.builder("blinding-light", SkillKind.UPGRADE).in(TRAPPER)
@@ -102,8 +102,8 @@ public final class ArcherSkills {
     public static final SkillNode SHARP_RAIN = SkillNode.builder("sharp-rain", SkillKind.POWER).in(SKIRMISHER)
         .at(6, 4).below(FULL_QUIVER).touches(ARROW_RAIN)
         .stats(s -> StatNode.flat(Stat.ARROW_RAIN_POWER, 20, s)).build();
-    public static final SkillNode FLYING_START = SkillNode.builder("flying-start", SkillKind.UPGRADE).in(SKIRMISHER)
-        .at(5, 5).below(SHARP_RAIN).touches(GRAPPLING_HOOK).upgrades(new FlyingStart(3)).build();
+    public static final SkillNode PARTING_SHOTS = SkillNode.builder("parting-shots", SkillKind.UPGRADE).in(SKIRMISHER)
+        .at(5, 5).below(SHARP_RAIN).touches(GRAPPLING_HOOK).upgrades(new PartingShots(4, 6, 7)).build();
     public static final SkillNode RAIN_SHOTS = SkillNode.builder("rain-shots", SkillKind.CHANGE).in(SKIRMISHER)
         .at(6, 5).below(SHARP_RAIN).changes(ARROW_RAIN, Abilities.RAIN_SHOTS).build();
     public static final SkillNode PINCUSHION = SkillNode.builder("pincushion", SkillKind.MILESTONE).in(SKIRMISHER)
@@ -159,7 +159,7 @@ public final class ArcherSkills {
         GRAPPLING_HOOK, KEEN_EYE, LIGHT_BEAM,
         PREPARATION, LONG_WIRE, LASTING_CHARGE, THORNY_GROUND, HIGH_VOLTAGE, AMBUSH, ELECTRIC_FIELD, BLINDING_LIGHT,
         CLOSING_NET, FEEDING_CURRENT, STORM_CRAFT, OVERLOAD, DETONATION,
-        QUICK_FINGERS, ACCELERATOR, FULL_QUIVER, SHARP_RAIN, FLYING_START, RAIN_SHOTS, PINCUSHION, QUICK_RELOAD,
+        QUICK_FINGERS, ACCELERATOR, FULL_QUIVER, SHARP_RAIN, PARTING_SHOTS, RAIN_SHOTS, PINCUSHION, QUICK_RELOAD,
         RETRIEVAL, SHRAPNEL, BARBED_TIPS, ENDLESS_RAIN, RECALL,
         STEADY_HAND, DEEP_IMPACT, FIRST_SHOCK, HEAVY_ARROW, HIGH_GROUND, LONG_SIGHT, BEAM_POWER, CHARGED_SHOT,
         OVERCHARGE, SURE_FOOTING, DEEP_BREATH, BURN_THROUGH, ETERNAL_LIGHT);

@@ -366,7 +366,7 @@ class StateFieldsTest {
     @Test
     void aHookIsDrawnWhereItIsBetweenTwoStates() {
         var world = new World();
-        var hook = new HookComponent(new Vector2(1, 0));
+        var hook = new HookComponent(new Vector2(1, 0), 5);
         var server = world.spawn().addComponent(HookComponent.class, hook);
         var none = write(server);
         assertNull(none.hook, "not on its way yet");

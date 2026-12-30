@@ -67,7 +67,8 @@ class SkirmisherUpgradesTest {
     private static final Pincushion PINCUSHION = new Pincushion(MOST, BURST);
 
     private final HitResolver hits = new HitResolver(new SplittableRandom(1));
-    private final World world = systems(walled());
+    private final Level level = walled();
+    private final World world = systems(level);
     private final Entity archer = actor(Team.HEROES, 15, 15);
 
     private World systems(Level level) {
@@ -409,14 +410,57 @@ class SkirmisherUpgradesTest {
         assertEquals(full, Abilities.LIGHT_BEAM.price(archer), 1e-6, "only hits of the weapon count");
     }
 
+    /**
+     * The archer's hook pulls it away from (10, 10).
+     */
+    private void part() {
+        new PartingShots(4, 6, 7).tookOff(world, level, archer, new Vector3(10, 10, FLOOR));
+    }
+
     @Test
-    void flyingStartGivesAttackSpeedForAWhile() {
-        stats(archer).with(Stat.ATTACK_SPEED, 2);
-        double before = stats(archer).value(Stat.ATTACK_SPEED);
-        new FlyingStart(3).landed(world, archer, new Vector3(15, 15, FLOOR));
-        assertEquals(before * 1.3, stats(archer).value(Stat.ATTACK_SPEED), 1e-6);
-        pass(3.1f);
-        assertEquals(before, stats(archer).value(Stat.ATTACK_SPEED), 1e-6);
+    void partingShotsSpreadOverTheNearestFoes() {
+        var foes = List.of(foe(10, 11), foe(8, 10), foe(10, 7), foe(14, 10), foe(10, 15));
+        part();
+        assertEquals(4, projectiles());
+        pass(1);
+        for (var foe : foes.subList(0, 4)) assertEquals(6, lost(foe), 1e-3);
+        assertEquals(0, lost(foes.get(4)), "the fifth nearest");
+    }
+
+    @Test
+    void partingShotsStartOverWithTheNearestFoe() {
+        var far = foe(13, 13);
+        var near = foe(12, 10);
+        var middle = foe(10, 7);
+        part();
+        pass(1);
+        assertEquals(12, lost(near), 1e-3);
+        assertEquals(6, lost(middle), 1e-3);
+        assertEquals(6, lost(far), 1e-3);
+    }
+
+    @Test
+    void partingShotsHitOneFoeWithAllArrowsUpToTheirReach() {
+        for (float distance : new float[]{0.2f, 1, 3.5f, 6.9f}) {
+            var foe = foe(10 + distance, 10);
+            part();
+            pass(1);
+            assertEquals(4 * 6, lost(foe), 1e-3, "from " + distance);
+            world.despawn(foe);
+            world.update(TICK);
+        }
+    }
+
+    @Test
+    void partingShotsNeedAFoeInReachThatNoBlockHides() {
+        actor(Team.HEROES, 11, 10);
+        foe(10, 17.2f);
+        part();
+        assertEquals(0, projectiles());
+        // Behind the pillar at (3, 3).
+        foe(3, 1);
+        new PartingShots(4, 6, 7).tookOff(world, level, archer, new Vector3(3, 5, FLOOR));
+        assertEquals(0, projectiles());
     }
 
     @Test

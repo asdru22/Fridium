@@ -30,6 +30,7 @@ final class CastResultText {
         m.put(CastResult.Outcome.NO_MANA, name -> "Not enough mana");
         m.put(CastResult.Outcome.ON_COOLDOWN, name -> name + " is not ready");
         m.put(CastResult.Outcome.NO_TARGET, name -> Text.get(Txt.HUD_NO_TARGET));
+        m.put(CastResult.Outcome.TOO_CLOSE, name -> Text.get(Txt.HUD_TOO_CLOSE));
         for (var o : CastResult.Outcome.values())
             if (!m.containsKey(o)) throw new IllegalStateException("no text for cast outcome " + o);
         return m;

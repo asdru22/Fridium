@@ -175,7 +175,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   bursts out when it ends. The Shield Totem can become a Taunt Totem instead of a Mending Totem: foes in reach attack only it.
   A side skill makes the marked foe deal less damage. The big ones open only with enough skills of their archetype owned.
   The archer's four abilities are Arrow Rain (arrows fall around the cursor), Tripwire (its next two shots get an electric
-  wire between them), Grappling Hook (pulls it up against the first wall or raised block toward the cursor) and Light Beam
+  wire between them), Grappling Hook (pulls it to the cursor, up to 10 tiles away, or up against the first wall or raised block in the way) and Light Beam
   (a fast bolt through many foes), with a little move speed, mana and crit chance between them.
   The **Trapper** (damage over an
   area): Tripwire becomes Electric Field, three shots that close a triangle which hurts every foe inside; it slowly shrinks
@@ -186,7 +186,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   stay in the ground or in the foe they hit. The eighth in one foe makes them all burst, hurting those around it too, and
   each burst makes Rain Shots last longer; walking over arrows gives mana, and at the end all of them fly back to the archer
   through everyone in the way. Side skills make shots that cross the wire faster and stronger, for allies too, make Light
-  Beam cheaper with each hit of the bow, and let it shoot faster after a Grappling Hook. The **Deadeye** (damage with few
+  Beam cheaper with each hit of the bow, and let four arrows fly at the nearest foes as Grappling Hook pulls it away. The **Deadeye** (damage with few
   heavy shots): Light Beam becomes Charged Shot. Casting it only starts a charge, during which the archer walks slower but can
   cast anything else, and the next attack shoots it, whenever that is: the fuller, the harder. A full one can be charged further
   for mana. Later it ignores half of a foe's defense, and at the end there is nothing left to shoot: casting starts a beam at once that

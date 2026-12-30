@@ -56,7 +56,8 @@ class TrapperUpgradesTest {
     private static final ClosingNet NET = new ClosingNet(0.4f, 1.5f);
 
     private final HitResolver hits = new HitResolver(new SplittableRandom(1));
-    private final World world = systems(open());
+    private final Level level = open();
+    private final World world = systems(level);
     private final Entity archer = actor(Team.HEROES, 15, 15);
 
     private World systems(Level level) {
@@ -317,7 +318,7 @@ class TrapperUpgradesTest {
     @Test
     void ambushLeavesATrapForTheFirstFoe() {
         var ambush = new Ambush(1.5f, 1.5f, 6);
-        ambush.tookOff(world, archer, new Vector3(5, 5, Level.FLOOR_H));
+        ambush.tookOff(world, level, archer, new Vector3(5, 5, Level.FLOOR_H));
         pass(1);
         var first = foe(5.3f, 5);
         world.update(TICK);
@@ -332,7 +333,7 @@ class TrapperUpgradesTest {
 
     @Test
     void ambushIsGoneInTimeAndNothingToItsOwnSide() {
-        new Ambush(1.5f, 1.5f, 6).tookOff(world, archer, new Vector3(5, 5, Level.FLOOR_H));
+        new Ambush(1.5f, 1.5f, 6).tookOff(world, level, archer, new Vector3(5, 5, Level.FLOOR_H));
         var friend = actor(Team.HEROES, 5, 5);
         pass(5.9f);
         assertFalse(effects(friend).has(Effects.STUNNED));
@@ -345,7 +346,7 @@ class TrapperUpgradesTest {
     void aMobInARushIsNotStunnedAndTheTrapWaitsForIt() {
         var ambush = new Ambush(1.5f, 1.5f, 6);
         var rusher = foe(5, 5).addComponent(CommittedComponent.class, new CommittedComponent());
-        ambush.tookOff(world, archer, new Vector3(5, 5, Level.FLOOR_H));
+        ambush.tookOff(world, level, archer, new Vector3(5, 5, Level.FLOOR_H));
         ambush.landed(world, archer, new Vector3(5, 5, Level.FLOOR_H));
         pass(0.5f);
         assertFalse(effects(rusher).has(Effects.STUNNED));

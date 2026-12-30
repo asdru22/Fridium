@@ -25,13 +25,14 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Flies each {@link HookComponent} out along its {@link HookPath}. One that ends at a block pulls its hero up against it,
- * with a {@link DashComponent}, so the client predicts the pull like any dash; one that holds nothing comes back. The
- * hero walks freely until the pull. Add it after player input, which casts, and before {@link DashSystem}.
+ * Flies each {@link HookComponent} out along its {@link HookPath}, then pulls its hero there with a
+ * {@link DashComponent}, so the client predicts the pull like any dash: up against the block it holds, or as near to its
+ * end as the hero has room. One that would not move its hero comes back. The hero walks freely until the pull. Add it
+ * after player input, which casts, and before {@link DashSystem}.
  */
 public final class HookSystem implements GameSystem {
     /**
-     * Tiles kept free between the hero and the block, so rounding never has it run into the block a tick early.
+     * Tiles kept free between the hero and what stops it, so rounding never has it run into that a tick early.
      */
     private static final float CLEAR = 0.01f;
 
@@ -65,7 +66,7 @@ public final class HookSystem implements GameSystem {
             case OUT -> {
                 hook.out = Math.min(1, hook.out + step);
                 if (hook.out < 1) return false;
-                hook.phase = hook.tile != null && pull(world, hero, hook, pos) ? Phase.PULLING : Phase.BACK;
+                hook.phase = pull(world, hero, hook, pos) ? Phase.PULLING : Phase.BACK;
                 return false;
             }
             case PULLING -> {
@@ -84,7 +85,7 @@ public final class HookSystem implements GameSystem {
      */
     private void aim(HookComponent hook, Vector3 pos) {
         var path = HookPath.of(level, hand(pos, Collision.ground(level, pos.x, pos.y, pos.z)), hook.dir,
-            HookAbility.RANGE);
+            hook.reach);
         hook.end = path.end();
         hook.length = path.length();
         hook.tile = path.tile();
@@ -98,19 +99,20 @@ public final class HookSystem implements GameSystem {
     }
 
     /**
-     * Starts pulling {@code hero} up against the block {@code hook} holds, or in an arc onto it ({@link HookArc}) if it
-     * can; false if it stands against it already, or another dash moves it.
+     * Starts pulling {@code hero} to where {@code hook} is: up against the block it holds, or in an arc onto it
+     * ({@link HookArc}) if it can. False if it cannot get any nearer, or another dash moves it.
      */
     private boolean pull(World world, Entity hero, HookComponent hook, Vector3 pos) {
         // From where it stands now: it may have walked since it threw the hook.
         var way = new Vector2(hook.end.x - pos.x, hook.end.y - pos.y);
         float length = way.len();
         way.nor();
-        float distance = Math.min(length, distance(pos, way, hook.tile)) - CLEAR;
+        float distance = (hook.tile == null ? room(pos, way, length)
+            : Math.min(length, distance(pos, way, hook.tile))) - CLEAR;
         if (hero.hasComponent(DashComponent.class)) return false;
         var arc = arc(hero, hook, pos);
         if (arc.isEmpty() && distance < CLEAR) return false;
-        for (var upgrade : HookUpgrade.of(hero)) upgrade.tookOff(world, hero, pos);
+        for (var upgrade : HookUpgrade.of(hero)) upgrade.tookOff(world, level, hero, pos);
         if (arc.isPresent()) {
             hero.getComponent(VelocityComponent.class).ifPresent(v -> v.v.z = arc.get().lift());
             dash(hero, arc.get().dir(), arc.get().speed(), arc.get().ticks());
@@ -127,9 +129,21 @@ public final class HookSystem implements GameSystem {
      * The jump onto the block, if one of the hero's upgrades lets it go up there.
      */
     private Optional<HookArc> arc(Entity hero, HookComponent hook, Vector3 pos) {
+        if (hook.tile == null) return Optional.empty();
         float climb = 0;
         for (var upgrade : HookUpgrade.of(hero)) climb = Math.max(climb, upgrade.climb());
         return climb > 0 ? HookArc.of(level, pos, hook.end, hook.tile, climb) : Optional.empty();
+    }
+
+    /**
+     * How far along {@code way}, a unit vector, and at most {@code length} tiles a hero at {@code pos} has room to stand:
+     * short of a hole, an invisible wall and the edge of the map. 0 if nowhere.
+     */
+    private float room(Vector3 pos, Vector2 way, float length) {
+        float ground = Collision.ground(level, pos.x, pos.y, pos.z);
+        for (float at = length; at > 0; at -= CLEAR)
+            if (Collision.fits(level, pos.x + way.x * at, pos.y + way.y * at, ground, Collision.STEP_UP)) return at;
+        return 0;
     }
 
     private static void dash(Entity hero, Vector2 way, float speed, int ticks) {

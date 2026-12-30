@@ -15,8 +15,11 @@ Top to bottom on the spine. The Sentry and Healing Totems leave the tree; artefa
     - Both shots still do their normal damage. An end of the wire is where its arrow stops, also at the feet of a foe.
     - A wire past its longest length stops short, and walls block it.
     - It lasts about 6 s. A foe standing in it is hurt again about every half second.
-- **Grappling Hook** (`RRR`): throws a hook toward the cursor, up to a limited range, that pulls the Archer up against the first
-  wall or raised block it meets. With nothing to hold it comes back, and the cast is lost. No damage and no change.
+- **Grappling Hook** (`RRR`): throws a hook to the cursor, up to 10 tiles away, that pulls the Archer to where it lands. A wall or
+  raised block in the way catches it earlier, and the Archer is pulled up against that. Holes, invisible walls and the map's
+  edge stop it, and the Archer lands just before them. No damage and no change.
+    - Only High Ground (Deadeye) lifts the Archer on top of a block.
+    - It cannot be thrown at a cursor less than a tile away.
 - **Light Beam** (`RLL`): a fast bolt of light.
 
 The shared stats between them: Light Feet (move speed), Deep Focus (max mana), Keen Eye (crit chance).
@@ -52,6 +55,8 @@ All three deal damage, each in its own way.
 - **Retrieval** (mana for walking over arrows in the ground) leaves the arrows where they are, so Recall still gets them.
 - **Bosses:** Ambush stuns them like any foe. Closing Net only slows them, it does not drag them.
 - **Full Quiver** (more arrows fall) drops a few arrows around a Heavy Arrow.
+- **Parting Shots** (Skirmisher, on Grappling Hook): as the hook pulls the Archer away, 4 arrows fly at the nearest foes, one
+  each, then again from the nearest. It shoots none without a foe within 7 tiles that no block hides.
 - **Accelerator** (Skirmisher, on Tripwire): projectiles of the Archer and its allies that fly through the wire or field get
   faster and deal more damage. Each projectile gets this once, however many lines it crosses.
 - **No node ties two abilities together**, such as "Arrow Rain hits harder on foes your Tripwire hurt". Abilities may combine

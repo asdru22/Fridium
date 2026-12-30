@@ -255,13 +255,6 @@ public final class Effects {
         .counted()
         .register();
     /**
-     * Just landed from a Grappling Hook of an archer with Flying Start
-     * ({@link io.github.asdru22.fridium.combat.upgrades.FlyingStart}): attacks 30% faster.
-     */
-    public static final EffectDef FLYING_START = EffectDef.builder("flying_start", Sprites.EFFECTS_SWIFT)
-        .bonus(Bonus.percent(Stat.ATTACK_SPEED, 30))
-        .register();
-    /**
      * Hits of an archer with Quick Reload ({@link io.github.asdru22.fridium.combat.perks.QuickReload}) made its next Light
      * Beam cheaper: by as many steps as its power says. Changes no stat.
      */

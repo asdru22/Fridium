@@ -112,6 +112,16 @@ class MovementTest {
 			highestAgreed(Abilities.GRAPPLING_HOOK, target);
 	}
 
+	/** Over open ground to a near and a far cursor, straight and at an angle, and down from the hill. */
+	@Test
+	void serverAndPredictionAgreeOnAHookThatHoldsNothing() {
+		for (var target : List.of(new Vector2(2.3f, 1), new Vector2(6.5f, 1), new Vector2(6, 1.4f), new Vector2(1, 3.7f)))
+			highestAgreed(Abilities.GRAPPLING_HOOK, target);
+		for (var target : List.of(new Vector2(6.5f, 3), new Vector2(6, 1)))
+			assertTrue(highestAgreed(Abilities.GRAPPLING_HOOK, new Vector2(4, 3), target) > Level.FLOOR_H + 1,
+					"it starts on the hill");
+	}
+
 	/** Onto the hill, straight, from beside it and at an angle, though its side stops the hero at first. */
 	@Test
 	void serverAndPredictionAgreeOnHighGround() {

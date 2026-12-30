@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HookSystemTest {
     private static final Ability HOOK = Abilities.GRAPPLING_HOOK;
-    private static final int SIZE = 14, ROW = 2, BLOCK = 5;
+    private static final int SIZE = 20, ROW = 2, BLOCK = 5;
     /**
      * Where a hero stands against the side of the block at {@link #BLOCK}.
      */
@@ -96,11 +97,11 @@ class HookSystemTest {
     void pullsUpAgainstAWallOrARaisedBlock() {
         for (var block : List.of(Blocks.WALL, Blocks.DIRT, Blocks.CASTLE_WALL, Blocks.ROCK, Blocks.TRUNK)) {
             level(Blocks.GRASS, block);
-            // The cursor short of the block, on it and past it.
-            for (float cursor : new float[]{2, BLOCK, 12}) {
+            // The cursor on the block and past it.
+            for (float cursor : new float[]{BLOCK, 12}) {
                 for (float from = 0; from < 4; from += 0.3f) {
                     var hero = actor(Team.HEROES, from, ROW);
-                    hook(hero, Math.max(cursor, from + 0.1f), ROW);
+                    hook(hero, cursor, ROW);
                     assertEquals(AGAINST, pos(hero).x, 0.02f, block.id() + " from " + from);
                     assertEquals(ROW, pos(hero).y, 1e-3f);
                     assertEquals(Level.FLOOR_H, pos(hero).z, 1e-3f);
@@ -119,47 +120,100 @@ class HookSystemTest {
     }
 
     @Test
-    void findsNothingToHoldOnOpenFloorAndHalfSteps() {
+    void pullsToTheCursorOverOpenFloorAndHalfSteps() {
         for (var column : List.of(new BlockDef[]{Blocks.GRASS}, new BlockDef[]{Blocks.GRASS, Blocks.HALF_GRASS})) {
             level(column);
-            var hero = actor(Team.HEROES, 2, ROW);
-            assertEquals(HookAbility.RANGE, hook(hero, BLOCK, ROW), 1e-3f, "it is thrown all the same");
-            assertEquals(2, pos(hero).x, 1e-3f);
+            for (float cursor : new float[]{3.1f, BLOCK, 9.3f}) {
+                var hero = actor(Team.HEROES, 2, ROW);
+                assertEquals(cursor - 2, hook(hero, cursor, ROW), 1e-3f);
+                assertEquals(cursor, pos(hero).x, 0.02f);
+                assertEquals(ROW, pos(hero).y, 1e-3f);
+            }
         }
     }
 
     @Test
-    void findsNothingToHoldPastItsRange() {
+    void pullsAsFarAsItReachesToAFarCursor() {
+        level(Blocks.GRASS);
+        var hero = actor(Team.HEROES, 2, ROW);
+        assertEquals(HookAbility.RANGE, hook(hero, 18, ROW), 1e-3f);
+        assertEquals(2 + HookAbility.RANGE, pos(hero).x, 0.02f);
+        var aslant = actor(Team.HEROES, 2, ROW);
+        hook(aslant, 2 + 12, ROW + 16);
+        assertEquals(2 + HookAbility.RANGE * 0.6f, pos(aslant).x, 0.02f);
+        assertEquals(ROW + HookAbility.RANGE * 0.8f, pos(aslant).y, 0.02f);
+    }
+
+    @Test
+    void aBlockPastTheCursorOrItsRangeDoesNotCatchIt() {
         level(Blocks.GRASS, Blocks.WALL);
+        var hero = actor(Team.HEROES, 1, ROW);
+        hook(hero, 3, ROW);
+        assertEquals(3, pos(hero).x, 0.02f);
         float edge = BLOCK + 0.5f;
         var near = actor(Team.HEROES, edge + HookAbility.RANGE - 0.1f, ROW);
         hook(near, 0, ROW);
         assertEquals(edge + Collision.RADIUS, pos(near).x, 0.02f);
-        float far = edge + HookAbility.RANGE + 0.1f;
-        var hero = actor(Team.HEROES, far, ROW);
-        hook(hero, 0, ROW);
-        assertEquals(far, pos(hero).x, 1e-3f);
+        var far = actor(Team.HEROES, edge + HookAbility.RANGE + 2, ROW);
+        hook(far, 0, ROW);
+        assertEquals(edge + 2, pos(far).x, 0.02f);
     }
 
     @Test
-    void holdsNothingThatIsNotSeen() {
+    void landsRightBesideAWallItWasThrownInFrontOf() {
+        level(Blocks.GRASS, Blocks.WALL);
+        var hero = actor(Team.HEROES, 1, ROW);
+        hook(hero, BLOCK - 0.6f, ROW);
+        assertEquals(AGAINST, pos(hero).x, 0.03f);
+    }
+
+    @Test
+    void landsBeforeWhatIsNotSeen() {
         level(Blocks.GRASS, Blocks.BARRIER);
         var hero = actor(Team.HEROES, 2, ROW);
         assertEquals(BLOCK - 0.5f - 2, hook(hero, 12, ROW), 1e-3f, "but does not fly through");
-        assertEquals(2, pos(hero).x, 1e-3f);
+        assertEquals(AGAINST, pos(hero).x, 0.03f);
         hook(hero, -9, ROW);
-        assertEquals(2, pos(hero).x, 1e-3f, "the edge of the map");
+        assertEquals(-0.5f + Collision.RADIUS, pos(hero).x, 0.03f, "the edge of the map");
         level();
         hero = actor(Team.HEROES, 2, ROW);
         hook(hero, 12, ROW);
-        assertEquals(2, pos(hero).x, 1e-3f, "a hole");
+        assertEquals(AGAINST, pos(hero).x, 0.03f, "a hole");
+        assertEquals(Level.FLOOR_H, pos(hero).z, 1e-3f);
+        hook(hero, 12, ROW);
+        assertEquals(AGAINST, pos(hero).x, 0.03f, "no nearer");
+    }
+
+    @Test
+    void dropsWhereTheGroundIsLower() {
+        var level = Level.builder(SIZE, SIZE);
+        for (int f = 0; f < SIZE; f++)
+            for (int g = 0; g < SIZE; g++)
+                level.column(f, g, f < BLOCK ? List.of(Blocks.GRASS, Blocks.DIRT) : List.of(Blocks.GRASS));
+        run(level.build());
+        var hero = actor(Team.HEROES, 2, ROW);
+        pos(hero).z = 2;
+        hook(hero, 9, ROW);
+        for (int i = 0; i < 60; i++) world.update(Network.TICK);
+        assertEquals(9, pos(hero).x, 0.02f);
+        assertEquals(Level.FLOOR_H, pos(hero).z, 1e-3f);
+    }
+
+    @Test
+    void isRefusedForACursorRightBesideTheHero() {
+        level(Blocks.GRASS);
+        var hero = actor(Team.HEROES, 2, ROW);
+        assertEquals(Optional.of(Outcome.TOO_CLOSE), HOOK.refuse(world, hero, new Vector2(2, ROW)));
+        assertEquals(Optional.of(Outcome.TOO_CLOSE), HOOK.refuse(world, hero, new Vector2(2.9f, ROW)));
+        assertEquals(Optional.empty(), HOOK.refuse(world, hero, new Vector2(3.1f, ROW)));
     }
 
     @Test
     void fliesUnderAFloatingBlock() {
         level(Blocks.GRASS, Blocks.AIR, Blocks.DIRT);
         var hero = actor(Team.HEROES, 2, ROW);
-        assertEquals(HookAbility.RANGE, hook(hero, 12, ROW), 1e-3f);
+        assertEquals(7, hook(hero, 9, ROW), 1e-3f);
+        assertEquals(9, pos(hero).x, 0.02f);
     }
 
     @Test
@@ -205,7 +259,7 @@ class HookSystemTest {
                 assertEquals(Optional.of(Outcome.ON_COOLDOWN), HOOK.refuse(world, hero, target));
                 world.update(Network.TICK);
             }
-            assertEquals(Optional.empty(), HOOK.refuse(world, hero, target));
+            assertEquals(Optional.empty(), HOOK.refuse(world, hero, new Vector2(1, ROW)));
         }
     }
 
@@ -252,7 +306,7 @@ class HookSystemTest {
         var told = new ArrayList<Float>();
         var upgrade = new HookUpgrade() {
             @Override
-            public void tookOff(World world, Entity self, Vector3 from) {
+            public void tookOff(World world, Ground level, Entity self, Vector3 from) {
                 told.add(from.x);
             }
 
@@ -264,11 +318,14 @@ class HookSystemTest {
         level(Blocks.GRASS, Blocks.WALL);
         var hero = actor(Team.HEROES, 1, ROW)
             .addComponent(AbilitiesComponent.class, new AbilitiesComponent().upgrade(upgrade));
-        hook(hero, 1, 10);
-        assertEquals(List.of(), told);
         hook(hero, BLOCK, ROW);
         assertEquals(2, told.size());
         assertEquals(1, told.get(0), 1e-3f);
         assertEquals(AGAINST, told.get(1), 0.02f);
+        hook(hero, BLOCK, ROW);
+        assertEquals(2, told.size(), "against the block already");
+        hook(hero, 2, ROW);
+        assertEquals(4, told.size(), "without a block too");
+        assertEquals(2, told.get(3), 0.02f);
     }
 }

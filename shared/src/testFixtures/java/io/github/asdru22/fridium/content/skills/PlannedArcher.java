@@ -41,7 +41,7 @@ final class PlannedArcher {
         new Row("accelerator", SkillKind.UPGRADE, SKIRMISHER, 5, 3, "quick-fingers", "tripwire"),
         new Row("full-quiver", SkillKind.UPGRADE, SKIRMISHER, 6, 3, "quick-fingers", "arrow-rain"),
         new Row("sharp-rain", SkillKind.POWER, SKIRMISHER, 6, 4, "full-quiver", "arrow-rain"),
-        new Row("flying-start", SkillKind.UPGRADE, SKIRMISHER, 5, 5, "sharp-rain", "grappling-hook"),
+        new Row("parting-shots", SkillKind.UPGRADE, SKIRMISHER, 5, 5, "sharp-rain", "grappling-hook"),
         new Row("rain-shots", SkillKind.CHANGE, SKIRMISHER, 6, 5, "sharp-rain", "arrow-rain"),
         new Row("pincushion", SkillKind.MILESTONE, SKIRMISHER, 6, 7, "rain-shots", "arrow-rain"),
         new Row("quick-reload", SkillKind.UPGRADE, SKIRMISHER, 4, 8, "sharp-rain", "light-beam"),

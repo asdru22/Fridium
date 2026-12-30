@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * How far a grappling hook thrown straight ahead flies, and what it holds on to there: the first block players see that
- * stands in its way. It holds nothing at the end of its range, and where no actor may go but no block is seen: at the
+ * stands in its way. It holds nothing at the end of its way, and where no actor may go but no block is seen: at the
  * edge of the map, over a hole and at an invisible wall.
  *
  * @param tile the tile of the block it holds; null for none
@@ -21,13 +21,13 @@ record HookPath(Vector3 end, float length, GridPoint2 tile) {
 
     /**
      * The way of a hook thrown from {@code from}, at the height it flies, along {@code dir}, a unit vector, for up to
-     * {@code range} tiles. The tile it is thrown from never stops it.
+     * {@code reach} tiles. The tile it is thrown from never stops it.
      */
-    static HookPath of(Level level, Vector3 from, Vector2 dir, float range) {
+    static HookPath of(Level level, Vector3 from, Vector2 dir, float reach) {
         int f = Ground.tile(from.x), g = Ground.tile(from.y);
         while (true) {
             float toF = toEdge(from.x, dir.x, f), toG = toEdge(from.y, dir.y, g), at = Math.max(0, Math.min(toF, toG));
-            if (at >= range) return ending(from, dir, range, null);
+            if (at >= reach) return ending(from, dir, reach, null);
             if (toF <= at + CORNER) f += dir.x > 0 ? 1 : -1;
             if (toG <= at + CORNER) g += dir.y > 0 ? 1 : -1;
             if (blockSeen(level, f, g, from.z)) return ending(from, dir, at, new GridPoint2(f, g));

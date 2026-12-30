@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.content.abilities.HookUpgrade;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.Map;
@@ -38,7 +39,7 @@ public record Ambush(float stun, float radius, float waits) implements HookUpgra
     private static final float HEIGHT = 1.5f;
 
     @Override
-    public void tookOff(World world, Entity self, Vector3 from) {
+    public void tookOff(World world, Ground level, Entity self, Vector3 from) {
         var trap = AreaFlash.spawn(world, from.x, from.y, TRAP, AreaLook.TRAP, waits)
             .addComponent(TrapComponent.class, new TrapComponent(self, TRAP, Effects.STUNNED, stun));
         // On the floor it stood on, which may be a raised one.
