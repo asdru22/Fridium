@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
 import io.github.asdru22.fridium.components.combat.StuckArrowsComponent;
 import io.github.asdru22.fridium.components.combat.TrapComponent;
+import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
@@ -47,6 +48,21 @@ class BelongingsTest {
         for (var e : stays) assertTrue(world.contains(e));
         assertEquals(0, stuck.take(ann));
         assertEquals(1, stuck.take(bob));
+    }
+
+    @Test
+    void whatAHeroBroughtBeforeItsRevivalGoesWithItsNewBody() {
+        var world = new World();
+        var dead = world.spawn().addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(1));
+        var revived = world.spawn().addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(1));
+        var friend = world.spawn().addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(2));
+        var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, dead, "test"));
+        var gone = List.of(totem, arrow(world, totem), world.spawn()
+            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(dead, null, 1, 1)));
+        var stays = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, friend, "test"));
+        world.addSystem((w, delta) -> Belongings.despawn(w, revived)).update(0);
+        for (var e : gone) assertFalse(world.contains(e));
+        assertTrue(world.contains(stays));
     }
 
     private static Entity arrow(World world, Entity shooter) {

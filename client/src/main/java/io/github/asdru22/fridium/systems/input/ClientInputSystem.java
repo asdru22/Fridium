@@ -90,6 +90,10 @@ public final class ClientInputSystem implements GameSystem {
      */
     private final IntSupplier held;
     /**
+     * Which body of the player the inputs are for ({@link Protocol.Input#body}).
+     */
+    private final IntSupplier body;
+    /**
      * Reused every frame: it is turned into bytes as it is sent.
      */
     private final Protocol.Input input = new Protocol.Input();
@@ -99,7 +103,8 @@ public final class ClientInputSystem implements GameSystem {
     public ClientInputSystem(Controls controls, GameClient client, BooleanSupplier halted,
                              BooleanSupplier mouseTaken, BooleanSupplier windowOpen, IsoView view,
                              AttackMirror attack, Supplier<StatsComponent> stats,
-                             SkillsComponent skills, IntSupplier held) {
+                             SkillsComponent skills, IntSupplier held, IntSupplier body) {
+        this.body = body;
         this.skills = skills;
         this.held = held;
         this.windowOpen = windowOpen;
@@ -135,6 +140,7 @@ public final class ClientInputSystem implements GameSystem {
         view.dirFromView(up + right, up - right, dir).nor();
         input.moveF = dir.x;
         input.moveG = dir.y;
+        input.body = body.getAsInt();
         input.seq = ++seq;
         input.jumps = !still && controls.justPressed(Action.JUMP) ? 1 : 0;
         input.attacks = 0;
@@ -147,7 +153,7 @@ public final class ClientInputSystem implements GameSystem {
         boolean leftClick = free && controls.justPressed(Action.ATTACK);
         boolean rightClick = free && !leftClick && controls.justPressed(Action.COMBO);
         world.eachEntity(PlayerComponent.class, AimComponent.class, (e, p, aim) -> {
-            // Just after a door the server may still name inputs of the last screen, which counted its own.
+            // An answer to inputs this screen has not sent is none to it.
             e.getComponent(AttackAnswerComponent.class).filter(a -> a.applied <= seq)
                 .ifPresent(a -> attack.answer(a.applied, a.started, a.wait));
             input.aimF = aim.target.x;

@@ -129,7 +129,7 @@ class LockedDoorsTest {
     private void hold(Match match, int connection, float seconds) {
         var input = new Protocol.Input();
         input.held = netId(connection);
-        match.handle(connection, input);
+        Asks.input(match, connection, input);
         for (int i = 0; i < Math.round(seconds * Network.TICK_RATE); i++) match.tick(Network.TICK);
     }
 
@@ -255,7 +255,7 @@ class LockedDoorsTest {
             for (var e : snapshot.entities) if (e.kind == NetKind.GRAVE) grave[0] = e.id;
         var input = new Protocol.Input();
         input.held = grave[0];
-        match.handle(ME, input);
+        Asks.input(match, ME, input);
         for (int i = 0; i < 6 * Network.TICK_RATE; i++) match.tick(Network.TICK);
         assertFalse(friend.dead(), "revived in the shut room");
         assertTrue(shut(match, 2));

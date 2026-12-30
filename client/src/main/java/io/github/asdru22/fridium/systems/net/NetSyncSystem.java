@@ -103,6 +103,10 @@ public final class NetSyncSystem implements GameSystem {
      */
     private int heroId = -1;
     /**
+     * Which of its bodies that hero is, for its inputs to name; 0 until the server welcomes us.
+     */
+    private int body;
+    /**
      * Whether the server ended the game or sent the party to another level: the messages after that wait for the next
      * screen.
      */
@@ -139,7 +143,10 @@ public final class NetSyncSystem implements GameSystem {
         this.factory = new ReplicaFactory(sprites, rng);
         this.rng = rng;
         handlers = new MessageHandlers<World>()
-            .on(Protocol.Welcome.class, (world, m) -> heroId = m.heroId)
+            .on(Protocol.Welcome.class, (world, m) -> {
+                heroId = m.heroId;
+                body = m.body;
+            })
             .on(Protocol.Snapshot.class, (world, m) -> timeline.add(m))
             .on(Protocol.TileChanged.class, (world, m) -> levels.received(m))
             .on(Protocol.HitEvent.class, (world, m) -> pendingHits.add(m))
@@ -175,6 +182,13 @@ public final class NetSyncSystem implements GameSystem {
     public <M> NetSyncSystem hear(Class<M> type, Consumer<? super M> hearer) {
         hearers.on(type, (world, m) -> hearer.accept(m));
         return this;
+    }
+
+    /**
+     * What the own hero's inputs name it by ({@link Protocol.Input#body}).
+     */
+    public int body() {
+        return body;
     }
 
     @Override

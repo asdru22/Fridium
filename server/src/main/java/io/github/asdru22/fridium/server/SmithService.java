@@ -51,11 +51,10 @@ final class SmithService implements NpcService {
         if (asked.to != depth) return;
         customers.living(connection).filter(player -> Npc.visited(player.hero, NpcWindow.RAISE, asked.npc).isPresent())
             .ifPresent(player -> {
-                switch (player.sheet.raiseItem(asked.cell, asked.item, depth)) {
+                switch (player.sheet.raiseItem(asked.cell, asked.seen, depth)) {
                     case BOUGHT -> {
                         recorder.itemRaised();
-                        Log.info("Server", player.name + " raised cell " + asked.cell + " from level " + asked.item.level
-                            + " to " + depth);
+                        Log.info("Server", player.name + " raised cell " + asked.cell + " to level " + depth);
                         customers.changed(connection, player, HeroSheet.BOUGHT_PARTS);
                     }
                     case TOO_POOR -> {

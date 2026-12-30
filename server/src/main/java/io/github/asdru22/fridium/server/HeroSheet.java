@@ -291,12 +291,12 @@ final class HeroSheet {
 
     /**
      * Raises the item in inventory cell {@code cell}, worn or in the bag, to level {@code to} for its {@link RaisePrice},
-     * or changes nothing at all. The item must still be as its player saw it, {@code seen}, and below that level. Once
+     * or changes nothing at all. The item must still be as its player saw it, by its stamp {@code seen}, and below that level. Once
      * {@link OfferAnswer#BOUGHT}, {@link #BOUGHT_PARTS} changed; on a worn item {@link #refresh} changes the body's
      * stats and perks, and as with any change of equipment a higher maximum gives no health.
      */
-    OfferAnswer raiseItem(int cell, Protocol.ItemData seen, int to) {
-        var item = inventory.get(cell).filter(i -> i.level() < to && i.shownAs(seen));
+    OfferAnswer raiseItem(int cell, int seen, int to) {
+        var item = inventory.get(cell).filter(i -> i.level() < to && i.stamp() == seen);
         if (item.isEmpty()) return OfferAnswer.GONE;
         // It is there and below the level, so nothing can fail once it is paid.
         if (!progress.spend(RaisePrice.of(item.get().level(), to))) return OfferAnswer.TOO_POOR;

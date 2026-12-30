@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.net.Milestone;
 import io.github.asdru22.fridium.net.Protocol;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.List;
 
@@ -94,20 +95,17 @@ class MessageCodecTest {
 
     @Test
     void anItemToRaiseReachesTheHostAsItsPlayerSawIt() {
-        var item = ItemInstance.plain(PaladinWeapons.DULL_SWORD, 3).seen(5);
-        for (var seen : List.of(item, ItemInstance.plain(ArcherWeapons.BOW))) {
-            var raise = new Protocol.RaiseItem();
-            raise.npc = 300;
-            raise.cell = 45;
-            raise.to = 9;
-            raise.item = seen.toData();
-            var read = (Protocol.RaiseItem) new MessageCodec(FromClient.class)
-                .decode(new MessageCodec(Object.class).encode(raise), 0);
-            assertEquals(300, read.npc);
-            assertEquals(45, read.cell);
-            assertEquals(9, read.to);
-            assertTrue(seen.shownAs(read.item));
-        }
+        var raise = new Protocol.RaiseItem();
+        raise.npc = 300;
+        raise.cell = 45;
+        raise.to = 9;
+        raise.seen = ItemInstance.plain(PaladinWeapons.DULL_SWORD, 3).seen(5).stamp();
+        var read = (Protocol.RaiseItem) new MessageCodec(FromClient.class)
+            .decode(new MessageCodec(Object.class).encode(raise), 0);
+        assertEquals(300, read.npc);
+        assertEquals(45, read.cell);
+        assertEquals(9, read.to);
+        assertEquals(raise.seen, read.seen);
     }
 
     @Test
@@ -130,13 +128,24 @@ class MessageCodecTest {
     }
 
     /**
-     * Kryo makes an array as long as the message says before it reads what is in it.
+     * Kryo makes an array or a collection as long as the message says before it reads what is in it, however deep in the
+     * message it is.
      */
     @Test
     void whatClientsSendHoldsNoArrays() {
         for (var type : Protocol.class.getDeclaredClasses())
-            if (FromClient.class.isAssignableFrom(type))
-                for (var field : type.getFields()) assertFalse(field.getType().isArray(), type + "." + field.getName());
+            if (FromClient.class.isAssignableFrom(type)) assertHoldsNoArrays(type, type.getSimpleName());
+    }
+
+    private static void assertHoldsNoArrays(Class<?> type, String path) {
+        for (var field : type.getFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            var held = field.getType();
+            var at = path + "." + field.getName();
+            if (held.isPrimitive() || held.isEnum() || held == String.class) continue;
+            assertEquals(Protocol.class, held.getDeclaringClass(), at + " may be of any length");
+            assertHoldsNoArrays(held, at);
+        }
     }
 
     @Test

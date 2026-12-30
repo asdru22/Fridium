@@ -44,7 +44,7 @@ class ClientInputSystemTest {
         // Never connected, so what the system sends goes nowhere.
         var client = new GameClient(new KryoConnector());
         world.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
-            () -> false, new IsoView(0, 0), new AttackMirror(), StatsComponent::new, skills, () -> -1));
+            () -> false, new IsoView(0, 0), new AttackMirror(), StatsComponent::new, skills, () -> -1, () -> 0));
 
         raw.pressButton(Buttons.RIGHT);
         world.update(1 / 60f);
@@ -80,7 +80,7 @@ class ClientInputSystemTest {
         var client = new GameClient(new KryoConnector());
         world.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
             () -> false, new IsoView(0, 0), mirror, () -> new StatsComponent().with(Stat.ATTACK_SPEED, 1),
-            new SkillsComponent(SkillTrees.of(HeroClass.ROUGE), 0), () -> -1));
+            new SkillsComponent(SkillTrees.of(HeroClass.ROUGE), 0), () -> -1, () -> 0));
         raw.pressButton(Buttons.LEFT);
         world.update(0);
         client.dispose();
@@ -110,7 +110,7 @@ class ClientInputSystemTest {
         var client = new GameClient(new KryoConnector());
         world.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
             () -> false, new IsoView(0, 0), mirror, () -> new StatsComponent().with(Stat.ATTACK_SPEED, 1),
-            new SkillsComponent(SkillTrees.of(HeroClass.ROUGE), 0), () -> -1));
+            new SkillsComponent(SkillTrees.of(HeroClass.ROUGE), 0), () -> -1, () -> 0));
         raw.pressButton(Buttons.LEFT);
         world.update(0);
         raw.nextFrame();
@@ -134,7 +134,7 @@ class ClientInputSystemTest {
         var client = new GameClient(new KryoConnector());
         world.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
             () -> false, new IsoView(0, 0), mirror, () -> new StatsComponent().with(Stat.ATTACK_SPEED, 1),
-            new SkillsComponent(SkillTrees.of(HeroClass.ARCHER), 0), () -> -1));
+            new SkillsComponent(SkillTrees.of(HeroClass.ARCHER), 0), () -> -1, () -> 0));
         raw.pressButton(Buttons.LEFT);
         world.update(0);
         client.dispose();

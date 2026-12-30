@@ -72,7 +72,7 @@ class BigAreaLoadTest {
             input.seq = tick;
             input.moveF = tick / 30 % 2 == 0 ? 1 : -1;
             input.attacks = tick % 20 == 0 ? 1 : 0;
-            match.handle(connection, input);
+            Asks.input(match, connection, input);
         }
         // Nobody dies, so the fight stays as big.
         match.world().each(HealthComponent.class, health -> health.set(health.max()));

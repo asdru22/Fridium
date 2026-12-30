@@ -75,7 +75,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   can be resumed from the host menu. A resumed game starts in the lobby; each player gets its hero back by its
   computer's id, whatever the player is called now (copies of the game on one computer, for testing only: in the order they join).
   Up to 60 s of play may be lost when the game is killed, but all of it together, so a mob killed again gives its
-  loot only once; a death, an opened chest, a used campfire and a fallen pillar are saved at once. A save from an older version of the game is refused.
+  loot only once; a death, an opened chest, a used campfire and a fallen pillar are saved at once. The host is told when the
+  game cannot be saved. A save from an older version of the game is refused.
   Playtests, creative mode and preset starts are never saved.
 - A player who leaves keeps their hero reserved for their id; rejoining takes it back. The name is chosen once, on
   first launch, and changed only from the main menu's options; it is only for show and may repeat. A player who rejoins a game in progress joins the
@@ -305,6 +306,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 
 - Every mob and chest rolls loot separately for each connected player, whoever did the damage. Each player sees and
   picks up only their own drops, so there is nothing to fight teammates over. Items dropped from a bag are public.
+  Nothing can be dropped in the lobby, as what lay there would be lost.
 - Of the weapons a player finds, 60% are for its class and 40% for others; so with armor, by the class its set is made for.
   Artefacts are the same for everyone (`content/loot/LootPool`).
 - A mob drops an item 8% of the time and a chest gives one, so a big area gives each player 3 to 4 at depth 1

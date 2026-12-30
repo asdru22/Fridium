@@ -63,8 +63,8 @@ public final class Room {
     /**
      * Seats {@code connection} as {@code name}, {@linkplain PlayerNames#clean cleaned}, from the computer with id
      * {@code device}. Its id in the game is {@code device}, or, for a second copy of the game on that computer,
-     * {@code device#2}, and so on in join order; a hero kept for that id is its own. A null or blank {@code device}
-     * gets a new id. Empty if it sat down, or sat already; otherwise why it may not, to tell the player.
+     * {@code device#2}, and so on in join order; one of these a hero is kept for goes first, and that hero is its own.
+     * A null or blank {@code device} gets a new id. Empty if it sat down, or sat already; otherwise why it may not, to tell the player.
      */
     public Optional<Txt> join(int connection, String device, String name) {
         if (ended) return Optional.of(Txt.REFUSED_OVER);
@@ -123,13 +123,41 @@ public final class Room {
     }
 
     /**
-     * The first of {@code device}, {@code device#2}, {@code device#3}... no seated player has.
+     * The first of {@code device}, {@code device#2}, {@code device#3}... no seated player has: one a hero is kept for if
+     * there is any, as its player may have got it while its own dead connection still held the one before.
      */
     private String freeId(String device) {
         if (device == null || device.isBlank()) device = UUID.randomUUID().toString();
-        var id = device;
-        for (int copy = 2; seated(id); copy++) id = device + "#" + copy;
-        return id;
+        String free = null;
+        // There are never more copies than seats.
+        for (int copy = 1; copy <= capacity + 1; copy++) {
+            var id = copy == 1 ? device : device + "#" + copy;
+            if (seated(id)) continue;
+            if (reserved.containsKey(id)) return id;
+            if (free == null) free = id;
+        }
+        return free;
+    }
+
+    /**
+     * Before the start, gives the id {@code uid}, whose seat was just freed, to a player from the same computer who sat
+     * down later, with the hero kept for it: most often it is the same player, who came back before its lost connection
+     * was found out. Once the game started an id says whose a hero is, and stays.
+     */
+    private void handOn(String uid) {
+        if (locked) return;
+        for (var seat : seats.values()) {
+            if (!seat.uid.startsWith(uid + "#")) continue;
+            // One that has a kept hero of its own is another copy of the game.
+            if (seat.fixed) continue;
+            seat.uid = uid;
+            var kept = reserved.get(uid);
+            if (kept != null) {
+                seat.hero = kept.hero;
+                seat.fixed = true;
+            }
+            return;
+        }
     }
 
     private boolean seated(String uid) {
@@ -189,7 +217,10 @@ public final class Room {
      * False if it had none.
      */
     public boolean leave(int connection) {
-        return seats.remove(connection) != null;
+        var left = seats.remove(connection);
+        if (left == null) return false;
+        handOn(left.uid);
+        return true;
     }
 
     /**
@@ -296,7 +327,8 @@ public final class Room {
     }
 
     private static final class Seat {
-        final String uid, name;
+        String uid;
+        final String name;
         HeroClass hero;
         /**
          * Whether the hero was kept for this player, so it cannot be dropped or swapped.

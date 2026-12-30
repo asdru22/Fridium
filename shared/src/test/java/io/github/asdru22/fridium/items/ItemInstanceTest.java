@@ -194,4 +194,16 @@ class ItemInstanceTest {
         data.level = 0;
         assertThrows(IllegalArgumentException.class, () -> ItemInstance.of(data));
     }
+
+    @Test
+    void theStampTellsApartWhatAPlayerCanTellApart() {
+        var plain = ItemInstance.plain(TestItems.SWORD);
+        var seen = plain.seen(1);
+        var enchant = new Enchant(Enchantments.LEECH, 1);
+        var stamps = List.of(plain, ItemInstance.plain(TestItems.HELMET), ItemInstance.plain(TestItems.SWORD, 2), seen,
+            plain.seen(2), plain.withEnchant(enchant), seen.withEnchant(enchant)).stream().map(ItemInstance::stamp).toList();
+        assertEquals(stamps.size(), stamps.stream().distinct().count(), stamps.toString());
+        assertEquals(plain.stamp(), ItemInstance.plain(TestItems.SWORD).stamp(), "a twin");
+        assertEquals(seen.stamp(), ItemInstance.of(seen.toData()).stamp(), "the client's copy");
+    }
 }

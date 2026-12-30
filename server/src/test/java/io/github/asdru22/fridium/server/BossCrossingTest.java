@@ -114,7 +114,7 @@ class BossCrossingTest {
         var input = new Protocol.Input();
         input.held = Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
             .filter(e -> e.kind == NetKind.DOOR && Math.hypot(e.f - at.x, e.g - at.y) < 0.5).findFirst().orElseThrow().id;
-        matches.handle(ANN, input);
+        Asks.input(matches, ANN, input);
         for (int i = 0; i < 2 * Network.TICK_RATE && matches.match() == from; i++) {
             // The fight is not what is tested: nobody dies on the way out.
             matches.match().world().each(HealthComponent.class, h -> h.set(h.isDead() ? 0 : Math.max(h.current(), 1)));

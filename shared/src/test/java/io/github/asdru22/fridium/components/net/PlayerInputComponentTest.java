@@ -33,4 +33,21 @@ class PlayerInputComponentTest {
         assertEquals(3, component.aim.x);
         assertEquals(4, component.aim.y);
     }
+
+    @Test
+    void anInputForAnotherBodyChangesNothing() {
+        component.body = 2;
+        var late = input(1, 0, 3, 4);
+        late.body = 1;
+        late.seq = 5000;
+        late.attacks = 1;
+        component.add(late);
+        assertTrue(component.move.isZero());
+        assertEquals(0, component.seq);
+        assertEquals(0, component.attacks);
+        late.body = 2;
+        component.add(late);
+        assertEquals(1, component.move.x);
+        assertEquals(5000, component.seq);
+    }
 }

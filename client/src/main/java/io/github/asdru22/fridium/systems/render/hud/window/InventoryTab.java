@@ -217,13 +217,15 @@ public final class InventoryTab implements WindowTab {
     }
 
     private void sell(int cell) {
-        if (InventoryComponent.isSlot(cell)) {
+        var item = inventory.get(cell);
+        if (InventoryComponent.isSlot(cell) || item.isEmpty()) {
             skin.play(Sounds.UI_REFUSED);
             return;
         }
         skin.play(Sounds.UI_SELL);
         var sell = new Protocol.SellItem();
         sell.cell = cell;
+        sell.seen = item.get().stamp();
         client.send(sell);
     }
 
@@ -235,6 +237,7 @@ public final class InventoryTab implements WindowTab {
         if (held.cell() >= 0 || inventory.isEmpty(cell) || InventoryComponent.isSlot(cell)) return;
         var drop = new Protocol.DropItem();
         drop.cell = cell;
+        drop.seen = inventory.get(cell).orElseThrow().stamp();
         client.send(drop);
     }
 

@@ -40,7 +40,9 @@ final class BlockTool implements Tool {
 
     @Override
     public boolean shows(EditorMap map, BlockPicker.Hit hit) {
-        return !hit.ground() && map.stack(hit.f(), hit.g()).get(hit.index()) == block;
+        var stack = map.stack(hit.f(), hit.g());
+        // The hit is of the last frame, and the block it points at may have been taken away since.
+        return !hit.ground() && hit.index() < stack.size() && stack.get(hit.index()) == block;
     }
 
     @Override

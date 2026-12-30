@@ -179,7 +179,7 @@ public final class RaiseChoice {
         message.npc = blacksmith;
         message.cell = cell;
         message.to = depth;
-        message.item = chosen.toData();
+        message.seen = chosen.stamp();
         send.accept(message);
     }
 }

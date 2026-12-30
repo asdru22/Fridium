@@ -136,12 +136,12 @@ class SmithTest {
         at.set(f, g, at.z);
     }
 
-    private static void raise(Match match, int connection, int npc, int cell, int to, Protocol.ItemData seen) {
+    private static void raise(Match match, int connection, int npc, int cell, int to, int seen) {
         var raise = new Protocol.RaiseItem();
         raise.npc = npc;
         raise.cell = cell;
         raise.to = to;
-        raise.item = seen;
+        raise.seen = seen;
         match.handle(connection, raise);
     }
 
@@ -149,7 +149,7 @@ class SmithTest {
      * At the near blacksmith, for an item that is still as {@code seen}.
      */
     private static void raise(Match match, int connection, int cell, ItemInstance seen) {
-        raise(match, connection, npc(match, Npcs.BLACKSMITH, 0), cell, DEPTH, seen.toData());
+        raise(match, connection, npc(match, Npcs.BLACKSMITH, 0), cell, DEPTH, seen.stamp());
     }
 
     private ItemInstance at(int connection, int cell) {
@@ -306,13 +306,13 @@ class SmithTest {
         }
 
         var match = smithing(List.of(sword, item(TestItems.SPEAR, 1)), ANN);
-        match.handle(ANN, new Protocol.SellItem());
+        match.handle(ANN, Asks.sell(players.get(ANN), 0));
         int left = coins(ANN);
         raise(match, ANN, 0, sword);
         assertEquals(left, coins(ANN));
 
         match = smithing(List.of(sword, item(TestItems.SPEAR, 1)), ANN);
-        match.handle(ANN, new Protocol.DropItem());
+        match.handle(ANN, Asks.drop(players.get(ANN), 0));
         raise(match, ANN, 0, sword);
         assertEquals(RICH, coins(ANN));
         assertTrue(players.get(ANN).sheet.inventory().isEmpty(0));
@@ -327,15 +327,12 @@ class SmithTest {
         for (int cell : new int[]{-1, 1, WEAPON, InventoryComponent.CELLS, Integer.MAX_VALUE, Integer.MIN_VALUE})
             raise(match, ANN, cell, sword);
         for (int to : new int[]{0, 1, DEPTH - 1, DEPTH + 1, Integer.MAX_VALUE, Integer.MIN_VALUE})
-            raise(match, ANN, smith, 0, to, sword.toData());
+            raise(match, ANN, smith, 0, to, sword.stamp());
         for (int id : new int[]{-1, smith + 100, npc(match, Npcs.ENCHANTER, 0), npc(match, Npcs.BLACKSMITH, 1)})
-            raise(match, ANN, id, 0, DEPTH, sword.toData());
-        raise(match, ANN, smith, 0, DEPTH, null);
-        raise(match, ANN, smith, 0, DEPTH, new Protocol.ItemData());
-        var unknown = sword.toData();
-        unknown.id = "no such item";
-        raise(match, ANN, smith, 0, DEPTH, unknown);
-        raise(match, STRANGER, smith, 0, DEPTH, sword.toData());
+            raise(match, ANN, id, 0, DEPTH, sword.stamp());
+        for (int seen : new int[]{0, sword.stamp() + 1, item(TestItems.SPEAR, 1).stamp()})
+            raise(match, ANN, smith, 0, DEPTH, seen);
+        raise(match, STRANGER, smith, 0, DEPTH, sword.stamp());
         assertNothingRaised(match, ANN, sword);
     }
 
@@ -361,7 +358,7 @@ class SmithTest {
         open(match, ANN, enchanter);
         var seen = at(ANN, 0);
         raise(match, ANN, 0, seen);
-        raise(match, ANN, enchanter, 0, DEPTH, seen.toData());
+        raise(match, ANN, enchanter, 0, DEPTH, seen.stamp());
         assertEquals(1, at(ANN, 0).level());
         assertEquals(RICH, coins(ANN));
     }
@@ -456,7 +453,7 @@ class SmithTest {
         var sword = item(TestItems.SWORD, 1);
         var match = smithing(List.of(sword), ANN);
         raise(match, ANN, 0, sword);
-        match.handle(ANN, new Protocol.SellItem());
+        match.handle(ANN, Asks.sell(players.get(ANN), 0));
         assertEquals(RICH - FROM_1 + 5, coins(ANN));
     }
 
@@ -477,7 +474,7 @@ class SmithTest {
             open(match, ANN, id);
             assertEquals(0, outbox.to(ANN, Protocol.SmithState.class).getFirst().depth);
             match.takeSaveDue();
-            for (int to : new int[]{0, 1, 2}) raise(match, ANN, id, 0, to, sword.toData());
+            for (int to : new int[]{0, 1, 2}) raise(match, ANN, id, 0, to, sword.stamp());
             assertNothingRaised(match, ANN, sword);
         }
     }

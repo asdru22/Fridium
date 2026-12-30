@@ -43,11 +43,12 @@ public final class Belongings {
     }
 
     /**
-     * Despawns {@code e}, brought by {@code by}, if that is {@code owner} or a pet or totem of it.
+     * Despawns {@code e}, brought by {@code by}, if that is {@code owner}, an earlier body of it
+     * ({@link Credit#sameHero}), or a pet or totem of either.
      */
     private static void despawn(World world, Entity e, Entity by, Entity owner) {
         for (int depth = 0; by != null && depth < MAX_DEPTH; depth++) {
-            if (by == owner) {
+            if (Credit.sameHero(by, owner)) {
                 world.despawn(e);
                 return;
             }

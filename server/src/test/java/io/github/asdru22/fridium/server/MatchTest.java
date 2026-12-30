@@ -148,8 +148,7 @@ class MatchTest {
         int cell = storeHelmet();
         outbox.clear();
 
-        var sell = new Protocol.SellItem();
-        sell.cell = cell;
+        var sell = Asks.sell(me(), cell);
         assertTrue(match.handle(ME, sell));
 
         assertTrue(me().sheet.inventory().get(cell).isEmpty());
@@ -162,8 +161,7 @@ class MatchTest {
         var match = entered();
         int cell = storeHelmet();
         outbox.clear();
-        var sell = new Protocol.SellItem();
-        sell.cell = cell;
+        var sell = Asks.sell(me(), cell);
         assertTrue(match.handle(STRANGER, sell));
         assertTrue(me().sheet.inventory().get(cell).isPresent());
         assertTrue(outbox.to(ME).isEmpty());
@@ -262,12 +260,11 @@ class MatchTest {
 
     @Test
     void aDroppedItemLeavesTheBagAndAnotherPlayerCanTakeIt() {
-        var match = game(true, ME, FRIEND);
+        var match = game(false, ME, FRIEND);
         int cell = storeHelmet();
         outbox.clear();
 
-        var drop = new Protocol.DropItem();
-        drop.cell = cell;
+        var drop = Asks.drop(me(), cell);
         assertTrue(match.handle(ME, drop));
 
         assertTrue(me().sheet.inventory().get(cell).isEmpty());
@@ -297,8 +294,7 @@ class MatchTest {
         match.tick(Network.TICK);
         outbox.clear();
 
-        var drop = new Protocol.DropItem();
-        drop.cell = cell;
+        var drop = Asks.drop(me(), cell);
         match.handle(ME, drop);
 
         assertTrue(me().sheet.inventory().get(cell).isPresent());
@@ -314,8 +310,7 @@ class MatchTest {
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         outbox.clear();
 
-        var sell = new Protocol.SellItem();
-        sell.cell = cell;
+        var sell = Asks.sell(me(), cell);
         match.handle(ME, sell);
 
         assertTrue(me().sheet.inventory().get(cell).isPresent());
@@ -370,7 +365,7 @@ class MatchTest {
      * The one hero in the newest snapshot, after the match ran long enough to send one.
      */
     private Protocol.EntityState heroAfter(Match match, Protocol.Input input) {
-        match.handle(ME, input);
+        Asks.input(match, ME, input);
         for (int i = 0; i < 2 * Network.SNAPSHOT_EVERY + 1; i++) match.tick(Network.TICK);
         Protocol.EntityState hero = null;
         for (int to : new int[]{RecordingOutbox.ALL, ME})
@@ -524,7 +519,7 @@ class MatchTest {
     private static void hold(Match match, int connection, int id, float seconds) {
         var input = new Protocol.Input();
         input.held = id;
-        match.handle(connection, input);
+        Asks.input(match, connection, input);
         for (int i = 0; i < Math.round(seconds * Network.TICK_RATE); i++) match.tick(Network.TICK);
     }
 
@@ -715,5 +710,51 @@ class MatchTest {
         assertEquals(4, outside[0], 0.1);
         assertEquals(4, outside[1], 0.1);
         assertTrue(outside[2] > 0);
+    }
+
+    /**
+     * The lobby is in no save and nothing leads back to it, so what lay there would be gone.
+     */
+    @Test
+    void nothingIsDroppedInTheLobby() {
+        var match = game(true, ME);
+        int cell = storeHelmet();
+        outbox.clear();
+        match.handle(ME, Asks.drop(me(), cell));
+        assertTrue(me().sheet.inventory().get(cell).isPresent());
+        assertEquals(List.of(Protocol.Denied.class), outbox.kindsTo(ME));
+        assertEquals(Txt.DROP_LOST, outbox.to(ME, Protocol.Denied.class).getFirst().reason);
+    }
+
+    /**
+     * The player moved another item there and clicked before its client heard that the move was done.
+     */
+    @Test
+    void anItemThePlayerDidNotSeeIsNeitherSoldNorDropped() {
+        var match = game(false, ME);
+        int cell = storeHelmet();
+        var sell = Asks.sell(me(), cell);
+        var drop = Asks.drop(me(), cell);
+        var inventory = me().sheet.inventory();
+        inventory.remove(cell);
+        var rare = ItemInstance.plain(TestItems.SPEAR);
+        assertTrue(inventory.store(rare));
+        assertEquals(rare, inventory.get(cell).orElseThrow());
+        int coins = me().sheet.progress().coins();
+        outbox.clear();
+        match.handle(ME, sell);
+        match.handle(ME, drop);
+        assertEquals(rare, inventory.get(cell).orElseThrow());
+        assertEquals(coins, me().sheet.progress().coins());
+        assertTrue(outbox.to(ME).isEmpty());
+    }
+
+    @Test
+    void eachBodyOfAPlayerHasItsOwnNumber() {
+        var match = entered();
+        assertEquals(1, outbox.to(ME, Protocol.Welcome.class).getLast().body);
+        kill(me());
+        for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
+        assertEquals(2, outbox.to(ME, Protocol.Welcome.class).getLast().body);
     }
 }

@@ -210,7 +210,7 @@ class LevelChangeInMatchTest {
         var hold = new Protocol.Input();
         hold.held = Arrays.stream(outbox.to(BOB, Protocol.Snapshot.class).getLast().entities)
             .filter(e -> e.kind == NetKind.GRAVE).findFirst().orElseThrow().id;
-        match.handle(BOB, hold);
+        Asks.input(match, BOB, hold);
         for (int i = 0; i < 6 * Network.TICK_RATE && ann.dead(); i++) match.tick(Network.TICK);
         assertFalse(ann.dead());
         assertEquals(1, ann.hero.getComponent(TransformComponent.class).orElseThrow().pos.z, 1e-3f);
@@ -269,7 +269,7 @@ class LevelChangeInMatchTest {
         var hold = new Protocol.Input();
         hold.held = Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
             .filter(e -> e.kind == NetKind.DOOR && Math.round(e.f) == f).findFirst().orElseThrow().id;
-        matches.handle(ANN, hold);
+        Asks.input(matches, ANN, hold);
         for (int i = 0; i < 2 * Network.TICK_RATE && matches.match() == from; i++) matches.tick(Network.TICK);
         assertNotSame(from, matches.match(), "through the door at " + f);
     }

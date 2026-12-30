@@ -42,6 +42,10 @@ public final class HeavyArrowSystem implements GameSystem {
     private final Level level;
     private final HitResolver hits;
     private final List<Entity> landing = new ArrayList<>();
+    /**
+     * The hits of the arrow that lands, until each foe's is known.
+     */
+    private final List<Blow> blows = new ArrayList<>();
 
     public HeavyArrowSystem(Level level, HitResolver hits) {
         this.level = level;
@@ -67,8 +71,13 @@ public final class HeavyArrowSystem implements GameSystem {
         var shooter = arrow.shooter;
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
             if (hits.canFollowUp(shooter, foe) && Reach.within(at, t.pos, radius, HEIGHT))
-                hurt(world, arrow, foe, at, t.pos);
+                blows.add(blow(world, arrow, foe, at, t.pos));
         });
+        // It lands on all at once: what an upgrade makes of a hit, such as more for the nearest foe, must not depend on who
+        // of them died of it already.
+        for (var blow : blows)
+            if (hits.canFollowUp(shooter, blow.foe)) hits.followUp(shooter, blow.foe, blow.hit, blow.away, arrow.knockback);
+        blows.clear();
         for (var upgrade : RainUpgrade.of(shooter)) upgrade.landed(world, shooter, at, radius);
         int around = shooter.getComponent(StatsComponent.class)
             .map(stats -> (int) Math.round(stats.value(Stat.ARROW_RAIN_ARROWS))).orElse(0);
@@ -81,10 +90,16 @@ public final class HeavyArrowSystem implements GameSystem {
             TotemBoost.of(shooter), stands.x, stands.y, stands.z);
     }
 
-    private void hurt(World world, HeavyArrowComponent arrow, Entity foe, Vector3 at, Vector3 pos) {
+    /**
+     * What {@code foe}, standing at {@code pos}, takes of {@code arrow}. A follow-up, as a hit a moment ago must not save
+     * it.
+     */
+    private static Blow blow(World world, HeavyArrowComponent arrow, Entity foe, Vector3 at, Vector3 pos) {
         Hit hit = arrow.hit;
         for (var upgrade : RainUpgrade.of(arrow.shooter)) hit = upgrade.striking(world, arrow.shooter, foe, at, hit);
-        // It lands all at once, so a hit a moment ago must not save a foe from it.
-        hits.followUp(arrow.shooter, foe, hit, new Vector2(pos.x - at.x, pos.y - at.y).nor(), arrow.knockback);
+        return new Blow(foe, hit, new Vector2(pos.x - at.x, pos.y - at.y).nor());
+    }
+
+    private record Blow(Entity foe, Hit hit, Vector2 away) {
     }
 }

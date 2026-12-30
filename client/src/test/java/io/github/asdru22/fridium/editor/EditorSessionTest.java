@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.editor;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.text.Text;
@@ -102,6 +103,23 @@ class EditorSessionTest {
         } finally {
             Gdx.files = before;
         }
+    }
+
+    /**
+     * The block pointed at is that of the last frame, so a stroke may have taken it away by the time it is picked.
+     */
+    @Test
+    void pickingABlockThatWasJustErasedPicksNothing() {
+        var map = EditorMap.blank();
+        int middle = EditorMap.MIN_CANVAS / 2;
+        assertTrue(map.placeAt(middle, middle, 1, Blocks.ROCK));
+        var session = new EditorSession(map, List.of(new BlockTool(Blocks.GRASS, null), new BlockTool(Blocks.ROCK, null)), null);
+        var hit = new BlockPicker.Hit(middle, middle, 1, BlockPicker.Face.TOP);
+        assertTrue(session.pick(hit));
+        assertEquals("rock", session.tool().name());
+        assertTrue(map.breakAt(middle, middle, 1));
+        assertFalse(session.pick(hit));
+        assertEquals("rock", session.tool().name(), "still the last one picked");
     }
 
     private static EditorSession saved(String name) {

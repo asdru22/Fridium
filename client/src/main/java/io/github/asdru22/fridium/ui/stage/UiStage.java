@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.ui.stage;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
@@ -26,9 +27,16 @@ public final class UiStage extends Stage {
     private int pixels = 1;
 
     public UiStage(UiSkin skin, IntSupplier size) {
-        super(new ScreenViewport(), skin.kit().batch());
+        this(new ScreenViewport(), skin.kit().batch(), size);
+    }
+
+    /**
+     * For tests, whose {@code viewport} needs no window.
+     */
+    UiStage(ScreenViewport viewport, Batch batch, IntSupplier size) {
+        super(viewport, batch);
         this.size = size;
-        viewport = (ScreenViewport) getViewport();
+        this.viewport = viewport;
         addActor(table);
     }
 
@@ -142,15 +150,18 @@ public final class UiStage extends Stage {
     }
 
     /**
-     * Gives the wheel to what is under the mouse, unless something has the scroll focus. Returns false if nothing used it.
+     * Gives the wheel to what is under the mouse, and to what has the scroll focus if that has no use for it: a list gets
+     * the focus from any press on it, and must not keep the wheel from another the mouse moved to. Returns false if
+     * nothing used it.
      */
     @Override
     public boolean scrolled(float amountX, float amountY) {
-        var under = getScrollFocus() == null ? underMouse() : null;
+        var focus = getScrollFocus();
+        var under = underMouse();
         if (under == null) return super.scrolled(amountX, amountY);
         setScrollFocus(under);
         boolean used = super.scrolled(amountX, amountY);
-        if (getScrollFocus() == under) setScrollFocus(null);
-        return used;
+        if (getScrollFocus() == under) setScrollFocus(focus);
+        return used || focus != null && super.scrolled(amountX, amountY);
     }
 }

@@ -149,14 +149,14 @@ public record ItemInstance(ItemDef def, int level, List<Enchant> enchants, Offer
     }
 
     /**
-     * Whether {@code data}, from a client, is this item as {@link #toData} tells it: what the player saw is still what is
-     * here. Nothing but a twin no player could tell from it is taken for it. Any nonsense, null included, is not.
+     * Names this item as {@link #toData} tells it, the same on server and client: a client says it with what it asks to do
+     * to an item, so the server knows whether what the player saw is still what is there. Twins no player could tell
+     * apart share it.
      */
-    public boolean shownAs(Protocol.ItemData data) {
+    public int stamp() {
         var now = toData();
-        return data != null && now.id.equals(data.id) && now.level == data.level && now.ticket == data.ticket
-            && Arrays.equals(now.enchants, data.enchants) && Arrays.equals(now.levels, data.levels)
-            && Arrays.equals(now.offers, data.offers) && Arrays.equals(now.offerLevels, data.offerLevels);
+        return Arrays.hashCode(new int[]{now.id.hashCode(), now.level, now.ticket, Arrays.hashCode(now.enchants),
+            Arrays.hashCode(now.levels), Arrays.hashCode(now.offers), Arrays.hashCode(now.offerLevels)});
     }
 
     /**

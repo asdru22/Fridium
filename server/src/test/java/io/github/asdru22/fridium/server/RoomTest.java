@@ -263,4 +263,60 @@ class RoomTest {
         assertNotNull(room.uid(HOST));
         assertNotEquals(room.uid(HOST), room.uid(GUEST));
     }
+
+    @Test
+    void aPlayerBackBeforeItsLostConnectionEndsGetsItsIdOnceThatEnds() {
+        var room = new Room(3);
+        room.join(HOST, "ann-pc", "ann");
+        room.join(GUEST, "bob-pc", "bob");
+        room.pick(GUEST, HeroClass.ARCHER);
+        assertTrue(room.join(LATE, "bob-pc", "bob").isEmpty());
+        assertEquals("bob-pc#2", room.uid(LATE));
+        room.pick(LATE, HeroClass.MAGE);
+        room.leave(GUEST);
+        assertEquals("bob-pc", room.uid(LATE));
+        assertEquals(HeroClass.MAGE, room.hero(LATE), "it keeps what it picked meanwhile");
+    }
+
+    @Test
+    void aPlayerBackBeforeItsLostConnectionEndsGetsItsSavedHeroOnceThatEnds() {
+        var room = new Room(3);
+        room.reserve("bob-pc", "bob", HeroClass.ARCHER);
+        room.join(HOST, "ann-pc", "ann");
+        room.join(GUEST, "bob-pc", "bob");
+        assertTrue(room.join(LATE, "bob-pc", "bob").isEmpty());
+        room.pick(LATE, HeroClass.MAGE);
+        room.leave(GUEST);
+        assertEquals("bob-pc", room.uid(LATE));
+        assertEquals(HeroClass.ARCHER, room.hero(LATE));
+        assertFalse(room.pick(LATE, HeroClass.MAGE), "it is kept for it");
+        assertTrue(room.away().isEmpty());
+    }
+
+    /**
+     * It got the id while its first connection was still thought to be there, and the game started so.
+     */
+    @Test
+    void aPlayerWhoseHeroIsKeptUnderALaterCopyGetsItBackAfterTheStart() {
+        var room = new Room(3);
+        room.reserve("bob-pc#2", "bob", HeroClass.ARCHER);
+        room.join(HOST, "ann-pc", "ann");
+        room.pick(HOST, HeroClass.PALADIN);
+        assertTrue(room.start(HOST));
+        assertTrue(room.join(LATE, "bob-pc", "bob").isEmpty());
+        assertEquals("bob-pc#2", room.uid(LATE));
+        assertEquals(HeroClass.ARCHER, room.hero(LATE));
+    }
+
+    @Test
+    void idsStayOnceTheGameStarted() {
+        var room = new Room(3);
+        room.join(HOST, "pc", "ann");
+        room.join(GUEST, "pc", "bob");
+        room.pick(HOST, HeroClass.PALADIN);
+        room.pick(GUEST, HeroClass.ARCHER);
+        room.start(HOST);
+        room.leave(HOST);
+        assertEquals("pc#2", room.uid(GUEST));
+    }
 }

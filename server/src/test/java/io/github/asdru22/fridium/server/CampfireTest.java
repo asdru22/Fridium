@@ -107,9 +107,9 @@ class CampfireTest {
     private void hold(Match match, int connection, float seconds) {
         var input = new Protocol.Input();
         input.held = seenBy(match, connection).getFirst().id;
-        match.handle(connection, input);
+        Asks.input(match, connection, input);
         for (int i = 0; i < Math.round(seconds * Network.TICK_RATE); i++) match.tick(Network.TICK);
-        match.handle(connection, new Protocol.Input());
+        Asks.input(match, connection, new Protocol.Input());
         match.tick(Network.TICK);
     }
 

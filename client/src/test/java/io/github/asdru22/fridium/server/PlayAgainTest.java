@@ -15,9 +15,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -72,7 +74,8 @@ class PlayAgainTest {
         clients.add(client);
         client.connect();
         var join = new Protocol.Join();
-        join.device = name + "-pc";
+        // The same each time, so that who comes back is known.
+        join.device = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString();
         join.name = name;
         join.version = WireVersion.CURRENT;
         client.send(join);

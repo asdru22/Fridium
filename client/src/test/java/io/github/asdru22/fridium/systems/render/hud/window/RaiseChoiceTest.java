@@ -80,7 +80,7 @@ class RaiseChoiceTest {
         assertEquals(BLACKSMITH, asked.npc);
         assertEquals(0, asked.cell);
         assertEquals(DEPTH, asked.to);
-        assertTrue(server.get(0).orElseThrow().shownAs(asked.item));
+        assertEquals(server.get(0).orElseThrow().stamp(), asked.seen);
         choice.choose(2);
         assertEquals(0, choice.cell(), "not while a request is on its way");
     }

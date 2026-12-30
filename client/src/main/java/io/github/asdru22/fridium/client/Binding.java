@@ -3,6 +3,9 @@ package io.github.asdru22.fridium.client;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 
+import io.github.asdru22.fridium.strings.Txt;
+import io.github.asdru22.fridium.text.Text;
+
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.IntFunction;
@@ -90,7 +93,16 @@ public sealed interface Binding {
 
         @Override
         public String label() {
-            return pair().map(Pair::label).orElseGet(() -> Keys.toString(code));
+            return pair().map(Pair::label).orElseGet(this::name);
+        }
+
+        /**
+         * Its name in libGDX, which has none for some keys, such as the one beside the left Shift of a European keyboard,
+         * and refuses codes that are no key, as a settings file changed by hand may hold.
+         */
+        private String name() {
+            var name = code >= 0 && code <= Keys.MAX_KEYCODE ? Keys.toString(code) : null;
+            return name != null ? name : Text.get(Txt.BINDING_KEY, code);
         }
 
         @Override

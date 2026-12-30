@@ -114,9 +114,7 @@ class ItemLevelInMatchTest {
         assertEquals(5, item.level());
         assertEquals(item, reloaded(party).players().get(ANN).sheet.inventory().get(0).orElseThrow());
 
-        var drop = new Protocol.DropItem();
-        drop.cell = 0;
-        match.handle(ANN, drop);
+        match.handle(ANN, Asks.drop(party.players().get(ANN), 0));
         match.tick(Network.TICK);
         assertTrue(sheet.inventory().isEmpty(0));
         assertEquals(List.of(item), floor(match));

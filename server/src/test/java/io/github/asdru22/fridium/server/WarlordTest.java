@@ -227,7 +227,7 @@ class WarlordTest {
         for (int i = 0; i < 5 * 60 && Pillars.stands(fight.level, 8, 16); i++) fight.match.tick(Network.TICK);
         assertFalse(Pillars.stands(fight.level, 8, 16));
         for (int c = 1; c <= 2; c++) {
-            fight.match.handle(c, new Protocol.Input());
+            Asks.input(fight.match, c, new Protocol.Input());
         }
         ticks(fight, 1);
         assertEquals(1, BossFight.pos(fight.hero(1)).z, 1e-3);

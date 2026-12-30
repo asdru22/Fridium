@@ -16,6 +16,10 @@ public final class PlayerInputComponent implements Component {
     private static final float FARTHEST_AIM = 1000;
 
     /**
+     * The {@link Protocol.Welcome#body} its client was told this hero is.
+     */
+    public int body;
+    /**
      * Movement direction on the f and g axes, unit length or zero.
      */
     public final Vector2 move = new Vector2();
@@ -57,9 +61,11 @@ public final class PlayerInputComponent implements Component {
     /**
      * Adds one message: movement and aim are replaced, presses and combos pile up until the next tick. A client may
      * send any numbers, so a movement faster than walking is slowed to it, an aim far off is brought closer, and what
-     * is no number changes nothing.
+     * is no number changes nothing. One meant for another {@link #body} is ignored, its {@link Protocol.Input#seq} too:
+     * after a door they still come from the screen of the last level, which counted its own.
      */
     public void add(Protocol.Input in) {
+        if (in.body != body) return;
         seq = in.seq;
         if (Float.isFinite(in.moveF) && Float.isFinite(in.moveG)) move.set(in.moveF, in.moveG).limit(1);
         if (Float.isFinite(in.aimF) && Float.isFinite(in.aimG))

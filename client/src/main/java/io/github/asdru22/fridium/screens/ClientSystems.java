@@ -79,7 +79,7 @@ final class ClientSystems implements Disposable {
             .addSystem(new AimSystem(pointer, drawn, view))
             .addSystem(new WorldClickSystem(controls, client, hover::hoveredId, windows::mouseTaken))
             .addSystem(new ClientInputSystem(controls, client, windows::keysTaken, attackBlocked, windows::anyOpen,
-                view, own.attack, own::stats, own.skills, () -> windows.mouseTaken() ? -1 : hover.hoveredHeld()))
+                view, own.attack, own::stats, own.skills, () -> windows.mouseTaken() ? -1 : hover.hoveredHeld(), net::body))
             .addSystem(new PredictionSystem(level))
             // After both have placed this frame's heights.
             .addSystem(new SquishSystem(drawn))

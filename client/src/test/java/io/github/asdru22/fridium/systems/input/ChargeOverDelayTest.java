@@ -108,7 +108,7 @@ class ChargeOverDelayTest {
         var skills = new SkillsComponent(SkillTrees.of(HeroClass.ARCHER), 0);
         skills.sync(0, new String[]{ArcherSkills.ARROW_RAIN.id()});
         screen.addSystem(new ClientInputSystem(new Controls(new Settings(), raw), client, () -> false, () -> false,
-            () -> false, new IsoView(0, 0), mirror, () -> stats, skills, () -> -1));
+            () -> false, new IsoView(0, 0), mirror, () -> stats, skills, () -> -1, () -> 0));
         own = screen.spawn().addComponent(PlayerComponent.class, new PlayerComponent())
             .addComponent(AimComponent.class, new AimComponent())
             .addComponent(ComboComponent.class, new ComboComponent());

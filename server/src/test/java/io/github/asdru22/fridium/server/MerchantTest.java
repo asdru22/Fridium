@@ -389,11 +389,7 @@ class MerchantTest {
     void sellingGivesTheMerchantNothing() {
         var match = trading(ANN);
         buy(match, ANN, 0);
-        var sell = new Protocol.SellItem();
-        for (int cell = 0; cell < InventoryComponent.BAG; cell++) {
-            sell.cell = cell;
-            match.handle(ANN, sell);
-        }
+        for (int cell = 0; cell < InventoryComponent.BAG; cell++) match.handle(ANN, Asks.sell(players.get(ANN), cell));
         assertEquals(0, carried(ANN));
         assertTrue(stock().sold(0));
         assertEquals(3, stock().size());

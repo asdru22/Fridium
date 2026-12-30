@@ -477,6 +477,20 @@ class DeadeyeUpgradesTest {
     }
 
     @Test
+    void deepImpactPicksOneFoeOfAHeavyArrowEvenIfItKillsThem() {
+        learn(new DeepImpact(2));
+        var middle = foe(8.2f, 10);
+        var edge = foe(8, 10.7f);
+        // More than the plain hit and less than twice as much, so only the doubled one kills.
+        for (var foe : List.of(middle, edge))
+            foe.getComponent(HealthComponent.class).orElseThrow().set(1.5 * HeavyArrowAbility.DAMAGE);
+        Abilities.HEAVY_ARROW.cast(world, archer, new Vector2(8, 10));
+        pass(1);
+        assertFalse(Combat.alive(middle));
+        assertTrue(Combat.alive(edge), "it was not the nearest");
+    }
+
+    @Test
     void deepImpactWorksOnARainOfArrows() {
         var foe = foe(8, 10);
         Abilities.ARROW_RAIN.cast(world, archer, new Vector2(8, 10));

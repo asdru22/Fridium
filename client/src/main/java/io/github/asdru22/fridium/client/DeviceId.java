@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.client;
 
 import io.github.asdru22.fridium.Log;
+import io.github.asdru22.fridium.net.DeviceIds;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +33,8 @@ public final class DeviceId {
         try {
             if (Files.isRegularFile(file)) {
                 var kept = Files.readString(file, StandardCharsets.UTF_8).strip();
-                if (!kept.isEmpty()) return kept;
+                // A host takes nothing else for one.
+                if (DeviceIds.checked(kept) != null) return kept;
             }
         } catch (IOException e) {
             Log.error("Device", "Reading " + file + " failed", e);

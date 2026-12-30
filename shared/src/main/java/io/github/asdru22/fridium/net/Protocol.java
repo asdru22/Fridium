@@ -182,6 +182,10 @@ public final class Protocol {
      */
     public static final class Welcome implements Milestone {
         public int heroId;
+        /**
+         * Which body of the player this is, counted over the whole game: its {@link Input}s name it.
+         */
+        public int body;
     }
 
     /**
@@ -189,6 +193,11 @@ public final class Protocol {
      * counted per message and none is lost between server ticks.
      */
     public static final class Input implements FromClient {
+        /**
+         * The {@link Welcome#body} it is meant for, 0 before there is one: the server ignores one for an earlier body, such
+         * as that of the level the party just left.
+         */
+        public int body;
         /**
          * Movement direction on the f and g axes: unit length, or zero when standing still.
          */
@@ -558,19 +567,28 @@ public final class Protocol {
 
     /**
      * Client to server: sell the item in this bag cell for its
-     * {@link io.github.asdru22.fridium.content.items.ItemDef#value}. The server ignores it for an empty cell or an
-     * equip slot.
+     * {@link io.github.asdru22.fridium.content.items.ItemDef#value}. The server ignores it for an empty cell, an
+     * equip slot, or a cell that holds another item by now than its player saw.
      */
     public static final class SellItem implements FromClient {
         public int cell;
+        /**
+         * The {@link io.github.asdru22.fridium.items.ItemInstance#stamp} of the item the player saw there.
+         */
+        public int seen;
     }
 
     /**
      * Client to server: throw the item in this bag cell on the ground, for any hero to take. The server ignores it for
-     * an empty cell, an equip slot or a dying hero.
+     * an empty cell, an equip slot, a dying hero, or a cell that holds another item by now than its player saw, and
+     * answers with a {@link Denied} where nothing lying on the ground is kept, as in the lobby.
      */
     public static final class DropItem implements FromClient {
         public int cell;
+        /**
+         * The {@link io.github.asdru22.fridium.items.ItemInstance#stamp} of the item the player saw there.
+         */
+        public int seen;
     }
 
     /**
@@ -761,9 +779,10 @@ public final class Protocol {
     public static final class RaiseItem implements FromClient {
         public int npc, cell, to;
         /**
-         * The item as the last {@link InventoryState} had it.
+         * The {@link io.github.asdru22.fridium.items.ItemInstance#stamp} of the item as the last {@link InventoryState}
+         * had it. Not the item itself: what a client sends holds no arrays, as reading one costs what it claims to hold.
          */
-        public ItemData item;
+        public int seen;
     }
 
     /**

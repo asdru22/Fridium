@@ -165,7 +165,7 @@ final class BossFight {
             if (boss == null || health(boss).isDead()) return ticks * Network.TICK;
             if (IntStream.rangeClosed(1, heroes.length).allMatch(c -> hero(c) == null || health(hero(c)).isDead())) return -1;
             for (int c = 1; c <= heroes.length; c++) if (hero(c) != null && !health(hero(c)).isDead())
-                match.handle(c, input(style, hero(c), boss));
+                Asks.input(match, c, input(style, hero(c), boss));
             match.tick(Network.TICK);
             ticks++;
             for (int c = 1; c <= heroes.length; c++) if (hero(c) != null) heal(c);

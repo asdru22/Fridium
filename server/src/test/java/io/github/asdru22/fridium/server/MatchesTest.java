@@ -181,7 +181,7 @@ class MatchesTest {
     private void holdDoor(Matches matches, int connection) {
         var input = new Protocol.Input();
         input.held = doorSeenBy(connection);
-        matches.handle(connection, input);
+        Asks.input(matches, connection, input);
         for (int i = 0; i < Network.TICK_RATE * 3 / 2; i++) matches.tick(Network.TICK);
     }
 
@@ -196,7 +196,7 @@ class MatchesTest {
         var input = new Protocol.Input();
         input.held = seenBy(connection).stream().filter(e -> e.kind == NetKind.DOOR && Math.round(e.f) == f)
             .findFirst().orElseThrow().id;
-        matches.handle(connection, input);
+        Asks.input(matches, connection, input);
         var from = matches.match();
         for (int i = 0; i < Network.TICK_RATE * 3 / 2 && matches.match() == from; i++) matches.tick(Network.TICK);
     }
@@ -555,5 +555,30 @@ class MatchesTest {
         holdDoor(matches, ANN);
         assertEquals(FIRST, matches.match().room());
         return restored;
+    }
+
+    /**
+     * A client goes on sending inputs of the last level until it hears of the new one.
+     */
+    @Test
+    void inputsForTheLevelLeftDoNotMoveTheHeroInTheNext() {
+        var matches = started(START);
+        var late = new Protocol.Input();
+        late.body = outbox.to(BOB, Protocol.Welcome.class).getLast().body;
+        late.seq = 5000;
+        late.moveF = 1;
+        late.attacks = 1;
+        holdDoor(matches, ANN);
+        assertEquals(FIRST, matches.match().room());
+        var pos = player(BOB).hero.getComponent(TransformComponent.class).orElseThrow().pos;
+        float before = pos.x;
+        matches.handle(BOB, late);
+        tickSnapshots(matches);
+        assertEquals(before, pos.x, 1e-3);
+        assertTrue(seenBy(BOB).stream().allMatch(e -> e.inputSeq == 0), "it answers no input of the last screen");
+
+        Asks.input(matches, BOB, late);
+        tickSnapshots(matches);
+        assertTrue(pos.x > before);
     }
 }

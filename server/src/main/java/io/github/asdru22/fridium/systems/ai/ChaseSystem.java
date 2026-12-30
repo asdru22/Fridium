@@ -35,7 +35,8 @@ import java.util.List;
  * any distance. A roaming mob ({@link RoamComponent}) with nobody to chase walks to the point
  * {@link RoamSystem} picked, at {@link #ROAM_PACE} of its speed, or home at full speed. Every chaser is also pushed
  * away from chasers closer than {@link #SEPARATION_RADIUS}, so a pack spreads out around the player instead of
- * stacking on one spot. Knocked-back and dying chasers stand still, and so does one {@link CommittedComponent committed}
+ * stacking on one spot; on its way around something it heeds only those ahead of it, so that a pack goes through a
+ * narrow gap one after the other. Knocked-back and dying chasers stand still, and so does one {@link CommittedComponent committed}
  * to something, unless that moves it.
  */
 public final class ChaseSystem implements GameSystem {
@@ -93,6 +94,10 @@ public final class ChaseSystem implements GameSystem {
      * Highest step, in blocks, the chaser being updated gets up: see {@link Movement#climb}.
      */
     private float climb;
+    /**
+     * Where on its path the chaser being steered goes now, or null if it follows none.
+     */
+    private GridPoint2 waypoint;
 
     public ChaseSystem(NavGrid grid) {
         this.grid = grid;
@@ -114,6 +119,7 @@ public final class ChaseSystem implements GameSystem {
             if (e.getComponent(KnockbackComponent.class).map(KnockbackComponent::active).orElse(false)) return;
 
             steer.setZero();
+            waypoint = null;
             climb = Movement.climb(e);
             var roam = e.getComponent(RoamComponent.class).orElse(null);
             var aggro = e.getComponent(AggroComponent.class).orElse(null);
@@ -225,13 +231,15 @@ public final class ChaseSystem implements GameSystem {
             if (!reached && !grid.lineOfSight(pos.x, pos.y, after.x, after.y, climb)) break;
             ai.next++;
         }
-        var waypoint = ai.path.get(ai.next);
+        waypoint = ai.path.get(ai.next);
         steer.set(waypoint.x - pos.x, waypoint.y - pos.y);
         return !steer.isZero();
     }
 
     /**
-     * Sets {@link #push} to the sum of pushes away from nearby chasers, stronger the closer they are.
+     * Sets {@link #push} to the sum of pushes away from nearby chasers, stronger the closer they are. One that is farther
+     * from the {@link #waypoint} gives way instead of pushing back: two side by side before a gap would else hold each other
+     * off it for good.
      */
     private void separate(Vector3 pos) {
         push.setZero();
@@ -240,7 +248,7 @@ public final class ChaseSystem implements GameSystem {
             float dx = pos.x - other.x;
             float dy = pos.y - other.y;
             float d = (float) Math.sqrt(dx * dx + dy * dy);
-            if (d >= SEPARATION_RADIUS) continue;
+            if (d >= SEPARATION_RADIUS || givesWay(other, pos)) continue;
             float weight = 1 - d / SEPARATION_RADIUS;
             if (d < 1e-4f) {
                 // Exactly on top of each other: split along an arbitrary but stable axis.
@@ -249,5 +257,16 @@ public final class ChaseSystem implements GameSystem {
             }
             push.add(dx / d * weight, dy / d * weight);
         }
+    }
+
+    /**
+     * Whether the chaser at {@code other} lets the one at {@code pos} go first to its {@link #waypoint}.
+     */
+    private boolean givesWay(Vector3 other, Vector3 pos) {
+        if (waypoint == null) return false;
+        float theirs = Vector2.dst2(other.x, other.y, waypoint.x, waypoint.y);
+        float own = Vector2.dst2(pos.x, pos.y, waypoint.x, waypoint.y);
+        // As near as each other: one of them, always the same.
+        return theirs == own ? System.identityHashCode(other) > System.identityHashCode(pos) : theirs > own;
     }
 }

@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.PlayerIds;
+import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
 import io.github.asdru22.fridium.content.npcs.NpcWindow;
@@ -146,7 +147,7 @@ final class Match {
         var commands = new Commands(world, level, size, growth, place.loot(), rng, npc -> npcs.came(npc, roster.all()));
         graves = new Graves(world, level, place.room(), players, this::spawnHero);
         new HeroRequests(roster, systems.pickups, systems.chests, systems.visits).listen(handlers);
-        new SheetRequests(world, roster).listen(handlers);
+        new SheetRequests(world, roster, this.outbox, place.rules().keepsDrops()).listen(handlers);
         new CommandRequests(commands, roster, npcs, this.record, this.outbox).listen(handlers);
 
         var spawner = new MarkerSpawner(world, level, recorder, ids, size, growth, place.loot());
@@ -357,6 +358,8 @@ final class Match {
         player.hero = hero;
         var welcome = new Protocol.Welcome();
         welcome.heroId = snapshots.assignId(hero);
+        welcome.body = ++player.bodies;
+        hero.getComponent(PlayerInputComponent.class).ifPresent(in -> in.body = welcome.body);
         outbox.toOne(connection, welcome);
         roster.send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
     }

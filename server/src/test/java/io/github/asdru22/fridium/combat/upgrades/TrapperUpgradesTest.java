@@ -4,7 +4,10 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
+import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
+import io.github.asdru22.fridium.components.ability.AreaComponent;
+import io.github.asdru22.fridium.components.ability.AreaFlashComponent;
 import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -13,6 +16,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.combat.TrapComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.abilities.AbilityUpgrade;
 import io.github.asdru22.fridium.content.effects.Effects;
@@ -177,6 +181,18 @@ class TrapperUpgradesTest {
         pass(1);
         assertEquals(0, lost(on));
         assertEquals(0, lost(off));
+    }
+
+    @Test
+    void thornsGrowOnGroundThatBurnsToo() {
+        var at = new Vector3(8, 8, Level.FLOOR_H);
+        var burning = AreaFlash.spawn(world, at.x, at.y, 3, AreaLook.BURNING, 3)
+            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(archer, null, 3, 0.5f));
+        float left = burning.getComponent(AreaFlashComponent.class).orElseThrow().left;
+        new ThornyGround(4, 0.5f, 4).landed(world, archer, at, 1.5f);
+        assertEquals(left, burning.getComponent(AreaFlashComponent.class).orElseThrow().left, "it burns no longer for it");
+        assertTrue(world.find(HurtingGroundComponent.class, AreaComponent.class,
+            (e, ground, area) -> area.look() == AreaLook.THORNS).isPresent());
     }
 
     @Test

@@ -21,6 +21,11 @@ final class Player {
     final HeroSheet sheet;
     Entity hero;
     /**
+     * How many bodies its hero had so far, which is also the number of the latest one
+     * ({@link io.github.asdru22.fridium.net.Protocol.Welcome#body}).
+     */
+    int bodies;
+    /**
      * Where the hero died outside the lobby, or null while it lives: a dead hero gets no body, not even in the lobby,
      * and its player watches the others.
      */

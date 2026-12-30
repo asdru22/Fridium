@@ -281,15 +281,14 @@ class EnchanterTest {
 
         match = enchanting(ANN);
         ticket = ticket(ANN, 0);
-        var sell = new Protocol.SellItem();
-        match.handle(ANN, sell);
+        match.handle(ANN, Asks.sell(players.get(ANN), 0));
         int left = coins(ANN);
         buy(match, ANN, 0, 0, ticket);
         assertEquals(left, coins(ANN));
 
         match = enchanting(ANN);
         ticket = ticket(ANN, 0);
-        match.handle(ANN, new Protocol.DropItem());
+        match.handle(ANN, Asks.drop(players.get(ANN), 0));
         buy(match, ANN, 0, 0, ticket);
         assertNothingBought(match, ANN);
     }
@@ -412,9 +411,7 @@ class EnchanterTest {
         var match = enchanting(ANN, BOB);
         var chestplate = item(ANN, 0);
         move(match, ANN, 0, 5);
-        var drop = new Protocol.DropItem();
-        drop.cell = 5;
-        match.handle(ANN, drop);
+        match.handle(ANN, Asks.drop(players.get(ANN), 5));
         for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
         var lying = match.world().first(ItemComponent.class).orElseThrow();
         click(match, BOB, lying.getComponent(NetIdComponent.class).orElseThrow().id());

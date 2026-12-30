@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Acceptor;
 import io.github.asdru22.fridium.net.Connections;
+import io.github.asdru22.fridium.net.DeviceIds;
 import io.github.asdru22.fridium.net.Link;
 import io.github.asdru22.fridium.net.LinkListener;
 import io.github.asdru22.fridium.net.MessageHandlers;
@@ -92,6 +93,10 @@ public final class GameServer implements Disposable {
     private Matches matches;
     private boolean over;
     private float sinceSave;
+    /**
+     * Whether the latest save failed, so the host is told only once until one works again.
+     */
+    private boolean unsaved;
     private Thread thread;
     private volatile boolean running;
     /**
@@ -250,7 +255,7 @@ public final class GameServer implements Disposable {
     private void join(int connection, Protocol.Join join) {
         // Sits already: binding it again would give it a second body.
         if (room.name(connection) != null) return;
-        var refusal = join.version == WireVersion.CURRENT ? room.join(connection, join.device, join.name)
+        var refusal = join.version == WireVersion.CURRENT ? room.join(connection, DeviceIds.checked(join.device), join.name)
             : Optional.of(Txt.REFUSED_VERSION);
         if (refusal.isPresent()) {
             var refused = new Protocol.Refused();
@@ -353,8 +358,22 @@ public final class GameServer implements Disposable {
         try {
             matches.capture();
             party.save();
+            unsaved = false;
         } catch (RuntimeException e) {
             Log.error("Server", "Saving failed", e);
+            if (!unsaved) warnHost();
+            unsaved = true;
+        }
+    }
+
+    /**
+     * Tells the host that the game could not be saved: what is played from now on may be lost.
+     */
+    private void warnHost() {
+        for (int id : room.connections()) if (room.hosts(id)) {
+            var denied = new Protocol.Denied();
+            denied.reason = Txt.SAVE_FAILED;
+            clients.toOne(id, denied);
         }
     }
 

@@ -93,7 +93,7 @@ public final class StrikeSystem implements GameSystem {
             if (attack.windingUp()) return;
 
             attack.windupLeft = -1;
-            attack.timer = attack.cooldown;
+            attack.timer = Combat.cooldown(e, attack.cooldown);
             if (attack.blow.landsAtOnce() && !inReach || !deliverable(attack.blow, e, foe.entity())) return;
             blows.add(attack.blow);
             deliveries.add(new StrikeBlow.Delivery(world, e, foe.entity(), offset, attack.knockback, hits, rng));
