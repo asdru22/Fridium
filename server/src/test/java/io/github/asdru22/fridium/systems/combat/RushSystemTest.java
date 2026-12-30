@@ -267,7 +267,7 @@ class RushSystemTest {
     @Test
     void itsDamageGrowsWithTheMob() {
         open();
-        EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 3, 5, new MobGrowth(1, 1.5, 1), true);
+        EnemySpawner.spawn(world, Enemies.ORC_BRUTE, 3, 5, new MobGrowth(1, 1, 1.5, 1), true);
         var hero = hero(7, 5);
         ticks(WINDUP + 40);
         assertEquals(DAMAGE * 1.5, lost(hero), 1e-6);

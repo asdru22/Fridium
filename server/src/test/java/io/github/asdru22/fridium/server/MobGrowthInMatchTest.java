@@ -1,7 +1,10 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.components.ai.CalledComponent;
+import io.github.asdru22.fridium.components.ai.ReinforcementsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
@@ -13,9 +16,12 @@ import io.github.asdru22.fridium.content.loot.LootTables;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.progression.HeroClass;
+import io.github.asdru22.fridium.server.route.Depths;
+import io.github.asdru22.fridium.server.route.RoomCatalog;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
@@ -28,7 +34,7 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Mobs of a deep room are tougher, hit harder, give more XP and drop loot: placed, summoned and after a reload alike.
+ * Mobs of a deep room are tougher, hit harder, give more XP, drop loot and show the depth as their level: placed, summoned and after a reload alike.
  */
 class MobGrowthInMatchTest {
     private static final int ANN = 1;
@@ -75,12 +81,17 @@ class MobGrowthInMatchTest {
         return e.getComponent(HealthComponent.class).orElseThrow();
     }
 
+    private static int level(Entity e) {
+        return e.getComponent(LevelComponent.class).orElseThrow().level;
+    }
+
     private static void assertGrown(Entity orc, MobGrowth growth) {
         var def = Enemies.ORC.stats().newStats();
         var stats = orc.getComponent(StatsComponent.class).orElseThrow();
         assertEquals(def.value(Stat.MAX_HEALTH) * growth.health(), health(orc).max(), 1e-6);
         assertEquals(def.value(Stat.DAMAGE) * growth.damage(), stats.damage(false).orElseThrow(), 1e-6);
         assertEquals(growth.xp(), orc.getComponent(XpDropComponent.class).orElseThrow().factor, 1e-9);
+        assertEquals(growth.level(), level(orc));
     }
 
     @Test
@@ -120,6 +131,27 @@ class MobGrowthInMatchTest {
         assertEquals(2, summoned.size());
         assertGrown(summoned.getFirst(), DEEP);
         assertEquals(Enemies.DUMMY.stats().newStats().value(Stat.MAX_HEALTH), health(summoned.getLast()).max(), 1e-6);
+        assertEquals(1, level(summoned.getLast()));
+    }
+
+    @Test
+    void aBossAndWhomHeCallsShowTheDepthToo() {
+        int depth = 5;
+        var fight = new BossFight(RoomCatalog.ofRun(Depths.maps()), depth, HeroClass.PALADIN);
+        assertEquals(depth, level(fight.boss()));
+
+        // Near enough for him to notice.
+        BossFight.pos(fight.hero(1)).set(13, 4, 1);
+        fight.boss().getComponent(ReinforcementsComponent.class).orElseThrow().cooldown = 0;
+        var called = new ArrayList<Entity>();
+        for (int i = 0; i < 20 * Network.TICK_RATE && called.isEmpty(); i++) {
+            fight.match.tick(Network.TICK);
+            health(fight.hero(1)).set(1000);
+            fight.match.world().eachEntity(CalledComponent.class, (e, by) -> called.add(e));
+        }
+
+        assertFalse(called.isEmpty());
+        for (var orc : called) assertEquals(depth, level(orc));
     }
 
     @Test

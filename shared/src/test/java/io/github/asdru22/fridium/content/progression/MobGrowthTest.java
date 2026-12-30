@@ -23,6 +23,13 @@ class MobGrowthTest {
     }
 
     @Test
+    void theLevelIsTheDepthHoweverBigTheParty() {
+        assertEquals(1, MobGrowth.atDepth(1).level());
+        assertEquals(10, MobGrowth.atDepth(10).level());
+        assertEquals(10, MobGrowth.atDepth(10).tougher(1.5).level());
+    }
+
+    @Test
     void thereIsNoDepthBelowTheFirst() {
         assertThrows(IllegalArgumentException.class, () -> MobGrowth.atDepth(0));
     }

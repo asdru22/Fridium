@@ -19,14 +19,13 @@ import java.util.Objects;
 
 /**
  * Builds an {@link EnemyDef}, started by {@link EnemyDef#builder}. {@link #look} and {@link #sounds} must be set; the
- * rest default to an enemy of level 1 with melee hits that stays put, never strikes, cannot hop, drops nothing, gives no XP, starts with
+ * rest default to an enemy with melee hits that stays put, never strikes, cannot hop, drops nothing, gives no XP, starts with
  * no effects, faces down-left, has no ability, can be killed, is no boss and is drawn as large as its strip. Stats it names none of start at 0.
  */
 final class EnemyBuilder {
     private final String id;
     private SpriteRef look;
     private final Map<Stat, Double> stats = new EnumMap<>(Stat.class);
-    private int level = 1;
     private Hit.Kind attackKind = Hit.Kind.MELEE;
     private ActorSounds sounds;
     private EnemyDef.Chase chase;
@@ -56,11 +55,6 @@ final class EnemyBuilder {
      */
     EnemyBuilder stat(Stat stat, double value) {
         stats.put(stat, value);
-        return this;
-    }
-
-    EnemyBuilder level(int level) {
-        this.level = level;
         return this;
     }
 
@@ -154,7 +148,7 @@ final class EnemyBuilder {
     EnemyDef register() {
         Objects.requireNonNull(look, id + ": no look");
         Objects.requireNonNull(sounds, id + ": no sounds");
-        return Enemies.REGISTRY.register(new EnemyDef(id, look, new BaseStats(stats), level, attackKind, sounds, chase,
+        return Enemies.REGISTRY.register(new EnemyDef(id, look, new BaseStats(stats), attackKind, sounds, chase,
             strike, hop, loot, xp, coins, Map.copyOf(effects), facing, ability, refill, boss,
             scale));
     }

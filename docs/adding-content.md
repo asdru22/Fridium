@@ -153,7 +153,6 @@ EnemyDef.builder(id)
     .look(Sprites.CHARACTERS_X)     // required
     .sounds(ActorSounds.creature(Sounds.ATTACK_X)) // required; same for all that share a look
     .stat(Stat.MAX_HEALTH, 50)      // one call per stat; unnamed = 0
-    .level(n)                       // default 1
     .attackKind(Hit.Kind.MELEE)     // default MELEE
     .chase(chase)                   // unset = stands still (gets ImmovableComponent)
     .strike(strike)                 // unset = never strikes

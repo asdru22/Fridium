@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.components.combat;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
- * How high a level an entity is. Only stored for now; the health bar shows it in a badge.
+ * How high a level an entity is: a hero's own, or the depth an enemy spawned at. Only shown, in a badge on the health bar.
  */
 public final class LevelComponent implements Component {
     public int level;

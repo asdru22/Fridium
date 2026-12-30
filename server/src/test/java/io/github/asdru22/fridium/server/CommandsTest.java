@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
+import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
@@ -106,6 +107,21 @@ class CommandsTest {
         ok("summon orc 5");
         assertEquals(7, mobs().size());
         for (var at : mobs()) assertFalse(at.x < 0.5f || at.y < 0.5f, "in a wall: " + at);
+    }
+
+    @Test
+    void aSummonedEnemyShowsTheDepthOfItsRoom() {
+        for (int depth : new int[]{1, 4}) {
+            var id = RoomId.spine(depth);
+            var match = new Match(Place.room(id, Level.parse("######", "#P...#", "######"), party.route(depth)),
+                party.levelState(id), PartySize.SOLO, outbox, new SplittableRandom(1), party.record());
+            match.enter(HOST, party.players().get(HOST));
+            var command = new Protocol.Command();
+            command.line = "summon orc_brute";
+            match.handle(HOST, command);
+            var brute = match.world().first(XpDropComponent.class).orElseThrow();
+            assertEquals(depth, brute.getComponent(LevelComponent.class).orElseThrow().level);
+        }
     }
 
     /**

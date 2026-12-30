@@ -41,7 +41,7 @@ public final class EnemySpawner {
     }
 
     /**
-     * Spawns {@code def} grown by {@code growth}: its {@link Stat#MAX_HEALTH}, its {@link Stat#DAMAGE} and the XP it
+     * Spawns {@code def} grown by {@code growth}: with its level, its {@link Stat#MAX_HEALTH}, its {@link Stat#DAMAGE} and the XP it
      * gives, and with its {@link EnemyDef#ability}, if it has one, when {@code abilities} are on, the ability needs no party ({@link MobAbility#alone}) or it is a boss. One that cannot be
      * killed ({@link EnemyDef#refill}) is target practice and stays as defined.
      */
@@ -61,7 +61,7 @@ public final class EnemySpawner {
         var enemy = Creature.spawn(world, def.look(), stats, effects, def.facing(),
                 f, g, Level.FLOOR_H)
             .addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS))
-            .addComponent(LevelComponent.class, new LevelComponent(def.level()))
+            .addComponent(LevelComponent.class, new LevelComponent(growth.level()))
             .addComponent(XpDropComponent.class, new XpDropComponent(def.xp(), growth.xp()))
             .addComponent(GrownComponent.class, new GrownComponent(growth, abilities))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, def.look().name(), def.scale()));

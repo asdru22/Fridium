@@ -20,7 +20,6 @@ import java.util.Map;
  * @param id         name the server sends so clients find this def again, unique among enemies
  * @param look       the strip of {@code characters/} clients draw it with
  * @param stats      stats it spawns with
- * @param level      level shown over its health bar
  * @param attackKind kind of hit its strike lands
  * @param sounds     what it sounds like in a fight; the same for all that share a look
  * @param chase      how it walks after players; null for one that stays put, which no hit knocks back
@@ -41,7 +40,6 @@ import java.util.Map;
 public record EnemyDef(String id,
                        SpriteRef look,
                        BaseStats stats,
-                       int level,
                        Hit.Kind attackKind,
                        ActorSounds sounds,
                        Chase chase,

@@ -99,8 +99,9 @@ next game starts a new one from the beginning. Judge new work against this, even
   **abilities** that take two to answer, so far the lancers' spear wall; alone, the same mobs do without. A boss uses all it
   has against one player too, and a brute its rush.
 - **Growth by depth**: each depth multiplies a mob's health, its damage and the XP it gives
-  (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. Heroes
-  stop growing at level 30 and mobs never do. The training dummy does not grow.
+  (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. The
+  number beside an enemy's health bar is that depth, the same for every enemy of a room, brutes and bosses too, and 1
+  where there is no depth. Heroes stop growing at level 30 and mobs never do. The training dummy does not grow.
 - **Spear wall** (lancers' ability): lancers within 2 tiles of each other are linked, shown by an orange line on the
   floor between them. A linked one takes 60% less damage from the half circle it faces, however many it is linked to, and
   full damage from behind. It is always on while they are close, and they do not seek each other out: get behind one, or
