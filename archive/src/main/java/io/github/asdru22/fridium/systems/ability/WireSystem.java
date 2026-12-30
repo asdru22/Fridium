@@ -11,9 +11,6 @@ import io.github.asdru22.fridium.components.ability.TripwireComponent;
 import io.github.asdru22.fridium.components.ability.WireComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
-import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.components.net.NetKind;
-import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.TripwireAbility;
@@ -70,19 +67,18 @@ public final class WireSystem implements GameSystem {
      * Strings a wire of {@code hero} between {@code ends}; none, and its last one stays, if there is no room for it.
      */
     private void string(World world, Entity hero, Vector3[] ends) {
-        var stats = hero.getComponent(StatsComponent.class).orElseGet(StatsComponent::new);
-        var shape = WireShape.of(level, ends, TripwireAbility.length(stats)).orElse(null);
+        var shape = WireShape.of(level, ends, TripwireAbility.length(hero)).orElse(null);
         if (shape == null) return;
         world.eachEntity(WireComponent.class, (e, last) -> {
             if (Credit.sameHero(last.owner, hero)) last.replaced = true;
         });
         var wire = new WireComponent(hero, TripwireAbility.hit(hero, TripwireAbility.DAMAGE), shape.corners(),
-            shape.closed(), TripwireAbility.seconds(stats), WireUpgrade.of(hero));
+            shape.closed(), TripwireAbility.seconds(hero), WireUpgrade.of(hero));
+        // In the game it also had a NetKindComponent of NetKind.WIRE, which sent it to clients.
         world.spawn()
             .addComponent(TransformComponent.class,
                 new TransformComponent(wire.middle.x, wire.middle.y, wire.middle.z))
-            .addComponent(WireComponent.class, wire)
-            .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.WIRE, null));
+            .addComponent(WireComponent.class, wire);
     }
 
     private void run(World world, Entity e, WireComponent wire, float delta) {

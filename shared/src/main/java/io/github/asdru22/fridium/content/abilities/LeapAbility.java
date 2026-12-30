@@ -113,6 +113,15 @@ public final class LeapAbility implements Ability {
     }
 
     /**
+     * The free leaps its upgrades gave are lost too.
+     */
+    @Override
+    public void forgotten(Entity self) {
+        DashAbility.stop(self);
+        self.removeComponent(LeapChainComponent.class);
+    }
+
+    /**
      * The living ally or foe nearest {@code cursor} that a leap of {@code caster} from {@code from} can reach. Hidden
      * foes are left out.
      */

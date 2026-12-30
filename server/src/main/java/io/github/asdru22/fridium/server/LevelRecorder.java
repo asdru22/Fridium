@@ -28,8 +28,8 @@ final class LevelRecorder {
      */
     private final SplittableRandom rng;
     /**
-     * Whether a tile of the level changed, a chest was opened, enchantment offers rolled or bought, an item raised, or a
-     * merchant's stock rolled or bought from, since {@link #takeChanged} last asked.
+     * Whether a tile of the level changed, a chest was opened, enchantment offers rolled or bought, an item raised, skills
+     * reset, or a merchant's stock rolled or bought from, since {@link #takeChanged} last asked.
      */
     private boolean changed;
 
@@ -181,6 +181,13 @@ final class LevelRecorder {
     }
 
     /**
+     * A player had its skills reset.
+     */
+    void skillsReset() {
+        changed = true;
+    }
+
+    /**
      * What {@code merchant} sells: for one of the map, rolled by {@code roll} the first time, with random numbers of
      * its own, and kept from then on. One that came from no marker, as a summoned one, is lost on a reload, so its
      * stock is rolled on every call and not kept.
@@ -202,7 +209,7 @@ final class LevelRecorder {
     }
 
     /**
-     * Whether a tile changed, a chest was opened, enchantment offers rolled or bought, an item raised, or a merchant's stock
+     * Whether a tile changed, a chest was opened, enchantment offers rolled or bought, an item raised, skills reset, or a merchant's stock
      * rolled or bought from, since the last call, so the game is saved now: closing the game must never let a chest be opened twice, nor undo a purchase. Forgets it.
      */
     boolean takeChanged() {

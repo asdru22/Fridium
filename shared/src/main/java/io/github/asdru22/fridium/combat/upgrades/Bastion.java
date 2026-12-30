@@ -46,6 +46,14 @@ public record Bastion(float cover, double share, double most, float radius) impl
         return Math.min(most * strength.damage(), blocked * share);
     }
 
+    /**
+     * The guard is over without a burst.
+     */
+    @Override
+    public void forgotten(Entity self) {
+        self.removeComponent(BastionComponent.class);
+    }
+
     @Override
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("cover", (double) cover, "share", share * 100, "most", most * stats.strength().damage(), "radius", (double) radius);

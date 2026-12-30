@@ -5,6 +5,7 @@ import java.util.List;
 import static io.github.asdru22.fridium.content.route.ContentKind.BLACKSMITH;
 import static io.github.asdru22.fridium.content.route.ContentKind.BOSS;
 import static io.github.asdru22.fridium.content.route.ContentKind.CAMPFIRE;
+import static io.github.asdru22.fridium.content.route.ContentKind.DRUID;
 import static io.github.asdru22.fridium.content.route.ContentKind.FIGHT;
 import static io.github.asdru22.fridium.content.route.ContentKind.LOOT;
 import static io.github.asdru22.fridium.content.route.ContentKind.MERCHANT;
@@ -29,7 +30,7 @@ public final class RouteTunings {
     /**
      * What the boss's room holds, whatever the depth.
      */
-    public static final List<RoomOdds> BOSS_ROOM = List.of(RoomOdds.of(1, BOSS, LOOT));
+    public static final List<RoomOdds> BOSS_ROOM = List.of(RoomOdds.of(1, BOSS, LOOT, DRUID));
 
     public static final RouteTuning EARLY = RouteTuning.from(1)
         .branches(1, 2)

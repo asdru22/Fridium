@@ -82,4 +82,13 @@ public final class HookAbility implements Ability {
             caster.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(way));
         });
     }
+
+    /**
+     * Ends the pull too, which is a dash.
+     */
+    @Override
+    public void forgotten(Entity self) {
+        self.removeComponent(HookComponent.class);
+        DashAbility.stop(self);
+    }
 }

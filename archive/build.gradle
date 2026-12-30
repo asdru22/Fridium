@@ -1,0 +1,7 @@
+// Code that was taken out of the game but is worth keeping: see README.md. It uses the game, and nothing uses it, so none
+// of it gets into a jar or a release.
+eclipse.project.name = appName + '-archive'
+
+dependencies {
+  api project(':client')
+}

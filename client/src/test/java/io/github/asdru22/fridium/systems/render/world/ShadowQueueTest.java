@@ -85,38 +85,6 @@ class ShadowQueueTest {
         }
     }
 
-    @Test
-    void anElectricFieldCoversTheGroundInsideButNoWallOrHole() {
-        var open = land().build();
-        var level = land().column(3, 2, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.ROCK)).column(3, 3, List.of()).build();
-        // Shot either way round.
-        for (var corners : List.of(
-            List.of(new Vector3(1, 1, 2), new Vector3(5, 1, 2), new Vector3(3, 5, 2), new Vector3(1, 1, 2)),
-            List.of(new Vector3(3, 5, 2), new Vector3(5, 1, 2), new Vector3(1, 1, 2), new Vector3(3, 5, 2)))) {
-            var raised = new ArrayList<WorldDrawable>();
-            new ShadowQueue(open, IsoView.of(open), raised).field(corners);
-            assertEquals(8, raised.stream().mapToDouble(d -> area(((PreviewDraw) d).polygon())).sum(), 1e-3,
-                "all of the triangle, once");
-
-            raised.clear();
-            new ShadowQueue(level, IsoView.of(level), raised).field(corners);
-            var tiles = tiles(raised);
-            assertTrue(tiles.contains(List.of(3, 1)));
-            assertTrue(tiles.contains(List.of(3, 4)));
-            assertFalse(tiles.contains(List.of(3, 2)), "wall");
-            assertFalse(tiles.contains(List.of(3, 3)), "hole");
-        }
-    }
-
-    private static double area(float[] polygon) {
-        double twice = 0;
-        for (int i = 0; i < polygon.length; i += 2) {
-            int j = (i + 2) % polygon.length;
-            twice += polygon[i] * polygon[j + 1] - polygon[j] * polygon[i + 1];
-        }
-        return Math.abs(twice) / 2;
-    }
-
     /**
      * The tiles the lane of a mob at (1, 3) that stops at (4.25, 3) is drawn on, wound up by {@code charge}.
      */

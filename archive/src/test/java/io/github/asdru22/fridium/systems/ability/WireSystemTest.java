@@ -19,9 +19,9 @@ import io.github.asdru22.fridium.components.control.ControlComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.content.abilities.Abilities;
+import io.github.asdru22.fridium.content.abilities.TripwireAbilities;
 import io.github.asdru22.fridium.content.abilities.TripwireAbility;
-import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.effects.TripwireEffects;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
@@ -111,7 +111,7 @@ class WireSystemTest {
     }
 
     private void cast(Entity hero) {
-        Abilities.TRIPWIRE.cast(world, hero, new Vector2());
+        TripwireAbilities.TRIPWIRE.cast(world, hero, new Vector2());
     }
 
     /**
@@ -179,7 +179,7 @@ class WireSystemTest {
         assertEquals(5, corners.getFirst().dst(10, 3, Level.FLOOR_H), 0.4f);
         assertTrue(corners.getFirst().x < 9 && corners.getLast().x > 10, corners.toString());
         assertEquals(Level.FLOOR_H, corners.getFirst().z, 1e-4f);
-        assertFalse(hero.getComponent(EffectsComponent.class).orElseThrow().has(Effects.TRIPWIRE));
+        assertFalse(hero.getComponent(EffectsComponent.class).orElseThrow().has(TripwireEffects.TRIPWIRE));
 
         shoot(hero, 14, 3);
         shoot(hero, 14, 5);
@@ -189,14 +189,14 @@ class WireSystemTest {
     @Test
     void anElectricFieldTakesThreeArrows() {
         var hero = archer(10, 5);
-        Abilities.ELECTRIC_FIELD.cast(world, hero, new Vector2());
+        TripwireAbilities.ELECTRIC_FIELD.cast(world, hero, new Vector2());
         shoot(hero, 8, 10);
         shoot(hero, 12, 10);
         assertTrue(wires().isEmpty());
         shoot(hero, 14, 6);
         assertTrue(wire().closed);
         assertEquals(3, wire().corners.size());
-        assertFalse(hero.getComponent(EffectsComponent.class).orElseThrow().has(Effects.ELECTRIC_FIELD));
+        assertFalse(hero.getComponent(EffectsComponent.class).orElseThrow().has(TripwireEffects.ELECTRIC_FIELD));
     }
 
     @Test

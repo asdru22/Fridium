@@ -167,17 +167,17 @@ either. Judgement gets no change: every archetype only upgrades it, in a side no
 The whole tree is built (`content/skills/ArcherSkills`). Every node, with its links and costs, is drawn in `design/archer-skill-tree.drawio`; the detailed
 rules of its abilities are in `design/archer.md`.
 
-The abilities, top to bottom: Arrow Rain (`RRL`, the root), Tripwire (`RLR`: an electric wire between the next two arrows
-shot), Grappling Hook (`RRR`) and Light Beam (`RLL`). The last one is a signature ability, so the abilities sit closer
+The abilities, top to bottom: Arrow Rain (`RRL`, the root), Powder Keg (`RLR`: a keg that blows up when the
+Archer hits it), Grappling Hook (`RRR`) and Light Beam (`RLL`). The last one is a signature ability, so the abilities sit closer
 together than the Paladin's, to leave room below it.
 
 | | Trapper | Skirmisher | Deadeye |
 |---|---|---|---|
 | Role | Damage, over an area | Damage, with many arrows | Damage, with one heavy shot |
-| Signature ability | Tripwire | Arrow Rain | Light Beam |
-| Change | Electric Field | Rain Shots | Charged Shot |
-| Milestone | Closing Net | Pincushion | Overcharge |
-| Final form | Detonation | Recall | Eternal Light |
+| Signature ability | Powder Keg | Arrow Rain | Light Beam |
+| Change | Minefield | Rain Shots | Charged Shot |
+| Milestone | Chain Reaction | Pincushion | Overcharge |
+| Final form | Big Bang | Recall | Eternal Light |
 
 Deadeye's extra change is Heavy Arrow, on Arrow Rain, next to Rain Shots on the same row; the two lock each other. The
 Grappling Hook gets no change: every archetype only upgrades it, in a side node.

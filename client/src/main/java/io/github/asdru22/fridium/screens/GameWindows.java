@@ -37,6 +37,8 @@ import io.github.asdru22.fridium.systems.render.hud.window.InventoryTab;
 import io.github.asdru22.fridium.systems.render.hud.window.LevelTab;
 import io.github.asdru22.fridium.systems.render.hud.window.RaiseChoice;
 import io.github.asdru22.fridium.systems.render.hud.window.RaiseWindow;
+import io.github.asdru22.fridium.systems.render.hud.window.ResetChoice;
+import io.github.asdru22.fridium.systems.render.hud.window.ResetWindow;
 import io.github.asdru22.fridium.systems.render.hud.window.SkillsTab;
 import io.github.asdru22.fridium.systems.render.hud.window.StatsTab;
 import io.github.asdru22.fridium.systems.render.hud.window.TradeGoods;
@@ -81,6 +83,7 @@ final class GameWindows implements Disposable {
     private final TradeGoods goods;
     private final EnchantChoice enchants;
     private final RaiseChoice raises;
+    private final ResetChoice resets;
     /**
      * The level up shown over the game, which takes neither keys nor mouse.
      */
@@ -122,6 +125,7 @@ final class GameWindows implements Disposable {
         goods = new TradeGoods(client::send);
         enchants = new EnchantChoice(own.items, client::send);
         raises = new RaiseChoice(own.items, client::send);
+        resets = new ResetChoice(own.skills, client::send);
         levelUp = new LevelUpPopupSystem(new LevelWatch(own.progress, own.xp));
 
         // What actors on the stage draw with.
@@ -154,6 +158,7 @@ final class GameWindows implements Disposable {
                 own.progress, own.items, sprites.inventory(), own::stats))
             .window(() -> npcs.shows(NpcWindow.RAISE), new RaiseWindow(onStage, skin, controls, npcs, raises,
                 own.progress, own.items, sprites.inventory(), own::stats))
+            .window(() -> npcs.shows(NpcWindow.RESET), new ResetWindow(skin, npcs, resets))
             .window(character::isOpen, new CharacterWindow(skin, character))
             .window(doors::isOpen, new DoorWindow(skin, doors))
             .window(options::isOpen, pause);
@@ -167,10 +172,12 @@ final class GameWindows implements Disposable {
                 goods.forget();
                 enchants.visit(m.npc);
                 raises.visit(m.npc);
+                resets.visit(m.npc);
                 npcs.visit(m);
             })
             .hear(Protocol.StockState.class, goods::sync)
             .hear(Protocol.SmithState.class, raises::sync)
+            .hear(Protocol.SkillState.class, m -> resets.skillsChanged())
             .hear(Protocol.InventoryState.class, m -> {
                 enchants.inventoryChanged();
                 raises.inventoryChanged();

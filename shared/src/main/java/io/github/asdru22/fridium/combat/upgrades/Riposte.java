@@ -40,6 +40,11 @@ public record Riposte(double damage, int most) implements BraceUpgrade, DashUpgr
     }
 
     @Override
+    public void forgotten(Entity self) {
+        self.removeComponent(RiposteComponent.class);
+    }
+
+    @Override
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("damage", damage * stats.strength().damage(), "most", (double) most);
     }

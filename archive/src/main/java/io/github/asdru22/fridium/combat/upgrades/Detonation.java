@@ -25,6 +25,10 @@ import java.util.Map;
  */
 public record Detonation(double damage, double more, int most, float radius) implements WireUpgrade {
     /**
+     * Bright blue, filled: where electricity bursts. In the game it was {@code AreaLook.SHOCK}.
+     */
+    private static final AreaLook SHOCK = new AreaLook(0x9FE8FFFF, 0x4DB8FF90, true);
+    /**
      * Seconds the circle it reached shows.
      */
     private static final float FLASH = 0.4f;
@@ -38,7 +42,7 @@ public record Detonation(double damage, double more, int most, float radius) imp
         if (!wire.closed) return;
         float reach = radius;
         for (var corner : wire.corners) reach = Math.max(reach, Vector2.dst(corner.x, corner.y, wire.middle.x, wire.middle.y));
-        AreaFlash.spawn(world, wire.middle.x, wire.middle.y, reach, AreaLook.SHOCK, FLASH);
+        AreaFlash.spawn(world, wire.middle.x, wire.middle.y, reach, SHOCK, FLASH);
         burst(world, hits, wire, reach);
     }
 

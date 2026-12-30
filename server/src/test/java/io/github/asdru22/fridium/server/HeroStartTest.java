@@ -130,7 +130,7 @@ class HeroStartTest {
         purelyBuilds(Presets.VANGUARD, HeroClass.PALADIN, PaladinSkills.FALLEN_STAR);
         purelyBuilds(Presets.WARDEN, HeroClass.PALADIN, PaladinSkills.SANCTUARY);
         purelyBuilds(Presets.BULWARK, HeroClass.PALADIN, PaladinSkills.BASTION);
-        purelyBuilds(Presets.TRAPPER, HeroClass.ARCHER, ArcherSkills.DETONATION);
+        purelyBuilds(Presets.TRAPPER, HeroClass.ARCHER, ArcherSkills.BIG_BANG);
         purelyBuilds(Presets.SKIRMISHER, HeroClass.ARCHER, ArcherSkills.RECALL);
         purelyBuilds(Presets.DEADEYE, HeroClass.ARCHER, ArcherSkills.ETERNAL_LIGHT);
     }

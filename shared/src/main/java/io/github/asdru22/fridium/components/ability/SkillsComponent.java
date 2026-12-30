@@ -187,6 +187,22 @@ public final class SkillsComponent implements Component {
     }
 
     /**
+     * Forgets every unlocked skill and gives back the points each cost. A living hero with them must lose them too
+     * ({@link io.github.asdru22.fridium.entities.Hero#forgetSkills}).
+     */
+    public void reset() {
+        points += spent();
+        unlocked.clear();
+    }
+
+    /**
+     * Points all unlocked skills cost together: what {@link #reset} gives back.
+     */
+    public int spent() {
+        return unlocked.stream().mapToInt(SkillNode::cost).sum();
+    }
+
+    /**
      * Gives a new hero every skill already unlocked, in unlock order, so a change binds over the ability it changes.
      * Call before its health and mana are made, so skills that raise
      * {@link io.github.asdru22.fridium.stats.Stat#MAX_HEALTH} count.

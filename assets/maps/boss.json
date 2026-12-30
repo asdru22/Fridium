@@ -48,6 +48,7 @@
 	{ "kind": "door", "f": 23, "g": 4, "to": "entrance", "turn": 3 },
 	{ "kind": "door", "f": 12, "g": 23, "to": "onward" },
 	{ "kind": "mob", "f": 12, "g": 12, "pool": "boss" },
-	{ "kind": "chest", "f": 3, "g": 21 }
+	{ "kind": "chest", "f": 3, "g": 21 },
+	{ "kind": "npc", "f": 7, "g": 21, "npc": "druid" }
 ]
 }

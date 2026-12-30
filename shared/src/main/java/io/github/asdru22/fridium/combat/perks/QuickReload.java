@@ -37,6 +37,11 @@ public record QuickReload(double cheaper, int most) implements Perk, BeamUpgrade
     }
 
     @Override
+    public void takenOff(Entity self) {
+        COUNTED.clear(self);
+    }
+
+    @Override
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("cheaper", cheaper * 100, "most", cheaper * most * 100);
     }

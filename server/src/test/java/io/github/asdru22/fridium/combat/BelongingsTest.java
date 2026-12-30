@@ -5,8 +5,8 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.ability.HeavyArrowComponent;
+import io.github.asdru22.fridium.components.ability.KegComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
-import io.github.asdru22.fridium.components.ability.WireComponent;
 import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
 import io.github.asdru22.fridium.components.combat.StuckArrowsComponent;
 import io.github.asdru22.fridium.components.combat.TrapComponent;
@@ -33,7 +33,7 @@ class BelongingsTest {
         var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, ann, "test"));
         var gone = List.of(totem, arrow(world, ann), arrow(world, totem), world.spawn()
             .addComponent(ArrowRainComponent.class, new ArrowRainComponent(ann, 3, 1, 0, null)), world.spawn()
-            .addComponent(WireComponent.class, new WireComponent(ann, null, List.of(), false, 6, List.of())), world.spawn()
+            .addComponent(KegComponent.class, new KegComponent(ann, null, 3, false, 10, new KegCast("test"), List.of())), world.spawn()
             .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(ann, null, 0, 1)), world.spawn()
             .addComponent(TrapComponent.class, new TrapComponent(ann, 1, Effects.STUNNED, 1)), world.spawn()
             .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(ann, null, 1, 1)));

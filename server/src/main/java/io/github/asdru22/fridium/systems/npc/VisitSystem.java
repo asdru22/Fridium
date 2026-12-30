@@ -18,10 +18,10 @@ import java.util.Queue;
 /**
  * Server side: which NPC's window each hero has open ({@link VisitComponent}). A living hero opens it when its player
  * clicks the NPC (a {@link io.github.asdru22.fridium.net.Protocol.Interact} that {@link #request} queues) within
- * {@link Npc#REACH}; it closes once the hero dies or is farther than {@link Npc#KEEP}, or its player closes it
+ * {@link Npc#REACH}, unless it is still {@link NpcComponent#shut}; it closes once the hero dies or is farther than {@link Npc#KEEP}, or its player closes it
  * ({@link #leave}). The {@link Listener} hears only of changes, so a second click on the same NPC says nothing. Add it
- * after physics and after {@link io.github.asdru22.fridium.systems.combat.DeathSystem}, so a death closes it in the same
- * tick.
+ * after physics, after {@link io.github.asdru22.fridium.systems.combat.DeathSystem}, so a death closes it in the same
+ * tick, and after {@link io.github.asdru22.fridium.systems.level.DoorLockSystem}.
  */
 public final class VisitSystem implements GameSystem {
     private final Listener listener;
@@ -66,7 +66,7 @@ public final class VisitSystem implements GameSystem {
     private void handle(World world, Request request) {
         var hero = request.hero();
         if (!world.contains(hero) || hero.hasComponent(DyingComponent.class)) return;
-        var npc = world.find(NpcComponent.class, NetIdComponent.class, (e, n, id) -> id.id() == request.npcId())
+        var npc = world.find(NpcComponent.class, NetIdComponent.class, (e, n, id) -> id.id() == request.npcId() && !n.shut)
             .orElse(null);
         if (npc == null || hero.getComponent(VisitComponent.class).filter(v -> v.npc() == npc).isPresent()) return;
         var from = hero.getComponent(TransformComponent.class);

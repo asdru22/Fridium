@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Whom something that hurts whoever stays in it, such as an electric wire, hurt a moment ago, and how long it leaves each
+ * Whom something that hurts whoever stays in it, such as thorny ground, hurt a moment ago, and how long it leaves each
  * of them alone, whether it still stands there or not. Server side.
  */
 public final class HitWaits {

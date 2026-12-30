@@ -133,6 +133,7 @@ class MatchesTest {
         var level = Level.parse(wall, middle, wall);
         if (request.contents().has(Content.MERCHANT)) level = withNpc(level, Npcs.MERCHANT);
         if (request.contents().has(Content.BLACKSMITH)) level = withNpc(level, Npcs.BLACKSMITH);
+        if (request.contents().has(Content.DRUID)) level = withNpc(level, Npcs.DRUID);
         return request.contents().has(Content.ENCHANTER) ? withNpc(level, Npcs.ENCHANTER) : level;
     }
 

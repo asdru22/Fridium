@@ -3,12 +3,13 @@ package io.github.asdru22.fridium.content.abilities;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.components.ability.TripwireBonusComponent;
+import io.github.asdru22.fridium.components.ability.TripwireComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Map;
 
@@ -16,8 +17,8 @@ import java.util.Map;
  * Tripwire and Electric Field, which differ in how many shots they take: the caster's next {@link #shots} shots, if made
  * within {@link #WAIT} seconds, get an electric wire between where they stop, each piece at most {@link #length} tiles
  * long. Two make a wire, cut short by a wall; three close a triangle, which also hurts everyone inside. It stays for
- * {@link #seconds} seconds and hurts each foe it reaches for {@link #DAMAGE}, grown as any ability's and by
- * {@link Stat#TRIPWIRE_POWER}, every {@link #EVERY} seconds. A hero has one at a time: a new one takes the place of the
+ * {@link #seconds} seconds and hurts each foe it reaches for {@link #DAMAGE}, grown as any ability's and by its
+ * {@link TripwireBonusComponent#power}, every {@link #EVERY} seconds. A hero has one at a time: a new one takes the place of the
  * last.
  */
 public final class TripwireAbility implements Ability {
@@ -30,11 +31,11 @@ public final class TripwireAbility implements Ability {
      */
     public static final float WAIT = 6;
     /**
-     * Longest wire, in tiles, before {@link Stat#TRIPWIRE_LENGTH}.
+     * Longest wire, in tiles, before {@link TripwireBonusComponent#length}.
      */
     public static final float LENGTH = 6;
     /**
-     * Seconds the wire stays, before {@link Stat#TRIPWIRE_SECONDS}.
+     * Seconds the wire stays, before {@link TripwireBonusComponent#seconds}.
      */
     public static final float SECONDS = 6;
     /**
@@ -42,7 +43,7 @@ public final class TripwireAbility implements Ability {
      */
     public static final float EVERY = 0.5f;
     /**
-     * Flat damage each time, before {@link Stat#TRIPWIRE_POWER} and {@link Stat#ABILITY_DAMAGE}.
+     * Flat damage each time, before {@link TripwireBonusComponent#power} and what grows any ability's.
      */
     public static final double DAMAGE = 6;
     private static final double COST = 25;
@@ -63,32 +64,31 @@ public final class TripwireAbility implements Ability {
     }
 
     /**
-     * Longest wire of a hero with {@code stats}, in tiles.
+     * Longest wire of {@code hero}, in tiles.
      */
-    public static float length(StatsComponent stats) {
-        return LENGTH + (float) stats.value(Stat.TRIPWIRE_LENGTH);
+    public static float length(Entity hero) {
+        return LENGTH + TripwireBonusComponent.of(hero).length();
     }
 
     /**
-     * Seconds a wire of a hero with {@code stats} stays.
+     * Seconds a wire of {@code hero} stays.
      */
-    public static float seconds(StatsComponent stats) {
-        return SECONDS + (float) stats.value(Stat.TRIPWIRE_SECONDS);
+    public static float seconds(Entity hero) {
+        return SECONDS + TripwireBonusComponent.of(hero).seconds();
     }
 
     /**
-     * What a wire of a hero with {@code stats} deals of {@code base} flat damage.
+     * What a wire of a hero with {@code stats} and no {@link TripwireBonusComponent} deals of {@code base} flat damage.
      */
     public static double damage(StatsComponent stats, double base) {
-        return stats.abilityDamage(base * stats.power(Stat.TRIPWIRE_POWER));
+        return stats.abilityDamage(base);
     }
 
     /**
-     * {@link #damage} as a hit of {@code caster}.
+     * What a wire of {@code caster} deals of {@code base} flat damage, as a hit.
      */
     public static Hit hit(Entity caster, double base) {
-        return Combat.abilityHit(caster,
-            caster.getComponent(StatsComponent.class).map(s -> base * s.power(Stat.TRIPWIRE_POWER)).orElse(base));
+        return Combat.abilityHit(caster, base * TripwireBonusComponent.of(caster).power());
     }
 
     @Override
@@ -110,8 +110,8 @@ public final class TripwireAbility implements Ability {
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("shots", (double) shots,
             "wait", (double) WAIT,
-            "range", (double) length(stats),
-            "seconds", (double) seconds(stats),
+            "range", (double) LENGTH,
+            "seconds", (double) SECONDS,
             "damage", damage(stats, DAMAGE),
             "every", (double) EVERY);
     }
@@ -120,5 +120,12 @@ public final class TripwireAbility implements Ability {
     public void cast(World world, Entity caster, Vector2 target) {
         caster.getComponent(StatsComponent.class).ifPresent(stats ->
             caster.getComponent(EffectsComponent.class).ifPresent(fx -> fx.apply(stats, effect, WAIT)));
+    }
+
+    @Override
+    public void forgotten(Entity self) {
+        EffectsComponent.end(self, effect);
+        // Also one whose shots were all made and still fly, which the end of the effect leaves waiting.
+        self.removeComponent(TripwireComponent.class);
     }
 }

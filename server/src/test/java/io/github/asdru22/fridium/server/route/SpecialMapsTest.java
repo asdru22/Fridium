@@ -127,6 +127,26 @@ class SpecialMapsTest {
         }
     }
 
+    /**
+     * The map and the generated room that stands in for it.
+     */
+    @Test
+    void bothKindsOfBosssRoomHoldTheDruidWithNothingBesideHim() {
+        for (long seed = 0; seed < 20; seed++) {
+            var request = boss(seed, Depths.last(seed));
+            for (var level : List.of(MapFill.fill(BOSS, request), new GeneratedRooms().level(request))) {
+                assertTrue(RoomFit.misfit(request, level).isEmpty());
+                var npcs = level.markers(MarkerKind.NPC);
+                assertEquals(List.of(Npcs.DRUID.id()), npcs.stream().map(Marker::ref).toList());
+                var druid = npcs.getFirst();
+                assertNull(level.deco(druid.f(), druid.g()), "in a plant");
+                for (var marker : level.markers()) if (!marker.equals(druid))
+                    assertTrue(Math.max(Math.abs(marker.f() - druid.f()), Math.abs(marker.g() - druid.g())) > 1,
+                        marker + " beside " + druid);
+            }
+        }
+    }
+
     @Test
     void theArenaIsFilledWithTheZonesBossAndItsChest() {
         var middle = new Spot(12, 12);

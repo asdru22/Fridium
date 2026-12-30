@@ -154,7 +154,7 @@ class HeroSheetTest {
         hero.gainXp(Integer.MAX_VALUE / 2);
         var body = hero.spawn(world, 1, 1);
         var order = List.of(ArcherSkills.ARROW_RAIN, ArcherSkills.LIGHT_FEET, ArcherSkills.DEEP_FOCUS, ArcherSkills.GRAPPLING_HOOK,
-            ArcherSkills.TRIPWIRE);
+            ArcherSkills.POWDER_KEG);
         for (var node : order) assertFalse(hero.unlockSkill(node.id(), body).isEmpty(), node.id());
         var loaded = HeroSheet.of(hero.toData().toStart());
         assertArrayEquals(order.stream().map(SkillNode::id).toArray(), loaded.skills().unlockedIds());
@@ -177,7 +177,7 @@ class HeroSheetTest {
         hero.gainXp(Integer.MAX_VALUE / 2);
         var body = hero.spawn(world, 1, 1);
         for (var node : List.of(ArcherSkills.ARROW_RAIN, ArcherSkills.LIGHT_FEET, ArcherSkills.QUICK_FINGERS,
-            ArcherSkills.FULL_QUIVER, ArcherSkills.SHARP_RAIN, ArcherSkills.TRIPWIRE, ArcherSkills.DEEP_FOCUS,
+            ArcherSkills.FULL_QUIVER, ArcherSkills.SHARP_RAIN, ArcherSkills.POWDER_KEG, ArcherSkills.DEEP_FOCUS,
             ArcherSkills.GRAPPLING_HOOK, ArcherSkills.KEEN_EYE, ArcherSkills.LIGHT_BEAM)) hero.unlockSkill(node.id(), body);
         assertEquals(0, reloads(body));
         assertFalse(hero.unlockSkill(ArcherSkills.QUICK_RELOAD.id(), body).isEmpty());

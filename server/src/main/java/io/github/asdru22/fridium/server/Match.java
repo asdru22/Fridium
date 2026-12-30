@@ -164,7 +164,8 @@ final class Match {
         return Map.of(
             NpcWindow.TRADE, new TradeService(world, outbox, recorder, place.loot(), roster),
             NpcWindow.ENCHANT, new EnchantService(outbox, recorder, roster),
-            NpcWindow.RAISE, new SmithService(outbox, recorder, roster, place.depth()));
+            NpcWindow.RAISE, new SmithService(outbox, recorder, roster, place.depth()),
+            NpcWindow.RESET, new DruidService(world, recorder, roster));
     }
 
     /**
@@ -377,7 +378,7 @@ final class Match {
 
     /**
      * Whether the game must be saved now, as a hero died for good or came back, a tile of the level changed, a chest was opened, a campfire used,
-     * enchantment offers were rolled or bought, an item was raised, or a merchant's stock was rolled or bought from since the last call:
+     * enchantment offers were rolled or bought, an item was raised, skills were reset, or a merchant's stock was rolled or bought from since the last call:
      * closing the game must not undo any of it, nor let a chest be opened twice. Forgets it.
      */
     boolean takeSaveDue() {

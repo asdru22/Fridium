@@ -97,7 +97,7 @@ class RouteTest {
             assertEquals(List.of(new Exit(Exit.Way.ENTRANCE, campfire), new Exit(Exit.Way.ONWARD, RoomId.spine(last + 1))),
                 route.exits(boss));
             assertEquals(Contents.of(Content.CAMPFIRE, Content.MERCHANT, Content.BLACKSMITH), route.contents(campfire));
-            assertEquals(Contents.of(Content.BOSS, Content.LOOT), route.contents(boss));
+            assertEquals(Contents.of(Content.BOSS, Content.LOOT, Content.DRUID), route.contents(boss));
             assertEquals(new Exit(Exit.Way.ENTRANCE, boss), Route.of(seed, last + 1).exits(RoomId.spine(last + 1)).getFirst(),
                 "the next zone starts behind the boss");
         }

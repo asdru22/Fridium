@@ -26,6 +26,10 @@ public final class Npcs {
      * Raises the items heroes carry to the depth being played.
      */
     public static final NpcDef BLACKSMITH = NpcDef.of("blacksmith", Sprites.CHARACTERS_BLACKSMITH, NpcWindow.RAISE);
+    /**
+     * Resets a hero's skill tree. Stands in every boss's room, once the boss is dead.
+     */
+    public static final NpcDef DRUID = NpcDef.of("druid", Sprites.CHARACTERS_DRUID, NpcWindow.RESET);
 
     private Npcs() {
     }

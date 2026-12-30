@@ -8,12 +8,10 @@ import io.github.asdru22.fridium.combat.effects.RaiseGuard;
 import io.github.asdru22.fridium.combat.effects.RunBraceUpgrades;
 import io.github.asdru22.fridium.combat.effects.SlowTime;
 import io.github.asdru22.fridium.combat.effects.Stun;
-import io.github.asdru22.fridium.combat.effects.TieShots;
 import io.github.asdru22.fridium.combat.effects.WearArmor;
 import io.github.asdru22.fridium.combat.perks.Momentum;
 import io.github.asdru22.fridium.combat.perks.RainOnShot;
 import io.github.asdru22.fridium.content.Registry;
-import io.github.asdru22.fridium.content.abilities.TripwireAbility;
 import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.sprites.Sprites;
@@ -215,25 +213,8 @@ public final class Effects {
         .register();
 
     /**
-     * Cast Tripwire ({@link io.github.asdru22.fridium.content.abilities.TripwireAbility}): the next two shots get a wire
-     * between them, and the second ends it. Changes no stat.
-     */
-    public static final EffectDef TRIPWIRE = EffectDef.builder("tripwire", Sprites.EFFECTS_TRIPWIRE)
-        .rule(new TieShots(TripwireAbility.SHOTS, () -> Effects.TRIPWIRE))
-        .sound(Sounds.ABILITY_TRIPWIRE)
-        .register();
-    /**
-     * Cast Electric Field, the Trapper's Tripwire: the next three shots close a triangle, and the third ends it. Changes
-     * no stat.
-     */
-    public static final EffectDef ELECTRIC_FIELD = EffectDef.builder("electric_field", Sprites.EFFECTS_TRIPWIRE)
-        .rule(new TieShots(TripwireAbility.FIELD_SHOTS, () -> Effects.ELECTRIC_FIELD))
-        .sound(Sounds.ABILITY_TRIPWIRE)
-        .register();
-    /**
      * Dazzled by a Light Beam of an archer with Blinding Light
-     * ({@link io.github.asdru22.fridium.combat.upgrades.BlindingLight}), or too heavy for its Closing Net to drag
-     * ({@link io.github.asdru22.fridium.combat.upgrades.ClosingNet}): walks 30% slower.
+     * ({@link io.github.asdru22.fridium.combat.upgrades.BlindingLight}): walks 30% slower.
      */
     public static final EffectDef HINDERED = EffectDef.builder("hindered", Sprites.EFFECTS_SLOWED)
         .bonus(Bonus.percent(Stat.MOVE_SPEED, -30))

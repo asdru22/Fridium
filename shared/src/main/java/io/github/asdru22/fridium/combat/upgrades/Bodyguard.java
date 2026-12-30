@@ -28,6 +28,11 @@ public record Bodyguard(float seconds) implements DashUpgrade {
             .ifPresent(stats -> fx.apply(stats, Effects.BODYGUARD, seconds)));
     }
 
+    @Override
+    public void forgotten(Entity self) {
+        EffectsComponent.end(self, Effects.BODYGUARD);
+    }
+
     /**
      * How much {@code more} damage they deal, in percent, and for how many {@code seconds}.
      */

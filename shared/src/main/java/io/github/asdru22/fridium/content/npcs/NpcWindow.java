@@ -16,5 +16,9 @@ public enum NpcWindow {
     /**
      * An item's level raised to the depth being played, for coins.
      */
-    RAISE
+    RAISE,
+    /**
+     * Every skill of the hero forgotten and its points given back, for free.
+     */
+    RESET
 }

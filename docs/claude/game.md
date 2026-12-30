@@ -50,7 +50,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   wall behind them. Depths come in **zones** of 4 to 6 (`content/route/Zones`): open land, never
   the same twice in a row, then a castle, then a last depth with no big area and no side rooms: the **campfire room**,
   whose main exit leads one-way to the **boss's room**, whose exit leads to the next depth. It holds the zone's boss
-  (`ZoneDef.boss`), an arena with four pillars and a chest that appears once he is dead, with more and better loot than any other, legendary items too.
+  (`ZoneDef.boss`), an arena with four pillars and a chest that appears once he is dead, with more and better loot than any other, legendary items too. A Druid appears with it.
 - A **campfire** heals a hero that holds the button on it for 2 s by 50% of its own max health, once per hero, for the
   whole game. At full health it refuses, and the use is kept. Each player sees whether it still burns for them. It
   brings nobody back to life, and neither does the way to the boss's room: only the next depth does.
@@ -158,7 +158,7 @@ next game starts a new one from the beginning. Judge new work against this, even
 - Each level gives **skill points** (1 per level, `progression/LevelRewards`), and some levels a one-off reward
   (level 5: second artefact slot), listed on the Level tab to spend in the class's **skill tree**. A skill needs its parent
   skills first (all of them, or for a skill where branches rejoin, any one) and either grants an ability or raises
-  stats. Two ability skills of one tree with the same combo exclude each other: unlocking one locks the other for good. Some skills are shared by every class
+  stats. Two ability skills of one tree with the same combo exclude each other: unlocking one locks the other until a Druid resets the tree. Some skills are shared by every class
   (`content/skills/CommonSkills`; the paladin's tree starts at Dash and the archer's at Arrow Rain instead). The paladin's four abilities are Dash, Shield
   Totem (a dome that gives allies defense), Brace (defense on itself for a while) and Judgement (marks one foe, which
   takes more damage from everyone). Beside them its tree has three archetypes. The **Vanguard**
@@ -174,18 +174,19 @@ next game starts a new one from the beginning. Judge new work against this, even
   each block makes it last longer and hurts the attacker, and at the end allies behind it take no damage and what was blocked
   bursts out when it ends. The Shield Totem can become a Taunt Totem instead of a Mending Totem: foes in reach attack only it.
   A side skill makes the marked foe deal less damage. The big ones open only with enough skills of their archetype owned.
-  The archer's four abilities are Arrow Rain (arrows fall around the cursor), Tripwire (its next two shots get an electric
-  wire between them), Grappling Hook (pulls it to the cursor, up to 10 tiles away, or up against the first wall or raised block in the way) and Light Beam
+  The archer's four abilities are Arrow Rain (arrows fall around the cursor), Powder Keg (a keg at the cursor, up to
+  3 tiles away, that blows up when the archer hits it with anything of its own), Grappling Hook (pulls it to the cursor, up to 10 tiles away, or up against the first wall or raised block in the way) and Light Beam
   (a fast bolt through many foes), with a little move speed, mana and crit chance between them.
   The **Trapper** (damage over an
-  area): Tripwire becomes Electric Field, three shots that close a triangle which hurts every foe inside; it slowly shrinks
-  and drags them to its middle (bosses are only slowed), hurts more the smaller it gets, stays longer for each foe that dies
-  in it, and explodes when its time is up, harder for each foe caught. Side skills leave thorns where Arrow Rain fell, make
+  area): Powder Keg becomes Minefield, three weaker kegs around the cursor that also blow up when a foe steps on them; later two
+  such sets can stand at once and a blast sets off the other kegs in its reach, one after another, each hurting more than the
+  one before, kills shorten the cooldown, blasts leave burning ground, and the last keg of a chain of three or more reaches
+  twice as far. Side skills leave thorns where Arrow Rain fell, make
   Light Beam slow whom it hits, and let Grappling Hook leave a trap behind that stuns and stun foes where it lands. The **Skirmisher** (damage with many
   arrows): Arrow Rain becomes Rain Shots, a few seconds in which each shot also drops arrows where it stops, and all of them
   stay in the ground or in the foe they hit. The eighth in one foe makes them all burst, hurting those around it too, and
   each burst makes Rain Shots last longer; walking over arrows gives mana, and at the end all of them fly back to the archer
-  through everyone in the way. Side skills make shots that cross the wire faster and stronger, for allies too, make Light
+  through everyone in the way. Side skills make each keg throw arrows in all directions, make Light
   Beam cheaper with each hit of the bow, and let four arrows fly at the nearest foes as Grappling Hook pulls it away. The **Deadeye** (damage with few
   heavy shots): Light Beam becomes Charged Shot. Casting it only starts a charge, during which the archer walks slower but can
   cast anything else, and the next attack shoots it, whenever that is: the fuller, the harder. A full one can be charged further
@@ -193,7 +194,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   slowly follows the cursor, weak at first and at its strongest after about three seconds, until the archer attacks or has no mana left. Death,
   a door or another weapon end charge and beam. Arrow Rain can become Heavy Arrow instead of Rain Shots: one huge arrow lands after a
   short warning and stays as a totem, near which foes take more damage from everyone. Side skills double the damage to the
-  foe in the middle of a rain and that of the first hit of a wire, and let Grappling Hook pull the archer up onto blocks up
+  foe in the middle of a rain, make kegs hit from far away hurt more, and let Grappling Hook pull the archer up onto blocks up
   to two higher.
 - **Coins** drop from mobs as piles on the floor, picked up by walking over them (no click). They are a number, not
   items. Items sell for coins (Shift + right click in the bag); rarity sets the price, whatever the level (`items/Rarity`).
@@ -213,6 +214,12 @@ next game starts a new one from the beginning. Judge new work against this, even
   on the item or its rarity, and several at once cost their sum. A level costs 42 to 70 coins, so raising
   all six worn items by a depth takes about 4.2 times the coins one player finds there: players pick one or two items per
   zone and replace the rest with what they find (`content/progression/RaisePrice`).
+- The **Druid** stands in every boss's room, but nobody sees or clicks him until the boss is dead. He resets a hero's whole
+  skill tree and gives back every point, for free and as often as its player likes; his window asks once more before he does
+  it. Cooldowns run on. Everything the skills gave goes at once: stats, perks, abilities, their effects, and whatever was
+  under way (a charge, a beam, a hook, a dash, a guard), without its last burst; the hero's pets, totems, arrows and kegs
+  disappear too. Health and mana drop to the lower maxima, and learning the skills again fills neither. He looks like the
+  blacksmith for now.
 
 ## Items
 
@@ -302,7 +309,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   Artefacts are the same for everyone (`content/loot/LootPool`).
 - A mob drops an item 8% of the time and a chest gives one, so a big area gives each player 3 to 4 at depth 1
   (`content/loot/LootTables`). The first boss's chest gives two, those of later ones three, with better odds.
-- A chest opens when a hero walks up to it and is then hidden from that player. A boss's is not there until he is dead.
+- A chest opens when a hero walks up to it and is then hidden from that player. A boss's is not there until he is dead, nor is the Druid.
 
 ## Design rules
 

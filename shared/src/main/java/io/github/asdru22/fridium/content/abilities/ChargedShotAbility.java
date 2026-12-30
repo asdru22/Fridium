@@ -75,6 +75,15 @@ public final class ChargedShotAbility implements Ability {
             LightBeamAbility.shoot(world, hero, aim.dir, bolt, 1 + charge.full + charge.over));
     }
 
+    /**
+     * Shoots nothing. What {@link Effects#CHARGING} does ends with it.
+     */
+    @Override
+    public void forgotten(Entity self) {
+        self.removeComponent(ChargeComponent.class);
+        self.removeComponent(BeamComponent.class);
+    }
+
     @Override
     public String id() {
         return "charged_shot";

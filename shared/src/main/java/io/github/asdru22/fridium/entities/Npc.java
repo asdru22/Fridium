@@ -4,10 +4,12 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
+import io.github.asdru22.fridium.components.net.VisibilityComponent;
 import io.github.asdru22.fridium.components.npc.NpcComponent;
 import io.github.asdru22.fridium.components.npc.VisitComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.NpcWindow;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -15,6 +17,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Server side: an NPC standing on the floor. It has no health, no team and no body to run into, so no system that hurts,
@@ -36,9 +39,18 @@ public final class Npc {
     }
 
     public static Entity spawn(World world, NpcDef def, float f, float g) {
+        return spawn(world, def, Set.of(), f, g);
+    }
+
+    /**
+     * An NPC nobody sees or clicks while a mob from one of the markers {@code keepers} lives.
+     */
+    public static Entity spawn(World world, NpcDef def, Set<Marker> keepers, float f, float g) {
+        var npc = new NpcComponent(def, keepers);
         return world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
-            .addComponent(NpcComponent.class, new NpcComponent(def))
+            .addComponent(NpcComponent.class, npc)
+            .addComponent(VisibilityComponent.class, new VisibilityComponent(connection -> !npc.shut))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.NPC, def.id()));
     }
 
@@ -59,7 +71,7 @@ public final class Npc {
     public static Optional<Entity> visited(Entity hero, NpcWindow window, int id) {
         return hero.getComponent(VisitComponent.class).map(VisitComponent::npc)
             .filter(npc -> npc.getComponent(NetIdComponent.class).filter(n -> n.id() == id).isPresent())
-            .filter(npc -> npc.getComponent(NpcComponent.class).filter(n -> n.def().window() == window).isPresent())
+            .filter(npc -> npc.getComponent(NpcComponent.class).filter(n -> n.def.window() == window).isPresent())
             .filter(npc -> keeps(hero, npc));
     }
 }

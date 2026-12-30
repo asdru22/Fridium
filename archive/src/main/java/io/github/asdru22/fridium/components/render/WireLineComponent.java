@@ -6,8 +6,8 @@ import io.github.asdru22.fridium.ecs.Component;
 import java.util.List;
 
 /**
- * Client side: the electric wire this entity is. Kept up to date by {@code net.sync.WireField}, drawn by
- * {@link io.github.asdru22.fridium.systems.render.world.RenderSystem}.
+ * Client side: the electric wire this entity is. Kept up to date by {@code net.sync.WireField}. In the game
+ * {@link io.github.asdru22.fridium.systems.render.world.RenderSystem} drew it, with {@code WireDraw}.
  */
 public final class WireLineComponent implements Component {
     /**

@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ImpactComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
+import io.github.asdru22.fridium.components.combat.StruckComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -25,6 +26,7 @@ import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 
@@ -33,7 +35,8 @@ import java.util.random.RandomGenerator;
  * flying projectile hits each living, vulnerable entity with {@link HealthComponent} it
  * passed on its way since the last tick, nearest first, other than its shooter and the shooter's allies, which it flies through, through {@link HitResolver#land}
  * with its fixed hit or that of the attack it was shot with ({@link io.github.asdru22.fridium.combat.WeaponAttack}) and a crit
- * roll. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next, unless it has
+ * roll. Its shooter's own things that wait to be struck ({@link StruckComponent}) count as targets too, unless it is for
+ * {@link ProjectileComponent#foesOnly foes only}, but take no hit. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next, unless it has
  * {@link ProjectileComponent#jumps} left and a foe it has not struck stands near with nothing in between: then it turns
  * and flies straight at that one, whether the last one took the hit, dodged or blocked it; each target it hits
  * also lands the same hit on others within {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#splash} tiles, pushed away from the impact. A
@@ -190,8 +193,10 @@ public final class ProjectileSystem implements GameSystem {
             p.struck.add(passed.target);
             impact(p, passed.at);
             var hit = hit(p);
+            var thing = passed.target.getComponent(StruckComponent.class);
+            thing.ifPresent(t -> t.struck = true);
             hit.ifPresent(h -> {
-                land(world, p, passed.target, h, p.dir);
+                if (thing.isEmpty()) land(world, p, passed.target, h, p.dir);
                 if (p.type.splash() > 0) splash(world, p, passed.at, h);
             });
             if (--p.pierce >= 0) continue;
@@ -292,12 +297,16 @@ public final class ProjectileSystem implements GameSystem {
      */
     private Passed firstPassed(World world, ProjectileComponent p, Way way) {
         var first = new Passed[1];
-        Hits.eachTarget(world, hits, p.shooter, p.source, (target, t) -> {
+        BiConsumer<Entity, TransformComponent> look = (target, t) -> {
             if (p.struck.contains(target)) return;
             float share = way.nearest(t.pos);
             var at = new Vector3(way.from).lerp(way.to, share);
             if (Vector2.dst(at.x, at.y, t.pos.x, t.pos.y) > HIT_RADIUS || at.z > t.pos.z + HIT_HEIGHT) return;
             if (first[0] == null || share < first[0].share) first[0] = new Passed(target, share, at);
+        };
+        Hits.eachTarget(world, hits, p.shooter, p.source, look);
+        if (!p.foesOnly) world.eachEntity(StruckComponent.class, TransformComponent.class, (e, thing, t) -> {
+            if (thing.by(p.shooter)) look.accept(e, t);
         });
         return first[0];
     }

@@ -44,6 +44,13 @@ public final class Cooldowns {
     }
 
     /**
+     * Takes {@code seconds} off {@code id}'s running cooldown; nothing for one that is ready.
+     */
+    public void shorten(String id, float seconds) {
+        entry(id).ifPresent(e -> set(id, e.left - seconds, e.total));
+    }
+
+    /**
      * Counts every cooldown down by {@code delta} seconds, forgetting those that run out.
      */
     public void tick(float delta) {

@@ -176,8 +176,8 @@ public interface Perk extends DescriptionArgs {
     }
 
     /**
-     * {@code self} no longer has this from what it wears: gives up whatever it had saved up, or putting it on again would
-     * bring that back.
+     * {@code self} no longer has this from what it wears, or forgets the skill that gave it: gives up whatever it had saved
+     * up, or getting it again would bring that back.
      */
     default void takenOff(Entity self) {
     }

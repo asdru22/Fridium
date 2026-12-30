@@ -114,7 +114,7 @@ class SmithTest {
     private static int npc(Match match, NpcDef def, int index) {
         var ids = new ArrayList<Integer>();
         match.world().eachEntity(NpcComponent.class, (e, who) -> {
-            if (who.def() == def) ids.add(e.getComponent(NetIdComponent.class).orElseThrow().id());
+            if (who.def == def) ids.add(e.getComponent(NetIdComponent.class).orElseThrow().id());
         });
         return ids.get(index);
     }

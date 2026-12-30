@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.combat.EffectRule;
 import io.github.asdru22.fridium.combat.EffectRule.Phase;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.ecs.Component;
+import io.github.asdru22.fridium.ecs.Entity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,6 +88,14 @@ public final class EffectsComponent implements Component {
         if (!active.removeIf(a -> a.def == def)) return;
         stats.removeEffect(def);
         changes.add(new Change(def, Phase.ENDED));
+    }
+
+    /**
+     * Ends {@code def} on {@code e} now, if it has it.
+     */
+    public static void end(Entity e, EffectDef def) {
+        e.getComponent(EffectsComponent.class).ifPresent(effects -> e.getComponent(StatsComponent.class)
+            .ifPresent(stats -> effects.end(stats, def)));
     }
 
     /**

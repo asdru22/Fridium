@@ -36,7 +36,7 @@ final class ReplicaFactory {
         visuals.put(NetKind.GRAVE, new GraveVisuals(sprites.props(), sprites.ui()));
         visuals.put(NetKind.NPC, new NpcVisuals(sprites.characters()));
         visuals.put(NetKind.CAMPFIRE, new CampfireVisuals(sprites.props(), sprites.ui()));
-        visuals.put(NetKind.WIRE, new WireVisuals());
+        visuals.put(NetKind.KEG, new KegVisuals(sprites.props()));
         for (var kind : NetKind.values())
             if (!visuals.containsKey(kind)) throw new IllegalStateException("No replica visuals for " + kind);
     }

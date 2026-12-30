@@ -236,6 +236,7 @@ class LevelChangeInMatchTest {
             if (request.contents().has(Content.MERCHANT)) level = MatchesTest.withNpc(level, Npcs.MERCHANT);
             if (request.contents().has(Content.BLACKSMITH)) level = MatchesTest.withNpc(level, Npcs.BLACKSMITH);
             if (request.contents().has(Content.ENCHANTER)) level = MatchesTest.withNpc(level, Npcs.ENCHANTER);
+            if (request.contents().has(Content.DRUID)) level = MatchesTest.withNpc(level, Npcs.DRUID);
             return Optional.of(new BuiltRoom(level, "test"));
         }));
         var party = fresh(ANN);

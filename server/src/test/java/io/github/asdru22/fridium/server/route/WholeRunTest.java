@@ -114,6 +114,7 @@ class WholeRunTest {
             assertTrue(Content.BLACKSMITH.in(level), "no blacksmith in " + name);
         } else assertTrue(level.markers(MarkerKind.CAMPFIRE).isEmpty(), name);
         if (request.kind() != RoomKind.BOSS) return;
+        assertTrue(Content.DRUID.in(level), "no Druid in " + name);
         var mobs = level.markers(MarkerKind.MOB);
         assertEquals(1, mobs.size(), name);
         assertEquals(request.zone().boss(), level.pool(mobs.getFirst().ref()).entries().getFirst().enemy(), name);

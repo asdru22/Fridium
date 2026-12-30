@@ -119,5 +119,6 @@ public final class Network {
         kryo.register(Protocol.BuyOffer.class);
         kryo.register(Protocol.SmithState.class);
         kryo.register(Protocol.RaiseItem.class);
+        kryo.register(Protocol.ResetSkills.class);
     }
 }

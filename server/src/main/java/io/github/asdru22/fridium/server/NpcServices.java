@@ -44,7 +44,7 @@ final class NpcServices implements VisitSystem.Listener {
     void meet(World world, Collection<Player> party) {
         if (met || party.isEmpty()) return;
         met = true;
-        world.eachEntity(NpcComponent.class, (npc, who) -> service(who.def()).met(npc, party));
+        world.eachEntity(NpcComponent.class, (npc, who) -> service(who.def).met(npc, party));
     }
 
     /**
@@ -52,7 +52,7 @@ final class NpcServices implements VisitSystem.Listener {
      * others if they have not yet.
      */
     void came(Entity npc, Collection<Player> party) {
-        if (met) service(npc.getComponent(NpcComponent.class).orElseThrow().def()).met(npc, party);
+        if (met) service(npc.getComponent(NpcComponent.class).orElseThrow().def).met(npc, party);
     }
 
     /**
@@ -61,13 +61,13 @@ final class NpcServices implements VisitSystem.Listener {
      */
     void bagGrew(int connection, Entity hero) {
         hero.getComponent(VisitComponent.class).flatMap(visit -> visit.npc().getComponent(NpcComponent.class))
-            .ifPresent(who -> service(who.def()).bagGrew(connection));
+            .ifPresent(who -> service(who.def).bagGrew(connection));
     }
 
     @Override
     public void opened(Entity hero, Entity npc) {
         hero.getComponent(ClientConnectionComponent.class).ifPresent(c -> {
-            var def = npc.getComponent(NpcComponent.class).orElseThrow().def();
+            var def = npc.getComponent(NpcComponent.class).orElseThrow().def;
             service(def).opened(c.connectionId(), npc);
             var visit = new Protocol.NpcVisit();
             visit.npc = npc.getComponent(NetIdComponent.class).orElseThrow().id();

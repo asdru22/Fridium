@@ -7,14 +7,11 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.KeptArrows;
 import io.github.asdru22.fridium.combat.Launch;
-import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.perks.QuickReload;
 import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
-import io.github.asdru22.fridium.components.ability.TripwireComponent;
-import io.github.asdru22.fridium.components.ability.WireComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
@@ -36,7 +33,6 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
-import io.github.asdru22.fridium.systems.ability.WireSystem;
 import io.github.asdru22.fridium.systems.combat.EffectRuleSystem;
 import io.github.asdru22.fridium.systems.combat.EffectSystem;
 import io.github.asdru22.fridium.systems.combat.HitReactionSystem;
@@ -74,7 +70,7 @@ class SkirmisherUpgradesTest {
     private World systems(Level level) {
         return new World().addSystem(new EffectRuleSystem()).addSystem(new ReturningArrowSystem())
             .addSystem(new PhysicsSystem(level)).addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits))
-            .addSystem(new KeptArrowSystem(hits)).addSystem(new WireSystem(level, hits))
+            .addSystem(new KeptArrowSystem(hits))
             .addSystem(new ArrowRainSystem(new SplittableRandom(3))).addSystem(new HurtingGroundSystem(hits))
             .addSystem(new HitReactionSystem(level)).addSystem(new EffectSystem()).addSystem(new AreaFlashSystem());
     }
@@ -350,46 +346,6 @@ class SkirmisherUpgradesTest {
         archer.getComponent(HealthComponent.class).orElseThrow().set(0);
         pass(2);
         assertTrue(world.contains(arrow));
-    }
-
-    /**
-     * A wire of the archer from (8, 2) to (8, 6), or a field on both sides of it.
-     */
-    private void string(Vector3... ends) {
-        stats(archer).with(Stat.TRIPWIRE_LENGTH, 10);
-        var shots = new TripwireComponent(ends.length);
-        System.arraycopy(ends, 0, shots.ends, 0, ends.length);
-        shots.shot = ends.length;
-        archer.addComponent(TripwireComponent.class, shots);
-        world.update(TICK);
-        assertTrue(world.first(WireComponent.class).isPresent());
-    }
-
-    @Test
-    void acceleratorBoostsAProjectileOnceHoweverLongItIsInAField() {
-        learn(archer, new Accelerator(0.4, 0.2));
-        string(new Vector3(6, 2, FLOOR), new Vector3(6, 8, FLOOR), new Vector3(11, 5, FLOOR));
-        var arrow = arrow(archer, 5, 5);
-        pass(0.05f);
-        assertEquals(1, shot(arrow).power, "not there yet");
-        pass(0.15f);
-        assertEquals(1.2, shot(arrow).power, 1e-6);
-        assertEquals(1.4f, Pace.of(arrow), 1e-6);
-        assertTrue(arrow.getComponent(TransformComponent.class).orElseThrow().pos.x > 5 + 0.2f * 12 + 0.2f, "it is ahead");
-    }
-
-    @Test
-    void acceleratorHelpsAlliesNotFoesEvenRightBeforeTheyHit() {
-        learn(archer, new Accelerator(0.4, 0.2));
-        string(new Vector3(8, 2, FLOOR), new Vector3(8, 8, FLOOR));
-        // Behind the wire, but too far from it to be hurt by it.
-        var foe = foe(8.5f, 5);
-        arrow(actor(Team.HEROES, 1, 18), 7, 5);
-        var hostile = arrow(foe(5, 18), 7, 3);
-        pass(0.12f);
-        assertEquals(1.2, lost(foe), 1e-3);
-        assertEquals(1, shot(hostile).power);
-        assertEquals(1, Pace.of(hostile));
     }
 
     @Test

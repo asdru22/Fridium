@@ -16,7 +16,7 @@ class TraderTest {
     void aGeneratedRoomThatHoldsAnNpcHasIt() {
         var route = Route.of(7, 1);
         var room = RoomRequest.of(route.branch(1).room(1), route, 7);
-        for (var content : List.of(Content.MERCHANT, Content.ENCHANTER, Content.BLACKSMITH)) {
+        for (var content : List.of(Content.MERCHANT, Content.ENCHANTER, Content.BLACKSMITH, Content.DRUID)) {
             var request = new RoomRequest(room.room(), room.exits(), Contents.of(content), room.zone(), room.seed());
             var level = new GeneratedRooms().level(request);
             assertEquals(List.of(content.npc().orElseThrow().id()), level.markers(MarkerKind.NPC).stream().map(Marker::ref).toList());

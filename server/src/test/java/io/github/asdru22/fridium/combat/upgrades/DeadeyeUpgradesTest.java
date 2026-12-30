@@ -12,7 +12,6 @@ import io.github.asdru22.fridium.components.ability.BeamComponent;
 import io.github.asdru22.fridium.components.ability.ChargeComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
-import io.github.asdru22.fridium.components.ability.WireComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
@@ -29,8 +28,6 @@ import io.github.asdru22.fridium.content.abilities.ArrowRainAbility;
 import io.github.asdru22.fridium.content.abilities.ChargedShotAbility;
 import io.github.asdru22.fridium.content.abilities.HeavyArrowAbility;
 import io.github.asdru22.fridium.content.abilities.LightBeamAbility;
-import io.github.asdru22.fridium.content.abilities.TripwireAbility;
-import io.github.asdru22.fridium.content.abilities.WireUpgrade;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.items.TestItems;
@@ -52,7 +49,6 @@ import io.github.asdru22.fridium.systems.ability.ChargeSystem;
 import io.github.asdru22.fridium.systems.ability.HeavyArrowSystem;
 import io.github.asdru22.fridium.systems.ability.HeldLightSystem;
 import io.github.asdru22.fridium.systems.ability.TotemSystem;
-import io.github.asdru22.fridium.systems.ability.WireSystem;
 import io.github.asdru22.fridium.systems.combat.EffectSystem;
 import io.github.asdru22.fridium.systems.combat.HitReactionSystem;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
@@ -84,7 +80,7 @@ class DeadeyeUpgradesTest {
 
     private World systems(Level level) {
         return new World().addSystem(new ChargeSystem(CombatRecord.NONE)).addSystem(new PhysicsSystem(level))
-            .addSystem(new WireSystem(level, hits)).addSystem(new BeamSystem(level, hits))
+            .addSystem(new BeamSystem(level, hits))
             .addSystem(new HeldLightSystem()).addSystem(new ShootInputSystem(hits))
             .addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits))
             .addSystem(new HeavyArrowSystem(level, hits)).addSystem(new ArrowRainSystem(new SplittableRandom(3)))
@@ -490,21 +486,5 @@ class DeadeyeUpgradesTest {
         ArrowRainAbility.rain(world, archer, new Vector2(8, 10), 0.01f, 1);
         pass(3);
         assertEquals(2 * ArrowRainAbility.DAMAGE, lost(foe), 1e-3);
-    }
-
-    @Test
-    void firstShockDoublesOnlyTheFirstHitOfEachWireOnEachFoe() {
-        learn(new FirstShock(2));
-        var foe = foe(8, 10);
-        world.spawn().addComponent(TransformComponent.class, new TransformComponent(8, 10, FLOOR))
-            .addComponent(WireComponent.class, new WireComponent(archer, Combat.abilityHit(archer, 10),
-                List.of(new Vector3(8, 8, FLOOR), new Vector3(8, 12, FLOOR)), false, 6, WireUpgrade.of(archer)));
-        world.update(TICK);
-        assertEquals(20, lost(foe), 1e-3);
-        pass(TripwireAbility.EVERY);
-        assertEquals(10, lost(foe), 1e-3);
-        var late = foe(8, 11);
-        world.update(TICK);
-        assertEquals(20, lost(late), 1e-3);
     }
 }

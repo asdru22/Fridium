@@ -146,8 +146,9 @@ configure(subprojects) {
 }
 
 // The game itself, in three parts that the compiler keeps apart: client uses server, and both use shared. Their classes
-// share one package tree, and a package may have classes in more than one of them.
-['shared', 'server', 'client'].eachWithIndex { name, index ->
+// share one package tree, and a package may have classes in more than one of them. The archive is built like them, but is
+// no part of the game.
+['shared', 'server', 'client', 'archive'].eachWithIndex { name, index ->
   project(":$name") {
     [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 

@@ -30,14 +30,22 @@ public final class HurtingGroundComponent implements Component {
      */
     public final float every;
     /**
-     * Whom it hurt a moment ago.
+     * Whom it hurt a moment ago. Grounds that share one do not add up where they overlap.
      */
-    public final HitWaits waits = new HitWaits();
+    public final HitWaits waits;
 
     public HurtingGroundComponent(Entity owner, Hit hit, float radius, float every) {
+        this(owner, hit, radius, every, new HitWaits());
+    }
+
+    /**
+     * One that shares the {@code waits} of others.
+     */
+    public HurtingGroundComponent(Entity owner, Hit hit, float radius, float every, HitWaits waits) {
         this.owner = owner;
         this.hit = hit;
         this.radius = radius;
         this.every = every;
+        this.waits = waits;
     }
 }

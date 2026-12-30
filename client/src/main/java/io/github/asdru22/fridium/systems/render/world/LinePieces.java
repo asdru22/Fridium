@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The lines that hang over the ground this frame: ropes of grappling hooks and electric wires. Each is cut into short
+ * The lines that hang over the ground this frame: ropes of grappling hooks and beams of light. Each is cut into short
  * pieces, and each piece is placed among the actors and blocks as an actor under it would be, so the line passes behind
  * some and in front of others. Each frame, {@link #clear}, {@link #add} every line before {@link ActorDepth#arrange},
  * then {@link #queue} them after it.

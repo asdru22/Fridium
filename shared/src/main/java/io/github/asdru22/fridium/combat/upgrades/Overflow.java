@@ -23,6 +23,14 @@ public record Overflow(double share, float seconds) implements TotemUpgrade {
         });
     }
 
+    /**
+     * Whatever gave the shield: nothing tells its share from another's.
+     */
+    @Override
+    public void forgotten(Entity self) {
+        self.removeComponent(AbsorbComponent.class);
+    }
+
     @Override
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("share", share * 100, "seconds", (double) seconds);

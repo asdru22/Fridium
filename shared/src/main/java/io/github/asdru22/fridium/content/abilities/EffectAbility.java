@@ -83,4 +83,9 @@ public record EffectAbility(String id, double baseCost, EffectDef effect, float 
         targets.each(world, caster, e -> e.getComponent(StatsComponent.class).ifPresent(stats ->
             e.getComponent(EffectsComponent.class).ifPresent(fx -> fx.apply(stats, effect, seconds, power))));
     }
+
+    @Override
+    public void forgotten(Entity self) {
+        EffectsComponent.end(self, effect);
+    }
 }

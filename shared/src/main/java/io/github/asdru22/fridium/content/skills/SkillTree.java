@@ -200,7 +200,7 @@ public final class SkillTree {
 
     /**
      * What keeps a hero with the skills {@code owned} from unlocking {@code node}, empty if it is {@link #open}: a
-     * rival first, as that is for good, then a missing parent, a missing ability, and the gate.
+     * rival first, as only a reset undoes that, then a missing parent, a missing ability, and the gate.
      */
     public Optional<Shut> shut(SkillNode node, Collection<SkillNode> owned) {
         var rival = lockedBy(node, owned);

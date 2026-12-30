@@ -63,4 +63,12 @@ public interface Ability extends DescriptionArgs {
      * {@link World} iteration, so it may spawn entities.
      */
     void cast(World world, Entity caster, Vector2 target);
+
+    /**
+     * {@code self} forgets this ability: ends what a cast left on it or on a foe, such as a charge or an effect. What it
+     * brought into the world goes without this ({@code Belongings}). Its upgrades are still there. Called outside
+     * {@link World} iteration.
+     */
+    default void forgotten(Entity self) {
+    }
 }

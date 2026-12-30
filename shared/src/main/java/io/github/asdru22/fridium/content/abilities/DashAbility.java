@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
@@ -66,5 +67,19 @@ public final class DashAbility implements Ability {
                 new Passing(DashBlow.of(caster, DAMAGE)), price(caster)));
             caster.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(dir));
         });
+    }
+
+    @Override
+    public void forgotten(Entity self) {
+        stop(self);
+    }
+
+    /**
+     * Ends the dash {@code self} is in the middle of, if it is in one, where it is: it lands on nobody.
+     */
+    static void stop(Entity self) {
+        if (!self.hasComponent(DashComponent.class)) return;
+        self.removeComponent(DashComponent.class);
+        self.getComponent(VelocityComponent.class).ifPresent(v -> v.v.set(0, 0, v.v.z));
     }
 }

@@ -46,4 +46,9 @@ public record BraceAbility(EffectAbility brace) implements Ability {
         caster.getComponent(AbilitiesComponent.class).ifPresent(abilities ->
             abilities.upgrades(BraceUpgrade.class).forEach(upgrade -> upgrade.cast(world, caster)));
     }
+
+    @Override
+    public void forgotten(Entity self) {
+        brace.forgotten(self);
+    }
 }

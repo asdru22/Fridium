@@ -85,6 +85,12 @@ public final class JudgementAbility implements Ability {
             }));
     }
 
+    @Override
+    public void forgotten(Entity self) {
+        self.getComponent(JudgementComponent.class).ifPresent(judgement -> unmark(self, judgement.marked));
+        self.removeComponent(JudgementComponent.class);
+    }
+
     private static void unmark(Entity caster, Entity foe) {
         foe.getComponent(StatsComponent.class).ifPresent(stats -> foe.getComponent(EffectsComponent.class)
             .ifPresent(fx -> fx.end(stats, Effects.MARKED)));

@@ -43,6 +43,10 @@ public interface Content {
      */
     Content BLACKSMITH = new Trader(ContentKind.BLACKSMITH, Npcs.BLACKSMITH);
     /**
+     * The Druid, only ever in a boss's room.
+     */
+    Content DRUID = new Trader(ContentKind.DRUID, Npcs.DRUID);
+    /**
      * A campfire, only ever in a campfire room.
      */
     Content CAMPFIRE = new Rest();
@@ -50,7 +54,7 @@ public interface Content {
     /**
      * Every kind, to be found by {@link #named}.
      */
-    List<Content> ALL = List.of(FIGHT, BOSS, LOOT, MERCHANT, ENCHANTER, BLACKSMITH, CAMPFIRE);
+    List<Content> ALL = List.of(FIGHT, BOSS, LOOT, MERCHANT, ENCHANTER, BLACKSMITH, DRUID, CAMPFIRE);
 
     /**
      * The kind called {@code id}.

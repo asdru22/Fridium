@@ -25,11 +25,14 @@ import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
+import io.github.asdru22.fridium.components.npc.NpcComponent;
+import io.github.asdru22.fridium.components.npc.VisitComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.loot.LootTables;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -364,10 +367,14 @@ class WarlordTest {
      * Chests in what player {@code c} is sent now.
      */
     private static long chestsSeen(BossFight fight, int c) {
+        return seen(fight, c, NetKind.CHEST);
+    }
+
+    private static long seen(BossFight fight, int c, NetKind kind) {
         fight.outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) fight.match.tick(Network.TICK);
         return Arrays.stream(fight.outbox.to(c, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> e.kind == NetKind.CHEST).count();
+            .filter(e -> e.kind == kind).count();
     }
 
     private static void open(BossFight fight, int c, int id) {
@@ -404,5 +411,25 @@ class WarlordTest {
         assertEquals(1, chest.openedBy.size);
         open(fight, 2, id);
         assertEquals(2, chest.openedBy.size);
+    }
+
+    @Test
+    void theDruidIsHiddenAndRefusesWhileHeLivesAndIsThereOnceHeIsDead() {
+        var fight = fight(HeroClass.PALADIN);
+        var druid = fight.match.world().first(NpcComponent.class).orElseThrow();
+        var at = BossFight.pos(druid);
+        BossFight.pos(fight.hero(1)).set(at.x, at.y, 1);
+        assertEquals(0, seen(fight, 1, NetKind.NPC), "hidden");
+        for (int guess = 0; guess < 50; guess++) open(fight, 1, guess);
+        druid.getComponent(NetIdComponent.class).ifPresent(id -> open(fight, 1, id.id()));
+        assertFalse(fight.hero(1).hasComponent(VisitComponent.class), "whoever asks for him anyway");
+
+        var boss = BossFight.health(fight.boss());
+        boss.hurt(boss.current());
+        fight.match.tick(Network.TICK);
+        assertEquals(1, seen(fight, 1, NetKind.NPC));
+        open(fight, 1, druid.getComponent(NetIdComponent.class).orElseThrow().id());
+        assertTrue(fight.hero(1).hasComponent(VisitComponent.class));
+        assertEquals(Npcs.DRUID.id(), fight.outbox.to(1, Protocol.NpcVisit.class).getLast().kind);
     }
 }

@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.abilities;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
+import io.github.asdru22.fridium.ecs.Entity;
 
 import java.util.Map;
 
@@ -17,5 +18,12 @@ public interface AbilityUpgrade extends DescriptionArgs {
     @Override
     default Map<String, Double> args(StatsComponent stats) {
         return Map.of();
+    }
+
+    /**
+     * {@code self} forgets the skill that gave this: ends what this left on it. Called as
+     * {@link Ability#forgotten} is, after it.
+     */
+    default void forgotten(Entity self) {
     }
 }

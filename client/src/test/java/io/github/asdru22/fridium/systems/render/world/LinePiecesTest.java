@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.render.world;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Ground;
 import org.junit.jupiter.api.Test;
@@ -21,25 +22,39 @@ class LinePiecesTest {
     private static final float HEIGHT = 0.4f, H = Level.FLOOR_H + HEIGHT;
     private static final int WALL = 2;
 
+    /**
+     * A piece that only remembers what it was made of.
+     */
+    private record Piece(Vector3 from, Vector3 to, float start, float end, float depth) implements WorldDrawable {
+        @Override
+        public int layer() {
+            return VisualComponent.ACTOR;
+        }
+
+        @Override
+        public void draw(WorldPainter p) {
+        }
+    }
+
     private final IsoView view = new IsoView(0, 0);
 
     /**
      * What the line from {@code from} to {@code to} is drawn as.
      */
-    private List<WireDraw> pieces(Vector3 from, Vector3 to) {
+    private List<Piece> pieces(Vector3 from, Vector3 to) {
         var depths = new ActorDepth(LEVEL, view);
         var lines = new LinePieces(LEVEL);
-        lines.add(from, to, HEIGHT, WireDraw::new, depths);
+        lines.add(from, to, HEIGHT, Piece::new, depths);
         depths.arrange();
         var queue = new ArrayList<WorldDrawable>();
         lines.queue(depths, queue);
-        return queue.stream().map(WireDraw.class::cast).toList();
+        return queue.stream().map(Piece.class::cast).toList();
     }
 
     /**
      * Depth of the wall's lowest block over the floor right beside {@code piece}.
      */
-    private float beside(WireDraw piece) {
+    private float beside(Piece piece) {
         float f = piece.from().x + (piece.to().x - piece.from().x) * (piece.start() + piece.end()) / 2;
         return view.depth(new Vector3(Ground.tile(f), WALL, Level.FLOOR_H));
     }
@@ -63,16 +78,6 @@ class LinePiecesTest {
                 assertTrue(piece.depth() > beside(piece), "in front, " + off + " off");
             for (var piece : pieces(new Vector3(2, WALL + 0.5f + off, H), new Vector3(5, WALL + 0.5f + off, H)))
                 assertTrue(piece.depth() < beside(piece), "behind, " + off + " off");
-        }
-    }
-
-    @Test
-    void aWireHangsFromItsPegsAndNeverBendsFar() {
-        for (int steps = 1; steps < 60; steps++) {
-            for (int shape = 0; shape < 40; shape++) {
-                assertEquals(0, WireDraw.off(0, steps, shape));
-                for (int i = 1; i < steps; i++) assertTrue(Math.abs(WireDraw.off(i, steps, shape)) <= 2);
-            }
         }
     }
 }

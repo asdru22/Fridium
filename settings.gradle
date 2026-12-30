@@ -6,3 +6,5 @@ plugins {
 // You can remove Strings from the list and reload the Gradle project
 // if you want to temporarily disable a subproject.
 include 'lwjgl3', 'client', 'server', 'shared'
+// Code the game no longer uses, kept compiling (archive/README.md). Nothing depends on it.
+include 'archive'

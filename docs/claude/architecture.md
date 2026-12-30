@@ -10,6 +10,8 @@ The game is three Gradle modules over one package tree, so a package may have cl
 - `server`: `server/` and what only it runs: most systems of the rules, and components nothing else reads.
 - `client`: `Main`, screens, `ui/`, `looks/`, `render/`, `audio/`, `editor/`, `launch/`, `systems/render`, the client's half of `systems/net`, and components only it has.
 
+`archive` is no part of the game: what was taken out of it but is worth keeping, with its tests and assets. Nothing may use it.
+
 When the compiler does not find a class of a higher module, move that class down if both sides need it (its package stays), else the code that wants it is on the wrong side.
 
 Tests are in the lowest module that has all they use; what tests of several modules share is in `src/testFixtures`. Tests that read assets run in their module's folder (`../assets`).

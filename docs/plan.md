@@ -290,4 +290,4 @@ comment of `ArcherSkills`, which still points to `docs/plan-archer.md`.
 
 ## Sprites still to draw
 
-The keg (now `missing_entity.png`) and the Druid (now the blacksmith's).
+The Druid (now the blacksmith's).

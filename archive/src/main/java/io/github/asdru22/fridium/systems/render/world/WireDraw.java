@@ -4,7 +4,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.render.VisualComponent;
-import io.github.asdru22.fridium.render.Palette;
 
 /**
  * A piece of an electric wire between two pegs, from {@code start} to {@code end} of the way from {@code from} to
@@ -12,6 +11,13 @@ import io.github.asdru22.fridium.render.Palette;
  * Its first and last piece have a peg at their end.
  */
 record WireDraw(Vector3 from, Vector3 to, float start, float end, float depth) implements WorldDrawable {
+    /**
+     * The wire, the glow around it, and the pegs it hangs from with their outline. In the game they were in {@code Palette}.
+     */
+    private static final Color WIRE = new Color(0.93f, 1f, 1f, 1f);
+    private static final Color WIRE_GLOW = new Color(0.25f, 0.65f, 1f, 0.5f);
+    private static final Color WIRE_PEG = new Color(0.62f, 0.66f, 0.76f, 1f);
+    private static final Color WIRE_PEG_EDGE = new Color(0.16f, 0.17f, 0.24f, 1f);
     /**
      * Blocks over the ground the wire hangs.
      */
@@ -54,7 +60,7 @@ record WireDraw(Vector3 from, Vector3 to, float start, float end, float depth) i
                 }
                 float px = x + Math.round((float) dx * i / steps), py = y + Math.round((float) dy * i / steps);
                 p.fill(flat ? px : px + low, flat ? py + low : py, flat ? 1 : high - low + 1, flat ? high - low + 1 : 1,
-                    glow ? Palette.WIRE_GLOW : Palette.WIRE);
+                    glow ? WIRE_GLOW : WIRE);
             }
         }
         if (start <= 0) peg(p, x, y);
@@ -67,9 +73,9 @@ record WireDraw(Vector3 from, Vector3 to, float start, float end, float depth) i
      */
     private static void peg(WorldPainter p, float x, float y) {
         int height = Math.round(HEIGHT * 2 * Iso.UNIT);
-        p.fill(x - 1, y - height - 1, 3, height + 3, Palette.WIRE_PEG_EDGE);
-        p.fill(x, y - height, 1, height + 1, Palette.WIRE_PEG);
-        p.fill(x, y + 1, 1, 1, Palette.WIRE);
+        p.fill(x - 1, y - height - 1, 3, height + 3, WIRE_PEG_EDGE);
+        p.fill(x, y - height, 1, height + 1, WIRE_PEG);
+        p.fill(x, y + 1, 1, 1, WIRE);
     }
 
     /**

@@ -28,10 +28,11 @@ public final class Abilities {
     public static final Ability DASH = add(new DashAbility());
     public static final Ability INTERCEPT = add(new LeapAbility());
     public static final Ability GRAPPLING_HOOK = add(new HookAbility());
-    public static final Ability TRIPWIRE = add(new TripwireAbility("tripwire", Effects.TRIPWIRE,
-        TripwireAbility.SHOTS));
-    public static final Ability ELECTRIC_FIELD = add(new TripwireAbility("electric_field", Effects.ELECTRIC_FIELD,
-        TripwireAbility.FIELD_SHOTS));
+    public static final KegAbility POWDER_KEG = add(new KegAbility("powder_keg", 1, 35, 3, 10, false));
+    /**
+     * The Trapper's Powder Keg. Its kegs wait longer, or with the cooldown two sets would hardly ever stand together.
+     */
+    public static final KegAbility MINEFIELD = add(new KegAbility("minefield", 3, 21, 2, 20, true));
     /**
      * The Skirmisher's Arrow Rain: drops nothing itself, but for a while each shot does.
      */

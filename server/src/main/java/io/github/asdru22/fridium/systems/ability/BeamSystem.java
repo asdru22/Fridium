@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.combat.ManaDrain;
+import io.github.asdru22.fridium.combat.StruckThings;
 import io.github.asdru22.fridium.components.ability.BeamComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
@@ -22,7 +23,7 @@ import io.github.asdru22.fridium.ecs.World;
 
 /**
  * Server side: shines each {@link BeamComponent}: turns it toward its hero's aim, no faster than it may, lets it grow, takes
- * its mana, and hurts the foes in it every so often. Its hits neither grant invulnerability frames nor meet any, so they shield
+ * its mana, and hurts the foes in it every so often, which also strikes its hero's own things ({@link StruckThings}). Its hits neither grant invulnerability frames nor meet any, so they shield
  * no foe from other attacks. It ends as its hero clicks to attack, which makes no attack, without the mana, with a
  * change of weapon or with its hero's death; one through a door has a new body, which never had it. Add it after what
  * moves the hero and before anything that attacks.
@@ -77,6 +78,7 @@ public final class BeamSystem implements GameSystem {
             if (hits.followUp(hero, foe, hit, beam.dir, 0) != Hit.Result.LANDED) return;
             for (var upgrade : BeamUpgrade.of(hero)) upgrade.struck(hero, foe);
         });
+        StruckThings.strike(world, hero, path::touches);
     }
 
     /**

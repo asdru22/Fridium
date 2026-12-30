@@ -403,11 +403,6 @@ public final class Protocol {
          */
         public float[] hook;
         /**
-         * For an electric wire ({@link io.github.asdru22.fridium.components.ability.WireComponent}): the f, g and h of
-         * each point it runs through, one after the other, the first once more at the end for a field. Null for anything else.
-         */
-        public float[] wire;
-        /**
          * For a mob that announced a rush ({@link io.github.asdru22.fridium.components.combat.RushComponent}): where it
          * will stop, how far to each side of its line it hits, in tiles, and how far it is wound up, from 0 to 1 once it
          * runs. 0 width otherwise.
@@ -496,7 +491,7 @@ public final class Protocol {
 
     /**
      * Server to one client: its skill points left and the ids of the skills it unlocked, in unlock order. Sent with
-     * each {@link Welcome} and after every unlock.
+     * each {@link Welcome}, after every unlock and after a {@link ResetSkills}.
      */
     public static final class SkillState {
         public int points;
@@ -769,6 +764,14 @@ public final class Protocol {
          * The item as the last {@link InventoryState} had it.
          */
         public ItemData item;
+    }
+
+    /**
+     * Client to server: have the Druid with network id {@link #npc} reset the player's skill tree. A {@link SkillState}
+     * answers it, unless there is no skill to forget.
+     */
+    public static final class ResetSkills implements FromClient {
+        public int npc;
     }
 
     /**

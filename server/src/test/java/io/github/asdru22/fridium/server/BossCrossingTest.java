@@ -9,12 +9,14 @@ import io.github.asdru22.fridium.components.inventory.ChestComponent;
 import io.github.asdru22.fridium.components.level.DoorComponent;
 import io.github.asdru22.fridium.components.level.SpawnMarkerComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.components.npc.NpcComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
+import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.level.Pillars;
@@ -274,6 +276,41 @@ class BossCrossingTest {
     private boolean chestShut() {
         return matches.match().world().first(ChestComponent.class).orElseThrow()
             .getComponent(ChestComponent.class).orElseThrow().shut;
+    }
+
+    /**
+     * Whether the boss still keeps the Druid away.
+     */
+    private boolean druidAway() {
+        var druid = matches.match().world().first(NpcComponent.class).orElseThrow()
+            .getComponent(NpcComponent.class).orElseThrow();
+        assertSame(Npcs.DRUID, druid.def);
+        return druid.shut;
+    }
+
+    @Test
+    void theDruidIsAwayAfterAReloadInTheFightAndThereAfterOneOnceTheBossIsDead() {
+        atTheCampfire();
+        cross(BOSS);
+        assertTrue(druidAway());
+        reload();
+        assertTrue(druidAway());
+        killMobs(1);
+        matches.tick(Network.TICK);
+        assertFalse(druidAway());
+        reload();
+        assertFalse(druidAway());
+        assertEquals(1, npcsSeen());
+    }
+
+    /**
+     * NPCs in what Ann is sent now.
+     */
+    private long npcsSeen() {
+        outbox.clear();
+        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) matches.tick(Network.TICK);
+        return Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
+            .filter(e -> e.kind == NetKind.NPC).count();
     }
 
     /**

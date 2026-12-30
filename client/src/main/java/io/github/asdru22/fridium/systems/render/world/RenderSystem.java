@@ -35,7 +35,6 @@ import io.github.asdru22.fridium.components.render.ShadowComponent;
 import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
-import io.github.asdru22.fridium.components.render.WireLineComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -165,9 +164,6 @@ public final class RenderSystem implements GameSystem, Disposable {
         world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> flat.indicator(d.floor, t));
         world.each(LinkLinesComponent.class, TransformComponent.class,
             (lines, t) -> lines.ends.forEach(end -> flat.link(t.pos, end)));
-        world.each(WireLineComponent.class, wire -> {
-            if (wire.closed()) flat.field(wire.corners);
-        });
         domes.begin();
         world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> domes.queue(d, t.pos.x, t.pos.y,
             flat.surface(t.pos.x, t.pos.y, t.pos.z + Collision.STEP_UP), view, queue));
@@ -178,19 +174,12 @@ public final class RenderSystem implements GameSystem, Disposable {
         lines.clear();
         world.each(HookLineComponent.class, TransformComponent.class, (hook, t) ->
             lines.add(over(t.pos, HookComponent.HEIGHT), hook.head, HookComponent.HEIGHT, HookDraw::new, actorDepth));
-        world.each(WireLineComponent.class, this::addWire);
         world.each(BeamLineComponent.class, TransformComponent.class, this::addBeam);
         actorDepth.arrange();
         lines.queue(actorDepth, queue);
         world.eachEntity(TransformComponent.class, VisualComponent.class, this::queueEntity);
         queue.sort(ORDER);
         draw();
-    }
-
-    private void addWire(WireLineComponent wire) {
-        for (int i = 1; i < wire.corners.size(); i++)
-            lines.add(over(wire.corners.get(i - 1), WireDraw.HEIGHT), over(wire.corners.get(i), WireDraw.HEIGHT),
-                WireDraw.HEIGHT, WireDraw::new, actorDepth);
     }
 
     private void addBeam(BeamLineComponent beam, TransformComponent t) {

@@ -82,12 +82,27 @@ public final class Hero {
     }
 
     /**
-     * Gives the hero the perks its skills now have, after one was unlocked; its stats and abilities got theirs as it was
-     * ({@link SkillsComponent#unlock}).
+     * Gives the hero the perks its skills now have, after one was unlocked or all were forgotten; its stats and abilities
+     * got theirs as it was ({@link SkillsComponent#unlock}), or lost them ({@link #forgetSkills}).
      */
     public static void skillsChanged(Entity hero) {
         hero.getComponent(SkillsComponent.class).ifPresent(skills -> hero.getComponent(PerksComponent.class)
             .ifPresent(perks -> perks.add(SkillsComponent.class, skills.perks().toArray(Perk[]::new))));
+    }
+
+    /**
+     * Resets the hero's skill tree ({@link SkillsComponent#reset}) and takes from it what the skills gave: their stats,
+     * abilities and perks, and what these left on it, such as a charge or an effect. Its cooldowns run on. Its health and
+     * mana are for {@link #maximaChanged}. Call outside {@link World} iteration.
+     */
+    public static void forgetSkills(Entity hero) {
+        hero.getComponent(SkillsComponent.class).ifPresent(skills -> {
+            skills.perks().forEach(perk -> perk.takenOff(hero));
+            hero.getComponent(AbilitiesComponent.class).ifPresent(abilities -> abilities.forget(hero));
+            hero.getComponent(StatsComponent.class).ifPresent(StatsComponent::forgetSkills);
+            skills.reset();
+            skillsChanged(hero);
+        });
     }
 
     /**
@@ -139,7 +154,8 @@ public final class Hero {
     }
 
     /**
-     * Gives the hero the health and mana maxima its stats now say, after a worn item or an unlocked skill changed them.
+     * Gives the hero the health and mana maxima its stats now say, after a worn item or a skill changed them. More than
+     * before gives nothing to fill them with.
      */
     public static void maximaChanged(Entity hero) {
         hero.getComponent(StatsComponent.class).ifPresent(stats -> {

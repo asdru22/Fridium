@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * Places what lies flat on the ground for {@link RenderSystem}: entity shadows, {@link AreaIndicatorComponent} rings,
- * lines between linked mobs, lanes of rushing mobs, areas of slamming ones, electric fields and swing previews. A shadow, ring, line or preview over tiles of different heights splits into one piece per tile, each on that
+ * lines between linked mobs, lanes of rushing mobs, areas of slamming ones and swing previews. A shadow, ring, line or preview over tiles of different heights splits into one piece per tile, each on that
  * tile's top. Those on the floor wait here, drawn in one go after the floor layer and before the rest; those on raised
  * tiles go to the system's sorted queue, to sort with the actors just before what stands there, so the blocks of a hill
  * in front of them still hide them. Shadows, rings and previews are cut off where the map ends
@@ -50,10 +50,6 @@ final class ShadowQueue {
      * Opacity of a rush's lane, and of the part of it the mob is wound up for.
      */
     private static final float LANE_ALPHA = 0.25f, LANE_CHARGED = 0.55f;
-    /**
-     * Opacity of the ground inside an electric field.
-     */
-    private static final float FIELD_ALPHA = 0.22f;
     /**
      * Tiles from its end where a rushing mob's lane is gone.
      */
@@ -217,22 +213,6 @@ final class ShadowQueue {
                     .add(new PreviewDraw(part, top, Palette.RUSH_LANE, alpha, depth));
             }
         });
-    }
-
-    /**
-     * Queues the ground inside an electric field, whose first three {@code corners} are those of a triangle.
-     */
-    void field(List<Vector3> corners) {
-        Vector3 a = corners.get(0), b = corners.get(1), c = corners.get(2);
-        float h = Math.max(a.z, Math.max(b.z, c.z)) + Collision.STEP_UP;
-        float[] inside = {a.x, a.y, b.x, b.y, c.x, c.y};
-        eachTile(Math.min(a.x, Math.min(b.x, c.x)), Math.min(a.y, Math.min(b.y, c.y)),
-            Math.max(a.x, Math.max(b.x, c.x)), Math.max(a.y, Math.max(b.y, c.y)), h, (tf, tg, top) -> {
-                if (level.solid(tf, tg) || top > h) return;
-                var part = TileCut.cut(inside, tf, tg);
-                if (part.length > 0) (top > Level.FLOOR_H ? raised : floor).add(
-                    new PreviewDraw(part, top, Palette.WIRE_GLOW, FIELD_ALPHA, pieceDepth(tf, tg, top, PREVIEW_BIAS)));
-            });
     }
 
     /**

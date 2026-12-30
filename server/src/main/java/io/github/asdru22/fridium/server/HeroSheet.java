@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
@@ -99,7 +100,7 @@ final class HeroSheet {
     }
 
     /**
-     * Read only, for state messages: change skills through {@link #unlockSkill}.
+     * Read only, for state messages: change skills through {@link #unlockSkill} and {@link #resetSkills}.
      */
     SkillsComponent skills() {
         return skills;
@@ -242,6 +243,18 @@ final class HeroSheet {
             && skills.unlockById(id, stats.get(), abilities.get());
         if (unlocked) Hero.skillsChanged(body);
         return unlocked ? EnumSet.of(Part.SKILLS) : EnumSet.noneOf(Part.class);
+    }
+
+    /**
+     * Forgets every skill and gives back the points each cost ({@link Hero#forgetSkills}); without any, nothing changes.
+     * What the hero's living {@code body} brought into {@code world}, its pets and totems too, goes with them, that of
+     * artefacts as well. {@link #refresh} then brings its maxima in line. Call outside {@link World} iteration.
+     */
+    Set<Part> resetSkills(World world, Entity body) {
+        if (skills.spent() == 0) return EnumSet.noneOf(Part.class);
+        Hero.forgetSkills(body);
+        Belongings.despawn(world, body);
+        return EnumSet.of(Part.SKILLS);
     }
 
     /**

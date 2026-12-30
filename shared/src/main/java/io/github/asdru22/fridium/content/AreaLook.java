@@ -44,9 +44,13 @@ public record AreaLook(int outline, int fill, boolean pulse) implements AreaShap
      */
     public static final AreaLook TRAP = new AreaLook(0xFFE34DFF, 0xFFE34D48, false);
     /**
-     * Bright blue, filled: where electricity bursts.
+     * Orange, filled strongly: where a keg of powder blew up.
      */
-    public static final AreaLook SHOCK = new AreaLook(0x9FE8FFFF, 0x4DB8FF90, true);
+    public static final AreaLook BLAST = new AreaLook(0xFFE08AFF, 0xFF8A1F90, false);
+    /**
+     * Dark orange, filled: ground that burns foes on it.
+     */
+    public static final AreaLook BURNING = new AreaLook(0xE0521FFF, 0xE0521F48, true);
 
     /**
      * Steel grey, filled: where arrows burst.

@@ -88,11 +88,13 @@ final class MarkerSpawner {
     }
 
     /**
-     * Spawns the level's NPCs. Always as the map says, as chests: nothing ever happens to one.
+     * Spawns the level's NPCs. Always as the map says, as chests: nothing ever happens to one. Where there is a boss
+     * they come only once it is dead.
      */
     void spawnNpcs() {
+        var bosses = BossMarkers.of(level);
         for (var at : level.markers(MarkerKind.NPC))
-            placed(at, Npc.spawn(world, Npcs.get(at.ref()), at.f(), at.g()));
+            placed(at, Npc.spawn(world, Npcs.get(at.ref()), bosses, at.f(), at.g()));
     }
 
     /**

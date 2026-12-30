@@ -107,6 +107,11 @@ public final class ProjectileComponent implements Component {
      */
     public boolean harmless;
     /**
+     * Whether it strikes foes only and flies past its shooter's own things that wait to be struck
+     * ({@link StruckComponent}).
+     */
+    public boolean foesOnly;
+    /**
      * Seconds stuck in the floor; negative while flying.
      */
     public float stuck = -1;

@@ -8,7 +8,7 @@ import java.util.List;
  */
 public sealed interface Shut {
     /**
-     * {@code rival}, unlocked, keeps the skill locked for good.
+     * {@code rival}, unlocked, keeps the skill locked until the whole tree is reset.
      */
     record Rival(SkillNode rival) implements Shut {
     }

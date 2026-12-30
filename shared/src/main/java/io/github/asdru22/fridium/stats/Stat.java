@@ -115,17 +115,17 @@ public enum Stat {
      */
     BRACE_POWER(SKILL, 0),
     /**
-     * Tiles added to the longest a Tripwire can be, and each side of an Electric Field.
+     * Tiles added to how far the blast of each keg reaches, of Powder Keg and Minefield alike.
      */
-    TRIPWIRE_LENGTH(SKILL, 0),
+    KEG_REACH(SKILL, 0),
     /**
-     * Seconds added to the time a Tripwire or an Electric Field stays.
+     * Tiles added to how far away kegs can be placed.
      */
-    TRIPWIRE_SECONDS(SKILL, 0),
+    KEG_RANGE(SKILL, 0),
     /**
-     * Percent added to the damage of Tripwire, whatever version of it, before {@link #ABILITY_DAMAGE}.
+     * Percent added to the damage of each keg, whatever version of Powder Keg placed it, before {@link #ABILITY_DAMAGE}.
      */
-    TRIPWIRE_POWER(SKILL, 0),
+    KEG_POWER(SKILL, 0),
     /**
      * Percent taken off the cooldown of abilities and active artefacts: 10 makes them ready again 10% sooner. At most
      * 80, so nothing becomes free to spam.

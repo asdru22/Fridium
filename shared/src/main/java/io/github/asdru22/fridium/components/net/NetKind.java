@@ -59,7 +59,7 @@ public enum NetKind {
      */
     CAMPFIRE,
     /**
-     * An electric wire near the ground, running through the points in {@code wire}.
+     * A keg of powder standing on the floor.
      */
-    WIRE
+    KEG
 }

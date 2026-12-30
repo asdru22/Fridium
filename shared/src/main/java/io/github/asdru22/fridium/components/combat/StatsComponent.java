@@ -35,6 +35,13 @@ public final class StatsComponent implements Component {
         skills.addChild(skill);
     }
 
+    /**
+     * Takes away the modifiers of every skill.
+     */
+    public void forgetSkills() {
+        skills.clearChildren();
+    }
+
     public StatsComponent with(Stat stat, double value) {
         base.put(stat, value);
         return this;
