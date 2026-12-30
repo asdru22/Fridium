@@ -90,7 +90,7 @@ final class LevelState {
     /**
      * The room {@code saved} kept, with the {@code seed} it had.
      *
-     * @throws IllegalArgumentException if it names an item, block or decoration that does not exist
+     * @throws IllegalArgumentException if it names an item or block that does not exist
      */
     static LevelState restore(long seed, GameSave.SavedRoom saved) {
         var state = new LevelState(seed);
@@ -99,7 +99,7 @@ final class LevelState {
             for (var uid : chest.openedBy) state.open(new Tile(chest.f, chest.g), uid);
         for (var fire : saved.campfires)
             for (var uid : fire.usedBy) state.warm(new Tile(fire.f, fire.g), uid);
-        for (var at : saved.changes) state.change(TileChange.of(at.f, at.g, at.blocks, at.deco));
+        for (var at : saved.changes) state.change(TileChange.of(at.f, at.g, at.blocks));
         if (saved.contents != null) state.contents = RoomContents.restore(saved.contents);
         state.pin = saved.source;
         state.offerRolls = saved.offerRolls;
@@ -271,7 +271,6 @@ final class LevelState {
         saved.f = change.f();
         saved.g = change.g();
         saved.blocks = change.blockIds();
-        saved.deco = change.decoId();
         return saved;
     }
 

@@ -1,6 +1,8 @@
 {
+"format": 3,
 "width": 16,
 "height": 16,
+"room": null,
 "tiles": [ "", "grass", "grass wall", "grass grass" ],
 "rows": [
 	"1111111111111111",
@@ -20,8 +22,6 @@
 	"1111111111111111",
 	"1111111111111111"
 ],
-"decos": null,
-"decoRows": null,
 "pools": [],
 "markers": [
 	{ "kind": "hero", "f": 6, "g": 7 },

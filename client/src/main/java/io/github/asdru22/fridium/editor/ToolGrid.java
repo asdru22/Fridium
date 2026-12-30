@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * A column of every {@link Tool} in the palette, grouped under its {@link Tool#group heading}, along the right edge
- * of the window so it can stay open while building. It lists the session's tools as they are, so a block, decoration
+ * of the window so it can stay open while building. It lists the session's tools as they are, so a block
  * or other thing registered in content shows up here with no change. Opened and closed with I; the wheel scrolls it
  * when it is taller than the room it has. Sizes are in font pixels unless named otherwise.
  */

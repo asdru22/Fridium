@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.strings.Txt;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -33,7 +34,7 @@ interface Tool {
     boolean shows(EditorMap map, BlockPicker.Hit hit);
 
     /**
-     * Whether {@code hit} points at the top face of its tile's top block, where decorations and markers sit.
+     * Whether {@code hit} points at the top face of its tile's top block, where markers sit.
      */
     static boolean onTop(EditorMap map, BlockPicker.Hit hit) {
         return hit.face() == BlockPicker.Face.TOP && hit.index() == map.stack(hit.f(), hit.g()).size() - 1;
@@ -69,10 +70,15 @@ interface Tool {
 
         /**
          * The place in the stack at (f, g), bottom 0, that a block put down here goes in: the one above the block hit
-         * on its top face, or level with it next to a side face.
+         * on its top face, or level with it next to a side face. On a {@link BlockDef#flat flat} block it is that
+         * one's own place, which {@code map} tells.
          */
-        int slot() {
-            return hit.index() + (hit.face() == BlockPicker.Face.TOP ? 1 : 0);
+        int slot(EditorMap map) {
+            if (hit.face() != BlockPicker.Face.TOP) return hit.index();
+            var stack = map.stack(hit.f(), hit.g());
+            // The hit is of the last frame, and the block it points at may have been taken away since.
+            boolean flat = !hit.ground() && hit.index() < stack.size() && stack.get(hit.index()).block().flat();
+            return hit.index() + (flat ? 0 : 1);
         }
     }
 

@@ -18,7 +18,7 @@ final class MapFill {
      * Raise it with any change that fills the same map for the same request differently, so a saved room's state, kept
      * by marker tile, is dropped rather than applied to other mobs.
      */
-    static final int VERSION = 4;
+    static final int VERSION = 5;
     /**
      * Name of the pool of a place for the zone's boss. What the pool itself holds, a boss too, shows in the editor, and
      * appears where the map is played on its own.
@@ -39,7 +39,7 @@ final class MapFill {
 
         var b = Level.builder(map.width(), map.height());
         for (int f = 0; f < map.width(); f++)
-            for (int g = 0; g < map.height(); g++) b.column(f, g, map.column(f, g)).deco(f, g, map.deco(f, g));
+            for (int g = 0; g < map.height(); g++) b.column(f, g, map.column(f, g));
         for (var pool : map.pools()) if (!pool.name().equals(BOSS) && !pool.name().equals(boss.name())) b.pool(pool);
         if (names(filled, boss.name())) b.pool(boss);
         filled.forEach(b::mark);

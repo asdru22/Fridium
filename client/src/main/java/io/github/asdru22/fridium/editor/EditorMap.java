@@ -4,7 +4,6 @@ import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.blocks.Edge;
-import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
@@ -17,11 +16,12 @@ import java.util.*;
 
 /**
  * The map the creative mode edits: a canvas of tiles larger than the level, so it can grow in any direction, each a
- * stack of blocks; at most one {@link DecoDef decoration} and one {@link Marker} per tile; the spawn pools mob markers name, each an enemy weight
+ * stack of blocks; at most one {@link Marker} per tile; the spawn pools mob markers name, each an enemy weight
  * table; and where in a run the map may go, if anywhere ({@link RoomPlacement}). {@link #toLevel} cuts the canvas down to what was built. A block taken from under others leaves
  * {@link Blocks#AIR}, so those float; a stack is never topped by air, as {@link Level} needs. A block that joins its
  * neighbours, such as a path, does so as it is put down, and those around it as one comes or goes ({@link #joined}).
- * Those of a loaded map stay as they were saved until then.
+ * Those of a loaded map stay as they were saved until then. What is {@link BlockDef#flat flat}, such as a bush, makes way
+ * for whatever is put on it, and goes with the block it lies on.
  */
 public final class EditorMap {
     /**
@@ -46,7 +46,6 @@ public final class EditorMap {
     private final int height;
     private final List<List<BlockState>> columns;
     private final Map<Integer, Marker> markers = new LinkedHashMap<>();
-    private final Map<Integer, DecoDef> decos = new LinkedHashMap<>();
     /**
      * Each pool's weight per enemy, by name, in the order they were made; a weight is at least 1.
      */
@@ -83,10 +82,7 @@ public final class EditorMap {
             Math.max(MIN_CANVAS, level.height() + 2 * MARGIN));
         int df = (map.width - level.width()) / 2, dg = (map.height - level.height()) / 2;
         for (int f = 0; f < level.width(); f++) {
-            for (int g = 0; g < level.height(); g++) {
-                map.column(f + df, g + dg).addAll(level.column(f, g));
-                map.decorate(f + df, g + dg, level.deco(f, g));
-            }
+            for (int g = 0; g < level.height(); g++) map.column(f + df, g + dg).addAll(level.column(f, g));
         }
         for (var pool : level.pools()) {
             var weights = new LinkedHashMap<EnemyDef, Integer>();
@@ -134,19 +130,23 @@ public final class EditorMap {
     }
 
     /**
-     * Stacks {@code block} on tile (f, g), {@link #joined}. False, changing nothing, outside the canvas, on a stack
-     * that is full or topped by a block that {@link BlockDef#capsStack caps} it.
+     * Stacks {@code block} on tile (f, g), {@link #joined}, as {@link #placeAt} does. False, changing nothing, where it
+     * cannot go.
      */
     public boolean place(int f, int g, BlockState block) {
-        if (!inside(f, g)) return false;
-        var stack = column(f, g);
-        if (stack.size() >= MAX_STACK || !stack.isEmpty() && stack.getLast().block().capsStack()) return false;
-        put(f, g, stack.size(), block);
-        return true;
+        return inside(f, g) && placeAt(f, g, ground(column(f, g)), block);
     }
 
     /**
-     * Takes the top block off tile (f, g), and its decoration with the last block; false if it has none.
+     * How many blocks {@code stack} has without a {@link BlockDef#flat flat} one on top: the place of whatever is put on
+     * it.
+     */
+    private static int ground(List<BlockState> stack) {
+        return !stack.isEmpty() && stack.getLast().block().flat() ? stack.size() - 1 : stack.size();
+    }
+
+    /**
+     * Takes the top block off tile (f, g); false if it has none.
      */
     public boolean breakTop(int f, int g) {
         return inside(f, g) && breakAt(f, g, column(f, g).size() - 1);
@@ -154,20 +154,20 @@ public final class EditorMap {
 
     /**
      * Takes block {@code index} (bottom is 0) off tile (f, g). Under other blocks it leaves {@link Blocks#AIR}, so
-     * they float where they are; on top, the air under it goes too. The decoration goes with the last block. False if
-     * there is no such block, or it is air.
+     * they float where they are; on top, the air under it goes too. What lies {@link BlockDef#flat flat} on it goes
+     * with it. False if there is no such block, or it is air.
      */
     public boolean breakAt(int f, int g, int index) {
         if (!inside(f, g)) return false;
         var stack = column(f, g);
         if (index < 0 || index >= stack.size() || stack.get(index).block().air()) return false;
+        if (index + 1 < stack.size() && stack.get(index + 1).block().flat()) stack.remove(index + 1);
         if (index < stack.size() - 1) {
             joinAround(f, g, index, stack.set(index, Blocks.AIR.state()));
             return true;
         }
         var taken = stack.removeLast();
         while (!stack.isEmpty() && stack.getLast().block().air()) stack.removeLast();
-        if (stack.isEmpty()) decos.remove(index(f, g));
         joinAround(f, g, index, taken);
         return true;
     }
@@ -175,8 +175,10 @@ public final class EditorMap {
     /**
      * Height at which {@code block} would go if put in place {@code slot} (bottom is 0) of tile (f, g): into that
      * place if it is air; above the stack, floating over air put under it, if the place is higher than the stack;
-     * else, the place being taken, on top of the stack. NaN where it cannot go: outside the canvas, a half block under
-     * others, past {@link #MAX_STACK}, or over a block that {@link BlockDef#capsStack caps} the stack.
+     * else, the place being taken, on top of the stack. A {@link BlockDef#flat flat} block on top makes way for it, and
+     * a flat one itself never floats. NaN where it cannot go: outside the canvas, a half or flat block under
+     * others, past {@link #MAX_STACK}, a flat one over a hole or where the same lies already, or anything else over a
+     * block that {@link BlockDef#capsStack caps} the stack.
      */
     public float landing(int f, int g, int slot, BlockDef block) {
         if (!inside(f, g)) return Float.NaN;
@@ -187,10 +189,12 @@ public final class EditorMap {
             for (int i = 0; i < slot; i++) h += stack.get(i).block().height();
             return h;
         }
-        int at = Math.max(slot, stack.size());
-        if (at >= MAX_STACK || !stack.isEmpty() && stack.getLast().block().capsStack()) return Float.NaN;
+        int ground = ground(stack), at = indexFor(stack, slot, block);
+        if (at >= MAX_STACK) return Float.NaN;
+        if (block.flat() ? ground == 0 || ground < stack.size() && stack.getLast().block() == block
+            : ground > 0 && stack.get(ground - 1).block().capsStack()) return Float.NaN;
         // Every place under the top holds a whole block or air, so each added air place is one block tall.
-        return top(f, g) + (at - stack.size());
+        return top(f, g) + (at - ground);
     }
 
     /**
@@ -200,17 +204,20 @@ public final class EditorMap {
     public boolean placeAt(int f, int g, int slot, BlockState block) {
         if (Float.isNaN(landing(f, g, slot, block.block()))) return false;
         var stack = column(f, g);
-        while (stack.size() < slot) stack.add(Blocks.AIR.state());
-        put(f, g, indexFor(stack, slot), block);
+        int index = indexFor(stack, slot, block.block());
+        if (index >= stack.size() && ground(stack) < stack.size()) stack.removeLast();
+        while (stack.size() < index) stack.add(Blocks.AIR.state());
+        put(f, g, index, block);
         return true;
     }
 
     /**
-     * Where in {@code stack} a block meant for place {@code slot} goes: there if it is a gap or above the stack, else on
-     * top.
+     * Where in {@code stack} {@code block}, meant for place {@code slot}, goes: there if it is a gap or above the stack,
+     * else on top.
      */
-    private static int indexFor(List<BlockState> stack, int slot) {
-        return fillsGap(stack, slot) ? slot : Math.max(slot, stack.size());
+    private static int indexFor(List<BlockState> stack, int slot, BlockDef block) {
+        if (fillsGap(stack, slot)) return slot;
+        return block.flat() ? ground(stack) : Math.max(slot, ground(stack));
     }
 
     /**
@@ -219,7 +226,7 @@ public final class EditorMap {
      * Only blocks at the same height join.
      */
     public BlockState joined(int f, int g, int slot, BlockState block) {
-        return inside(f, g) ? fitting(f, g, indexFor(column(f, g), slot), block) : block;
+        return inside(f, g) ? fitting(f, g, indexFor(column(f, g), slot, block.block()), block) : block;
     }
 
     private BlockState fitting(int f, int g, int index, BlockState block) {
@@ -232,7 +239,8 @@ public final class EditorMap {
     }
 
     /**
-     * Makes {@code block} block {@code index} of tile (f, g), in a gap or on top, and joins it and those around it.
+     * Makes {@code block} block {@code index} of tile (f, g), in a gap, on top or in place of what lies flat there, and
+     * joins it and those around it.
      */
     private void put(int f, int g, int index, BlockState block) {
         var stack = column(f, g);
@@ -273,7 +281,7 @@ public final class EditorMap {
         for (var c : columns) cols.add(new ArrayList<>(c));
         var poolCopy = new LinkedHashMap<String, Map<EnemyDef, Integer>>();
         pools.forEach((name, weights) -> poolCopy.put(name, new LinkedHashMap<>(weights)));
-        return new Snapshot(cols, new LinkedHashMap<>(markers), new LinkedHashMap<>(decos), poolCopy, placement);
+        return new Snapshot(cols, new LinkedHashMap<>(markers), poolCopy, placement);
     }
 
     /**
@@ -286,8 +294,6 @@ public final class EditorMap {
         }
         markers.clear();
         markers.putAll(s.markers);
-        decos.clear();
-        decos.putAll(s.decos);
         pools.clear();
         s.pools.forEach((name, weights) -> pools.put(name, new LinkedHashMap<>(weights)));
         placement = s.placement;
@@ -299,41 +305,16 @@ public final class EditorMap {
     public static final class Snapshot {
         private final List<List<BlockState>> columns;
         private final Map<Integer, Marker> markers;
-        private final Map<Integer, DecoDef> decos;
         private final Map<String, Map<EnemyDef, Integer>> pools;
         private final RoomPlacement placement;
 
-        private Snapshot(List<List<BlockState>> columns, Map<Integer, Marker> markers, Map<Integer, DecoDef> decos,
+        private Snapshot(List<List<BlockState>> columns, Map<Integer, Marker> markers,
                          Map<String, Map<EnemyDef, Integer>> pools, RoomPlacement placement) {
             this.columns = columns;
             this.markers = markers;
-            this.decos = decos;
             this.pools = pools;
             this.placement = placement;
         }
-    }
-
-    /**
-     * The decoration on top of tile (f, g), or null.
-     */
-    public DecoDef deco(int f, int g) {
-        return inside(f, g) ? decos.get(index(f, g)) : null;
-    }
-
-    /**
-     * Puts {@code deco} on top of tile (f, g), replacing the one there. False, changing nothing, outside the canvas,
-     * over a hole, for null, or for the decoration already there.
-     */
-    public boolean decorate(int f, int g, DecoDef deco) {
-        if (deco == null || !inside(f, g) || column(f, g).isEmpty()) return false;
-        return decos.put(index(f, g), deco) != deco;
-    }
-
-    /**
-     * Takes the decoration off tile (f, g); false if it has none.
-     */
-    public boolean undecorate(int f, int g) {
-        return inside(f, g) && decos.remove(index(f, g)) != null;
     }
 
     /**
@@ -453,10 +434,7 @@ public final class EditorMap {
         if (f1 < 0) throw new IllegalArgumentException("Map is empty");
         var b = Level.builder(f1 - f0 + 1, g1 - g0 + 1);
         for (int f = f0; f <= f1; f++) {
-            for (int g = g0; g <= g1; g++) {
-                b.column(f - f0, g - g0, column(f, g));
-                b.deco(f - f0, g - g0, deco(f, g));
-            }
+            for (int g = g0; g <= g1; g++) b.column(f - f0, g - g0, column(f, g));
         }
         for (var entry : pools.entrySet()) {
             if (entry.getValue().isEmpty()) continue;

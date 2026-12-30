@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.blocks;
 
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.blocks.BlockDef.Trait;
+import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;
 
 import java.util.Arrays;
@@ -56,6 +57,18 @@ public final class Blocks {
      */
     public static final BlockDef ROCK = BlockDef.of("rock", Sprites.BLOCKS_ROCK, 1, BlockShape.BOULDER);
     /**
+     * A tuft of tall grass, only to be seen, as all blocks without height: everyone walks through it.
+     */
+    public static final BlockDef TALL_GRASS = plant("tall_grass", Sprites.BLOCKS_TALL_GRASS);
+    /**
+     * A small shrub.
+     */
+    public static final BlockDef SHRUB = plant("shrub", Sprites.BLOCKS_SHRUB);
+    /**
+     * A round bush.
+     */
+    public static final BlockDef BUSH = plant("bush", Sprites.BLOCKS_BUSH);
+    /**
      * Stone brick: a full block, stacked up for walls. One nobody gets over has a {@link #BARRIER} on top.
      */
     public static final BlockDef WALL = BlockDef.of("wall", Sprites.BLOCKS_WALL, 1);
@@ -89,6 +102,13 @@ public final class Blocks {
     private static final List<BlockDef> PALETTE = REGISTRY.all().stream().filter(b -> !b.air()).toList();
 
     private Blocks() {
+    }
+
+    /**
+     * What grows on top of a tile, in nobody's way.
+     */
+    private static BlockDef plant(String id, SpriteRef sprite) {
+        return BlockDef.of(id, sprite, 0, BlockShape.NONE, Trait.SCATTERED);
     }
 
     /**

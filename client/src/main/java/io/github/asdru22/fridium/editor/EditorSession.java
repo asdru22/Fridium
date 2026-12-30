@@ -107,7 +107,7 @@ final class EditorSession {
 
     /**
      * Chooses the tool for what {@code hit} points at; false if none has it. Later palette entries win, so a marker
-     * or decoration is picked over the block it sits on.
+     * is picked over the block it sits on.
      */
     boolean pick(BlockPicker.Hit hit) {
         for (int i = tools.size() - 1; i >= 0; i--) {

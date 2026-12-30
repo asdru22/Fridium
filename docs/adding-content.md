@@ -18,7 +18,7 @@ Where to look, and which functions to call, to add each kind of content. Rules b
 - Names are not passed to defs: each lives in `assets/i18n/strings.properties` as `<kind>.<id>.name` (`item`, `effect`,
   `skill`, `ability`, `pet`, `totem`, `enchantment`, `set`).
 - String lookups (`Items.get`, `Enemies.byId`, `Abilities.get`, `Effects.get`, `Totems.get`, `Pets.get`,
-  `Enchantments.get`, `Decos.byId`) exist only to turn a network or save id back into the constant.
+  `Enchantments.get`, `Blocks.byId`) exist only to turn a network or save id back into the constant.
 - Content may use components, never systems, screens, client, server or drawing classes (`ContentTest` checks).
 - Behaviour is never a `switch` on kind: a new behaviour is a new class implementing an interface
   (`Ability`, `ArtefactAction`, `TotemAction`, `Perk`, `ProjectileLook`) held by the def.
@@ -289,14 +289,15 @@ style is missing).
 
 ## Level pieces
 
-- Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`HIDDEN`, `AIR`, `BRITTLE`, `SEE_THROUGH`), with a
+- Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`HIDDEN`, `AIR`, `BRITTLE`, `SEE_THROUGH`, `SCATTERED`), with a
   `BlockShape` before the traits when it does not fill its place (`TRUNK`, `BOULDER`, `BARRIER`, `NONE`).
   Sprite under `sprites/blocks/`. Order = creative palette order.
 - Blocks that come in variants, such as directional ones: `BlockDef.of(id, Variants)`, with `Edges.ALL` (leads off any set
   of edges and joins its neighbours in creative mode, as paths), `Axis.BOTH` (one way or across, as bridges) or a new
   `content/blocks/Variants`. One sprite per variant, `sprites/blocks/<id>_<variant>`, found by name
   (`BlockStateTest` checks they exist).
-- Decorations: `content/decos/Decos`, `DecoDef.of(id, sprite)`. Sprite under `sprites/deco/`. No collision.
+- Decorations, such as a bush: a block of height 0 with `BlockShape.NONE` (`Blocks.plant`). It lies on top of a stack and
+  nobody bumps into it. Terrain grows it with `.deco(...)`.
 - Maps: build in creative mode; saved under `assets/maps/`. See `docs/claude/creative.md`.
 
 ## Checklist

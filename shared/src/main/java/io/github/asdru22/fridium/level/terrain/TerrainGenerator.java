@@ -100,10 +100,7 @@ public final class TerrainGenerator {
         ScatterStep.decos(plan, terrain, Seeds.of(seed, "decos"));
         var stacks = new SplittableRandom(Seeds.of(seed, "stacks"));
         var b = Level.builder(plan.width, plan.height);
-        for (int i = 0; i < plan.size(); i++) {
-            b.column(plan.f(i), plan.g(i), column(plan, i, stacks));
-            b.deco(plan.f(i), plan.g(i), plan.decos[i]);
-        }
+        for (int i = 0; i < plan.size(); i++) b.column(plan.f(i), plan.g(i), column(plan, i, stacks));
         return b;
     }
 
@@ -120,6 +117,7 @@ public final class TerrainGenerator {
         for (int h = 0; h < Math.ceil(rise); h++) stack.add(Blocks.DIRT.state());
         stack.add(rise == Math.rint(rise) ? Blocks.GRASS.state() : Blocks.HALF_GRASS.state());
         if (plan.obstacles[tile] != null) stack.addAll(plan.obstacles[tile].grow(rng));
+        if (plan.decos[tile] != null) stack.add(plan.decos[tile].state());
         return stack;
     }
 

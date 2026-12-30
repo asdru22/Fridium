@@ -13,7 +13,7 @@ import java.util.Map;
  * Stacks one kind of block: on the tile clicked, or next to the side face clicked, level with it: filling the gap
  * there, or floating over air when that stack is lower. Right click takes the block clicked out of its stack, whatever its kind; blocks above it stay,
  * floating. A directional block, such as a bridge, goes down turned as far as the {@link Target#turn}; a path joins what is
- * around it, and is turned only where there is nothing to join.
+ * around it, and is turned only where there is nothing to join. A bush and the like make way for whatever is put on them.
  */
 final class BlockTool implements Tool {
     private final BlockDef block;
@@ -48,7 +48,7 @@ final class BlockTool implements Tool {
 
     @Override
     public boolean apply(EditorMap map, Target target) {
-        return map.placeAt(target.f(), target.g(), target.slot(), placed(target));
+        return map.placeAt(target.f(), target.g(), target.slot(map), placed(target));
     }
 
     @Override
@@ -59,9 +59,9 @@ final class BlockTool implements Tool {
 
     @Override
     public Ghost ghost(EditorMap map, Target target) {
-        float h = map.landing(target.f(), target.g(), target.slot(), block);
+        float h = map.landing(target.f(), target.g(), target.slot(map), block);
         if (Float.isNaN(h)) return null;
-        var placed = map.joined(target.f(), target.g(), target.slot(), placed(target));
+        var placed = map.joined(target.f(), target.g(), target.slot(map), placed(target));
         return new Ghost(tiles.sprite(placed.turned(target.view())), target.f(), target.g(), h, true);
     }
 

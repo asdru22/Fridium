@@ -66,7 +66,7 @@ class LevelChangerTest {
     }
 
     private boolean change(int f, int g, BlockDef... blocks) {
-        return changer.change(world, new TileChange(f, g, Blocks.stack(blocks), null));
+        return changer.change(world, new TileChange(f, g, Blocks.stack(blocks)));
     }
 
     private void ticks(int count) {

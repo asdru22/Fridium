@@ -3,7 +3,6 @@ package io.github.asdru22.fridium.level;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
 import io.github.asdru22.fridium.content.level.Marker;
@@ -29,7 +28,7 @@ class LevelChangeTest {
     }
 
     private static TileChange middle(BlockDef... blocks) {
-        return new TileChange(2, 1, Blocks.stack(blocks), null);
+        return new TileChange(2, 1, Blocks.stack(blocks));
     }
 
     @Test
@@ -38,7 +37,7 @@ class LevelChangeTest {
         assertTrue(level.closed(2, 1) && level.barredAt(2, 1, 9));
         assertEquals(2, level.maxBlocks());
 
-        level.change(new TileChange(2, 1, FLOOR, Decos.all().iterator().next()));
+        level.change(middle(Blocks.CASTLE_FLOOR, Blocks.BUSH));
 
         assertFalse(level.closed(2, 1) || level.barredAt(2, 1, 9));
         assertEquals(Level.FLOOR_H, level.top(2, 1));
@@ -46,9 +45,8 @@ class LevelChangeTest {
         assertEquals(Float.POSITIVE_INFINITY, level.ceiling(2, 1, 2, 1, 0, 1));
         assertTrue(Float.isNaN(level.blockTop(2, 1, 2)));
         assertEquals(0, level.maxBlocks(), "no tile is raised any more");
-        assertEquals(FLOOR, level.column(2, 1));
-        assertSame(Blocks.CASTLE_FLOOR.state(), level.highestDrawn(2, 1));
-        assertSame(Decos.all().iterator().next(), level.deco(2, 1));
+        assertEquals(Blocks.stack(Blocks.CASTLE_FLOOR, Blocks.BUSH), level.column(2, 1));
+        assertSame(Blocks.CASTLE_FLOOR.state(), level.highestDrawn(2, 1), "a bush is no ground");
     }
 
     /**
@@ -86,10 +84,10 @@ class LevelChangeTest {
         var level = Level.builder(2, 1).column(0, 0, FLOOR).column(1, 0, PILLAR).build();
         assertEquals(0, level.spawns().first().x);
         var before = LevelFormat.writeCompact(level);
-        assertThrows(IllegalArgumentException.class, () -> level.change(new TileChange(0, 0, PILLAR, null)));
+        assertThrows(IllegalArgumentException.class, () -> level.change(new TileChange(0, 0, PILLAR)));
         assertEquals(before, LevelFormat.writeCompact(level), "refused whole");
-        level.change(new TileChange(1, 0, FLOOR, null));
-        level.change(new TileChange(0, 0, PILLAR, null));
+        level.change(new TileChange(1, 0, FLOOR));
+        level.change(new TileChange(0, 0, PILLAR));
         assertEquals(1, level.spawns().first().x);
     }
 
@@ -97,9 +95,8 @@ class LevelChangeTest {
     void whatNoMapMayHoldIsRefusedAndChangesNothing() {
         var level = around(PILLAR);
         var before = LevelFormat.writeCompact(level);
-        var deco = Decos.all().iterator().next();
-        for (var bad : List.of(new TileChange(5, 0, FLOOR, null), middle(Blocks.HALF_GRASS, Blocks.DIRT),
-            middle(Blocks.DIRT, Blocks.AIR), new TileChange(2, 1, List.of(), deco)))
+        for (var bad : List.of(new TileChange(5, 0, FLOOR), middle(Blocks.HALF_GRASS, Blocks.DIRT),
+            middle(Blocks.DIRT, Blocks.AIR), middle(Blocks.BUSH)))
             assertThrows(IllegalArgumentException.class, () -> level.change(bad));
         assertEquals(before, LevelFormat.writeCompact(level));
     }
@@ -107,11 +104,11 @@ class LevelChangeTest {
     @Test
     void aChangeComesBackFromItsIdsAndItsMessage() {
         for (var change : List.of(middle(), middle(Blocks.DIRT, Blocks.AIR, Blocks.HALF_GRASS),
-            new TileChange(2, 1, FLOOR, Decos.all().iterator().next()))) {
-            assertEquals(change, TileChange.of(2, 1, change.blockIds(), change.decoId()));
+            middle(Blocks.CASTLE_FLOOR, Blocks.BUSH))) {
+            assertEquals(change, TileChange.of(2, 1, change.blockIds()));
             assertEquals(change, TileChange.of(change.toMessage(7)));
             assertEquals(7, change.toMessage(7).tick);
         }
-        assertThrows(IllegalArgumentException.class, () -> TileChange.of(0, 0, "no_such_block", null));
+        assertThrows(IllegalArgumentException.class, () -> TileChange.of(0, 0, "no_such_block"));
     }
 }

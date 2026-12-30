@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.level.terrain;
 
+import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Edge;
-import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.terrain.ObstacleDef;
 
 import java.util.Arrays;
@@ -52,7 +52,7 @@ final class TerrainPlan {
      */
     final boolean[] wall;
     final ObstacleDef[] obstacles;
-    final DecoDef[] decos;
+    final BlockDef[] decos;
 
     TerrainPlan(int width, int height) {
         this.width = width;
@@ -68,7 +68,7 @@ final class TerrainPlan {
         clear = new boolean[n];
         wall = new boolean[n];
         obstacles = new ObstacleDef[n];
-        decos = new DecoDef[n];
+        decos = new BlockDef[n];
     }
 
     int size() {

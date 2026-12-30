@@ -22,7 +22,7 @@ public final class BlockDef {
     private final String id;
     private final float height;
     private final BlockShape shape;
-    private final boolean hidden, air, brittle, seeThrough;
+    private final boolean hidden, air, brittle, seeThrough, scattered;
     private final Variants variants;
     private final Map<String, BlockState> states = new LinkedHashMap<>();
 
@@ -39,7 +39,9 @@ public final class BlockDef {
         hidden = air || traits.contains(Trait.HIDDEN);
         brittle = traits.contains(Trait.BRITTLE);
         seeThrough = traits.contains(Trait.SEE_THROUGH);
-        if (height != 1 && height != 0.5f) throw new IllegalArgumentException("Block height must be 1 or 0.5: " + id);
+        scattered = traits.contains(Trait.SCATTERED);
+        if (height != 1 && height != 0.5f && height != 0)
+            throw new IllegalArgumentException("Block height must be 1, 0.5 or 0: " + id);
         if (!shape.endless() && shape.top() > height)
             throw new IllegalArgumentException("Block " + id + " is taller than its place");
         for (var name : variants.names()) states.put(name, new BlockState(this, name, sprite.apply(name)));
@@ -56,7 +58,9 @@ public final class BlockDef {
         /** A boss that charges into it brings it down, with all that stands on it. */
         BRITTLE,
         /** It turns see-through while someone is behind it, and aiming looks past it. */
-        SEE_THROUGH
+        SEE_THROUGH,
+        /** It is drawn a little off the middle of its tile, so that rows of it do not line up like a grid. */
+        SCATTERED
     }
 
     /**
@@ -94,10 +98,18 @@ public final class BlockDef {
     }
 
     /**
-     * In blocks: 1, or 0.5 for a half block, which only ever tops a stack.
+     * In blocks: 1, or 0.5 for a half block and 0 for a {@link #flat} one, which only ever top a stack.
      */
     public float height() {
         return height;
+    }
+
+    /**
+     * Whether it takes up no height, such as a bush: it lies on the block under it, which it needs, and is no ground
+     * itself.
+     */
+    public boolean flat() {
+        return height == 0;
     }
 
     /**
@@ -136,6 +148,13 @@ public final class BlockDef {
         return seeThrough;
     }
 
+    /**
+     * Whether it is drawn a little off the middle of its tile.
+     */
+    public boolean scattered() {
+        return scattered;
+    }
+
     Variants variants() {
         return variants;
     }
@@ -167,7 +186,7 @@ public final class BlockDef {
 
     /**
      * Whether nothing may be stacked on this block, as on a half block, so every stack keeps whole-block steps under
-     * its top.
+     * its top. A {@link #flat} block still goes on a half one.
      */
     public boolean capsStack() {
         return height < 1;

@@ -10,10 +10,10 @@ import java.util.function.Function;
 
 /**
  * Every definition of one kind of content, by key, in the order they registered. A definition registers itself: the
- * factory that builds a content constant (such as {@code DecoDef.of}) hands it to {@link #register}, so a new constant
+ * factory that builds a content constant (such as {@code BlockDef.of}) hands it to {@link #register}, so a new constant
  * needs no second line anywhere. Record constructors do not register, so tests can build one-off definitions.
  * <p>
- * A registry lives in its content class (such as {@code Decos.REGISTRY}), declared before the constants: they
+ * A registry lives in its content class (such as {@code Blocks.REGISTRY}), declared before the constants: they
  * register while that class is being initialized. Constants may also live in other classes (item groups, skill
  * classes): the first lookup of any registry initializes every content class ({@link ContentClasses#loadAll}), so
  * whichever class the game touches first, a lookup sees them all, and a new class needs no line anywhere either.

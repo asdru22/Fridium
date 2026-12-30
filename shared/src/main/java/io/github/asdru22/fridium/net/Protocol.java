@@ -44,10 +44,6 @@ public final class Protocol {
          * Ids of all blocks now on the tile, bottom first, separated by spaces; "" for a hole.
          */
         public String blocks;
-        /**
-         * Id of its decoration, or null.
-         */
-        public String deco;
     }
 
     /**

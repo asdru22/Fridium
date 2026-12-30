@@ -100,7 +100,7 @@ class SpecialMapsTest {
     void aPillarOfTheArenaMayFallToFloor() {
         var level = Depths.map("boss");
         for (var pillar : pillars()) {
-            var fall = new TileChange(pillar.f(), pillar.g(), Blocks.stack(Blocks.CASTLE_FLOOR), null);
+            var fall = new TileChange(pillar.f(), pillar.g(), Blocks.stack(Blocks.CASTLE_FLOOR));
             level.change(fall);
             assertFalse(level.closed(pillar.f(), pillar.g()));
             assertEquals(level.top(12, 12), level.top(pillar.f(), pillar.g()), "level with the floor");
@@ -116,7 +116,7 @@ class SpecialMapsTest {
             var trader = at(npc);
             assertTrue(Math.hypot(trader.f() - fire.f(), trader.g() - fire.g()) <= 3, trader + " by " + fire);
             assertTrue(walked(CAMPFIRE, fire).contains(trader));
-            assertNull(CAMPFIRE.deco(trader.f(), trader.g()), "in a plant");
+            assertFalse(CAMPFIRE.column(trader.f(), trader.g()).getLast().block().flat(), "in a plant");
             for (var marker : CAMPFIRE.markers()) if (!marker.equals(npc))
                 assertTrue(Math.max(Math.abs(marker.f() - trader.f()), Math.abs(marker.g() - trader.g())) > 1,
                     marker + " beside " + trader);
@@ -135,7 +135,7 @@ class SpecialMapsTest {
                 var npcs = level.markers(MarkerKind.NPC);
                 assertEquals(List.of(Npcs.DRUID.id()), npcs.stream().map(Marker::ref).toList());
                 var druid = npcs.getFirst();
-                assertNull(level.deco(druid.f(), druid.g()), "in a plant");
+                assertFalse(level.column(druid.f(), druid.g()).getLast().block().flat(), "in a plant");
                 for (var marker : level.markers()) if (!marker.equals(druid))
                     assertTrue(Math.max(Math.abs(marker.f() - druid.f()), Math.abs(marker.g() - druid.g())) > 1,
                         marker + " beside " + druid);

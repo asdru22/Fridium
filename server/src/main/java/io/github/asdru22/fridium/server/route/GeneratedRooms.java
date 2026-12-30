@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.server.route;
 
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
@@ -31,7 +30,7 @@ public final class GeneratedRooms implements RoomSource {
      * Which layout this builds. Raise it with any change that builds another level from the same request, so a saved
      * room's state, kept by marker tile, is dropped rather than applied to other tiles.
      */
-    static final int VERSION = 9;
+    static final int VERSION = 10;
     /**
      * The pin of every room built here.
      */
@@ -70,6 +69,11 @@ public final class GeneratedRooms implements RoomSource {
      * Tiles, along each axis, from the middle of a boss's room to each of its pillars.
      */
     private static final int ARENA_REACH = 4;
+    /**
+     * The blocks of a floor tile, and of one with a tuft of grass.
+     */
+    private static final List<BlockState> FLOOR = Blocks.stack(Blocks.GRASS),
+        OVERGROWN = Blocks.stack(Blocks.GRASS, Blocks.TALL_GRASS);
     /**
      * The blocks of a pillar no boss brings down.
      */
@@ -146,8 +150,8 @@ public final class GeneratedRooms implements RoomSource {
                     b.column(f, g, PILLAR);
                     continue;
                 }
-                b.column(f, g, Blocks.stack(Blocks.GRASS));
-                if (plan.free(f, g) && rng.nextDouble() < GRASS_CHANCE) b.deco(f, g, Decos.GRASS);
+                boolean overgrown = plan.free(f, g) && rng.nextDouble() < GRASS_CHANCE;
+                b.column(f, g, overgrown ? OVERGROWN : FLOOR);
             }
         for (var spot : spots)
             for (var behind : spot.wall()) b.column(behind.f(), behind.g(), DoorSpot.WALL);

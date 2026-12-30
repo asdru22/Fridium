@@ -5,7 +5,6 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.DecoDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
@@ -25,8 +24,8 @@ import java.util.Map;
  * depends on the {@link io.github.asdru22.fridium.content.blocks.BlockShape shapes} of its blocks: one walks past a
  * trunk, and gets over a barrier at no height. Nobody enters a tile with no block at all, a hole in the map. A stack may
  * hold {@link BlockDef#air air} under its top, so blocks above float, and actors walk under them where the gap is tall
- * enough: see {@link #floor} and {@link #ceiling}. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
- * collides or blocks. Tile (f, g) covers world positions within half a tile of (f, g). Nobody enters what is
+ * enough: see {@link #floor} and {@link #ceiling}. A {@link BlockDef#flat flat} block on top, such as a bush, is only to
+ * be seen. Tile (f, g) covers world positions within half a tile of (f, g). Nobody enters what is
  * outside the grid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
  * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
  * {@link LevelFormat JSON}, which is also how maps are saved. Its size, markers and pools never change; a tile may, while
@@ -54,10 +53,6 @@ public final class Level implements Ground {
      * Each tile's blocks, by {@link #index}.
      */
     private final TileStack[] columns;
-    /**
-     * Each tile's decoration by {@link #index}, null for none.
-     */
-    private final DecoDef[] decos;
     private final List<Marker> markers;
     private final Map<MarkerKind, List<Marker>> byKind;
     private final Map<String, SpawnPool> pools;
@@ -76,9 +71,6 @@ public final class Level implements Ground {
         width = b.width;
         height = b.height;
         columns = b.columns.clone();
-        decos = b.decos.clone();
-        for (int i = 0; i < columns.length; i++)
-            if (decos[i] != null) checkDeco(columns[i], decos[i], i % width, i / width);
         maxBlocks = highest() - FLOOR_H;
         pools = Collections.unmodifiableMap(new LinkedHashMap<>(b.pools));
         markers = List.copyOf(b.markers);
@@ -107,7 +99,6 @@ public final class Level implements Ground {
         width = other.width;
         height = other.height;
         columns = other.columns.clone();
-        decos = other.decos.clone();
         maxBlocks = other.maxBlocks;
         standable = other.standable;
         // What never changes is shared.
@@ -132,15 +123,14 @@ public final class Level implements Ground {
      * {@link io.github.asdru22.fridium.systems.net.LevelSync} do: change a level in play through them. Only on the
      * thread that plays the level.
      *
-     * @throws IllegalArgumentException if the tile is outside the grid, its blocks do not stack ({@link TileStack}), its
-     *                                  decoration is over a hole, or it leaves a level with no hero spawn and no door
-     *                                  without a tile to stand on; the level is then as it was
+     * @throws IllegalArgumentException if the tile is outside the grid, its blocks do not stack ({@link TileStack}), or
+     *                                  it leaves a level with no hero spawn and no door without a tile to stand on; the
+     *                                  level is then as it was
      */
     public void change(TileChange change) {
         int f = change.f(), g = change.g();
         if (!inside(f, g)) throw new IllegalArgumentException("Tile outside the level at " + f + ", " + g);
         var column = column(f, g, change.blocks());
-        if (change.deco() != null) checkDeco(column, change.deco(), f, g);
         int i = index(f, g);
         var was = columns[i];
         columns[i] = column;
@@ -152,7 +142,6 @@ public final class Level implements Ground {
                 throw e;
             }
         }
-        decos[i] = change.deco();
         maxBlocks = highest() - FLOOR_H;
     }
 
@@ -160,7 +149,7 @@ public final class Level implements Ground {
      * Whether {@code change} would make its tile other than it is.
      */
     public boolean differs(TileChange change) {
-        return !column(change.f(), change.g()).equals(change.blocks()) || deco(change.f(), change.g()) != change.deco();
+        return !column(change.f(), change.g()).equals(change.blocks());
     }
 
     /**
@@ -183,11 +172,6 @@ public final class Level implements Ground {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(e.getMessage() + " at " + f + ", " + g, e);
         }
-    }
-
-    private static void checkDeco(TileStack column, DecoDef deco, int f, int g) {
-        if (column.blocks().isEmpty())
-            throw new IllegalArgumentException("Deco " + deco.id() + " over a hole at " + f + ", " + g);
     }
 
     public static Builder builder(int width, int height) {
@@ -291,19 +275,13 @@ public final class Level implements Ground {
     }
 
     /**
-     * The highest block of tile (f, g) that players see, or null where the map ends for them: outside the grid, over a
-     * hole, and where every block is {@link BlockDef#hidden hidden}, like the invisible wall around open land.
+     * The highest block of tile (f, g) that players see as ground, what lies {@link BlockDef#flat flat} on it left out,
+     * or null where the map ends for them: outside the grid, over a hole, and where every block is
+     * {@link BlockDef#hidden hidden}, like the invisible wall around open land.
      */
     public BlockState highestDrawn(int f, int g) {
-        for (var block : column(f, g).reversed()) if (!block.block().hidden()) return block;
+        for (var block : column(f, g).reversed()) if (!block.block().hidden() && !block.block().flat()) return block;
         return null;
-    }
-
-    /**
-     * The decoration on top of tile (f, g), or null for none and outside the grid.
-     */
-    public DecoDef deco(int f, int g) {
-        return inside(f, g) ? decos[index(f, g)] : null;
     }
 
     /**
@@ -475,7 +453,6 @@ public final class Level implements Ground {
         private final int width;
         private final int height;
         private final TileStack[] columns;
-        private final DecoDef[] decos;
         private final List<Marker> markers = new ArrayList<>();
         private final Map<String, SpawnPool> pools = new LinkedHashMap<>();
 
@@ -485,27 +462,15 @@ public final class Level implements Ground {
             this.height = height;
             columns = new TileStack[width * height];
             Arrays.fill(columns, TileStack.HOLE);
-            decos = new DecoDef[width * height];
         }
 
         /**
-         * Sets the blocks of tile (f, g), bottom first. Only the top one may {@link BlockDef#capsStack cap} the stack,
-         * and it may not be {@link BlockDef#air air}.
+         * Sets the blocks of tile (f, g), bottom first, which must stack ({@link TileStack}).
          */
         public Builder column(int f, int g, List<BlockState> stack) {
             if (f < 0 || g < 0 || f >= width || g >= height)
                 throw new IllegalArgumentException("Tile outside the level at " + f + ", " + g);
             columns[g * width + f] = Level.column(f, g, stack);
-            return this;
-        }
-
-        /**
-         * Puts {@code deco}, or nothing for null, on top of tile (f, g), which must have blocks by {@link #build}.
-         */
-        public Builder deco(int f, int g, DecoDef deco) {
-            if (f < 0 || g < 0 || f >= width || g >= height)
-                throw new IllegalArgumentException("Deco outside the level at " + f + ", " + g);
-            decos[g * width + f] = deco;
             return this;
         }
 
@@ -521,8 +486,8 @@ public final class Level implements Ground {
         }
 
         /**
-         * @throws IllegalArgumentException if a marker is outside the grid or names a pool the level lacks, a
-         *                                  decoration is over a hole, or there is no hero spawn
+         * @throws IllegalArgumentException if a marker is outside the grid or names a pool the level lacks, or
+         *                                  there is nowhere to stand
          */
         public Level build() {
             return new Level(this);

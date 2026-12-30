@@ -58,7 +58,7 @@ class LevelChangePredictionTest {
      * later, just before that tick's snapshot, as a milestone.
      */
     private static Run walk(Level map, int lag, float from, float h, int walked, BlockDef... after) {
-        var change = new TileChange(4, 1, Blocks.stack(after), null);
+        var change = new TileChange(4, 1, Blocks.stack(after));
         Level server = map.copy(), client = map.copy();
         var params = new Movement.Params(SPEED, 0, 0, GRAVITY);
         Vector3 pos = new Vector3(from, 1, h), vel = new Vector3();

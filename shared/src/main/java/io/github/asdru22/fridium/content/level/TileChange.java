@@ -1,34 +1,31 @@
 package io.github.asdru22.fridium.content.level;
 
 import io.github.asdru22.fridium.content.blocks.BlockState;
-import io.github.asdru22.fridium.content.decos.DecoDef;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.net.Protocol;
 
 import java.util.List;
 
 /**
- * Tile (f, g) of a level in play becomes a stack of {@code blocks} under {@code deco}, whatever it was: a stone pillar
+ * Tile (f, g) of a level in play becomes a stack of {@code blocks}, whatever it was: a stone pillar
  * becomes the floor it stood on. It says all of the tile, not the difference, so what a level looks like never depends
  * on how often or in which order the changes of other tiles came. The server, its clients and a room rebuilt from the
- * save all make it with {@link Level#change}. Blocks and decoration travel and
- * are saved by id, as {@link LevelFormat} writes them.
+ * save all make it with {@link Level#change}. Blocks travel and are saved by id, as
+ * {@link LevelFormat} writes them.
  *
  * @param blocks bottom first; none for a hole
- * @param deco   null for none
  */
-public record TileChange(int f, int g, List<BlockState> blocks, DecoDef deco) {
+public record TileChange(int f, int g, List<BlockState> blocks) {
     public TileChange {
         blocks = List.copyOf(blocks);
     }
 
     /**
-     * The change that {@code blocks}, ids bottom first separated by spaces, and {@code deco}, an id or null, name.
+     * The change that {@code blocks}, ids bottom first separated by spaces, name.
      *
      * @throws IllegalArgumentException for an unknown id
      */
-    public static TileChange of(int f, int g, String blocks, String deco) {
-        return new TileChange(f, g, LevelFormat.stack(blocks), deco == null ? null : Decos.byId(deco));
+    public static TileChange of(int f, int g, String blocks) {
+        return new TileChange(f, g, LevelFormat.stack(blocks));
     }
 
     /**
@@ -37,7 +34,7 @@ public record TileChange(int f, int g, List<BlockState> blocks, DecoDef deco) {
      * @throws IllegalArgumentException for an unknown id
      */
     public static TileChange of(Protocol.TileChanged message) {
-        return of(message.f, message.g, message.blocks, message.deco);
+        return of(message.f, message.g, message.blocks);
     }
 
     /**
@@ -49,7 +46,6 @@ public record TileChange(int f, int g, List<BlockState> blocks, DecoDef deco) {
         message.f = f;
         message.g = g;
         message.blocks = blockIds();
-        message.deco = decoId();
         return message;
     }
 
@@ -58,12 +54,5 @@ public record TileChange(int f, int g, List<BlockState> blocks, DecoDef deco) {
      */
     public String blockIds() {
         return LevelFormat.ids(blocks);
-    }
-
-    /**
-     * Id of {@link #deco}, null for none.
-     */
-    public String decoId() {
-        return deco == null ? null : deco.id();
     }
 }

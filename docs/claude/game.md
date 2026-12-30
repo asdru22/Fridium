@@ -38,7 +38,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   of the party is near it. A fight shuts doors: every door of a side branch room while a mob of the room lives, and a
   spine room's main exit until its guards, the group of mobs nearest it, are dead (the rest of the room is optional); the
   way on from the boss's room until the boss is dead; a
-  shut door looks like a gate. A guard or side room mob that nobody can hit, and that hits nobody, goes back to where
+  shut main exit is a closed wooden door, which stands open once it is unlocked, and a shut side door is barred by a
+  gate; so is one that waits for a player who is away. A guard or side room mob that nobody can hit, and that hits nobody, goes back to where
   it started after 20 s, as hurt as it was. The party always travels together: a door takes everyone, the dead watchers too. The lobby's
   door leads to the last room the party reached, else the first spine room. Each depth has a **spine room**, whose main
   exit leads to the next depth's, and 1 to 3 **side rooms** off it, each a branch of a single room with a door back (per depth, from `content/route/RouteTunings`).

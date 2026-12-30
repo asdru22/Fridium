@@ -13,7 +13,7 @@ public final class GameSave {
     /**
      * Format of this class; a save with another one is refused.
      */
-    public static final int VERSION = 15;
+    public static final int VERSION = 16;
 
     public int version = VERSION;
     /**
@@ -190,10 +190,6 @@ public final class GameSave {
          * Ids of its blocks, bottom first, separated by spaces; "" for a hole.
          */
         public String blocks;
-        /**
-         * Id of its decoration, or null.
-         */
-        public String deco;
     }
 
     /**

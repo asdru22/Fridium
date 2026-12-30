@@ -23,8 +23,8 @@ import io.github.asdru22.fridium.render.MapMark;
 /**
  * {@link NetKind#DOOR}: a door standing on the floor, hovered for the hold cursor, with who it waits for and whether a
  * fight shuts it ({@link io.github.asdru22.fridium.net.sync.StateFields} keeps both up to date). It has no name: its
- * look says the way. While shut it is drawn as a {@link DoorLook#GATE}, barred. Barred,
- * or waiting for a player, it has the locked cursor.
+ * look says the way. While a fight shuts it, or it waits for a player, it is drawn {@link DoorLook#shut} and has
+ * the locked cursor.
  */
 final class DoorVisuals implements ReplicaVisuals {
     /**
@@ -58,7 +58,7 @@ final class DoorVisuals implements ReplicaVisuals {
     }
 
     private Animation<AtlasSprite> side(DoorLook look, boolean right, DoorStateComponent state) {
-        return new DoorFrames<>(state, Array.with(new AtlasSprite(props.door(look, right)),
-            new AtlasSprite(props.door(DoorLook.GATE, right))));
+        return new DoorFrames<>(state, Array.with(new AtlasSprite(props.door(look.open(), right)),
+            new AtlasSprite(props.door(look.shut(), right))));
     }
 }

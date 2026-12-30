@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.terrain;
 
-import io.github.asdru22.fridium.content.decos.DecoDef;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.level.area.AreaOrder;
 import io.github.asdru22.fridium.level.terrain.TerrainGenerator;
@@ -16,10 +16,10 @@ import java.util.List;
  * @param length     tiles from one end of the strip to the other, along its bends
  * @param pathWander how far paths stray from the shortest way, 0 for not at all
  * @param obstacles  what grows in the way, placed in order
- * @param decos      what grows for looks, placed in order, one per tile
+ * @param decos      {@link BlockDef#flat flat} blocks that grow for looks, placed in order, one per tile
  */
 public record TerrainDef(String id, int width, int length, Outline outline, Hills hills,
-                         double pathWander, List<Scatter<ObstacleDef>> obstacles, List<Scatter<DecoDef>> decos)
+                         double pathWander, List<Scatter<ObstacleDef>> obstacles, List<Scatter<BlockDef>> decos)
     implements Terrain {
     /**
      * Tiles of land across the narrowest strip, at least.
@@ -32,6 +32,8 @@ public record TerrainDef(String id, int width, int length, Outline outline, Hill
         if (width - outline.inset() < MIN_LAND)
             throw new IllegalArgumentException("terrain " + id + " is " + (width - outline.inset()) + " tiles wide");
         if (length < 2 * width) throw new IllegalArgumentException("terrain " + id + " is no strip: " + length + " by " + width);
+        for (var deco : decos) if (!deco.kind().flat())
+            throw new IllegalArgumentException("terrain " + id + " grows " + deco.kind() + " for looks, which is in the way");
         if (!(pathWander >= 0)) throw new IllegalArgumentException("terrain " + id + " paths wander " + pathWander);
     }
 

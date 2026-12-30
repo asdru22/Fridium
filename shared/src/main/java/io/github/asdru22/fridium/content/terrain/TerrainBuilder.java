@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.terrain;
 
-import io.github.asdru22.fridium.content.decos.DecoDef;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.level.SpawnPool;
 
@@ -20,7 +20,7 @@ public final class TerrainBuilder {
     private Hills hills = new Hills(22, 0.7, 2, 0.3);
     private double pathWander = 3;
     private final List<Scatter<ObstacleDef>> obstacles = new ArrayList<>();
-    private final List<Scatter<DecoDef>> decos = new ArrayList<>();
+    private final List<Scatter<BlockDef>> decos = new ArrayList<>();
 
     TerrainBuilder(String id) {
         this.id = id;
@@ -58,7 +58,10 @@ public final class TerrainBuilder {
         return this;
     }
 
-    public TerrainBuilder deco(Scatter<DecoDef> deco) {
+    /**
+     * A {@link BlockDef#flat flat} block to grow, for looks.
+     */
+    public TerrainBuilder deco(Scatter<BlockDef> deco) {
         decos.add(deco);
         return this;
     }

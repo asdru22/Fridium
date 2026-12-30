@@ -116,8 +116,9 @@ final class ActorDepth {
                     var def = state.block();
                     float bottom = h;
                     h += def.height();
-                    // The floor block is drawn before every actor anyway, and hidden blocks are not drawn.
-                    if (bottom == 0 || def.hidden()) continue;
+                    // The floor block is drawn before every actor anyway, hidden blocks are not drawn, and a flat one,
+                    // such as a bush, is walked through: whoever is nearer is in front.
+                    if (bottom == 0 || def.hidden() || def.flat()) continue;
                     float bx = Iso.screenX(block.x, block.y), by = Iso.screenY(block.x, block.y, bottom);
                     if (Math.abs(bx - ax) >= SPRITE_W || by >= ay + ACTOR_H || by + BLOCK_H <= ay) continue;
                     float depth = Iso.depth(block.x, block.y, bottom);

@@ -39,9 +39,9 @@ final class MarkerLooks {
         looks.put(MarkerKind.ITEM, (map, item, inView) -> sprites.inventory().item(Items.get(item)));
         looks.put(MarkerKind.NPC, (map, npc, inView) -> sprites.characters().still(Npcs.get(npc).sprite()));
         // A drawing for each side, as the game shows it; seen from behind, the side it would have from the front. The
-        // look of the exit the marker names, else a wooden door.
+        // look of the exit the marker names, open, else a wooden door.
         looks.put(MarkerKind.DOOR, (map, ref, inView) -> sprites.props()
-            .door(Exit.wayNamed(ref).map(way -> way.look).orElse(DoorLook.WOODEN), inView == null || inView.right));
+            .door(Exit.wayNamed(ref).map(way -> way.look).orElse(DoorLook.WOODEN).open(), inView == null || inView.right));
         facings.put(MarkerKind.DOOR, Door::facing);
         looks.put(MarkerKind.CAMPFIRE, (map, ref, inView) -> sprites.props().campfire().first());
         for (var kind : MarkerKind.values()) {

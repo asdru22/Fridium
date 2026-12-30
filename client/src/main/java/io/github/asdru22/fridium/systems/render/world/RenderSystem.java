@@ -85,7 +85,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final Viewport viewport;
     private final List<WorldDrawable> queue = new ArrayList<>();
     /**
-     * The level's blocks and decorations, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
+     * The level's blocks, drawn like entities but kept out of the {@link World}, so the hundreds of them do not slow
      * every query down. They never move or animate; only their depth changes, when the view turns. Those of a tile that
      * changes are replaced ({@link #levelChanged}).
      */
@@ -133,17 +133,17 @@ public final class RenderSystem implements GameSystem, Disposable {
      * what was worked out from the level.
      */
     public void levelChanged(int f, int g) {
-        // A decoration stands off its tile's center, but never off the tile (DecoOffsets).
+        // A bush stands off its tile's center, but never off the tile (DecoOffsets).
         scenery.removeIf(s -> Ground.tile(s.transform.pos.x) == f && Ground.tile(s.transform.pos.y) == g);
         floatShadows = floatShadows();
         domes.levelChanged(level);
     }
 
     /**
-     * Adds a level block or decoration at (f, g), in tiles, {@code h} blocks up, drawn with the first frame of one of
+     * Adds a level block at (f, g), in tiles, {@code h} blocks up, drawn with the first frame of one of
      * {@code looks}: the one for the view's {@link IsoView#quarters}, so a block with a direction, like a bridge, keeps
      * pointing the same way in the world as the view turns. One look serves every quarter. A block stands on whole
-     * (f, g); a decoration may stand a little off its tile's center. One that is {@code seeThrough} fades while a hero
+     * (f, g); one that is scattered, such as a bush, a little off its tile's center. One that is {@code seeThrough} fades while a hero
      * or mob is behind it.
      */
     public void addScenery(float f, float g, float h, List<Animation<AtlasSprite>> looks, int layer,
@@ -214,7 +214,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * Queues the level's blocks and decorations on screen and floating blocks' shadows, for this frame's view. Most of
+     * Queues the level's blocks on screen and floating blocks' shadows, for this frame's view. Most of
      * a big level is off screen, and sorting all of it each frame would take longer than drawing the rest.
      */
     private void queueLevel(float delta) {
@@ -309,7 +309,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     }
 
     /**
-     * A level block or decoration: a sprite that never moves, with one look per view quarter or one for all.
+     * A level block: a sprite that never moves, with one look per view quarter or one for all.
      * {@code seeThrough} is null for one that is always opaque.
      */
     private record Scenery(TransformComponent transform, List<Animation<AtlasSprite>> looks, int layer,

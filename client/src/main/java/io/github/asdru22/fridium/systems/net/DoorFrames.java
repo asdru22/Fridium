@@ -22,6 +22,6 @@ final class DoorFrames<T> extends Animation<T> {
 
     @Override
     public int getKeyFrameIndex(float stateTime) {
-        return state.shut ? 1 : 0;
+        return state.locked() ? 1 : 0;
     }
 }

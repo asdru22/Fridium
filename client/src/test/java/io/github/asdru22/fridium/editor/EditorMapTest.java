@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.editor;
 
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
@@ -12,6 +11,7 @@ import io.github.asdru22.fridium.content.level.RoomPlacement;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -63,19 +63,69 @@ class EditorMapTest {
     }
 
     @Test
-    void decosSitOnBlocksAndGoWithTheLast() {
+    void plantsLieOnABlockAndGoWithIt() {
         var map = EditorMap.blank();
         int f = 16, g = 16;
-        assertFalse(map.decorate(0, 0, Decos.BUSH));
-        assertTrue(map.decorate(f, g, Decos.BUSH));
-        assertFalse(map.decorate(f, g, Decos.BUSH));
-        assertTrue(map.place(f, g, Blocks.DIRT.state()));
-        assertSame(Decos.BUSH, map.deco(f, g));
-        assertEquals(2, map.top(f, g));
-        assertTrue(map.breakTop(f, g));
-        assertSame(Decos.BUSH, map.deco(f, g));
-        assertTrue(map.breakTop(f, g));
-        assertNull(map.deco(f, g));
+        assertFalse(map.place(0, 0, Blocks.BUSH.state()), "over a hole");
+        assertTrue(map.place(f, g, Blocks.BUSH.state()));
+        assertFalse(map.place(f, g, Blocks.BUSH.state()), "there already");
+        assertEquals(1, map.top(f, g));
+        assertTrue(map.breakAt(f, g, 1));
+        assertEquals(Blocks.stack(Blocks.GRASS), map.stack(f, g), "taken off alone");
+
+        map.place(f, g, Blocks.HALF_GRASS.state());
+        assertTrue(map.place(f, g, Blocks.BUSH.state()), "on a half block too");
+        assertEquals(1.5f, map.top(f, g));
+        assertTrue(map.breakAt(f, g, 1), "the block under it");
+        assertEquals(Blocks.stack(Blocks.GRASS), map.stack(f, g));
+
+        map.place(f, g, Blocks.BUSH.state());
+        assertTrue(map.breakAt(f, g, 0));
+        assertEquals(List.of(), map.stack(f, g));
+    }
+
+    @Test
+    void whateverIsPutOnAPlantTakesItsPlace() {
+        var map = EditorMap.blank();
+        int f = 16, g = 16;
+        map.place(f, g, Blocks.BUSH.state());
+        assertEquals(1, map.landing(f, g, 1, Blocks.SHRUB));
+        assertTrue(map.placeAt(f, g, 1, Blocks.SHRUB.state()));
+        assertEquals(Blocks.stack(Blocks.GRASS, Blocks.SHRUB), map.stack(f, g));
+        assertEquals(1, map.landing(f, g, 1, Blocks.DIRT));
+        assertTrue(map.placeAt(f, g, 1, Blocks.DIRT.state()));
+        assertEquals(Blocks.stack(Blocks.GRASS, Blocks.DIRT), map.stack(f, g));
+
+        map.place(f, g, Blocks.BUSH.state());
+        assertEquals(4, map.landing(f, g, 4, Blocks.DIRT), "floating two above it");
+        assertTrue(map.placeAt(f, g, 4, Blocks.DIRT.state()));
+        assertEquals(Blocks.stack(Blocks.GRASS, Blocks.DIRT, Blocks.AIR, Blocks.AIR, Blocks.DIRT), map.stack(f, g));
+        assertNotNull(map.toLevel());
+    }
+
+    @Test
+    void aPlantNeverFloats() {
+        var map = EditorMap.blank();
+        int f = 16, g = 16;
+        assertEquals(1, map.landing(f, g, 3, Blocks.BUSH), "it falls to the ground");
+        assertTrue(Float.isNaN(map.landing(0, 0, 3, Blocks.BUSH)));
+        map.placeAt(f, g, 3, Blocks.DIRT.state());
+        assertTrue(Float.isNaN(map.landing(f, g, 1, Blocks.BUSH)), "nor goes under others");
+    }
+
+    @Test
+    void aClickOnAPlantMeansItsOwnPlace() {
+        var map = EditorMap.blank();
+        int f = 16, g = 16;
+        assertEquals(1, target(f, g, 0, BlockPicker.Face.TOP).slot(map));
+        map.place(f, g, Blocks.BUSH.state());
+        assertEquals(1, target(f, g, 1, BlockPicker.Face.TOP).slot(map));
+        assertEquals(0, target(f, g, 0, BlockPicker.Face.LEFT).slot(map));
+        assertEquals(0, target(0, 0, -1, BlockPicker.Face.TOP).slot(map), "on the ground of a hole");
+    }
+
+    private static Tool.Target target(int f, int g, int index, BlockPicker.Face face) {
+        return new Tool.Target(new BlockPicker.Hit(f, g, index, face), f, g, Map.of(), 0, 0);
     }
 
     @Test

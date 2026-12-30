@@ -50,7 +50,7 @@ public final class LevelChanger {
         int f = change.f(), g = change.g();
         if (!level.inside(f, g) || !level.differs(change)) return false;
         var there = occupants(world, f, g);
-        var before = new TileChange(f, g, level.column(f, g), level.deco(f, g));
+        var before = new TileChange(f, g, level.column(f, g));
         // Only those who had room: one already in a wall is not trapped by this.
         there.removeIf(pos -> !Collision.fits(level, pos.x, pos.y, pos.z, Collision.STEP_UP));
         level.change(change);

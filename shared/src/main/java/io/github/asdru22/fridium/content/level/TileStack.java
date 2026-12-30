@@ -43,7 +43,8 @@ public final class TileStack {
 
     /**
      * A tile of the blocks {@code stack}, bottom first. Only the top one may {@link BlockDef#capsStack cap} the stack, though
-     * something endless may still go over it, and it may not be {@link BlockDef#air air}.
+     * something endless may still go over it, and something {@link BlockDef#flat flat} over a half block; it may not be
+     * {@link BlockDef#air air}. What is flat lies on another block.
      *
      * @throws IllegalArgumentException if they do not stack so
      */
@@ -51,9 +52,14 @@ public final class TileStack {
         // What is in the way never depends on a block's variant.
         var blocks = stack.stream().map(BlockState::block).toList();
         if (!blocks.isEmpty() && blocks.getLast().air()) throw new IllegalArgumentException("Stack topped by air");
-        for (int i = 0; i < blocks.size() - 1; i++)
-            if (blocks.get(i).capsStack() && !blocks.get(i + 1).shape().endless())
-                throw new IllegalArgumentException("Block " + blocks.get(i).id() + " must top its stack");
+        for (int i = 0; i < blocks.size(); i++) {
+            var block = blocks.get(i);
+            var under = i == 0 ? null : blocks.get(i - 1);
+            if (block.flat() && (under == null || under.air() || under.flat()))
+                throw new IllegalArgumentException("Block " + block.id() + " must lie on another");
+            if (under != null && under.capsStack() && !block.shape().endless() && !block.flat())
+                throw new IllegalArgumentException("Block " + under.id() + " must top its stack");
+        }
         this.blocks = List.copyOf(stack);
         wide = Runs.of(blocks, block -> block.shape().wide());
         aimed = Runs.of(blocks, block -> block.shape().wide() && !block.hidden() && !block.seeThrough());

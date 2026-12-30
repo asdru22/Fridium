@@ -9,8 +9,6 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.DecoDef;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enchantments.EnchantmentDef;
@@ -190,7 +188,6 @@ class ContentTest {
     @Test
     void everyContentConstantIsRegistered() throws IllegalAccessException {
         assertConstantsFound(BlockDef.class, Blocks::byId, BlockDef::id);
-        assertConstantsFound(DecoDef.class, Decos::byId, DecoDef::id);
         assertConstantsFound(EffectDef.class, Effects::get, EffectDef::id);
         assertConstantsFound(EnemyDef.class, Enemies::byId, EnemyDef::id);
         assertConstantsFound(EnchantmentDef.class, Enchantments::get, EnchantmentDef::id);

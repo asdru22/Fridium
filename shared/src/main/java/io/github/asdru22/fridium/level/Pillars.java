@@ -42,7 +42,7 @@ public final class Pillars {
      */
     public static TileChange fall(Level level, int f, int g) {
         int foot = foot(level, f, g).orElseThrow(() -> new IllegalArgumentException("No pillar at " + f + ", " + g));
-        return new TileChange(f, g, level.column(f, g).subList(0, foot), null);
+        return new TileChange(f, g, level.column(f, g).subList(0, foot));
     }
 
     /**

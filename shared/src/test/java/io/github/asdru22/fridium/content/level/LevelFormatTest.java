@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.content.level;
 
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.content.items.PaladinWeapons;
 import io.github.asdru22.fridium.content.loot.LootTables;
@@ -135,17 +134,40 @@ class LevelFormatTest {
     }
 
     @Test
-    void decosSurviveARoundTripWithoutChangingTheGround() {
-        var level = LevelFormat.read("""
-            {"width": 2, "height": 1, "tiles": ["", "grass", "grass_path_we"], "rows": [[1, 2]],
-             "decos": ["", "shrub"], "decoRows": [[0, 1]],
-             "markers": [{"kind": "hero", "f": 0, "g": 0}]}""");
-        var read = LevelFormat.read(LevelFormat.write(level));
-        assertNull(read.deco(0, 0));
-        assertSame(Decos.SHRUB, read.deco(1, 0));
-        assertEquals(List.of(Blocks.GRASS_PATH.state("we")), read.column(1, 0));
-        assertFalse(read.closed(1, 0));
-        assertEquals(Level.FLOOR_H, read.top(1, 0));
+    void plantsSurviveARoundTripWithoutChangingTheGround() {
+        var level = Level.builder(3, 1).column(0, 0, Blocks.stack(Blocks.GRASS, Blocks.TALL_GRASS))
+            .column(1, 0, List.of(Blocks.GRASS_PATH.state("we"), Blocks.SHRUB.state()))
+            .column(2, 0, Blocks.stack(Blocks.DIRT, Blocks.HALF_GRASS, Blocks.BUSH)).build();
+        var text = LevelFormat.write(level);
+        assertTrue(text.contains("\"grass tall_grass\""), text);
+        assertFalse(text.contains("deco"), text);
+        var read = LevelFormat.read(text);
+        for (int f = 0; f < 3; f++) {
+            assertEquals(level.column(f, 0), read.column(f, 0));
+            assertFalse(read.closed(f, 0));
+            assertEquals(f == 2 ? 1.5f : Level.FLOOR_H, read.top(f, 0));
+        }
+    }
+
+    /**
+     * A map from before bushes were blocks, of every format there was, by the row as written highest g first.
+     */
+    @Test
+    void anOldMapsDecorationsReadAsBlocksOnTopOfTheirStacks() {
+        for (var format : List.of("", "\"format\": 1, ", "\"format\": 2, ")) {
+            var level = LevelFormat.read("{" + format + """
+                "width": 2, "height": 2, "tiles": ["", "grass", "dirt half_grass"], "rows": ["12", "01"],
+                 "decos": ["", "grass", "shrub", "bush"], "decoRows": ["12", "03"]}""");
+            assertEquals(Blocks.stack(Blocks.GRASS, Blocks.TALL_GRASS), level.column(0, 1), format);
+            assertEquals(Blocks.stack(Blocks.DIRT, Blocks.HALF_GRASS, Blocks.SHRUB), level.column(1, 1), format);
+            assertEquals(List.of(), level.column(0, 0), format);
+            assertEquals(Blocks.stack(Blocks.GRASS, Blocks.BUSH), level.column(1, 0), format);
+            var saved = LevelFormat.write(level);
+            assertEquals(saved, LevelFormat.write(LevelFormat.read(saved)), format);
+        }
+        var none = LevelFormat.read("""
+            {"width": 1, "height": 1, "tiles": ["grass"], "rows": ["0"], "decos": null, "decoRows": null}""");
+        assertEquals(Blocks.stack(Blocks.GRASS), none.column(0, 0));
     }
 
     /**
@@ -237,7 +259,11 @@ class LevelFormatTest {
         // A number missing from the palette.
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
             {"width": 1, "height": 1, "tiles": ["grass"], "rows": [[3]], "markers": [{"kind": "hero", "f": 0, "g": 0}]}"""));
-        // A deco over a hole.
+        // Decorations of an older map: an unknown one, too few rows, one over a hole.
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
+            {"width": 1, "height": 1, "tiles": ["grass"], "rows": ["0"], "decos": ["dirt"], "decoRows": ["0"]}"""));
+        assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
+            {"width": 1, "height": 1, "tiles": ["grass"], "rows": ["0"], "decos": ["bush"], "decoRows": []}"""));
         assertThrows(IllegalArgumentException.class, () -> LevelFormat.read("""
             {"width": 2, "height": 1, "tiles": ["", "grass"], "rows": [[1, 0]],
              "markers": [{"kind": "hero", "f": 0, "g": 0}], "decos": ["", "bush"], "decoRows": [[0, 1]]}"""));
@@ -260,7 +286,7 @@ class LevelFormatTest {
             {"width": 2, "height": 1, "tiles": ["", "grass"], "rows": ["11"],
              "decos": ["", "shrub"], "decoRows": ["01"]}""");
         assertEquals(LevelFormat.writeCompact(now), LevelFormat.writeCompact(old));
-        assertSame(Decos.SHRUB, old.deco(1, 0));
+        assertEquals(Blocks.stack(Blocks.GRASS, Blocks.SHRUB), old.column(1, 0));
     }
 
     @Test

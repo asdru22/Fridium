@@ -62,6 +62,25 @@ class ActorDepthTest {
         assertTrue(depths.of(front) > view.depth(5, WALL, 2), "in front of the block beside its head");
     }
 
+    /**
+     * One walks through it, so it neither pushes the actor in front of it nor behind.
+     */
+    @Test
+    void aBushLeavesActorsAtTheirOwnDepth() {
+        var level = Level.builder(SIZE, SIZE);
+        for (int f = 0; f < SIZE; f++)
+            for (int g = 0; g < SIZE; g++) level.column(f, g, Blocks.stack(Blocks.GRASS, Blocks.BUSH));
+        var view = new IsoView(0, 0);
+        var depths = new ActorDepth(level.build(), view);
+        for (float g = 4.6f; g < 5.5f; g += 0.2f) {
+            var actor = new Vector3(5.1f, g, Level.FLOOR_H);
+            depths.clear();
+            depths.add(actor);
+            depths.arrange();
+            assertEquals(view.depth(actor), depths.of(actor));
+        }
+    }
+
     @Test
     void anActorBesideATrunkIsInFrontOfItAndBehindItsLeaves() {
         var level = Level.builder(SIZE, SIZE);

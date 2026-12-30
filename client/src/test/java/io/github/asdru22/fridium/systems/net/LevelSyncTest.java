@@ -22,7 +22,7 @@ class LevelSyncTest {
     });
 
     private void changed(int tick, int f) {
-        sync.received(new TileChange(f, 0, Blocks.stack(Blocks.GRASS), null).toMessage(tick));
+        sync.received(new TileChange(f, 0, Blocks.stack(Blocks.GRASS)).toMessage(tick));
     }
 
     @Test

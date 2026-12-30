@@ -14,7 +14,6 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.looks.ClientSprites;
 
@@ -71,6 +70,11 @@ public final class Editor implements Disposable {
     private Boolean strokeApplies;
     private float strokeTop;
     /**
+     * How many blocks the first tile had. Taking away goes on only over tiles with as many, so that clearing bushes
+     * digs no holes beside them.
+     */
+    private int strokeBlocks;
+    /**
      * Whether the stroke goes on past its first tile: only when it began on a tile's top face.
      */
     private boolean strokeLayer;
@@ -83,12 +87,11 @@ public final class Editor implements Disposable {
         var looks = new MarkerLooks(sprites);
         var tools = new ArrayList<Tool>();
         for (var block : Blocks.all()) tools.add(new BlockTool(block, sprites.tiles()));
-        for (var deco : Decos.all()) tools.add(new DecoTool(deco, sprites.decos().sprite(deco)));
         for (var kind : MarkerKind.values()) tools.add(new MarkerTool(kind, looks));
         session = new EditorSession(map, tools, name);
         rotation = new IsoView((map.width() - 1) / 2f, (map.height() - 1) / 2f);
         focus = new Vector2((map.width() - 1) / 2f, (map.height() - 1) / 2f);
-        renderer = new EditorRenderer(kit.batch(), sprites.tiles(), sprites.decos(), looks);
+        renderer = new EditorRenderer(kit.batch(), sprites.tiles(), looks);
         hud = new EditorHud(kit);
     }
 
@@ -298,6 +301,7 @@ public final class Editor implements Disposable {
         session.checkpoint();
         stroked.clear();
         strokeTop = session.map.top(tileF(target), tileG(target));
+        strokeBlocks = session.map.stack(tileF(target), tileG(target)).size();
         // Only a click on a tile's top face lies on the plane the stroke paints along; from a side face or a block
         // under the top, that plane passes under the cursor at another tile, which would change too.
         strokeLayer = Tool.onTop(session.map, target.hit()) && target.f() == target.hit().f()
@@ -313,7 +317,8 @@ public final class Editor implements Disposable {
         var hit = picker.onPlane(session.map, rotation, x, y, strokeTop);
         if (hit == null) return;
         var on = new Tool.Target(hit, hit.f(), hit.g(), session.chosen(), session.turn(), rotation.quarters());
-        if (!stroked.contains(key(hit.f(), hit.g())) && session.map.top(hit.f(), hit.g()) == strokeTop) act(on);
+        if (stroked.contains(key(hit.f(), hit.g())) || session.map.top(hit.f(), hit.g()) != strokeTop) return;
+        if (strokeApplies || session.map.stack(hit.f(), hit.g()).size() == strokeBlocks) act(on);
     }
 
     private void act(Tool.Target on) {

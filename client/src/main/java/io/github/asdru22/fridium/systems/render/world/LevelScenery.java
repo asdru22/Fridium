@@ -17,9 +17,9 @@ import java.util.Map;
 
 /**
  * Gives {@link RenderSystem} the pictures of a {@link Level}, one sprite per block of every tile: the bottom block in
- * the floor layer, those above it among the actors, so a hill hides what stands behind it. A tile's decoration goes
- * among the actors too, drawn as a block on top of the stack would be, moved a little off the tile's center by
- * {@link DecoOffsets}. Hidden blocks, such as barriers, are left out: only creative mode draws them.
+ * the floor layer, those above it among the actors, so a hill hides what stands behind it. What is
+ * {@link io.github.asdru22.fridium.content.blocks.BlockDef#scattered scattered}, such as a bush, is moved a little off
+ * the tile's center by {@link DecoOffsets}. Hidden blocks, such as barriers, are left out: only creative mode draws them.
  */
 public final class LevelScenery {
     private final ClientSprites sprites;
@@ -54,15 +54,12 @@ public final class LevelScenery {
         for (var state : level.column(f, g)) {
             var block = state.block();
             int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-            if (!block.hidden()) render.addScenery(f, g, h, looks.computeIfAbsent(state, this::looks), layer,
-                block.seeThrough());
+            offset.setZero();
+            if (block.scattered()) DecoOffsets.of(f, g, offset);
+            if (!block.hidden()) render.addScenery(f + offset.x, g + offset.y, h,
+                looks.computeIfAbsent(state, this::looks), layer, block.seeThrough());
             h += block.height();
         }
-        var deco = level.deco(f, g);
-        if (deco == null) return;
-        DecoOffsets.of(f, g, offset);
-        var sprite = new AtlasSprite(sprites.decos().sprite(deco));
-        render.addScenery(f + offset.x, g + offset.y, h, List.of(still(sprite)), VisualComponent.ACTOR, false);
     }
 
     /**

@@ -1,7 +1,9 @@
 {
+"format": 3,
 "width": 16,
 "height": 17,
-"tiles": [ "", "air air air air air air grass", "grass", "grass air air air air grass", "grass air air air air grass grass", "grass air air air air air grass", "grass air air air air air grass grass", "grass air air grass grass grass", "grass air grass grass grass", "grass air air air air air air air air grass grass", "grass air air air air air air grass grass grass", "grass air air grass", "grass grass grass grass", "grass grass", "grass air air air air air air grass grass air grass", "grass air air air air air air grass grass", "grass grass grass", "grass air air air air air air air air air grass", "grass air air air air air air air grass grass grass grass", "grass air air air air air air air grass", "grass air air air air air air air air grass", "grass air air air air air air air air bridge_ns", "grass air air air air air air air air wall wall" ],
+"room": null,
+"tiles": [ "", "air air air air air air grass", "grass", "grass air air air air grass", "grass air air air air grass grass", "grass air air air air air grass", "grass air air air air air grass grass", "grass air air grass grass grass", "grass air grass grass grass", "grass air air air air air air air air grass grass", "grass air air air air air air grass grass grass", "grass air air grass", "grass grass grass grass", "grass grass", "grass air air air air air air grass grass air grass", "grass air air air air air air grass grass", "grass grass grass", "grass air air air air air air air air air grass", "grass air air air air air air air grass grass grass grass", "grass air air air air air air air grass", "grass air air air air air air air air grass", "grass air air air air air air air air bridge[ns]", "grass air air air air air air air air wall wall" ],
 "rows": [
 	"2222222222222222",
 	"2222222222222222",
@@ -21,8 +23,6 @@
 	"2222343222222222",
 	"0000010000000000"
 ],
-"decos": null,
-"decoRows": null,
 "pools": [],
 "markers": [
 	{ "kind": "hero", "f": 11, "g": 14 },

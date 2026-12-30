@@ -3,7 +3,6 @@ package io.github.asdru22.fridium.level.terrain;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
 import io.github.asdru22.fridium.content.level.Marker;
@@ -248,7 +247,7 @@ class TerrainGeneratorTest {
                 int tile = next.poll(), f = tile % level.width(), g = tile / level.width();
                 if (!walked.add(tile)) continue;
                 assertEquals(0, rise(level, f, g), "path climbs at " + f + ", " + g);
-                assertNull(level.deco(f, g), "path overgrown at " + f + ", " + g);
+                assertFalse(level.column(f, g).getLast().block().flat(), "path overgrown at " + f + ", " + g);
                 for (int d = 0; d < 4; d++) {
                     if (!leaves(level, f, g, d)) continue;
                     assertTrue(leaves(level, f + DF[d], g + DG[d], (d + 2) % 4), "path breaks off at " + f + ", " + g);
@@ -280,7 +279,7 @@ class TerrainGeneratorTest {
                 assertCovers(terrain, scatter, levels,
                     (level, f, g) -> level.column(f, g).contains(scatter.kind().grow(new SplittableRandom(1)).getFirst()));
             for (var scatter : terrain.decos())
-                assertCovers(terrain, scatter, levels, (level, f, g) -> level.deco(f, g) == scatter.kind());
+                assertCovers(terrain, scatter, levels, (level, f, g) -> level.column(f, g).contains(scatter.kind().state()));
         });
     }
 
@@ -337,7 +336,7 @@ class TerrainGeneratorTest {
     @Test
     void aBigLevelFitsInOneMessage() {
         var big = TerrainDef.builder("big").size(40, 300).obstacle(new Scatter<>(Obstacles.TREE, 0.1, 0.25, 14))
-            .deco(new Scatter<>(Decos.GRASS, 0.12, 0.4, 12)).build();
+            .deco(new Scatter<>(Blocks.TALL_GRASS, 0.12, 0.4, 12)).build();
         int size = LevelFormat.writeCompact(TerrainGenerator.level(big, 1)).length();
         assertTrue(size < Network.OBJECT_BUFFER / 2, "level of " + size);
     }

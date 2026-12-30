@@ -6,7 +6,6 @@ import io.github.asdru22.fridium.components.level.TombstoneComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.blocks.Blocks;
-import io.github.asdru22.fridium.content.decos.Decos;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.level.LevelFormat;
 import io.github.asdru22.fridium.content.level.TileChange;
@@ -46,7 +45,7 @@ class LevelChangeInMatchTest {
     private final String mapBefore = LevelFormat.writeCompact(map);
 
     private static TileChange fall(int f) {
-        return new TileChange(f, 1, Blocks.stack(Blocks.GRASS), null);
+        return new TileChange(f, 1, Blocks.stack(Blocks.GRASS));
     }
 
     private Party seated(Party party, Room room, int... connections) {
@@ -108,7 +107,7 @@ class LevelChangeInMatchTest {
         outbox.clear();
         var ann = party.players().get(ANN).hero.getComponent(TransformComponent.class).orElseThrow().pos;
         assertFalse(match.changer().change(match.world(), new TileChange(Math.round(ann.x), Math.round(ann.y),
-            Blocks.stack(Blocks.GRASS, Blocks.BARRIER), null)), "would trap her");
+            Blocks.stack(Blocks.GRASS, Blocks.BARRIER))), "would trap her");
         assertTrue(match.changer().change(match.world(), fall(4)));
         assertFalse(match.changer().change(match.world(), fall(4)), "the second time it is so already");
         assertEquals(1, outbox.to(ANN, Protocol.TileChanged.class).size());
@@ -141,9 +140,8 @@ class LevelChangeInMatchTest {
         var party = fresh(ANN);
         var match = entered(party, ANN);
         match.changer().change(match.world(), fall(4));
-        var deco = Decos.all().iterator().next();
-        match.changer().change(match.world(), new TileChange(6, 1, Blocks.stack(Blocks.DIRT, Blocks.HALF_GRASS), null));
-        match.changer().change(match.world(), new TileChange(6, 1, Blocks.stack(Blocks.GRASS), deco));
+        match.changer().change(match.world(), new TileChange(6, 1, Blocks.stack(Blocks.DIRT, Blocks.HALF_GRASS)));
+        match.changer().change(match.world(), new TileChange(6, 1, Blocks.stack(Blocks.GRASS, Blocks.BUSH)));
         var changed = LevelFormat.writeCompact(match.level());
         assertEquals(mapBefore, LevelFormat.writeCompact(map));
 
@@ -171,13 +169,11 @@ class LevelChangeInMatchTest {
     @Test
     void aSaveKeepsWhatAChangeNames() {
         var state = new LevelState(7);
-        var change = new TileChange(3, 1, Blocks.stack(Blocks.DIRT, Blocks.AIR, Blocks.GRASS),
-            Decos.all().iterator().next());
+        var change = new TileChange(3, 1, Blocks.stack(Blocks.DIRT, Blocks.AIR, Blocks.GRASS, Blocks.BUSH));
         state.change(change);
         var saved = state.toSave(CAVE);
-        assertEquals(15, GameSave.VERSION);
-        assertEquals("dirt air grass", saved.changes[0].blocks);
-        assertEquals(change.deco().id(), saved.changes[0].deco);
+        assertEquals(16, GameSave.VERSION);
+        assertEquals("dirt air grass bush", saved.changes[0].blocks);
         var level = map.copy();
         LevelState.restore(7, saved).applyChanges(level);
         assertFalse(level.differs(change));

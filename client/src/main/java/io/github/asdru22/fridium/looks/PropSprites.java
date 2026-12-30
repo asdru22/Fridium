@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.sprites.SpriteRef;
 import io.github.asdru22.fridium.sprites.Sprites;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -25,7 +26,7 @@ public final class PropSprites {
 
     private final SpriteAtlas atlas;
     private final AtlasRegion chest, grave, ashes;
-    private final Map<DoorLook, AtlasRegion[]> doors = new HashMap<>();
+    private final Map<DoorLook.Sides, AtlasRegion[]> doors = new HashMap<>();
     private final Array<AtlasRegion> coin, campfire;
 
     public PropSprites(SpriteAtlas atlas) {
@@ -36,7 +37,9 @@ public final class PropSprites {
         ashes = atlas.region(Sprites.PROPS_CAMPFIRE_ASHES);
         campfire = atlas.strip(Sprites.PROPS_CAMPFIRE, CAMPFIRE_FRAME_W);
         coin = atlas.strip(Sprites.PROPS_COIN, COIN_FRAME_W);
-        for (var look : DoorLook.ALL) doors.put(look, new AtlasRegion[]{drawn(look.right()), drawn(look.left())});
+        for (var look : DoorLook.ALL)
+            for (var sides : List.of(look.open(), look.shut()))
+                doors.put(sides, new AtlasRegion[]{drawn(sides.right()), drawn(sides.left())});
     }
 
     public AtlasRegion chest() {
@@ -69,12 +72,12 @@ public final class PropSprites {
     }
 
     /**
-     * A door of {@code look} against its wall, looking {@code right} (down-right, leaning on its tile's upper left
+     * A door against its wall, drawn as {@code sides} says (one state of a {@link DoorLook}), looking {@code right} (down-right, leaning on its tile's upper left
      * edge) or down-left (leaning on its upper right edge). Each is its own drawing, never mirrored, so the handle
      * stays on its side.
      */
-    public AtlasRegion door(DoorLook look, boolean right) {
-        return doors.get(look)[right ? 0 : 1];
+    public AtlasRegion door(DoorLook.Sides sides, boolean right) {
+        return doors.get(sides)[right ? 0 : 1];
     }
 
     /**

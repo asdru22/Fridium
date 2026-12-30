@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.content.terrain;
 
 import io.github.asdru22.fridium.content.Registry;
-import io.github.asdru22.fridium.content.decos.Decos;
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.loot.LootTables;
 
 import java.util.Collection;
@@ -22,9 +22,9 @@ public final class Terrains {
     public static final TerrainDef MEADOW = TerrainDef.builder("meadow")
         .obstacle(new Scatter<>(Obstacles.TREE, 0.04, 0.25, 14))
         .obstacle(Scatter.even(Obstacles.ROCK, 0.015))
-        .deco(new Scatter<>(Decos.GRASS, 0.12, 0.4, 12))
-        .deco(new Scatter<>(Decos.BUSH, 0.02, 0.12, 9))
-        .deco(new Scatter<>(Decos.SHRUB, 0.02, 0.15, 7))
+        .deco(new Scatter<>(Blocks.TALL_GRASS, 0.12, 0.4, 12))
+        .deco(new Scatter<>(Blocks.BUSH, 0.02, 0.12, 9))
+        .deco(new Scatter<>(Blocks.SHRUB, 0.02, 0.15, 7))
         .register();
     /**
      * Thick woods with clearings, nearly flat.
@@ -33,9 +33,9 @@ public final class Terrains {
         .hills(new Hills(26, 0.8, 1, 0.2))
         .obstacle(new Scatter<>(Obstacles.TREE, 0.14, 0.27, 20))
         .obstacle(Scatter.even(Obstacles.ROCK, 0.008))
-        .deco(new Scatter<>(Decos.BUSH, 0.06, 0.2, 10))
-        .deco(new Scatter<>(Decos.SHRUB, 0.04, 0.15, 8))
-        .deco(new Scatter<>(Decos.GRASS, 0.08, 0.25, 12))
+        .deco(new Scatter<>(Blocks.BUSH, 0.06, 0.2, 10))
+        .deco(new Scatter<>(Blocks.SHRUB, 0.04, 0.15, 8))
+        .deco(new Scatter<>(Blocks.TALL_GRASS, 0.08, 0.25, 12))
         .register();
     /**
      * Half the land rises, up to 3 blocks, with more ledges.
@@ -44,8 +44,8 @@ public final class Terrains {
         .hills(new Hills(24, 0.45, 3, 0.4))
         .obstacle(new Scatter<>(Obstacles.TREE, 0.03, 0.2, 12))
         .obstacle(Scatter.even(Obstacles.ROCK, 0.02))
-        .deco(new Scatter<>(Decos.GRASS, 0.12, 0.35, 14))
-        .deco(new Scatter<>(Decos.SHRUB, 0.02, 0.15, 7))
+        .deco(new Scatter<>(Blocks.TALL_GRASS, 0.12, 0.35, 14))
+        .deco(new Scatter<>(Blocks.SHRUB, 0.02, 0.15, 7))
         .register();
     /**
      * Fields of boulders, hardly a tree, and mostly ledges.
@@ -54,8 +54,8 @@ public final class Terrains {
         .hills(new Hills(18, 0.65, 2, 0.8))
         .obstacle(new Scatter<>(Obstacles.ROCK, 0.07, 0.22, 12))
         .obstacle(Scatter.even(Obstacles.TREE, 0.005))
-        .deco(new Scatter<>(Decos.SHRUB, 0.03, 0.15, 9))
-        .deco(new Scatter<>(Decos.GRASS, 0.04, 0.25, 9))
+        .deco(new Scatter<>(Blocks.SHRUB, 0.03, 0.15, 9))
+        .deco(new Scatter<>(Blocks.TALL_GRASS, 0.04, 0.25, 9))
         .register();
 
     /**
