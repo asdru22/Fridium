@@ -18,7 +18,7 @@ final class MapFill {
      * Raise it with any change that fills the same map for the same request differently, so a saved room's state, kept
      * by marker tile, is dropped rather than applied to other mobs.
      */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
     /**
      * Name of the pool of a place for the zone's boss. What the pool itself holds, a boss too, shows in the editor, and
      * appears where the map is played on its own.

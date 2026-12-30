@@ -11,7 +11,11 @@ import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.AbilityUpgrade;
+import io.github.asdru22.fridium.content.blocks.BlockDef;
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.Marker;
+import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.abilities.Ability;
@@ -49,17 +53,47 @@ class MovementTest {
 			"#P......#",
 			"#########");
 
+	private static final List<List<BlockDef>> WOOD = List.of(
+			List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES), List.of(Blocks.GRASS, Blocks.ROCK),
+			List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.BARRIER));
+
 	private record Input(float moveF, float moveG, boolean jump) {
 	}
 
 	@Test
 	void serverAndPredictionAgree() {
-		var inputs = script();
+		// The script must actually climb, jump and land, or the test proves little.
+		assertTrue(highestAgreed(LEVEL, script()) > Level.FLOOR_H + 1, "hero never got above the first step");
+	}
 
+	/** Among trees, rocks and pillars, whose shapes are not whole tiles, wherever the hero walks and jumps. */
+	@Test
+	void serverAndPredictionAgreeInAWood() {
+		var rng = new SplittableRandom(1);
+		float highest = 0;
+		for (int walk = 0; walk < 20; walk++) {
+			var b = Level.builder(9, 9);
+			for (int f = 0; f < 9; f++) for (int g = 0; g < 9; g++) b.column(f, g, List.of(Blocks.GRASS));
+			for (int i = 0; i < 30; i++)
+				b.column(rng.nextInt(9), rng.nextInt(9), WOOD.get(rng.nextInt(WOOD.size())));
+			var level = b.column(4, 4, List.of(Blocks.GRASS)).mark(new Marker(MarkerKind.HERO, 4, 4)).build();
+			var inputs = new ArrayList<Input>();
+			for (int leg = 0; leg < 30; leg++) {
+				double way = rng.nextDouble(2 * Math.PI);
+				for (int i = 0; i < 20; i++)
+					inputs.add(new Input((float) Math.cos(way), (float) Math.sin(way), rng.nextInt(15) == 0));
+			}
+			highest = Math.max(highest, highestAgreed(level, inputs));
+		}
+		assertTrue(highest > Level.FLOOR_H + 1, "never got onto anything");
+	}
+
+	/** The highest a hero got that walked {@code level} by {@code inputs}, on the server and predicted alike. */
+	private static float highestAgreed(Level level, List<Input> inputs) {
 		var world = new World()
-				.addSystem(new PlayerInputSystem(LEVEL))
-				.addSystem(new PhysicsSystem(LEVEL));
-		var spawn = LEVEL.heroSpawns().first();
+				.addSystem(new PlayerInputSystem(level))
+				.addSystem(new PhysicsSystem(level));
+		var spawn = level.heroSpawns().first();
 		var hero = Hero.spawn(world, Heroes.PALADIN, spawn.x, spawn.y,
 				new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
 				Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
@@ -76,7 +110,7 @@ class MovementTest {
 			server.jumps = in.jump ? 1 : 0;
 			world.update(Network.TICK);
 
-			Movement.step(LEVEL, pos, vel, in.moveF, in.moveG, in.jump, new AirJumps(), null, Network.TICK, params);
+			Movement.step(level, pos, vel, in.moveF, in.moveG, in.jump, new AirJumps(), null, Network.TICK, params);
 
 			assertEquals(serverPos.x, pos.x, 1e-6f, "f at tick " + tick);
 			assertEquals(serverPos.y, pos.y, 1e-6f, "g at tick " + tick);
@@ -84,8 +118,7 @@ class MovementTest {
 			assertEquals(hero.getComponent(VelocityComponent.class).orElseThrow().v.z, vel.z, 1e-6f, "vh at tick " + tick);
 			highest = Math.max(highest, pos.z);
 		}
-		// The script must actually climb, jump and land, or the test proves little.
-		assertTrue(highest > Level.FLOOR_H + 1, "hero never got above the first step");
+		return highest;
 	}
 
 	@Test

@@ -84,7 +84,9 @@ public final class ChaseSystem implements GameSystem {
     private final Targeting targets = new Targeting();
     private final Vector2 steer = new Vector2();
     private final Vector2 push = new Vector2();
-    private final GridPoint2 start = new GridPoint2();
+    /**
+     * The tile the one it goes for is on.
+     */
     private final GridPoint2 goal = new GridPoint2();
     /**
      * The foe the chaser being steered goes for, or null if none is alive.
@@ -97,7 +99,7 @@ public final class ChaseSystem implements GameSystem {
     /**
      * Where on its path the chaser being steered goes now, or null if it follows none.
      */
-    private GridPoint2 waypoint;
+    private Vector2 waypoint;
 
     public ChaseSystem(NavGrid grid) {
         this.grid = grid;
@@ -193,7 +195,7 @@ public final class ChaseSystem implements GameSystem {
         float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
         float arrival = Math.clamp((dist - stopDistance) / ARRIVAL_BAND, 0f, 1f);
         boolean sees = (arrival > 0 || ai.keepsSight)
-            && grid.lineOfSight(pos.x, pos.y, target.x, target.y, climb);
+            && grid.lineOfSight(pos, target.x, target.y, climb);
         if (ai.keepsSight && !sees) arrival = 1;
         if (arrival == 0) return;
 
@@ -215,20 +217,19 @@ public final class ChaseSystem implements GameSystem {
         ai.repathTimer -= delta;
         // Not at once when there was no path: looking for one that does not exist goes over every tile in reach.
         if (ai.repathTimer <= 0 || !goal.equals(ai.pathGoal)) {
-            start.set(NavGrid.tile(pos.x), NavGrid.tile(pos.y));
-            grid.findPath(start, goal, climb, ai.path);
+            grid.findPath(pos, target, climb, ai.path);
             ai.next = 0;
             ai.pathGoal.set(goal);
             ai.repathTimer = REPATH_INTERVAL;
         }
         if (ai.path.isEmpty()) return false;
 
-        // Skip waypoints already reached, and any the chaser can walk to directly, so it does not zigzag tile by tile.
+        // Skip waypoints already reached, and any the chaser can walk to directly, so it does not zigzag point by point.
         while (ai.next < ai.path.size - 1) {
             var after = ai.path.get(ai.next + 1);
             var current = ai.path.get(ai.next);
             boolean reached = Vector2.dst(pos.x, pos.y, current.x, current.y) < WAYPOINT_REACHED;
-            if (!reached && !grid.lineOfSight(pos.x, pos.y, after.x, after.y, climb)) break;
+            if (!reached && !grid.lineOfSight(pos, after.x, after.y, climb)) break;
             ai.next++;
         }
         waypoint = ai.path.get(ai.next);

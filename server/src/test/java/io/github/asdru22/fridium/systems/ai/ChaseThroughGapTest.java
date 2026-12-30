@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ChaseThroughGapTest {
     /**
-     * Grass cut in two by a wall of rock at 4 on the g axis, open only at 5 on the f axis.
+     * Grass cut in two by a wall nobody gets over at 4 on the g axis, open only at 5 on the f axis.
      */
     private static final Level LEVEL = walled();
     private static final float TICK = 1 / 60f, SECONDS = 15;
@@ -39,7 +39,7 @@ class ChaseThroughGapTest {
     private static Level walled() {
         var level = Level.builder(11, 9);
         for (int f = 0; f < 11; f++) for (int g = 0; g < 9; g++)
-            level.column(f, g, g == 4 && f != 5 ? List.of(Blocks.GRASS, Blocks.ROCK) : List.of(Blocks.GRASS));
+            level.column(f, g, g == 4 && f != 5 ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : List.of(Blocks.GRASS));
         return level.build();
     }
 

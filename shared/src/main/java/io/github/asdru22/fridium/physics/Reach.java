@@ -71,11 +71,11 @@ public final class Reach {
     }
 
     /**
-     * Whether the point (f, g) at height {@code h} is in a wall or a block.
+     * Whether the point (f, g) at height {@code h} is in a block, or on a tile nobody ever stands on.
      */
     private static boolean blocked(Ground level, float f, float g, float h) {
         int tf = Ground.tile(f), tg = Ground.tile(g);
         // A ceiling at or under the height means the point is inside a block.
-        return level.solid(tf, tg) || level.ceiling(tf, tg, h) <= h;
+        return level.closed(tf, tg) || level.ceiling(tf, tg, f, g, 0, h) <= h;
     }
 }

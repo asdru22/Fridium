@@ -5,7 +5,6 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.physics.Collision;
-import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * Lifts what was just spawned onto its tile: every spawner puts things at {@link Level#FLOOR_H}, and a tile may be
@@ -16,7 +15,7 @@ final class Grounding {
     }
 
     /**
-     * Puts {@code e} on the top of the tile of {@code level} it stands on; returns it.
+     * Puts {@code e} on the ground of the tile of {@code level} it stands on; returns it.
      */
     static Entity ground(Level level, Entity e) {
         e.getComponent(TransformComponent.class).ifPresent(t -> {
@@ -28,12 +27,12 @@ final class Grounding {
 
     /**
      * Puts {@code e} on the floor of {@code level} that something on its tile at height {@code h} stands on, such as
-     * the one under a bridge rather than the bridge; on the tile's top if there is none. Returns it.
+     * the one under a bridge rather than the bridge; on the tile's ground if there is none. Returns it.
      */
     static Entity ground(Level level, Entity e, float h) {
         ground(level, e);
         e.getComponent(TransformComponent.class).ifPresent(t -> {
-            float floor = level.floor(Ground.tile(t.pos.x), Ground.tile(t.pos.y), h + Collision.EPSILON);
+            float floor = level.floorAt(t.pos.x, t.pos.y, h + Collision.EPSILON);
             if (!Float.isNaN(floor)) t.pos.z = floor;
         });
         return e;

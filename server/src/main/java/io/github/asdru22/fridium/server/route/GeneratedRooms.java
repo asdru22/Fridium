@@ -31,7 +31,7 @@ public final class GeneratedRooms implements RoomSource {
      * Which layout this builds. Raise it with any change that builds another level from the same request, so a saved
      * room's state, kept by marker tile, is dropped rather than applied to other tiles.
      */
-    static final int VERSION = 8;
+    static final int VERSION = 9;
     /**
      * The pin of every room built here.
      */
@@ -135,7 +135,7 @@ public final class GeneratedRooms implements RoomSource {
         for (int f = 0; f < width; f++)
             for (int g = 0; g < height; g++) {
                 if (plan.brittle[f][g]) {
-                    b.column(f, g, List.of(Blocks.GRASS, Blocks.PILLAR));
+                    b.column(f, g, List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.BARRIER));
                     continue;
                 }
                 if (plan.edge(f, g)) {

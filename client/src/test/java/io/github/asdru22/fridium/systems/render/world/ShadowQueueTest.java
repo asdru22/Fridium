@@ -50,7 +50,7 @@ class ShadowQueueTest {
     @Test
     void aRushsLaneCoversWhatItHitsAndNoWall() {
         // On the row g = 3, a wall at its end and a hole beside it.
-        var level = land().column(5, 3, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.ROCK))
+        var level = land().column(5, 3, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.WALL, Blocks.BARRIER))
             .column(3, 4, List.of()).build();
         var tiles = lane(level, 1);
         for (int f = 1; f <= 4; f++) assertTrue(tiles.contains(List.of(f, 3)), "tile " + f);
@@ -66,7 +66,7 @@ class ShadowQueueTest {
     @Test
     void aSlamsAreaLeavesFreeWhatHasCover() {
         // The mob in the middle, a pillar next to it, a hole on the other side.
-        var level = land().column(4, 3, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR))
+        var level = land().column(4, 3, List.of(Blocks.DIRT, Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER))
             .column(1, 3, List.of()).build();
         for (float charge : new float[]{0, 0.5f, 1}) {
             var raised = new ArrayList<WorldDrawable>();

@@ -99,13 +99,14 @@ public final class ProjectileSystem implements GameSystem {
             }
             p.flown += arrow.getComponent(VelocityComponent.class).map(v -> Vector2.len(v.v.x, v.v.y)).orElse(0f) * passed;
             // Targets on its way first, even in the tick it reaches a block: they stand in front of it.
-            if (strike(world, arrow, p, at, way(arrow, p, at, passed))) {
+            var way = way(arrow, p, at.pos, passed);
+            if (strike(world, arrow, p, at, way)) {
                 stop(p, at.pos);
                 world.despawn(arrow);
                 return;
             }
             steer(arrow, p, at);
-            if (!p.type.ghostly()) reachBlock(world, arrow, p, at, passed);
+            if (!p.type.ghostly()) reachBlock(world, arrow, p, at, way);
             if (p.type.range() > 0 && p.flown >= p.type.range()) {
                 stop(p, at.pos);
                 world.despawn(arrow);
@@ -128,19 +129,25 @@ public final class ProjectileSystem implements GameSystem {
     }
 
     /**
-     * What the flying {@code arrow} flew since the last tick, up to the block it is in now, if any that stops it.
+     * What the flying {@code arrow} flew since the last tick, up to the first block that stops it, if any: then
+     * {@code pos} is put just inside of that, as a fast one may be past a trunk by now. The corner of a block as wide as
+     * its tile does not stop one that is past it by the end of the tick, so shots down from a ledge clear its edge.
      */
-    private Way way(Entity arrow, ProjectileComponent p, TransformComponent at, float delta) {
-        var to = new Vector3(at.pos);
-        var from = arrow.getComponent(VelocityComponent.class).map(v -> new Vector3(at.pos).mulAdd(v.v, -delta))
-            .orElseGet(() -> new Vector3(at.pos));
-        if (p.type.ghostly() || !blocked(to.x, to.y, to.z)) return new Way(from, to);
-        int steps = Math.max(1, (int) Math.ceil(from.dst(to) / ENTRY_STEP));
+    private Way way(Entity arrow, ProjectileComponent p, Vector3 pos, float delta) {
+        var from = arrow.getComponent(VelocityComponent.class).map(v -> new Vector3(pos).mulAdd(v.v, -delta))
+            .orElseGet(() -> new Vector3(pos));
         var free = new Vector3(from);
+        if (p.type.ghostly()) return new Way(from, new Vector3(pos));
+        int steps = Math.max(1, (int) Math.ceil(from.dst(pos) / ENTRY_STEP));
         var next = new Vector3();
-        for (int i = 1; i < steps; i++) {
-            next.set(from).lerp(to, (float) i / steps);
-            if (blocked(next.x, next.y, next.z)) break;
+        boolean ends = blocked(pos.x, pos.y, pos.z);
+        for (int i = 1; i <= steps; i++) {
+            next.set(from).lerp(pos, (float) i / steps);
+            if (blocked(next.x, next.y, next.z)
+                && (ends || Float.isNaN(level.blockTop(Ground.tile(next.x), Ground.tile(next.y), next.z)))) {
+                pos.set(next);
+                break;
+            }
             free.set(next);
         }
         return new Way(from, free);
@@ -149,29 +156,30 @@ public final class ProjectileSystem implements GameSystem {
     /**
      * If the flying {@code arrow} is inside a block, it lands on its top, bounces off its side or sticks in it (or
      * despawns where it cannot stick).
+     *
+     * @param way what it flew this tick
      */
-    private void reachBlock(World world, Entity arrow, ProjectileComponent p, TransformComponent at, float delta) {
-        // Arrows fly over walls lower than them, unlike actors, which no wall lets through. A sealed tile, such
-        // as a barrier, reaches up forever, so they always fly into its side.
-        boolean sealed = level.sealedAt(at.pos.x, at.pos.y);
-        // Under a floating block it flies on, until it hits the block or the floor.
-        float top = sealed ? Float.POSITIVE_INFINITY : level.blockTopAt(at.pos.x, at.pos.y, at.pos.z);
+    private void reachBlock(World world, Entity arrow, ProjectileComponent p, TransformComponent at, Way way) {
+        // Under a floating block it flies on, until it hits the block or the floor. A barrier has no top, so it always
+        // flies into the side of what is under one.
+        float top = level.blockTopAt(at.pos.x, at.pos.y, at.pos.z);
         if (Float.isNaN(top)) return;
+        // A barrier is invisible, so an arrow stuck in it would hang in the air.
+        boolean unseen = level.barredAt(at.pos.x, at.pos.y, at.pos.z);
         // Where it was before this tick's move: above the top means it came down onto the tile, below means it
         // flew into its side, and then it goes back there so it sticks out of the face.
         var vel = arrow.getComponent(VelocityComponent.class).map(v -> v.v).orElse(Vector3.Zero);
-        boolean landed = at.pos.z - vel.z * delta > top;
+        boolean landed = way.from.z > top;
         if (!landed && p.bounces > 0) {
-            bounce(p, at.pos, vel, delta);
+            bounce(p, at.pos, vel, way);
             impact(p, at.pos);
             return;
         }
         if (landed) at.pos.z = top;
-        else at.pos.mulAdd(vel, -delta);
+        else at.pos.set(way.from);
         impact(p, at.pos);
         stop(p, at.pos);
-        // A sealed tile may be invisible, so an arrow stuck in it would hang in the air.
-        if (!p.type.sticks() || sealed) {
+        if (!p.type.sticks() || unseen) {
             world.despawn(arrow);
             return;
         }
@@ -322,9 +330,9 @@ public final class ProjectileSystem implements GameSystem {
      * Takes a projectile that flew into a wall back to where it was before this tick's move, and mirrors its flight on
      * the axis that took it in: both at a corner.
      */
-    private void bounce(ProjectileComponent p, Vector3 pos, Vector3 vel, float delta) {
-        float f = pos.x - vel.x * delta, g = pos.y - vel.y * delta;
-        boolean alongF = blocked(pos.x, g, pos.z), alongG = blocked(f, pos.y, pos.z);
+    private void bounce(ProjectileComponent p, Vector3 pos, Vector3 vel, Way way) {
+        // Asked from right before the wall: from farther off, one axis alone would miss a trunk.
+        boolean alongF = blocked(pos.x, way.to.y, pos.z), alongG = blocked(way.to.x, pos.y, pos.z);
         // Neither alone: it clipped a corner diagonally.
         if (alongF || !alongG) {
             vel.x = -vel.x;
@@ -334,14 +342,14 @@ public final class ProjectileSystem implements GameSystem {
             vel.y = -vel.y;
             p.dir.y = -p.dir.y;
         }
-        pos.x = f;
-        pos.y = g;
+        pos.x = way.from.x;
+        pos.y = way.from.y;
         p.bounces--;
         p.flown = 0;
     }
 
     private boolean blocked(float f, float g, float h) {
-        return level.sealedAt(f, g) || !Float.isNaN(level.blockTopAt(f, g, h));
+        return !Float.isNaN(level.blockTopAt(f, g, h));
     }
 
     /**
@@ -360,7 +368,7 @@ public final class ProjectileSystem implements GameSystem {
     }
 
     /**
-     * The straight line a projectile flew in one tick.
+     * The straight line a projectile flew in one tick, up to where it was still free.
      */
     private record Way(Vector3 from, Vector3 to) {
         /**

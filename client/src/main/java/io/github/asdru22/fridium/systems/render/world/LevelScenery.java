@@ -54,14 +54,15 @@ public final class LevelScenery {
         float h = 0;
         for (var block : level.column(f, g)) {
             int layer = h == 0 ? VisualComponent.FLOOR : VisualComponent.ACTOR;
-            if (!block.hidden()) render.addScenery(f, g, h, looks.computeIfAbsent(block, this::looks), layer);
+            if (!block.hidden()) render.addScenery(f, g, h, looks.computeIfAbsent(block, this::looks), layer,
+                block.seeThrough());
             h += block.height();
         }
         var deco = level.deco(f, g);
         if (deco == null) return;
         DecoOffsets.of(f, g, offset);
         var sprite = new AtlasSprite(sprites.decos().sprite(deco));
-        render.addScenery(f + offset.x, g + offset.y, h, List.of(still(sprite)), VisualComponent.ACTOR);
+        render.addScenery(f + offset.x, g + offset.y, h, List.of(still(sprite)), VisualComponent.ACTOR, false);
     }
 
     /**

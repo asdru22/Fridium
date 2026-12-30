@@ -64,6 +64,25 @@ class ActorDepthTest {
         assertTrue(depths.of(front) > view.depth(5, WALL, 2), "in front of the block beside its head");
     }
 
+    @Test
+    void anActorBesideATrunkIsInFrontOfItAndBehindItsLeaves() {
+        var level = Level.builder(SIZE, SIZE);
+        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) level.column(f, g, List.of(Blocks.GRASS));
+        var view = new IsoView(0, 0);
+        var depths = new ActorDepth(level.column(5, 5, List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build(), view);
+        // On the tree's own tile: nearer the camera than the trunk, then farther.
+        var near = new Vector3(5, 4.6f, Level.FLOOR_H);
+        depths.add(near);
+        depths.arrange();
+        assertTrue(depths.of(near) > view.depth(5, 5, 1));
+        assertTrue(depths.of(near) < view.depth(5, 5, 2), "the leaves hang over it");
+        depths.clear();
+        var far = new Vector3(5, 5.4f, Level.FLOOR_H);
+        depths.add(far);
+        depths.arrange();
+        assertTrue(depths.of(far) < view.depth(5, 5, 1));
+    }
+
     private static boolean overlap(Vector3 a, Vector3 b) {
         return Math.abs(Iso.screenX(a.x, a.y) - Iso.screenX(b.x, b.y)) < 16
             && Math.abs(Iso.screenY(a.x, a.y, a.z) - Iso.screenY(b.x, b.y, b.z)) < 17;

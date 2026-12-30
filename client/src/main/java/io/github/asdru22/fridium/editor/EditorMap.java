@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.content.level.Marker;
 import io.github.asdru22.fridium.content.level.MarkerKind;
 import io.github.asdru22.fridium.content.level.RoomPlacement;
 import io.github.asdru22.fridium.content.level.SpawnPool;
+import io.github.asdru22.fridium.content.level.TileStack;
 
 import java.util.*;
 
@@ -113,10 +114,10 @@ public final class EditorMap {
     }
 
     /**
-     * Whether tile (f, g) has a solid block, so nothing can stand on it.
+     * Whether tile (f, g) has blocks, but nobody ever stands on them, as under a barrier.
      */
     public boolean walled(int f, int g) {
-        return inside(f, g) && column(f, g).stream().anyMatch(BlockDef::solid);
+        return inside(f, g) && !column(f, g).isEmpty() && new TileStack(column(f, g)).closed();
     }
 
     /**

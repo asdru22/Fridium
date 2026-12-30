@@ -60,7 +60,7 @@ final class LinePieces {
      * lower, but on top of the blocks a line that rises or falls comes closer to.
      */
     private float standing(Vector3 on, float height) {
-        float ground = level.floor(Ground.tile(on.x), Ground.tile(on.y), on.z);
+        float ground = level.floorAt(on.x, on.y, on.z);
         return Float.isNaN(ground) ? on.z - height : Math.max(on.z - height, ground);
     }
 

@@ -160,7 +160,7 @@ class GeneratedRoomsTest {
                 var reached = reach(level, hero.f(), hero.g());
                 var spots = new HashSet<Long>();
                 for (var marker : level.markers()) {
-                    assertFalse(level.solid(marker.f(), marker.g()), marker + " in " + room);
+                    assertFalse(level.closed(marker.f(), marker.g()), marker + " in " + room);
                     assertTrue(reached.contains(key(marker.f(), marker.g())), marker + " cut off in " + room);
                     assertTrue(spots.add(key(marker.f(), marker.g())), "two markers on one tile in " + room);
                 }
@@ -209,14 +209,14 @@ class GeneratedRoomsTest {
     }
 
     /**
-     * Tiles walked to from (f, g) over tiles that are not solid.
+     * Tiles walked to from (f, g) over tiles that are not closed.
      */
     private static HashSet<Long> reach(Level level, int f, int g) {
         var seen = new HashSet<Long>();
         var next = new ArrayDeque<int[]>(List.of(new int[]{f, g}));
         while (!next.isEmpty()) {
             var at = next.poll();
-            if (!level.inside(at[0], at[1]) || level.solid(at[0], at[1]) || !seen.add(key(at[0], at[1]))) continue;
+            if (!level.inside(at[0], at[1]) || level.closed(at[0], at[1]) || !seen.add(key(at[0], at[1]))) continue;
             next.add(new int[]{at[0] + 1, at[1]});
             next.add(new int[]{at[0] - 1, at[1]});
             next.add(new int[]{at[0], at[1] + 1});

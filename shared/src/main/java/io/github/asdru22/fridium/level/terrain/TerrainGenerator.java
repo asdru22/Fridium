@@ -22,7 +22,7 @@ import java.util.SplittableRandom;
 /**
  * Generates open land from a {@link TerrainDef} and a seed alone: a long, winding strip with pockets off it, its uneven
  * edge walled off by invisible barriers, gentle hills shaped by noise, camps of mobs and chests with paths to them from
- * where heroes appear at one end, a door out at the other, and obstacles and decorations in patches. Heroes can get to every tile without an obstacle on it. Each step rolls from its own part of
+ * where heroes appear at one end, a door out at the other, and obstacles and decorations in patches. Heroes can get to every tile without an obstacle on it, going around every one. Each step rolls from its own part of
  * the seed, so changing what one does leaves alone those that do not build on it. Pure.
  */
 public final class TerrainGenerator {
@@ -97,9 +97,10 @@ public final class TerrainGenerator {
         HillsStep.settle(plan);
         ScatterStep.obstacles(plan, terrain, start, Seeds.of(seed, "obstacles"));
         ScatterStep.decos(plan, terrain, Seeds.of(seed, "decos"));
+        var stacks = new SplittableRandom(Seeds.of(seed, "stacks"));
         var b = Level.builder(plan.width, plan.height);
         for (int i = 0; i < plan.size(); i++) {
-            b.column(plan.f(i), plan.g(i), column(plan, i));
+            b.column(plan.f(i), plan.g(i), column(plan, i, stacks));
             b.deco(plan.f(i), plan.g(i), plan.decos[i]);
         }
         return b;
@@ -109,7 +110,7 @@ public final class TerrainGenerator {
      * The blocks of {@code tile}: ground and what stands on it, or off the land a barrier beside it and nothing
      * further out.
      */
-    private static List<BlockDef> column(TerrainPlan plan, int tile) {
+    private static List<BlockDef> column(TerrainPlan plan, int tile, SplittableRandom rng) {
         if (!plan.land[tile]) return besideLand(plan, tile) ? List.of(Blocks.BARRIER) : List.of();
         if (plan.wall[tile]) return DoorSpot.WALL;
         if (plan.path[tile] != 0) return List.of(PathBlocks.of(plan.path[tile]));
@@ -117,7 +118,7 @@ public final class TerrainGenerator {
         float rise = plan.rise[tile];
         for (int h = 0; h < Math.ceil(rise); h++) stack.add(Blocks.DIRT);
         stack.add(rise == Math.rint(rise) ? Blocks.GRASS : Blocks.HALF_GRASS);
-        if (plan.obstacles[tile] != null) stack.addAll(plan.obstacles[tile].blocks());
+        if (plan.obstacles[tile] != null) stack.addAll(plan.obstacles[tile].grow(rng));
         return stack;
     }
 

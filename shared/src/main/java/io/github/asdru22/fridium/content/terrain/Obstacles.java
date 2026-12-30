@@ -1,20 +1,34 @@
 package io.github.asdru22.fridium.content.terrain;
 
+import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.random.RandomGenerator;
 
 /**
  * Every obstacle terrain may grow, one constant each. A {@link TerrainDef} says how many of which.
  */
 public final class Obstacles {
     /**
-     * Two blocks tall, so it also stops most projectiles.
+     * Two to four blocks tall: one or two of trunk under one or two of leaves.
      */
-    public static final ObstacleDef TREE = ObstacleDef.of(Blocks.TRUNK, Blocks.LEAVES);
+    public static final ObstacleDef TREE = Obstacles::tree;
     /**
-     * One block tall.
+     * One block tall, always.
      */
-    public static final ObstacleDef ROCK = ObstacleDef.of(Blocks.ROCK);
+    public static final ObstacleDef ROCK = rng -> List.of(Blocks.ROCK);
+    private static final List<BlockDef> LEAVES = List.of(Blocks.LEAVES, Blocks.LEAVES_LIGHT);
 
     private Obstacles() {
+    }
+
+    private static List<BlockDef> tree(RandomGenerator rng) {
+        var blocks = new ArrayList<BlockDef>();
+        blocks.add(Blocks.TRUNK);
+        if (rng.nextBoolean()) blocks.add(Blocks.TRUNK_TOP);
+        for (int i = rng.nextInt(1, 3); i > 0; i--) blocks.add(LEAVES.get(rng.nextInt(LEAVES.size())));
+        return blocks;
     }
 }

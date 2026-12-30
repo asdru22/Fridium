@@ -88,7 +88,9 @@ public final class HookSystem implements GameSystem {
             hook.reach);
         hook.end = path.end();
         hook.length = path.length();
-        hook.tile = path.tile();
+        if (path.held() == null) return;
+        hook.tile = path.held().tile();
+        hook.half = path.held().half();
     }
 
     /**
@@ -108,7 +110,7 @@ public final class HookSystem implements GameSystem {
         float length = way.len();
         way.nor();
         float distance = (hook.tile == null ? room(pos, way, length)
-            : Math.min(length, distance(pos, way, hook.tile))) - CLEAR;
+            : Math.min(length, distance(pos, way, hook.tile, hook.half))) - CLEAR;
         if (hero.hasComponent(DashComponent.class)) return false;
         var arc = arc(hero, hook, pos);
         if (arc.isEmpty() && distance < CLEAR) return false;
@@ -154,14 +156,15 @@ public final class HookSystem implements GameSystem {
     }
 
     /**
-     * Tiles an actor at {@code pos} goes along {@code dir}, a unit vector toward {@code tile}, until it touches it.
+     * Tiles an actor at {@code pos} goes along {@code dir}, a unit vector toward {@code tile}, until it touches the block
+     * on it that is {@code half} tiles to each side.
      */
-    static float distance(Vector3 pos, Vector2 dir, GridPoint2 tile) {
-        return Math.max(distance(pos.x, dir.x, tile.x), distance(pos.y, dir.y, tile.y));
+    static float distance(Vector3 pos, Vector2 dir, GridPoint2 tile, float half) {
+        return Math.max(distance(pos.x, dir.x, tile.x, half), distance(pos.y, dir.y, tile.y, half));
     }
 
-    private static float distance(float pos, float dir, int tile) {
+    private static float distance(float pos, float dir, int tile, float half) {
         return dir == 0 ? Float.NEGATIVE_INFINITY
-            : (tile - Math.copySign(0.5f + Collision.RADIUS, dir) - pos) / dir;
+            : (tile - Math.copySign(half + Collision.RADIUS, dir) - pos) / dir;
     }
 }

@@ -176,7 +176,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   bursts out when it ends. The Shield Totem can become a Taunt Totem instead of a Mending Totem: foes in reach attack only it.
   A side skill makes the marked foe deal less damage. The big ones open only with enough skills of their archetype owned.
   The archer's four abilities are Arrow Rain (arrows fall around the cursor), Powder Keg (a keg at the cursor, up to
-  3 tiles away, that blows up when the archer hits it with anything of its own), Grappling Hook (pulls it to the cursor, up to 10 tiles away, or up against the first wall or raised block in the way) and Light Beam
+  3 tiles away, that blows up when the archer hits it with anything of its own), Grappling Hook (pulls it to the cursor, up to 10 tiles away, or up against the first wall, trunk or raised block in the way) and Light Beam
   (a fast bolt through many foes), with a little move speed, mana and crit chance between them.
   The **Trapper** (damage over an
   area): Powder Keg becomes Minefield, three weaker kegs around the cursor that also blow up when a foe steps on them; later two

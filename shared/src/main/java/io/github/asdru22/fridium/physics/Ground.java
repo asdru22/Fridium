@@ -4,6 +4,10 @@ package io.github.asdru22.fridium.physics;
  * What actors move over: a grid of tiles, each with blocks from h = 0 up and maybe air between them. All that physics
  * and path finding ask of a {@link io.github.asdru22.fridium.content.level.Level}, so they know nothing of what it is
  * built of.
+ * <p>
+ * A block may be narrower than its tile, so what is on a tile depends on where on it one is: {@link #floor} and
+ * {@link #ceiling} are asked with a footprint, a square {@code half} tiles to each side of ({@code f}, {@code g}), 0
+ * for a point such as a projectile. They answer for one tile under it.
  */
 public interface Ground {
     /**
@@ -23,31 +27,34 @@ public interface Ground {
     int height();
 
     /**
-     * Whether actors never enter tile (f, g), whatever its height; true outside the grid.
+     * Whether nobody ever stands on tile (f, g), at any height: over a hole, under a barrier, outside the grid.
      */
-    boolean solid(int f, int g);
+    boolean closed(int f, int g);
 
     /**
-     * Height of the top of tile (f, g), where an actor on it stands: {@link #FLOOR_H} outside the grid, 0 for a hole.
+     * Height of the ground on tile (f, g), which is what one aims at: the top of its highest block, but of no barrier
+     * and no tree. {@link #FLOOR_H} outside the grid, 0 for a hole.
      */
     float top(int f, int g);
 
     /**
-     * Height of the highest block top on tile (f, g) at or below height {@code h}: the floor something there at that
-     * height stands on. NaN for none, as under a block floating over a hole; {@link #FLOOR_H} outside the grid.
+     * Height of the highest block top on tile ({@code tf}, {@code tg}), under the footprint and at or below height
+     * {@code h}: the floor something there at that height stands on. NaN for none, as in the side of a wall, over a
+     * hole or outside the grid.
      */
-    float floor(int f, int g, float h);
+    float floor(int tf, int tg, float f, float g, float half, float h);
 
     /**
-     * Height of the bottom of the lowest block on tile (f, g) not wholly below height {@code h}: how high something
-     * standing there at {@code h} may reach. At or under {@code h} when {@code h} is inside a block; infinite with
-     * nothing above, and outside the grid.
+     * Height of the bottom of the lowest block on tile ({@code tf}, {@code tg}), over the footprint and not wholly below
+     * height {@code h}: how high something standing there at {@code h} may reach. At or under {@code h} when {@code h}
+     * is inside a block, and outside the grid; infinite with nothing above.
      */
-    float ceiling(int f, int g, float h);
+    float ceiling(int tf, int tg, float f, float g, float half, float h);
 
     /**
-     * Height walkers path along on tile (f, g): the top of its lowest run of blocks with room for an actor
-     * {@code clearance} tall above it, else its top.
+     * {@link #floor} of the one tile under the point (f, g).
      */
-    float walkTop(int f, int g, float clearance);
+    default float floorAt(float f, float g, float h) {
+        return floor(tile(f), tile(g), f, g, 0, h);
+    }
 }

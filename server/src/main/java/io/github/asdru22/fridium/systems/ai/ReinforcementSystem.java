@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.ai;
 
-import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
@@ -26,7 +25,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
 
 import java.util.ArrayList;
@@ -55,7 +53,7 @@ public final class ReinforcementSystem implements GameSystem {
      * Who calls this tick, dealt with after iterating: they spawn mobs.
      */
     private final List<Entity> calling = new ArrayList<>();
-    private final Array<GridPoint2> path = new Array<>();
+    private final Array<Vector2> path = new Array<>();
 
     public ReinforcementSystem(Level level, NavGrid nav, SplittableRandom rng) {
         this.level = level;
@@ -137,18 +135,19 @@ public final class ReinforcementSystem implements GameSystem {
     }
 
     /**
-     * Where they may appear around {@code from}: tiles within {@link #AROUND} that lead back to it, away from heroes if
-     * there are any such; the very spot of the caller if there is none.
+     * Where they may appear around {@code from}: tiles within {@link #AROUND} with a way to it and back, so not on top of
+     * a tree, away from heroes if there are any such; the very spot of the caller if there is none.
      */
     private List<Vector3> places(World world, Vector3 from, float climb) {
         var heroes = heroes(world);
-        var home = new GridPoint2(NavGrid.tile(from.x), NavGrid.tile(from.y));
+        int homeF = NavGrid.tile(from.x), homeG = NavGrid.tile(from.y);
         var any = new ArrayList<Vector3>();
-        for (int f = home.x - AROUND; f <= home.x + AROUND; f++)
-            for (int g = home.y - AROUND; g <= home.y + AROUND; g++) {
+        for (int f = homeF - AROUND; f <= homeF + AROUND; f++)
+            for (int g = homeG - AROUND; g <= homeG + AROUND; g++) {
                 float away = Vector2.dst(f, g, from.x, from.y);
-                if (away < 1 || away > AROUND || !level.inside(f, g) || !nav.walkable(f, g)) continue;
-                if (nav.findPath(new GridPoint2(f, g), home, climb, path)) any.add(new Vector3(f, g, level.walkTop(f, g, Collision.HEIGHT)));
+                var at = new Vector3(f, g, nav.height(f, g));
+                if (away < 1 || away > AROUND || Float.isNaN(at.z)) continue;
+                if (nav.findPath(at, from, climb, path) && nav.findPath(from, at, climb, path)) any.add(at);
             }
         if (any.isEmpty()) return new ArrayList<>(List.of(new Vector3(from)));
         var far = new ArrayList<>(any.stream().filter(at -> heroes.stream()

@@ -112,7 +112,7 @@ class LevelChangePredictionTest {
     @Test
     void aHeroWalksOnWhereAPillarStood() {
         for (int lag : new int[]{0, 1, 3, 6, 10}) {
-            var run = walk(map(Blocks.GRASS, Blocks.CASTLE_WALL, Blocks.CASTLE_WALL), lag, 2, Level.FLOOR_H,
+            var run = walk(map(Blocks.GRASS, Blocks.WALL, Blocks.WALL, Blocks.BARRIER), lag, 2, Level.FLOOR_H,
                 TICKS - 30, Blocks.GRASS);
             assertTrue(run.server.x > 5, "the server let it through");
             assertEquals(0, run.server.dst(run.drawn.getLast()), 0.01f, "ends where the server says, lag " + lag);
@@ -142,6 +142,23 @@ class LevelChangePredictionTest {
 
             for (float from = 1; from < 2.5f; from += 0.1f) {
                 var walking = walk(plateau, lag, from, 3, TICKS - 30, Blocks.GRASS);
+                assertEquals(0, walking.server.dst(walking.drawn.getLast()), 0.01f, "from " + from + ", lag " + lag);
+            }
+        }
+    }
+
+    /**
+     * A block appears where the hero stands, or as it walks there: it is lifted, by the client as by the server.
+     */
+    @Test
+    void aHeroIsLiftedByABlockThatAppears() {
+        for (int lag : new int[]{0, 3, 6}) {
+            var standing = walk(map(Blocks.GRASS), lag, 4, Level.FLOOR_H, 0, Blocks.DIRT, Blocks.GRASS);
+            assertEquals(Level.FLOOR_H + 1, standing.server.z, 1e-3f);
+            assertEquals(0, standing.server.dst(standing.drawn.getLast()), 0.01f, "lag " + lag);
+
+            for (float from = 1; from < 2.5f; from += 0.1f) {
+                var walking = walk(map(Blocks.GRASS), lag, from, Level.FLOOR_H, TICKS - 30, Blocks.DIRT, Blocks.GRASS);
                 assertEquals(0, walking.server.dst(walking.drawn.getLast()), 0.01f, "from " + from + ", lag " + lag);
             }
         }

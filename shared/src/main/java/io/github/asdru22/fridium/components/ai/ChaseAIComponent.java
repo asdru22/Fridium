@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.components.ai;
 
 import com.badlogic.gdx.math.GridPoint2;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.ecs.Component;
 
@@ -16,9 +17,9 @@ public final class ChaseAIComponent implements Component {
     public final float loseRange;
     public final float stopDistance;
     /**
-     * Tile centers to walk through, from {@link io.github.asdru22.fridium.ai.NavGrid#findPath}.
+     * Points to walk through, from {@link io.github.asdru22.fridium.ai.NavGrid#findPath}.
      */
-    public final Array<GridPoint2> path = new Array<>();
+    public final Array<Vector2> path = new Array<>();
     /**
      * The player's tile when the path was last computed.
      */

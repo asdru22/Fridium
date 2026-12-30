@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent;
 import io.github.asdru22.fridium.components.animation.AnimatorComponent.Action;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
@@ -55,7 +56,8 @@ import java.util.List;
  * Visuals marked {@code outlined} get a black outline from the {@link SpriteShader}, which also blends entities with a
  * {@link HitFlashComponent} toward solid white; {@link DyingComponent} entities flash, flicker
  * and fade out; a {@link HiddenComponent} entity is drawn faint. Entities with {@link GroundDepthComponent} are points, like arrows: they sort by, and cast their shadow on, the
- * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. {@link ShadowComponent}s are drawn on the
+ * single tile below them; other entities sort among the blocks around them by {@link ActorDepth}. Leaves in front of a
+ * hero or mob turn {@link SeeThrough see-through}. {@link ShadowComponent}s are drawn on the
  * ground under their entity, on top of {@link AreaIndicatorComponent} circles, which it also ages, and
  * {@link LinkLinesComponent} lines and {@link RushLaneComponent} lanes; {@link ShadowQueue} places them all. {@link DomeIndicatorComponent} domes, also aged here, are rasterized by {@link DomeRaster} in two halves
  * around what stands inside them, over a circle on the ground. A {@link GuardWallComponent} wall is drawn in two halves around its entity. Floating blocks cast {@link FloatShadows} on the blocks under them, sorted like raised shadows. Each
@@ -97,6 +99,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private final DomeRaster domes;
     private final ActorDepth actorDepth;
     private final LinePieces lines;
+    private final BehindBlocks behind = new BehindBlocks();
     /**
      * Shadows floating blocks cast on the blocks under them; found again when a tile changes.
      */
@@ -140,13 +143,15 @@ public final class RenderSystem implements GameSystem, Disposable {
      * Adds a level block or decoration at (f, g), in tiles, {@code h} blocks up, drawn with the first frame of one of
      * {@code looks}: the one for the view's {@link IsoView#quarters}, so a block with a direction, like a bridge, keeps
      * pointing the same way in the world as the view turns. One look serves every quarter. A block stands on whole
-     * (f, g); a decoration may stand a little off its tile's center.
+     * (f, g); a decoration may stand a little off its tile's center. One that is {@code seeThrough} fades while a hero
+     * or mob is behind it.
      */
-    public void addScenery(float f, float g, float h, List<Animation<AtlasSprite>> looks, int layer) {
+    public void addScenery(float f, float g, float h, List<Animation<AtlasSprite>> looks, int layer,
+                           boolean seeThrough) {
         if (looks.size() != 1 && looks.size() != 4)
             throw new IllegalArgumentException("Scenery needs 1 look or 4, got " + looks.size());
         var t = new TransformComponent(f, g, h);
-        scenery.add(new Scenery(t, looks, layer));
+        scenery.add(new Scenery(t, looks, layer, seeThrough ? new SeeThrough() : null));
     }
 
     @Override
@@ -154,7 +159,9 @@ public final class RenderSystem implements GameSystem, Disposable {
         time += delta;
         queue.clear();
         flat.clear();
-        queueLevel();
+        // Actors first: how much shows of the level's blocks depends on who is behind them.
+        arrangeActors(world);
+        queueLevel(delta);
         world.each(SwingPreviewComponent.class, flat::preview);
         world.each(RushLaneComponent.class, TransformComponent.class, (lane, t) -> flat.lane(t.pos, lane));
         world.each(SlamAreaComponent.class, TransformComponent.class, (area, t) -> flat.slam(t.pos, area));
@@ -167,6 +174,16 @@ public final class RenderSystem implements GameSystem, Disposable {
         domes.begin();
         world.each(DomeIndicatorComponent.class, TransformComponent.class, (d, t) -> domes.queue(d, t.pos.x, t.pos.y,
             flat.surface(t.pos.x, t.pos.y, t.pos.z + Collision.STEP_UP), view, queue));
+        lines.queue(actorDepth, queue);
+        world.eachEntity(TransformComponent.class, VisualComponent.class, this::queueEntity);
+        queue.sort(ORDER);
+        draw();
+    }
+
+    /**
+     * Puts the frame's actors in order among each other and the blocks around them, with the lines held by them.
+     */
+    private void arrangeActors(World world) {
         actorDepth.clear();
         world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
             if (!e.hasComponent(GroundDepthComponent.class)) actorDepth.add(t.pos);
@@ -176,10 +193,11 @@ public final class RenderSystem implements GameSystem, Disposable {
             lines.add(over(t.pos, HookComponent.HEIGHT), hook.head, HookComponent.HEIGHT, HookDraw::new, actorDepth));
         world.each(BeamLineComponent.class, TransformComponent.class, this::addBeam);
         actorDepth.arrange();
-        lines.queue(actorDepth, queue);
-        world.eachEntity(TransformComponent.class, VisualComponent.class, this::queueEntity);
-        queue.sort(ORDER);
-        draw();
+        behind.clear();
+        world.each(HealthComponent.class, VisualComponent.class, TransformComponent.class, (health, v, t) -> {
+            view.toScreen(t.pos, screen);
+            behind.add(screen.x, screen.y, actorDepth.of(t.pos));
+        });
     }
 
     private void addBeam(BeamLineComponent beam, TransformComponent t) {
@@ -199,7 +217,7 @@ public final class RenderSystem implements GameSystem, Disposable {
      * Queues the level's blocks and decorations on screen and floating blocks' shadows, for this frame's view. Most of
      * a big level is off screen, and sorting all of it each frame would take longer than drawing the rest.
      */
-    private void queueLevel() {
+    private void queueLevel(float delta) {
         var camera = viewport.getCamera();
         float zoom = camera instanceof OrthographicCamera o ? o.zoom : 1;
         float halfW = viewport.getWorldWidth() * zoom / 2 + SCENERY_REACH;
@@ -207,8 +225,11 @@ public final class RenderSystem implements GameSystem, Disposable {
         for (var b : scenery) {
             view.toScreen(b.transform.pos, screen);
             if (Math.abs(screen.x - camera.position.x) > halfW || Math.abs(screen.y - camera.position.y) > halfH) continue;
+            float depth = view.depth(b.transform.pos);
+            float alpha = b.seeThrough == null ? 1
+                : b.seeThrough.update(behind.hidden(screen.x, screen.y, depth), delta);
             queue.add(new SpriteDraw(b.transform, b.looks.get(view.quarters() % b.looks.size()), 0, false, 0, b.layer,
-                view.depth(b.transform.pos), 0, 1, false, 1, 1, 0));
+                depth, 0, alpha, false, 1, 1, 0));
         }
         for (var s : floatShadows.all()) {
             queue.add(new FloatShadowDraw(s.f(), s.g(), s.surface(), floatMasks.mask(floatShadows, s, view),
@@ -289,7 +310,9 @@ public final class RenderSystem implements GameSystem, Disposable {
 
     /**
      * A level block or decoration: a sprite that never moves, with one look per view quarter or one for all.
+     * {@code seeThrough} is null for one that is always opaque.
      */
-    private record Scenery(TransformComponent transform, List<Animation<AtlasSprite>> looks, int layer) {
+    private record Scenery(TransformComponent transform, List<Animation<AtlasSprite>> looks, int layer,
+                           SeeThrough seeThrough) {
     }
 }

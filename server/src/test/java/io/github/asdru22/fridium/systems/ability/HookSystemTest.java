@@ -95,7 +95,7 @@ class HookSystemTest {
 
     @Test
     void pullsUpAgainstAWallOrARaisedBlock() {
-        for (var block : List.of(Blocks.WALL, Blocks.DIRT, Blocks.CASTLE_WALL, Blocks.ROCK, Blocks.TRUNK)) {
+        for (var block : List.of(Blocks.WALL, Blocks.DIRT, Blocks.ROCK)) {
             level(Blocks.GRASS, block);
             // The cursor on the block and past it.
             for (float cursor : new float[]{BLOCK, 12}) {
@@ -108,6 +108,24 @@ class HookSystemTest {
                 }
             }
         }
+    }
+
+    /**
+     * The hook holds a trunk only where it meets one, and the hero comes as near to it as it is thin.
+     */
+    @Test
+    void aTrunkIsCaughtOnlyWhereTheHookMeetsIt() {
+        var level = Level.builder(SIZE, SIZE);
+        for (int f = 0; f < SIZE; f++) for (int g = 0; g < SIZE; g++) level.column(f, g, List.of(Blocks.GRASS));
+        run(level.column(BLOCK, ROW, List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build());
+        var at = actor(Team.HEROES, 1, ROW);
+        hook(at, 9, ROW);
+        assertEquals(BLOCK - Blocks.TRUNK.shape().half() - Collision.RADIUS, pos(at).x, 0.02f);
+
+        var past = actor(Team.HEROES, 1, ROW + 0.4f);
+        hook(past, 8, ROW + 0.4f);
+        assertEquals(8, pos(past).x, 0.02f, "beside the trunk, on its tile");
+        assertEquals(Level.FLOOR_H, pos(past).z, 1e-3f, "under the leaves");
     }
 
     @Test
@@ -292,7 +310,7 @@ class HookSystemTest {
     @Test
     void highGroundOnlyPullsUpAgainstWhatIsHigherOrAWall() {
         for (var column : List.of(new BlockDef[]{Blocks.GRASS, Blocks.DIRT, Blocks.DIRT, Blocks.DIRT},
-            new BlockDef[]{Blocks.GRASS, Blocks.CASTLE_WALL}, new BlockDef[]{Blocks.GRASS, Blocks.ROCK})) {
+            new BlockDef[]{Blocks.GRASS, Blocks.WALL, Blocks.BARRIER})) {
             level(column);
             var hero = climber(1, ROW);
             hook(hero, BLOCK, ROW);

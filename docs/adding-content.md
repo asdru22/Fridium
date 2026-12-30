@@ -289,7 +289,8 @@ style is missing).
 
 ## Level pieces
 
-- Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`SOLID`, `HIDDEN`, `SEALED`, `AIR`).
+- Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`HIDDEN`, `AIR`, `BRITTLE`, `SEE_THROUGH`), with a
+  `BlockShape` before the traits when it does not fill its place (`TRUNK`, `BOULDER`, `BARRIER`, `NONE`).
   Directional blocks also need an entry in `Blocks.TURNED`. Sprite under `sprites/blocks/`. Order = creative palette
   order.
 - Decorations: `content/decos/Decos`, `DecoDef.of(id, sprite)`. Sprite under `sprites/deco/`. No collision.

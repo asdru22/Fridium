@@ -67,7 +67,7 @@ class RoamSystemTest {
             picked++;
             var d = roam.destination;
             assertTrue(Vector2.dst(d.x, d.y, roam.home.x, roam.home.y) <= roam.radius + 1e-4f, "within the radius");
-            assertTrue(grid.walkable(NavGrid.tile(d.x), NavGrid.tile(d.y)), "on a walkable tile");
+            assertFalse(Float.isNaN(grid.height(d.x, d.y)), "where one fits");
             assertTrue(grid.roomAt(d.x, d.y, Movement.climb(orc)), "with room to stand");
         }
         assertTrue(picked > 250, "almost always finds a point");

@@ -20,9 +20,9 @@ public record DoorSpot(Spot at, int turn) {
      */
     public static final int BACK = 0, SIDE = 3;
     /**
-     * The blocks of each tile of the wall.
+     * The blocks of each tile of the wall, which nobody gets over.
      */
-    public static final List<BlockDef> WALL = List.of(Blocks.CASTLE_WALL, Blocks.CASTLE_WALL);
+    public static final List<BlockDef> WALL = List.of(Blocks.WALL, Blocks.WALL, Blocks.BARRIER);
 
     public DoorSpot {
         if (turn != BACK && turn != SIDE) throw new IllegalArgumentException("door turned " + turn);

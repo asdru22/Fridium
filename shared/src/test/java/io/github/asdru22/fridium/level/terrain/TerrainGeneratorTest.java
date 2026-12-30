@@ -42,6 +42,12 @@ class TerrainGeneratorTest {
     private static final int[] DF = {1, 0, -1, 0}, DG = {0, -1, 0, 1};
 
     /**
+     * What trees and rocks are made of.
+     */
+    private static final Set<BlockDef> GROWN = Set.of(Blocks.TRUNK, Blocks.TRUNK_TOP, Blocks.LEAVES, Blocks.LEAVES_LIGHT,
+        Blocks.ROCK);
+
+    /**
      * Levels of every terrain, one per seed: generated once, as every test looks at the same ones.
      */
     private static final Map<TerrainDef, List<Level>> LEVELS = new LinkedHashMap<>();
@@ -186,11 +192,11 @@ class TerrainGeneratorTest {
         var next = new ArrayDeque<>(List.of(hero.g() * level.width() + hero.f()));
         while (!next.isEmpty()) {
             int tile = next.poll(), f = tile % level.width(), g = tile / level.width();
-            if (level.solid(f, g) || !reached.add(tile)) continue;
+            if (inTheWay(level, f, g) || !reached.add(tile)) continue;
             for (int d = 0; d < 4; d++) next.add((g + DG[d]) * level.width() + f + DF[d]);
         }
         for (int tile : land(level))
-            assertTrue(reached.contains(tile) || level.solid(tile % level.width(), tile / level.width()),
+            assertTrue(reached.contains(tile) || inTheWay(level, tile % level.width(), tile / level.width()),
                 terrain.id() + " cuts off " + tile);
     }
 
@@ -208,10 +214,10 @@ class TerrainGeneratorTest {
             assertTrue(mobs >= size.min() && mobs <= size.max(), "mobs " + mobs);
             var spots = new HashSet<Integer>();
             for (var marker : level.markers()) {
-                assertFalse(level.solid(marker.f(), marker.g()), marker.toString());
+                assertFalse(inTheWay(level, marker.f(), marker.g()), marker.toString());
                 assertTrue(spots.add(marker.g() * level.width() + marker.f()), "two markers at " + marker);
             }
-            int walls = tiles(level, (f, g) -> level.column(f, g).contains(Blocks.CASTLE_WALL));
+            int walls = tiles(level, (f, g) -> level.column(f, g).equals(DoorSpot.WALL));
             assertEquals(3, walls, "only the door out leans on a wall");
         });
     }
@@ -271,10 +277,33 @@ class TerrainGeneratorTest {
         LEVELS.forEach((terrain, levels) -> {
             for (var scatter : terrain.obstacles())
                 assertCovers(terrain, scatter, levels,
-                    (level, f, g) -> level.column(f, g).contains(scatter.kind().blocks().getFirst()));
+                    (level, f, g) -> level.column(f, g).contains(scatter.kind().grow(new SplittableRandom(1)).getFirst()));
             for (var scatter : terrain.decos())
                 assertCovers(terrain, scatter, levels, (level, f, g) -> level.deco(f, g) == scatter.kind());
         });
+    }
+
+    /**
+     * One or two blocks of trunk under one or two of leaves, all of which there are.
+     */
+    @Test
+    void treesAreTwoToFourBlocksTallAndDiffer() {
+        var trees = new HashSet<List<BlockDef>>();
+        everywhere((terrain, level) -> tiles(level, (f, g) -> {
+            var stack = level.column(f, g);
+            int foot = stack.indexOf(Blocks.TRUNK);
+            if (foot >= 0) trees.add(stack.subList(foot, stack.size()));
+            return foot >= 0;
+        }));
+        for (var tree : trees) {
+            int trunk = tree.contains(Blocks.TRUNK_TOP) ? 2 : 1;
+            if (trunk == 2) assertSame(Blocks.TRUNK_TOP, tree.get(1));
+            var leaves = tree.subList(trunk, tree.size());
+            assertTrue(!leaves.isEmpty() && leaves.size() <= 2, tree.toString());
+            assertTrue(Set.of(Blocks.LEAVES, Blocks.LEAVES_LIGHT).containsAll(leaves), tree.toString());
+        }
+        // Two kinds of trunk, with two looks of one leaf block or four of two.
+        assertEquals(2 * (2 + 4), trees.size());
     }
 
     private static void assertCovers(TerrainDef terrain, Scatter<?> scatter, List<Level> levels, Grown grown) {
@@ -331,6 +360,14 @@ class TerrainGeneratorTest {
         return !stack.isEmpty() && stack.getFirst() != Blocks.BARRIER && !stack.equals(DoorSpot.WALL);
     }
 
+    /**
+     * Whether nobody stands on tile (f, g), or something grows there. One gets around a tree and over a rock, but the
+     * land hangs together without that.
+     */
+    private static boolean inTheWay(Level level, int f, int g) {
+        return level.closed(f, g) || level.column(f, g).stream().anyMatch(GROWN::contains);
+    }
+
     private static Set<Integer> land(Level level) {
         var land = new HashSet<Integer>();
         for (int f = 0; f < level.width(); f++)
@@ -343,7 +380,7 @@ class TerrainGeneratorTest {
      */
     private static float rise(Level level, int f, int g) {
         float top = 0;
-        for (var block : level.column(f, g)) if (!block.solid()) top += block.height();
+        for (var block : level.column(f, g)) if (!GROWN.contains(block)) top += block.height();
         return top - Level.FLOOR_H;
     }
 

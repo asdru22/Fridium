@@ -5,8 +5,8 @@ import com.badlogic.gdx.math.Vector3;
 /**
  * How actors move through a {@link Ground}, shared by the server's physics and the client's prediction so both agree.
  * Actors are boxes {@link #RADIUS} tiles from their position on each side and {@link #HEIGHT} tall. They walk up a
- * step of at most {@link #STEP_UP} blocks without jumping, fall off higher edges, never enter a wall, whatever its
- * height, and walk under floating blocks when there is room for them, bumping their heads when jumping there.
+ * step of at most {@link #STEP_UP} blocks without jumping, fall off higher edges, never enter a tile without a floor for
+ * them, and walk under floating blocks when there is room for them, bumping their heads when jumping there.
  */
 public final class Collision {
     /**
@@ -39,30 +39,75 @@ public final class Collision {
 
     /**
      * Height an actor at (f, g) with its feet at {@code h} stands at: the highest floor under its footprint, no higher
-     * than {@code h} plus a step it walks up, walls left out. Inside blocks, as when it appeared there, the highest top
-     * under it instead, so it rises out.
+     * than {@code h} plus a step it walks up. Inside blocks, as when it appeared there, the highest top under it
+     * instead, so it rises out.
      */
     public static float ground(Ground level, float f, float g, float h) {
-        float ground = Float.NEGATIVE_INFINITY, highest = Float.NEGATIVE_INFINITY;
+        float ground = highestFloor(level, f, g, h + STEP_UP + EPSILON);
+        if (Float.isNaN(ground)) ground = highestFloor(level, f, g, Float.POSITIVE_INFINITY);
+        return Float.isNaN(ground) ? Ground.FLOOR_H : ground;
+    }
+
+    /**
+     * Height of the highest floor under an actor's footprint at (f, g), at or below height {@code h}, whatever its other
+     * tiles are like; NaN for none.
+     */
+    private static float highestFloor(Ground level, float f, float g, float h) {
+        float highest = Float.NEGATIVE_INFINITY;
         int f0 = tile(f - RADIUS, level.width()), f1 = tile(f + RADIUS, level.width());
         int g0 = tile(g - RADIUS, level.height()), g1 = tile(g + RADIUS, level.height());
         for (int tf = f0; tf <= f1; tf++) {
             for (int tg = g0; tg <= g1; tg++) {
-                if (level.solid(tf, tg)) continue;
-                highest = Math.max(highest, level.top(tf, tg));
-                float floor = level.floor(tf, tg, h + STEP_UP + EPSILON);
-                if (!Float.isNaN(floor)) ground = Math.max(ground, floor);
+                float floor = level.floor(tf, tg, f, g, RADIUS, h);
+                if (floor > highest) highest = floor;
             }
         }
-        if (ground == Float.NEGATIVE_INFINITY) ground = highest;
-        return ground == Float.NEGATIVE_INFINITY ? Ground.FLOOR_H : ground;
+        return highest == Float.NEGATIVE_INFINITY ? Float.NaN : highest;
     }
 
     /**
-     * Height of the highest top under an actor's footprint at (f, g), whatever is above it: for aiming at a spot.
+     * Height of the highest {@link Ground#top ground} under an actor's footprint at (f, g), whatever floats over it: for
+     * aiming at a spot, and for what comes down there. Tiles nobody ever stands on are left out.
      */
     public static float highestGround(Ground level, float f, float g) {
-        return ground(level, f, g, Float.POSITIVE_INFINITY);
+        float highest = Float.NEGATIVE_INFINITY;
+        int f0 = tile(f - RADIUS, level.width()), f1 = tile(f + RADIUS, level.width());
+        int g0 = tile(g - RADIUS, level.height()), g1 = tile(g + RADIUS, level.height());
+        for (int tf = f0; tf <= f1; tf++)
+            for (int tg = g0; tg <= g1; tg++)
+                if (!level.closed(tf, tg)) highest = Math.max(highest, level.top(tf, tg));
+        return highest == Float.NEGATIVE_INFINITY ? Ground.FLOOR_H : highest;
+    }
+
+    /**
+     * Height of the lowest place an actor has room to stand at (f, g): under a bridge or a tree rather than on it. NaN
+     * if there is none.
+     */
+    public static float stand(Ground level, float f, float g) {
+        return stand(level, f, g, Float.NEGATIVE_INFINITY);
+    }
+
+    /**
+     * {@link #stand(Ground, float, float)}, no lower than height {@code from}.
+     */
+    private static float stand(Ground level, float f, float g, float from) {
+        float lowest = Float.NaN;
+        // From the top down, floor by floor.
+        for (float h = highestFloor(level, f, g, Float.POSITIVE_INFINITY); h >= from; h = highestFloor(level, f, g, h - 2 * EPSILON))
+            if (fits(level, f, g, h, 0)) lowest = h;
+        return lowest;
+    }
+
+    /**
+     * Lifts an actor out of the blocks it is in, as when one appeared where it stands: onto the lowest place over it
+     * with room for it. Whether it had to, and could; one in no block, or with nowhere to go, stays.
+     */
+    public static boolean lift(Ground level, Vector3 pos) {
+        if (fits(level, pos.x, pos.y, pos.z, STEP_UP)) return false;
+        float up = stand(level, pos.x, pos.y, pos.z);
+        if (Float.isNaN(up)) return false;
+        pos.z = up;
+        return true;
     }
 
     public static boolean onGround(Ground level, Vector3 pos) {
@@ -70,34 +115,57 @@ public final class Collision {
     }
 
     /**
-     * True if an actor with its feet at height h fits at (f, g): no wall under its footprint, a floor on every tile
-     * no higher than {@code stepUp} blocks over its feet, and room for its {@link #HEIGHT} above where it would stand.
+     * True if an actor with its feet at height h fits at (f, g): a floor on every tile under its footprint, none
+     * higher than {@code stepUp} blocks over its feet, and room for its {@link #HEIGHT} above where it would stand.
      */
     public static boolean fits(Ground level, float f, float g, float h, float stepUp) {
-        int f0 = tile(f - RADIUS, level.width()), f1 = tile(f + RADIUS, level.width());
-        int g0 = tile(g - RADIUS, level.height()), g1 = tile(g + RADIUS, level.height());
-        float stand = h;
+        float floor = flooring(level, f, g, h + stepUp + EPSILON, RADIUS);
+        if (Float.isNaN(floor)) return false;
+        float stand = Math.max(h, floor);
+        return headroom(level, f, g, stand, RADIUS) >= stand + HEIGHT - EPSILON;
+    }
+
+    /**
+     * Height a walker coming from height {@code h} stands at on (f, g), {@code half} tiles kept free to each side of it:
+     * at most {@code climb} blocks higher, however much lower. NaN where it does not {@link #fits fit}.
+     */
+    public static float step(Ground level, float f, float g, float h, float climb, float half) {
+        float floor = flooring(level, f, g, h + climb + EPSILON, half);
+        return headroom(level, f, g, floor, half) >= floor + HEIGHT - EPSILON ? floor : Float.NaN;
+    }
+
+    /**
+     * Height of the highest floor at or below height {@code h} under the square {@code half} tiles to each side of
+     * (f, g); NaN if one of its tiles has none.
+     */
+    private static float flooring(Ground level, float f, float g, float h, float half) {
+        int f0 = tile(f - half, level.width()), f1 = tile(f + half, level.width());
+        int g0 = tile(g - half, level.height()), g1 = tile(g + half, level.height());
+        float highest = Float.NEGATIVE_INFINITY;
         for (int tf = f0; tf <= f1; tf++) {
             for (int tg = g0; tg <= g1; tg++) {
-                if (level.solid(tf, tg)) return false;
-                float floor = level.floor(tf, tg, h + stepUp + EPSILON);
-                if (Float.isNaN(floor)) return false;
-                stand = Math.max(stand, floor);
+                float floor = level.floor(tf, tg, f, g, half, h);
+                if (Float.isNaN(floor)) return Float.NaN;
+                highest = Math.max(highest, floor);
             }
         }
-        return headroom(level, f, g, stand) >= stand + HEIGHT - EPSILON;
+        return highest;
     }
 
     /**
      * Height of the lowest block bottom over an actor's footprint at (f, g) with its feet at {@code h}.
      */
-    private static float headroom(Ground level, float f, float g, float h) {
+    public static float headroom(Ground level, float f, float g, float h) {
+        return headroom(level, f, g, h, RADIUS);
+    }
+
+    private static float headroom(Ground level, float f, float g, float h, float half) {
         float ceiling = Float.POSITIVE_INFINITY;
-        int f0 = tile(f - RADIUS, level.width()), f1 = tile(f + RADIUS, level.width());
-        int g0 = tile(g - RADIUS, level.height()), g1 = tile(g + RADIUS, level.height());
+        int f0 = tile(f - half, level.width()), f1 = tile(f + half, level.width());
+        int g0 = tile(g - half, level.height()), g1 = tile(g + half, level.height());
         for (int tf = f0; tf <= f1; tf++) {
             for (int tg = g0; tg <= g1; tg++) {
-                ceiling = Math.min(ceiling, level.ceiling(tf, tg, h + EPSILON));
+                ceiling = Math.min(ceiling, level.ceiling(tf, tg, f, g, half, h + EPSILON));
             }
         }
         return ceiling;
@@ -131,9 +199,11 @@ public final class Collision {
      * Moves an actor by its velocity for {@code dt} seconds, climbing low steps. One rising, as in a jump, climbs none:
      * it clears a step before moving over it, so it lands on top instead of being lifted onto it. One that {@code falls} drops off edges
      * under its own velocity; one that does not sticks to the ground. Landing stops a fall, a block overhead stops a
-     * rise, and hitting a wall stops movement along that axis. Gravity is up to the caller, before this.
+     * rise, and hitting a wall stops movement along that axis. One that a block appeared around is {@link #lift lifted} first: here,
+     * so that the client's prediction does it as the server does. Gravity is up to the caller, before this.
      */
     public static void move(Ground level, Vector3 pos, Vector3 vel, float dt, boolean falls) {
+        if (lift(level, pos)) vel.z = Math.max(vel.z, 0);
         int blocked = slide(level, pos, vel.x * dt, vel.y * dt, vel.z > 0 ? 0 : STEP_UP);
         if ((blocked & 1) != 0) vel.x = 0;
         if ((blocked & 2) != 0) vel.y = 0;

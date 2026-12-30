@@ -30,9 +30,10 @@ import java.util.stream.Collectors;
  * of a row is the index in {@code tiles} of a tile along f. {@code decos} lists every decoration the map uses, "" for none,
  * and {@code decoRows}, laid out as {@code rows}, picks one per tile; maps without them have no decorations. Palettes
  * name content by id, so a map stays readable and survives new blocks and enemies. Index 0 of each palette is written
- * as "", so 0 always means nothing there. Older maps wrote each row as an array of numbers; those still read.
+ * as "", so 0 always means nothing there. Older maps wrote each row as an array of numbers; those still read. A map
+ * with no {@code format} is from before blocks had shapes, and its walls are made of other blocks ({@link OldStacks}).
  * <pre>
- * { "width": 2, "height": 1,
+ * { "format": 1, "width": 2, "height": 1,
  *   "tiles": [ "", "grass", "dirt grass" ],
  *   "rows": [ "12" ],
  *   "decos": [ "", "bush" ],
@@ -48,6 +49,10 @@ import java.util.stream.Collectors;
  * read as going nowhere, and lose the block when saved again.
  */
 public final class LevelFormat {
+    /**
+     * What {@code format} a map is written with now, and from which on its blocks have shapes.
+     */
+    private static final int FORMAT = 1, SHAPES = 1;
     /**
      * Arrays and objects shorter than this many characters are written on one line, so each row of tiles is one.
      */
@@ -91,6 +96,7 @@ public final class LevelFormat {
 
     private static LevelFile file(Level level) {
         var file = new LevelFile();
+        file.format = FORMAT;
         file.width = level.width();
         file.height = level.height();
         var tiles = new Palette();
@@ -158,7 +164,8 @@ public final class LevelFormat {
         if (file.decoRows != null && file.decoRows.length != file.height)
             throw new IllegalArgumentException("Level needs " + file.height + " deco rows");
         var tiles = new ArrayList<List<BlockDef>>();
-        if (file.tiles != null) for (var ids : file.tiles) tiles.add(stack(ids));
+        if (file.tiles != null)
+            for (var ids : file.tiles) tiles.add(file.format < SHAPES ? OldStacks.read(ids) : stack(ids));
         var decos = new ArrayList<DecoDef>();
         if (file.decos != null)
             for (var id : file.decos) decos.add(id == null || id.isBlank() ? null : Decos.byId(id.trim()));
@@ -282,6 +289,10 @@ public final class LevelFormat {
     // What the JSON holds, as Json reads and writes it: public fields and no-argument constructors.
 
     public static final class LevelFile {
+        /**
+         * {@link LevelFormat#FORMAT} as the map was written; 0 for one older than that.
+         */
+        public int format;
         public int width, height;
         /**
          * Where the map may go in a run; null for nowhere. Read by {@link LevelFormat#placement}.

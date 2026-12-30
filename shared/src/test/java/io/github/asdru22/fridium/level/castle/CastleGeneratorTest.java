@@ -105,7 +105,7 @@ class CastleGeneratorTest {
         for (var level : levels) {
             for (int f = 0; f < level.width(); f++)
                 for (int g = 0; g < level.height(); g++) {
-                    if (level.solid(f, g)) continue;
+                    if (level.closed(f, g)) continue;
                     assertEquals(Level.FLOOR_H, level.top(f, g));
                     for (int df = -1; df <= 1; df++)
                         for (int dg = -1; dg <= 1; dg++)
@@ -117,10 +117,10 @@ class CastleGeneratorTest {
     @Test
     void everyFloorTileIsReachedFromWhereHeroesAppear() {
         for (var level : levels) {
-            var reached = walk(level, t -> !level.solid(t.f(), t.g())).keySet();
+            var reached = walk(level, t -> !level.closed(t.f(), t.g())).keySet();
             for (int f = 0; f < level.width(); f++)
                 for (int g = 0; g < level.height(); g++)
-                    assertTrue(level.solid(f, g) || reached.contains(new Tile(f, g)), "cut off at " + f + ", " + g);
+                    assertTrue(level.closed(f, g) || reached.contains(new Tile(f, g)), "cut off at " + f + ", " + g);
         }
     }
 
@@ -144,8 +144,8 @@ class CastleGeneratorTest {
             var door = level.markers(MarkerKind.DOOR).getFirst();
             boolean back = door.turn() == 0;
             assertTrue(back || door.turn() == 3, "turned " + door.turn());
-            assertTrue(has(level, back ? door.f() : door.f() + 1, back ? door.g() + 1 : door.g(), Blocks.CASTLE_WALL));
-            int steps = walk(level, t -> !level.solid(t.f(), t.g())).get(at(door));
+            assertTrue(has(level, back ? door.f() : door.f() + 1, back ? door.g() + 1 : door.g(), Blocks.WALL));
+            int steps = walk(level, t -> !level.closed(t.f(), t.g())).get(at(door));
             assertTrue(steps > 60, "door " + steps + " steps away");
         }
     }
@@ -155,7 +155,7 @@ class CastleGeneratorTest {
         for (var level : levels) {
             var spots = new HashSet<Tile>();
             for (var marker : level.markers()) {
-                assertFalse(level.solid(marker.f(), marker.g()), marker.toString());
+                assertFalse(level.closed(marker.f(), marker.g()), marker.toString());
                 assertTrue(spots.add(at(marker)), "two markers at " + marker);
             }
             assertFalse(level.markers(MarkerKind.CHEST).isEmpty());

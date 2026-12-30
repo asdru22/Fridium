@@ -40,7 +40,7 @@ class ProjectileBounceTest {
         for (int tick = 0; tick < 600 && world.first(ProjectileComponent.class).isPresent(); tick++) {
             world.update(1 / 60f);
             if (world.first(ProjectileComponent.class).isPresent())
-                assertFalse(level.solidAt(at.pos.x, at.pos.y), "inside a wall at " + at.pos);
+                assertTrue(Float.isNaN(level.blockTopAt(at.pos.x, at.pos.y, at.pos.z)), "inside a wall at " + at.pos);
         }
 
         assertEquals(0, p.bounces);

@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
@@ -62,6 +63,36 @@ class ProjectileEndTest {
     void atAWallWhetherItSticksThereOrNot() {
         for (var def : List.of(Projectiles.BOLT, Projectiles.BOLT.sticking()))
             assertEquals(5.3f, end(WALLED, def, 15).x, 0.26f);
+    }
+
+    /**
+     * A trunk stops what meets it, however fast, and nothing that passes beside it on its tile.
+     */
+    @Test
+    void atATrunkButNotBesideOne() {
+        for (float aside : new float[]{0, 0.1f, -0.1f, 0.2f, -0.2f, 0.45f}) {
+            var b = Level.builder(12, 3);
+            for (int f = 0; f < 12; f++) for (int g = 0; g < 3; g++) b.column(f, g, List.of(Blocks.GRASS));
+            var level = b.column(6, 1, List.of(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build();
+            for (float speed : new float[]{8, 15, 35, 60}) {
+                var world = new World().addSystem(new PhysicsSystem(level)).addSystem(
+                    new ProjectileSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))));
+                var pos = ProjectileSpawner.spawn(world, Projectiles.LIGHT_BEAM, world.spawn(), new Vector3(1, 1 + aside, 1.6f),
+                    new Vector3(speed, 0, 0), new Vector2(1, 0), 0, null).getComponent(TransformComponent.class).orElseThrow().pos;
+                float farthest = 1;
+                for (int i = 0; i < 40; i++) {
+                    world.update(1 / 60f);
+                    farthest = Math.max(farthest, pos.x);
+                    if (world.first(ProjectileComponent.class).isEmpty()) break;
+                }
+                String shot = aside + " aside at " + speed + ": " + farthest;
+                if (Math.abs(aside) < Blocks.TRUNK.shape().half()) {
+                    // It goes back to where the tick took it from.
+                    assertTrue(farthest <= 5.93f && farthest > 5.87f - speed / 60, shot);
+                }
+                else assertTrue(farthest > 6.2f, shot);
+            }
+        }
     }
 
     @Test

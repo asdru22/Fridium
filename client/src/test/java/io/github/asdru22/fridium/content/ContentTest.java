@@ -328,7 +328,7 @@ class ContentTest {
             for (int q = 0; q < 4; q++) {
                 var look = Blocks.inView(block, q);
                 assertEquals(block.height(), look.height(), block.id() + " turned " + q);
-                assertEquals(block.solid(), look.solid(), block.id() + " turned " + q);
+                assertEquals(block.shape(), look.shape(), block.id() + " turned " + q);
             }
         }
         assertSame(Blocks.BRIDGE_WE, Blocks.inView(Blocks.BRIDGE_NS, 1));

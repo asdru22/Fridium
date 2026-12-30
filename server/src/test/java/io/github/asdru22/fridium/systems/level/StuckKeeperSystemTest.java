@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.level;
 
-import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.NavGrid;
@@ -83,7 +82,7 @@ class StuckKeeperSystemTest {
         mob.getComponent(AggroComponent.class).orElseThrow().provoke(hero);
         var ai = mob.getComponent(ChaseAIComponent.class).orElseThrow();
         ai.chasing = true;
-        ai.path.add(new GridPoint2(3, 3));
+        ai.path.add(new Vector2(3, 3));
     }
 
     private void assertSentHome() {

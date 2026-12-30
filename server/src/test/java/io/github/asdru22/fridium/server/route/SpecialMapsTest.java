@@ -48,7 +48,7 @@ class SpecialMapsTest {
         var next = new ArrayDeque<>(List.of(from));
         while (!next.isEmpty()) {
             var at = next.poll();
-            if (!level.inside(at.f(), at.g()) || level.solid(at.f(), at.g())
+            if (!level.inside(at.f(), at.g()) || level.closed(at.f(), at.g())
                 || level.top(at.f(), at.g()) != level.top(from.f(), from.g()) || !seen.add(at)) continue;
             next.addAll(List.of(new Spot(at.f() + 1, at.g()), new Spot(at.f() - 1, at.g()),
                 new Spot(at.f(), at.g() + 1), new Spot(at.f(), at.g() - 1)));
@@ -79,7 +79,7 @@ class SpecialMapsTest {
     private static List<Spot> pillars() {
         var pillars = new ArrayList<Spot>();
         for (int f = 1; f < BOSS.width() - 1; f++)
-            for (int g = 1; g < BOSS.height() - 1; g++) if (BOSS.solid(f, g)) pillars.add(new Spot(f, g));
+            for (int g = 1; g < BOSS.height() - 1; g++) if (BOSS.closed(f, g)) pillars.add(new Spot(f, g));
         return pillars;
     }
 
@@ -92,21 +92,17 @@ class SpecialMapsTest {
         for (var pillar : pillars)
             for (int[] way : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}})
                 for (int step = 1; step <= CHARGE; step++)
-                    assertFalse(BOSS.solid(pillar.f() + way[0] * step, pillar.g() + way[1] * step),
+                    assertFalse(BOSS.closed(pillar.f() + way[0] * step, pillar.g() + way[1] * step),
                         step + " tiles from " + pillar);
     }
 
-    /**
-     * A level in play only ever opens up, so a pillar must be one that may.
-     */
     @Test
     void aPillarOfTheArenaMayFallToFloor() {
         var level = Depths.map("boss");
         for (var pillar : pillars()) {
             var fall = new TileChange(pillar.f(), pillar.g(), List.of(Blocks.CASTLE_FLOOR), null);
-            assertTrue(level.opens(fall), pillar.toString());
             level.change(fall);
-            assertFalse(level.solid(pillar.f(), pillar.g()));
+            assertFalse(level.closed(pillar.f(), pillar.g()));
             assertEquals(level.top(12, 12), level.top(pillar.f(), pillar.g()), "level with the floor");
         }
     }

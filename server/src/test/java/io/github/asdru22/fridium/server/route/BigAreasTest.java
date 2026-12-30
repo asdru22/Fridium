@@ -151,8 +151,8 @@ class BigAreasTest {
             for (var door : doors) {
                 boolean back = door.turn() == 0;
                 assertTrue(back || door.turn() == 3, door.toString());
-                assertTrue(level.solid(door.f() + (back ? 0 : 1), door.g() + (back ? 1 : 0)), "no wall behind " + door);
-                assertFalse(level.solid(door.f() - (back ? 0 : 1), door.g() - (back ? 1 : 0)), "no way to " + door);
+                assertTrue(level.closed(door.f() + (back ? 0 : 1), door.g() + (back ? 1 : 0)), "no wall behind " + door);
+                assertFalse(level.closed(door.f() - (back ? 0 : 1), door.g() - (back ? 1 : 0)), "no way to " + door);
                 assertEquals(Level.FLOOR_H, level.top(door.f(), door.g()), door.toString());
             }
         });
@@ -372,7 +372,7 @@ class BigAreasTest {
             var at = next.poll();
             for (var to : List.of(new Spot(at.f() + 1, at.g()), new Spot(at.f() - 1, at.g()),
                 new Spot(at.f(), at.g() + 1), new Spot(at.f(), at.g() - 1)))
-                if (!level.solid(to.f(), to.g()) && open.test(to) && Math.abs(level.top(to.f(), to.g()) - level.top(at.f(), at.g())) <= 1
+                if (!level.closed(to.f(), to.g()) && open.test(to) && Math.abs(level.top(to.f(), to.g()) - level.top(at.f(), at.g())) <= 1
                     && steps.putIfAbsent(to, steps.get(at) + 1) == null) next.add(to);
         }
         return steps;

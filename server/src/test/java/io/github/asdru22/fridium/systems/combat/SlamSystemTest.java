@@ -55,7 +55,7 @@ class SlamSystemTest {
     private void arena() {
         var b = Level.builder(13, 13);
         for (int f = 0; f < 13; f++) for (int g = 0; g < 13; g++) b.column(f, g, List.of(Blocks.GRASS));
-        level = b.column(8, 6, List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR)).build();
+        level = b.column(8, 6, List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER)).build();
         nav = NavGrid.of(level);
         var hits = new HitResolver(new SplittableRandom(1));
         world = new World()

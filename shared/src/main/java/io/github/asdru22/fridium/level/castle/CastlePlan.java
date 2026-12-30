@@ -141,7 +141,7 @@ final class CastlePlan {
      */
     List<BlockDef> column(int f, int g) {
         var tile = new Tile(f, g);
-        if (is(pillar, tile)) return List.of(Blocks.CASTLE_FLOOR, Blocks.CASTLE_WALL, Blocks.CASTLE_WALL);
+        if (is(pillar, tile)) return List.of(Blocks.CASTLE_FLOOR, Blocks.WALL, Blocks.WALL, Blocks.BARRIER);
         if (is(carpet, tile)) return List.of(Blocks.CASTLE_CARPET);
         if (is(floor, tile)) return List.of(Blocks.CASTLE_FLOOR);
         if (is(walls, tile)) return DoorSpot.WALL;

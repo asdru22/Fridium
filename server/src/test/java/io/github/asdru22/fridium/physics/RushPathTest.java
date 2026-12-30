@@ -52,17 +52,17 @@ class RushPathTest {
     @Test
     void aWallAPillarAHoleAndTheEdgeStopItAtAnySpeed() {
         var ledge = Level.parse("P....2..");
-        var rock = Level.builder(8, 1);
+        var wall = Level.builder(8, 1);
         var pillar = Level.builder(8, 1);
         var hole = Level.builder(8, 1);
         for (int f = 0; f < 8; f++) {
             var floor = List.of(Blocks.GRASS);
-            rock.column(f, 0, f == 5 ? List.of(Blocks.GRASS, Blocks.ROCK) : floor);
+            wall.column(f, 0, f == 5 ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : floor);
             pillar.column(f, 0, f == 5 ? List.of(Blocks.DIRT, Blocks.DIRT, Blocks.DIRT, Blocks.GRASS) : floor);
             hole.column(f, 0, f == 5 ? List.of() : floor);
         }
         for (float speed : SPEEDS) {
-            for (var level : List.of(ledge, rock.build(), pillar.build(), hole.build())) {
+            for (var level : List.of(ledge, wall.build(), pillar.build(), hole.build())) {
                 var path = path(level, 1, 0, new Vector2(1, 0), speed);
                 // Its footprint touches the tile, whose edge is at 4.5.
                 assertAt(4.25f, 0, 1, path.end());

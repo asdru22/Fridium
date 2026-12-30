@@ -28,7 +28,7 @@ class LevelFormatTest {
                 for (int g = 0; g < level.height(); g++) {
                     assertEquals(level.column(f, g), read.column(f, g), f + "," + g);
                     assertEquals(level.top(f, g), read.top(f, g));
-                    assertEquals(level.solid(f, g), read.solid(f, g));
+                    assertEquals(level.closed(f, g), read.closed(f, g));
                 }
             }
             assertEquals(level.markers(), read.markers());
@@ -143,14 +143,33 @@ class LevelFormatTest {
         assertNull(read.deco(0, 0));
         assertSame(Decos.SHRUB, read.deco(1, 0));
         assertEquals(List.of(Blocks.GRASS_PATH_WE), read.column(1, 0));
-        assertFalse(read.solid(1, 0));
+        assertFalse(read.closed(1, 0));
         assertEquals(Level.FLOOR_H, read.top(1, 0));
+    }
+
+    /**
+     * A map from before blocks had shapes: its pillars and castle walls closed their tiles by themselves.
+     */
+    @Test
+    void anOldMapGetsBarriersOnItsWalls() {
+        var level = LevelFormat.read("""
+            {"width": 4, "height": 1, "tiles": ["castle_floor", "castle_floor castle_wall castle_wall",
+             "castle_floor pillar", "castle_floor pillar barrier"], "rows": [[0, 1, 2, 3]]}""");
+        assertEquals(List.of(Blocks.CASTLE_FLOOR), level.column(0, 0));
+        assertEquals(List.of(Blocks.CASTLE_FLOOR, Blocks.WALL, Blocks.WALL, Blocks.BARRIER), level.column(1, 0));
+        assertEquals(List.of(Blocks.CASTLE_FLOOR, Blocks.PILLAR, Blocks.BARRIER), level.column(2, 0));
+        assertEquals(List.of(Blocks.CASTLE_FLOOR, Blocks.PILLAR, Blocks.BARRIER), level.column(3, 0));
+        for (int f = 1; f < 4; f++) assertTrue(level.closed(f, 0));
+
+        var now = Level.builder(2, 1).column(0, 0, List.of(Blocks.GRASS)).column(1, 0, List.of(Blocks.GRASS, Blocks.PILLAR))
+            .build();
+        assertEquals(now.column(1, 0), LevelFormat.read(LevelFormat.write(now)).column(1, 0), "one saved today is as saved");
     }
 
     @Test
     void parsedTilesKeepTheirHeights() {
         var level = Level.parse("#.1a", "P..b");
-        assertFalse(level.solid(0, 1));
+        assertFalse(level.closed(0, 1));
         assertEquals(Level.FLOOR_H + Level.WALL_BLOCKS, level.top(0, 1));
         assertEquals(Level.FLOOR_H, level.top(1, 1));
         assertEquals(Level.FLOOR_H + 1, level.top(2, 1));
@@ -161,12 +180,12 @@ class LevelFormatTest {
     }
 
     @Test
-    void holesAreSolid() {
+    void nobodyStandsOverAHole() {
         var level = LevelFormat.read("""
             {"width": 2, "height": 1, "tiles": ["", "grass"], "rows": [[1, 0]],
              "markers": [{"kind": "hero", "f": 0, "g": 0}]}""");
-        assertFalse(level.solid(0, 0));
-        assertTrue(level.solid(1, 0));
+        assertFalse(level.closed(0, 0));
+        assertTrue(level.closed(1, 0));
         assertEquals(0, level.top(1, 0));
     }
 

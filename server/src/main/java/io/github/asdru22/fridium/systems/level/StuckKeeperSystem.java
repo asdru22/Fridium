@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.level;
 
-import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
@@ -45,7 +44,7 @@ public final class StuckKeeperSystem implements GameSystem {
 
     private final Level level;
     private final NavGrid nav;
-    private final Array<GridPoint2> path = new Array<>();
+    private final Array<Vector2> path = new Array<>();
 
     public StuckKeeperSystem(Level level, NavGrid nav) {
         this.level = level;
@@ -102,15 +101,13 @@ public final class StuckKeeperSystem implements GameSystem {
     }
 
     /**
-     * Whether {@code mob} at {@code pos} is within its roaming of {@code home}, on a tile it walks to from there: a
+     * Whether {@code mob} at {@code pos} is within its roaming of {@code home}, where it walks to from there: a
      * step it cannot get up, or a wall it was pushed into, is not home however near.
      */
     private boolean atHome(Entity mob, Vector3 pos, Vector3 home, float radius) {
         if (Vector2.dst(pos.x, pos.y, home.x, home.y) > radius + SLACK) return false;
         float climb = Movement.climb(mob);
-        var here = new GridPoint2(NavGrid.tile(pos.x), NavGrid.tile(pos.y));
-        var there = new GridPoint2(NavGrid.tile(home.x), NavGrid.tile(home.y));
         // Both ways: down a drop is a way there, but no way back.
-        return nav.findPath(there, here, climb, path) && nav.findPath(here, there, climb, path);
+        return nav.findPath(home, pos, climb, path) && nav.findPath(pos, home, climb, path);
     }
 }

@@ -94,7 +94,7 @@ public record RushPath(Vector3 end, float length) {
         for (float atG : new float[]{pos.y, g}) {
             for (int tf = Ground.tile(f - Collision.RADIUS); tf <= Ground.tile(f + Collision.RADIUS); tf++) {
                 for (int tg = Ground.tile(atG - Collision.RADIUS); tg <= Ground.tile(atG + Collision.RADIUS); tg++) {
-                    if (!blocks(level, tf, tg, pos.z, climb)) continue;
+                    if (!blocks(level, tf, tg, f, atG, pos.z, climb)) continue;
                     float dist = Vector2.dst2(frontF, frontG, tf, tg);
                     if (dist >= bestDist) continue;
                     bestDist = dist;
@@ -105,12 +105,15 @@ public record RushPath(Vector3 end, float length) {
         return best;
     }
 
-    private static boolean blocks(Ground level, int f, int g, float h, float climb) {
-        if (level.solid(f, g)) return true;
-        float floor = level.floor(f, g, h + climb + Collision.EPSILON);
+    /**
+     * Whether tile (tf, tg) has no place for an actor at (f, g), its feet at {@code h}.
+     */
+    private static boolean blocks(Ground level, int tf, int tg, float f, float g, float h, float climb) {
+        float floor = level.floor(tf, tg, f, g, Collision.RADIUS, h + climb + Collision.EPSILON);
         if (Float.isNaN(floor)) return true;
         float stand = Math.max(h, floor);
-        return level.ceiling(f, g, stand + Collision.EPSILON) < stand + Collision.HEIGHT - Collision.EPSILON;
+        return level.ceiling(tf, tg, f, g, Collision.RADIUS, stand + Collision.EPSILON)
+            < stand + Collision.HEIGHT - Collision.EPSILON;
     }
 
     /**

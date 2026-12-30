@@ -20,12 +20,13 @@ import java.util.Map;
 
 /**
  * The play area: a grid of tiles, each a stack of {@link BlockDef blocks} from h = 0 up, so a plain floor tile is one
- * block whose top is at {@link #FLOOR_H}; every extra block raises the top by its height. A tile with a solid block,
- * such as a wall, is solid: actors never enter it, whatever its height. So is a tile with no block at all, a hole in
- * the map. A stack may hold {@link BlockDef#air air} under its top, so blocks above float, and actors walk under
- * them where the gap is tall enough: see {@link #floor} and {@link #ceiling}. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
- * collides or blocks. Tile (f, g) covers world positions within half a tile of (f, g). Everything outside the grid counts as
- * solid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
+ * block whose top is at {@link #FLOOR_H}; every extra block raises the top by its height. What of a tile is in the way
+ * depends on the {@link io.github.asdru22.fridium.content.blocks.BlockShape shapes} of its blocks: one walks past a
+ * trunk, and gets over a barrier at no height. Nobody enters a tile with no block at all, a hole in the map. A stack may
+ * hold {@link BlockDef#air air} under its top, so blocks above float, and actors walk under them where the gap is tall
+ * enough: see {@link #floor} and {@link #ceiling}. A tile may also carry one {@link DecoDef decoration} on its top, which only clients draw: it never
+ * collides or blocks. Tile (f, g) covers world positions within half a tile of (f, g). Nobody enters what is
+ * outside the grid. How actors move through it is up to {@link Collision}. {@link Marker Markers} say where things appear when it
  * starts, mobs from the level's {@link SpawnPool spawn pools}. The host sends it to every client as
  * {@link LevelFormat JSON}, which is also how maps are saved. Its size, markers and pools never change; a tile may, while
  * it is played ({@link #change}).
@@ -51,7 +52,7 @@ public final class Level implements Ground {
     /**
      * Each tile's blocks, by {@link #index}.
      */
-    private final Column[] columns;
+    private final TileStack[] columns;
     /**
      * Each tile's decoration by {@link #index}, null for none.
      */
@@ -130,7 +131,7 @@ public final class Level implements Ground {
      * {@link io.github.asdru22.fridium.systems.net.LevelSync} do: change a level in play through them. Only on the
      * thread that plays the level.
      *
-     * @throws IllegalArgumentException if the tile is outside the grid, its blocks do not stack ({@link Column}), its
+     * @throws IllegalArgumentException if the tile is outside the grid, its blocks do not stack ({@link TileStack}), its
      *                                  decoration is over a hole, or it leaves a level with no hero spawn and no door
      *                                  without a tile to stand on; the level is then as it was
      */
@@ -162,15 +163,6 @@ public final class Level implements Ground {
     }
 
     /**
-     * Whether everyone on the tile of {@code change} would still have room ({@link Column#opens}); false outside the
-     * grid.
-     */
-    public boolean opens(TileChange change) {
-        int f = change.f(), g = change.g();
-        return inside(f, g) && column(f, g, change.blocks()).opens(columns[index(f, g)]);
-    }
-
-    /**
      * Height of the highest tile, at least {@link #FLOOR_H}.
      */
     private float highest() {
@@ -184,15 +176,15 @@ public final class Level implements Ground {
      *
      * @throws IllegalArgumentException if it does not stack
      */
-    private static Column column(int f, int g, List<BlockDef> stack) {
+    private static TileStack column(int f, int g, List<BlockDef> stack) {
         try {
-            return new Column(stack);
+            return new TileStack(stack);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(e.getMessage() + " at " + f + ", " + g, e);
         }
     }
 
-    private static void checkDeco(Column column, DecoDef deco, int f, int g) {
+    private static void checkDeco(TileStack column, DecoDef deco, int f, int g) {
         if (column.blocks().isEmpty())
             throw new IllegalArgumentException("Deco " + deco.id() + " over a hole at " + f + ", " + g);
     }
@@ -314,22 +306,22 @@ public final class Level implements Ground {
     }
 
     /**
-     * Blocks above the floor block on tile (f, g), a multiple of 0.5; 0 outside the grid, -1 for a hole.
+     * Blocks the ground on tile (f, g) is above the floor block, see {@link #top}; 0 outside the grid, -1 for a hole.
      */
     public float blocks(int f, int g) {
         return top(f, g) - FLOOR_H;
     }
 
     /**
-     * The most blocks any tile has above the floor block, walls included.
+     * The most blocks the ground of any tile is above the floor block, walls included.
      */
     public float maxBlocks() {
         return maxBlocks;
     }
 
     @Override
-    public boolean solid(int f, int g) {
-        return !inside(f, g) || columns[index(f, g)].solid();
+    public boolean closed(int f, int g) {
+        return !inside(f, g) || columns[index(f, g)].closed();
     }
 
     @Override
@@ -338,19 +330,27 @@ public final class Level implements Ground {
     }
 
     @Override
-    public float floor(int f, int g, float h) {
-        return inside(f, g) ? columns[index(f, g)].floor(h) : FLOOR_H;
+    public float floor(int tf, int tg, float f, float g, float half, float h) {
+        return inside(tf, tg) ? columns[index(tf, tg)].floor(f - tf, g - tg, half, h) : Float.NaN;
     }
 
     @Override
-    public float ceiling(int f, int g, float h) {
-        return inside(f, g) ? columns[index(f, g)].ceiling(h) : Float.POSITIVE_INFINITY;
+    public float ceiling(int tf, int tg, float f, float g, float half, float h) {
+        return inside(tf, tg) ? columns[index(tf, tg)].ceiling(f - tf, g - tg, half, h) : Float.NEGATIVE_INFINITY;
     }
 
     /**
-     * Top of the block on tile (f, g) that height {@code h} is inside of, or NaN when {@code h} is in open air there.
-     * Below the bottom of the map counts as inside, its top 0, and outside the grid as inside a block {@link #FLOOR_H}
-     * tall, as {@link #top} has it.
+     * Height of the floor on tile (f, g) at or below height {@code h}, as it is beside whatever is narrower than the
+     * tile, such as a trunk: for what lies on the whole tile. NaN for none and outside the grid.
+     */
+    public float floor(int f, int g, float h) {
+        return inside(f, g) ? columns[index(f, g)].floor(h) : Float.NaN;
+    }
+
+    /**
+     * Top of the blocks on tile (f, g), those narrower than it left out, that height {@code h} is inside of, infinite
+     * under a barrier; NaN when {@code h} is in open air there. Below the bottom of the map counts as inside, its top
+     * 0, and outside the grid as inside a block {@link #FLOOR_H} tall, as {@link #top} has it.
      */
     public float blockTop(int f, int g, float h) {
         if (!inside(f, g)) return h <= FLOOR_H ? FLOOR_H : Float.NaN;
@@ -358,15 +358,30 @@ public final class Level implements Ground {
     }
 
     /**
-     * {@link #blockTop} of the tile under the point (f, g).
+     * {@link #blockTop} at the very point (f, g): in a trunk only where the trunk is.
      */
     public float blockTopAt(float f, float g, float h) {
-        return blockTop(Ground.tile(f), Ground.tile(g), h);
+        int tf = Ground.tile(f), tg = Ground.tile(g);
+        if (!inside(tf, tg)) return h <= FLOOR_H ? FLOOR_H : Float.NaN;
+        return h <= 0 ? 0 : columns[index(tf, tg)].blockTop(f - tf, g - tg, h);
     }
 
-    @Override
-    public float walkTop(int f, int g, float clearance) {
-        return inside(f, g) ? columns[index(f, g)].walkTop(clearance) : FLOOR_H;
+    /**
+     * Top of the blocks one aims at that the point (f, g) at height {@code h} is inside of, 0 below the bottom of the
+     * map; NaN where aiming looks past what is there: over open air, a {@link #closed} tile, and a tree.
+     */
+    public float aimedTopAt(float f, float g, float h) {
+        int tf = Ground.tile(f), tg = Ground.tile(g);
+        if (closed(tf, tg)) return Float.NaN;
+        return h <= 0 ? 0 : columns[index(tf, tg)].aimedTop(h);
+    }
+
+    /**
+     * Whether a barrier is at the point (f, g) at height {@code h}; false outside the grid, over which projectiles fly.
+     */
+    public boolean barredAt(float f, float g, float h) {
+        int tf = Ground.tile(f), tg = Ground.tile(g);
+        return inside(tf, tg) && columns[index(tf, tg)].endless(h);
     }
 
     /**
@@ -400,8 +415,13 @@ public final class Level implements Ground {
      */
     private Array<Vector2> firstFloor() {
         int best = -1;
-        for (int i = 0; i < columns.length; i++)
-            if (!columns[i].solid() && (best < 0 || columns[i].top() < columns[best].top())) best = i;
+        float lowest = Float.POSITIVE_INFINITY;
+        for (int i = 0; i < columns.length; i++) {
+            float h = Collision.stand(this, i % width, i / width);
+            if (!(h < lowest)) continue;
+            best = i;
+            lowest = h;
+        }
         if (best < 0) throw new IllegalArgumentException("Level has no tile to stand on");
         var found = new Array<Vector2>();
         found.add(new Vector2(best % width, best / width));
@@ -433,22 +453,10 @@ public final class Level implements Ground {
     }
 
     /**
-     * Height of the top of the single tile under the point (f, g), for things without a footprint like arrows.
+     * {@link #top} of the single tile under the point (f, g), for things without a footprint like arrows.
      */
     public float topAt(float f, float g) {
         return top(Ground.tile(f), Ground.tile(g));
-    }
-
-    /**
-     * Whether projectiles never enter the tile under the point (f, g), at any height; false outside the grid.
-     */
-    public boolean sealedAt(float f, float g) {
-        int tf = Ground.tile(f), tg = Ground.tile(g);
-        return inside(tf, tg) && columns[index(tf, tg)].sealed();
-    }
-
-    public boolean solidAt(float f, float g) {
-        return solid(Ground.tile(f), Ground.tile(g));
     }
 
     public boolean inside(int f, int g) {
@@ -465,7 +473,7 @@ public final class Level implements Ground {
     public static final class Builder {
         private final int width;
         private final int height;
-        private final Column[] columns;
+        private final TileStack[] columns;
         private final DecoDef[] decos;
         private final List<Marker> markers = new ArrayList<>();
         private final Map<String, SpawnPool> pools = new LinkedHashMap<>();
@@ -474,8 +482,8 @@ public final class Level implements Ground {
             if (width < 1 || height < 1) throw new IllegalArgumentException("Level must be at least 1x1");
             this.width = width;
             this.height = height;
-            columns = new Column[width * height];
-            Arrays.fill(columns, Column.HOLE);
+            columns = new TileStack[width * height];
+            Arrays.fill(columns, TileStack.HOLE);
             decos = new DecoDef[width * height];
         }
 

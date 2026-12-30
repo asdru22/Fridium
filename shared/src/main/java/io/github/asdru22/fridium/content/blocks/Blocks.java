@@ -98,31 +98,35 @@ public final class Blocks {
      */
     public static final BlockDef GRASS_PATH_W = BlockDef.of("grass_path_w", Sprites.BLOCKS_GRASS_PATH_W, 1);
     /**
-     * A tree's trunk, standing on the ground under its {@link #LEAVES}. Its whole tile is solid.
+     * The foot of a tree's trunk, with its roots: a post in the middle of the tile, which one walks and shoots past.
      */
-    public static final BlockDef TRUNK = BlockDef.of("trunk", Sprites.BLOCKS_TRUNK, 1, Trait.SOLID);
+    public static final BlockDef TRUNK = BlockDef.of("trunk", Sprites.BLOCKS_TRUNK, 1, BlockShape.TRUNK);
     /**
-     * A tree's crown, on top of its {@link #TRUNK}.
+     * What a taller trunk goes on with, above its {@link #TRUNK}.
      */
-    public static final BlockDef LEAVES = BlockDef.of("leaves", Sprites.BLOCKS_LEAVES, 1, Trait.SOLID);
+    public static final BlockDef TRUNK_TOP = BlockDef.of("trunk_top", Sprites.BLOCKS_TRUNK_TOP, 1, BlockShape.TRUNK);
     /**
-     * A boulder: solid, so actors walk around it, but projectiles fly over it.
+     * A tree's crown, on top of its trunk: heroes walk under it.
      */
-    public static final BlockDef ROCK = BlockDef.of("rock", Sprites.BLOCKS_ROCK, 1, Trait.SOLID);
+    public static final BlockDef LEAVES = BlockDef.of("leaves", Sprites.BLOCKS_LEAVES, 1, Trait.SEE_THROUGH);
     /**
-     * Stone brick: a full block, stacked up for walls. Not {@link BlockDef.Trait#SOLID}.
+     * {@link #LEAVES} of a lighter green, so that not all trees look the same.
+     */
+    public static final BlockDef LEAVES_LIGHT = BlockDef.of("leaves_light", Sprites.BLOCKS_LEAVES_LIGHT, 1,
+        Trait.SEE_THROUGH);
+    /**
+     * A boulder, jumped onto and over. It is drawn hardly taller than a half block, so its shape is lower than its
+     * place.
+     */
+    public static final BlockDef ROCK = BlockDef.of("rock", Sprites.BLOCKS_ROCK, 1, BlockShape.BOULDER);
+    /**
+     * Stone brick: a full block, stacked up for walls. One nobody gets over has a {@link #BARRIER} on top.
      */
     public static final BlockDef WALL = BlockDef.of("wall", Sprites.BLOCKS_WALL, 1);
     /**
-     * A solid wall no projectile passes over: castles' pillars, and what doors lean on.
+     * A stone pillar on a floor, under a {@link #BARRIER}: a {@link #WALL} a boss brings down by charging into it.
      */
-    public static final BlockDef CASTLE_WALL = BlockDef.of("castle_wall", Sprites.BLOCKS_WALL, 1,
-        Trait.SOLID, Trait.SEALED);
-    /**
-     * A stone pillar on a floor: a {@link #CASTLE_WALL} a boss brings down by charging into it.
-     */
-    public static final BlockDef PILLAR = BlockDef.of("pillar", Sprites.BLOCKS_WALL, 1,
-        Trait.SOLID, Trait.SEALED, Trait.BRITTLE);
+    public static final BlockDef PILLAR = BlockDef.of("pillar", Sprites.BLOCKS_WALL, 1, Trait.BRITTLE);
     /**
      * Dark flagstones, the floor of a castle.
      */
@@ -132,11 +136,10 @@ public final class Blocks {
      */
     public static final BlockDef CASTLE_CARPET = BlockDef.of("castle_carpet", Sprites.BLOCKS_CASTLE_CARPET, 1);
     /**
-     * An invisible wall: its tile is solid at every height, but only creative mode draws it.
-     * Projectiles never pass it either, however high they fly.
+     * An invisible wall, from where it sits upward without end, for actors and projectiles. Only creative mode draws it.
      */
-    public static final BlockDef BARRIER = BlockDef.of("barrier", Sprites.BLOCKS_BARRIER, 1,
-        Trait.SOLID, Trait.HIDDEN, Trait.SEALED);
+    public static final BlockDef BARRIER = BlockDef.of("barrier", Sprites.BLOCKS_BARRIER, 1, BlockShape.BARRIER,
+        Trait.HIDDEN);
     /**
      * An empty place in a stack, left where a block under others was taken out, so they float. Not offered by the
      * creative mode's palette, and missing from {@link #all}: nothing draws it.
@@ -145,7 +148,7 @@ public final class Blocks {
     public static final BlockDef BRIDGE_NS = BlockDef.of("bridge_ns", Sprites.BLOCKS_BRIDGE_NS, 1);
     public static final BlockDef BRIDGE_WE = BlockDef.of("bridge_we", Sprites.BLOCKS_BRIDGE_WE, 1);
 
-    public static final BlockDef AIR = BlockDef.of("air", Sprites.MISSING_BLOCK, 1, Trait.AIR);
+    public static final BlockDef AIR = BlockDef.of("air", Sprites.MISSING_BLOCK, 1, BlockShape.NONE, Trait.AIR);
 
     private static final List<BlockDef> PALETTE = REGISTRY.all().stream().filter(b -> !b.air()).toList();
 

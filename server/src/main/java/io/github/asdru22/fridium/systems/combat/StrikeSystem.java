@@ -82,7 +82,7 @@ public final class StrikeSystem implements GameSystem {
             if (!attack.windingUp()) {
                 if (!inReach || attack.timer > 0) return;
                 if (attack.blow.needsSight() && grid != null
-                    && !grid.lineOfSight(t.pos.x, t.pos.y, foe.pos().x, foe.pos().y, Movement.climb(e))) return;
+                    && !grid.lineOfSight(t.pos, foe.pos().x, foe.pos().y, Movement.climb(e))) return;
                 attack.windupLeft = attack.windup;
                 attack.target = foe.entity();
                 Combat.playAttack(e, offset);

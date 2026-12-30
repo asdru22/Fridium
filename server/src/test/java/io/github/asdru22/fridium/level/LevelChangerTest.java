@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.level;
 
-import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
@@ -40,12 +39,12 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * What a level that opens up does to who and what is on it, on the server.
+ * What a level that changes does to who and what is on it, on the server.
  */
 class LevelChangerTest {
     private static final BlockDef[] FLOOR = {Blocks.GRASS};
     /**
-     * A wall across, open only at its far end, with one solid pillar in it at (4, 1).
+     * A wall across, open only at its far end.
      */
     private final Level level = walled();
     private final NavGrid nav = NavGrid.of(level);
@@ -60,7 +59,7 @@ class LevelChangerTest {
     private static Level walled() {
         var b = Level.builder(9, 12);
         for (int f = 0; f < 9; f++) for (int g = 0; g < 12; g++) b.column(f, g, List.of(FLOOR));
-        for (int g = 0; g < 11; g++) b.column(4, g, List.of(Blocks.GRASS, Blocks.ROCK, Blocks.ROCK));
+        for (int g = 0; g < 11; g++) b.column(4, g, List.of(Blocks.GRASS, Blocks.WALL, Blocks.WALL, Blocks.BARRIER));
         // A hill one can stand on.
         return b.column(7, 7, List.of(Blocks.DIRT, Blocks.DIRT, Blocks.GRASS))
             .mark(new Marker(MarkerKind.HERO, 0, 0)).build();
@@ -125,17 +124,40 @@ class LevelChangerTest {
         assertEquals(0, Collision.slide(level, pos(beside), 0.8f, 0), "a half step up");
     }
 
+    @Test
+    void aBlockThatAppearsLiftsWhoIsThere() {
+        var on = orc(2, 2, Level.FLOOR_H);
+        var edge = orc(2.6f, 2.3f, Level.FLOOR_H);
+        var beside = orc(2, 3, Level.FLOOR_H);
+        var grave = Tombstone.spawn(world, "Ann", 2, 2);
+        assertTrue(change(2, 2, Blocks.DIRT, Blocks.GRASS));
+        for (var lifted : List.of(on, edge, grave)) assertEquals(Level.FLOOR_H + 1, pos(lifted).z);
+        assertEquals(Level.FLOOR_H, pos(beside).z);
+        ticks(5);
+        assertEquals(Level.FLOOR_H + 1, pos(on).z);
+        assertEquals(2, nav.height(2, 2));
+    }
+
+    @Test
+    void aRoofOverSomebodyLiftsNobody() {
+        var under = orc(2, 2, Level.FLOOR_H);
+        assertTrue(change(2, 2, Blocks.GRASS, Blocks.AIR, Blocks.DIRT));
+        ticks(5);
+        assertEquals(Level.FLOOR_H, pos(under).z);
+    }
+
     /**
-     * Refused, whether anyone stands there or not: nothing is kept, told or changed.
+     * Nothing is kept, told or changed.
      */
     @Test
-    void aTileThatWouldRiseOrCloseIsRefused() {
+    void whatWouldTrapSomebodyIsRefused() {
         var on = orc(2, 2, Level.FLOOR_H);
+        orc(2.6f, 5, Level.FLOOR_H);
         var before = LevelFormat.writeCompact(level);
-        for (int f = 2; f <= 3; f++) {
-            assertFalse(change(f, 2, Blocks.DIRT, Blocks.GRASS));
-            assertFalse(change(f, 2, Blocks.CASTLE_WALL));
-            assertFalse(change(f, 2));
+        for (int g : new int[]{2, 5}) {
+            assertFalse(change(2, g, Blocks.GRASS, Blocks.BARRIER));
+            assertFalse(change(2, g, Blocks.GRASS, Blocks.WALL, Blocks.BARRIER));
+            assertFalse(change(2, g), "a hole");
         }
         assertFalse(change(-1, 2, FLOOR));
         assertFalse(change(2, 2, FLOOR), "is so already");
@@ -143,7 +165,10 @@ class LevelChangerTest {
         assertEquals(Level.FLOOR_H, pos(on).z);
         assertEquals(before, LevelFormat.writeCompact(level));
         assertTrue(told.isEmpty());
-        assertTrue(nav.walkable(2, 2));
+        assertEquals(Level.FLOOR_H, nav.height(2, 2));
+
+        assertTrue(change(2, 8, Blocks.GRASS, Blocks.BARRIER), "nobody there");
+        assertTrue(Float.isNaN(nav.height(2, 8)));
     }
 
     @Test
@@ -181,14 +206,14 @@ class LevelChangerTest {
         change(4, 1, FLOOR);
         change(7, 7, Blocks.DIRT, Blocks.HALF_GRASS);
         var anew = NavGrid.of(level);
-        for (int f = 0; f < 9; f++) for (int g = 0; g < 12; g++) {
-            assertEquals(anew.walkable(f, g), nav.walkable(f, g));
-            for (int df = -1; df <= 1; df++) for (int dg = -1; dg <= 1; dg++)
+        for (float f = 0; f < 9; f += 0.5f) for (float g = 0; g < 12; g += 0.5f) {
+            assertEquals(anew.height(f, g), nav.height(f, g));
+            for (float df = -0.5f; df <= 0.5f; df += 0.5f) for (float dg = -0.5f; dg <= 0.5f; dg += 0.5f)
                 assertEquals(anew.canStep(f, g, f + df, g + dg, 0.5f), nav.canStep(f, g, f + df, g + dg, 0.5f));
         }
-        var path = new Array<GridPoint2>();
-        assertTrue(nav.findPath(new GridPoint2(3, 1), new GridPoint2(5, 1), 0.5f, path));
-        assertEquals(2, path.size, "straight through");
+        var path = new Array<Vector2>();
+        assertTrue(nav.findPath(new Vector3(3, 1, 1), new Vector3(5, 1, 1), 0.5f, path));
+        assertEquals(5, path.size, "straight through, half a tile at a time");
     }
 
     @Test

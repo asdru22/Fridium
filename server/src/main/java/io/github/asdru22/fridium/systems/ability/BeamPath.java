@@ -30,8 +30,7 @@ record BeamPath(Vector3 from, Vector3 to) {
         for (int i = 0; i <= steps; i++) {
             float along = range * i / steps;
             float f = from.x + dir.x * along, g = from.y + dir.y * along, h = from.z + slope * along;
-            if (!level.inside(Ground.tile(f), Ground.tile(g)) || level.sealedAt(f, g)
-                || !Float.isNaN(level.blockTopAt(f, g, h))) break;
+            if (!level.inside(Ground.tile(f), Ground.tile(g)) || !Float.isNaN(level.blockTopAt(f, g, h))) break;
             free.set(f, g, h);
         }
         return new BeamPath(new Vector3(from), free);

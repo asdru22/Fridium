@@ -11,8 +11,8 @@ import java.util.OptionalInt;
 
 /**
  * The pillars of a level that may still fall: a {@link BlockDef#brittle} block standing on something. Read from the level
- * alone, so what follows from them is right after a reload and in a kept match, with nothing else to save. A level in
- * play only opens up ({@link LevelChanger}), so a pillar never appears: one that fell is gone for good.
+ * alone, so what follows from them is right after a reload and in a kept match, with nothing else to save. Nothing
+ * puts one up during play, so one that fell is gone for good.
  */
 public final class Pillars {
     private Pillars() {

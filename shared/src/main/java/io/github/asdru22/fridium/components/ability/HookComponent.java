@@ -33,6 +33,10 @@ public final class HookComponent implements ControlComponent {
      */
     public GridPoint2 tile;
     /**
+     * Tiles from the middle of {@link #tile} to the side of that block.
+     */
+    public float half;
+    /**
      * Tiles from where it was thrown to {@link #end}.
      */
     public float length;

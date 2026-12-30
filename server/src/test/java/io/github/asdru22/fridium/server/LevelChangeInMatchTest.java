@@ -106,8 +106,9 @@ class LevelChangeInMatchTest {
         var party = fresh(ANN);
         var match = entered(party, ANN);
         outbox.clear();
-        assertFalse(match.changer().change(match.world(),
-            new TileChange(3, 1, List.of(Blocks.GRASS, Blocks.ROCK), null)));
+        var ann = party.players().get(ANN).hero.getComponent(TransformComponent.class).orElseThrow().pos;
+        assertFalse(match.changer().change(match.world(), new TileChange(Math.round(ann.x), Math.round(ann.y),
+            List.of(Blocks.GRASS, Blocks.BARRIER), null)), "would trap her");
         assertTrue(match.changer().change(match.world(), fall(4)));
         assertFalse(match.changer().change(match.world(), fall(4)), "the second time it is so already");
         assertEquals(1, outbox.to(ANN, Protocol.TileChanged.class).size());
@@ -174,7 +175,7 @@ class LevelChangeInMatchTest {
             Decos.all().iterator().next());
         state.change(change);
         var saved = state.toSave(CAVE);
-        assertEquals(13, GameSave.VERSION);
+        assertEquals(14, GameSave.VERSION);
         assertEquals("dirt air grass", saved.changes[0].blocks);
         assertEquals(change.deco().id(), saved.changes[0].deco);
         var level = map.copy();

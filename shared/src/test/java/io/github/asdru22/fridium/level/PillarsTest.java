@@ -16,7 +16,7 @@ class PillarsTest {
     private static Level level() {
         return Level.builder(4, 1)
             .column(0, 0, List.of(Blocks.GRASS))
-            .column(1, 0, List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR))
+            .column(1, 0, List.of(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER))
             .column(2, 0, List.of(Blocks.PILLAR))
             .column(3, 0, List.of(Blocks.GRASS, Blocks.DIRT)).build();
     }

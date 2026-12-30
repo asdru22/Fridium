@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.IsoView;
+import io.github.asdru22.fridium.content.blocks.BlockShape;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
@@ -119,7 +120,7 @@ final class ActorDepth {
                     float bx = Iso.screenX(block.x, block.y), by = Iso.screenY(block.x, block.y, bottom);
                     if (Math.abs(bx - ax) >= SPRITE_W || by >= ay + ACTOR_H || by + BLOCK_H <= ay) continue;
                     float depth = Iso.depth(block.x, block.y, bottom);
-                    if (inFront(pos.z, bottom + def.height())) after = Math.max(after, depth);
+                    if (inFront(pos.z, bottom, def.shape())) after = Math.max(after, depth);
                     else before = Math.min(before, depth);
                 }
             }
@@ -134,13 +135,14 @@ final class ActorDepth {
     }
 
     /**
-     * Whether the actor, at height {@code z}, is in front of the block last turned into view space, whose top is at
-     * {@code top}. Smaller view f and g are nearer the camera.
+     * Whether the actor, at height {@code z}, is in front of the block last turned into view space, whose place starts
+     * at {@code bottom}. Smaller view f and g are nearer the camera. A {@code shape} that is a box on the middle of
+     * the tile stays one as the view turns.
      */
-    private boolean inFront(float z, float top) {
-        return z >= top - Collision.EPSILON
-            || actor.x + Collision.RADIUS <= block.x - 0.5f + Collision.EPSILON
-            || actor.y + Collision.RADIUS <= block.y - 0.5f + Collision.EPSILON;
+    private boolean inFront(float z, float bottom, BlockShape shape) {
+        return z >= bottom + shape.top() - Collision.EPSILON
+            || actor.x + Collision.RADIUS <= block.x - shape.half() + Collision.EPSILON
+            || actor.y + Collision.RADIUS <= block.y - shape.half() + Collision.EPSILON;
     }
 
     /**

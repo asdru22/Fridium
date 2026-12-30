@@ -67,7 +67,7 @@ final class MarkerTool implements Tool {
     }
 
     /**
-     * Whether a marker can go on the target's tile: it has blocks, none of them solid, as what appears in a wall never
+     * Whether a marker can go on the target's tile: it has blocks and is not under a barrier, as what appears in one never
      * gets out, and something is chosen to name if its kind names anything.
      */
     private boolean fits(EditorMap map, Target target) {

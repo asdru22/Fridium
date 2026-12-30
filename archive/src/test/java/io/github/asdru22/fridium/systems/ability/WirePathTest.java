@@ -25,12 +25,12 @@ class WirePathTest {
     }
 
     /**
-     * One row of ten tiles of grass, with boulders on {@code rocks}, whose tops nobody can stand on.
+     * One row of ten tiles of grass, with walls on {@code walls}, whose tops nobody can stand on.
      */
-    private static Level rocks(Integer... rocks) {
+    private static Level walls(Integer... walls) {
         var level = Level.builder(10, 1);
         for (int f = 0; f < 10; f++)
-            level.column(f, 0, List.of(rocks).contains(f) ? List.of(Blocks.GRASS, Blocks.ROCK) : List.of(Blocks.GRASS));
+            level.column(f, 0, List.of(walls).contains(f) ? List.of(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : List.of(Blocks.GRASS));
         return level.build();
     }
 
@@ -65,8 +65,8 @@ class WirePathTest {
 
     @Test
     void anEndNobodyCouldStandAtComesBackToWhereOneCan() {
-        // On top of the boulders, as an arrow that flew high lands there.
-        runs(2.5f, 7.5f, wire(rocks(2, 8), 2, 8, 1, FAR));
+        // On top of the walls, as an arrow that flew high lands there.
+        runs(2.5f, 7.5f, wire(walls(2, 8), 2, 8, 1, FAR));
         runs(1, 9.5f, wire("P.........", 1, 14, 0, FAR));
         runs(9.5f, 1, wire("P.........", 14, 1, 0, FAR));
     }
@@ -74,7 +74,7 @@ class WirePathTest {
     @Test
     void thereIsNoneWithoutRoom() {
         assertTrue(wire("P.........", 3, 3, 0, FAR).isEmpty(), "both in one spot");
-        assertTrue(wire(rocks(2, 3, 4), 3, 4, 1, FAR).isEmpty(), "both on boulders");
+        assertTrue(wire(walls(2, 3, 4), 3, 4, 1, FAR).isEmpty(), "both on walls");
         assertTrue(wire("P.........", 12, 15, 0, FAR).isEmpty(), "both outside the map");
     }
 }

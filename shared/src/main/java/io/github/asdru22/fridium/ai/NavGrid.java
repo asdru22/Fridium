@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.ai;
 
-import com.badlogic.gdx.math.GridPoint2;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
@@ -9,18 +10,26 @@ import java.util.Arrays;
 import java.util.PriorityQueue;
 
 /**
- * The walkable tiles of the floor, for pathfinding. Tile (f, g) is the floor tile drawn at that position, so it covers
- * world positions within half a tile of (f, g): {@link #tile} rounds. Everything outside the grid is not walkable. A
- * walker goes down any step but up only steps it can climb: each query takes that height, so walkers that climb
- * differently share one grid.
+ * Where walkers fit on a {@link Ground}, for pathfinding: a grid of points half a tile apart, one in the middle of every
+ * tile and one on every edge and corner between two, so that a way beside a trunk is a point like any other. A point is
+ * open if {@link Collision} has an actor fit there, at the height it would stand at. A walker goes down any step but up
+ * only steps it can climb: each query takes that height, so walkers that climb differently share one grid.
  */
 public final class NavGrid {
+    /**
+     * Points along a tile.
+     */
+    private static final int PER_TILE = 2;
     private static final float SQRT2 = (float) Math.sqrt(2);
     /**
      * Neighbor offsets: the 4 straight ones first, then the 4 diagonals.
      */
-    private static final int[] DF = {1, -1, 0, 0, 1, 1, -1, -1};
-    private static final int[] DG = {0, 0, 1, -1, 1, -1, 1, -1};
+    private static final int[] DI = {1, -1, 0, 0, 1, 1, -1, -1};
+    private static final int[] DJ = {0, 0, 1, -1, 1, -1, 1, -1};
+    /**
+     * Points around the one nearest to a place that are looked at for one that is open: those a tile away.
+     */
+    private static final int NEAR = PER_TILE;
     /**
      * Distance between samples when checking a straight line, in tiles.
      */
@@ -31,184 +40,233 @@ public final class NavGrid {
      */
     private static final float LINE_RADIUS = Collision.RADIUS + LINE_STEP / 2;
 
+    private final Ground level;
     private final int width;
     private final int height;
-    private final boolean[] blocked;
     /**
-     * Height walkers go along on each tile, as {@link Ground#walkTop}.
+     * Height a walker stands at on each point, as {@link Collision#stand}; NaN where none fits.
      */
     private final float[] top;
+    /**
+     * Height of the lowest block over a walker on each point.
+     */
+    private final float[] ceiling;
 
-    // Reused A* buffers, indexed by tile.
+    // Reused A* buffers, indexed by point.
     private final float[] cost;
     private final int[] cameFrom;
     private final boolean[] closed;
 
-    public NavGrid(int width, int height) {
-        this.width = width;
-        this.height = height;
+    private NavGrid(Ground level) {
+        this.level = level;
+        width = PER_TILE * (level.width() - 1) + 1;
+        height = PER_TILE * (level.height() - 1) + 1;
         int n = width * height;
-        blocked = new boolean[n];
         top = new float[n];
+        ceiling = new float[n];
         cost = new float[n];
         cameFrom = new int[n];
         closed = new boolean[n];
     }
 
     /**
-     * The walkable tiles of {@code level}: every tile but walls, with their tops so queries can leave out steps too
-     * high to climb.
+     * The points of {@code level}, which it goes on asking: tell it of every tile that changes ({@link #update}).
      */
     public static NavGrid of(Ground level) {
-        var nav = new NavGrid(level.width(), level.height());
-        for (int f = 0; f < level.width(); f++) {
-            for (int g = 0; g < level.height(); g++) nav.update(level, f, g);
-        }
+        var nav = new NavGrid(level);
+        for (int i = 0; i < nav.width; i++) for (int j = 0; j < nav.height; j++) nav.read(i, j);
         return nav;
     }
 
     /**
-     * Reads tile (f, g) of {@code level}, the one this was made {@link #of}, again after it changed. Paths found before
-     * are not: who follows one looks for another soon anyway
+     * Reads what tile (f, g) of the level is like again after it changed: every point where a walker's footprint
+     * touches it. Paths found before are not: who follows one looks for another soon anyway
      * ({@link io.github.asdru22.fridium.systems.ai.ChaseSystem}).
      */
-    public void update(Ground level, int f, int g) {
-        setBlocked(f, g, level.solid(f, g));
-        // Under a floating block with room, walkers go along the floor beneath it.
-        setTop(f, g, level.walkTop(f, g, Collision.HEIGHT));
+    public void update(int f, int g) {
+        for (int i = PER_TILE * f - 1; i <= PER_TILE * f + 1; i++)
+            for (int j = PER_TILE * g - 1; j <= PER_TILE * g + 1; j++) if (inside(i, j)) read(i, j);
     }
 
+    private void read(int i, int j) {
+        float f = at(i), g = at(j), stand = Collision.stand(level, f, g);
+        top[index(i, j)] = stand;
+        ceiling[index(i, j)] = Float.isNaN(stand) ? stand : Collision.headroom(level, f, g, stand);
+    }
+
+    /**
+     * The tile a world coordinate is on.
+     */
     public static int tile(float coordinate) {
         return Ground.tile(coordinate);
     }
 
     /**
-     * Octile distance: exact on an open 8-connected grid, so A* stays optimal.
+     * The point nearest to a world coordinate, and the world coordinate of a point.
      */
-    private static float heuristic(int f, int g, GridPoint2 goal) {
-        int df = Math.abs(f - goal.x);
-        int dg = Math.abs(g - goal.y);
-        return Math.max(df, dg) + (SQRT2 - 1) * Math.min(df, dg);
+    private static int point(float coordinate) {
+        return Math.round(coordinate * PER_TILE);
     }
 
-    public void setBlocked(int f, int g, boolean value) {
-        if (inside(f, g)) blocked[index(f, g)] = value;
-    }
-
-    public void setTop(int f, int g, float value) {
-        if (inside(f, g)) top[index(f, g)] = value;
+    private static float at(int point) {
+        return (float) point / PER_TILE;
     }
 
     /**
-     * True if a walker on tile (f, g) that climbs steps of up to {@code climb} blocks can get onto tile (nf, ng): it is
-     * walkable and no higher than that. False from a tile outside the grid, which has no height to step from.
+     * Height a walker stands at on the point nearest to (f, g); NaN if none fits there, and outside the grid.
      */
-    public boolean canStep(int f, int g, int nf, int ng, float climb) {
-        return inside(f, g) && walkable(nf, ng) && top[index(nf, ng)] <= top[index(f, g)] + climb + Collision.EPSILON;
-    }
-
-    public boolean walkable(int f, int g) {
-        return inside(f, g) && !blocked[index(f, g)];
+    public float height(float f, float g) {
+        int i = point(f), j = point(g);
+        return inside(i, j) ? top[index(i, j)] : Float.NaN;
     }
 
     /**
-     * True if a walker gets straight from one world position to the other: its whole footprint stays on walkable tiles
-     * along the line, with no step up higher than {@code climb} blocks. A line only its middle passes would have it
+     * Whether a walker that climbs steps of up to {@code climb} blocks gets from the point nearest to (f, g) onto the
+     * one nearest to (nf, ng), which is beside it.
+     */
+    public boolean canStep(float f, float g, float nf, float ng, float climb) {
+        return canStep(point(f), point(g), point(nf), point(ng), climb);
+    }
+
+    /**
+     * True if a walker on point (i, j) that climbs steps of up to {@code climb} blocks can get onto the point (ni, nj)
+     * beside it: both are open, that one is no higher than that, and nothing hangs too low over either while it is
+     * still, or already, on the higher one.
+     */
+    private boolean canStep(int i, int j, int ni, int nj, float climb) {
+        if (!inside(i, j) || !inside(ni, nj)) return false;
+        int from = index(i, j), to = index(ni, nj);
+        // False for NaN too, where no walker fits.
+        if (!(top[to] <= top[from] + climb + Collision.EPSILON)) return false;
+        return top[from] == top[to] || Math.max(top[from], top[to]) + Collision.HEIGHT
+            <= Math.min(ceiling[from], ceiling[to]) + Collision.EPSILON;
+    }
+
+    /**
+     * True if a walker gets straight from {@code from}, its feet, to (f1, g1): its whole footprint has a floor and room
+     * all along the line, with no step up higher than {@code climb} blocks. A line only its middle passes would have it
      * catch on corners. Once true, it stays true all along the line, so a walker following it does not change its mind.
      */
-    public boolean lineOfSight(float f0, float g0, float f1, float g1, float climb) {
-        float df = f1 - f0;
-        float dg = g1 - g0;
+    public boolean lineOfSight(Vector3 from, float f1, float g1, float climb) {
+        float df = f1 - from.x;
+        float dg = g1 - from.y;
         int steps = Math.max(1, (int) Math.ceil(Math.sqrt(df * df + dg * dg) / LINE_STEP));
-        int f = tile(f0), g = tile(g0);
-        if (!walkable(f, g)) return false;
+        float h = Collision.ground(level, from.x, from.y, from.z);
         for (int i = 1; i <= steps; i++) {
             float t = (float) i / steps;
-            float atF = f0 + df * t, atG = g0 + dg * t;
-            if (!canStand(f, g, atF, atG, climb)) return false;
-            f = tile(atF);
-            g = tile(atG);
+            float f = from.x + df * t, g = from.y + dg * t;
+            if (Float.isNaN(Collision.step(level, f, g, h, climb, LINE_RADIUS))) return false;
+            // What only the wider square touches does not carry it: it falls off a ledge as soon as its footprint is over.
+            h = Collision.step(level, f, g, h, climb, Collision.RADIUS);
         }
         return true;
     }
 
     /**
-     * True if a walker that climbs steps of up to {@code climb} blocks can stand right at (f, g) once it is on the tile
-     * there: nothing beside it takes up some of its footprint's room.
+     * True if a walker that climbs steps of up to {@code climb} blocks can stand right at (f, g) and get there from the
+     * points around it: nothing beside it takes up some of its footprint's room, and it is not on top of something it
+     * cannot get up, such as a tree.
      */
     public boolean roomAt(float f, float g, float climb) {
-        return canStand(tile(f), tile(g), f, g, climb);
+        float lowest = Float.POSITIVE_INFINITY;
+        int i0 = (int) Math.floor(f * PER_TILE), j0 = (int) Math.floor(g * PER_TILE);
+        for (int i = i0; i <= i0 + 1; i++)
+            for (int j = j0; j <= j0 + 1; j++)
+                if (inside(i, j) && top[index(i, j)] < lowest) lowest = top[index(i, j)];
+        return lowest != Float.POSITIVE_INFINITY
+            && !Float.isNaN(Collision.step(level, f, g, lowest, climb, LINE_RADIUS));
     }
 
     /**
-     * True if a walker coming from tile (f, g) can step onto every tile its footprint covers at (atF, atG).
+     * Octile distance: exact on an open 8-connected grid, so A* stays optimal.
      */
-    private boolean canStand(int f, int g, float atF, float atG, float climb) {
-        for (int nf = tile(atF - LINE_RADIUS); nf <= tile(atF + LINE_RADIUS); nf++)
-            for (int ng = tile(atG - LINE_RADIUS); ng <= tile(atG + LINE_RADIUS); ng++)
-                if (!canStep(f, g, nf, ng, climb)) return false;
-        return true;
+    private static float heuristic(int i, int j, int goalI, int goalJ) {
+        int di = Math.abs(i - goalI);
+        int dj = Math.abs(j - goalJ);
+        return Math.max(di, dj) + (SQRT2 - 1) * Math.min(di, dj);
     }
 
     /**
-     * A* over the 8 neighbors of each tile that can be stepped onto. A diagonal step is only allowed when both straight
-     * tiles beside it can be stepped onto too, so paths never cut a blocked corner or a high step. Fills {@code out} with the tiles after {@code start} up to and
-     * including {@code goal}, and returns false, leaving {@code out} empty, when either end is not walkable or no
-     * path exists. Only steps up of at most {@code climb} blocks are taken.
+     * The open point nearest to the feet {@code pos}, height counted too, of those within a tile that are not over its
+     * head; -1 if there is none. Someone right beside a trunk or a wall is so never taken to be on top of it.
      */
-    public boolean findPath(GridPoint2 start, GridPoint2 goal, float climb, Array<GridPoint2> out) {
+    private int nearest(Vector3 pos) {
+        int i0 = point(pos.x), j0 = point(pos.y), nearest = -1;
+        float least = Float.POSITIVE_INFINITY;
+        for (int i = i0 - NEAR; i <= i0 + NEAR; i++) {
+            for (int j = j0 - NEAR; j <= j0 + NEAR; j++) {
+                if (!inside(i, j)) continue;
+                float h = top[index(i, j)];
+                if (!(h <= pos.z + Collision.STEP_UP + Collision.EPSILON)) continue;
+                float distance = pos.dst2(at(i), at(j), h);
+                if (distance >= least) continue;
+                least = distance;
+                nearest = index(i, j);
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * A* over the 8 neighbors of each point that can be stepped onto, from the open point nearest to the feet
+     * {@code start} to the one nearest to {@code goal}. A diagonal step is only allowed when it can be taken by
+     * way of both straight points beside it too, so paths never cut a blocked corner or a high step. Fills {@code out} with the points
+     * to walk through, both ends included, and returns false, leaving {@code out} empty, when nobody fits near either
+     * end or no path exists. Only steps up of at most {@code climb} blocks are taken.
+     */
+    public boolean findPath(Vector3 start, Vector3 goal, float climb, Array<Vector2> out) {
         out.clear();
-        if (!walkable(start.x, start.y) || !walkable(goal.x, goal.y)) return false;
-        if (start.equals(goal)) return true;
+        int first = nearest(start), last = nearest(goal);
+        if (first < 0 || last < 0) return false;
+        int goalI = last % width, goalJ = last / width;
 
         Arrays.fill(cost, Float.POSITIVE_INFINITY);
         Arrays.fill(closed, false);
-        int startIndex = index(start.x, start.y);
-        int goalIndex = index(goal.x, goal.y);
-        cost[startIndex] = 0;
-        cameFrom[startIndex] = -1;
+        cost[first] = 0;
+        cameFrom[first] = -1;
 
-        // Entries are {priority, tile}; stale entries are skipped through closed[].
+        // Entries are {priority, point}; stale entries are skipped through closed[].
         var open = new PriorityQueue<float[]>((a, b) -> Float.compare(a[0], b[0]));
-        open.add(new float[]{heuristic(start.x, start.y, goal), startIndex});
+        open.add(new float[]{heuristic(first % width, first / width, goalI, goalJ), first});
         while (!open.isEmpty()) {
             int current = (int) open.poll()[1];
             if (closed[current]) continue;
-            if (current == goalIndex) {
-                rebuild(goalIndex, out);
+            if (current == last) {
+                rebuild(last, out);
                 return true;
             }
             closed[current] = true;
-            int f = current % width;
-            int g = current / width;
-            for (int i = 0; i < DF.length; i++) {
-                int nf = f + DF[i];
-                int ng = g + DG[i];
-                if (!canStep(f, g, nf, ng, climb)) continue;
-                boolean diagonal = i >= 4;
-                if (diagonal && (!canStep(f, g, nf, g, climb) || !canStep(f, g, f, ng, climb))) continue;
-                int neighbor = index(nf, ng);
+            int i = current % width;
+            int j = current / width;
+            for (int d = 0; d < DI.length; d++) {
+                int ni = i + DI[d];
+                int nj = j + DJ[d];
+                if (!canStep(i, j, ni, nj, climb)) continue;
+                boolean diagonal = d >= 4;
+                if (diagonal && !(canStep(i, j, ni, j, climb) && canStep(ni, j, ni, nj, climb)
+                    && canStep(i, j, i, nj, climb) && canStep(i, nj, ni, nj, climb))) continue;
+                int neighbor = index(ni, nj);
                 if (closed[neighbor]) continue;
                 float newCost = cost[current] + (diagonal ? SQRT2 : 1);
                 if (newCost >= cost[neighbor]) continue;
                 cost[neighbor] = newCost;
                 cameFrom[neighbor] = current;
-                open.add(new float[]{newCost + heuristic(nf, ng, goal), neighbor});
+                open.add(new float[]{newCost + heuristic(ni, nj, goalI, goalJ), neighbor});
             }
         }
         return false;
     }
 
-    private void rebuild(int goalIndex, Array<GridPoint2> out) {
-        for (int i = goalIndex; cameFrom[i] != -1; i = cameFrom[i]) out.add(new GridPoint2(i % width, i / width));
+    private void rebuild(int goal, Array<Vector2> out) {
+        for (int i = goal; i != -1; i = cameFrom[i]) out.add(new Vector2(at(i % width), at(i / width)));
         out.reverse();
     }
 
-    private boolean inside(int f, int g) {
-        return f >= 0 && g >= 0 && f < width && g < height;
+    private boolean inside(int i, int j) {
+        return i >= 0 && j >= 0 && i < width && j < height;
     }
 
-    private int index(int f, int g) {
-        return g * width + f;
+    private int index(int i, int j) {
+        return j * width + i;
     }
 }

@@ -160,7 +160,7 @@ final class ShadowQueue {
         float[] corners = {f0 + sideF, g0 + sideG, f1 + sideF, g1 + sideG, f1 - sideF, g1 - sideG, f0 - sideF, g0 - sideG};
         eachTile(Math.min(f0, f1) - halfWidth, Math.min(g0, g1) - halfWidth, Math.max(f0, f1) + halfWidth,
             Math.max(g0, g1) + halfWidth, h, (tf, tg, top) -> {
-                if (level.solid(tf, tg) || top > h + LANE_CLIMB) return;
+                if (level.closed(tf, tg) || top > h + LANE_CLIMB) return;
                 var part = TileCut.cut(corners, tf, tg);
                 if (part.length > 0) (top > Level.FLOOR_H ? raised : floor).add(
                     new PreviewDraw(part, top, Palette.RUSH_LANE, alpha, pieceDepth(tf, tg, top, PREVIEW_BIAS)));
@@ -201,7 +201,7 @@ final class ShadowQueue {
             return;
         }
         eachTile(from.x - radius, from.y - radius, from.x + radius, from.y + radius, h, (tf, tg, top) -> {
-            if (level.solid(tf, tg) || top > h) return;
+            if (level.closed(tf, tg) || top > h) return;
             float depth = pieceDepth(tf, tg, top, PREVIEW_BIAS);
             for (int i = 2; i + 3 < fan.length; i += 2) {
                 if (Math.min(from.x, Math.min(fan[i], fan[i + 2])) > tf + 0.5f
@@ -221,7 +221,7 @@ final class ShadowQueue {
     private boolean onFloor(Vector3 from, float radius, float h) {
         for (int tf = Ground.tile(from.x - radius); tf <= Ground.tile(from.x + radius); tf++)
             for (int tg = Ground.tile(from.y - radius); tg <= Ground.tile(from.y + radius); tg++)
-                if (!level.solid(tf, tg) && (level.highestDrawn(tf, tg) == null || tileSurface(tf, tg, h) != Level.FLOOR_H))
+                if (!level.closed(tf, tg) && (level.highestDrawn(tf, tg) == null || tileSurface(tf, tg, h) != Level.FLOOR_H))
                     return false;
         return true;
     }
@@ -288,7 +288,7 @@ final class ShadowQueue {
 
     /**
      * Height of the floor under the point (f, g) at height {@code h}: the top of the highest block there no higher than
-     * {@code h}, so not a block floating overhead.
+     * {@code h}, so not a block floating overhead, nor a trunk beside it.
      */
     float surface(float f, float g, float h) {
         return tileSurface(Ground.tile(f), Ground.tile(g), h);
@@ -327,7 +327,7 @@ final class ShadowQueue {
     }
 
     /**
-     * {@link #surface} of tile (tf, tg); its top where nothing is that low, as in a wall's side.
+     * {@link #surface} of tile (tf, tg) beside a trunk on it; its top where nothing is that low, as in a wall's side.
      */
     private float tileSurface(int tf, int tg, float h) {
         float floor = level.floor(tf, tg, h + Collision.EPSILON);
