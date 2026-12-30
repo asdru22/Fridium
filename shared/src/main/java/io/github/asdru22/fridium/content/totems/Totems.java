@@ -88,7 +88,7 @@ public final class Totems {
      * foes within 4 tiles take 15% more damage ({@link Effects#EXPOSED}), and half a second after they leave.
      */
     public static final TotemDef HEAVY_ARROW = TotemDef.builder("heavy_arrow")
-        .sprite(Sprites.MISSING_ENTITY)
+        .sprite(Sprites.TOTEMS_HEAVY_ARROW)
         .lifetime(8)
         .period(0.25f)
         .radius(4)
