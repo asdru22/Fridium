@@ -41,10 +41,10 @@ class ScoutShotTest {
     @Test
     void theScoutHitsFromAfarWithAStone() {
         var rng = new SplittableRandom(1);
-        var hits = new HitResolver(rng);
+        var hits = new HitResolver(rng, LEVEL);
         var nav = NavGrid.of(LEVEL);
-        world.addSystem(new ChaseSystem(nav))
-            .addSystem(new StrikeSystem(rng, hits, nav))
+        world.addSystem(new ChaseSystem(nav, hits))
+            .addSystem(new StrikeSystem(rng, hits))
             .addSystem(new PhysicsSystem(LEVEL))
             .addSystem(new ProjectileSystem(rng, LEVEL, hits));
         var scout = EnemySpawner.spawn(world, Enemies.ORC_SCOUT, 2, 1);
@@ -67,7 +67,7 @@ class ScoutShotTest {
      */
     private boolean slings(Consumer<Entity> midWindup) {
         var rng = new SplittableRandom(1);
-        world.addSystem(new StrikeSystem(rng, new HitResolver(rng), NavGrid.of(LEVEL)));
+        world.addSystem(new StrikeSystem(rng, new HitResolver(rng, LEVEL)));
         EnemySpawner.spawn(world, Enemies.ORC_SCOUT, 2, 1);
         var hero = hero(6.5f);
         for (int i = 0; i < 40; i++) {

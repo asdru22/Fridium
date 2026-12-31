@@ -369,17 +369,17 @@ public final class ProjectileSystem implements GameSystem {
     }
 
     /**
-     * Lands {@code hit} on every target in the projectile's splash around {@code at}, pushed away from
+     * Lands {@code hit} on every target in the projectile's splash around {@code at}, where it still was in the open, pushed away from
      * there. The target hit directly is already invulnerable, and the shooter's allies are never hit, so both are skipped.
      */
     private void splash(World world, ProjectileComponent p, Vector3 at, Hit hit) {
         Hits.eachTarget(world, hits, p.shooter, p.source, (target, t) -> {
-            if (!p.type.splash().reaches(HitboxComponent.of(target).gap(at, t.pos))) return;
+            if (!p.type.splash().reaches(hits, at, target, t.pos)) return;
             var away = new Vector2(t.pos.x - at.x, t.pos.y - at.y);
             if (away.isZero(0.01f)) away.set(p.dir);
             land(world, p, target, hit, away.nor());
         });
-        hits.strikeBlocks(world, p.shooter, StruckArea.around(at, p.type.splash()));
+        hits.strikeBlocks(world, p.shooter, p.type.splash().struck(hits, at));
     }
 
     /**

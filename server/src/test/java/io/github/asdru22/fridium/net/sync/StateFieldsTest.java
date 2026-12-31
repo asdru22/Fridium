@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 
 import io.github.asdru22.fridium.combat.HeldWeapon;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.combat.Slam;
 import io.github.asdru22.fridium.combat.upgrades.EternalLight;
@@ -202,7 +203,7 @@ class StateFieldsTest {
     @Test
     void aSlamShowsItsAreaInEveryStateUntilItIsOver() {
         var world = new World();
-        var slam = new SlamComponent(new Slam(3, new Sphere(4.5f), 1, 1, 1, 5));
+        var slam = new SlamComponent(new Slam(3, HitArea.blow(new Sphere(4.5f)), 1, 1, 1, 5));
         var server = world.spawn().addComponent(SlamComponent.class, slam);
         assertEquals(0, write(server).slamRadius);
         slam.windup = 2;

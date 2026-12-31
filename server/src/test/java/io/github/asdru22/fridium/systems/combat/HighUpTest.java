@@ -56,7 +56,7 @@ class HighUpTest {
     HighUpTest() {
         var nav = NavGrid.of(level);
         var rng = new SplittableRandom(1);
-        world.addSystem(new ChaseSystem(nav)).addSystem(new StrikeSystem(rng, hits, nav))
+        world.addSystem(new ChaseSystem(nav)).addSystem(new StrikeSystem(rng, hits))
             .addSystem(new RushSystem(rng, level, hits)).addSystem(new PhysicsSystem(level))
             .addSystem(new ProjectileSystem(rng, level, hits)).addSystem(new AttackInputSystem(rng, hits));
     }

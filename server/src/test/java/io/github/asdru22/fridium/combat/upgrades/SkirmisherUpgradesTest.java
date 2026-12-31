@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.KeptArrows;
 import io.github.asdru22.fridium.combat.Launch;
@@ -222,7 +223,7 @@ class SkirmisherUpgradesTest {
 
     @Test
     void shrapnelReachesTheFoesAroundEvenOfADeadOne() {
-        learn(archer, PINCUSHION, new Shrapnel(20, new Sphere(1.5f)));
+        learn(archer, PINCUSHION, new Shrapnel(20, HitArea.blow(new Sphere(1.5f))));
         var foe = foe(8, 6);
         var near = foe(8, 7);
         var far = foe(8, 9);

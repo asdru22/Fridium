@@ -351,9 +351,7 @@ public final class Level implements Ground {
         return h <= 0 ? 0 : columns[index(f, g)].blockTop(h);
     }
 
-    /**
-     * {@link #blockTop} at the very point (f, g): in a trunk only where the trunk is.
-     */
+    @Override
     public float blockTopAt(float f, float g, float h) {
         int tf = Ground.tile(f), tg = Ground.tile(g);
         if (!inside(tf, tg)) return h <= FLOOR_H ? FLOOR_H : Float.NaN;

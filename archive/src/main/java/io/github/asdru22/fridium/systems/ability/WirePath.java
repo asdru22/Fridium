@@ -4,7 +4,6 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
-import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.Optional;
 
@@ -28,7 +27,7 @@ record WirePath(Vector3 from, Vector3 to) {
         int steps = Math.max(1, (int) Math.ceil(a.dst(b) / STEP));
         for (int i = 0; i <= steps; i++) {
             var next = new Vector3(a).lerp(b, (float) i / steps);
-            if (!Reach.clear(level, next, next)) {
+            if (!clear(level, next, next)) {
                 if (from == null) continue;
                 break;
             }
@@ -39,6 +38,22 @@ record WirePath(Vector3 from, Vector3 to) {
             break;
         }
         return from == null || from.dst(to) < STEP ? Optional.empty() : Optional.of(new WirePath(from, to));
+    }
+
+    /**
+     * Whether nothing in {@code level} stands between {@code a} and {@code b}, both on the ground: no wall, and no block
+     * rising more than a step ({@link Collision#STEP_UP}) above the straight line between them.
+     */
+    static boolean clear(Level level, Vector3 a, Vector3 b) {
+        int steps = Math.max(1, (int) Math.ceil(a.dst(b) / STEP));
+        for (int i = 0; i <= steps; i++) {
+            var at = new Vector3(a).lerp(b, (float) i / steps);
+            int tf = Ground.tile(at.x), tg = Ground.tile(at.y);
+            float h = at.z + Collision.STEP_UP + Collision.EPSILON;
+            // A ceiling at or under the height means the point is inside a block.
+            if (level.closed(tf, tg) || level.ceiling(tf, tg, at.x, at.y, 0, h) <= h) return false;
+        }
+        return true;
     }
 
     /**

@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.content.projectiles;
 
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.physics.ReachShape.Sphere;
-import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
@@ -18,7 +18,8 @@ import java.util.Map;
  * @param scale   sprite and shadow size, 1 for normal
  * @param gravity tiles per second squared pulling it down; 0 flies straight
  * @param pierce  how many more targets it flies through after the first; 0 stops at the first
- * @param splash  how far around where it hits a target others take the same hit; null for none. Only hits on
+ * @param splash  how far around where it hits a target others take the same hit, and whether walls stop it; null for
+ *                none. Only hits on
  *                targets splash, not hitting the ground or a wall.
  * @param sticks  whether it stays stuck in the ground or a wall for a moment, like an arrow, or vanishes at once, like
  *                a bolt of light
@@ -29,7 +30,7 @@ import java.util.Map;
  * @param ghostly whether it flies through walls and blocks, so nothing but its targets, its range or whatever else ends
  *                it stops it
  */
-public record ProjectileDef(ProjectileStyle style, float scale, float gravity, int pierce, ReachShape splash,
+public record ProjectileDef(ProjectileStyle style, float scale, float gravity, int pierce, HitArea splash,
                             boolean sticks, int bounces, float range, int jumps, boolean ghostly)
     implements DescriptionArgs {
     /**
@@ -94,10 +95,10 @@ public record ProjectileDef(ProjectileStyle style, float scale, float gravity, i
     }
 
     /**
-     * This projectile, whose hits others within {@code radius} tiles take too.
+     * This projectile, whose hits others within {@code radius} tiles take too, unless a wall is in between.
      */
     public ProjectileDef splash(float radius) {
-        return new ProjectileDef(style, scale, gravity, pierce, new Sphere(radius), sticks, bounces, range, jumps, ghostly);
+        return new ProjectileDef(style, scale, gravity, pierce, HitArea.blow(new Sphere(radius)), sticks, bounces, range, jumps, ghostly);
     }
 
     /**

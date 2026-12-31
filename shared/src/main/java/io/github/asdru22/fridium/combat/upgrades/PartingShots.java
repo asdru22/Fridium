@@ -16,7 +16,7 @@ import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Ground;
-import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.physics.Sight;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -61,7 +61,7 @@ public record PartingShots(int arrows, double damage, float reach) implements Ho
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
             if (foe == self || !Combat.alive(foe) || HitResolver.allied(self, foe)) return;
             float away = HitboxComponent.of(foe).gap(middle, t.pos).length();
-            if (away <= reach && Reach.clear(level, from, t.pos)) foes.add(new Foe(t.pos, away));
+            if (away <= reach && Sight.clear(level, middle, t.pos, HitboxComponent.of(foe))) foes.add(new Foe(t.pos, away));
         });
         foes.sort(Comparator.comparingDouble(Foe::away));
         return foes;

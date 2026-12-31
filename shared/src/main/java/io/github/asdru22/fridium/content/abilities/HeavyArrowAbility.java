@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.abilities;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.HeavyArrowComponent;
@@ -73,7 +74,7 @@ public final class HeavyArrowAbility implements Ability {
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
             .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(caster,
-                ArrowRainAbility.hit(caster, DAMAGE), new Sphere(RADIUS), Combat.stat(caster, Stat.KNOCKBACK), SECONDS))
+                ArrowRainAbility.hit(caster, DAMAGE), HitArea.blow(new Sphere(RADIUS)), Combat.stat(caster, Stat.KNOCKBACK), SECONDS))
             .addComponent(AreaComponent.class, new AreaComponent(RADIUS, AreaLook.DANGER))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.AREA, null));
         fall(world, caster, at);

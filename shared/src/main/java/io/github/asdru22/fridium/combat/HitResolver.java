@@ -2,16 +2,20 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.CampComponent;
 import io.github.asdru22.fridium.components.combat.*;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Sight;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.List;
@@ -49,6 +53,10 @@ public final class HitResolver {
      */
     private final BlockHits blocks;
     /**
+     * Where its walls are; null on open ground, where nothing is ever in the way.
+     */
+    private final Ground level;
+    /**
      * Whether the hit landing now is a {@link #hitBack}.
      */
     private boolean hittingBack;
@@ -58,6 +66,13 @@ public final class HitResolver {
      */
     public HitResolver(RandomGenerator rng) {
         this(rng, CombatRecord.NONE);
+    }
+
+    /**
+     * A resolver whose hits count for no statistics, in {@code level}, whose walls stop blows.
+     */
+    public HitResolver(RandomGenerator rng, Ground level) {
+        this(rng, CombatRecord.NONE, BlockHits.NONE, level);
     }
 
     /**
@@ -71,9 +86,17 @@ public final class HitResolver {
      * One that also tells {@code blocks} what hits the blocks of the level.
      */
     public HitResolver(RandomGenerator rng, CombatRecord record, BlockHits blocks) {
+        this(rng, record, blocks, null);
+    }
+
+    /**
+     * One in {@code level}, whose walls stop blows ({@link #open}); those made without a level see none.
+     */
+    public HitResolver(RandomGenerator rng, CombatRecord record, BlockHits blocks, Ground level) {
         this.rng = rng;
         this.record = record;
         this.blocks = blocks;
+        this.level = level;
         this.healing = new Healing(record);
     }
 
@@ -97,6 +120,29 @@ public final class HitResolver {
      */
     public void strikeBlocks(World world, Entity attacker, StruckArea area) {
         if (attacker != null && attacker.hasComponent(PlayerComponent.class)) blocks.struck(world, this, attacker, area);
+    }
+
+    /**
+     * Whether an attack from {@code from} gets to {@code target}, standing at {@code feet}: no wall is between them
+     * ({@link Sight#clear}). Ask it last, once the target is known to be in reach.
+     */
+    public boolean open(Vector3 from, Entity target, Vector3 feet) {
+        return level == null || Sight.clear(level, from, feet, HitboxComponent.of(target));
+    }
+
+    /**
+     * Whether a shot from {@code from} gets to the point {@code to}, flying straight.
+     */
+    public boolean open(Vector3 from, Vector3 to) {
+        return level == null || Sight.clear(level, from, to);
+    }
+
+    /**
+     * What an attack from {@code from} strikes of {@code area}: less what is behind a wall.
+     */
+    public StruckArea open(Vector3 from, StruckArea area) {
+        if (level == null) return area;
+        return (feet, body) -> area.reaches(feet, body) && Sight.clearToTile(level, from, feet, body);
     }
 
     /**

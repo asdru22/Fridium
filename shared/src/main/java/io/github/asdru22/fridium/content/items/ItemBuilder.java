@@ -30,6 +30,7 @@ public final class ItemBuilder {
     private final List<Bonus> bonuses = new ArrayList<>();
     private AttackShape shape;
     private Combo combo;
+    private boolean throughWalls;
     private ProjectileDef projectile;
     private Integer value;
     private Activation activation;
@@ -85,6 +86,14 @@ public final class ItemBuilder {
     public ItemBuilder melee(AttackShape shape, Combo combo) {
         this.shape = shape;
         this.combo = combo;
+        return this;
+    }
+
+    /**
+     * Has its strikes, as a melee weapon, hit through walls.
+     */
+    public ItemBuilder throughWalls() {
+        throughWalls = true;
         return this;
     }
 
@@ -156,7 +165,7 @@ public final class ItemBuilder {
         Objects.requireNonNull(sprite, id + ": no sprite");
         Objects.requireNonNull(type, id + ": no type");
         Objects.requireNonNull(rarity, id + ": no rarity");
-        return new ItemDef(id, sprite, type, rarity, set, bonuses, shape, combo, projectile,
+        return new ItemDef(id, sprite, type, rarity, set, bonuses, shape, combo, throughWalls, projectile,
             value == null ? rarity.value : value, activation, perks,
             described || type == ItemType.ARTEFACT, lore);
     }

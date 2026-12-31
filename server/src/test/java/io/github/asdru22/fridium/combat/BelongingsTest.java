@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.ability.HeavyArrowComponent;
@@ -35,8 +36,8 @@ class BelongingsTest {
         var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, ann, "test"));
         var gone = List.of(totem, arrow(world, ann), arrow(world, totem), world.spawn()
             .addComponent(ArrowRainComponent.class, new ArrowRainComponent(ann, 3, 1, 0, null)), world.spawn()
-            .addComponent(KegComponent.class, new KegComponent(ann, null, new Sphere(3), false, 10, new KegCast("test"), List.of())), world.spawn()
-            .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(ann, null, new Sphere(1), 0, 1)), world.spawn()
+            .addComponent(KegComponent.class, new KegComponent(ann, null, HitArea.blow(new Sphere(3)), false, 10, new KegCast("test"), List.of())), world.spawn()
+            .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(ann, null, HitArea.blow(new Sphere(1)), 0, 1)), world.spawn()
             .addComponent(TrapComponent.class, new TrapComponent(ann, new Sphere(1), Effects.STUNNED, 1)), world.spawn()
             .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(ann, null, new Sphere(1), 1)));
         var stays = List.of(arrow(world, bob), arrow(world, orc));

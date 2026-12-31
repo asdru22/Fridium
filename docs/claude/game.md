@@ -94,6 +94,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   `R-R-L` (`AbilitiesComponent.COMBO_LENGTH`). Each costs mana, which regenerates. A hero starts with no abilities:
   each one is a skill in its class's skill tree.
 - **No friendly fire**: heroes, their pets and totems never hurt each other; projectiles fly through allies.
+- **Walls protect**: a block between two people stops every blow, by heroes and mobs alike: swings, strikes, dashes, rushes, slams,
+  explosions and splash. What stops an arrow stops a blow, so half a block does not, and a tree trunk or a vase only hides
+  who is right behind it. What lies on the ground (thorns, fire), pulls, traps, taunts, heals, shields and other effects go through. Mobs do not
+  strike or shoot at a wall: they walk around it. Someone on a ledge one block up and someone right below hit each other.
 - Hits can crit (chance and multiplier are stats) and can be dodged or blocked; defense reduces damage; hits push targets back
   (knockback) and grant brief invulnerability (0.15 s): a mob only from whoever hit it, so teammates never cancel each
   other's hits; a hero, pet or totem from everyone, so a pack striking at once lands one blow. Ability damage never crits. A shield over health takes damage first and

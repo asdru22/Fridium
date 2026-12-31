@@ -14,7 +14,7 @@ import java.util.random.RandomGenerator;
 /**
  * Makes the strikes of a {@link FollowUpComponent} after the first, one every {@link Combo#interval}. Each rolls its own
  * crit, deals its {@link Combo#share} of the attack's damage and ignores invulnerability frames. A target farther than
- * the attack reaches and its strikes so far pushed it is missed.
+ * the attack reaches and its strikes so far pushed it, or behind a wall by now, is missed.
  */
 public final class FollowUpSystem implements GameSystem {
     private final RandomGenerator rng;
@@ -39,7 +39,8 @@ public final class FollowUpSystem implements GameSystem {
             for (var target : followUp.targets) {
                 if (followUp.attack == null || !hits.canFollowUp(attacker, target)) continue;
                 target.getComponent(TransformComponent.class).ifPresent(t -> {
-                    if (HitboxComponent.of(target).gap(middle, t.pos).length() > range) return;
+                    if (HitboxComponent.of(target).gap(middle, t.pos).length() > range
+                        || !followUp.throughWalls && !hits.open(middle, target, t.pos)) return;
                     offset.set(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
                     var away = offset.isZero() ? followUp.dir : offset;
                     hits.followUp(attacker, target, followUp.attack.roll(rng, crits).scaled(share), away,

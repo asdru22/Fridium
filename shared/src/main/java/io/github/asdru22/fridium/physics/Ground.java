@@ -52,6 +52,13 @@ public interface Ground {
     float ceiling(int tf, int tg, float f, float g, float half, float h);
 
     /**
+     * Top of the blocks that the very point (f, g) at height {@code h} is inside of, in a trunk only where the trunk is:
+     * what stops an arrow there, and a blow ({@link Sight}). Infinite under a barrier; NaN in open air. Below the bottom of
+     * the map counts as inside, its top 0, and outside the grid as inside a block {@link #FLOOR_H} tall.
+     */
+    float blockTopAt(float f, float g, float h);
+
+    /**
      * {@link #floor} of the one tile under the point (f, g).
      */
     default float floorAt(float f, float g, float h) {

@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.render.BeamLineComponent;
@@ -157,7 +158,8 @@ public final class RenderSystem implements GameSystem, Disposable {
         queueLevel(delta);
         world.each(SwingPreviewComponent.class, flat::preview);
         world.each(RushLaneComponent.class, TransformComponent.class, (lane, t) -> flat.lane(t.pos, lane));
-        world.each(SlamAreaComponent.class, TransformComponent.class, (area, t) -> flat.slam(t.pos, area));
+        world.eachEntity(SlamAreaComponent.class, TransformComponent.class,
+            (e, area, t) -> flat.slam(t.pos, HitboxComponent.middle(e, t.pos), area));
         world.each(AreaIndicatorComponent.class, a -> a.area.age += delta);
         world.each(AreaIndicatorComponent.class, TransformComponent.class, flat::indicator);
         world.each(DomeIndicatorComponent.class, d -> d.area.age += delta);

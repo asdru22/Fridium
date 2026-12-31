@@ -6,12 +6,15 @@ import io.github.asdru22.fridium.components.inventory.CoinComponent;
 import io.github.asdru22.fridium.components.net.ClientConnectionComponent;
 import io.github.asdru22.fridium.components.net.NetIdComponent;
 import io.github.asdru22.fridium.components.net.VisibilityComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.physics.Sight;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
@@ -51,7 +54,7 @@ public final class CoinPickupSystem implements GameSystem {
                 var feet = hero.getComponent(TransformComponent.class).orElseThrow().pos;
                 if (!mayTake(pile, connection)
                     || !Reach.within(feet, at.pos, Combat.stat(hero, Stat.COIN_PICKUP_RANGE))
-                    || !Reach.clear(level, feet, at.pos)) continue;
+                    || !Sight.clear(level, HitboxComponent.middle(hero, feet), at.pos, Hitbox.ACTOR)) continue;
                 coins.taken = true;
                 world.despawn(pile);
                 int id = pile.getComponent(NetIdComponent.class).map(NetIdComponent::id).orElse(-1);

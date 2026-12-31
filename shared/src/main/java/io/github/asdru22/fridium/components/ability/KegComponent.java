@@ -1,12 +1,12 @@
 package io.github.asdru22.fridium.components.ability;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.KegCast;
 import io.github.asdru22.fridium.combat.KegChain;
 import io.github.asdru22.fridium.content.abilities.KegUpgrade;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.List;
 
@@ -24,9 +24,9 @@ public final class KegComponent implements Component {
      */
     public final Hit hit;
     /**
-     * How far its blast reaches, and within which it sets off others, before its {@link #upgrades} change it.
+     * How far its blast reaches, walls or not, and within which it sets off others, always through walls, before its {@link #upgrades} change it.
      */
-    public final ReachShape reach;
+    public final HitArea reach;
     /**
      * Whether a foe that steps on it sets it off.
      */
@@ -56,7 +56,7 @@ public final class KegComponent implements Component {
      */
     public boolean spent;
 
-    public KegComponent(Entity owner, Hit hit, ReachShape reach, boolean stepped, float seconds, KegCast cast,
+    public KegComponent(Entity owner, Hit hit, HitArea reach, boolean stepped, float seconds, KegCast cast,
                         List<KegUpgrade> upgrades) {
         this.owner = owner;
         this.hit = hit;

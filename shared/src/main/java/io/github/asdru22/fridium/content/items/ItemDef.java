@@ -42,6 +42,8 @@ import java.util.function.IntFunction;
  *                other items and effects can change them too.
  * @param combo   for a melee weapon, the strikes each attack makes, their share of its damage and the time between them
  *                ({@link Combo#SINGLE} for one); null for anything else
+ * @param throughWalls for a melee weapon, whether its strikes also hit whom a wall hides from its holder; false for
+ *                anything else
  * @param projectile for a ranged weapon, what each attack shoots, such as an arrow or a fireball; null for anything
  *                else. Like a melee weapon's, how far it flies, how fast and how hard it pushes come from its stats
  *                ({@link Stat#RANGE}, {@link Stat#PROJECTILE_SPEED}, {@link Stat#KNOCKBACK}).
@@ -53,7 +55,8 @@ import java.util.function.IntFunction;
  * @param lore    whether the bundle holds lore for it ({@code item.<id>.lore}), shown in its detailed tooltip
  */
 public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
-                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, Combo combo, ProjectileDef projectile,
+                      ArmorSetDef set, List<Bonus> bonuses, AttackShape shape, Combo combo, boolean throughWalls,
+                      ProjectileDef projectile,
                       int value, Activation activation,
                       IntFunction<List<Perk>> perksAt, boolean described, boolean lore)
     implements StatGiver {
@@ -67,6 +70,8 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
             throw new IllegalArgumentException(id + ": a weapon either swings or shoots");
         if ((shape == null) != (combo == null))
             throw new IllegalArgumentException(id + ": a melee weapon, and only one, has a combo");
+        if (throughWalls && shape == null)
+            throw new IllegalArgumentException(id + ": only a melee weapon strikes through walls");
         if (rarity == null) throw new IllegalArgumentException(id + ": no rarity");
         if (activation != null && type != ItemType.ARTEFACT)
             throw new IllegalArgumentException(id + ": only an artefact may be used");

@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
@@ -11,15 +13,15 @@ import java.util.random.RandomGenerator;
  */
 public interface StrikeBlow {
     /**
-     * Whether the striker needs a clear walkable line to its foe: it then only winds up with one, and walks closer
-     * without one.
+     * Whether nothing is in the way of it from {@code striker}, standing at {@code at}, to {@code foe}, standing at
+     * {@code feet}. The striker only winds up without, and walks on until there is nothing.
      */
-    default boolean needsSight() {
-        return false;
+    default boolean open(HitResolver hits, Entity striker, Vector3 at, Entity foe, Vector3 feet) {
+        return hits.open(HitboxComponent.middle(striker, at), foe, feet);
     }
 
     /**
-     * Whether it lands the moment the wind-up ends, so a foe out of reach or {@link Combat#invulnerable} by then escapes
+     * Whether it lands the moment the wind-up ends, so a foe out of reach, behind a wall or {@link Combat#invulnerable} by then escapes
      * it. One that does not, such as a shot, is let go anyway, and whatever it lets go hits or misses on its own.
      */
     default boolean landsAtOnce() {

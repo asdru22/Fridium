@@ -145,7 +145,7 @@ final class Match {
         });
         var blockLoot = new BlockLootSystem(rng, this.outbox::connections, ids);
         var blocks = new BlockEvents(level, changer, struck, snapshots::tick, blockLoot);
-        hits = new HitResolver(rng, this.record, blocks);
+        hits = new HitResolver(rng, this.record, blocks, level);
         campfires = new Campfires(hits.healing(), recorder, ids);
         npcs = new NpcServices(this.outbox, services(), handlers);
         var systems = new MatchSystems(world, this.place, nav, rng, hits, blocks, blockLoot, recorder, roster,

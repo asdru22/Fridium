@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content.skills;
 
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.perks.Thorns;
 import io.github.asdru22.fridium.combat.totems.ShieldAllies;
 import io.github.asdru22.fridium.combat.upgrades.Avenger;
@@ -85,7 +86,7 @@ public final class PaladinSkills {
         .at(2, 10).below(AVENGER).touches(JUDGEMENT).upgrades(new Execute(2)).build();
     public static final SkillNode FALLEN_STAR = SkillNode.builder("fallen-star", SkillKind.FINAL_FORM).in(VANGUARD)
         .at(1, 11).below(AVENGER).touches(DASH)
-        .upgrades(new FallenStar(new LeapAbility.Impact(25, new Sphere(3)), 2)).build();
+        .upgrades(new FallenStar(new LeapAbility.Impact(25, HitArea.blow(new Sphere(3))), 2)).build();
 
     public static final SkillNode DEVOTION = SkillNode.builder("devotion", SkillKind.STAT).in(WARDEN).at(6, 2)
         .below(TOUGHNESS).stats(s -> StatNode.flat(Stat.MANA_REGEN, 1, s)).build();
@@ -135,7 +136,7 @@ public final class PaladinSkills {
     public static final SkillNode SPIKED_SHIELD = SkillNode.builder("spiked-shield", SkillKind.VERSION).in(BULWARK)
         .at(8, 10).below(CHALLENGE).touches(BRACE).upgrades(new SpikedShield(new Thorns(4))).build();
     public static final SkillNode BASTION = SkillNode.builder("bastion", SkillKind.FINAL_FORM).in(BULWARK)
-        .at(8, 11).below(SPIKED_SHIELD).touches(BRACE).upgrades(new Bastion(new Sphere(3), 0.5, 60, new Sphere(3))).build();
+        .at(8, 11).below(SPIKED_SHIELD).touches(BRACE).upgrades(new Bastion(new Sphere(3), 0.5, 60, HitArea.blow(new Sphere(3)))).build();
 
     public static final SkillTree TREE = SkillTree.of(HeroClass.PALADIN, DASH, TOUGHNESS, SHIELD_TOTEM, DEEP_RESERVES,
         BRACE, DRILL, JUDGEMENT,

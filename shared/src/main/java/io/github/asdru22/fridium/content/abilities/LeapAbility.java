@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.DashBlow;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.dashes.Landing;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.LeapChainComponent;
@@ -61,7 +62,7 @@ public final class LeapAbility implements Ability {
      * Tiles per second upward at the start: back on level ground just as the leap ends.
      */
     private static final float RISE = GravityComponent.ACTOR * SECONDS / 2;
-    private static final Impact IMPACT = new Impact(15, new Sphere(1));
+    private static final Impact IMPACT = new Impact(15, HitArea.blow(new Sphere(1)));
 
     @Override
     public String id() {
@@ -154,6 +155,6 @@ public final class LeapAbility implements Ability {
      * @param damage flat damage to each foe hit, before {@link Stat#DASH_POWER} and {@link Stat#ABILITY_DAMAGE}
      * @param reach  how far around the landing it reaches
      */
-    public record Impact(double damage, ReachShape reach) {
+    public record Impact(double damage, HitArea reach) {
     }
 }

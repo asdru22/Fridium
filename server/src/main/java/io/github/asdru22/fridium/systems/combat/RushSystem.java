@@ -37,7 +37,7 @@ import java.util.random.RandomGenerator;
 /**
  * Server side: runs {@link RushComponent}s. A mob chasing a hero within its {@link Rush}'s range turns to it and winds up,
  * standing still, its line and where it ends fixed then and there; when the wind-up is over it runs along the line,
- * hitting each foe in the way once, until its length or something in the way stops it. Whatever its target does
+ * hitting each foe in the way once that no wall hides from it, until its length or something in the way stops it. Whatever its target does
  * meanwhile, it neither turns nor picks another: it is {@link CommittedComponent committed}, so chasing, roaming and
  * strikes leave it alone, and nothing pushes it, or the line would be wrong. Only an interruption
  * ({@link RushComponent#interrupt}) or its death ends it early.
@@ -198,7 +198,7 @@ public final class RushSystem implements GameSystem {
             // Someone behind it is not in its way, however close.
             if (ahead < 0) return;
             float apart = Vector2.len(Math.max(0, ahead - step.length), aside) - theirs.radius();
-            if (apart > rush.rush.halfWidth()) return;
+            if (apart > rush.rush.halfWidth() || !hits.open(body.middle(step.from), target, t.pos)) return;
             Combat.attack(step.mob, rng).ifPresent(hit -> {
                 rush.struck.add(target);
                 var away = new Vector2(rush.dir).rotateDeg(aside < 0 ? -ASIDE : ASIDE);

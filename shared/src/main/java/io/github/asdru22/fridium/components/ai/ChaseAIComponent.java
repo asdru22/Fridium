@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.ecs.Component;
 /**
  * Chases the {@link io.github.asdru22.fridium.components.control.PlayerComponent} once it comes within {@code aggroRange} tiles, and gives up when it gets farther than
  * {@code loseRange}; the gap between the two keeps the enemy from flickering between idle and chasing at the edge.
- * It stops {@code stopDistance} tiles from the player. {@link io.github.asdru22.fridium.systems.ai.ChaseSystem} drives
+ * It stops {@code stopDistance} tiles from the player, or nearer while something is in the way of its strike. {@link io.github.asdru22.fridium.systems.ai.ChaseSystem} drives
  * it; the path fields are that system's state.
  */
 public final class ChaseAIComponent implements Component {
@@ -25,10 +25,6 @@ public final class ChaseAIComponent implements Component {
      */
     public final GridPoint2 pathGoal = new GridPoint2(Integer.MIN_VALUE, Integer.MIN_VALUE);
     public boolean chasing;
-    /**
-     * Whether it walks closer than {@link #stopDistance} while it cannot see its foe, as one that shoots must.
-     */
-    public boolean keepsSight;
     /**
      * Index in {@link #path} of the waypoint being walked to.
      */

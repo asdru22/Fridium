@@ -38,7 +38,7 @@ Paths are relative to `src/main/java/io/github/asdru22/fridium/` of `shared`, `s
 | Player acts (to block or to end a status) | `systems/combat/AttackInputSystem`, `ShootInputSystem`, `systems/input/PlayerInputSystem` (casts), `systems/ability/ArtefactSystem`. |
 | Movement: slow, root, dash, knockback | Speed and jump are stats (`systems/physics/MovementStatsSystem`). Anything else in `physics/Movement`, shared with `systems/net/PredictionSystem`. |
 | Projectile behaviour | Data in `content/projectiles/ProjectileDef` (`gravity`, `pierce`, `splash`, `sticks`, `bounces`, `jumps`), flight and landing in `systems/combat/ProjectileSystem`, spawn in `combat/spawn/ProjectileSpawner`. |
-| Explosion | `splash` already exists, but only when a target is hit: ground and wall hits (`reachBlock`) do not splash. |
+| Explosion | A `combat/HitArea.blow`, so walls stop it (`docs/claude/combat.md`, "Walls stop blows"). `splash` already exists, but only when a target is hit: ground and wall hits (`reachBlock`) do not splash. |
 | Something where a projectile stops | A `combat/ProjectileEnd` in `ProjectileComponent.ends`; a perk adds it to the player's own shot in `Perk.onShot` (not called for repeats). |
 | A thing of a hero that its own attacks can strike, but nobody else sees | `components/combat/StruckComponent`, as kegs have (`systems/ability/KegSystem`). |
 | Projectile look | `content/projectiles/ProjectileStyle`, an `looks/ProjectileLook` class (`draw`, `launched`, `impact`; the last two also play its sounds), entry in `looks/ProjectileSprites`. |

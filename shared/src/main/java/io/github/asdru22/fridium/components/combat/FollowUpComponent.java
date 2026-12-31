@@ -38,6 +38,10 @@ public final class FollowUpComponent implements ControlComponent {
      */
     public float range;
     /**
+     * Whether walls do not stop its strikes, as its weapon says.
+     */
+    public boolean throughWalls;
+    /**
      * The attack all its strikes are of, whatever weapon the attacker holds by now; null if it deals no damage.
      */
     public WeaponAttack attack;

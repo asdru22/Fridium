@@ -24,10 +24,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * depth:
  * <pre>
  *           won of 10       of all    seconds of those won, on average
- * paladin   6.3  5.8  5.4    5.8      142  145  146
- * archer    6.7  6.1  5.7    6.2      133  134  135
- * mage      5.6  5.3  4.4    5.1      131  135  134
- * rouge     6.0  5.0  4.6    5.2      118  122  124
+ * paladin   7.3  6.7  6.3    6.8      144  147  149
+ * archer    6.7  6.0  5.7    6.1      133  134  136
+ * mage      5.7  5.3  4.5    5.2      131  134  134
+ * rouge     6.0  4.9  4.5    5.1      117  121  122
  * </pre>
  * With the armor raised too, as when the blacksmith was cheap, each class won up to half a fight more of 10, measured
  * before bodies had a size and his strike a wait of 2 seconds.

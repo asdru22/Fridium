@@ -70,9 +70,8 @@ public final class EnemySpawner {
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ACTOR, def.look().name(), def.scale()));
         if (hop != null) enemy.addComponent(HopComponent.class, new HopComponent(hop.speed(), hop.maxStep()));
         if (chase != null) {
-            var ai = new ChaseAIComponent(chase.speed(), chase.aggroRange(), chase.loseRange(), chase.stopDistance());
-            ai.keepsSight = def.strike() != null && def.strike().blow().needsSight();
-            enemy.addComponent(ChaseAIComponent.class, ai)
+            enemy.addComponent(ChaseAIComponent.class, new ChaseAIComponent(chase.speed(), chase.aggroRange(),
+                    chase.loseRange(), chase.stopDistance()))
                 .addComponent(AggroComponent.class, new AggroComponent(chase.aggroSeconds()));
             if (chase.roamRadius() > 0) enemy.addComponent(RoamComponent.class,
                 new RoamComponent(f, g, Level.FLOOR_H, chase.roamRadius()));

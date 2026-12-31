@@ -16,7 +16,7 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.physics.Hitbox;
-import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.physics.Sight;
 import io.github.asdru22.fridium.render.Palette;
 
 import java.util.ArrayList;
@@ -171,15 +171,15 @@ final class ShadowQueue {
     }
 
     /**
-     * Queues the area around the mob at {@code from} its slam hits, less what has cover: strong as far out as the mob is
-     * wound up, faint over the rest. As wide as it hits someone's feet, as {@link #lane}.
+     * Queues the area the slam of the mob at {@code from}, its body around {@code middle}, hits, less what has cover:
+     * strong as far out as the mob is wound up, faint over the rest. As wide as it hits someone's feet, as {@link #lane}.
      */
-    void slam(Vector3 from, SlamAreaComponent area) {
+    void slam(Vector3 from, Vector3 middle, SlamAreaComponent area) {
         float radius = area.radius + Hitbox.ACTOR.radius();
         var reach = new float[SLAM_RAYS + 1];
         for (int i = 0; i <= SLAM_RAYS; i++) {
             float angle = MathUtils.PI2 * i / SLAM_RAYS;
-            reach[i] = Reach.clearFor(level, from, MathUtils.cos(angle), MathUtils.sin(angle), radius);
+            reach[i] = Sight.clearFor(level, middle, from.z, MathUtils.cos(angle), MathUtils.sin(angle), radius);
         }
         slamPart(from, reach, radius, LANE_ALPHA);
         slamPart(from, reach, radius * area.charge, LANE_CHARGED - LANE_ALPHA);

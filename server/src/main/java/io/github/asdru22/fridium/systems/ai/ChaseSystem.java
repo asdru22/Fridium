@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
+import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
@@ -13,6 +14,7 @@ import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -25,12 +27,14 @@ import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * Sets the horizontal velocity of {@link ChaseAIComponent} entities. Each chases the nearest living foe, of another
  * {@link io.github.asdru22.fridium.components.combat.TeamComponent team}. Within range
  * of it they walk straight at it
- * when nothing is in the way, and follow an A* path over the {@link NavGrid} otherwise. A pet
+ * when nothing is in the way, and follow an A* path over the {@link NavGrid} otherwise. They stop near it only where their
+ * strike gets to it, so one behind a wall walks around. A pet
  * ({@link FollowOwnerComponent}) with no foe to chase walks after its owner the same way, stopping
  * {@link #FOLLOW_DISTANCE} tiles short. A mob that was hit ({@link AggroComponent}) chases whoever hit it instead, at
  * any distance. A roaming mob ({@link RoamComponent}) with nobody to chase walks to the point
@@ -76,6 +80,10 @@ public final class ChaseSystem implements GameSystem {
 
     private final NavGrid grid;
     /**
+     * Tells whether a wall is in the way of a chaser's strike; null on open ground, where none ever is.
+     */
+    private final HitResolver hits;
+    /**
      * Positions of the chasers this frame, for separation; reused between frames.
      */
     private final List<Vector3> chasers = new ArrayList<>();
@@ -102,8 +110,16 @@ public final class ChaseSystem implements GameSystem {
      */
     private Vector2 waypoint;
 
+    /**
+     * Chasers whose strikes no wall stops.
+     */
     public ChaseSystem(NavGrid grid) {
+        this(grid, null);
+    }
+
+    public ChaseSystem(NavGrid grid, HitResolver hits) {
         this.grid = grid;
+        this.hits = hits;
     }
 
     @Override
@@ -130,30 +146,33 @@ public final class ChaseSystem implements GameSystem {
             // A hit draws only the walk; a taunt draws the blows too, so it is left to Targeting#foe, as in StrikeSystem.
             var angry = aggro == null || taunted || aggro.target == null ? null
                 : aggro.target.getComponent(TransformComponent.class).orElse(null);
+            Entity quarry;
             if (angry != null) {
                 // Whoever hit it last, however far they are: no range check.
                 target = angry.pos;
+                quarry = aggro.target;
                 ai.chasing = true;
             } else {
                 // A mob walking back home ignores foes until it gets there.
                 var foe = roam != null && roam.returning && !taunted ? null : targets.foe(e, t.pos);
                 target = foe == null ? null : foe.pos();
+                quarry = foe == null ? null : foe.entity();
                 if (taunted) ai.chasing = target != null;
                 else updateChasing(ai, foe == null ? Float.POSITIVE_INFINITY
                     : foe.gap(HitboxComponent.middle(e, t.pos)).length());
             }
             if (ai.chasing) {
-                seek(ai, t.pos, ai.stopDistance, delta);
+                seek(ai, t.pos, ai.stopDistance, () -> strikes(e, t.pos, quarry), delta);
             } else if (roam != null && roam.walking) {
                 target = roam.destination;
-                seek(ai, t.pos, 0, delta);
+                seek(ai, t.pos, 0, () -> true, delta);
                 if (!roam.returning) steer.scl(ROAM_PACE);
             } else {
                 e.getComponent(FollowOwnerComponent.class).ifPresent(follow -> {
                     if (!world.contains(follow.owner()) || !Combat.alive(follow.owner())) return;
                     follow.owner().getComponent(TransformComponent.class).ifPresent(owner -> {
                         target = owner.pos;
-                        seek(ai, t.pos, FOLLOW_DISTANCE, delta);
+                        seek(ai, t.pos, FOLLOW_DISTANCE, () -> true, delta);
                     });
                 });
             }
@@ -188,18 +207,25 @@ public final class ChaseSystem implements GameSystem {
     }
 
     /**
-     * Sets {@link #steer} to the pull toward {@link #target}, scaled down as the chaser gets within {@code stopDistance}
-     * tiles of it.
+     * Whether nothing is in the way of a strike of {@code e}, standing at {@code pos}, at {@code foe}, which is the
+     * {@link #target}. True for one that does not strike.
      */
-    private void seek(ChaseAIComponent ai, Vector3 pos, float stopDistance, float delta) {
+    private boolean strikes(Entity e, Vector3 pos, Entity foe) {
+        return hits == null || e.getComponent(StrikeComponent.class)
+            .map(strike -> strike.blow.open(hits, e, pos, foe, target)).orElse(true);
+    }
+
+    /**
+     * Sets {@link #steer} to the pull toward {@link #target}, scaled down as the chaser gets within {@code stopDistance}
+     * tiles of it; as long as it is not {@code there}, which is asked only then, it goes on as near as it gets.
+     */
+    private void seek(ChaseAIComponent ai, Vector3 pos, float stopDistance, BooleanSupplier there, float delta) {
         float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
         float arrival = Math.clamp((dist - stopDistance) / ARRIVAL_BAND, 0f, 1f);
-        boolean sees = (arrival > 0 || ai.keepsSight)
-            && grid.lineOfSight(pos, target.x, target.y, climb);
-        if (ai.keepsSight && !sees) arrival = 1;
+        if (arrival < 1 && !there.getAsBoolean()) arrival = Math.min(1, dist / ARRIVAL_BAND);
         if (arrival == 0) return;
 
-        if (sees) {
+        if (grid.lineOfSight(pos, target.x, target.y, climb)) {
             ai.clearPath();
             steer.set(target.x - pos.x, target.y - pos.y);
         } else if (!followPath(ai, pos, delta)) {

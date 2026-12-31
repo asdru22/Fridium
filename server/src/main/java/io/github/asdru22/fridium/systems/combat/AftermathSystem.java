@@ -39,7 +39,7 @@ public final class AftermathSystem implements GameSystem {
         var middle = HitboxComponent.middle(center.entity, center.at);
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
             if (foe == center.entity || !hits.canFollowUp(aftermath.by(), foe)) return;
-            if (aftermath.area().reaches(HitboxComponent.of(foe).gap(middle, t.pos)))
+            if (aftermath.area().reaches(hits, middle, foe, t.pos))
                 aftermath.reach(hits, foe, t.pos, center.at);
         });
     }

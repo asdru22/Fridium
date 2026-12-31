@@ -4,8 +4,8 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
-import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.KegBlast;
 import io.github.asdru22.fridium.combat.KegCast;
 import io.github.asdru22.fridium.combat.KegChain;
@@ -29,9 +29,9 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.physics.Hitbox;
-import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.physics.ReachShape;
+import io.github.asdru22.fridium.physics.Sight;
 import io.github.asdru22.fridium.physics.Standing;
 
 import java.util.ArrayList;
@@ -150,7 +150,8 @@ public final class KegSystem implements GameSystem {
         var spots = new ArrayList<Vector3>();
         for (int i = 0; i < kegs; i++) {
             var dir = new Vector2(out).rotateDeg(360f * i / kegs);
-            float free = Reach.clearFor(level, middle, dir.x, dir.y, RING + Collision.RADIUS) - Collision.RADIUS;
+            float free = Sight.clearFor(level, Hitbox.ACTOR.middle(middle), middle.z, dir.x, dir.y,
+                RING + Collision.RADIUS) - Collision.RADIUS;
             spots.add(Standing.nearest(level, dir.scl(Math.max(0, free)).add(center), center));
         }
         return spots;
@@ -162,7 +163,7 @@ public final class KegSystem implements GameSystem {
         var reach = hero.getComponent(StatsComponent.class).map(ability::reach).orElseGet(() -> new Sphere(ability.reach()));
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, at.z))
-            .addComponent(KegComponent.class, new KegComponent(hero, ability.hit(hero), reach, ability.stepped(),
+            .addComponent(KegComponent.class, new KegComponent(hero, ability.hit(hero), HitArea.blow(reach), ability.stepped(),
                 ability.seconds(), cast, upgrades))
             .addComponent(StruckComponent.class, new StruckComponent(hero))
             .addComponent(HitboxComponent.class, new HitboxComponent(Hitbox.ACTOR))
@@ -225,13 +226,13 @@ public final class KegSystem implements GameSystem {
         if (keg.upgrades.stream().anyMatch(KegUpgrade::chains)) light(world, stands);
         keg.chain.wait += GAP;
         var blast = new KegBlast(stands.e, keg, new Vector3(stands.at), keg.chain.blown++, keg.chain.next.isEmpty(), shot);
-        var reach = keg.reach;
+        var reach = keg.reach.shape();
         var hit = keg.hit;
         for (var upgrade : keg.upgrades) {
             reach = upgrade.reaching(blast, reach);
             hit = upgrade.striking(blast, hit);
         }
-        hurt(world, blast, reach, hit);
+        hurt(world, blast, keg.reach.with(reach), hit);
         AreaFlash.spawn(world, blast.at(), reach.width(), AreaLook.BLAST, FLASH);
         // Clients show and sound it as a ball of fire that bursts.
         world.spawn().addComponent(ImpactComponent.class,
@@ -240,11 +241,12 @@ public final class KegSystem implements GameSystem {
     }
 
     /**
-     * Sets off the other kegs of the same hero that {@code stands} reaches, the nearest first: they join its chain.
+     * Sets off the other kegs of the same hero that {@code stands} reaches, behind a wall or not, the nearest first: they
+     * join its chain.
      */
     private static void light(World world, Stands stands) {
         kegs(world).stream().filter(s -> s.keg.owner == stands.keg.owner && s.keg.waiting()
-                && stands.keg.reach.reaches(HitboxComponent.of(s.e).gap(stands.at, s.at)))
+                && stands.keg.reach.shape().reaches(HitboxComponent.of(s.e).gap(stands.at, s.at)))
             .sorted(Comparator.comparingDouble(s -> stands.at.dst(s.at)))
             .forEach(s -> {
                 s.keg.chain = stands.keg.chain;
@@ -254,15 +256,16 @@ public final class KegSystem implements GameSystem {
             });
     }
 
-    private void hurt(World world, KegBlast blast, ReachShape reach, Hit hit) {
+    private void hurt(World world, KegBlast blast, HitArea reach, Hit hit) {
         var owner = blast.keg().owner;
+        var middle = HitboxComponent.middle(blast.self(), blast.at());
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
-            if (!hits.canFollowUp(owner, foe) || !reach.reaches(HitboxComponent.of(foe).gap(blast.at(), t.pos))) return;
+            if (!hits.canFollowUp(owner, foe) || !reach.reaches(hits, blast.at(), middle, foe, t.pos)) return;
             var away = new Vector2(t.pos.x - blast.at().x, t.pos.y - blast.at().y).nor();
             // Without frames, so that no blast shields a foe from the next.
             if (hits.followUp(owner, foe, hit, away, PUSH) != Hit.Result.LANDED || Combat.alive(foe)) return;
             for (var upgrade : blast.keg().upgrades) upgrade.killed(blast, foe);
         });
-        hits.strikeBlocks(world, owner, StruckArea.around(blast.at(), reach));
+        hits.strikeBlocks(world, owner, reach.struck(hits, blast.at(), middle));
     }
 }

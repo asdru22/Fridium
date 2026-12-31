@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.Belongings;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.combat.Slam;
@@ -197,7 +198,7 @@ class SlowFieldSystemTest {
      */
     @Test
     void anAnnouncedSlamTakesLongerAndItsWarningWithIt() {
-        var slam = new Slam(3, new Sphere(4.5f), 1.2f, 2, 1, 5);
+        var slam = new Slam(3, HitArea.blow(new Sphere(4.5f)), 1.2f, 2, 1, 5);
         var orc = EnemySpawner.spawn(world, Enemies.ORC, 6, 6);
         new GroundSlam(slam).give(orc);
         var state = orc.getComponent(SlamComponent.class).orElseThrow();

@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Slam;
 import io.github.asdru22.fridium.combat.Team;
@@ -22,9 +23,10 @@ import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.physics.JumpHeight;
-import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.physics.ReachShape.Sphere;
+import io.github.asdru22.fridium.physics.Sight;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import org.junit.jupiter.api.Test;
@@ -37,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * A slam given to an orc: it takes no boss to have one.
  */
 class SlamSystemTest {
-    private static final Slam SLAM = new Slam(3, new Sphere(4.5f), 1.2f, 2, 1, 5);
+    private static final Slam SLAM = new Slam(3, HitArea.blow(new Sphere(4.5f)), 1.2f, 2, 1, 5);
     /**
      * What it deals when an orc does it, to someone without defense.
      */
@@ -57,7 +59,7 @@ class SlamSystemTest {
         for (int f = 0; f < 13; f++) for (int g = 0; g < 13; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         level = b.column(8, 6, Blocks.stack(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER)).build();
         nav = NavGrid.of(level);
-        var hits = new HitResolver(new SplittableRandom(1));
+        var hits = new HitResolver(new SplittableRandom(1), level);
         world = new World()
             .addSystem(new ChaseSystem(nav))
             .addSystem(new SlamSystem(new SplittableRandom(1), level, hits))
@@ -174,16 +176,17 @@ class SlamSystemTest {
     @Test
     void theDrawnAreaEndsAtCover() {
         arena();
-        var from = new Vector3(6, 6, Level.FLOOR_H);
+        var from = Hitbox.ACTOR.middle(new Vector3(6, 6, Level.FLOOR_H));
         for (int degrees = 0; degrees < 360; degrees += 5) {
             var dir = new Vector2(1, 0).rotateDeg(degrees);
-            float free = Reach.clearFor(level, from, dir.x, dir.y, 4.5f);
+            float free = Sight.clearFor(level, from, Level.FLOOR_H, dir.x, dir.y, 4.5f);
             for (float d = 0.5f; d < 4.5f; d += 0.5f) {
                 if (Math.abs(d - free) < 0.3f) continue;
-                assertEquals(d < free, Reach.clear(level, from, new Vector3(6 + dir.x * d, 6 + dir.y * d, Level.FLOOR_H)),
+                assertEquals(d < free, Sight.clear(level, from,
+                        new Vector3(6 + dir.x * d, 6 + dir.y * d, Level.FLOOR_H), Hitbox.ACTOR),
                     degrees + " degrees, " + d + " tiles");
             }
         }
-        assertEquals(1.5f, Reach.clearFor(level, from, 1, 0, 4.5f), 0.2f);
+        assertEquals(1.5f, Sight.clearFor(level, from, Level.FLOOR_H, 1, 0, 4.5f), 0.2f);
     }
 }

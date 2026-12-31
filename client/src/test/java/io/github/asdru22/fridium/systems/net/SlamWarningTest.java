@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Slam;
 import io.github.asdru22.fridium.combat.Team;
@@ -50,7 +51,7 @@ class SlamWarningTest {
             .addSystem(new SlamSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))))
             .addSystem(new SnapshotSystem(outbox));
         var mob = EnemySpawner.spawn(world, Enemies.ORC, 1, 0);
-        new GroundSlam(new Slam(3, new Sphere(4.5f), WARNING, 1, 0, 0)).give(mob);
+        new GroundSlam(new Slam(3, HitArea.blow(new Sphere(4.5f)), WARNING, 1, 0, 0)).give(mob);
         var slam = mob.getComponent(SlamComponent.class).orElseThrow();
         var health = new HealthComponent(100);
         var timeline = new SnapshotTimeline(Network.REMOTE_DELAY);

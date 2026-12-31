@@ -5,8 +5,8 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.DashBlow;
 import io.github.asdru22.fridium.combat.DashHits;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
-import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -16,7 +16,6 @@ import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.DashUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.ReachShape;
 
 /**
  * Hits nobody on the way, then every foe within {@code reach} of where the dash ends, pushing each away from
@@ -25,7 +24,7 @@ import io.github.asdru22.fridium.physics.ReachShape;
  *
  * @param reached whom the dash went for, ally or foe; null for a spot on the floor
  */
-public record Landing(DashBlow blow, ReachShape reach, Entity reached) implements DashHits {
+public record Landing(DashBlow blow, HitArea reach, Entity reached) implements DashHits {
     /**
      * Seconds the circle of the area hit shows on the floor.
      */
@@ -36,12 +35,12 @@ public record Landing(DashBlow blow, ReachShape reach, Entity reached) implement
         int[] kills = {0};
         var middle = HitboxComponent.middle(self, at);
         world.eachEntity(HealthComponent.class, TransformComponent.class, (target, health, t) -> {
-            if (!hits.canFollowUp(self, target) || !reach.reaches(HitboxComponent.of(target).gap(middle, t.pos))) return;
+            if (!hits.canFollowUp(self, target) || !reach.reaches(hits, middle, target, t.pos)) return;
             var away = new Vector2(t.pos.x - at.x, t.pos.y - at.y);
             blow.followUp(hits, self, target, away.isZero() ? dash.dir : away);
             if (health.isDead()) kills[0]++;
         });
-        hits.strikeBlocks(world, self, StruckArea.around(middle, reach));
+        hits.strikeBlocks(world, self, reach.struck(hits, middle));
         AreaFlash.spawn(world, at, reach.width(), AreaLook.DANGER, FLASH_SECONDS);
         // Whoever it hit may have hurt it back.
         if (!Combat.alive(self)) return;

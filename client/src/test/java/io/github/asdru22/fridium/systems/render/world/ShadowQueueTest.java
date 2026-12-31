@@ -76,7 +76,7 @@ class ShadowQueueTest {
             var area = new SlamAreaComponent();
             area.radius = 3;
             area.charge = charge;
-            new ShadowQueue(level, IsoView.of(level), raised).slam(new Vector3(3, 3, 2), area);
+            new ShadowQueue(level, IsoView.of(level), raised).slam(new Vector3(3, 3, 2), new Vector3(3, 3, 2.5f), area);
             var tiles = tiles(level, raised);
             for (var at : List.of(List.of(3, 3), List.of(3, 5), List.of(3, 1), List.of(2, 3), List.of(4, 4)))
                 assertTrue(tiles.contains(at), at + "");

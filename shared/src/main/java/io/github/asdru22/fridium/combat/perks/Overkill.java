@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.combat.perks;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.combat.aftermaths.Spill;
@@ -8,7 +9,6 @@ import io.github.asdru22.fridium.components.combat.AftermathComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.physics.ReachShape.Sphere;
-import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
@@ -18,7 +18,7 @@ import java.util.Map;
  * off another.
  */
 public record Overkill(double percent) implements Perk {
-    private static final ReachShape REACH = new Sphere(2);
+    private static final HitArea REACH = HitArea.blow(new Sphere(2));
 
     @Override
     public void onKill(HitResolver hits, Entity self, Entity victim, Hit killing, double excess) {

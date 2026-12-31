@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat.upgrades;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -13,7 +14,6 @@ import io.github.asdru22.fridium.content.abilities.ArrowRainAbility;
 import io.github.asdru22.fridium.content.abilities.RainUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
@@ -21,7 +21,7 @@ import java.util.Map;
  * Arrows that burst in a foe also deal {@code damage} to the others within {@code reach} of its middle, even if they
  * killed it.
  */
-public record Shrapnel(double damage, ReachShape reach) implements RainUpgrade {
+public record Shrapnel(double damage, HitArea reach) implements RainUpgrade {
     /**
      * Seconds the circle it reached shows.
      */
@@ -37,7 +37,7 @@ public record Shrapnel(double damage, ReachShape reach) implements RainUpgrade {
         var middle = HitboxComponent.middle(burst, at);
         var hit = ArrowRainAbility.hit(self, damage);
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
-            if (foe != burst && hits.canFollowUp(self, foe) && reach.reaches(HitboxComponent.of(foe).gap(middle, t.pos)))
+            if (foe != burst && hits.canFollowUp(self, foe) && reach.reaches(hits, middle, foe, t.pos))
                 hits.followUp(self, foe, hit, new Vector2(), 0);
         });
     }

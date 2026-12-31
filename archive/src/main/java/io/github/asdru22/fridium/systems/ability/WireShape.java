@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.systems.ability;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.List;
 import java.util.Optional;
@@ -43,7 +42,7 @@ record WireShape(List<Vector3> corners, boolean closed) {
 
         int free = 0, open = 0, blocked = 0;
         for (int i = 0; i < 3; i++) {
-            if (Reach.clear(level, corners.get(i), corners.get((i + 1) % 3))) {
+            if (WirePath.clear(level, corners.get(i), corners.get((i + 1) % 3))) {
                 free++;
                 open = i;
             } else blocked = i;

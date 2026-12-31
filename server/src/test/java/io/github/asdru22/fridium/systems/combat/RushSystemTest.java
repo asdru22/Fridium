@@ -102,7 +102,7 @@ class RushSystemTest {
             .addSystem(new AggroSystem())
             .addSystem(new RoamSystem(nav, rng))
             .addSystem(new ChaseSystem(nav))
-            .addSystem(new StrikeSystem(rng, hits, nav))
+            .addSystem(new StrikeSystem(rng, hits))
             .addSystem(new HopSystem(level))
             .addSystem(new RushSystem(rng, level, hits))
             .addSystem(new PhysicsSystem(level))

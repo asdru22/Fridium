@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
 import io.github.asdru22.fridium.combat.artefacts.PlantTotem;
 import io.github.asdru22.fridium.combat.artefacts.ShootBolt;
@@ -331,7 +332,7 @@ class ItemStrengthTest {
         assertEquals(4 * DAMAGE_3, lost(foe), 1e-9);
         assertEquals(4 * DAMAGE_3, spikes.args(stats()).get("damage"), 1e-9);
 
-        var bastion = new Bastion(new Sphere(3), 0.5, 60, new Sphere(3));
+        var bastion = new Bastion(new Sphere(3), 0.5, 60, HitArea.blow(new Sphere(3)));
         assertEquals(40, bastion.burst(80, stats().strength()), 1e-9, "a share of what was blocked, which grew with the foes");
         assertEquals(60 * DAMAGE_3, bastion.burst(500, stats().strength()), 1e-9);
         assertEquals(60 * DAMAGE_3, bastion.args(stats()).get("most"), 1e-9);

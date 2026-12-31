@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.CombatRecord;
 import io.github.asdru22.fridium.combat.DashBlow;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.combat.Team;
@@ -32,6 +33,7 @@ import io.github.asdru22.fridium.content.abilities.HeavyArrowAbility;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
@@ -67,13 +69,14 @@ class VaseTest {
     private final World world = new World();
     private final HitResolver hits;
     private final Entity hero;
+    private final LevelChanger changer;
     private int coins;
 
     VaseTest() {
         var struck = new StruckTiles(level);
-        var changer = new LevelChanger(level, NavGrid.of(level), change -> struck.changed(change.f(), change.g()));
+        changer = new LevelChanger(level, NavGrid.of(level), change -> struck.changed(change.f(), change.g()));
         hits = new HitResolver(new SplittableRandom(1), CombatRecord.NONE,
-            new BlockEvents(level, changer, struck, () -> 0, (drop, at) -> coins++));
+            new BlockEvents(level, changer, struck, () -> 0, (drop, at) -> coins++), level);
         world.addSystem(new ChargeSystem(CombatRecord.NONE)).addSystem(new DashSystem(level, hits))
             .addSystem(new PhysicsSystem(level)).addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits))
             .addSystem(new KegSystem(level, hits)).addSystem(new BeamSystem(level, hits))
@@ -230,6 +233,19 @@ class VaseTest {
         hero.addComponent(DashComponent.class, new DashComponent(new Vector2(1, 0), 15, 0.2f,
             new Passing(new DashBlow(new Hit(10, false, Hit.Kind.MELEE), 0)), 0));
         pass(0.3f);
+        assertBroke();
+    }
+
+    /**
+     * The wall stands one tile before it and is as high.
+     */
+    @Test
+    void aBlowDoesNotThroughAWallAndGroundThatHurtsDoes() {
+        assertTrue(changer.change(world, new TileChange(7, 5, Blocks.stack(Blocks.GRASS, Blocks.WALL))));
+        var from = new Vector3(6.4f, 5, FLOOR + 0.5f);
+        hits.strikeBlocks(world, hero, HitArea.blow(new Sphere(2)).struck(hits, from));
+        assertTrue(stands());
+        hits.strikeBlocks(world, hero, HitArea.lying(new Sphere(2)).struck(hits, from));
         assertBroke();
     }
 

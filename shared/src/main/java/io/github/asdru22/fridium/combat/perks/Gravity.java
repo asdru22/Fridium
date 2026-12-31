@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.combat.perks;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.combat.aftermaths.Pull;
@@ -29,7 +30,7 @@ public record Gravity(ReachShape reach) implements Perk {
         var cooldowns = self.getComponent(CooldownsComponent.class).map(c -> c.cooldowns).filter(c -> c.ready(ID));
         if (cooldowns.isEmpty()) return;
         cooldowns.get().start(ID, COOLDOWN);
-        target.getOrAdd(AftermathComponent.class, AftermathComponent::new).add(new Pull(self, reach, DISTANCE));
+        target.getOrAdd(AftermathComponent.class, AftermathComponent::new).add(new Pull(self, HitArea.lying(reach), DISTANCE));
     }
 
     @Override

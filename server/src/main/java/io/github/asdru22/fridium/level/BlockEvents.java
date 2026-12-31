@@ -54,7 +54,7 @@ public final class BlockEvents implements BlockHits {
     public void struck(World world, HitResolver hits, Entity hero, StruckArea area) {
         var hit = new ArrayList<Placed>();
         for (var tile : struck.now()) for (var block : blocks(world, hits, tile.x, tile.y))
-            if (area.reaches(block.feet(), block.body())) hit.add(block);
+            if (!block.behaviours(Struck.class).isEmpty() && area.reaches(block.feet(), block.body())) hit.add(block);
         // From the top, as one that breaks takes those on it along: each is struck before it goes.
         for (var block : hit.reversed())
             for (var behaviour : block.behaviours(Struck.class)) if (block.stands()) behaviour.struck(block, hero);

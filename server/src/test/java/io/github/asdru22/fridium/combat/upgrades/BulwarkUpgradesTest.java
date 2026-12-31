@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.combat.AttackClock;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.CombatRecord;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.perks.Thorns;
@@ -55,7 +56,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class BulwarkUpgradesTest {
     private static final float DELTA = 0.05f;
-    private static final Bastion BASTION = new Bastion(new Sphere(3), 0.5, 60, new Sphere(3));
+    private static final Bastion BASTION = new Bastion(new Sphere(3), 0.5, 60, HitArea.blow(new Sphere(3)));
     private static final Level LEVEL = Level.parse("P...", "....");
 
     private final HitResolver hits = new HitResolver(new SplittableRandom(1));

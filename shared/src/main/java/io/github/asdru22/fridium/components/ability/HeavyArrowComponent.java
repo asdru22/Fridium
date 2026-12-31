@@ -1,9 +1,9 @@
 package io.github.asdru22.fridium.components.ability;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.physics.ReachShape;
 
 /**
  * Where a Heavy Arrow ({@link io.github.asdru22.fridium.content.abilities.HeavyArrowAbility}) is about to land: in the
@@ -16,14 +16,14 @@ public final class HeavyArrowComponent implements Component {
      * What it deals to the foes it lands on, how far around where it lands those are, and how many tiles it pushes them.
      */
     public final Hit hit;
-    public final ReachShape reach;
+    public final HitArea reach;
     public final float knockback;
     /**
      * Seconds until it lands.
      */
     public float left;
 
-    public HeavyArrowComponent(Entity shooter, Hit hit, ReachShape reach, float knockback, float seconds) {
+    public HeavyArrowComponent(Entity shooter, Hit hit, HitArea reach, float knockback, float seconds) {
         this.shooter = shooter;
         this.hit = hit;
         this.reach = reach;

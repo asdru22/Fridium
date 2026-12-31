@@ -21,7 +21,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
-import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +29,7 @@ import java.util.random.RandomGenerator;
 /**
  * Server side: runs {@link SlamComponent}s. A mob chasing a hero near enough and in plain sight stands still and winds
  * up, {@link CommittedComponent committed}, the area around it on the floor; then it hits every foe in the area with
- * nothing solid between them ({@link Reach#clear}), asked as it lands, so stepping behind a pillar in time is enough.
+ * no wall between them ({@link HitResolver#open}), asked as it lands, so stepping behind a pillar in time is enough.
  * Add it right after {@link RushSystem}: whichever starts first keeps the other waiting.
  */
 public final class SlamSystem implements GameSystem {
@@ -84,7 +83,7 @@ public final class SlamSystem implements GameSystem {
         if (!AttackChance.free(level, mob, pos)) return;
         var hero = AttackChance.hero(targets, mob, pos);
         if (hero == null || hero.gap(HitboxComponent.middle(mob, pos)).length() > slam.slam.trigger()
-            || !Reach.clear(level, pos, hero.pos())) return;
+            || !hits.open(HitboxComponent.middle(mob, pos), hero.entity(), hero.pos())) return;
         slam.windup = slam.windupLeft = slam.slam.warning() + Network.DRAWN_LATE;
         mob.addComponent(CommittedComponent.class, new CommittedComponent());
         slam.braced = !mob.hasComponent(ImmovableComponent.class);
@@ -110,8 +109,7 @@ public final class SlamSystem implements GameSystem {
         var middle = HitboxComponent.middle(mob, pos);
         Hits.eachTarget(world, hits, mob, (target, t) -> {
             // Whoever it hit before may have hurt it back.
-            if (!Combat.alive(mob) || !slam.reach().reaches(HitboxComponent.of(target).gap(middle, t.pos))
-                || !Reach.clear(level, pos, t.pos)) return;
+            if (!Combat.alive(mob) || !slam.reach().reaches(hits, middle, target, t.pos)) return;
             var away = new Vector2(t.pos.x - pos.x, t.pos.y - pos.y);
             if (away.isZero()) away.set(ahead);
             Combat.attack(mob, rng).ifPresent(hit ->

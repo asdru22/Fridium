@@ -4,13 +4,11 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
-import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.StruckThings;
 import io.github.asdru22.fridium.combat.spawn.TotemSpawner;
 import io.github.asdru22.fridium.components.ability.HeavyArrowComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.abilities.ArrowRainAbility;
@@ -21,6 +19,7 @@ import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.physics.Standing;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -64,8 +63,10 @@ public final class HeavyArrowSystem implements GameSystem {
 
     private void land(World world, HeavyArrowComponent arrow, Vector3 at) {
         var shooter = arrow.shooter;
+        // As high as the middle of someone standing there.
+        var over = Hitbox.ACTOR.middle(at);
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
-            if (hits.canFollowUp(shooter, foe) && arrow.reach.reaches(HitboxComponent.of(foe).gap(at, t.pos)))
+            if (hits.canFollowUp(shooter, foe) && arrow.reach.reaches(hits, at, over, foe, t.pos))
                 blows.add(blow(world, arrow, foe, at, t.pos));
         });
         // It lands on all at once: what an upgrade makes of a hit, such as more for the nearest foe, must not depend on who
@@ -73,11 +74,11 @@ public final class HeavyArrowSystem implements GameSystem {
         for (var blow : blows)
             if (hits.canFollowUp(shooter, blow.foe)) hits.followUp(shooter, blow.foe, blow.hit, blow.away, arrow.knockback);
         blows.clear();
-        for (var upgrade : RainUpgrade.of(shooter)) upgrade.landed(world, shooter, at, arrow.reach);
+        for (var upgrade : RainUpgrade.of(shooter)) upgrade.landed(world, shooter, at, arrow.reach.shape());
         int around = shooter.getComponent(StatsComponent.class)
             .map(stats -> (int) Math.round(stats.value(Stat.ARROW_RAIN_ARROWS))).orElse(0);
         if (around > 0) ArrowRainAbility.rain(world, shooter, at, arrow.reach.width(), around);
-        StruckThings.strike(world, hits, shooter, StruckArea.around(at, arrow.reach));
+        StruckThings.strike(world, hits, shooter, arrow.reach.struck(hits, at, over));
         var spot = new Vector2(at.x, at.y);
         var stands = Standing.nearest(level, spot, shooter.getComponent(TransformComponent.class)
             .map(t -> new Vector2(t.pos.x, t.pos.y)).orElse(spot));

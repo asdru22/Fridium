@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content.skills;
 
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.perks.QuickReload;
 import io.github.asdru22.fridium.combat.upgrades.Ambush;
 import io.github.asdru22.fridium.combat.upgrades.BigBang;
@@ -118,7 +119,7 @@ public final class ArcherSkills {
     public static final SkillNode RETRIEVAL = SkillNode.builder("retrieval", SkillKind.VERSION).in(SKIRMISHER)
         .at(6, 8).below(PINCUSHION).touches(ARROW_RAIN).upgrades(new Retrieval(1)).build();
     public static final SkillNode SHRAPNEL = SkillNode.builder("shrapnel", SkillKind.VERSION).in(SKIRMISHER)
-        .at(5, 9).below(RETRIEVAL).touches(ARROW_RAIN).upgrades(new Shrapnel(20, new Sphere(1.5f))).build();
+        .at(5, 9).below(RETRIEVAL).touches(ARROW_RAIN).upgrades(new Shrapnel(20, HitArea.blow(new Sphere(1.5f)))).build();
     public static final SkillNode BARBED_TIPS = SkillNode.builder("barbed-tips", SkillKind.STAT).in(SKIRMISHER)
         .at(6, 10).below(RETRIEVAL).stats(s -> StatNode.flat(Stat.CRIT_MULTIPLIER, 0.25, s)).build();
     public static final SkillNode ENDLESS_RAIN = SkillNode.builder("endless-rain", SkillKind.VERSION).in(SKIRMISHER)

@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.combat.upgrades;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
@@ -56,7 +57,7 @@ class VanguardUpgradesTest {
         "...............",
         "...............",
         "...............");
-    private static final FallenStar STAR = new FallenStar(new LeapAbility.Impact(25, new Sphere(3)), 2);
+    private static final FallenStar STAR = new FallenStar(new LeapAbility.Impact(25, HitArea.blow(new Sphere(3))), 2);
 
     private final HitResolver hits = new HitResolver(new SplittableRandom(1));
     private final World world = new World().addSystem(new EffectRuleSystem()).addSystem(new DashSystem(LEVEL, hits))

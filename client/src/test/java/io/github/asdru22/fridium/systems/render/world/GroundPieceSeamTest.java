@@ -150,7 +150,7 @@ class GroundPieceSeamTest {
                 area.radius = 1.5f;
                 area.charge = 1;
                 var raised = new ArrayList<WorldDrawable>();
-                new ShadowQueue(level, view, raised).slam(new Vector3(f, ROW, TOP), area);
+                new ShadowQueue(level, view, raised).slam(new Vector3(f, ROW, TOP), new Vector3(f, ROW, TOP + 0.5f), area);
                 // Within the circle, and short of the map's end behind the wall, where the area stops. Wound up, the
                 // faint and the strong part both cover all of it.
                 float low = ROW - 0.3f, high = ROW + 0.3f;

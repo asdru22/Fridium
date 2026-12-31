@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.content.enemies;
 
 import io.github.asdru22.fridium.combat.Crash;
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.Reinforcements;
 import io.github.asdru22.fridium.combat.Rush;
 import io.github.asdru22.fridium.combat.Slam;
@@ -146,7 +147,7 @@ public final class Enemies {
             new BullRush(new Rush(2, 12, 0.7f, 18, 1.6, 2.5f, 9).unstoppable().throughCover().reaching(0.45f)
                 .hurriedBy(Effects.ENRAGED, 0.5f)
                 .endingWith(new Crash(Effects.STUNNED, 5))),
-            new GroundSlam(new Slam(2.9f, new Sphere(4.4f), 1.2f, 1.4, 1, 10.5f)),
+            new GroundSlam(new Slam(2.9f, HitArea.blow(new Sphere(4.4f)), 1.2f, 1.4, 1, 10.5f)),
             new CallToArms(new Reinforcements(ORC, 2, 1, 12, 25, 1.2f, Effects.CALLING))))
         .boss()
         .scale(1.7f)

@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
 import io.github.asdru22.fridium.combat.Hit;
+import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.ability.BastionComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -20,7 +21,7 @@ import java.util.Map;
  * blocked. {@link io.github.asdru22.fridium.systems.ability.BastionSystem} does both, through a
  * {@link BastionComponent}.
  */
-public record Bastion(ReachShape cover, double share, double most, ReachShape reach) implements BraceUpgrade {
+public record Bastion(ReachShape cover, double share, double most, HitArea reach) implements BraceUpgrade {
     @Override
     public void tick(World world, Entity self, float delta) {
         guard(self);
