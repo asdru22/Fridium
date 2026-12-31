@@ -4,12 +4,14 @@ import com.badlogic.gdx.graphics.Color;
 import io.github.asdru22.fridium.Iso;
 import io.github.asdru22.fridium.components.render.VisualComponent;
 
+import java.util.List;
+
 /**
- * An area, or a part of it, flat on the ground at height {@code h}, such as what a weapon would hit: a triangle fan from
- * the first corner of {@code polygon}, f, g pairs in tiles, in {@code tint} at opacity {@code alpha}. Depth only matters
- * when it is raised.
+ * An area, or what of it is on one tile, flat on the ground at height {@code h}, such as what a weapon would hit: each of
+ * {@code parts} a triangle fan from its first corner, f, g pairs in tiles, in {@code tint} at opacity {@code alpha}.
+ * Depth only matters when it is raised.
  */
-record PreviewDraw(float[] polygon, float h, Color tint, float alpha, float depth) implements WorldDrawable {
+record PreviewDraw(List<float[]> parts, float h, Color tint, float alpha, float depth) implements WorldDrawable {
     @Override
     public int layer() {
         return VisualComponent.ACTOR;
@@ -18,9 +20,12 @@ record PreviewDraw(float[] polygon, float h, Color tint, float alpha, float dept
     @Override
     public void draw(WorldPainter p) {
         p.plain();
-        var poly = polygon;
-        int n = poly.length / 2;
         float color = Color.toFloatBits(tint.r, tint.g, tint.b, alpha);
+        for (var part : parts) fan(p, part, color);
+    }
+
+    private void fan(WorldPainter p, float[] poly, float color) {
+        int n = poly.length / 2;
         var screen = p.toScreen(poly[0], poly[1], h);
         float ax = screen.x + Iso.SPRITE_CENTER, ay = screen.y + Iso.FEET;
         for (int i = 2; i < n; i++) {

@@ -9,7 +9,6 @@ import io.github.asdru22.fridium.components.render.SlamAreaComponent;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.physics.Ground;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -21,6 +20,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ShadowQueueTest {
     private static final int SIZE = 7;
+    /**
+     * {@link ShadowQueue}'s bias of previews.
+     */
+    private static final float PREVIEW_BIAS = 0.003f;
     /**
      * Two blocks, so what lies on them goes to the sorted queue the test reads.
      */
@@ -54,7 +57,7 @@ class ShadowQueueTest {
             .column(3, 4, List.of()).build();
         var tiles = lane(level, 1);
         for (int f = 1; f <= 4; f++) assertTrue(tiles.contains(List.of(f, 3)), "tile " + f);
-        // Half a tile to each side reaches the next rows.
+        // More than half a tile to each side reaches the next rows.
         assertTrue(tiles.contains(List.of(2, 2)));
         assertTrue(tiles.contains(List.of(2, 4)));
         assertFalse(tiles.contains(List.of(3, 4)), "hole");
@@ -74,7 +77,7 @@ class ShadowQueueTest {
             area.radius = 3;
             area.charge = charge;
             new ShadowQueue(level, IsoView.of(level), raised).slam(new Vector3(3, 3, 2), area);
-            var tiles = tiles(raised);
+            var tiles = tiles(level, raised);
             for (var at : List.of(List.of(3, 3), List.of(3, 5), List.of(3, 1), List.of(2, 3), List.of(4, 4)))
                 assertTrue(tiles.contains(at), at + "");
             assertFalse(tiles.contains(List.of(4, 3)), "the pillar");
@@ -92,25 +95,23 @@ class ShadowQueueTest {
         var raised = new ArrayList<WorldDrawable>();
         var lane = new RushLaneComponent();
         lane.end.set(4.25f, 3, 2);
-        lane.halfWidth = 0.6f;
+        lane.halfWidth = 0.8f;
         lane.charge = charge;
         new ShadowQueue(level, IsoView.of(level), raised).lane(new Vector3(1, 3, 2), lane);
-        return tiles(raised);
+        return tiles(level, raised);
     }
 
     /**
-     * The tiles the middle of each piece of {@code raised} is on.
+     * The tiles the pieces of {@code raised} lie on, told by the depth of each, which no two tiles share.
      */
-    private static Set<List<Integer>> tiles(List<WorldDrawable> raised) {
+    private static Set<List<Integer>> tiles(Level level, List<WorldDrawable> raised) {
+        var queue = new ShadowQueue(level, IsoView.of(level), new ArrayList<>());
         var tiles = new HashSet<List<Integer>>();
         for (var d : raised) {
-            var poly = ((PreviewDraw) d).polygon();
-            float f = 0, g = 0;
-            for (int i = 0; i < poly.length; i += 2) {
-                f += poly[i] * 2 / poly.length;
-                g += poly[i + 1] * 2 / poly.length;
-            }
-            tiles.add(List.of(Ground.tile(f), Ground.tile(g)));
+            var piece = (PreviewDraw) d;
+            for (int f = 0; f < SIZE; f++)
+                for (int g = 0; g < SIZE; g++)
+                    if (queue.pieceDepth(f, g, piece.h(), PREVIEW_BIAS) == piece.depth()) tiles.add(List.of(f, g));
         }
         return tiles;
     }

@@ -28,7 +28,7 @@ record ShadowDraw(float f, float g, float h, float lift, float shift, int width,
             p.batch.setColor(0, 0, 0, alpha);
             p.batch.draw(texture, p.snap(x), p.snap(y));
         } else {
-            p.piece(x, y, texture.getWidth(), texture.getHeight(), lift, shift, h, tileF, tileG, Color.BLACK, alpha,
+            p.piece(x, y, texture.getWidth(), texture.getHeight(), h, tileF, tileG, Color.BLACK, alpha,
                 GroundTextures::ellipseAlpha);
         }
         p.batch.setColor(Color.WHITE);

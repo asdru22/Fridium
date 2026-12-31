@@ -82,6 +82,7 @@ final class ShadowQueue {
 
     private final Level level;
     private final IsoView view;
+    private final TileCut cut;
     /**
      * Where raised pieces go: the system's queue, sorted with everything else.
      */
@@ -94,6 +95,7 @@ final class ShadowQueue {
     ShadowQueue(Level level, IsoView view, List<WorldDrawable> raised) {
         this.level = level;
         this.view = view;
+        this.cut = new TileCut(view);
         this.raised = raised;
     }
 
@@ -119,18 +121,20 @@ final class ShadowQueue {
             g1 = Math.max(g1, poly[i + 1]);
         }
         if (h == Level.FLOOR_H && flat(f0, g0, f1, g1, h)) {
-            floor.add(new PreviewDraw(poly, h, Color.WHITE, preview.alpha(), 0));
+            floor.add(new PreviewDraw(List.of(poly), h, Color.WHITE, preview.alpha(), 0));
             return;
         }
-        eachTile(f0, g0, f1, g1, h, (tf, tg, top) -> {
-            float depth = pieceDepth(tf, tg, top, PREVIEW_BIAS);
-            // Triangle by triangle, as a sweep wider than half a circle is not convex.
-            for (int i = 2; i + 3 < poly.length; i += 2) {
-                var part = TileCut.cut(new float[]{poly[0], poly[1], poly[i], poly[i + 1], poly[i + 2], poly[i + 3]}, tf, tg);
-                if (part.length > 0)
-                    (top > Level.FLOOR_H ? raised : floor).add(new PreviewDraw(part, top, Color.WHITE, preview.alpha(), depth));
-            }
-        });
+        eachTile(f0, g0, f1, g1, h, (tf, tg, top) -> area(poly, tf, tg, top, Color.WHITE, preview.alpha()));
+    }
+
+    /**
+     * Queues what of an area, a triangle fan from the first corner of {@code fan}, is on tile (tf, tg), at its top.
+     */
+    private void area(float[] fan, int tf, int tg, float top, Color tint, float alpha) {
+        var parts = cut.cut(fan, tf, tg);
+        if (parts.isEmpty()) return;
+        (top > Level.FLOOR_H ? raised : floor)
+            .add(new PreviewDraw(parts, top, tint, alpha, pieceDepth(tf, tg, top, PREVIEW_BIAS)));
     }
 
     /**
@@ -161,9 +165,7 @@ final class ShadowQueue {
         eachTile(Math.min(f0, f1) - halfWidth, Math.min(g0, g1) - halfWidth, Math.max(f0, f1) + halfWidth,
             Math.max(g0, g1) + halfWidth, h, (tf, tg, top) -> {
                 if (level.closed(tf, tg) || top > h + LANE_CLIMB) return;
-                var part = TileCut.cut(corners, tf, tg);
-                if (part.length > 0) (top > Level.FLOOR_H ? raised : floor).add(
-                    new PreviewDraw(part, top, Palette.RUSH_LANE, alpha, pieceDepth(tf, tg, top, PREVIEW_BIAS)));
+                area(corners, tf, tg, top, Palette.RUSH_LANE, alpha);
             });
     }
 
@@ -197,21 +199,12 @@ final class ShadowQueue {
         }
         float h = from.z + Collision.STEP_UP;
         if (onFloor(from, radius, h)) {
-            floor.add(new PreviewDraw(fan, Level.FLOOR_H, Palette.RUSH_LANE, alpha, 0));
+            floor.add(new PreviewDraw(List.of(fan), Level.FLOOR_H, Palette.RUSH_LANE, alpha, 0));
             return;
         }
         eachTile(from.x - radius, from.y - radius, from.x + radius, from.y + radius, h, (tf, tg, top) -> {
             if (level.closed(tf, tg) || top > h) return;
-            float depth = pieceDepth(tf, tg, top, PREVIEW_BIAS);
-            for (int i = 2; i + 3 < fan.length; i += 2) {
-                if (Math.min(from.x, Math.min(fan[i], fan[i + 2])) > tf + 0.5f
-                    || Math.max(from.x, Math.max(fan[i], fan[i + 2])) < tf - 0.5f
-                    || Math.min(from.y, Math.min(fan[i + 1], fan[i + 3])) > tg + 0.5f
-                    || Math.max(from.y, Math.max(fan[i + 1], fan[i + 3])) < tg - 0.5f) continue;
-                var part = TileCut.cut(new float[]{fan[0], fan[1], fan[i], fan[i + 1], fan[i + 2], fan[i + 3]}, tf, tg);
-                if (part.length > 0) (top > Level.FLOOR_H ? raised : floor)
-                    .add(new PreviewDraw(part, top, Palette.RUSH_LANE, alpha, depth));
-            }
+            area(fan, tf, tg, top, Palette.RUSH_LANE, alpha);
         });
     }
 
@@ -358,11 +351,14 @@ final class ShadowQueue {
     }
 
     /**
-     * Calls {@code piece} with each tile with ground between (f0, g0) and (f1, g1) and its {@link #tileSurface}.
+     * Calls {@code piece} with each tile with ground that a flat thing between (f0, g0) and (f1, g1) may be drawn over,
+     * so also those it only reaches {@link TileTop#NEARER on screen}, and its {@link #tileSurface}.
      */
     private void eachTile(float f0, float g0, float f1, float g1, float h, Piece piece) {
-        for (int tf = Ground.tile(f0); tf <= Ground.tile(f1); tf++) {
-            for (int tg = Ground.tile(g0); tg <= Ground.tile(g1); tg++) {
+        var nearer = view.dirFromView(-TileTop.NEARER, -TileTop.NEARER, new Vector2());
+        int lastF = Ground.tile(f1 + Math.max(0, nearer.x)), lastG = Ground.tile(g1 + Math.max(0, nearer.y));
+        for (int tf = Ground.tile(f0 + Math.min(0, nearer.x)); tf <= lastF; tf++) {
+            for (int tg = Ground.tile(g0 + Math.min(0, nearer.y)); tg <= lastG; tg++) {
                 if (level.highestDrawn(tf, tg) != null) piece.at(tf, tg, tileSurface(tf, tg, h));
             }
         }

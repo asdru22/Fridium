@@ -63,9 +63,7 @@ Move the classes to `shared`, `server` or `client`, undo the changes above, and 
        eachTile(Math.min(a.x, Math.min(b.x, c.x)), Math.min(a.y, Math.min(b.y, c.y)),
            Math.max(a.x, Math.max(b.x, c.x)), Math.max(a.y, Math.max(b.y, c.y)), h, (tf, tg, top) -> {
                if (level.solid(tf, tg) || top > h) return;
-               var part = TileCut.cut(inside, tf, tg);
-               if (part.length > 0) (top > Level.FLOOR_H ? raised : floor).add(
-                   new PreviewDraw(part, top, Palette.WIRE_GLOW, FIELD_ALPHA, pieceDepth(tf, tg, top, PREVIEW_BIAS)));
+               area(inside, tf, tg, top, Palette.WIRE_GLOW, FIELD_ALPHA);
            });
    }
    ```

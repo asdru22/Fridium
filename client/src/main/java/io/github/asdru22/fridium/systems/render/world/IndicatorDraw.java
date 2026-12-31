@@ -45,8 +45,8 @@ record IndicatorDraw(float f, float g, float h, AreaIndicatorComponent indicator
             p.batch.setColor(color.r, color.g, color.b, color.a * opacity);
             p.batch.draw(texture, p.snap(x), p.snap(y));
         } else {
-            p.piece(x, y, texture.getWidth(), texture.getHeight(), Iso.FEET, 0, h, tileF, tileG, color,
-                color.a * opacity, mask);
+            p.piece(x, y, texture.getWidth(), texture.getHeight(), h, tileF, tileG, color, color.a * opacity,
+                mask);
         }
     }
 }

@@ -113,19 +113,19 @@ final class WorldPainter {
     }
 
     /**
-     * The pixels of a flat texture, placed at (x, y) like the whole one, whose ground point at height {@code h} is on
-     * tile ({@code tileF}, {@code tileG}). {@code mask} gives each pixel's opacity as the texture has it, so the pieces
-     * on each tile add up to the whole texture. {@code lift} and {@code shift} are the y and x offsets the texture was
-     * placed with from the sprite anchor.
+     * The pixels of a flat texture, placed at (x, y) like the whole one, that are drawn over the top of tile
+     * ({@code tileF}, {@code tileG}) at height {@code h}. {@code mask} gives each pixel's opacity as the texture has it,
+     * so the pieces on each tile add up to the whole texture.
      */
-    void piece(float x, float y, int width, int height, float lift, float shift, float h, int tileF, int tileG,
-               Color color, float alpha, GroundTextures.PixelMask mask) {
+    void piece(float x, float y, int width, int height, float h, int tileF, int tileG, Color color, float alpha,
+               GroundTextures.PixelMask mask) {
         float rx = width / 2f, ry = height / 2f;
-        tilePixels.each(x, y, width, height, lift, shift, h, tileF, tileG, (px, py) -> {
+        tilePixels.each(snap(x), snap(y), width, height, h, tileF, tileG, (px, py, x0, y0, x1, y1) -> {
             float opacity = mask.alpha(px, py, rx, ry);
             if (opacity <= 0) return;
             batch.setColor(color.r, color.g, color.b, alpha * opacity);
-            batch.draw(pixel, snap(x + px), snap(y + py), 1, 1);
+            float left = snap(x0), bottom = snap(y0);
+            batch.draw(pixel, left, bottom, snap(x1) - left, snap(y1) - bottom);
         });
     }
 }
