@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.systems.level;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.ability.TimeStoppedComponent;
@@ -48,7 +48,7 @@ class StuckKeeperSystemTest {
     private final Marker marker = new Marker(MarkerKind.MOB, 2, 2, "orcs");
     private final World world = new World()
         .addSystem(new DoorLockSystem())
-        .addSystem(new StuckKeeperSystem(level, NavGrid.of(level)))
+        .addSystem(new StuckKeeperSystem(level, new NavGrids(level)))
         .addSystem((w, delta) -> w.each(HitsTakenComponent.class, taken -> taken.hits.clear()));
     private final Entity hero = world.spawn()
         .addComponent(PlayerInputComponent.class, new PlayerInputComponent())

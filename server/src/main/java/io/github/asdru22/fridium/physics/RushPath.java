@@ -23,7 +23,7 @@ public record RushPath(Vector3 end, float length) {
     private static final float MARGIN = 1e-3f;
 
     /**
-     * Where an actor standing at {@code from} gets by rushing up to {@code length} tiles along {@code dir}, a unit
+     * Where an actor of {@code body} standing at {@code from} gets by rushing up to {@code length} tiles along {@code dir}, a unit
      * vector.
      *
      * @param stride  tiles it runs in a tick
@@ -32,16 +32,16 @@ public record RushPath(Vector3 end, float length) {
      * @param falls   whether it has gravity at all
      * @param tick    seconds of a tick
      */
-    public static RushPath of(Ground level, Vector3 from, Vector2 dir, float length, float stride, float climb,
-                              float gravity, boolean falls, float tick) {
+    public static RushPath of(Ground level, Hitbox body, Vector3 from, Vector2 dir, float length, float stride,
+                              float climb, float gravity, boolean falls, float tick) {
         var pos = new Vector3(from);
         var vel = new Vector3();
         float left = length;
         while (left > 0) {
-            float step = step(level, pos, dir, Math.min(stride, left), climb);
+            float step = step(level, body, pos, dir, Math.min(stride, left), climb);
             if (step <= 0) break;
             velocity(vel, dir, step, tick);
-            Movement.integrate(level, pos, vel, tick, gravity, falls);
+            Movement.integrate(level, body, pos, vel, tick, gravity, falls);
             left = left(left, step);
         }
         return new RushPath(pos, length - left);
@@ -59,12 +59,12 @@ public record RushPath(Vector3 end, float length) {
      * stopped. Lifts {@code pos} when a ledge is in the way that it climbs, as high as {@link Collision#move} then needs
      * to take it up. Move it with {@link #velocity} right after.
      */
-    public static float step(Ground level, Vector3 pos, Vector2 dir, float distance, float climb) {
-        float clear = clear(level, pos, pos.z, dir, distance);
-        if (clear >= distance || climb <= Collision.STEP_UP || !Collision.onGround(level, pos)) return clear;
+    public static float step(Ground level, Hitbox body, Vector3 pos, Vector2 dir, float distance, float climb) {
+        float clear = clear(level, body, pos, pos.z, dir, distance);
+        if (clear >= distance || climb <= Collision.STEP_UP || !Collision.onGround(level, body, pos)) return clear;
         float raised = pos.z + climb - Collision.STEP_UP;
-        if (!Collision.fits(level, pos.x, pos.y, raised, 0)) return clear;
-        float over = clear(level, pos, raised, dir, distance);
+        if (!Collision.fits(level, body, pos.x, pos.y, raised, 0)) return clear;
+        float over = clear(level, body, pos, raised, dir, distance);
         if (over <= clear) return clear;
         pos.z = raised;
         return over;
@@ -83,18 +83,18 @@ public record RushPath(Vector3 end, float length) {
      * The tile that keeps an actor at {@code pos}, which {@link #step} took no further, from going on along {@code dir}:
      * the one most in its way when there are several. Null when nothing does.
      */
-    public static GridPoint2 blocker(Ground level, Vector3 pos, Vector2 dir, float climb) {
+    public static GridPoint2 blocker(Ground level, Hitbox body, Vector3 pos, Vector2 dir, float climb) {
         float ahead = STEP + MARGIN;
         float f = pos.x + dir.x * ahead, g = pos.y + dir.y * ahead;
         GridPoint2 best = null;
         float bestDist = Float.POSITIVE_INFINITY;
         // Its front, from which the tile most in its way is nearest.
-        float frontF = f + dir.x * Collision.RADIUS, frontG = g + dir.y * Collision.RADIUS;
+        float frontF = f + dir.x * body.radius(), frontG = g + dir.y * body.radius();
         // Both spots clear() asks for.
         for (float atG : new float[]{pos.y, g}) {
-            for (int tf = Ground.tile(f - Collision.RADIUS); tf <= Ground.tile(f + Collision.RADIUS); tf++) {
-                for (int tg = Ground.tile(atG - Collision.RADIUS); tg <= Ground.tile(atG + Collision.RADIUS); tg++) {
-                    if (!blocks(level, tf, tg, f, atG, pos.z, climb)) continue;
+            for (int tf = Ground.tile(f - body.radius()); tf <= Ground.tile(f + body.radius()); tf++) {
+                for (int tg = Ground.tile(atG - body.radius()); tg <= Ground.tile(atG + body.radius()); tg++) {
+                    if (!blocks(level, body, tf, tg, f, atG, pos.z, climb)) continue;
                     float dist = Vector2.dst2(frontF, frontG, tf, tg);
                     if (dist >= bestDist) continue;
                     bestDist = dist;
@@ -106,28 +106,30 @@ public record RushPath(Vector3 end, float length) {
     }
 
     /**
-     * Whether tile (tf, tg) has no place for an actor at (f, g), its feet at {@code h}.
+     * Whether tile (tf, tg) is touched by an actor at (f, g), its feet at {@code h}, and has no place for it.
      */
-    private static boolean blocks(Ground level, int tf, int tg, float f, float g, float h, float climb) {
-        float floor = level.floor(tf, tg, f, g, Collision.RADIUS, h + climb + Collision.EPSILON);
+    private static boolean blocks(Ground level, Hitbox body, int tf, int tg, float f, float g, float h,
+                                  float climb) {
+        if (!Collision.touches(level, body, f, g, tf, tg)) return false;
+        float floor = level.floor(tf, tg, f, g, body.radius(), h + climb + Collision.EPSILON);
         if (Float.isNaN(floor)) return true;
         float stand = Math.max(h, floor);
-        return level.ceiling(tf, tg, f, g, Collision.RADIUS, stand + Collision.EPSILON)
-            < stand + Collision.HEIGHT - Collision.EPSILON;
+        return level.ceiling(tf, tg, f, g, body.radius(), stand + Collision.EPSILON)
+            < stand + body.height() - Collision.EPSILON;
     }
 
     /**
      * How far, up to {@code distance} tiles, an actor at {@code pos} with its feet at {@code h} gets along {@code dir}
      * before something is in the way.
      */
-    private static float clear(Ground level, Vector3 pos, float h, Vector2 dir, float distance) {
+    private static float clear(Ground level, Hitbox body, Vector3 pos, float h, Vector2 dir, float distance) {
         float clear = 0;
         for (int i = 1; clear < distance; i++) {
             float next = Math.min(i * STEP, distance), ahead = next + MARGIN;
             float f = pos.x + dir.x * ahead, g = pos.y + dir.y * ahead;
             // The second spot is where Collision.slide stands between its two axes.
-            if (!Collision.fits(level, f, g, h, Collision.STEP_UP)
-                || !Collision.fits(level, f, pos.y, h, Collision.STEP_UP)) return clear;
+            if (!Collision.fits(level, body, f, g, h, Collision.STEP_UP)
+                || !Collision.fits(level, body, f, pos.y, h, Collision.STEP_UP)) return clear;
             clear = next;
         }
         return clear;

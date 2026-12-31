@@ -1,8 +1,9 @@
 package io.github.asdru22.fridium.level;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.level.Level;
@@ -10,6 +11,7 @@ import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,13 +27,13 @@ import java.util.List;
  */
 public final class LevelChanger {
     private final Level level;
-    private final NavGrid nav;
+    private final NavGrids nav;
     private final Listener listener;
 
     /**
      * Changes {@code level} and {@code nav}, made of it, and tells {@code listener} of each change.
      */
-    public LevelChanger(Level level, NavGrid nav, Listener listener) {
+    public LevelChanger(Level level, NavGrids nav, Listener listener) {
         this.level = level;
         this.nav = nav;
         this.listener = listener;
@@ -52,15 +54,14 @@ public final class LevelChanger {
         var there = occupants(world, f, g);
         var before = new TileChange(f, g, level.column(f, g));
         // Only those who had room: one already in a wall is not trapped by this.
-        there.removeIf(pos -> !Collision.fits(level, pos.x, pos.y, pos.z, Collision.STEP_UP));
+        there.removeIf(who -> !who.fits(level));
         level.change(change);
-        for (var pos : there) {
-            if (Collision.fits(level, pos.x, pos.y, pos.z, Collision.STEP_UP)
-                || Collision.lift(level, new Vector3(pos))) continue;
+        for (var who : there) {
+            if (who.fits(level) || Collision.lift(level, who.body, new Vector3(who.pos))) continue;
             level.change(before);
             return false;
         }
-        for (var pos : there) Collision.lift(level, pos);
+        for (var who : there) Collision.lift(level, who.body, who.pos);
         nav.update(f, g);
         settle(world, f, g);
         listener.changed(change);
@@ -68,16 +69,25 @@ public final class LevelChanger {
     }
 
     /**
-     * Where the actors are whose footprint touches tile (f, g): all that physics moves but projectiles.
+     * The actors whose footprint touches tile (f, g): all that physics moves but projectiles.
      */
-    private static List<Vector3> occupants(World world, int f, int g) {
-        var there = new ArrayList<Vector3>();
-        float reach = 0.5f + Collision.RADIUS;
+    private static List<Occupant> occupants(World world, int f, int g) {
+        var there = new ArrayList<Occupant>();
         world.eachEntity(TransformComponent.class, VelocityComponent.class, (e, t, v) -> {
             if (e.hasComponent(ProjectileComponent.class)) return;
-            if (Math.abs(t.pos.x - f) <= reach && Math.abs(t.pos.y - g) <= reach) there.add(t.pos);
+            var body = HitboxComponent.of(e);
+            if (Ground.reaches(t.pos.x - f, t.pos.y - g, body.radius(), 0.5f)) there.add(new Occupant(t.pos, body));
         });
         return there;
+    }
+
+    /**
+     * An actor on a tile that changes, {@code pos} being where it is and not a copy.
+     */
+    private record Occupant(Vector3 pos, Hitbox body) {
+        boolean fits(Level level) {
+            return Collision.fits(level, body, pos.x, pos.y, pos.z, Collision.STEP_UP);
+        }
     }
 
     /**

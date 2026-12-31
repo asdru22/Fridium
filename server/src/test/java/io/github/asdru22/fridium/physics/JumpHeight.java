@@ -39,7 +39,7 @@ public final class JumpHeight {
         var pos = new Vector3(1, 1, Level.FLOOR_H);
         var vel = new Vector3();
         var air = new AirJumps();
-        var params = new Movement.Params(0, HeroDef.JUMP_STRENGTH, 1, GravityComponent.ACTOR);
+        var params = new Movement.Params(0, HeroDef.JUMP_STRENGTH, 1, GravityComponent.ACTOR, Hitbox.ACTOR);
         for (int tick = 0; tick < 120; tick++) {
             Movement.step(LEVEL, pos, vel, 0, 0, tick == 0 || tick == second, air, null, Network.TICK, params);
             peak = Math.max(peak, pos.z - Level.FLOOR_H);

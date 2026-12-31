@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.animation;
 
 import io.github.asdru22.fridium.components.animation.SquishComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.render.VisualComponent;
@@ -47,7 +48,7 @@ public final class SquishSystem implements GameSystem {
     @Override
     public void update(World world, float delta) {
         world.eachEntity(TransformComponent.class, SquishComponent.class, (e, t, s) -> {
-            float ground = Collision.ground(level, t.pos.x, t.pos.y, t.pos.z);
+            float ground = Collision.ground(level, HitboxComponent.of(e), t.pos.x, t.pos.y, t.pos.z);
             s.left = Math.max(0, s.left - delta);
             s.jumped = s.landed = false;
             int airJumps = airJumps(e, s);

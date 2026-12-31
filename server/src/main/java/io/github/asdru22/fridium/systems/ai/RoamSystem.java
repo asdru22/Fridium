@@ -2,15 +2,17 @@ package io.github.asdru22.fridium.systems.ai;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Movement;
 
 import java.util.SplittableRandom;
 
@@ -38,11 +40,11 @@ public final class RoamSystem implements GameSystem {
     private static final float SECONDS_PER_TILE = 2;
     private static final float MIN_WALK_SECONDS = 3;
 
-    private final NavGrid grid;
+    private final NavGrids grids;
     private final SplittableRandom rng;
 
-    public RoamSystem(NavGrid grid, SplittableRandom rng) {
-        this.grid = grid;
+    public RoamSystem(NavGrids grids, SplittableRandom rng) {
+        this.grids = grids;
         this.rng = rng;
     }
 
@@ -76,7 +78,7 @@ public final class RoamSystem implements GameSystem {
             }
             roam.timer -= delta;
             if (roam.timer > 0) return;
-            pick(roam, pos.x, pos.y, Movement.climb(e));
+            pick(grids.of(HitboxComponent.of(e)), roam, pos.x, pos.y, Movers.climb(e));
         });
     }
 
@@ -84,7 +86,7 @@ public final class RoamSystem implements GameSystem {
      * Sends the mob to a random point within its radius of home where it has room to stand, or it would push against what
      * is beside it until it gives up; has it wait again if none was found.
      */
-    private void pick(RoamComponent roam, float f, float g, float climb) {
+    private void pick(NavGrid grid, RoamComponent roam, float f, float g, float climb) {
         for (int i = 0; i < TRIES; i++) {
             // Uniform over the disc: the square root keeps points from bunching at the centre.
             double angle = rng.nextDouble(Math.PI * 2);

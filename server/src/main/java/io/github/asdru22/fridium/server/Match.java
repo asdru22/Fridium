@@ -5,7 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.Log;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.level.CampfireComponent;
@@ -135,7 +135,7 @@ final class Match {
         world = new World();
         roster = new Roster(players, world, this.outbox);
         ids = roster::uid;
-        var nav = NavGrid.of(level);
+        var nav = new NavGrids(level);
         snapshots = new SnapshotSystem(this.outbox);
         var struck = new StruckTiles(level);
         changer = new LevelChanger(level, nav, change -> {

@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.AirJumps;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.physics.Movement;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +61,7 @@ class LevelChangePredictionTest {
     private static Run walk(Level map, int lag, float from, float h, int walked, BlockDef... after) {
         var change = new TileChange(4, 1, Blocks.stack(after));
         Level server = map.copy(), client = map.copy();
-        var params = new Movement.Params(SPEED, 0, 0, GRAVITY);
+        var params = new Movement.Params(SPEED, 0, 0, GRAVITY, Hitbox.ACTOR);
         Vector3 pos = new Vector3(from, 1, h), vel = new Vector3();
         var p = new PredictionComponent();
         var t = new TransformComponent(from, 1, h);

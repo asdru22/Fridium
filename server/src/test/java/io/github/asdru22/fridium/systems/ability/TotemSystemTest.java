@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.ability;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -305,7 +305,7 @@ class TotemSystemTest {
 
     @Test
     void aMobGoesForTheNearestTotemAndDestroysIt() {
-        world.addSystem(new ChaseSystem(NavGrid.of(LEVEL)))
+        world.addSystem(new ChaseSystem(new NavGrids(LEVEL)))
             .addSystem(new StrikeSystem(new SplittableRandom(1), hits))
             .addSystem(new PhysicsSystem(LEVEL))
             .addSystem(new HitReactionSystem(LEVEL));

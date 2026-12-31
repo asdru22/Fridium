@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.physics.AirJumps;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.physics.Movement;
 import com.badlogic.gdx.math.Vector3;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class SquishSystemTest {
 	}
 
 	private float floor(float f) {
-		return Collision.highestGround(LEVEL, f, 1);
+		return Collision.highestGround(LEVEL, Hitbox.ACTOR, f, 1);
 	}
 
 	@Test
@@ -59,7 +60,7 @@ class SquishSystemTest {
 	void noSquishAfterJumpOnFlatGround() {
 		var p = new Vector3(5, 1, floor(5));
 		var vel = new Vector3();
-		var params = new Movement.Params(0, HeroDef.JUMP_STRENGTH, 0, GravityComponent.ACTOR);
+		var params = new Movement.Params(0, HeroDef.JUMP_STRENGTH, 0, GravityComponent.ACTOR, Hitbox.ACTOR);
 		frame(5, p.z);
 		for (int i = 0; i < 60; i++) {
 			Movement.step(LEVEL, p, vel, 0, 0, i == 0, new AirJumps(), null, DT, params);
@@ -71,7 +72,7 @@ class SquishSystemTest {
 	@Test
 	void tellsAJumpOnceAndNoLandingOnFlatGround() {
 		var p = new Vector3(5, 1, floor(5));
-		var params = new Movement.Params(0, HeroDef.JUMP_STRENGTH, 0, GravityComponent.ACTOR);
+		var params = new Movement.Params(0, HeroDef.JUMP_STRENGTH, 0, GravityComponent.ACTOR, Hitbox.ACTOR);
 		int jumps = 0;
 		for (int i = 0; i < 60; i++) {
 			Movement.step(LEVEL, p, velocity.v, 0, 0, i == 0, new AirJumps(), null, DT, params);

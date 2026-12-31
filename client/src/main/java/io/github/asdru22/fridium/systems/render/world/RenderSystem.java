@@ -181,7 +181,7 @@ public final class RenderSystem implements GameSystem, Disposable {
     private void arrangeActors(World world) {
         actorDepth.clear();
         world.eachEntity(TransformComponent.class, VisualComponent.class, (e, t, v) -> {
-            if (!e.hasComponent(GroundDepthComponent.class)) actorDepth.add(t.pos);
+            if (!e.hasComponent(GroundDepthComponent.class)) actorDepth.add(t.pos, HitboxComponent.of(e));
         });
         lines.clear();
         world.each(HookLineComponent.class, TransformComponent.class, (hook, t) ->
@@ -252,7 +252,7 @@ public final class RenderSystem implements GameSystem, Disposable {
             * (e.hasComponent(HiddenComponent.class) ? HIDDEN_ALPHA : 1f);
         var onGround = e.getComponent(GroundDepthComponent.class);
         boolean point = onGround.isPresent();
-        e.getComponent(ShadowComponent.class).ifPresent(s -> flat.shadow(t, s, alpha, point));
+        e.getComponent(ShadowComponent.class).ifPresent(s -> flat.shadow(t, HitboxComponent.of(e), s, alpha, point));
         float depth = point
             // A tile back on each view axis is 2 less depth.
             ? view.depth(ground.set(t.pos.x, t.pos.y, flat.surface(t.pos.x, t.pos.y, t.pos.z))) - 2 * onGround.get().back()

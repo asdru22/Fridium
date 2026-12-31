@@ -253,12 +253,13 @@ final class ShadowQueue {
     }
 
     /**
-     * Queues a shadow on the ground under the entity at {@code t}, faded by {@code alpha}. An actor's ground is the
+     * Queues a shadow on the ground under the entity of {@code body} at {@code t}, faded by {@code alpha}. An actor's ground is the
      * highest tile under its footprint, where it stands; a {@code point}, like an arrow, has no footprint, so its ground
      * is the one tile under it, even right beside a raised tile.
      */
-    void shadow(TransformComponent t, ShadowComponent s, float alpha, boolean point) {
-        float h = point ? surface(t.pos.x, t.pos.y, t.pos.z) : Collision.ground(level, t.pos.x, t.pos.y, t.pos.z);
+    void shadow(TransformComponent t, Hitbox body, ShadowComponent s, float alpha, boolean point) {
+        float h = point ? surface(t.pos.x, t.pos.y, t.pos.z) :
+            Collision.ground(level, body, t.pos.x, t.pos.y, t.pos.z);
         float rise = Math.max(0, t.pos.z - h);
         float shrink = Math.max(SHADOW_MIN_SCALE, 1 - rise / SHADOW_FADE_HEIGHT);
         int width = Math.max(1, Math.round(s.width() * shrink));

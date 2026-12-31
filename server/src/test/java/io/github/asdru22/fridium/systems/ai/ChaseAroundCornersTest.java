@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.systems.ai;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * An orc is half a tile wide, so it catches on corners a line from its middle passes: it must go around them wherever
+ * An orc is 0.7 tiles wide, so it catches on corners a line from its middle passes: it must go around them wherever
  * it and the hero stand, partly on a half step too.
  */
 class ChaseAroundCornersTest {
@@ -42,7 +43,7 @@ class ChaseAroundCornersTest {
 
     @Test
     void anOrcReachesTheHeroFromAnywhere() {
-        var grid = NavGrid.of(LEVEL);
+        var grid = new NavGrids(LEVEL);
         var stuck = new ArrayList<String>();
         // Steps that land bodies on every side of the tiles' edges.
         for (float hf = 0; hf <= 8; hf += 1.3f)
@@ -55,18 +56,18 @@ class ChaseAroundCornersTest {
     }
 
     private static boolean fits(float f, float g) {
-        return Collision.fits(LEVEL, f, g, Collision.highestGround(LEVEL, f, g), Collision.STEP_UP);
+        return Collision.fits(LEVEL, Hitbox.ACTOR, f, g, Collision.highestGround(LEVEL, Hitbox.ACTOR, f, g), Collision.STEP_UP);
     }
 
-    private static boolean reaches(NavGrid grid, float of, float og, float hf, float hg) {
+    private static boolean reaches(NavGrids grid, float of, float og, float hf, float hg) {
         var world = new World().addSystem(new ChaseSystem(grid)).addSystem(new HopSystem(LEVEL))
             .addSystem(new PhysicsSystem(LEVEL));
         world.spawn()
-            .addComponent(TransformComponent.class, new TransformComponent(hf, hg, Collision.highestGround(LEVEL, hf, hg)))
+            .addComponent(TransformComponent.class, new TransformComponent(hf, hg, Collision.highestGround(LEVEL, Hitbox.ACTOR, hf, hg)))
             .addComponent(HealthComponent.class, new HealthComponent(100))
             .addComponent(TeamComponent.class, new TeamComponent(Team.HEROES));
         Vector3 orc = EnemySpawner.spawn(world, Enemies.ORC, of, og).getComponent(TransformComponent.class).orElseThrow().pos;
-        orc.z = Collision.highestGround(LEVEL, of, og);
+        orc.z = Collision.highestGround(LEVEL, Hitbox.ACTOR, of, og);
         // Beyond this it does not notice the hero.
         if (Vector2.dst(of, og, hf, hg) > 7) return true;
         for (float t = 0; t < SECONDS; t += TICK) {

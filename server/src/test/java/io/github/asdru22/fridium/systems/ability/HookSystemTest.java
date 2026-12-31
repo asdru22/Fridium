@@ -24,8 +24,8 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
-import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +42,7 @@ class HookSystemTest {
     /**
      * Where a hero stands against the side of the block at {@link #BLOCK}.
      */
-    private static final float AGAINST = BLOCK - 0.5f - Collision.RADIUS;
+    private static final float AGAINST = BLOCK - 0.5f - Hitbox.ACTOR.radius();
 
     private World world;
 
@@ -120,10 +120,10 @@ class HookSystemTest {
         run(level.column(BLOCK, ROW, Blocks.stack(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES)).build());
         var at = actor(Team.HEROES, 1, ROW);
         hook(at, 9, ROW);
-        assertEquals(BLOCK - Blocks.TRUNK.shape().half() - Collision.RADIUS, pos(at).x, 0.02f);
+        assertEquals(BLOCK - Blocks.TRUNK.shape().half() - Hitbox.ACTOR.radius(), pos(at).x, 0.02f);
 
-        var past = actor(Team.HEROES, 1, ROW + 0.4f);
-        hook(past, 8, ROW + 0.4f);
+        var past = actor(Team.HEROES, 1, ROW + 0.48f);
+        hook(past, 8, ROW + 0.48f);
         assertEquals(8, pos(past).x, 0.02f, "beside the trunk, on its tile");
         assertEquals(Level.FLOOR_H, pos(past).z, 1e-3f, "under the leaves");
     }
@@ -171,7 +171,7 @@ class HookSystemTest {
         float edge = BLOCK + 0.5f;
         var near = actor(Team.HEROES, edge + HookAbility.RANGE - 0.1f, ROW);
         hook(near, 0, ROW);
-        assertEquals(edge + Collision.RADIUS, pos(near).x, 0.02f);
+        assertEquals(edge + Hitbox.ACTOR.radius(), pos(near).x, 0.02f);
         var far = actor(Team.HEROES, edge + HookAbility.RANGE + 2, ROW);
         hook(far, 0, ROW);
         assertEquals(edge + 2, pos(far).x, 0.02f);
@@ -192,7 +192,7 @@ class HookSystemTest {
         assertEquals(BLOCK - 0.5f - 2, hook(hero, 12, ROW), 1e-3f, "but does not fly through");
         assertEquals(AGAINST, pos(hero).x, 0.03f);
         hook(hero, -9, ROW);
-        assertEquals(-0.5f + Collision.RADIUS, pos(hero).x, 0.03f, "the edge of the map");
+        assertEquals(-0.5f + Hitbox.ACTOR.radius(), pos(hero).x, 0.03f, "the edge of the map");
         level();
         hero = actor(Team.HEROES, 2, ROW);
         hook(hero, 12, ROW);

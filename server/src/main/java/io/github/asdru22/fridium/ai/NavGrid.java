@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.Arrays;
 import java.util.PriorityQueue;
@@ -13,7 +14,8 @@ import java.util.PriorityQueue;
  * Where walkers fit on a {@link Ground}, for pathfinding: a grid of points half a tile apart, one in the middle of every
  * tile and one on every edge and corner between two, so that a way beside a trunk is a point like any other. A point is
  * open if {@link Collision} has an actor fit there, at the height it would stand at. A walker goes down any step but up
- * only steps it can climb: each query takes that height, so walkers that climb differently share one grid.
+ * only steps it can climb: each query takes that height, so walkers that climb differently share one grid. Those of
+ * another size do not: {@link NavGrids} has one for each.
  */
 public final class NavGrid {
     /**
@@ -34,13 +36,18 @@ public final class NavGrid {
      * Distance between samples when checking a straight line, in tiles.
      */
     private static final float LINE_STEP = 0.1f;
-    /**
-     * Tiles from a walker's position to each side kept clear along a straight line: its footprint, and a little more
-     * so a corner between two samples is not missed.
-     */
-    private static final float LINE_RADIUS = Collision.RADIUS + LINE_STEP / 2;
 
     private final Ground level;
+    private final Hitbox body;
+    /**
+     * What is kept clear along a straight line: the walker, and a little around it so a corner between two samples is
+     * not missed.
+     */
+    private final Hitbox wider;
+    /**
+     * Points from the middle of a tile to the farthest where a walker's footprint may touch it.
+     */
+    private final int touching;
     private final int width;
     private final int height;
     /**
@@ -57,8 +64,11 @@ public final class NavGrid {
     private final int[] cameFrom;
     private final boolean[] closed;
 
-    private NavGrid(Ground level) {
+    private NavGrid(Ground level, Hitbox body) {
         this.level = level;
+        this.body = body;
+        wider = new Hitbox(body.radius() + LINE_STEP / 2, body.height());
+        touching = (int) Math.ceil(PER_TILE * (0.5f + body.radius())) - 1;
         width = PER_TILE * (level.width() - 1) + 1;
         height = PER_TILE * (level.height() - 1) + 1;
         int n = width * height;
@@ -70,10 +80,10 @@ public final class NavGrid {
     }
 
     /**
-     * The points of {@code level}, which it goes on asking: tell it of every tile that changes ({@link #update}).
+     * The points of {@code level} for walkers of {@code body}. It it goes on asking: tell it of every tile that changes ({@link #update}).
      */
-    public static NavGrid of(Ground level) {
-        var nav = new NavGrid(level);
+    public static NavGrid of(Ground level, Hitbox body) {
+        var nav = new NavGrid(level, body);
         for (int i = 0; i < nav.width; i++) for (int j = 0; j < nav.height; j++) nav.read(i, j);
         return nav;
     }
@@ -84,14 +94,14 @@ public final class NavGrid {
      * ({@link io.github.asdru22.fridium.systems.ai.ChaseSystem}).
      */
     public void update(int f, int g) {
-        for (int i = PER_TILE * f - 1; i <= PER_TILE * f + 1; i++)
-            for (int j = PER_TILE * g - 1; j <= PER_TILE * g + 1; j++) if (inside(i, j)) read(i, j);
+        for (int i = PER_TILE * f - touching; i <= PER_TILE * f + touching; i++)
+            for (int j = PER_TILE * g - touching; j <= PER_TILE * g + touching; j++) if (inside(i, j)) read(i, j);
     }
 
     private void read(int i, int j) {
-        float f = at(i), g = at(j), stand = Collision.stand(level, f, g);
+        float f = at(i), g = at(j), stand = Collision.stand(level, body, f, g);
         top[index(i, j)] = stand;
-        ceiling[index(i, j)] = Float.isNaN(stand) ? stand : Collision.headroom(level, f, g, stand);
+        ceiling[index(i, j)] = Float.isNaN(stand) ? stand : Collision.headroom(level, body, f, g, stand);
     }
 
     /**
@@ -138,7 +148,7 @@ public final class NavGrid {
         int from = index(i, j), to = index(ni, nj);
         // False for NaN too, where no walker fits.
         if (!(top[to] <= top[from] + climb + Collision.EPSILON)) return false;
-        return top[from] == top[to] || Math.max(top[from], top[to]) + Collision.HEIGHT
+        return top[from] == top[to] || Math.max(top[from], top[to]) + body.height()
             <= Math.min(ceiling[from], ceiling[to]) + Collision.EPSILON;
     }
 
@@ -151,13 +161,13 @@ public final class NavGrid {
         float df = f1 - from.x;
         float dg = g1 - from.y;
         int steps = Math.max(1, (int) Math.ceil(Math.sqrt(df * df + dg * dg) / LINE_STEP));
-        float h = Collision.ground(level, from.x, from.y, from.z);
+        float h = Collision.ground(level, body, from.x, from.y, from.z);
         for (int i = 1; i <= steps; i++) {
             float t = (float) i / steps;
             float f = from.x + df * t, g = from.y + dg * t;
-            if (Float.isNaN(Collision.step(level, f, g, h, climb, LINE_RADIUS))) return false;
-            // What only the wider square touches does not carry it: it falls off a ledge as soon as its footprint is over.
-            h = Collision.step(level, f, g, h, climb, Collision.RADIUS);
+            if (Float.isNaN(Collision.step(level, wider, f, g, h, climb))) return false;
+            // What only the wider body touches does not carry it: it falls off a ledge as soon as its footprint is over.
+            h = Collision.step(level, body, f, g, h, climb);
         }
         return true;
     }
@@ -174,7 +184,7 @@ public final class NavGrid {
             for (int j = j0; j <= j0 + 1; j++)
                 if (inside(i, j) && top[index(i, j)] < lowest) lowest = top[index(i, j)];
         return lowest != Float.POSITIVE_INFINITY
-            && !Float.isNaN(Collision.step(level, f, g, lowest, climb, LINE_RADIUS));
+            && !Float.isNaN(Collision.step(level, wider, f, g, lowest, climb));
     }
 
     /**

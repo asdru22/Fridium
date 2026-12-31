@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,11 +36,11 @@ class FlatBlocksTest {
     void nobodyAndNothingBumpsIntoThem() {
         assertEquals(List.of(Blocks.TALL_GRASS, Blocks.SHRUB, Blocks.BUSH, Blocks.SPIKES), FLAT);
         var bare = grown(null);
-        var paths = NavGrid.of(bare);
+        var paths = NavGrid.of(bare, Hitbox.ACTOR);
         for (var flat : FLAT) {
             var level = grown(flat);
             assertEquals(bare.maxBlocks(), level.maxBlocks());
-            var over = NavGrid.of(level);
+            var over = NavGrid.of(level, Hitbox.ACTOR);
             for (float f = 0; f <= 4; f += 0.5f)
                 for (float g = 0; g <= 4; g += 0.5f) {
                     int tf = Math.round(f), tg = Math.round(g);
@@ -48,14 +49,14 @@ class FlatBlocksTest {
                     assertEquals(bare.highestDrawn(tf, tg), level.highestDrawn(tf, tg));
                     assertEquals(paths.height(f, g), over.height(f, g));
                     for (float h = 0.25f; h < 3; h += 0.25f) {
-                        assertEquals(bare.floor(tf, tg, f, g, Collision.RADIUS, h), level.floor(tf, tg, f, g, Collision.RADIUS, h));
-                        assertEquals(bare.ceiling(tf, tg, f, g, Collision.RADIUS, h), level.ceiling(tf, tg, f, g, Collision.RADIUS, h));
+                        assertEquals(bare.floor(tf, tg, f, g, Hitbox.ACTOR.radius(), h), level.floor(tf, tg, f, g, Hitbox.ACTOR.radius(), h));
+                        assertEquals(bare.ceiling(tf, tg, f, g, Hitbox.ACTOR.radius(), h), level.ceiling(tf, tg, f, g, Hitbox.ACTOR.radius(), h));
                         assertEquals(bare.blockTopAt(f, g, h), level.blockTopAt(f, g, h), "what projectiles hit");
                         assertEquals(bare.aimedTopAt(f, g, h), level.aimedTopAt(f, g, h));
                     }
                 }
             var pos = new Vector3(0, 2, Level.FLOOR_H);
-            assertEquals(0, Collision.slide(level, pos, 0.5f, 0));
+            assertEquals(0, Collision.slide(level, Hitbox.ACTOR, pos, 0.5f, 0));
         }
     }
 

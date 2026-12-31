@@ -6,8 +6,8 @@ package io.github.asdru22.fridium.physics;
  * built of.
  * <p>
  * A block may be narrower than its tile, so what is on a tile depends on where on it one is: {@link #floor} and
- * {@link #ceiling} are asked with a footprint, a square {@code half} tiles to each side of ({@code f}, {@code g}), 0
- * for a point such as a projectile. They answer for one tile under it.
+ * {@link #ceiling} are asked with a footprint, a circle {@code radius} tiles around ({@code f}, {@code g}), 0 for a point
+ * such as a projectile. They answer for one tile it touches.
  */
 public interface Ground {
     /**
@@ -20,6 +20,17 @@ public interface Ground {
      */
     static int tile(float coordinate) {
         return Math.round(coordinate);
+    }
+
+    /**
+     * Whether a circle of {@code radius} tiles, or a point for 0, reaches into the square {@code half} tiles to each side
+     * of a middle that the circle's own is ({@code df}, {@code dg}) tiles off. Touching its edge is not enough.
+     */
+    static boolean reaches(float df, float dg, float radius, float half) {
+        float f = Math.abs(df) - half, g = Math.abs(dg) - half;
+        if (f >= radius || g >= radius) return false;
+        // Beside an edge that was all; past both, the corner is what is nearest.
+        return f <= 0 || g <= 0 || f * f + g * g < radius * radius;
     }
 
     int width();
@@ -42,14 +53,14 @@ public interface Ground {
      * {@code h}: the floor something there at that height stands on. NaN for none, as in the side of a wall, over a
      * hole or outside the grid.
      */
-    float floor(int tf, int tg, float f, float g, float half, float h);
+    float floor(int tf, int tg, float f, float g, float radius, float h);
 
     /**
      * Height of the bottom of the lowest block on tile ({@code tf}, {@code tg}), over the footprint and not wholly below
      * height {@code h}: how high something standing there at {@code h} may reach. At or under {@code h} when {@code h}
      * is inside a block, and outside the grid; infinite with nothing above.
      */
-    float ceiling(int tf, int tg, float f, float g, float half, float h);
+    float ceiling(int tf, int tg, float f, float g, float radius, float h);
 
     /**
      * Top of the blocks that the very point (f, g) at height {@code h} is inside of, in a trunk only where the trunk is:

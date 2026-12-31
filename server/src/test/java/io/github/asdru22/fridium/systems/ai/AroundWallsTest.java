@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.ai;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
@@ -67,7 +67,7 @@ class AroundWallsTest {
         hits = new HitResolver(rng, level);
         world = new World()
             .addSystem(new AggroSystem())
-            .addSystem(new ChaseSystem(NavGrid.of(level), hits))
+            .addSystem(new ChaseSystem(new NavGrids(level), hits))
             .addSystem(new StrikeSystem(rng, hits))
             .addSystem(new HopSystem(level))
             .addSystem(new PhysicsSystem(level))

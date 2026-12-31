@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +25,7 @@ final class LinePieces {
      * Tiles from a block where a piece beside it is placed: as near as an actor gets, as one any nearer would count as
      * behind it.
      */
-    private static final float CLEAR = Collision.RADIUS + 0.02f;
+    private static final float CLEAR = Hitbox.ACTOR.radius() + 0.02f;
 
     private final Level level;
     private final List<Piece> pieces = new ArrayList<>();
@@ -46,7 +47,7 @@ final class LinePieces {
             var under = new Vector3(from).lerp(to, (i + 0.5f) / count);
             under.z = standing(under, height);
             clearOfBlocks(under);
-            depths.add(under);
+            depths.add(under, Hitbox.ACTOR);
             pieces.add(new Piece(from, to, (float) i / count, (i + 1f) / count, look, under));
         }
     }

@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.AbilityUpgrade;
@@ -88,6 +89,25 @@ class MovementTest {
 		assertTrue(highest > Level.FLOOR_H + 1, "never got onto anything");
 	}
 
+	/** Along a row of trunks and past the corners of walls, pressed against them from every side: where a round body gives way. */
+	@Test
+	void serverAndPredictionAgreeAlongTrunksAndCorners() {
+		var b = Level.builder(11, 9);
+		for (int f = 0; f < 11; f++) for (int g = 0; g < 9; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
+		for (int f = 1; f < 10; f++) b.column(f, 6, WOOD.get(0));
+		for (int f = 1; f < 10; f += 3) b.column(f, 2, Blocks.stack(Blocks.GRASS, Blocks.WALL));
+		var level = b.mark(new Marker(MarkerKind.HERO, 5, 4)).build();
+		var inputs = new ArrayList<Input>();
+		for (int angle = 0; angle < 360; angle += 7) {
+			// There and back along each way, a little off it, so it goes on along what it meets.
+			for (int turn : new int[]{0, 160}) {
+				double way = Math.toRadians(angle + turn);
+				for (int i = 0; i < 40; i++) inputs.add(new Input((float) Math.cos(way), (float) Math.sin(way), false));
+			}
+		}
+		assertEquals(Level.FLOOR_H, highestAgreed(level, inputs), "it never leaves the ground");
+	}
+
 	/** The highest a hero got that walked {@code level} by {@code inputs}, on the server and predicted alike. */
 	private static float highestAgreed(Level level, List<Input> inputs) {
 		var world = new World()
@@ -98,7 +118,7 @@ class MovementTest {
 				new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
 				Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
 		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
-		var params = Movement.Params.of(hero);
+		var params = Movers.of(hero);
 
 		var pos = new Vector3(serverPos);
 		var vel = new Vector3();
@@ -123,7 +143,7 @@ class MovementTest {
 
 	@Test
 	void dashOverridesWalking() {
-		var params = new Movement.Params(4, 9, 0, 30);
+		var params = new Movement.Params(4, 9, 0, 30, Hitbox.ACTOR);
 		var pos = new Vector3(2, 2, Level.FLOOR_H);
 		var vel = new Vector3();
 		Movement.step(LEVEL, pos, vel, 1, 0, false, new AirJumps(), new Vector2(0, 5), Network.TICK, params);
@@ -158,7 +178,7 @@ class MovementTest {
 	/** Onto the hill, straight, from beside it and at an angle, though its side stops the hero at first. */
 	@Test
 	void serverAndPredictionAgreeOnHighGround() {
-		for (var from : List.of(new Vector2(1, 3), new Vector2(2.2f, 3), new Vector2(1, 1)))
+		for (var from : List.of(new Vector2(1, 3), new Vector2(2.1f, 3), new Vector2(1, 1)))
 			assertTrue(highestAgreed(Abilities.GRAPPLING_HOOK, from, new Vector2(3, 3), new HighGround(2))
 					> Level.FLOOR_H + 1.3f, "there is an arc");
 	}
@@ -183,7 +203,7 @@ class MovementTest {
 				Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
 		var serverPos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
 		var serverVel = hero.getComponent(VelocityComponent.class).orElseThrow().v;
-		var params = Movement.Params.of(hero);
+		var params = Movers.of(hero);
 		hero.getComponent(PlayerInputComponent.class).orElseThrow().move.set(0, 1);
 
 		for (var upgrade : upgrades) hero.getComponent(AbilitiesComponent.class).orElseThrow().upgrade(upgrade);
@@ -227,7 +247,7 @@ class MovementTest {
 				Presets.MAXED.startFor(HeroClass.PALADIN).newInventory());
 		var pos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
 		// From every distance, so the wall is met at every height of the arc, falling included.
-		for (float from = 0.8f; from < 2.2f; from += 0.1f) {
+		for (float from = 0.9f; from < 2.1f; from += 0.1f) {
 			pos.set(from, spawn.y, Level.FLOOR_H);
 			Abilities.INTERCEPT.cast(world, hero, new Vector2(from + 5, spawn.y));
 			for (int i = 0; i < 40; i++) world.update(Network.TICK);
@@ -242,7 +262,7 @@ class MovementTest {
 				"#Pa..#",
 				"#.1..#",
 				"######");
-		var params = new Movement.Params(4, 9, 0, 30);
+		var params = new Movement.Params(4, 9, 0, 30, Hitbox.ACTOR);
 
 		var half = new Vector3(1, 2, Level.FLOOR_H);
 		var vel = new Vector3();

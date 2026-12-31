@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.level;
 
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -44,7 +44,7 @@ class SpikesTest {
     private int tick = -1;
 
     SpikesTest() {
-        var blocks = new BlockEvents(level, new LevelChanger(level, NavGrid.of(level), change -> {
+        var blocks = new BlockEvents(level, new LevelChanger(level, new NavGrids(level), change -> {
         }), new StruckTiles(level), () -> tick, (coins, at) -> fail());
         world.addSystem(new StandingSystem(blocks, new HitResolver(new SplittableRandom(1))));
     }

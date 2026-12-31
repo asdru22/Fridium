@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.systems.combat;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -97,7 +97,7 @@ class RushSystemTest {
         level = on;
         var rng = new SplittableRandom(1);
         hits = new HitResolver(rng);
-        var nav = NavGrid.of(level);
+        var nav = new NavGrids(level);
         world = new World()
             .addSystem(new AggroSystem())
             .addSystem(new RoamSystem(nav, rng))
@@ -373,11 +373,11 @@ class RushSystemTest {
         var brute = brute(2, 1);
         hero(5, 1);
         ticks(1);
-        assertEquals(6.25f, rush(brute).end.x, 0.06f);
+        assertEquals(6.15f, rush(brute).end.x, 0.06f);
         var end = new Vector3(rush(brute).end);
         finish(brute);
         assertEquals(end.x, pos(brute).x, 0.05f);
-        assertTrue(Collision.fits(level, pos(brute).x, pos(brute).y, pos(brute).z, 0));
+        assertTrue(Collision.fits(level, Hitbox.ACTOR, pos(brute).x, pos(brute).y, pos(brute).z, 0));
     }
 
     @Test
@@ -700,7 +700,7 @@ class RushSystemTest {
             var dir = new Vector2(rush(brute).dir);
             while (rush(brute).announced()) {
                 assertEquals(0, dir.crs(pos(brute).x - from.x, pos(brute).y - from.y), 1e-2f, "off its line, seed " + seed);
-                assertTrue(Collision.fits(level, pos(brute).x, pos(brute).y, pos(brute).z, 0), "in a wall, seed " + seed);
+                assertTrue(Collision.fits(level, Hitbox.ACTOR, pos(brute).x, pos(brute).y, pos(brute).z, 0), "in a wall, seed " + seed);
                 if (rush(brute).left == 0) assertEquals(0, pos(brute).dst(end), 1e-2f, "where the line ends, seed " + seed);
                 ticks(1);
             }

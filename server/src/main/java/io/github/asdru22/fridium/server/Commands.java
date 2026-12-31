@@ -26,6 +26,7 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.HashMap;
@@ -137,13 +138,13 @@ final class Commands {
         var hero = by.livingBody();
         var pos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
         var target = hero.getComponent(AimComponent.class).orElseThrow().target;
-        boolean aimed = standable(target.x, target.y);
-        float f = aimed ? target.x : pos.x, g = aimed ? target.y : pos.y;
         var who = args.get(Syntaxes.WHO);
+        boolean aimed = standable(who.hitbox(), target.x, target.y);
+        float f = aimed ? target.x : pos.x, g = aimed ? target.y : pos.y;
         int count = args.find(Syntaxes.COUNT).orElse(1);
         for (int i = 0; i < count; i++) {
             float sf = f + scatter(count), sg = g + scatter(count);
-            boolean fits = standable(sf, sg);
+            boolean fits = standable(who.hitbox(), sf, sg);
             var spawned = who.summon(summoner, fits ? sf : f, fits ? sg : g);
             if (aimed || fits) Grounding.ground(level, spawned);
             else Grounding.ground(level, spawned, pos.z);
@@ -155,8 +156,9 @@ final class Commands {
         return count == 1 ? 0 : (float) rng.nextDouble(-SCATTER, SCATTER);
     }
 
-    private boolean standable(float f, float g) {
-        return level.inside(Ground.tile(f), Ground.tile(g)) && Collision.fits(level, f, g, level.topAt(f, g), 0);
+    private boolean standable(Hitbox body, float f, float g) {
+        return level.inside(Ground.tile(f), Ground.tile(g))
+            && Collision.fits(level, body, f, g, level.topAt(f, g), 0);
     }
 
     /**

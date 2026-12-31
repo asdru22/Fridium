@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.ai;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
@@ -9,6 +9,8 @@ import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.enemies.Enemies;
@@ -16,7 +18,6 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.physics.Movement;
 import io.github.asdru22.fridium.systems.combat.StrikeSystem;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ class RoamSystemTest {
         "........................",
         "P.......................");
 
-    private final NavGrid grid = NavGrid.of(LEVEL);
+    private final NavGrids grids = new NavGrids(LEVEL);
     private final World world = new World();
 
     private Entity orc(float f, float g) {
@@ -56,7 +57,7 @@ class RoamSystemTest {
 
     @Test
     void roamTargetsStayWithinTheRadiusOnWalkableTiles() {
-        world.addSystem(new RoamSystem(grid, new SplittableRandom(3)));
+        world.addSystem(new RoamSystem(grids, new SplittableRandom(3)));
         var orc = orc(5, 4);
         var roam = roam(orc);
         int picked = 0;
@@ -67,15 +68,15 @@ class RoamSystemTest {
             picked++;
             var d = roam.destination;
             assertTrue(Vector2.dst(d.x, d.y, roam.home.x, roam.home.y) <= roam.radius + 1e-4f, "within the radius");
-            assertFalse(Float.isNaN(grid.height(d.x, d.y)), "where one fits");
-            assertTrue(grid.roomAt(d.x, d.y, Movement.climb(orc)), "with room to stand");
+            assertFalse(Float.isNaN(grids.of(HitboxComponent.of(orc)).height(d.x, d.y)), "where one fits");
+            assertTrue(grids.of(HitboxComponent.of(orc)).roomAt(d.x, d.y, Movers.climb(orc)), "with room to stand");
         }
         assertTrue(picked > 250, "almost always finds a point");
     }
 
     @Test
     void aRoamingMobWaitsAfterArriving() {
-        world.addSystem(new RoamSystem(grid, new SplittableRandom(3)));
+        world.addSystem(new RoamSystem(grids, new SplittableRandom(3)));
         var orc = orc(5, 4);
         var roam = roam(orc);
         world.update(0.05f);
@@ -88,7 +89,7 @@ class RoamSystemTest {
 
     @Test
     void aMobPastItsLeashWalksHomeIgnoringHeroes() {
-        world.addSystem(new RoamSystem(grid, new SplittableRandom(3))).addSystem(new ChaseSystem(grid));
+        world.addSystem(new RoamSystem(grids, new SplittableRandom(3))).addSystem(new ChaseSystem(grids));
         var orc = orc(2, 4);
         var roam = roam(orc);
         // Past radius 3 + loseRange 9 from home, with a hero right beside it on the far side.
@@ -109,7 +110,7 @@ class RoamSystemTest {
 
     @Test
     void aChasingMobGivesUpPastItsLeash() {
-        world.addSystem(new RoamSystem(grid, new SplittableRandom(3))).addSystem(new ChaseSystem(grid));
+        world.addSystem(new RoamSystem(grids, new SplittableRandom(3))).addSystem(new ChaseSystem(grids));
         var orc = orc(2, 4);
         hero(4, 4);
         world.update(0.05f);

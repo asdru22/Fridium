@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.npcs.NpcDef;
 import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -18,6 +19,11 @@ public interface Summonable {
      * The word typed for it.
      */
     String id();
+
+    /**
+     * The room it needs where it appears.
+     */
+    Hitbox hitbox();
 
     /**
      * Has {@code by} spawn one on (f, g), in tiles.
@@ -48,6 +54,11 @@ public interface Summonable {
         }
 
         @Override
+        public Hitbox hitbox() {
+            return def.hitbox();
+        }
+
+        @Override
         public Entity summon(Summoner by, float f, float g) {
             return by.mob(def, f, g);
         }
@@ -57,6 +68,11 @@ public interface Summonable {
         @Override
         public String id() {
             return def.id();
+        }
+
+        @Override
+        public Hitbox hitbox() {
+            return Hitbox.ACTOR;
         }
 
         @Override

@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -17,12 +18,12 @@ import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Movement;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
@@ -78,7 +79,7 @@ public final class ChaseSystem implements GameSystem {
      */
     private static final float ROAM_PACE = 0.5f;
 
-    private final NavGrid grid;
+    private final NavGrids grids;
     /**
      * Tells whether a wall is in the way of a chaser's strike; null on open ground, where none ever is.
      */
@@ -102,7 +103,11 @@ public final class ChaseSystem implements GameSystem {
      */
     private Vector3 target;
     /**
-     * Highest step, in blocks, the chaser being updated gets up: see {@link Movement#climb}.
+     * Where one as large as the chaser being updated fits.
+     */
+    private NavGrid grid;
+    /**
+     * Highest step, in blocks, the chaser being updated gets up: see {@link Movers#climb}.
      */
     private float climb;
     /**
@@ -113,12 +118,12 @@ public final class ChaseSystem implements GameSystem {
     /**
      * Chasers whose strikes no wall stops.
      */
-    public ChaseSystem(NavGrid grid) {
-        this(grid, null);
+    public ChaseSystem(NavGrids grids) {
+        this(grids, null);
     }
 
-    public ChaseSystem(NavGrid grid, HitResolver hits) {
-        this.grid = grid;
+    public ChaseSystem(NavGrids grids, HitResolver hits) {
+        this.grids = grids;
         this.hits = hits;
     }
 
@@ -139,7 +144,8 @@ public final class ChaseSystem implements GameSystem {
 
             steer.setZero();
             waypoint = null;
-            climb = Movement.climb(e);
+            grid = grids.of(HitboxComponent.of(e));
+            climb = Movers.climb(e);
             var roam = e.getComponent(RoamComponent.class).orElse(null);
             var aggro = e.getComponent(AggroComponent.class).orElse(null);
             boolean taunted = aggro != null && aggro.taunted;

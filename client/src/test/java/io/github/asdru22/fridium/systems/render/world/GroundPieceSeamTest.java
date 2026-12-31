@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +70,8 @@ class GroundPieceSeamTest {
                 for (float f = 2; f <= 4; f += 0.05f) {
                     var raised = new ArrayList<WorldDrawable>();
                     new ShadowQueue(level, view, raised)
-                        .shadow(new TransformComponent(f, ROW + side, TOP), new ShadowComponent(9, Iso.FEET), 1, false);
+                        .shadow(new TransformComponent(f, ROW + side, TOP), Hitbox.ACTOR,
+                            new ShadowComponent(9, Iso.FEET), 1, false);
                     assertFalse(raised.isEmpty());
                     var drawn = new HashSet<Integer>();
                     for (var d : raised) {
@@ -167,9 +169,9 @@ class GroundPieceSeamTest {
         var view = view(0);
         var actors = new ActorDepth(level, view);
         for (float f = 2.5f; f <= 3.5f; f += 0.25f) {
-            var mob = new Vector3(f, ROW - 0.8f, GROUND);
+            var mob = new Vector3(f, ROW - 0.86f, GROUND);
             actors.clear();
-            actors.add(mob);
+            actors.add(mob, Hitbox.ACTOR);
             actors.arrange();
             for (var piece : ring(view, 3))
                 if (piece.h() == TOP && piece.tileF() == 3)

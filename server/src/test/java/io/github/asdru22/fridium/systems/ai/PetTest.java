@@ -1,8 +1,8 @@
 package io.github.asdru22.fridium.systems.ai;
 
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.spawn.PetSpawner;
 import io.github.asdru22.fridium.content.abilities.SummonAbility;
-import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
@@ -68,7 +68,7 @@ class PetTest {
 
     @Test
     void withNothingToChaseAPetWalksAfterItsOwner() {
-        world.addSystem(new LeashSystem()).addSystem(new ChaseSystem(NavGrid.of(LEVEL)));
+        world.addSystem(new LeashSystem()).addSystem(new ChaseSystem(new NavGrids(LEVEL)));
         var owner = hero(8.5f, 1.5f);
         var pet = pet(owner, 1.5f, 1.5f);
         world.update(0.05f);

@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 /**
  * A horizontal push that slows down exponentially. A push of {@code distance} tiles starts at
@@ -30,12 +31,12 @@ public final class KnockbackComponent implements Component {
         return !velocity.isZero();
     }
 
-    public void step(Vector3 pos, float delta, Level level) {
+    public void step(Vector3 pos, Hitbox body, float delta, Level level) {
         if (!active()) return;
         // Exact integral of v * e^(-kt) over the frame.
         float decay = (float) Math.exp(-FRICTION * delta);
         float travel = (1 - decay) / FRICTION;
-        int blocked = Collision.slide(level, pos, velocity.x * travel, velocity.y * travel);
+        int blocked = Collision.slide(level, body, pos, velocity.x * travel, velocity.y * travel);
         if ((blocked & 1) != 0) velocity.x = 0;
         if ((blocked & 2) != 0) velocity.y = 0;
         velocity.scl(decay);

@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server;
 
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.level.BlockEvents;
@@ -78,7 +78,7 @@ final class MatchSystems {
      * Adds them to {@code world}, for a match at {@code place}. {@code snapshots}, the last, is made by the match,
      * which needs its tick, and so is {@code blockLoot}, which {@code blocks} drop into; {@code npcs} hears who visits an NPC.
      */
-    MatchSystems(World world, Place place, NavGrid nav, SplittableRandom rng, HitResolver hits, BlockEvents blocks,
+    MatchSystems(World world, Place place, NavGrids nav, SplittableRandom rng, HitResolver hits, BlockEvents blocks,
                  BlockLootSystem blockLoot, LevelRecorder recorder, Roster roster, Outbox outbox, SnapshotSystem snapshots,
                  VisitSystem.Listener npcs, Listener listener) {
         var level = place.level();

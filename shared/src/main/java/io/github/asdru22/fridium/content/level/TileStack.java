@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.BlockShape;
 import io.github.asdru22.fridium.content.blocks.behaviour.Struck;
+import io.github.asdru22.fridium.physics.Ground;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,9 +15,9 @@ import java.util.function.Predicate;
  * them: where one may stand, where there is room, what stops a projectile. Never changes: a tile that changes gets
  * another one, so levels may share them.
  * <p>
- * What is on the tile depends on who asks: on the footprint, a square {@code half} tiles to each side of its middle,
- * which is ({@code df}, {@code dg}) tiles off the middle of the tile; {@code half} is 0 for a point. Whoever asks is on
- * the tile, so a shape as wide as it is always under them. Asked without a footprint, it answers for those shapes
+ * What is on the tile depends on who asks: on the footprint, a circle {@code radius} tiles around its middle, which is
+ * ({@code df}, {@code dg}) tiles off the middle of the tile; {@code radius} is 0 for a point. Whoever asks touches the
+ * tile, so a shape as wide as it is always under them. Asked without a footprint, it answers for those shapes
  * alone, as for someone beside a trunk.
  */
 public final class TileStack {
@@ -78,10 +79,10 @@ public final class TileStack {
     /**
      * What is under a footprint.
      */
-    private Runs under(float df, float dg, float half) {
+    private Runs under(float df, float dg, float radius) {
         var under = wide;
         for (int i = 0; i < halves.length; i++) {
-            if (Math.abs(df) >= halves[i] + half || Math.abs(dg) >= halves[i] + half) break;
+            if (!Ground.reaches(df, dg, radius, halves[i])) break;
             under = reached[i];
         }
         return under;
@@ -125,16 +126,16 @@ public final class TileStack {
     /**
      * Height of the highest place to stand at or below height {@code h} under the footprint; NaN for none.
      */
-    public float floor(float df, float dg, float half, float h) {
-        return under(df, dg, half).floor(h);
+    public float floor(float df, float dg, float radius, float h) {
+        return under(df, dg, radius).floor(h);
     }
 
     /**
      * Height of the bottom of the lowest shape over the footprint not wholly below height {@code h}: at or under
      * {@code h} when {@code h} is inside it. Infinite with nothing above.
      */
-    public float ceiling(float df, float dg, float half, float h) {
-        return under(df, dg, half).ceiling(h);
+    public float ceiling(float df, float dg, float radius, float h) {
+        return under(df, dg, radius).ceiling(h);
     }
 
     /**

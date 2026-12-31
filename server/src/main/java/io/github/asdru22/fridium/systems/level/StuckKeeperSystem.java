@@ -3,7 +3,7 @@ package io.github.asdru22.fridium.systems.level;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.TimeStop;
 import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
@@ -17,14 +17,15 @@ import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.level.KeeperComponent;
 import io.github.asdru22.fridium.components.level.PlacedComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Movement;
 
 /**
  * Server side: a mob nobody can reach must never lock the party in. A {@link KeeperComponent} mob that has neither hit
@@ -43,12 +44,12 @@ public final class StuckKeeperSystem implements GameSystem {
     private static final float SLACK = 1.5f;
 
     private final Level level;
-    private final NavGrid nav;
+    private final NavGrids grids;
     private final Array<Vector2> path = new Array<>();
 
-    public StuckKeeperSystem(Level level, NavGrid nav) {
+    public StuckKeeperSystem(Level level, NavGrids grids) {
         this.level = level;
-        this.nav = nav;
+        this.grids = grids;
     }
 
     @Override
@@ -106,7 +107,8 @@ public final class StuckKeeperSystem implements GameSystem {
      */
     private boolean atHome(Entity mob, Vector3 pos, Vector3 home, float radius) {
         if (Vector2.dst(pos.x, pos.y, home.x, home.y) > radius + SLACK) return false;
-        float climb = Movement.climb(mob);
+        float climb = Movers.climb(mob);
+        var nav = grids.of(HitboxComponent.of(mob));
         // Both ways: down a drop is a way there, but no way back.
         return nav.findPath(home, pos, climb, path) && nav.findPath(pos, home, climb, path);
     }

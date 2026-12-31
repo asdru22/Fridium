@@ -6,11 +6,13 @@ import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 /**
  * Server side: a pile of coins lying in the world, usually for one player, taken by walking over it
@@ -55,6 +57,7 @@ public final class Coin {
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
+            .addComponent(HitboxComponent.class, new HitboxComponent(Hitbox.THING))
             .addComponent(StopsOnLandingComponent.class, new StopsOnLandingComponent())
             .addComponent(CoinComponent.class, new CoinComponent(amount, PICKUP_DELAY))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.COIN, null));

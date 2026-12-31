@@ -131,7 +131,7 @@ public final class Enemies {
     public static final EnemyDef ORC_WARLORD = EnemyDef.builder("orc_warlord")
         .look(Sprites.CHARACTERS_ORC_BRUTE)
         .sounds(ActorSounds.creature(Sounds.ATTACK_BRUTE))
-        .stat(Stat.MAX_HEALTH, 550)
+        .stat(Stat.MAX_HEALTH, 620)
         .stat(Stat.DAMAGE, 14)
         .stat(Stat.DEFENSE, 10)
         .attackKind(Hit.Kind.MELEE)

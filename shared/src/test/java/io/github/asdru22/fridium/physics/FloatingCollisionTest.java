@@ -28,7 +28,7 @@ class FloatingCollisionTest {
         var vel = new Vector3();
         for (int i = 0; i < 120; i++) {
             vel.x = 2;
-            Collision.move(level, pos, vel, 1 / 60f, true);
+            Collision.move(level, Hitbox.ACTOR, pos, vel, 1 / 60f, true);
         }
         return pos;
     }
@@ -54,17 +54,17 @@ class FloatingCollisionTest {
         float highest = pos.z;
         for (int i = 0; i < 60; i++) {
             vel.z -= 30 / 60f;
-            Collision.move(level, pos, vel, 1 / 60f, true);
+            Collision.move(level, Hitbox.ACTOR, pos, vel, 1 / 60f, true);
             highest = Math.max(highest, pos.z);
         }
-        assertEquals(Level.FLOOR_H + 1 - Collision.HEIGHT, highest, 1e-4);
+        assertEquals(Level.FLOOR_H + 1 - Hitbox.ACTOR.height(), highest, 1e-4);
         assertEquals(Level.FLOOR_H, pos.z, 1e-4);
     }
 
     @Test
     void standsOnTopOfAFloatingBlock() {
         var level = strip(List.of(G, A, D));
-        assertEquals(3, Collision.ground(level, 1, 0, 3), 1e-4);
-        assertEquals(1, Collision.ground(level, 1, 0, 1), 1e-4);
+        assertEquals(3, Collision.ground(level, Hitbox.ACTOR, 1, 0, 3), 1e-4);
+        assertEquals(1, Collision.ground(level, Hitbox.ACTOR, 1, 0, 1), 1e-4);
     }
 }

@@ -3,13 +3,13 @@ package io.github.asdru22.fridium.systems.physics;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.physics.JumpComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.Hero;
-import io.github.asdru22.fridium.physics.Movement;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.start.HeroStart;
 import io.github.asdru22.fridium.stats.Stat;
@@ -24,7 +24,7 @@ class MovementStatsSystemTest {
         var hero = Hero.spawn(world, Heroes.PALADIN, 1, 1,
             new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS),
             HeroStart.basic(HeroClass.PALADIN).newInventory());
-        var params = Movement.Params.of(hero);
+        var params = Movers.of(hero);
         assertEquals(Heroes.PALADIN.stats().get(Stat.MOVE_SPEED).floatValue(), params.speed(), 1e-6f,
             "spawns with the base stats");
         assertEquals(HeroDef.JUMP_STRENGTH, params.jumpSpeed(), 1e-6f);
@@ -35,6 +35,6 @@ class MovementStatsSystemTest {
         assertEquals(6, hero.getComponent(WasdMovementComponent.class).orElseThrow().speed, 1e-6f);
         assertEquals(12, hero.getComponent(JumpComponent.class).orElseThrow().speed, 1e-6f);
         assertEquals(0, params.airJumps(), "none of its own");
-        assertEquals(1, Movement.Params.of(hero).airJumps());
+        assertEquals(1, Movers.of(hero).airJumps());
     }
 }

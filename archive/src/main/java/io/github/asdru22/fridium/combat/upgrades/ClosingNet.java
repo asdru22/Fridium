@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.ability.WireComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.abilities.WireUpgrade;
@@ -13,6 +14,7 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.Map;
 
@@ -39,13 +41,14 @@ public record ClosingNet(float smallest, float pull) implements WireUpgrade {
         wire.resize(1 - (1 - smallest) * wire.closedIn);
         for (var foe : wire.caught) {
             if (foe.hasComponent(ImmovableComponent.class)) hinder(foe);
-            else foe.getComponent(TransformComponent.class).ifPresent(t -> drag(level, t.pos, wire.middle, delta));
+            else foe.getComponent(TransformComponent.class).ifPresent(t ->
+                drag(level, HitboxComponent.of(foe), t.pos, wire.middle, delta));
         }
     }
 
-    private void drag(Level level, Vector3 pos, Vector3 middle, float delta) {
+    private void drag(Level level, Hitbox body, Vector3 pos, Vector3 middle, float delta) {
         var way = new Vector2(middle.x - pos.x, middle.y - pos.y).limit(pull * delta);
-        Collision.slide(level, pos, way.x, way.y);
+        Collision.slide(level, body, pos, way.x, way.y);
     }
 
     private static void hinder(Entity foe) {

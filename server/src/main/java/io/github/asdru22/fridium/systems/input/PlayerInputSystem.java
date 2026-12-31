@@ -1,6 +1,8 @@
 package io.github.asdru22.fridium.systems.input;
 
 import io.github.asdru22.fridium.Log;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -129,12 +131,12 @@ public final class PlayerInputSystem implements GameSystem {
         if (vel.isPresent() && t.isPresent()) {
             var air = e.getComponent(JumpComponent.class).map(jump -> jump.air).orElseGet(AirJumps::new);
             Movement.steer(level, t.get().pos, vel.get().v, in.move.x, in.move.y, in.jumps > 0, air,
-                Movement.Params.of(e));
+                Movers.of(e));
         }
 
         e.getComponent(AimComponent.class).ifPresent(aim -> {
             aim.target.set(in.aim);
-            aim.ground = Collision.highestGround(level, in.aim.x, in.aim.y);
+            aim.ground = Collision.highestGround(level, HitboxComponent.of(e), in.aim.x, in.aim.y);
             t.ifPresent(tr -> aim.pointAt(tr.pos));
         });
 

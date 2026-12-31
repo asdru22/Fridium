@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.control.WasdMovementComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent;
 import io.github.asdru22.fridium.components.net.PredictionComponent.PendingInput;
 import io.github.asdru22.fridium.components.physics.*;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -94,7 +95,7 @@ public final class PredictionSystem implements GameSystem {
     }
 
     private void predict(Entity e, PredictionComponent p) {
-        var params = Movement.Params.of(e);
+        var params = Movers.of(e);
         // Step the old prediction through the inputs added since last frame.
         for (; p.applied < p.pending.size; p.applied++) step(p, p.pending.get(p.applied), params);
         if (!p.fresh) return;

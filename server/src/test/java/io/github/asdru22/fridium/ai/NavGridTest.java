@@ -6,6 +6,7 @@ import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.physics.Hitbox;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +22,7 @@ class NavGridTest {
     private final NavGrid grid = NavGrid.of(Level.parse(
         "....",
         "....",
-        "P..."));
+        "P..."), Hitbox.ACTOR);
 
     @Test
     void thereIsRoomOnOpenFloorUpToTheEdge() {
@@ -60,7 +61,7 @@ class NavGridTest {
         for (int f = 0; f < 6; f++) for (int g = 0; g < 5; g++)
             b.column(f, g, g == 2 ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : Blocks.stack(Blocks.GRASS));
         for (int f : open) b.column(f, 2, TREE);
-        return NavGrid.of(b.build());
+        return NavGrid.of(b.build(), Hitbox.ACTOR);
     }
 
     private static Array<Vector2> path(NavGrid grid, float f, float g, float toF, float toG) {
@@ -72,7 +73,8 @@ class NavGridTest {
     @Test
     void aPathGoesThroughTheGapBetweenTwoTrunks() {
         assertTrue(path(cut(2, 3), 0, 0, 5, 4).contains(new Vector2(2.5f, 2), false));
-        assertTrue(cut(2, 3).lineOfSight(new Vector3(2.5f, 0, 1), 2.5f, 4, CLIMB));
+        assertFalse(cut(2, 3).lineOfSight(new Vector3(2.5f, 0, 1), 2.5f, 4, CLIMB),
+            "too narrow to be sure of: it goes from point to point");
     }
 
     @Test
@@ -86,7 +88,7 @@ class NavGridTest {
     void someoneRightBesideATrunkOrUnderATreeIsReached() {
         var b = Level.builder(5, 5);
         for (int f = 0; f < 5; f++) for (int g = 0; g < 5; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
-        var grid = NavGrid.of(b.column(2, 2, TREE).build());
+        var grid = NavGrid.of(b.column(2, 2, TREE).build(), Hitbox.ACTOR);
         for (float[] at : new float[][]{{1.62f, 2}, {2.38f, 2}, {2, 1.62f}, {2.4f, 2.4f}, {1.7f, 1.6f}}) {
             var path = path(grid, 0, 0, at[0], at[1]);
             assertTrue(path.notEmpty() && path.peek().dst(at[0], at[1]) <= 0.5f, at[0] + ", " + at[1] + " by " + path);

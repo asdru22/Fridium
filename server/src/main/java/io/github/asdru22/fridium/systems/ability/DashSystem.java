@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.DashHits;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.ability.DashComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.DashUpgrade;
@@ -52,7 +53,7 @@ public final class DashSystem implements GameSystem {
             dash.remaining -= delta;
             vel.ifPresent(v -> v.v.set(dash.dir.x * dash.speed, dash.dir.y * dash.speed, v.v.z));
             // Checked every tick, so a dash through the air leaves no dust until it touches down.
-            dash.dust = Collision.onGround(level, at.pos);
+            dash.dust = Collision.onGround(level, HitboxComponent.of(e), at.pos);
             moving.add(new Dash(e, dash, at.pos));
         });
         for (var d : moving) {

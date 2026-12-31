@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.level;
 
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.CombatRecord;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.StruckArea;
@@ -50,7 +50,7 @@ class BlockEventsTest {
         }
         level = b.build();
         var struck = new StruckTiles(level);
-        changer = new LevelChanger(level, NavGrid.of(level), change -> struck.changed(change.f(), change.g()));
+        changer = new LevelChanger(level, new NavGrids(level), change -> struck.changed(change.f(), change.g()));
         hits = new HitResolver(new SplittableRandom(1), CombatRecord.NONE,
             new BlockEvents(level, changer, struck, () -> 0, (drop, at) -> {
                 coins.add(drop);
@@ -146,7 +146,7 @@ class BlockEventsTest {
     void theGroundItselfNeverBreaks() {
         level = Level.builder(1, 1).column(0, 0, Blocks.stack(Blocks.VASE)).build();
         var struck = new StruckTiles(level);
-        changer = new LevelChanger(level, NavGrid.of(level), change -> fail("it changed"));
+        changer = new LevelChanger(level, new NavGrids(level), change -> fail("it changed"));
         hits = new HitResolver(new SplittableRandom(1), CombatRecord.NONE,
             new BlockEvents(level, changer, struck, () -> 0, (drop, at) -> fail("it gave coins")));
         hits.strikeBlocks(world, hero, (feet, wide) -> true);

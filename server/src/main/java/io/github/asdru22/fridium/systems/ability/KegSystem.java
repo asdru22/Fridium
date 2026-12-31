@@ -26,7 +26,6 @@ import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.physics.ReachShape.Sphere;
@@ -151,7 +150,7 @@ public final class KegSystem implements GameSystem {
         for (int i = 0; i < kegs; i++) {
             var dir = new Vector2(out).rotateDeg(360f * i / kegs);
             float free = Sight.clearFor(level, Hitbox.ACTOR.middle(middle), middle.z, dir.x, dir.y,
-                RING + Collision.RADIUS) - Collision.RADIUS;
+                RING + Hitbox.ACTOR.radius()) - Hitbox.ACTOR.radius();
             spots.add(Standing.nearest(level, dir.scl(Math.max(0, free)).add(center), center));
         }
         return spots;

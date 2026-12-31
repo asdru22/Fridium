@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.level.Level;
@@ -27,7 +28,6 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
-import io.github.asdru22.fridium.physics.Movement;
 import io.github.asdru22.fridium.physics.RushPath;
 
 import java.util.ArrayList;
@@ -126,7 +126,8 @@ public final class RushSystem implements GameSystem {
         if (distance < def.nearest() || distance > def.length() || floor == 0) return;
         var dir = new Vector2(target.x - pos.x, target.y - pos.y).nor();
         var gravity = mob.getComponent(GravityComponent.class);
-        var path = RushPath.of(level, pos, dir, def.length(), def.speed() * delta, Movement.climb(mob),
+        var path = RushPath.of(level, HitboxComponent.of(mob), pos, dir, def.length(), def.speed() * delta,
+            Movers.climb(mob),
             gravity.map(GravityComponent::accel).orElse(0f), gravity.isPresent(), delta);
         if (path.length() < SHORTEST || def.needsSight() && path.length() < floor - SHORT) return;
 
@@ -148,14 +149,15 @@ public final class RushSystem implements GameSystem {
      * Sends the mob one tick further along its line, or ends the rush where it stands.
      */
     private void run(Entity mob, RushComponent rush, Vector3 pos, Vector3 vel, float delta) {
-        float climb = Movement.climb(mob);
+        float climb = Movers.climb(mob);
+        var body = HitboxComponent.of(mob);
         var from = new Vector3(pos);
         float step = rush.left <= 0 ? 0
-            : RushPath.step(level, pos, rush.dir, Math.min(rush.rush.speed() * delta, rush.left), climb);
+            : RushPath.step(level, body, pos, rush.dir, Math.min(rush.rush.speed() * delta, rush.left), climb);
         if (step > 0) {
             RushPath.velocity(vel, rush.dir, step, delta);
             rush.left = RushPath.left(rush.left, step);
-            rush.dust = Collision.onGround(level, from);
+            rush.dust = Collision.onGround(level, body, from);
             // A step up or down a ledge meets who stands on it.
             from.z = Math.max(from.z, pos.z);
             steps.add(new Step(mob, rush, from, step));
@@ -163,7 +165,7 @@ public final class RushSystem implements GameSystem {
         }
         // Asked of the level as it is now: what its line ended at may be gone since, or something new stand on it.
         boolean cutShort = rush.left > 0 || rush.length < rush.rush.length();
-        var ranInto = cutShort ? RushPath.blocker(level, pos, rush.dir, climb) : null;
+        var ranInto = cutShort ? RushPath.blocker(level, body, pos, rush.dir, climb) : null;
         release(mob, rush);
         stops.add(new Stopped(rush.rush.end(), mob, ranInto));
     }

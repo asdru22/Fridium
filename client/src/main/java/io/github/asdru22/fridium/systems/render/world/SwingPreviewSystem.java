@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.content.level.Level;
@@ -70,7 +71,7 @@ public final class SwingPreviewSystem implements GameSystem {
                 polygon[i + 1] += t.pos.y;
             }
             previews.add(new SwingPreviewComponent(polygon,
-                Collision.ground(level, t.pos.x, t.pos.y, t.pos.z), alpha));
+                Collision.ground(level, HitboxComponent.of(e), t.pos.x, t.pos.y, t.pos.z), alpha));
         });
         // Spawned after iterating: World.spawn adds at once.
         for (var p : previews) world.spawn().addComponent(SwingPreviewComponent.class, p);

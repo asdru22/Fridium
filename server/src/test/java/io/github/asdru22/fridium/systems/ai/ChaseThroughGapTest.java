@@ -2,13 +2,15 @@ package io.github.asdru22.fridium.systems.ai;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
+import io.github.asdru22.fridium.content.blocks.BlockState;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.enemies.EnemyDef;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
@@ -37,9 +39,17 @@ class ChaseThroughGapTest {
     private static final float THROUGH = 4.6f;
 
     private static Level walled() {
+        return walled(Blocks.stack(Blocks.GRASS), 5);
+    }
+
+    /**
+     * That grass, with {@code open} instead of the wall at each of the tiles {@code at} on the f axis.
+     */
+    private static Level walled(List<BlockState> open, int... at) {
         var level = Level.builder(11, 9);
         for (int f = 0; f < 11; f++) for (int g = 0; g < 9; g++)
-            level.column(f, g, g == 4 && f != 5 ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : Blocks.stack(Blocks.GRASS));
+            level.column(f, g, g == 4 ? Blocks.stack(Blocks.GRASS, Blocks.WALL, Blocks.BARRIER) : Blocks.stack(Blocks.GRASS));
+        for (int f : at) level.column(f, 4, open);
         return level.build();
     }
 
@@ -47,14 +57,18 @@ class ChaseThroughGapTest {
      * How many of the orcs that start at {@code starts} are through the gap in time, the hero standing behind it.
      */
     private static long through(List<Vector2> starts) {
-        var world = new World().addSystem(new AggroSystem()).addSystem(new ChaseSystem(NavGrid.of(LEVEL))).addSystem(new HopSystem(LEVEL))
-            .addSystem(new PhysicsSystem(LEVEL));
+        return through(LEVEL, Enemies.ORC, starts);
+    }
+
+    private static long through(Level level, EnemyDef mob, List<Vector2> starts) {
+        var world = new World().addSystem(new AggroSystem()).addSystem(new ChaseSystem(new NavGrids(level))).addSystem(new HopSystem(level))
+            .addSystem(new PhysicsSystem(level));
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(5, 7, Level.FLOOR_H))
             .addComponent(HealthComponent.class, new HealthComponent(100))
             .addComponent(TeamComponent.class, new TeamComponent(Team.HEROES));
         var orcs = new ArrayList<Vector3>();
-        for (var at : starts) orcs.add(EnemySpawner.spawn(world, Enemies.ORC, at.x, at.y)
+        for (var at : starts) orcs.add(EnemySpawner.spawn(world, mob, at.x, at.y)
             .getComponent(TransformComponent.class).orElseThrow().pos);
         for (float t = 0; t < SECONDS; t += TICK) world.update(TICK);
         return orcs.stream().filter(orc -> orc.y > THROUGH).count();
@@ -64,6 +78,27 @@ class ChaseThroughGapTest {
     void twoOrcsDoNotHoldEachOtherOff() {
         assertEquals(2, through(List.of(new Vector2(3.5f, 0.5f), new Vector2(2, 3))));
         assertEquals(2, through(List.of(new Vector2(4, 2), new Vector2(6, 2))), "as near as each other");
+    }
+
+    /**
+     * There is hardly more room than an orc takes, too little for it to trust a straight line.
+     */
+    @Test
+    void oneGetsThroughBetweenTwoTrunksFromAnywhere() {
+        var level = walled(Blocks.stack(Blocks.GRASS, Blocks.TRUNK, Blocks.LEAVES), 5, 6);
+        // As far away as it notices the hero.
+        for (float f = 2; f <= 8; f += 0.4f)
+            for (float g = 1; g <= 3; g += 0.4f)
+                assertEquals(1, through(level, Enemies.ORC, List.of(new Vector2(f, g))), "from " + f + ", " + g);
+    }
+
+    @Test
+    void aBigOnePassesByTheGapItDoesNotFitForAWiderOne() {
+        for (float f = 2; f <= 8; f += 1.5f) {
+            var from = List.of(new Vector2(f, 1.5f));
+            assertEquals(1, through(walled(Blocks.stack(Blocks.GRASS), 5, 8, 9), Enemies.ORC_WARLORD, from), "from " + f);
+            assertEquals(0, through(LEVEL, Enemies.ORC_WARLORD, from), "from " + f);
+        }
     }
 
     @Test

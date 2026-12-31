@@ -8,7 +8,6 @@ import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemType;
-import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
@@ -52,9 +51,9 @@ public record HeroDef(
     }
 
     /**
-     * Every hero's {@link Stat#COIN_PICKUP_RANGE} before items: about twice the footprint on the floor.
+     * Every hero's {@link Stat#COIN_PICKUP_RANGE} before items, in tiles.
      */
-    static final double COIN_PICKUP_RANGE = 2 * (Collision.RADIUS + 0.2f);
+    static final double COIN_PICKUP_RANGE = 0.9;
     /**
      * {@link Stat#MOVE_SPEED} before items of a hero whose stats set none, in tiles per second.
      */

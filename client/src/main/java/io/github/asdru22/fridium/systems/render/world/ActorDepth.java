@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.content.blocks.BlockShape;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -18,9 +19,9 @@ import java.util.Map;
 /**
  * Sorting depth of an actor among the level's blocks. A single point's depth is not enough: an actor standing in
  * front of a wall two blocks tall sorts before the wall's upper block, which then hides its head, more of it as it
- * jumps. So the actor is compared, as a box {@link Collision#RADIUS} tiles from its position, with every raised block
+ * jumps. So the actor is compared, as large as its {@link Hitbox}, with every raised block
  * whose sprite overlaps its own: it is in front of a block when it is above the block's top or wholly nearer the
- * camera along one of the view's axes, and behind it otherwise. Its depth is then kept after every block it is in
+ * camera, and behind it otherwise. Its depth is then kept after every block it is in
  * front of and before every block it is behind.
  * <p>
  * Actors are placed together, since moving each alone past the blocks beside a tall wall could put a farther one in
@@ -70,10 +71,10 @@ final class ActorDepth {
     }
 
     /**
-     * An actor at {@code pos}, which {@link #of} knows it by.
+     * An actor of {@code body} at {@code pos}, which {@link #of} knows it by.
      */
-    void add(Vector3 pos) {
-        var actor = amongBlocks(pos);
+    void add(Vector3 pos, Hitbox body) {
+        var actor = amongBlocks(pos, body.radius());
         byPos.put(pos, actor);
         placed.add(actor);
     }
@@ -102,7 +103,7 @@ final class ActorDepth {
     /**
      * An actor at {@code pos} at its own depth, moved only as far as the blocks around it need.
      */
-    private Placed amongBlocks(Vector3 pos) {
+    private Placed amongBlocks(Vector3 pos, float radius) {
         float own = view.depth(pos);
         view.toView(pos.x, pos.y, actor);
         float ax = Iso.screenX(actor.x, actor.y), ay = Iso.screenY(actor.x, actor.y, pos.z);
@@ -122,7 +123,7 @@ final class ActorDepth {
                     float bx = Iso.screenX(block.x, block.y), by = Iso.screenY(block.x, block.y, bottom);
                     if (Math.abs(bx - ax) >= SPRITE_W || by >= ay + ACTOR_H || by + BLOCK_H <= ay) continue;
                     float depth = Iso.depth(block.x, block.y, bottom);
-                    if (inFront(pos.z, bottom, def.shape())) after = Math.max(after, depth);
+                    if (inFront(pos.z, radius, bottom, def.shape())) after = Math.max(after, depth);
                     else before = Math.min(before, depth);
                 }
             }
@@ -138,13 +139,14 @@ final class ActorDepth {
 
     /**
      * Whether the actor, at height {@code z}, is in front of the block last turned into view space, whose place starts
-     * at {@code bottom}. Smaller view f and g are nearer the camera. A {@code shape} that is a box on the middle of
-     * the tile stays one as the view turns.
+     * at {@code bottom}: above it, or with all its {@code radius} on the near side of it. Smaller view f and g are
+     * nearer the camera. A {@code shape} that is a box on the middle of the tile stays one as the view turns.
      */
-    private boolean inFront(float z, float bottom, BlockShape shape) {
-        return z >= bottom + shape.top() - Collision.EPSILON
-            || actor.x + Collision.RADIUS <= block.x - shape.half() + Collision.EPSILON
-            || actor.y + Collision.RADIUS <= block.y - shape.half() + Collision.EPSILON;
+    private boolean inFront(float z, float radius, float bottom, BlockShape shape) {
+        if (z >= bottom + shape.top() - Collision.EPSILON) return true;
+        // Before the near corner it is nearer along both axes, though by less than its radius along each.
+        float f = Math.max(0, block.x - shape.half() - actor.x), g = Math.max(0, block.y - shape.half() - actor.y);
+        return Math.hypot(f, g) >= radius - Collision.EPSILON;
     }
 
     /**

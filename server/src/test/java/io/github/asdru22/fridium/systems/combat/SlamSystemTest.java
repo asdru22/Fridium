@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Slam;
@@ -18,7 +19,6 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.ai.NavGrid;
 import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.content.blocks.Blocks;
@@ -47,7 +47,7 @@ class SlamSystemTest {
     private static final int WINDUP = Math.round((SLAM.warning() + Network.DRAWN_LATE) / Network.TICK);
 
     private Level level;
-    private NavGrid nav;
+    private NavGrids nav;
     private World world;
     private Entity mob;
 
@@ -58,7 +58,7 @@ class SlamSystemTest {
         var b = Level.builder(13, 13);
         for (int f = 0; f < 13; f++) for (int g = 0; g < 13; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
         level = b.column(8, 6, Blocks.stack(Blocks.GRASS, Blocks.PILLAR, Blocks.PILLAR, Blocks.BARRIER)).build();
-        nav = NavGrid.of(level);
+        nav = new NavGrids(level);
         var hits = new HitResolver(new SplittableRandom(1), level);
         world = new World()
             .addSystem(new ChaseSystem(nav))

@@ -24,17 +24,19 @@ import static org.junit.jupiter.api.Assertions.*;
  * depth:
  * <pre>
  *           won of 10       of all    seconds of those won, on average
- * paladin   7.3  6.7  6.3    6.8      144  147  149
- * archer    6.7  6.0  5.7    6.1      133  134  136
- * mage      5.7  5.3  4.5    5.2      131  134  134
- * rouge     6.0  4.9  4.5    5.1      117  121  122
+ * paladin   6.9  6.3  5.8    6.3      127  128  132
+ * archer    7.3  7.0  6.7    7.0      128  131  132
+ * mage      5.7  5.8  5.3    5.6      125  127  128
+ * rouge     5.0  4.5  4.0    4.5      114  117  118
  * </pre>
  * With the armor raised too, as when the blacksmith was cheap, each class won up to half a fight more of 10, measured
  * before bodies had a size and his strike a wait of 2 seconds.
  * <p>
  * He is meant for each class to win 4 to 7 of 10 alone, over the three depths together. 20 fights are too few to tell. A
  * tenth of a tile of his strike's reach, or of a second of its wait, changes a class's share by up to 3 of 10, so measure
- * again with many fights after any change. The gear counts for as much: a hero without armor wins 0 to 3 of 10.
+ * again with many fights after any change. When his body became as wide for walls as for blows he ran into his pillars more
+ * often, and lay stunned more: 620 health instead of 550 made up for it, as no change of his strike did for all classes.
+ * The gear counts for as much: a hero without armor wins 0 to 3 of 10.
  */
 class WarlordBalanceTest {
     private static final RoomCatalog ROOMS = RoomCatalog.ofRun(Depths.maps());

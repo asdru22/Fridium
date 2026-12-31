@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,9 +49,9 @@ class GroundPickTest {
     void sideOfATowerStaysAtItsFoot() {
         // The middle of the face toward -g, well up the tower.
         var spot = pickDrawn(3, 2.5f, 2.5f);
-        assertEquals(1, Collision.highestGround(level, spot.x, spot.y));
+        assertEquals(1, Collision.highestGround(level, Hitbox.ACTOR, spot.x, spot.y));
         assertEquals(3, spot.x, 0.05f);
-        assertEquals(2.24f, spot.y, 0.05f);
+        assertEquals(2.14f, spot.y, 0.05f);
     }
 
     @Test
@@ -65,7 +66,7 @@ class GroundPickTest {
             var out = new Vector2();
             pick.at(screen.x, screen.y, out);
             assertEquals(new Vector2(2, 2), out, "pointed at height " + h);
-            assertEquals(1, Collision.highestGround(level, out.x, out.y), "shots go for its foot");
+            assertEquals(1, Collision.highestGround(level, Hitbox.ACTOR, out.x, out.y), "shots go for its foot");
         }
         var beside = view.toScreen(new Vector3(2.4f, 1.6f, 1), new Vector2());
         var out = new Vector2();
@@ -76,6 +77,6 @@ class GroundPickTest {
     @Test
     void floorAgainstAWallIsNotOnTopOfIt() {
         var spot = pickDrawn(3, 2.4f, 1);
-        assertEquals(1, Collision.highestGround(level, spot.x, spot.y));
+        assertEquals(1, Collision.highestGround(level, Hitbox.ACTOR, spot.x, spot.y));
     }
 }

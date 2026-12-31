@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.net.PlayerInputComponent;
 import io.github.asdru22.fridium.components.physics.JumpComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
@@ -76,7 +77,7 @@ class AirJumpTest {
         hero = Hero.spawn(world, Heroes.PALADIN, f, 0,
             new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS), inventory);
         wear(true);
-        at().z = Collision.highestGround(level, f, 0);
+        at().z = Collision.highestGround(level, Hitbox.ACTOR, f, 0);
         pos.set(at());
     }
 
@@ -115,7 +116,7 @@ class AirJumpTest {
         in.move.set(moveF, 0);
         in.jumps = press ? 1 : 0;
         world.update(Network.TICK);
-        Movement.step(level, pos, vel, moveF, 0, press, air, dash, Network.TICK, Movement.Params.of(hero));
+        Movement.step(level, pos, vel, moveF, 0, press, air, dash, Network.TICK, Movers.of(hero));
         assertEquals(at().x, pos.x, 1e-5f, "f");
         assertEquals(at().z, pos.z, 1e-5f, "h");
         assertEquals(speed().z, vel.z, 1e-5f, "vh");
@@ -158,7 +159,7 @@ class AirJumpTest {
     void walkingOffALedgeLeavesTheOneInTheAir() {
         start(1, List.of(List.of(G, G, G), List.of(G, G, G), List.of(G), List.of(G), List.of(G), List.of(G), List.of(G)));
         int ticks = 0;
-        while (Collision.onGround(level, pos)) {
+        while (Collision.onGround(level, Hitbox.ACTOR, pos)) {
             tick(1, false, null);
             assertTrue(++ticks < 60, "never fell off");
         }
@@ -225,7 +226,7 @@ class AirJumpTest {
         run(12, 0, 0, 8);
         assertEquals(1, air.used);
         run(60, 0);
-        assertEquals(Level.FLOOR_H + 2 - Collision.HEIGHT, highest, 1e-3f);
+        assertEquals(Level.FLOOR_H + 2 - Hitbox.ACTOR.height(), highest, 1e-3f);
         assertEquals(Level.FLOOR_H, pos.z, 1e-4f);
     }
 

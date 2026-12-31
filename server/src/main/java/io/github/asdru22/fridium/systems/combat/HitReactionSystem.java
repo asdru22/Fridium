@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.components.combat.AggressorComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.InvulnerableComponent;
 import io.github.asdru22.fridium.components.combat.UnkillableComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Level;
@@ -29,6 +30,7 @@ public final class HitReactionSystem implements GameSystem {
             u.idle += delta;
             if (u.idle >= u.seconds) h.set(h.max());
         });
-        world.each(KnockbackComponent.class, TransformComponent.class, (k, t) -> k.step(t.pos, delta, level));
+        world.eachEntity(KnockbackComponent.class, TransformComponent.class,
+            (e, k, t) -> k.step(t.pos, HitboxComponent.of(e), delta, level));
     }
 }

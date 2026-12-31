@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
@@ -54,7 +54,7 @@ class HighUpTest {
     private final World world = new World();
 
     HighUpTest() {
-        var nav = NavGrid.of(level);
+        var nav = new NavGrids(level);
         var rng = new SplittableRandom(1);
         world.addSystem(new ChaseSystem(nav)).addSystem(new StrikeSystem(rng, hits))
             .addSystem(new RushSystem(rng, level, hits)).addSystem(new PhysicsSystem(level))

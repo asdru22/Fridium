@@ -99,6 +99,21 @@ class CommandsTest {
     }
 
     @Test
+    void aBigMobNeedsRoomForItsSizeWhereItAppears() {
+        var target = body(AimComponent.class).target;
+        // The room is two tiles wide: enough in its middle, not beside a wall.
+        target.set(3, 1.5f);
+        ok("summon orc_warlord");
+        assertEquals(new Vector2(3, 1.5f), mobs().getLast());
+        target.set(3, 2);
+        ok("summon orc_warlord");
+        var hero = body(TransformComponent.class).pos;
+        assertEquals(new Vector2(hero.x, hero.y), mobs().getLast());
+        ok("summon orc");
+        assertEquals(new Vector2(3, 2), mobs().getLast(), "an orc fits there");
+    }
+
+    @Test
     void mobsAppearWhereTheHeroAimsOrElseAtItsFeet() {
         body(AimComponent.class).target.set(4, 1);
         ok("summon orc");

@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 /**
  * Client side: the floor spot the player means by a point on screen, from the block surface drawn there. The top of a
@@ -72,7 +73,7 @@ public final class GroundPick {
      */
     private void keepClear(Vector2 spot, float h) {
         int f = Ground.tile(spot.x), g = Ground.tile(spot.y);
-        float reach = Collision.RADIUS + MARGIN;
+        float reach = Hitbox.ACTOR.radius() + MARGIN;
         for (int side = -1; side <= 1; side += 2) {
             if (higher(f + side, g, h)) spot.x = side < 0
                 ? Math.max(spot.x, f - 0.5f + reach) : Math.min(spot.x, f + 0.5f - reach);
@@ -80,7 +81,7 @@ public final class GroundPick {
                 ? Math.max(spot.y, g - 0.5f + reach) : Math.min(spot.y, g + 0.5f - reach);
         }
         // A higher tile touching only at a corner.
-        if (Collision.highestGround(level, spot.x, spot.y) > h) spot.set(f, g);
+        if (Collision.highestGround(level, Hitbox.ACTOR, spot.x, spot.y) > h) spot.set(f, g);
     }
 
     private boolean higher(int f, int g, float h) {

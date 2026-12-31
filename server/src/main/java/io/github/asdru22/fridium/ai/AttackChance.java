@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.physics.Collision;
@@ -32,7 +33,7 @@ public final class AttackChance {
             && mob.getComponent(StrikeComponent.class).filter(StrikeComponent::windingUp).isEmpty()
             && mob.getComponent(RoamComponent.class).filter(roam -> roam.returning).isEmpty()
             && mob.getComponent(ChaseAIComponent.class).map(ai -> ai.chasing).orElse(true)
-            && Collision.onGround(level, pos);
+            && Collision.onGround(level, HitboxComponent.of(mob), pos);
     }
 
     /**

@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -49,7 +49,7 @@ class RushWarningTest {
         var level = Level.parse("P...........");
         var hits = new HitResolver(new SplittableRandom(1));
         var outbox = new RecordingOutbox(1);
-        var nav = NavGrid.of(level);
+        var nav = new NavGrids(level);
         var world = new World()
             .addSystem(new ChaseSystem(nav))
             .addSystem(new RushSystem(new SplittableRandom(1), level, hits))

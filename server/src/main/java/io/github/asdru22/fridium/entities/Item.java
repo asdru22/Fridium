@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.entities;
 
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.PlayerIds;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
@@ -15,6 +16,7 @@ import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 /**
  * Server side: an item lying in the world, for {@link io.github.asdru22.fridium.systems.inventory.PickupSystem}.
@@ -96,6 +98,7 @@ public final class Item {
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GRAVITY))
+            .addComponent(HitboxComponent.class, new HitboxComponent(Hitbox.THING))
             .addComponent(StopsOnLandingComponent.class, new StopsOnLandingComponent())
             .addComponent(ItemComponent.class, new ItemComponent(item, PICKUP_DELAY))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.ITEM, item.def().id()));

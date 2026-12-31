@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
@@ -112,7 +113,7 @@ class EnchantmentPerksTest {
 
     private static Vector2 pushed(Entity e) {
         var pos = new Vector3(5, 5, 1);
-        e.getComponent(KnockbackComponent.class).orElseThrow().step(pos, 10, FLAT);
+        e.getComponent(KnockbackComponent.class).orElseThrow().step(pos, HitboxComponent.of(e), 10, FLAT);
         return new Vector2(pos.x - 5, pos.y - 5);
     }
 

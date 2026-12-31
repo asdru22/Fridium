@@ -24,7 +24,7 @@ class RushPathTest {
     }
 
     private static RushPath path(Level level, Vector3 from, Vector2 dir, float speed, float climb) {
-        return RushPath.of(level, from, new Vector2(dir).nor(), 6, speed * Network.TICK, climb, GRAVITY, true,
+        return RushPath.of(level, Hitbox.ACTOR, from, new Vector2(dir).nor(), 6, speed * Network.TICK, climb, GRAVITY, true,
             Network.TICK);
     }
 
@@ -65,11 +65,11 @@ class RushPathTest {
             for (var level : List.of(ledge, wall.build(), pillar.build(), hole.build())) {
                 var path = path(level, 1, 0, new Vector2(1, 0), speed);
                 // Its footprint touches the tile, whose edge is at 4.5.
-                assertAt(4.25f, 0, 1, path.end());
-                assertEquals(3.25f, path.length(), 0.06f);
-                assertEquals(new GridPoint2(5, 0), RushPath.blocker(level, path.end(), new Vector2(1, 0), HOP));
+                assertAt(4.15f, 0, 1, path.end());
+                assertEquals(3.15f, path.length(), 0.06f);
+                assertEquals(new GridPoint2(5, 0), RushPath.blocker(level, Hitbox.ACTOR, path.end(), new Vector2(1, 0), HOP));
             }
-            assertAt(7.25f, 0, 1, path(Level.parse("P......."), 3, 0, new Vector2(1, 0), speed).end());
+            assertAt(7.15f, 0, 1, path(Level.parse("P......."), 3, 0, new Vector2(1, 0), speed).end());
         }
     }
 
@@ -82,8 +82,8 @@ class RushPathTest {
             assertTrue(path.length() < 6);
             // Still on its line, right under the wall, whose edge is at 2.5.
             assertEquals(0, dir.crs(path.end().x - 1, path.end().y), 1e-3f);
-            assertEquals(2.25f, path.end().y, 0.06f);
-            assertEquals(3, RushPath.blocker(level, path.end(), dir, HOP).y);
+            assertEquals(2.15f, path.end().y, 0.06f);
+            assertEquals(3, RushPath.blocker(level, Hitbox.ACTOR, path.end(), dir, HOP).y);
         }
     }
 
@@ -92,14 +92,14 @@ class RushPathTest {
         for (float speed : new float[]{12, 30}) {
             assertAt(7, 0, 2, path(Level.parse("P...1111"), 1, 0, new Vector2(1, 0), speed).end());
             assertAt(7, 0, Float.NaN, path(Level.parse("P..11..."), 1, 0, new Vector2(1, 0), speed).end());
-            assertAt(3.25f, 0, 1, path(Level.parse("P...2222"), 1, 0, new Vector2(1, 0), speed).end());
+            assertAt(3.15f, 0, 1, path(Level.parse("P...2222"), 1, 0, new Vector2(1, 0), speed).end());
             // One after the other is as high, but it hops each.
             assertAt(7, 0, 3, path(Level.parse("P..11222"), 1, 0, new Vector2(1, 0), speed).end());
         }
         // Who cannot hop only takes half steps.
         var level = Level.parse("P.aa1111");
         assertAt(7, 0, 2, path(level, new Vector3(1, 0, 1), new Vector2(1, 0), 12, Collision.STEP_UP).end());
-        assertAt(3.25f, 0, 1, path(Level.parse("P...1111"), new Vector3(1, 0, 1), new Vector2(1, 0), 12,
+        assertAt(3.15f, 0, 1, path(Level.parse("P...1111"), new Vector3(1, 0, 1), new Vector2(1, 0), 12,
             Collision.STEP_UP).end());
     }
 
@@ -113,17 +113,17 @@ class RushPathTest {
     @Test
     void nothingBlocksWhereItRanItsLength() {
         var level = Level.parse("P.........");
-        assertNull(RushPath.blocker(level, path(level, 1, 0, new Vector2(1, 0), 12).end(), new Vector2(1, 0), HOP));
+        assertNull(RushPath.blocker(level, Hitbox.ACTOR, path(level, 1, 0, new Vector2(1, 0), 12).end(), new Vector2(1, 0), HOP));
     }
 
     @Test
     void theTileMostInItsWayIsTheOneItRanInto() {
         // A lone pillar it only clips with its side, then a wall it runs into where two tiles meet.
         var level = Level.parse("........", "....3...", "P.......");
-        assertEquals(new GridPoint2(4, 1), RushPath.blocker(level, path(level, 1, 0.4f, new Vector2(1, 0), 12).end(),
+        assertEquals(new GridPoint2(4, 1), RushPath.blocker(level, Hitbox.ACTOR, path(level, 1, 0.4f, new Vector2(1, 0), 12).end(),
             new Vector2(1, 0), HOP));
         var wall = Level.parse("....3...", "....3...", "P...3...");
-        assertEquals(new GridPoint2(4, 1), RushPath.blocker(wall, path(wall, 1, 0.6f, new Vector2(1, 0), 12).end(),
+        assertEquals(new GridPoint2(4, 1), RushPath.blocker(wall, Hitbox.ACTOR, path(wall, 1, 0.6f, new Vector2(1, 0), 12).end(),
             new Vector2(1, 0), HOP));
     }
 
@@ -133,7 +133,7 @@ class RushPathTest {
         for (int angle = 0; angle < 360; angle += 3) {
             for (float speed : SPEEDS) {
                 var end = path(level, 4, 4, new Vector2(1, 0).setAngleDeg(angle), speed).end();
-                assertTrue(Collision.fits(level, end.x, end.y, end.z, 0), angle + " degrees at " + speed + ": " + end);
+                assertTrue(Collision.fits(level, Hitbox.ACTOR, end.x, end.y, end.z, 0), angle + " degrees at " + speed + ": " + end);
             }
         }
     }

@@ -2,7 +2,7 @@ package io.github.asdru22.fridium.systems.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.ArtefactAction;
 import io.github.asdru22.fridium.combat.Belongings;
@@ -56,7 +56,7 @@ class SlowFieldSystemTest {
     private final World world = new World()
         .addSystem(new SlowFieldSystem())
         .addSystem(new EffectRuleSystem())
-        .addSystem(new ChaseSystem(NavGrid.of(level)))
+        .addSystem(new ChaseSystem(new NavGrids(level)))
         .addSystem(new StrikeSystem(new SplittableRandom(1), hits))
         .addSystem(new SlamSystem(new SplittableRandom(1), level, hits))
         .addSystem(new PhysicsSystem(level))

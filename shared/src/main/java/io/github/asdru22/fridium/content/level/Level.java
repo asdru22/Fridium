@@ -10,6 +10,7 @@ import io.github.asdru22.fridium.content.props.PropDef;
 import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -324,13 +325,13 @@ public final class Level implements Ground {
     }
 
     @Override
-    public float floor(int tf, int tg, float f, float g, float half, float h) {
-        return inside(tf, tg) ? columns[index(tf, tg)].floor(f - tf, g - tg, half, h) : Float.NaN;
+    public float floor(int tf, int tg, float f, float g, float radius, float h) {
+        return inside(tf, tg) ? columns[index(tf, tg)].floor(f - tf, g - tg, radius, h) : Float.NaN;
     }
 
     @Override
-    public float ceiling(int tf, int tg, float f, float g, float half, float h) {
-        return inside(tf, tg) ? columns[index(tf, tg)].ceiling(f - tf, g - tg, half, h) : Float.NEGATIVE_INFINITY;
+    public float ceiling(int tf, int tg, float f, float g, float radius, float h) {
+        return inside(tf, tg) ? columns[index(tf, tg)].ceiling(f - tf, g - tg, radius, h) : Float.NEGATIVE_INFINITY;
     }
 
     /**
@@ -417,7 +418,7 @@ public final class Level implements Ground {
         int best = -1;
         float lowest = Float.POSITIVE_INFINITY;
         for (int i = 0; i < columns.length; i++) {
-            float h = Collision.stand(this, i % width, i / width);
+            float h = Collision.stand(this, Hitbox.ACTOR, i % width, i / width);
             if (!(h < lowest)) continue;
             best = i;
             lowest = h;

@@ -2,11 +2,6 @@ package io.github.asdru22.fridium.physics;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.components.control.WasdMovementComponent;
-import io.github.asdru22.fridium.components.physics.GravityComponent;
-import io.github.asdru22.fridium.components.physics.HopComponent;
-import io.github.asdru22.fridium.components.physics.JumpComponent;
-import io.github.asdru22.fridium.ecs.Entity;
 
 /**
  * How a hero moves: walking, jumping, gravity and collision with the {@link Ground}. The server runs it split across
@@ -19,14 +14,6 @@ public final class Movement {
     }
 
     /**
-     * Highest step, in blocks, the entity gets up without a jump on purpose: as high as its {@link HopComponent} hops,
-     * else what it walks up, {@link Collision#STEP_UP}. For pathfinding.
-     */
-    public static float climb(Entity e) {
-        return e.getComponent(HopComponent.class).map(HopComponent::maxStep).orElse(Collision.STEP_UP);
-    }
-
-    /**
      * Applies one input: walks along (moveF, moveG), a unit vector or zero, by setting the horizontal velocity, and
      * jumps if {@code jump}, a new press of the button: from the ground, or in the air while {@code air} leaves one of
      * its {@link Params#airJumps}. Standing on the ground gives them all back.
@@ -35,7 +22,7 @@ public final class Movement {
                              AirJumps air, Params p) {
         vel.x = moveF * p.speed();
         vel.y = moveG * p.speed();
-        boolean grounded = Collision.onGround(level, pos);
+        boolean grounded = Collision.onGround(level, p.body(), pos);
         if (grounded) air.used = 0;
         if (!jump || p.jumpSpeed() <= 0) return;
         if (!grounded) {
@@ -49,9 +36,10 @@ public final class Movement {
      * Pulls the velocity down by {@code gravity}, then moves through the level with {@link Collision#move}. One that
      * {@code falls} drops off edges; one that does not sticks to the ground.
      */
-    public static void integrate(Ground level, Vector3 pos, Vector3 vel, float dt, float gravity, boolean falls) {
+    public static void integrate(Ground level, Hitbox body, Vector3 pos, Vector3 vel, float dt, float gravity,
+                                 boolean falls) {
         vel.z -= gravity * dt;
-        Collision.move(level, pos, vel, dt, falls);
+        Collision.move(level, body, pos, vel, dt, falls);
     }
 
     /**
@@ -65,24 +53,16 @@ public final class Movement {
             vel.x = dash.x;
             vel.y = dash.y;
         }
-        integrate(level, pos, vel, dt, p.gravity(), true);
+        integrate(level, p.body(), pos, vel, dt, p.gravity(), true);
     }
 
     /**
      * What an entity moves with, in tiles per second and tiles per second squared; 0 for a part it lacks.
+     * {@link io.github.asdru22.fridium.components.physics.Movers#of} reads them off one.
      *
      * @param airJumps jumps it may make in the air before it lands again
+     * @param body     what has to fit where it goes
      */
-    public record Params(float speed, float jumpSpeed, int airJumps, float gravity) {
-        /**
-         * From the entity's {@link WasdMovementComponent}, {@link JumpComponent} and {@link GravityComponent}.
-         */
-        public static Params of(Entity e) {
-            return new Params(
-                e.getComponent(WasdMovementComponent.class).map(w -> w.speed).orElse(0f),
-                e.getComponent(JumpComponent.class).map(j -> j.speed).orElse(0f),
-                e.getComponent(JumpComponent.class).map(j -> j.airJumps).orElse(0),
-                e.getComponent(GravityComponent.class).map(GravityComponent::accel).orElse(0f));
-        }
+    public record Params(float speed, float jumpSpeed, int airJumps, float gravity, Hitbox body) {
     }
 }

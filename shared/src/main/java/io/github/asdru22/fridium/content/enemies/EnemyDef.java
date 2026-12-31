@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.content.loot.LootTable;
 import io.github.asdru22.fridium.content.progression.XpDrop;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
 import java.util.Map;
@@ -63,6 +64,13 @@ public record EnemyDef(String id,
      */
     static EnemyBuilder builder(String id) {
         return new EnemyBuilder(id);
+    }
+
+    /**
+     * Its body: as much larger than others' as it is drawn.
+     */
+    public Hitbox hitbox() {
+        return Hitbox.ACTOR.scaled(scale);
     }
 
     /**

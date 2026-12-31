@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.ai;
 
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -42,7 +42,7 @@ class ScoutShotTest {
     void theScoutHitsFromAfarWithAStone() {
         var rng = new SplittableRandom(1);
         var hits = new HitResolver(rng, LEVEL);
-        var nav = NavGrid.of(LEVEL);
+        var nav = new NavGrids(LEVEL);
         world.addSystem(new ChaseSystem(nav, hits))
             .addSystem(new StrikeSystem(rng, hits))
             .addSystem(new PhysicsSystem(LEVEL))

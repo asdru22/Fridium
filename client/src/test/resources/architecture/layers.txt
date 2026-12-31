@@ -33,10 +33,6 @@ net.sync.BossField uses content.enemies.Enemies, of a higher layer
 net.sync.CoinAmountField uses text.Text, of a higher layer
 net.sync.DomeField uses content.DomeLook, of a higher layer
 net.sync.EffectsField uses content.effects.EffectDef, of a higher layer
-physics.Movement uses components.control.WasdMovementComponent, of a higher layer
-physics.Movement uses components.physics.GravityComponent, of a higher layer
-physics.Movement uses components.physics.HopComponent, of a higher layer
-physics.Movement uses components.physics.JumpComponent, of a higher layer
 progression.Progress uses content.progression.LevelCurve, of a higher layer
 stats.Loadout uses combat.Perk, of a higher layer
 stats.Loadout uses content.enchantments.EnchantmentDef, of a higher layer

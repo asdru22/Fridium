@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.physics.GravityComponent;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.Optional;
 
@@ -30,18 +31,18 @@ record HookArc(Vector2 dir, float speed, float lift, int ticks) {
     private static final float INSIDE = 0.05f;
 
     /**
-     * The jump of a hero at {@code pos}, whose hook holds the side of {@code tile} at {@code held}, onto a top at most
+     * The jump of a hero of {@code body} at {@code pos}, whose hook holds the side of {@code tile} at {@code held}, onto a top at most
      * {@code climb} blocks higher than the ground below the hero. Empty for a higher block, one without room for the hero
      * on it, as under a barrier, and one the hero is under, as a tree's leaves.
      */
-    static Optional<HookArc> of(Ground level, Vector3 pos, Vector3 held, GridPoint2 tile, float climb) {
-        float ground = Collision.ground(level, pos.x, pos.y, pos.z);
-        float f = inside(held.x, tile.x), g = inside(held.y, tile.y);
-        float top = level.floor(tile.x, tile.y, f, g, Collision.RADIUS, ground + climb + Collision.EPSILON);
+    static Optional<HookArc> of(Ground level, Hitbox body, Vector3 pos, Vector3 held, GridPoint2 tile, float climb) {
+        float ground = Collision.ground(level, body, pos.x, pos.y, pos.z);
+        float f = inside(body, held.x, tile.x), g = inside(body, held.y, tile.y);
+        float top = level.floor(tile.x, tile.y, f, g, body.radius(), ground + climb + Collision.EPSILON);
         // Not NaN either, for a tile with no top that low.
         if (!(top > ground + Collision.STEP_UP)) return Optional.empty();
-        if (!Collision.fits(level, f, g, top, 0)
-            || Collision.headroom(level, pos.x, pos.y, pos.z) < top + Collision.HEIGHT) return Optional.empty();
+        if (!Collision.fits(level, body, f, g, top, 0)
+            || Collision.headroom(level, body, pos.x, pos.y, pos.z) < top + body.height()) return Optional.empty();
 
         float rise = Math.max(0, top - pos.z);
         float lift = (float) Math.sqrt(2 * GravityComponent.ACTOR * (rise + OVER));
@@ -55,17 +56,17 @@ record HookArc(Vector2 dir, float speed, float lift, int ticks) {
         var way = new Vector2(f - pos.x, g - pos.y);
         float length = way.len();
         way.nor();
-        float before = Math.clamp(HookSystem.distance(pos, way, tile, 0.5f), 0, length);
+        float before = Math.clamp(HookSystem.distance(body, pos, way, tile, 0.5f), 0, length);
         // Fast enough for the whole way in all its time, and for what is over the block in the time it is up there.
         float speed = Math.max(length / ticks, (length - before) / (ticks - up)) / Network.TICK;
         return Optional.of(new HookArc(way, speed, lift, ticks));
     }
 
     /**
-     * Where a body that came to {@code tile} at {@code at}, on one axis, fits on it: as near as it can.
+     * Where {@code body}, which came to {@code tile} at {@code at}, on one axis, fits on it: as near as it can.
      */
-    private static float inside(float at, int tile) {
-        float room = 0.5f - Collision.RADIUS - INSIDE;
+    private static float inside(Hitbox body, float at, int tile) {
+        float room = 0.5f - body.radius() - INSIDE;
         return Math.clamp(at, tile - room, tile + room);
     }
 }

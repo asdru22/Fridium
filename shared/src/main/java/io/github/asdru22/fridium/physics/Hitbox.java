@@ -5,7 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 
 /**
  * The body of a creature: an upright cylinder, its feet at the entity's position. What reaches it is measured to its
- * nearest point, the same up and down as along the floor.
+ * nearest point, the same up and down as along the floor. It is also what fits through a gap ({@link Collision}).
  *
  * @param radius tiles from its middle to its side
  * @param height tiles from its feet to its top
@@ -15,6 +15,10 @@ public record Hitbox(float radius, float height) {
      * Heroes, pets and mobs of normal size.
      */
     public static final Hitbox ACTOR = new Hitbox(0.35f, 1);
+    /**
+     * What lies around, such as items and coins: nothing hits it, but it falls and lands like a body.
+     */
+    public static final Hitbox THING = new Hitbox(0.25f, 1);
 
     /**
      * That of a creature {@code times} as large.

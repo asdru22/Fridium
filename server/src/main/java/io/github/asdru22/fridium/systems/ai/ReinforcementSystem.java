@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.ai.AttackChance;
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.TimeStop;
 import io.github.asdru22.fridium.components.ai.CalledComponent;
@@ -16,6 +17,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
+import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
@@ -25,7 +27,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
-import io.github.asdru22.fridium.physics.Movement;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +48,7 @@ public final class ReinforcementSystem implements GameSystem {
     private static final float FROM_HEROES = 3;
 
     private final Level level;
-    private final NavGrid nav;
+    private final NavGrids grids;
     private final SplittableRandom rng;
     /**
      * Who calls this tick, dealt with after iterating: they spawn mobs.
@@ -55,9 +56,9 @@ public final class ReinforcementSystem implements GameSystem {
     private final List<Entity> calling = new ArrayList<>();
     private final Array<Vector2> path = new Array<>();
 
-    public ReinforcementSystem(Level level, NavGrid nav, SplittableRandom rng) {
+    public ReinforcementSystem(Level level, NavGrids grids, SplittableRandom rng) {
         this.level = level;
-        this.nav = nav;
+        this.grids = grids;
         this.rng = rng;
     }
 
@@ -121,7 +122,7 @@ public final class ReinforcementSystem implements GameSystem {
         var call = mob.getComponent(ReinforcementsComponent.class).orElseThrow();
         var grown = mob.getComponent(GrownComponent.class).orElse(new GrownComponent(MobGrowth.NONE, false));
         var pos = mob.getComponent(TransformComponent.class).orElseThrow().pos;
-        var places = places(world, pos, Movement.climb(mob));
+        var places = places(world, grids.of(call.call.who().hitbox()), pos, Movers.climb(mob));
         for (int left = missing(world, mob, call); left > 0; left--) {
             // More than one on a tile only where there is nowhere else: they push each other apart.
             var at = places.size() > 1 ? places.remove(rng.nextInt(places.size())) : places.getFirst();
@@ -135,10 +136,11 @@ public final class ReinforcementSystem implements GameSystem {
     }
 
     /**
-     * Where they may appear around {@code from}: tiles within {@link #AROUND} with a way to it and back, so not on top of
-     * a tree, away from heroes if there are any such; the very spot of the caller if there is none.
+     * Where they may appear around {@code from}: tiles within {@link #AROUND} where they fit, by {@code nav}, with a way
+     * to it and back, so not on top of a tree, away from heroes if there are any such; the very spot of the caller if
+     * there is none.
      */
-    private List<Vector3> places(World world, Vector3 from, float climb) {
+    private List<Vector3> places(World world, NavGrid nav, Vector3 from, float climb) {
         var heroes = heroes(world);
         int homeF = NavGrid.tile(from.x), homeG = NavGrid.tile(from.y);
         var any = new ArrayList<Vector3>();

@@ -1,7 +1,7 @@
 package io.github.asdru22.fridium.systems.ai;
 
 import com.badlogic.gdx.math.Vector2;
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -41,7 +41,7 @@ class InvisibilityTest {
     private final World world = new World()
         .addSystem(new EffectRuleSystem())
         .addSystem(new AggroSystem())
-        .addSystem(new ChaseSystem(NavGrid.of(LEVEL)))
+        .addSystem(new ChaseSystem(new NavGrids(LEVEL)))
         .addSystem(new StrikeSystem(new SplittableRandom(2), hits));
 
     private Entity hero(float f, float g) {

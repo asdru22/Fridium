@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
@@ -26,6 +27,7 @@ import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.entities.Tombstone;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 import io.github.asdru22.fridium.systems.physics.HopSystem;
@@ -47,11 +49,12 @@ class LevelChangerTest {
      * A wall across, open only at its far end.
      */
     private final Level level = walled();
-    private final NavGrid nav = NavGrid.of(level);
+    private final NavGrids grids = new NavGrids(level);
+    private final NavGrid nav = grids.of(Hitbox.ACTOR);
     private final List<TileChange> told = new ArrayList<>();
-    private final LevelChanger changer = new LevelChanger(level, nav, told::add);
+    private final LevelChanger changer = new LevelChanger(level, grids, told::add);
     private final World world = new World()
-        .addSystem(new ChaseSystem(nav))
+        .addSystem(new ChaseSystem(grids))
         .addSystem(new HopSystem(level))
         .addSystem(new PhysicsSystem(level))
         .addSystem(new ProjectileSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))));
@@ -92,13 +95,13 @@ class LevelChangerTest {
 
     @Test
     void whoStandsBesideAFallingPillarStaysAndMayWalkIn() {
-        var beside = orc(3.2f, 1, Level.FLOOR_H);
+        var beside = orc(3.1f, 1, Level.FLOOR_H);
         ticks(1);
         var before = pos(beside).cpy();
         assertTrue(change(4, 1, FLOOR));
         ticks(10);
         assertEquals(before, pos(beside));
-        assertEquals(0, Collision.slide(level, pos(beside), 0.8f, 0));
+        assertEquals(0, Collision.slide(level, Hitbox.ACTOR, pos(beside), 0.8f, 0));
         assertEquals(1, told.size());
     }
 
@@ -117,11 +120,11 @@ class LevelChangerTest {
 
     @Test
     void rubbleHigherThanTheFloorLiftsNobodyBesideIt() {
-        var beside = orc(3.2f, 1, Level.FLOOR_H);
+        var beside = orc(3.1f, 1, Level.FLOOR_H);
         assertTrue(change(4, 1, Blocks.DIRT, Blocks.HALF_GRASS));
         ticks(5);
         assertEquals(Level.FLOOR_H, pos(beside).z);
-        assertEquals(0, Collision.slide(level, pos(beside), 0.8f, 0), "a half step up");
+        assertEquals(0, Collision.slide(level, Hitbox.ACTOR, pos(beside), 0.8f, 0), "a half step up");
     }
 
     @Test
@@ -203,13 +206,19 @@ class LevelChangerTest {
 
     @Test
     void theGridIsWhatItWouldBeMadeAnew() {
+        var bodies = List.of(Hitbox.ACTOR, Hitbox.ACTOR.scaled(1.7f), Hitbox.ACTOR.scaled(3));
+        // Made before the tiles change, so that they have to follow.
+        bodies.forEach(grids::of);
         change(4, 1, FLOOR);
         change(7, 7, Blocks.DIRT, Blocks.HALF_GRASS);
-        var anew = NavGrid.of(level);
-        for (float f = 0; f < 9; f += 0.5f) for (float g = 0; g < 12; g += 0.5f) {
-            assertEquals(anew.height(f, g), nav.height(f, g));
-            for (float df = -0.5f; df <= 0.5f; df += 0.5f) for (float dg = -0.5f; dg <= 0.5f; dg += 0.5f)
-                assertEquals(anew.canStep(f, g, f + df, g + dg, 0.5f), nav.canStep(f, g, f + df, g + dg, 0.5f));
+        for (var body : bodies) {
+            NavGrid anew = NavGrid.of(level, body), followed = grids.of(body);
+            for (float f = 0; f < 9; f += 0.5f) for (float g = 0; g < 12; g += 0.5f) {
+                assertEquals(anew.height(f, g), followed.height(f, g));
+                for (float df = -0.5f; df <= 0.5f; df += 0.5f) for (float dg = -0.5f; dg <= 0.5f; dg += 0.5f)
+                    assertEquals(anew.canStep(f, g, f + df, g + dg, 0.5f),
+                        followed.canStep(f, g, f + df, g + dg, 0.5f));
+            }
         }
         var path = new Array<Vector2>();
         assertTrue(nav.findPath(new Vector3(3, 1, 1), new Vector3(5, 1, 1), 0.5f, path));

@@ -19,7 +19,7 @@ public final class Standing {
      * The highest ground at ({@code f}, {@code g}).
      */
     public static Vector3 ground(Ground level, float f, float g) {
-        return new Vector3(f, g, Collision.highestGround(level, f, g));
+        return new Vector3(f, g, Collision.highestGround(level, Hitbox.ACTOR, f, g));
     }
 
     /**
@@ -31,7 +31,7 @@ public final class Standing {
         for (int i = 0; i <= steps; i++) {
             float share = (float) i / steps;
             var next = ground(level, at.x + (toward.x - at.x) * share, at.y + (toward.y - at.y) * share);
-            if (Collision.fits(level, next.x, next.y, next.z, 0)) return next;
+            if (Collision.fits(level, Hitbox.ACTOR, next.x, next.y, next.z, 0)) return next;
         }
         return null;
     }

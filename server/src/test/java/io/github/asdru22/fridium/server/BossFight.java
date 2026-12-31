@@ -279,8 +279,9 @@ final class BossFight {
     }
 
     private boolean free(Vector3 at, Vector2 dir) {
-        for (float d = 0.3f; d <= 0.9f; d += 0.3f) for (float side = -0.3f; side <= 0.3f; side += 0.3f) {
-            // As wide as its body, or it would stick to corners.
+        float wide = Hitbox.ACTOR.radius();
+        // As wide as its body, or it would stick to corners.
+        for (float d = 0.3f; d <= 0.9f; d += 0.3f) for (float side : new float[]{-wide, 0, wide}) {
             int f = Ground.tile(at.x + dir.x * d - dir.y * side), g = Ground.tile(at.y + dir.y * d + dir.x * side);
             if (!level.inside(f, g) || level.closed(f, g) || level.top(f, g) > at.z + 0.6f) return false;
         }

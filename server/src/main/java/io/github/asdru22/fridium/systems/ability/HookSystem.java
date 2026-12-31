@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.ability.HookComponent.Phase;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.abilities.HookAbility;
@@ -19,6 +20,7 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +62,7 @@ public final class HookSystem implements GameSystem {
      * Runs {@code hook} for a tick; true once its hero has it back.
      */
     private boolean over(World world, Entity hero, HookComponent hook, Vector3 pos, float delta) {
-        if (hook.end == null) aim(hook, pos);
+        if (hook.end == null) aim(hook, HitboxComponent.of(hero), pos);
         float step = HookAbility.THROW_SPEED * delta / Math.max(hook.length, CLEAR);
         switch (hook.phase) {
             case OUT -> {
@@ -83,8 +85,8 @@ public final class HookSystem implements GameSystem {
      * Finds out where {@code hook} flies. It leaves at the same height over the ground from a hero in mid-jump, so that
      * jumping does not throw it over the block aimed at.
      */
-    private void aim(HookComponent hook, Vector3 pos) {
-        var path = HookPath.of(level, hand(pos, Collision.ground(level, pos.x, pos.y, pos.z)), hook.dir,
+    private void aim(HookComponent hook, Hitbox body, Vector3 pos) {
+        var path = HookPath.of(level, hand(pos, Collision.ground(level, body, pos.x, pos.y, pos.z)), hook.dir,
             hook.reach);
         hook.end = path.end();
         hook.length = path.length();
@@ -109,8 +111,9 @@ public final class HookSystem implements GameSystem {
         var way = new Vector2(hook.end.x - pos.x, hook.end.y - pos.y);
         float length = way.len();
         way.nor();
-        float distance = (hook.tile == null ? room(pos, way, length)
-            : Math.min(length, distance(pos, way, hook.tile, hook.half))) - CLEAR;
+        var body = HitboxComponent.of(hero);
+        float distance = (hook.tile == null ? room(body, pos, way, length)
+            : Math.min(length, distance(body, pos, way, hook.tile, hook.half))) - CLEAR;
         if (hero.hasComponent(DashComponent.class)) return false;
         var arc = arc(hero, hook, pos);
         if (arc.isEmpty() && distance < CLEAR) return false;
@@ -134,17 +137,17 @@ public final class HookSystem implements GameSystem {
         if (hook.tile == null) return Optional.empty();
         float climb = 0;
         for (var upgrade : HookUpgrade.of(hero)) climb = Math.max(climb, upgrade.climb());
-        return climb > 0 ? HookArc.of(level, pos, hook.end, hook.tile, climb) : Optional.empty();
+        return climb > 0 ? HookArc.of(level, HitboxComponent.of(hero), pos, hook.end, hook.tile, climb) : Optional.empty();
     }
 
     /**
-     * How far along {@code way}, a unit vector, and at most {@code length} tiles a hero at {@code pos} has room to stand:
+     * How far along {@code way}, a unit vector, and at most {@code length} tiles a hero of {@code body} at {@code pos} has room to stand:
      * short of a hole, an invisible wall and the edge of the map. 0 if nowhere.
      */
-    private float room(Vector3 pos, Vector2 way, float length) {
-        float ground = Collision.ground(level, pos.x, pos.y, pos.z);
+    private float room(Hitbox body, Vector3 pos, Vector2 way, float length) {
+        float ground = Collision.ground(level, body, pos.x, pos.y, pos.z);
         for (float at = length; at > 0; at -= CLEAR)
-            if (Collision.fits(level, pos.x + way.x * at, pos.y + way.y * at, ground, Collision.STEP_UP)) return at;
+            if (Collision.fits(level, body, pos.x + way.x * at, pos.y + way.y * at, ground, Collision.STEP_UP)) return at;
         return 0;
     }
 
@@ -156,15 +159,16 @@ public final class HookSystem implements GameSystem {
     }
 
     /**
-     * Tiles an actor at {@code pos} goes along {@code dir}, a unit vector toward {@code tile}, until it touches the block
+     * Tiles an actor of {@code body} at {@code pos} goes along {@code dir}, a unit vector toward {@code tile}, until it touches the block
      * on it that is {@code half} tiles to each side.
      */
-    static float distance(Vector3 pos, Vector2 dir, GridPoint2 tile, float half) {
-        return Math.max(distance(pos.x, dir.x, tile.x, half), distance(pos.y, dir.y, tile.y, half));
+    static float distance(Hitbox body, Vector3 pos, Vector2 dir, GridPoint2 tile, float half) {
+        return Math.max(distance(body, pos.x, dir.x, tile.x, half),
+            distance(body, pos.y, dir.y, tile.y, half));
     }
 
-    private static float distance(float pos, float dir, int tile, float half) {
+    private static float distance(Hitbox body, float pos, float dir, int tile, float half) {
         return dir == 0 ? Float.NEGATIVE_INFINITY
-            : (tile - Math.copySign(half + Collision.RADIUS, dir) - pos) / dir;
+            : (tile - Math.copySign(half + body.radius(), dir) - pos) / dir;
     }
 }

@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.net;
 
-import io.github.asdru22.fridium.ai.NavGrid;
+import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Slam;
@@ -47,7 +47,7 @@ class SlamWarningTest {
         var level = Level.parse("P......");
         var outbox = new RecordingOutbox(1);
         var world = new World()
-            .addSystem(new ChaseSystem(NavGrid.of(level)))
+            .addSystem(new ChaseSystem(new NavGrids(level)))
             .addSystem(new SlamSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))))
             .addSystem(new SnapshotSystem(outbox));
         var mob = EnemySpawner.spawn(world, Enemies.ORC, 1, 0);

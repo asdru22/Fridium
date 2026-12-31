@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.systems.physics;
 import io.github.asdru22.fridium.combat.Pace;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.StopsOnLandingComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -35,9 +36,10 @@ public final class PhysicsSystem implements GameSystem {
                 vel.v.z -= accel * passed;
                 t.pos.mulAdd(vel.v, passed);
             } else {
-                Movement.integrate(level, t.pos, vel.v, delta, accel, gravity.isPresent());
+                var body = HitboxComponent.of(e);
+                Movement.integrate(level, body, t.pos, vel.v, delta, accel, gravity.isPresent());
                 if (e.hasComponent(StopsOnLandingComponent.class) && vel.v.z <= 0
-                    && t.pos.z <= Collision.ground(level, t.pos.x, t.pos.y, t.pos.z)) {
+                    && t.pos.z <= Collision.ground(level, body, t.pos.x, t.pos.y, t.pos.z)) {
                     vel.v.x = 0;
                     vel.v.y = 0;
                 }
