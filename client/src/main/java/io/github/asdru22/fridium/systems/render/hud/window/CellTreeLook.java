@@ -5,9 +5,9 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.content.skills.Archetype;
 import io.github.asdru22.fridium.content.skills.SkillNode;
+import io.github.asdru22.fridium.render.ArchetypeLooks;
 import io.github.asdru22.fridium.render.Palette;
 import io.github.asdru22.fridium.render.PixelFont;
-import io.github.asdru22.fridium.render.RoleLooks;
 import io.github.asdru22.fridium.render.SkillFrames;
 import io.github.asdru22.fridium.strings.Txt;
 import io.github.asdru22.fridium.systems.render.hud.ItemTooltip;
@@ -126,7 +126,7 @@ final class CellTreeLook implements TreeLook {
     @Override
     public void drawBehind(int left, int top) {
         for (var band : bands) {
-            var tint = RoleLooks.tint(band.archetype().role());
+            var tint = ArchetypeLooks.tint(band.archetype());
             canvas.fill(tint, left + colX(band.first()), top - height(), (band.last() - band.first() + 1) * COL_PITCH,
                 height());
             // Skills outside the band, in the spine's columns, tint their own cells.
