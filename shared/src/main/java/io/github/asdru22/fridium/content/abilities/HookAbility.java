@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.HookComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -64,23 +65,30 @@ public final class HookAbility implements Ability {
      * Refused in the middle of a dash: the pull would replace it, and it would then never land.
      */
     @Override
-    public Optional<Outcome> refuse(World world, Entity caster, Vector2 target) {
+    public Optional<Outcome> refuse(World world, Entity caster, Vector3 target) {
         if (caster.hasComponent(HookComponent.class) || caster.hasComponent(DashComponent.class))
             return Optional.of(Outcome.ON_COOLDOWN);
         boolean near = caster.getComponent(TransformComponent.class)
-            .map(t -> target.dst(t.pos.x, t.pos.y) < NEAREST).orElse(false);
+            .map(t -> target.dst(t.pos) < NEAREST || way(t.pos, target).isZero(1e-3f)).orElse(false);
         return near ? Optional.of(Outcome.TOO_CLOSE) : Optional.empty();
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         caster.getComponent(TransformComponent.class).ifPresent(t -> {
-            var way = new Vector2(target).sub(t.pos.x, t.pos.y);
+            var way = way(t.pos, target);
             float reach = Math.min(way.len(), RANGE);
             way.nor();
             caster.addComponent(HookComponent.class, new HookComponent(way, reach));
             caster.getComponent(FacingComponent.class).ifPresent(f -> f.faceWorld(way));
         });
+    }
+
+    /**
+     * From {@code from} to {@code target} along the floor, which is how the hook flies; zero for one straight above.
+     */
+    private static Vector2 way(Vector3 from, Vector3 target) {
+        return new Vector2(target.x - from.x, target.y - from.y);
     }
 
     /**

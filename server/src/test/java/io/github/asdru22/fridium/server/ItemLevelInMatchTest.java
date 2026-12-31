@@ -89,7 +89,7 @@ class ItemLevelInMatchTest {
             assertEquals(2, floor(match).size());
 
             // One orc in 12 or so drops something.
-            party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(5, 1);
+            party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(5, 1, Level.FLOOR_H);
             var command = new Protocol.Command();
             command.line = "summon orc 20";
             for (int i = 0; i < 5; i++) match.handle(ANN, command);

@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.content.items;
 
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.ArtefactAction;
@@ -236,7 +237,7 @@ class ArtefactsTest {
         float before = walk.speed;
         assertEquals(3.7f, before, 1e-5f);
         Artefacts.SWIFT_FEATHER.activation().action().use(new ArtefactAction.Use(world, hits, new Targeting(), hero, "test",
-            new Vector2(), Strength.NONE));
+            new Vector3(), Strength.NONE));
         world.update(2.9f);
         assertEquals(before * 1.5f, walk.speed, 1e-5f);
         assertTrue(hero.getComponent(EffectsComponent.class).orElseThrow().has(Effects.SWIFT));

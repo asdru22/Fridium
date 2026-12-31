@@ -29,7 +29,14 @@ public final class FrontmostHover {
      * {@link #reset}.
      */
     public boolean offer(Vector3 pos) {
-        return offer(pos, view.depth(pos));
+        return offer(pos, view.depth(pos), 1);
+    }
+
+    /**
+     * As {@link #offer(Vector3)}, for a body drawn {@code size} times as large as its sprite.
+     */
+    public boolean offerSized(Vector3 pos, float size) {
+        return offer(pos, view.depth(pos), size);
     }
 
     /**
@@ -37,8 +44,12 @@ public final class FrontmostHover {
      * {@link io.github.asdru22.fridium.components.render.DrawDepthComponent} holds, so what looks in front wins.
      */
     public boolean offer(Vector3 pos, float depth) {
+        return offer(pos, depth, 1);
+    }
+
+    private boolean offer(Vector3 pos, float depth, float size) {
         view.toScreen(pos, screen);
-        if (!Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y)) return false;
+        if (!Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y, size)) return false;
         if (depth <= bestDepth) return false;
         bestDepth = depth;
         return true;

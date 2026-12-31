@@ -81,12 +81,11 @@ class VaseTest {
             .addSystem(new PhysicsSystem(level)).addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits))
             .addSystem(new KegSystem(level, hits)).addSystem(new BeamSystem(level, hits))
             .addSystem(new AttackInputSystem(new SplittableRandom(3), hits))
-            .addSystem(new HeavyArrowSystem(level, hits)).addSystem(new ArrowRainSystem(new SplittableRandom(4)))
+            .addSystem(new HeavyArrowSystem(level, hits)).addSystem(new ArrowRainSystem(level, new SplittableRandom(4)))
             .addSystem(new HurtingGroundSystem(hits));
         var aim = new AimComponent();
-        aim.target.set(8, 5);
+        aim.target.set(8, 5, Level.FLOOR_H);
         aim.dir.set(1, 0);
-        aim.ground = FLOOR;
         hero = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(5, 5, FLOOR))
             .addComponent(VelocityComponent.class, new VelocityComponent())
@@ -204,14 +203,14 @@ class VaseTest {
     void aBeamDoes() {
         hero.addComponent(RangedAttackComponent.class, new RangedAttackComponent(TestItems.BOW));
         hero.getComponent(AbilitiesComponent.class).orElseThrow().upgrade(new EternalLight(0.15, 0.2f, 15, 90));
-        Abilities.CHARGED_SHOT.cast(world, hero, new Vector2(8, 5));
+        Abilities.CHARGED_SHOT.cast(world, hero, new Vector3(8, 5, Level.FLOOR_H));
         pass(0.5f);
         assertBroke();
     }
 
     @Test
     void aHeavyArrowDoes() {
-        Abilities.HEAVY_ARROW.cast(world, hero, new Vector2(9, 5));
+        Abilities.HEAVY_ARROW.cast(world, hero, new Vector3(9, 5, Level.FLOOR_H));
         pass(HeavyArrowAbility.SECONDS - 0.1f);
         assertTrue(stands(), "not before it lands");
         pass(0.2f);
@@ -220,7 +219,7 @@ class VaseTest {
 
     @Test
     void aKegDoesWhenItBlows() {
-        Abilities.POWDER_KEG.cast(world, hero, new Vector2(7, 5));
+        Abilities.POWDER_KEG.cast(world, hero, new Vector3(7, 5, Level.FLOOR_H));
         pass(0.2f);
         assertTrue(stands());
         shoot(Projectiles.ARROW, hero, 5);

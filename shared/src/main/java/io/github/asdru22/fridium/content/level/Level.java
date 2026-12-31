@@ -370,11 +370,22 @@ public final class Level implements Ground {
     }
 
     /**
-     * Whether the point (f, g) at height {@code h} is in a block that an attack does something to, such as a vase.
+     * Height of the middle of the block that an attack does something to, such as a vase, which the point (f, g) at
+     * height {@code h} is in; NaN if it is in none.
      */
-    public boolean strikableAt(float f, float g, float h) {
+    public float strikableMiddle(float f, float g, float h) {
         int tf = Ground.tile(f), tg = Ground.tile(g);
-        return inside(tf, tg) && columns[index(tf, tg)].strikable(f - tf, g - tg, h);
+        return inside(tf, tg) ? columns[index(tf, tg)].strikableMiddle(f - tf, g - tg, h) : Float.NaN;
+    }
+
+    @Override
+    public float landing(float f, float g, float h) {
+        int tf = Ground.tile(f), tg = Ground.tile(g);
+        if (!inside(tf, tg)) return FLOOR_H;
+        // Nothing lands below the map.
+        float from = Math.max(h, Collision.EPSILON), top = blockTop(tf, tg, from);
+        float floor = Float.isFinite(top) ? top : floor(tf, tg, from);
+        return Float.isNaN(floor) ? FLOOR_H : floor;
     }
 
     /**

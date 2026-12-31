@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.artefacts.PlantTotem;
 import io.github.asdru22.fridium.combat.dashes.Passing;
 import io.github.asdru22.fridium.components.ability.DashComponent;
@@ -54,7 +54,7 @@ class AbilityStatsTest {
     @Test
     void dashPowerRaisesTheDamageDealtAndDescribed() {
         stats.with(Stat.DASH_POWER, 20);
-        Abilities.DASH.cast(world, caster, new Vector2(3, 0));
+        Abilities.DASH.cast(world, caster, new Vector3(3, 0, Level.FLOOR_H));
         var hits = assertInstanceOf(Passing.class, caster.getComponent(DashComponent.class).orElseThrow().hits);
         double dealt = hits.blow.hit().amount();
         assertEquals(DashAbility.DAMAGE * 1.2, dealt, 1e-9);
@@ -66,7 +66,7 @@ class AbilityStatsTest {
         stats.with(Stat.TOTEM_SECONDS, 4).with(Stat.TOTEM_HEALTH, 50).with(Stat.TOTEM_POWER, 20)
             .with(Stat.TOTEM_COUNT, 1);
         var def = Totems.SHIELD;
-        for (int i = 0; i < 3; i++) TOTEM.cast(world, caster, new Vector2());
+        for (int i = 0; i < 3; i++) TOTEM.cast(world, caster, new Vector3());
         world.removeDespawned();
         int[] standing = {0};
         world.eachEntity(TotemComponent.class, (e, totem) -> {

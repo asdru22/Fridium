@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.abilities.ArrowRainAbility;
+import io.github.asdru22.fridium.content.abilities.HeavyArrowAbility;
 import io.github.asdru22.fridium.content.abilities.RainUpgrade;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.totems.TotemBoost;
@@ -27,7 +28,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Server side: lands each {@link HeavyArrowComponent} once its time is up: hurts the foes in its circle and strikes its
+ * Server side: puts each {@link HeavyArrowComponent} on the floor below the point it was aimed at, lets players see it
+ * fall there, and lands it once its time is up: hurts the foes in its circle and strikes its
  * shooter's own things there ({@link StruckThings}), tells its
  * shooter's {@link RainUpgrade}s, as any rain does, drops the small arrows around it and plants the totem it becomes, in
  * place of the last one. Its shooter may have died by then. Add it before {@link ArrowRainSystem}.
@@ -37,6 +39,10 @@ public final class HeavyArrowSystem implements GameSystem {
     private final Level level;
     private final HitResolver hits;
     private final List<Entity> landing = new ArrayList<>();
+    /**
+     * Those players do not see fall yet.
+     */
+    private final List<Entity> starting = new ArrayList<>();
     /**
      * The hits of the arrow that lands, until each foe's is known.
      */
@@ -49,16 +55,28 @@ public final class HeavyArrowSystem implements GameSystem {
 
     @Override
     public void update(World world, float delta) {
-        world.eachEntity(HeavyArrowComponent.class, (e, arrow) -> {
+        world.eachEntity(HeavyArrowComponent.class, TransformComponent.class, (e, arrow, t) -> {
+            // The floor below the point aimed at, whatever becomes of it meanwhile.
+            t.pos.set(Standing.ground(level, t.pos));
             arrow.left -= delta;
             if (arrow.left <= 0) landing.add(e);
+            else if (!arrow.falls) starting.add(e);
         });
+        for (var e : starting) {
+            var arrow = e.getComponent(HeavyArrowComponent.class).orElseThrow();
+            arrow.falls = true;
+            HeavyArrowAbility.fall(world, arrow.shooter, at(e), arrow.left);
+        }
+        starting.clear();
         for (var e : landing) {
-            var pos = e.getComponent(TransformComponent.class).orElseThrow().pos;
-            land(world, e.getComponent(HeavyArrowComponent.class).orElseThrow(), Standing.ground(level, pos.x, pos.y));
+            land(world, e.getComponent(HeavyArrowComponent.class).orElseThrow(), at(e));
             world.despawn(e);
         }
         landing.clear();
+    }
+
+    private static Vector3 at(Entity e) {
+        return e.getComponent(TransformComponent.class).orElseThrow().pos;
     }
 
     private void land(World world, HeavyArrowComponent arrow, Vector3 at) {
@@ -79,9 +97,7 @@ public final class HeavyArrowSystem implements GameSystem {
             .map(stats -> (int) Math.round(stats.value(Stat.ARROW_RAIN_ARROWS))).orElse(0);
         if (around > 0) ArrowRainAbility.rain(world, shooter, at, arrow.reach.width(), around);
         StruckThings.strike(world, hits, shooter, arrow.reach.struck(hits, at, over));
-        var spot = new Vector2(at.x, at.y);
-        var stands = Standing.nearest(level, spot, shooter.getComponent(TransformComponent.class)
-            .map(t -> new Vector2(t.pos.x, t.pos.y)).orElse(spot));
+        var stands = Standing.nearest(level, at, shooter.getComponent(TransformComponent.class).map(t -> t.pos).orElse(at));
         if (stands != null) TotemSpawner.spawn(world, Totems.HEAVY_ARROW, shooter, Abilities.HEAVY_ARROW.id(),
             TotemBoost.of(shooter), stands.x, stands.y, stands.z);
     }

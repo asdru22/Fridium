@@ -80,7 +80,7 @@ A passive one gets its behaviour from a `Perk` (`.perk(...)`, or `.perks(level -
 `SummonPet`, `SlowField`):
 
 - `void use(ArtefactAction.Use use)`: `use.world()`, `use.hits()` (`HitResolver`), `use.targets()`, `use.user()`,
-  `use.aim()`, `use.strength()` (what the levels of the weapon and the artefact make of its damage and heals). Runs outside
+  `use.aim()` (the 3D point aimed at), `use.strength()` (what the levels of the weapon and the artefact make of its damage and heals). Runs outside
   world iteration, may spawn.
 - `args(StatsComponent, Strength)` for its description numbers.
 
@@ -192,8 +192,8 @@ a `Finder` is the hero, its luck and the `LootPlace` (item level, rarest allowed
 ## Abilities
 
 Interface `content/abilities/Ability` (`id()`, `manaCost(StatsComponent)`, `cooldown()` default 0,
-`cast(World, Entity caster, Vector2 target)`, `args(StatsComponent)`). Optional: `price(Entity caster)` when a cast may cost
-less than `manaCost` says (0 = free), `refuse(World, Entity caster, Vector2 target)` to turn a cast down before it is paid,
+`cast(World, Entity caster, Vector3 target)`, `args(StatsComponent)`). Optional: `price(Entity caster)` when a cast may cost
+less than `manaCost` says (0 = free), `refuse(World, Entity caster, Vector3 target)` to turn a cast down before it is paid,
 such as `Outcome.NO_TARGET` (a new `Outcome` also needs its text in `systems/net/CastResultText`). Examples: `ArrowRainAbility`,
 `LightBeamAbility`, `DashAbility`, `LeapAbility`, `EffectAbility`, all in `content/abilities/`.
 

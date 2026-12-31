@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.physics;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 
 /**
@@ -16,21 +15,21 @@ public final class Standing {
     }
 
     /**
-     * The highest ground at ({@code f}, {@code g}).
+     * Where what comes down onto {@code at} lies ({@link Ground#landing}).
      */
-    public static Vector3 ground(Ground level, float f, float g) {
-        return new Vector3(f, g, Collision.highestGround(level, Hitbox.ACTOR, f, g));
+    public static Vector3 ground(Ground level, Vector3 at) {
+        return new Vector3(at.x, at.y, level.landing(at.x, at.y, at.z));
     }
 
     /**
-     * The ground at {@code at}, or at the nearest place from there straight toward {@code toward} where a body has room:
-     * not inside a wall, nor outside the map. Null if there is none.
+     * The {@link #ground} of {@code at}, or of the nearest place from there straight toward {@code toward} where a body has
+     * room: not inside a wall, nor outside the map. Null if there is none.
      */
-    public static Vector3 nearest(Ground level, Vector2 at, Vector2 toward) {
+    public static Vector3 nearest(Ground level, Vector3 at, Vector3 toward) {
         int steps = Math.max(1, (int) Math.ceil(at.dst(toward) / STEP));
         for (int i = 0; i <= steps; i++) {
             float share = (float) i / steps;
-            var next = ground(level, at.x + (toward.x - at.x) * share, at.y + (toward.y - at.y) * share);
+            var next = ground(level, new Vector3(at).lerp(toward, share));
             if (Collision.fits(level, Hitbox.ACTOR, next.x, next.y, next.z, 0)) return next;
         }
         return null;

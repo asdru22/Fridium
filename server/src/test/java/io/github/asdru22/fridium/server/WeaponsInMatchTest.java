@@ -91,6 +91,7 @@ class WeaponsInMatchTest {
         input.attacks = 1;
         input.aimF = f;
         input.aimG = 1;
+        input.aimH = Level.FLOOR_H;
         Asks.input(match, ME, input);
         run(match, 0.1f);
         return newest(NetKind.HERO);

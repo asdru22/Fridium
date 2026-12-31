@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.server;
 
-import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.components.ai.CalledComponent;
 import io.github.asdru22.fridium.components.ai.ReinforcementsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -118,7 +117,7 @@ class MobGrowthInMatchTest {
     void aSummonedMobTakesTheGrowthOfItsRoomAndTheDummyNone() {
         var party = fresh();
         var match = match(party, DEPTH, PartySize.SOLO);
-        party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(new Vector2(2, 1));
+        party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(2, 1, Level.FLOOR_H);
         var before = mobs(match);
         for (var line : new String[]{"summon orc", "summon dummy"}) {
             var command = new Protocol.Command();
@@ -159,7 +158,7 @@ class MobGrowthInMatchTest {
         for (int depth : new int[]{1, 4, DEPTH}) {
             var party = fresh();
             var match = match(party, depth, PartySize.SOLO);
-            party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(new Vector2(2, 1));
+            party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(2, 1, Level.FLOOR_H);
             var command = new Protocol.Command();
             command.line = "summon orc_scout";
             match.handle(ANN, command);

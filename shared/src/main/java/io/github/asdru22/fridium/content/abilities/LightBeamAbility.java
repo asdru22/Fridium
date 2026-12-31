@@ -85,10 +85,10 @@ public final class LightBeamAbility implements Ability {
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         for (var upgrade : BeamUpgrade.of(caster)) upgrade.cast(caster);
         caster.getComponent(TransformComponent.class).ifPresent(t -> {
-            var dir = new Vector2(target).sub(t.pos.x, t.pos.y);
+            var dir = new Vector2(target.x - t.pos.x, target.y - t.pos.y);
             if (dir.isZero()) dir.set(1, 0);
             shoot(world, caster, dir.nor(), hit(caster, DAMAGE), 1);
         });
@@ -104,12 +104,13 @@ public final class LightBeamAbility implements Ability {
             float range = range(caster);
             int bounces = (int) Combat.stat(caster, Stat.LIGHT_BEAM_BOUNCES);
             // A bouncing bolt flies level, so the floor never stops it: it fizzles out its range from its last bounce.
-            // Any other slopes down just enough to reach the floor there on flat ground. Both tilt toward a target higher or
+            // Any other slopes down just enough to reach the floor there on flat ground. Both rise toward a target higher or
             // lower than the caster.
             var bolt = Projectiles.LIGHT_BEAM.scaled(scale).bouncing(bounces).reaching(range);
-            float lift = (bounces > 0 ? 0 : -Launch.HEIGHT / range * SPEED) + caster.getComponent(AimComponent.class)
-                .map(aim -> Launch.tilt(t.pos, aim, SPEED, range)).orElse(0f);
-            var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, lift);
+            float flat = bounces > 0 ? 0 : -Launch.HEIGHT / range * SPEED;
+            float rise = caster.getComponent(AimComponent.class)
+                .map(aim -> Launch.rise(t.pos, aim, SPEED, range, bolt.gravity(), flat)).orElse(flat);
+            var vel = new Vector3(dir.x * SPEED, dir.y * SPEED, rise);
             ProjectileSpawner.spawn(world, bolt, caster, Launch.start(t.pos, dir), vel, new Vector2(dir),
                     Combat.stat(caster, Stat.KNOCKBACK), hit)
                 .getComponent(ProjectileComponent.class).ifPresent(shot -> {

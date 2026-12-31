@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
@@ -14,11 +13,10 @@ import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
-import io.github.asdru22.fridium.physics.ReachShape.Oval;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +41,7 @@ public final class JudgementAbility implements Ability {
      * Farthest the marked foe can be from the caster, in tiles.
      */
     public static final float RANGE = 8;
+    private static final ReachShape AIM = new Sphere(AIM_RADIUS);
     private static final double COST = 25;
 
     @Override
@@ -65,12 +64,12 @@ public final class JudgementAbility implements Ability {
     }
 
     @Override
-    public Optional<Outcome> refuse(World world, Entity caster, Vector2 target) {
+    public Optional<Outcome> refuse(World world, Entity caster, Vector3 target) {
         return foe(world, caster, target).isPresent() ? Optional.empty() : Optional.of(Outcome.NO_TARGET);
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         foe(world, caster, target).ifPresent(foe -> mark(caster, foe));
     }
 
@@ -108,22 +107,19 @@ public final class JudgementAbility implements Ability {
     /**
      * The foe a cast at {@code target} would mark, if any.
      */
-    private static Optional<Entity> foe(World world, Entity caster, Vector2 target) {
+    private static Optional<Entity> foe(World world, Entity caster, Vector3 target) {
         var at = caster.getComponent(TransformComponent.class);
         if (at.isEmpty()) return Optional.empty();
-        var from = at.get().pos;
-        // The cursor says nothing about height yet.
-        return foes(world, caster, new Vector3(target.x, target.y, from.z), new Oval(AIM_RADIUS, Float.POSITIVE_INFINITY))
-            .filter(foe -> Vector2.dst(from.x, from.y, position(foe).x, position(foe).y) <= RANGE)
-            .min(Comparator.comparingDouble(foe -> Vector2.dst2(target.x, target.y, position(foe).x, position(foe).y)));
+        var from = HitboxComponent.middle(caster, at.get().pos);
+        return foes(world, caster, target, AIM).filter(foe -> Targeting.gap(foe, from).length() <= RANGE)
+            .min(Targeting.nearestTo(target));
     }
 
     /**
      * The living foe of {@code caster} nearest {@code at} that can be marked: within {@code reach} of it and not hidden.
      */
     public static Optional<Entity> nearestFoe(World world, Entity caster, Vector3 at, ReachShape reach) {
-        return foes(world, caster, at, reach).min(Comparator.comparingDouble(foe ->
-            HitboxComponent.middle(foe, position(foe)).dst2(at)));
+        return foes(world, caster, at, reach).min(Targeting.nearestTo(at));
     }
 
     /**
@@ -137,9 +133,5 @@ public final class JudgementAbility implements Ability {
             if (foe.hasComponent(EffectsComponent.class)) near.add(foe);
         });
         return near.stream();
-    }
-
-    private static Vector3 position(Entity foe) {
-        return foe.getComponent(TransformComponent.class).orElseThrow().pos;
     }
 }

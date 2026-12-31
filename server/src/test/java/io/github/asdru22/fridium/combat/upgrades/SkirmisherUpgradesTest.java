@@ -73,7 +73,7 @@ class SkirmisherUpgradesTest {
         return new World().addSystem(new EffectRuleSystem()).addSystem(new ReturningArrowSystem())
             .addSystem(new PhysicsSystem(level)).addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits))
             .addSystem(new KeptArrowSystem(hits))
-            .addSystem(new ArrowRainSystem(new SplittableRandom(3))).addSystem(new HurtingGroundSystem(hits))
+            .addSystem(new ArrowRainSystem(level, new SplittableRandom(3))).addSystem(new HurtingGroundSystem(hits))
             .addSystem(new HitReactionSystem(level)).addSystem(new EffectSystem()).addSystem(new AreaFlashSystem());
     }
 
@@ -362,7 +362,7 @@ class SkirmisherUpgradesTest {
             assertEquals(full * (1 - 0.1 * Math.min(hit, 5)), Abilities.LIGHT_BEAM.price(archer), 1e-4, hit + " hits");
             pass(0.3f);
         }
-        Abilities.LIGHT_BEAM.cast(world, archer, new Vector2(1, 15));
+        Abilities.LIGHT_BEAM.cast(world, archer, new Vector3(1, 15, Level.FLOOR_H));
         assertEquals(full, Abilities.LIGHT_BEAM.price(archer), 1e-6);
         hits.land(archer, foe, Combat.abilityHit(archer, 1), new Vector2(1, 0), 0);
         assertEquals(full, Abilities.LIGHT_BEAM.price(archer), 1e-6, "only hits of the weapon count");

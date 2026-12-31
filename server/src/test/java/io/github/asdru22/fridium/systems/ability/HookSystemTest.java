@@ -80,7 +80,7 @@ class HookSystemTest {
      * Throws the hook of {@code hero} toward (f, g) and waits until it has it back. Returns the farthest the hook got.
      */
     private float hook(Entity hero, float f, float g) {
-        HOOK.cast(world, hero, new Vector2(f, g));
+        HOOK.cast(world, hero, new Vector3(f, g, Level.FLOOR_H));
         var from = new Vector3(pos(hero));
         float farthest = 0;
         for (int i = 0; i < 120 && hero.hasComponent(HookComponent.class); i++) {
@@ -221,9 +221,9 @@ class HookSystemTest {
     void isRefusedForACursorRightBesideTheHero() {
         level(Blocks.GRASS);
         var hero = actor(Team.HEROES, 2, ROW);
-        assertEquals(Optional.of(Outcome.TOO_CLOSE), HOOK.refuse(world, hero, new Vector2(2, ROW)));
-        assertEquals(Optional.of(Outcome.TOO_CLOSE), HOOK.refuse(world, hero, new Vector2(2.9f, ROW)));
-        assertEquals(Optional.empty(), HOOK.refuse(world, hero, new Vector2(3.1f, ROW)));
+        assertEquals(Optional.of(Outcome.TOO_CLOSE), HOOK.refuse(world, hero, new Vector3(2, ROW, Level.FLOOR_H)));
+        assertEquals(Optional.of(Outcome.TOO_CLOSE), HOOK.refuse(world, hero, new Vector3(2.9f, ROW, Level.FLOOR_H)));
+        assertEquals(Optional.empty(), HOOK.refuse(world, hero, new Vector3(3.1f, ROW, Level.FLOOR_H)));
     }
 
     @Test
@@ -247,7 +247,7 @@ class HookSystemTest {
     void pullsFromWhereTheHeroWalkedMeanwhile() {
         level(Blocks.GRASS, Blocks.WALL);
         var hero = actor(Team.HEROES, 1, ROW);
-        HOOK.cast(world, hero, new Vector2(BLOCK, ROW));
+        HOOK.cast(world, hero, new Vector3(BLOCK, ROW, Level.FLOOR_H));
         world.update(Network.TICK);
         pos(hero).add(0, 0.5f, 0);
         while (hero.hasComponent(HookComponent.class)) world.update(Network.TICK);
@@ -269,7 +269,7 @@ class HookSystemTest {
         for (var column : List.of(new BlockDef[]{Blocks.GRASS}, new BlockDef[]{Blocks.GRASS, Blocks.WALL})) {
             level(column);
             var hero = actor(Team.HEROES, 1, ROW);
-            var target = new Vector2(BLOCK, ROW);
+            var target = new Vector3(BLOCK, ROW, Level.FLOOR_H);
             assertEquals(Optional.empty(), HOOK.refuse(world, hero, target));
             HOOK.cast(world, hero, target);
             assertEquals(Optional.of(Outcome.ON_COOLDOWN), HOOK.refuse(world, hero, target));
@@ -277,7 +277,7 @@ class HookSystemTest {
                 assertEquals(Optional.of(Outcome.ON_COOLDOWN), HOOK.refuse(world, hero, target));
                 world.update(Network.TICK);
             }
-            assertEquals(Optional.empty(), HOOK.refuse(world, hero, new Vector2(1, ROW)));
+            assertEquals(Optional.empty(), HOOK.refuse(world, hero, new Vector3(1, ROW, Level.FLOOR_H)));
         }
     }
 

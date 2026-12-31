@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -41,7 +41,7 @@ public record BraceAbility(EffectAbility brace) implements Ability {
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         brace.cast(world, caster, target);
         caster.getComponent(AbilitiesComponent.class).ifPresent(abilities ->
             abilities.upgrades(BraceUpgrade.class).forEach(upgrade -> upgrade.cast(world, caster)));

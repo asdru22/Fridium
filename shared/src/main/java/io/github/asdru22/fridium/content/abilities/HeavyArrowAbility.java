@@ -9,12 +9,10 @@ import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.HeavyArrowComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
-import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.Totems;
@@ -69,24 +67,24 @@ public final class HeavyArrowAbility implements Ability {
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         var at = ArrowRainAbility.inRange(caster, target);
         world.spawn()
-            .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
+            .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, at.z))
             .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(caster,
                 ArrowRainAbility.hit(caster, DAMAGE), HitArea.blow(new Sphere(RADIUS)), Combat.stat(caster, Stat.KNOCKBACK), SECONDS))
             .addComponent(AreaComponent.class, new AreaComponent(RADIUS, AreaLook.DANGER))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.AREA, null));
-        fall(world, caster, at);
     }
 
     /**
-     * The arrow as players see it fall, straight down: only a look, as what it does happens all at once.
+     * The arrow as players see it fall, straight down onto {@code at}, the floor, in {@code seconds}: only a look, as what
+     * it does happens all at once. Call outside {@link World} iteration.
      */
-    private static void fall(World world, Entity caster, Vector2 at) {
-        float ground = caster.getComponent(AimComponent.class).map(aim -> aim.ground).orElse(Level.FLOOR_H);
+    public static void fall(World world, Entity caster, Vector3 at, float seconds) {
+        float speed = HEIGHT / SECONDS;
         ProjectileSpawner.spawn(world, Projectiles.ARROW.scaled(SCALE).falling(0), caster,
-                new Vector3(at.x, at.y, ground + HEIGHT), new Vector3(0, 0, -HEIGHT / SECONDS), new Vector2(0, -1), 0, null)
+                new Vector3(at.x, at.y, at.z + speed * seconds), new Vector3(0, 0, -speed), new Vector2(0, -1), 0, null)
             .getComponent(ProjectileComponent.class).ifPresent(arrow -> {
                 arrow.harmless = true;
                 arrow.stays = 0;

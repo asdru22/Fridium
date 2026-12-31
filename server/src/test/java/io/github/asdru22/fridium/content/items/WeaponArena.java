@@ -116,8 +116,7 @@ final class WeaponArena {
 
     void aim(float df, float dg) {
         var aim = hero.getComponent(AimComponent.class).orElseThrow();
-        aim.target.set(F + df * 100, G + dg * 100);
-        aim.ground = Level.FLOOR_H;
+        aim.target.set(F + df * 100, G + dg * 100, Level.FLOOR_H);
         aim.dir.set(new Vector2(df, dg).nor());
     }
 

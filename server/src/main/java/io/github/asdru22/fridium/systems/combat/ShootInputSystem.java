@@ -27,8 +27,8 @@ import java.util.List;
  * {@link RangedAttackComponent} and {@link AimComponent} shoot their weapon's {@link ItemDef#projectile} toward their
  * aim, at {@link Stat#PROJECTILE_SPEED}, which {@link ProjectileSystem} lands. Without a weapon that shoots, they do
  * not attack. It flies in an arc under the projectile's gravity, launched
- * just steep enough to come down {@link Stat#RANGE} tiles away, and pushes targets by {@link Stat#KNOCKBACK}. When the aim
- * point is higher or lower than the shooter, the arc tilts by the difference ({@link Launch#tilt}). An attack its perks
+ * just steep enough to come down {@link Stat#RANGE} tiles away, and pushes targets by {@link Stat#KNOCKBACK}. Aimed at
+ * something higher or lower than the shooter, the arc goes there ({@link Launch#rise}). An attack its perks
  * have made again ({@link AttackBoost}) leaves the others to {@link RepeatShotSystem}.
  */
 public final class ShootInputSystem implements GameSystem {
@@ -63,11 +63,11 @@ public final class ShootInputSystem implements GameSystem {
 
             float range = Combat.stat(shooter, Stat.RANGE);
             float knockback = Combat.stat(shooter, Stat.KNOCKBACK);
-            // Upward speed that brings the arrow back to the floor after flying `range` tiles.
+            // Upward speed that brings the arrow back to a flat floor after flying `range` tiles.
             float flight = Math.max(range - Launch.AHEAD, 0.1f) / speed;
-            float lift = (projectile.gravity() * flight * flight / 2 - Launch.HEIGHT) / flight
-                + Launch.tilt(at.pos, aim.get(), speed, range);
-            var vel = new Vector3(dir.x * speed, dir.y * speed, lift);
+            float flat = (projectile.gravity() * flight * flight / 2 - Launch.HEIGHT) / flight;
+            float rise = Launch.rise(at.pos, aim.get(), speed, range, projectile.gravity(), flat);
+            var vel = new Vector3(dir.x * speed, dir.y * speed, rise);
             var shot = new WeaponShot(projectile, shooter, Launch.start(at.pos, dir), vel, dir, knockback, attack);
             shots.add(shot);
             if (boost.repeats() == 0) return;

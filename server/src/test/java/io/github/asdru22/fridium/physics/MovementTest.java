@@ -208,7 +208,7 @@ class MovementTest {
 
 		for (var upgrade : upgrades) hero.getComponent(AbilitiesComponent.class).orElseThrow().upgrade(upgrade);
 
-		ability.cast(world, hero, target);
+		ability.cast(world, hero, new Vector3(target, Level.FLOOR_H));
 		world.update(Network.TICK);
 		for (int i = 0; i < 60 && !hero.hasComponent(DashComponent.class); i++) world.update(Network.TICK);
 		var pos = new Vector3(serverPos);
@@ -249,7 +249,7 @@ class MovementTest {
 		// From every distance, so the wall is met at every height of the arc, falling included.
 		for (float from = 0.9f; from < 2.1f; from += 0.1f) {
 			pos.set(from, spawn.y, Level.FLOOR_H);
-			Abilities.INTERCEPT.cast(world, hero, new Vector2(from + 5, spawn.y));
+			Abilities.INTERCEPT.cast(world, hero, new Vector3(from + 5, spawn.y, Level.FLOOR_H));
 			for (int i = 0; i < 40; i++) world.update(Network.TICK);
 			assertTrue(pos.x > 1.9f && pos.x < 2.5f, "from " + from + " stopped at " + pos.x);
 		}

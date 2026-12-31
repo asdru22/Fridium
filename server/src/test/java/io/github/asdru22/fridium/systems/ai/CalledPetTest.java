@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.ai;
 
-import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Belongings;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.spawn.PetSpawner;
@@ -62,7 +61,7 @@ class CalledPetTest {
 
     private void use(Entity hero) {
         var in = hero.getComponent(PlayerInputComponent.class).orElseThrow();
-        in.aim.set(new Vector2(3, 3));
+        in.aim.set(3, 3, Level.FLOOR_H);
         in.artefacts |= 1;
         world.update(0.1f);
     }

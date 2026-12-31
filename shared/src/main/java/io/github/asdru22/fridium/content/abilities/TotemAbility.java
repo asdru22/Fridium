@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.spawn.TotemSpawner;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.totems.TotemBoost;
@@ -35,7 +35,7 @@ public record TotemAbility(String id, double baseCost, TotemDef def) implements 
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         TotemSpawner.plant(world, def, caster, id, TotemBoost.of(caster));
     }
 }

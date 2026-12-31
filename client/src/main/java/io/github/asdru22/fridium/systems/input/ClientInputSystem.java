@@ -158,6 +158,7 @@ public final class ClientInputSystem implements GameSystem {
                 .ifPresent(a -> attack.answer(a.applied, a.started, a.wait));
             input.aimF = aim.target.x;
             input.aimG = aim.target.y;
+            input.aimH = aim.target.z;
             boolean taken = e.getComponent(ComboComponent.class)
                 .map(a -> combo(a, leftClick, rightClick, delta)).orElse(false);
             if (leftClick && !taken) {

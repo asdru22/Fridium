@@ -19,10 +19,10 @@ public final class Launch {
      */
     public static final float AHEAD = 0.35f;
     /**
-     * Closest {@link #tilt} treats a target as, in tiles. The tilt is the height difference over the time to the target,
-     * so a target right beside the shooter would launch the projectile nearly straight up or down.
+     * Closest {@link #rise} treats a target as, in tiles. It is the height difference over the time to the target, so a
+     * target right beside the shooter would launch the projectile nearly straight up or down.
      */
-    private static final float MIN_TILT_DISTANCE = 1;
+    private static final float MIN_DISTANCE = 1;
 
     private Launch() {
     }
@@ -35,14 +35,23 @@ public final class Launch {
     }
 
     /**
-     * Upward speed, in tiles per second, to add to a projectile flying at {@code speed} along the floor for up to
-     * {@code range} tiles from {@link #start}, so it passes the point {@code aim} is at as high above the ground there as
-     * it would on flat ground, instead of flying over it or into it.
+     * Upward speed, in tiles per second, of a projectile flying from {@link #start} at {@code speed} along the floor for
+     * up to {@code range} tiles.
+     * <p>
+     * Aimed at a point on a floor, it passes that as high above it as it would on flat ground and flies on: shot at the
+     * very point, it would stick in the grass at someone's feet and hit nobody behind them. Aimed at the side of a block or
+     * at a creature, it flies exactly there, however high.
+     *
+     * @param gravity what pulls it down, in tiles per second squared
+     * @param flat    its upward speed on flat ground
      */
-    public static float tilt(Vector3 feet, AimComponent aim, float speed, float range) {
+    public static float rise(Vector3 feet, AimComponent aim, float speed, float range, float gravity, float flat) {
         float distance = Vector2.dst(feet.x, feet.y, aim.target.x, aim.target.y);
-        float toTarget = Math.min(Math.max(distance, MIN_TILT_DISTANCE), range) - AHEAD;
-        return toTarget > 0 ? (aim.ground - feet.z) / (toTarget / speed) : 0;
+        float toTarget = Math.min(Math.max(distance, MIN_DISTANCE), range) - AHEAD;
+        if (toTarget <= 0) return flat;
+        float seconds = toTarget / speed;
+        if (aim.onFloor) return flat + (aim.target.z - feet.z) / seconds;
+        return (aim.target.z - feet.z - HEIGHT) / seconds + gravity * seconds / 2;
     }
 
     /**

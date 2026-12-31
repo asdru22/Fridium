@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.IntMap;
 import io.github.asdru22.fridium.combat.spawn.PetSpawner;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
@@ -255,7 +255,7 @@ class DruidTest {
         var match = visiting(ANN, BOB);
         for (int c : new int[]{ANN, BOB}) {
             hero(c).getComponent(AbilitiesComponent.class).orElseThrow().get("RRL")
-                .cast(match.world(), hero(c), new Vector2(1, 0));
+                .cast(match.world(), hero(c), new Vector3(1, 0, Level.FLOOR_H));
             PetSpawner.spawn(match.world(), Pets.WOLF, hero(c), 3, 2, 1);
         }
         match.tick(Network.TICK);

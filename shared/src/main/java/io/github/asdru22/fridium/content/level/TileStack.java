@@ -104,7 +104,7 @@ public final class TileStack {
     }
 
     /**
-     * Height of the highest thing on it one points at: its {@link #top}, or a {@link #strikable} block over that.
+     * Height of the highest thing on it one points at: its {@link #top}, or a block over that which hears attacks.
      */
     public float pointedTop() {
         float highest = top(), bottom = 0;
@@ -168,18 +168,20 @@ public final class TileStack {
     }
 
     /**
-     * Whether the point (df, dg) at height {@code h} is in a block that hears attacks, such as a vase.
+     * Height of the middle of the block that hears attacks, such as a vase, which the point (df, dg) at height {@code h}
+     * is in; NaN if it is in none.
      */
-    public boolean strikable(float df, float dg, float h) {
+    public float strikableMiddle(float df, float dg, float h) {
         float bottom = 0;
         for (var state : blocks) {
             var block = state.block();
             var shape = block.shape();
             if (Math.abs(df) < shape.half() && Math.abs(dg) < shape.half() && h > bottom + shape.bottom()
-                && h <= bottom + shape.top() && !block.behaviours(Struck.class).isEmpty()) return true;
+                && h <= bottom + shape.top() && !block.behaviours(Struck.class).isEmpty())
+                return bottom + (shape.bottom() + shape.top()) / 2;
             bottom += block.height();
         }
-        return false;
+        return Float.NaN;
     }
 
     /**

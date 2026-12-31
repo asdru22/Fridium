@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.ability;
 
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.Log;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.ArtefactAction;
@@ -76,7 +77,7 @@ public final class ArtefactSystem implements GameSystem {
             in.report(artefact.id(), true, Outcome.NO_MANA);
             return;
         }
-        due.add(new Due(hero, worn, id, new Vector2(in.aim)));
+        due.add(new Due(hero, worn, id, new Vector3(in.aim)));
     }
 
     /**
@@ -93,7 +94,7 @@ public final class ArtefactSystem implements GameSystem {
         var activation = artefact.activation();
         if (activation.aimed()) {
             d.hero.getComponent(TransformComponent.class).ifPresent(t -> {
-                var dir = new Vector2(d.aim).sub(t.pos.x, t.pos.y);
+                var dir = new Vector2(d.aim.x - t.pos.x, d.aim.y - t.pos.y);
                 if (!dir.isZero(1e-3f)) Combat.playAttack(d.hero, dir.nor());
             });
         }
@@ -106,6 +107,6 @@ public final class ArtefactSystem implements GameSystem {
             .ifPresent(in -> in.report(artefact.id(), true, Outcome.CAST));
     }
 
-    private record Due(Entity hero, ItemInstance worn, String cooldown, Vector2 aim) {
+    private record Due(Entity hero, ItemInstance worn, String cooldown, Vector3 aim) {
     }
 }

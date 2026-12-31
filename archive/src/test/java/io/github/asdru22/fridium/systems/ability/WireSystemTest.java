@@ -111,7 +111,7 @@ class WireSystemTest {
     }
 
     private void cast(Entity hero) {
-        TripwireAbilities.TRIPWIRE.cast(world, hero, new Vector2());
+        TripwireAbilities.TRIPWIRE.cast(world, hero, new Vector3());
     }
 
     /**
@@ -124,7 +124,7 @@ class WireSystemTest {
 
     private void click(Entity hero, float f, float g) {
         var input = hero.getComponent(PlayerInputComponent.class).orElseThrow();
-        input.aim.set(f, g);
+        input.aim.set(f, g, Level.FLOOR_H);
         input.attacks = 1;
         world.update(Network.TICK);
     }
@@ -189,7 +189,7 @@ class WireSystemTest {
     @Test
     void anElectricFieldTakesThreeArrows() {
         var hero = archer(10, 5);
-        TripwireAbilities.ELECTRIC_FIELD.cast(world, hero, new Vector2());
+        TripwireAbilities.ELECTRIC_FIELD.cast(world, hero, new Vector3());
         shoot(hero, 8, 10);
         shoot(hero, 12, 10);
         assertTrue(wires().isEmpty());

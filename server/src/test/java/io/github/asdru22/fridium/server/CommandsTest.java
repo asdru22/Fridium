@@ -102,10 +102,10 @@ class CommandsTest {
     void aBigMobNeedsRoomForItsSizeWhereItAppears() {
         var target = body(AimComponent.class).target;
         // The room is two tiles wide: enough in its middle, not beside a wall.
-        target.set(3, 1.5f);
+        target.set(3, 1.5f, Level.FLOOR_H);
         ok("summon orc_warlord");
         assertEquals(new Vector2(3, 1.5f), mobs().getLast());
-        target.set(3, 2);
+        target.set(3, 2, Level.FLOOR_H);
         ok("summon orc_warlord");
         var hero = body(TransformComponent.class).pos;
         assertEquals(new Vector2(hero.x, hero.y), mobs().getLast());
@@ -115,10 +115,10 @@ class CommandsTest {
 
     @Test
     void mobsAppearWhereTheHeroAimsOrElseAtItsFeet() {
-        body(AimComponent.class).target.set(4, 1);
+        body(AimComponent.class).target.set(4, 1, Level.FLOOR_H);
         ok("summon orc");
         assertEquals(List.of(new Vector2(4, 1)), mobs());
-        body(AimComponent.class).target.set(-20, 1);
+        body(AimComponent.class).target.set(-20, 1, Level.FLOOR_H);
         ok("summon orc_scout");
         var hero = body(TransformComponent.class).pos;
         assertEquals(new Vector2(hero.x, hero.y), mobs().getLast());
@@ -147,7 +147,7 @@ class CommandsTest {
      */
     @Test
     void lancersSummonedCloseTogetherAreSentLinkedOncePerPair() {
-        body(AimComponent.class).target.set(4, 1);
+        body(AimComponent.class).target.set(4, 1, Level.FLOOR_H);
         ok("summon orc_lancer");
         ok("summon orc_lancer");
         outbox.clear();
@@ -164,7 +164,7 @@ class CommandsTest {
      */
     private int visit(String npc) {
         var hero = body(TransformComponent.class).pos;
-        body(AimComponent.class).target.set(hero.x + 1, hero.y);
+        body(AimComponent.class).target.set(hero.x + 1, hero.y, Level.FLOOR_H);
         ok("summon " + npc);
         matches.tick(Network.TICK);
         var interact = new Protocol.Interact();

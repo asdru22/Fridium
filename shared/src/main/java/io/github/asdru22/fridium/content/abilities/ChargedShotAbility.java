@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.CombatRecord;
 import io.github.asdru22.fridium.combat.HeldWeapon;
 import io.github.asdru22.fridium.combat.Hit;
@@ -108,7 +108,7 @@ public final class ChargedShotAbility implements Ability {
      * Not while it holds one, charging or shooting.
      */
     @Override
-    public Optional<Outcome> refuse(World world, Entity caster, Vector2 target) {
+    public Optional<Outcome> refuse(World world, Entity caster, Vector3 target) {
         return caster.hasComponent(ChargeComponent.class) || caster.hasComponent(BeamComponent.class)
             ? Optional.of(Outcome.ON_COOLDOWN) : Optional.empty();
     }
@@ -124,7 +124,7 @@ public final class ChargedShotAbility implements Ability {
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         for (var upgrade : BeamUpgrade.of(caster)) upgrade.cast(caster);
         var charge = new ChargeComponent(HeldWeapon.of(caster));
         for (var upgrade : BeamUpgrade.of(caster)) if (upgrade.began(caster, charge)) return;

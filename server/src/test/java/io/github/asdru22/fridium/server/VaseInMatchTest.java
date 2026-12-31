@@ -86,6 +86,7 @@ class VaseInMatchTest {
         var input = new Protocol.Input();
         input.aimF = VASE;
         input.aimG = 1;
+        input.aimH = Level.FLOOR_H;
         input.attacks = 1;
         Asks.input(match, connection, input);
         boolean stood = stands(match);

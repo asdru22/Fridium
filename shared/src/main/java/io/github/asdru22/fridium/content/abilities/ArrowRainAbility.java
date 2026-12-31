@@ -1,18 +1,15 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.ability.ArrowRainComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
-import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
@@ -85,29 +82,24 @@ public final class ArrowRainAbility implements Ability {
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
-        var at = inRange(caster, target);
-        float ground = caster.getComponent(AimComponent.class).map(aim -> aim.ground).orElse(Level.FLOOR_H);
-        rain(world, caster, new Vector3(at.x, at.y, ground), RADIUS,
+    public void cast(World world, Entity caster, Vector3 target) {
+        rain(world, caster, inRange(caster, target), RADIUS,
             caster.getComponent(StatsComponent.class).map(ArrowRainAbility::arrows).orElse(ARROWS));
     }
 
     /**
      * {@code target}, or out of {@link #RANGE} the point at its edge toward it.
      */
-    static Vector2 inRange(Entity caster, Vector2 target) {
-        var at = new Vector2(target);
-        caster.getComponent(TransformComponent.class).ifPresent(t -> {
-            var from = new Vector2(t.pos.x, t.pos.y);
-            at.sub(from).limit(RANGE).add(from);
-        });
+    static Vector3 inRange(Entity caster, Vector3 target) {
+        var at = new Vector3(target);
+        caster.getComponent(TransformComponent.class).ifPresent(t -> at.sub(t.pos).limit(RANGE).add(t.pos));
         return at;
     }
 
     /**
-     * {@code caster} drops {@code arrows} arrows of {@link #DAMAGE} within {@code radius} tiles of {@code at}, on
-     * the ground. Call
-     * outside {@link World} iteration.
+     * {@code caster} drops {@code arrows} arrows of {@link #DAMAGE} within {@code radius} tiles of {@code at}, or of the
+     * floor below that ({@link io.github.asdru22.fridium.physics.Ground#landing}): there the circle lies too, which
+     * {@link io.github.asdru22.fridium.systems.ability.ArrowRainSystem} sees to. Call outside {@link World} iteration.
      */
     public static void rain(World world, Entity caster, Vector3 at, float radius, int arrows) {
         world.spawn()

@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.StunnedComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.route.RoomId;
@@ -203,20 +204,22 @@ final class BossFight {
         var input = new Protocol.Input();
         input.moveF = move.x;
         input.moveG = move.y;
-        var mark = style == Style.CAREFUL ? nearest(at) : foe;
-        input.aimF = mark.x;
-        input.aimG = mark.y;
-        input.attacks = at.dst(mark) <= range ? 1 : 0;
+        var mark = style == Style.CAREFUL ? nearest(at) : boss;
+        var aim = HitboxComponent.middle(mark, pos(mark));
+        input.aimF = aim.x;
+        input.aimG = aim.y;
+        input.aimH = aim.z;
+        input.attacks = at.dst(pos(mark)) <= range ? 1 : 0;
         return input;
     }
 
     /**
-     * Where the living mob nearest to {@code at} stands: one that was called is dealt with first when it is close.
+     * The living mob nearest to {@code at}: one that was called is dealt with first when it is close.
      */
-    private Vector3 nearest(Vector3 at) {
-        Vector3[] found = {null};
+    private Entity nearest(Vector3 at) {
+        Entity[] found = {null};
         match.world().eachEntity(StrikeComponent.class, TransformComponent.class, (mob, strike, t) -> {
-            if (!health(mob).isDead() && (found[0] == null || at.dst2(t.pos) < at.dst2(found[0]))) found[0] = t.pos;
+            if (!health(mob).isDead() && (found[0] == null || at.dst2(t.pos) < at.dst2(pos(found[0])))) found[0] = mob;
         });
         return found[0];
     }

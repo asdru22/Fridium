@@ -101,7 +101,7 @@ class ArtefactSystemTest {
      */
     private void press(Entity hero, int slot, float aimF, float aimG) {
         var in = hero.getComponent(PlayerInputComponent.class).orElseThrow();
-        in.aim.set(aimF, aimG);
+        in.aim.set(aimF, aimG, Level.FLOOR_H);
         in.artefacts |= 1 << slot - 1;
     }
 

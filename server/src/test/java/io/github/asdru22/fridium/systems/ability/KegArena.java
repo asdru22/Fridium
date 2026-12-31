@@ -63,7 +63,7 @@ public final class KegArena {
             .addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits)).addSystem(new KegSystem(level, hits))
             .addSystem(new BeamSystem(level, hits)).addSystem(new HitReactionSystem(level))
             .addSystem(new EffectSystem()).addSystem(new HeavyArrowSystem(level, hits))
-            .addSystem(new ArrowRainSystem(new SplittableRandom(3))).addSystem(new HurtingGroundSystem(hits))
+            .addSystem(new ArrowRainSystem(level, new SplittableRandom(3))).addSystem(new HurtingGroundSystem(hits))
             .addSystem(new AreaFlashSystem());
         archer = hero(10, 10);
     }
@@ -83,9 +83,8 @@ public final class KegArena {
 
     public Entity hero(float f, float g) {
         var aim = new AimComponent();
-        aim.target.set(f + 5, g);
+        aim.target.set(f + 5, g, Level.FLOOR_H);
         aim.dir.set(1, 0);
-        aim.ground = FLOOR;
         var hero = actor(Team.HEROES, f, g)
             .addComponent(AbilitiesComponent.class, new AbilitiesComponent())
             .addComponent(ManaComponent.class, new ManaComponent(100))
@@ -103,7 +102,7 @@ public final class KegArena {
      * The archer casts {@code ability} at (f, g), and a tick passes.
      */
     public void cast(Ability ability, float f, float g) {
-        ability.cast(world, archer, new Vector2(f, g));
+        ability.cast(world, archer, new Vector3(f, g, Level.FLOOR_H));
         world.update(TICK);
     }
 

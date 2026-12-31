@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.systems.input;
 
 import io.github.asdru22.fridium.Log;
-import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.Movers;
 import io.github.asdru22.fridium.content.abilities.Ability;
 import io.github.asdru22.fridium.combat.Combat;
@@ -24,7 +23,6 @@ import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.physics.AirJumps;
-import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
 
 import java.util.ArrayList;
@@ -136,7 +134,7 @@ public final class PlayerInputSystem implements GameSystem {
 
         e.getComponent(AimComponent.class).ifPresent(aim -> {
             aim.target.set(in.aim);
-            aim.ground = Collision.highestGround(level, HitboxComponent.of(e), in.aim.x, in.aim.y);
+            aim.onFloor = level.landing(in.aim.x, in.aim.y, in.aim.z) == in.aim.z;
             t.ifPresent(tr -> aim.pointAt(tr.pos));
         });
 

@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.combat;
 
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.HitArea;
 import io.github.asdru22.fridium.combat.artefacts.HealBurst;
@@ -122,7 +123,7 @@ class ItemStrengthTest {
      */
     private void use() {
         var in = hero.getComponent(PlayerInputComponent.class).orElseThrow();
-        in.aim.set(5, 0);
+        in.aim.set(5, 0, Level.FLOOR_H);
         in.artefacts = 1;
         world.update(0);
     }
@@ -204,7 +205,7 @@ class ItemStrengthTest {
     void anArrowRainKeepsTheStrengthItWasCastWith() {
         wear(WEAPON_3);
         double says = Abilities.ARROW_RAIN.args(stats()).get("damage");
-        Abilities.ARROW_RAIN.cast(world, hero, new Vector2(3, 0));
+        Abilities.ARROW_RAIN.cast(world, hero, new Vector3(3, 0, Level.FLOOR_H));
         wear();
         var rain = world.first(ArrowRainComponent.class).orElseThrow().getComponent(ArrowRainComponent.class).orElseThrow();
         assertEquals(says, rain.hit.amount(), 1e-9);
@@ -215,7 +216,7 @@ class ItemStrengthTest {
     void aLightBeamDealsWhatItSays() {
         double plain = Abilities.LIGHT_BEAM.args(stats()).get("damage");
         wear(WEAPON_3);
-        Abilities.LIGHT_BEAM.cast(world, hero, new Vector2(5, 0));
+        Abilities.LIGHT_BEAM.cast(world, hero, new Vector3(5, 0, Level.FLOOR_H));
         assertEquals(plain * DAMAGE_3, shot().amount(), 1e-9);
         assertEquals(plain * DAMAGE_3, Abilities.LIGHT_BEAM.args(stats()).get("damage"), 1e-9);
     }
@@ -225,7 +226,7 @@ class ItemStrengthTest {
         learn(new Overflow(0.1, 5));
         wear(WEAPON_3);
         double heal = Abilities.MENDING_TOTEM.args(stats()).get("heal");
-        Abilities.MENDING_TOTEM.cast(world, hero, new Vector2());
+        Abilities.MENDING_TOTEM.cast(world, hero, new Vector3());
         hero.getComponent(HealthComponent.class).orElseThrow().set(999);
         pulse();
         assertEquals(heal - 1, hero.getComponent(AbsorbComponent.class).orElseThrow().amount, 1e-3);
@@ -299,7 +300,7 @@ class ItemStrengthTest {
         double mending = Abilities.MENDING_TOTEM.args(stats()).get("heal");
         wear(seed, WEAPON_3);
         assertEquals(mending * HEALTH_3, Abilities.MENDING_TOTEM.args(stats()).get("heal"), 1e-9);
-        Abilities.MENDING_TOTEM.cast(world, hero, new Vector2());
+        Abilities.MENDING_TOTEM.cast(world, hero, new Vector3());
         wear();
         hurt(hero);
         pulse();
@@ -308,7 +309,7 @@ class ItemStrengthTest {
 
     @Test
     void aTotemOfNoWeaponStaysAsDefinedWhenOneIsPutOnLater() {
-        Abilities.SENTRY_TOTEM.cast(world, hero, new Vector2());
+        Abilities.SENTRY_TOTEM.cast(world, hero, new Vector3());
         actor(Team.MONSTERS, 2, 0);
         wear(WEAPON_3);
         pulse();
@@ -344,7 +345,7 @@ class ItemStrengthTest {
         var spite = new Spite(new Thorns(5));
         learn(spite);
         assertEquals(5 * DAMAGE_3, spite.args(stats()).get("damage"), 1e-9);
-        Abilities.TAUNT_TOTEM.cast(world, hero, new Vector2());
+        Abilities.TAUNT_TOTEM.cast(world, hero, new Vector3());
         wear();
         var foe = actor(Team.MONSTERS, 1, 0);
         land(foe, world.first(TotemComponent.class).orElseThrow(), 10);

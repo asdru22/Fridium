@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.combat.perks;
 
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.*;
 import io.github.asdru22.fridium.components.ability.*;
@@ -134,7 +135,7 @@ class SetBonusTest {
             .addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(1));
         // Damage is the weapon's alone; the sets' own chances are taken away by a base far below them.
         stats(hero).with(Stat.DAMAGE, 0).with(Stat.CRIT_CHANCE, -5).with(Stat.DODGE_CHANCE, -5);
-        input(hero).aim.set(10, 3);
+        input(hero).aim.set(10, 3, Level.FLOOR_H);
         return hero;
     }
 
@@ -234,12 +235,12 @@ class SetBonusTest {
             }
 
             @Override
-            public Optional<Outcome> refuse(World world, Entity caster, Vector2 target) {
+            public Optional<Outcome> refuse(World world, Entity caster, Vector3 target) {
                 return Optional.ofNullable(refusal);
             }
 
             @Override
-            public void cast(World world, Entity caster, Vector2 target) {
+            public void cast(World world, Entity caster, Vector3 target) {
             }
         };
     }
@@ -538,7 +539,7 @@ class SetBonusTest {
         var at = hero.getComponent(TransformComponent.class).orElseThrow().pos;
         at.set(3, 3, ledge.top(3, 3));
         assertEquals(Level.FLOOR_H + 1, at.z, 1e-6f);
-        input(hero).aim.set(5, 3);
+        input(hero).aim.set(5, 3, Level.FLOOR_H);
         var foe = foe(5, 3);
         for (int i = 1; i < GALE; i++) attack(hero);
         assertEquals(10 * (GALE - 1), lost(foe), NEAR);
@@ -573,7 +574,7 @@ class SetBonusTest {
         input(hero).attacks = 1;
         world.update(Network.TICK);
         hero.getComponent(TransformComponent.class).orElseThrow().pos.set(4, 5, Level.FLOOR_H);
-        input(hero).aim.set(0, 5);
+        input(hero).aim.set(0, 5, Level.FLOOR_H);
         run(0.6f);
         assertEquals(20, lost(foe), NEAR);
     }

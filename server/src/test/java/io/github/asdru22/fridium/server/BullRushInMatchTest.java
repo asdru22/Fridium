@@ -36,7 +36,7 @@ class BullRushInMatchTest {
         var match = new Match(Place.room(id, Level.parse("..........", "P.........", ".........."), party.route(1)),
             party.levelState(id), size, outbox, new SplittableRandom(1), party.record());
         match.enter(ANN, party.players().get(ANN));
-        party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(4, 1);
+        party.players().get(ANN).hero.getComponent(AimComponent.class).orElseThrow().target.set(4, 1, Level.FLOOR_H);
         var command = new Protocol.Command();
         command.line = "summon orc_brute";
         match.handle(ANN, command);

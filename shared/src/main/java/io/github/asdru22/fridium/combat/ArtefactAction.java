@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.combat;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -39,10 +39,10 @@ public interface ArtefactAction {
      * @param targets  the living entities with a team this tick, refreshed
      * @param user     the hero wearing it: attacker of its hits
      * @param id       the artefact's {@link Cooldowns} id
-     * @param aim      the floor point aimed at, on the f and g axes
+     * @param aim      the point aimed at
      * @param strength what the level of the user's weapon makes of its damage and that of the artefact of its heals
      */
-    record Use(World world, HitResolver hits, Targeting targets, Entity user, String id, Vector2 aim,
+    record Use(World world, HitResolver hits, Targeting targets, Entity user, String id, Vector3 aim,
                Strength strength) {
     }
 }

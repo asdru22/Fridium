@@ -117,7 +117,7 @@ public final class KegSystem implements GameSystem {
             makeRoom(world, hero, upgrades.stream().mapToInt(KegUpgrade::sets).sum());
             var pos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
             var cast = new KegCast(placing.ability().id());
-            for (var spot : spots(placing, new Vector2(pos.x, pos.y))) spawn(world, hero, placing, cast, upgrades, spot);
+            for (var spot : spots(placing, pos)) spawn(world, hero, placing, cast, upgrades, spot);
         }
     }
 
@@ -138,20 +138,20 @@ public final class KegSystem implements GameSystem {
      * Where the kegs of one cast stand: where there is room, else a bit nearer to the hero or to their middle. Those around
      * the middle are on the same side of a wall or a higher block as it, where the foes walk that step on them.
      */
-    private List<Vector3> spots(PlacingKegsComponent placing, Vector2 hero) {
+    private List<Vector3> spots(PlacingKegsComponent placing, Vector3 hero) {
         var middle = Standing.nearest(level, placing.at(), hero);
         if (middle == null) return List.of();
         int kegs = placing.ability().kegs();
         if (kegs == 1) return List.of(middle);
-        var center = new Vector2(middle.x, middle.y);
-        var out = new Vector2(center).sub(hero).nor();
+        var out = new Vector2(middle.x - hero.x, middle.y - hero.y).nor();
         if (out.isZero()) out.set(1, 0);
         var spots = new ArrayList<Vector3>();
         for (int i = 0; i < kegs; i++) {
             var dir = new Vector2(out).rotateDeg(360f * i / kegs);
             float free = Sight.clearFor(level, Hitbox.ACTOR.middle(middle), middle.z, dir.x, dir.y,
                 RING + Hitbox.ACTOR.radius()) - Hitbox.ACTOR.radius();
-            spots.add(Standing.nearest(level, dir.scl(Math.max(0, free)).add(center), center));
+            dir.scl(Math.max(0, free));
+            spots.add(Standing.nearest(level, new Vector3(middle).add(dir.x, dir.y, 0), middle));
         }
         return spots;
     }

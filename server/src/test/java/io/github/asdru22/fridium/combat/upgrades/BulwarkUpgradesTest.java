@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.AttackClock;
 import io.github.asdru22.fridium.combat.Combat;
@@ -99,7 +100,7 @@ class BulwarkUpgradesTest {
     }
 
     private void raise() {
-        Abilities.GUARD.cast(world, paladin, new Vector2());
+        Abilities.GUARD.cast(world, paladin, new Vector3());
         world.update(DELTA);
     }
 
@@ -212,7 +213,7 @@ class BulwarkUpgradesTest {
 
     @Test
     void attackingDoesNotEndBrace() {
-        Abilities.BRACE.cast(world, paladin, new Vector2());
+        Abilities.BRACE.cast(world, paladin, new Vector3());
         attack();
         assertNotNull(effect(paladin, Effects.BRACED));
     }
@@ -355,7 +356,7 @@ class BulwarkUpgradesTest {
     void theTauntTotemDrawsFoesInReachWithAsMuchHealthAsItsOwner() {
         var near = foe(4, 0);
         var far = foe(5.5f, 0);
-        Abilities.TAUNT_TOTEM.cast(world, paladin, new Vector2());
+        Abilities.TAUNT_TOTEM.cast(world, paladin, new Vector3());
         var totem = world.first(TotemComponent.class).orElseThrow();
         assertEquals(100, health(totem).max(), 1e-6);
         run(3);
@@ -371,7 +372,7 @@ class BulwarkUpgradesTest {
     void totemPowerWidensTheTaunt() {
         stats(paladin).with(Stat.TOTEM_POWER, 20);
         var foe = foe(5.5f, 0);
-        Abilities.TAUNT_TOTEM.cast(world, paladin, new Vector2());
+        Abilities.TAUNT_TOTEM.cast(world, paladin, new Vector3());
         run(1);
         assertTrue(aggro(foe).taunted);
         assertEquals(6, Abilities.TAUNT_TOTEM.args(stats(paladin)).get("radius"), 1e-6);
@@ -381,7 +382,7 @@ class BulwarkUpgradesTest {
     void spiteHurtsWhoHitsTheTotem() {
         learn(new Spite(new Thorns(5)));
         var foe = foe(1, 0);
-        Abilities.TAUNT_TOTEM.cast(world, paladin, new Vector2());
+        Abilities.TAUNT_TOTEM.cast(world, paladin, new Vector3());
         var totem = world.first(TotemComponent.class).orElseThrow();
         run(1);
         assertEquals(0, lost(foe), 1e-6, "wearing down is no hit");

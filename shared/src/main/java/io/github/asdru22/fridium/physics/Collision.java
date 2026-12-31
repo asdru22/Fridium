@@ -74,21 +74,6 @@ public final class Collision {
     }
 
     /**
-     * Height of the highest {@link Ground#top ground} under an actor's footprint at (f, g), whatever floats over it: for
-     * aiming at a spot, and for what comes down there. Tiles nobody ever stands on are left out.
-     */
-    public static float highestGround(Ground level, Hitbox body, float f, float g) {
-        float highest = Float.NEGATIVE_INFINITY;
-        int f0 = tile(f - body.radius(), level.width()), f1 = tile(f + body.radius(), level.width());
-        int g0 = tile(g - body.radius(), level.height()), g1 = tile(g + body.radius(), level.height());
-        for (int tf = f0; tf <= f1; tf++)
-            for (int tg = g0; tg <= g1; tg++)
-                if (touches(level, body, f, g, tf, tg) && !level.closed(tf, tg))
-                    highest = Math.max(highest, level.top(tf, tg));
-        return highest == Float.NEGATIVE_INFINITY ? Ground.FLOOR_H : highest;
-    }
-
-    /**
      * Height of the lowest place an actor has room to stand at (f, g): under a bridge or a tree rather than on it. NaN
      * if there is none.
      */

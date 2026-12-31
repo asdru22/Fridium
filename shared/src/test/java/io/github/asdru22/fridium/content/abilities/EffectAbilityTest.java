@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -39,7 +39,7 @@ class EffectAbilityTest {
         var ally = actor(Team.HEROES, 1, 0);
         var ability = EffectAbility.builder("test", Effects.STRENGTH).duration(5).build();
 
-        ability.cast(world, caster, new Vector2());
+        ability.cast(world, caster, new Vector3());
 
         assertTrue(strengthened(caster));
         assertFalse(strengthened(ally), "nearby ally left alone");
@@ -53,7 +53,7 @@ class EffectAbilityTest {
         var foe = actor(Team.MONSTERS, 1, 0);
         var ability = EffectAbility.builder("test", Effects.STRENGTH).duration(5).allies(3).build();
 
-        ability.cast(world, caster, new Vector2());
+        ability.cast(world, caster, new Vector3());
 
         assertTrue(strengthened(caster), "caster included");
         assertTrue(strengthened(near));
@@ -71,7 +71,7 @@ class EffectAbilityTest {
         var ability = EffectAbility.builder("test", Effects.STRENGTH).duration(5).allies(3)
             .secondsFrom(Stat.BRACE_SECONDS).powerFrom(Stat.BRACE_POWER).build();
 
-        ability.cast(world, caster, new Vector2());
+        ability.cast(world, caster, new Vector3());
 
         for (var e : new Entity[]{caster, ally}) {
             var active = e.getComponent(EffectsComponent.class).orElseThrow().active().getFirst();

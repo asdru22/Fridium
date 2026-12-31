@@ -70,6 +70,14 @@ public interface Ground {
     float blockTopAt(float f, float g, float h);
 
     /**
+     * Height of the floor that what falls from the sky onto the point (f, g) at height {@code h} lies on: the one below
+     * it, as under a bridge or at the foot of a wall; the top of the block it is inside of; {@link #FLOOR_H} over a hole
+     * and outside the grid. Whatever is narrower than its tile, such as a trunk, is left out. A point that is as high as
+     * its own landing lies on a floor.
+     */
+    float landing(float f, float g, float h);
+
+    /**
      * {@link #floor} of the one tile under the point (f, g).
      */
     default float floorAt(float f, float g, float h) {

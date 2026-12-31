@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.spawn.PetSpawner;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -25,7 +25,7 @@ public record SummonAbility(String id, double baseCost, PetDef def) implements A
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         var at = caster.getComponent(TransformComponent.class);
         if (at.isEmpty()) return;
         var pos = at.get().pos;

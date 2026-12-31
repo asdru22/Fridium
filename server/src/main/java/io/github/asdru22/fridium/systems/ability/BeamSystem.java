@@ -59,9 +59,9 @@ public final class BeamSystem implements GameSystem {
         var aim = hero.getComponent(AimComponent.class);
         aim.ifPresent(a -> turn(beam.dir, a.dir, beam.kind.turn() * delta));
         float range = LightBeamAbility.range(hero);
-        // Level on flat ground, tilted toward a target higher or lower than the hero: at one tile a second, the speed up
-        // is the rise each tile.
-        float slope = aim.map(a -> Launch.tilt(t.pos, a, 1, range)).orElse(0f);
+        // Level on flat ground, but toward a target higher or lower than the hero: at one tile a second, the speed up is
+        // the rise each tile.
+        float slope = aim.map(a -> Launch.rise(t.pos, a, 1, range, 0, 0)).orElse(0f);
         var path = BeamPath.of(level, Launch.start(t.pos, beam.dir), beam.dir, slope, range - Launch.AHEAD);
         beam.end = path.to();
         beam.wait -= delta;

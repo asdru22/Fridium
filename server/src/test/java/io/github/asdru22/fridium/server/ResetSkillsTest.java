@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.server;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Perk;
 import io.github.asdru22.fridium.combat.perks.QuickReload;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
@@ -229,7 +229,7 @@ class ResetSkillsTest {
             long things = things(match.world());
             var ability = hero.getComponent(AbilitiesComponent.class).orElseThrow().get(combo);
             if (ability == null) continue;
-            ability.cast(match.world(), hero, new Vector2(5, 2));
+            ability.cast(match.world(), hero, new Vector3(5, 2, Level.FLOOR_H));
             for (int i = 0; i < ticks; i++) match.tick(Network.TICK);
             double unhurt = orc.getComponent(HealthComponent.class).orElseThrow().current();
             player.sheet.refresh(hero, player.sheet.resetSkills(match.world(), hero));

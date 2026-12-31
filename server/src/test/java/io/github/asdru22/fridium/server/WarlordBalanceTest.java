@@ -24,10 +24,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * depth:
  * <pre>
  *           won of 10       of all    seconds of those won, on average
- * paladin   6.9  6.3  5.8    6.3      127  128  132
- * archer    7.3  7.0  6.7    7.0      128  131  132
- * mage      5.7  5.8  5.3    5.6      125  127  128
- * rouge     5.0  4.5  4.0    4.5      114  117  118
+ * paladin   6.7  6.1  5.6    6.1      132  133  136
+ * archer    7.4  7.1  6.7    7.0      133  136  136
+ * mage      5.5  5.5  5.1    5.4      128  130  132
+ * rouge     4.9  4.3  3.7    4.3      118  121  122
  * </pre>
  * With the armor raised too, as when the blacksmith was cheap, each class won up to half a fight more of 10, measured
  * before bodies had a size and his strike a wait of 2 seconds.
@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * tenth of a tile of his strike's reach, or of a second of its wait, changes a class's share by up to 3 of 10, so measure
  * again with many fights after any change. When his body became as wide for walls as for blows he ran into his pillars more
  * often, and lay stunned more: 620 health instead of 550 made up for it, as no change of his strike did for all classes.
+ * It became 640 when shots began to fly at the middle of his body, with which the archer won 7.2 of 10.
  * The gear counts for as much: a hero without armor wins 0 to 3 of 10.
  */
 class WarlordBalanceTest {

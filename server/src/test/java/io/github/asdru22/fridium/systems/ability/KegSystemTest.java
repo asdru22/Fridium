@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.systems.ability;
 
-import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.content.level.Level;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Team;
@@ -139,7 +139,7 @@ class KegSystemTest {
     @Test
     void aBoltOfLightSetsItOff() {
         place(12, 10);
-        Abilities.LIGHT_BEAM.cast(arena.world, arena.archer, new Vector2(15, 10));
+        Abilities.LIGHT_BEAM.cast(arena.world, arena.archer, new Vector3(15, 10, Level.FLOOR_H));
         arena.pass(0.5f);
         assertEquals(0, arena.kegs().size());
     }

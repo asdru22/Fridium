@@ -56,18 +56,18 @@ class ChaseAroundCornersTest {
     }
 
     private static boolean fits(float f, float g) {
-        return Collision.fits(LEVEL, Hitbox.ACTOR, f, g, Collision.highestGround(LEVEL, Hitbox.ACTOR, f, g), Collision.STEP_UP);
+        return Collision.fits(LEVEL, Hitbox.ACTOR, f, g, Collision.ground(LEVEL, Hitbox.ACTOR, f, g, Float.POSITIVE_INFINITY), Collision.STEP_UP);
     }
 
     private static boolean reaches(NavGrids grid, float of, float og, float hf, float hg) {
         var world = new World().addSystem(new ChaseSystem(grid)).addSystem(new HopSystem(LEVEL))
             .addSystem(new PhysicsSystem(LEVEL));
         world.spawn()
-            .addComponent(TransformComponent.class, new TransformComponent(hf, hg, Collision.highestGround(LEVEL, Hitbox.ACTOR, hf, hg)))
+            .addComponent(TransformComponent.class, new TransformComponent(hf, hg, Collision.ground(LEVEL, Hitbox.ACTOR, hf, hg, Float.POSITIVE_INFINITY)))
             .addComponent(HealthComponent.class, new HealthComponent(100))
             .addComponent(TeamComponent.class, new TeamComponent(Team.HEROES));
         Vector3 orc = EnemySpawner.spawn(world, Enemies.ORC, of, og).getComponent(TransformComponent.class).orElseThrow().pos;
-        orc.z = Collision.highestGround(LEVEL, Hitbox.ACTOR, of, og);
+        orc.z = Collision.ground(LEVEL, Hitbox.ACTOR, of, og, Float.POSITIVE_INFINITY);
         // Beyond this it does not notice the hero.
         if (Vector2.dst(of, og, hf, hg) > 7) return true;
         for (float t = 0; t < SECONDS; t += TICK) {

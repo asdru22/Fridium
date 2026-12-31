@@ -12,18 +12,18 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
-import io.github.asdru22.fridium.physics.ReachShape.Oval;
+import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -44,10 +44,11 @@ public final class LeapAbility implements Ability {
      * Farthest whom it leaps to can be from the cursor, in tiles.
      */
     public static final float AIM_RADIUS = 1.5f;
+    private static final ReachShape AIM = new Sphere(AIM_RADIUS);
     /**
-     * The same as a shape: the cursor says nothing about height yet.
+     * Tiles that whom it leaps to may stand higher than the caster: a leap gets up to nobody above that.
      */
-    private static final ReachShape AIM = new Oval(AIM_RADIUS, Float.POSITIVE_INFINITY);
+    private static final float HIGHER = Collision.STEP_UP;
     /**
      * How far from whom it leaps to it lands, in tiles, so it does not land on top of them.
      */
@@ -90,20 +91,20 @@ public final class LeapAbility implements Ability {
      * Refused in the middle of a dash: one leap would replace the other, which would then never land.
      */
     @Override
-    public Optional<Outcome> refuse(World world, Entity caster, Vector2 target) {
+    public Optional<Outcome> refuse(World world, Entity caster, Vector3 target) {
         return caster.hasComponent(DashComponent.class) ? Optional.of(Outcome.ON_COOLDOWN) : Optional.empty();
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         caster.getComponent(TransformComponent.class).ifPresent(t -> {
             // Asked before the free leap is used up.
             double paid = price(caster);
             caster.getOrAdd(LeapChainComponent.class, LeapChainComponent::new).leap();
 
             var reached = nearest(world, caster, t.pos, target).orElse(null);
-            var way = reached == null ? new Vector2(target) : floor(reached);
-            way.sub(t.pos.x, t.pos.y);
+            var to = reached == null ? target : feet(reached);
+            var way = new Vector2(to.x - t.pos.x, to.y - t.pos.y);
             float distance = reached == null ? Math.min(way.len(), RANGE) : Math.max(0, way.len() - SHORT);
             // Onto its own feet, it leaps on the spot.
             if (way.isZero(1e-3f))
@@ -130,23 +131,22 @@ public final class LeapAbility implements Ability {
     }
 
     /**
-     * The living ally or foe nearest {@code cursor} that a leap of {@code caster} from {@code from} can reach. Hidden
-     * foes are left out.
+     * The living ally or foe nearest {@code cursor} that a leap of {@code caster}, standing at {@code from}, can reach.
+     * Hidden foes are left out.
      */
-    private static Optional<Entity> nearest(World world, Entity caster, Vector3 from, Vector2 cursor) {
+    private static Optional<Entity> nearest(World world, Entity caster, Vector3 from, Vector3 cursor) {
         var targets = new Targeting();
         targets.refresh(world);
         List<Entity> near = new ArrayList<>();
-        var around = new Vector3(cursor.x, cursor.y, from.z);
-        targets.eachAlly(caster, around, AIM, near::add);
-        targets.eachHostile(caster, around, AIM, near::add);
-        return near.stream().filter(e -> e != caster && floor(e).dst(from.x, from.y) <= RANGE + SHORT)
-            .min(Comparator.comparingDouble(e -> floor(e).dst2(cursor)));
+        targets.eachAlly(caster, cursor, AIM, near::add);
+        targets.eachHostile(caster, cursor, AIM, near::add);
+        var middle = HitboxComponent.middle(caster, from);
+        return near.stream().filter(e -> e != caster && feet(e).z - from.z <= HIGHER
+            && Targeting.gap(e, middle).length() <= RANGE).min(Targeting.nearestTo(cursor));
     }
 
-    private static Vector2 floor(Entity e) {
-        var pos = e.getComponent(TransformComponent.class).orElseThrow().pos;
-        return new Vector2(pos.x, pos.y);
+    private static Vector3 feet(Entity e) {
+        return e.getComponent(TransformComponent.class).orElseThrow().pos;
     }
 
     /**

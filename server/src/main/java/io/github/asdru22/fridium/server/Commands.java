@@ -25,7 +25,6 @@ import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.physics.Collision;
-import io.github.asdru22.fridium.physics.Ground;
 import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.strings.Txt;
 
@@ -131,7 +130,7 @@ final class Commands {
     }
 
     /**
-     * Mobs and NPCs appear where the hero aims, or at its feet if nothing can stand there. They come from no marker, so a reload
+     * Mobs and NPCs appear on the floor below where the hero aims, or at its feet if nothing can stand there. They come from no marker, so a reload
      * loses them.
      */
     private Protocol.CommandReply summon(Caller by, Arguments args) throws CommandException {
@@ -139,15 +138,12 @@ final class Commands {
         var pos = hero.getComponent(TransformComponent.class).orElseThrow().pos;
         var target = hero.getComponent(AimComponent.class).orElseThrow().target;
         var who = args.get(Syntaxes.WHO);
-        boolean aimed = standable(who.hitbox(), target.x, target.y);
-        float f = aimed ? target.x : pos.x, g = aimed ? target.y : pos.y;
+        var at = standable(who.hitbox(), target.x, target.y, target.z) ? target : pos;
         int count = args.find(Syntaxes.COUNT).orElse(1);
         for (int i = 0; i < count; i++) {
-            float sf = f + scatter(count), sg = g + scatter(count);
-            boolean fits = standable(who.hitbox(), sf, sg);
-            var spawned = who.summon(summoner, fits ? sf : f, fits ? sg : g);
-            if (aimed || fits) Grounding.ground(level, spawned);
-            else Grounding.ground(level, spawned, pos.z);
+            float f = at.x + scatter(count), g = at.y + scatter(count);
+            boolean fits = standable(who.hitbox(), f, g, at.z);
+            Grounding.ground(level, who.summon(summoner, fits ? f : at.x, fits ? g : at.y), at.z);
         }
         return done(Txt.COMMAND_SUMMONED, who.id(), count);
     }
@@ -156,9 +152,12 @@ final class Commands {
         return count == 1 ? 0 : (float) rng.nextDouble(-SCATTER, SCATTER);
     }
 
-    private boolean standable(Hitbox body, float f, float g) {
-        return level.inside(Ground.tile(f), Ground.tile(g))
-            && Collision.fits(level, body, f, g, level.topAt(f, g), 0);
+    /**
+     * Whether {@code body} has room on the floor at or below height {@code h} at (f, g).
+     */
+    private boolean standable(Hitbox body, float f, float g, float h) {
+        float floor = level.floorAt(f, g, h + Collision.EPSILON);
+        return !Float.isNaN(floor) && Collision.fits(level, body, f, g, floor, 0);
     }
 
     /**

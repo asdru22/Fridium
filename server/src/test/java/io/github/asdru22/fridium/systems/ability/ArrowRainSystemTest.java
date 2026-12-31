@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.ecs.World;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -21,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ArrowRainSystemTest {
     private static final float RADIUS = 2;
-    private final World world = new World().addSystem(new ArrowRainSystem(new SplittableRandom(1)));
+    private static final Level LEVEL = Level.parse(Collections.nCopies(11, ".".repeat(11)).toArray(String[]::new));
+    private final World world = new World().addSystem(new ArrowRainSystem(LEVEL, new SplittableRandom(1)));
     private final Entity shooter = world.spawn();
 
     private Entity rain(int arrows) {

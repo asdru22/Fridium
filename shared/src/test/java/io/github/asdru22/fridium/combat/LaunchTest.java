@@ -11,26 +11,41 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LaunchTest {
     private static final float SPEED = 20, RANGE = 15;
 
-    private static AimComponent aim(float f, float ground) {
+    private static AimComponent aim(float f, float h, boolean onFloor) {
         var aim = new AimComponent();
-        aim.target.set(f, 1);
-        aim.ground = ground;
+        aim.target.set(f, 1, h);
+        aim.onFloor = onFloor;
         return aim;
     }
 
-    @Test
-    void aShotPassesATargetAtAnotherHeightAsHighAboveItsGroundAsOnFlatGround() {
-        var feet = new Vector3(1, 1, 3);
+    /**
+     * How high a shot from {@code feet} is over f = {@code f}.
+     */
+    private static float heightAt(float f, Vector3 feet, AimComponent aim, float gravity, float flat) {
         var start = Launch.start(feet, new Vector2(1, 0));
-        for (float ground : new float[]{1, 3, 4}) {
-            float tilt = Launch.tilt(feet, aim(6, ground), SPEED, RANGE);
-            float seconds = (6 - start.x) / SPEED;
-            assertEquals(ground + Launch.HEIGHT, start.z + tilt * seconds, 1e-4);
+        float seconds = (f - start.x) / SPEED;
+        return start.z + Launch.rise(feet, aim, SPEED, RANGE, gravity, flat) * seconds - gravity * seconds * seconds / 2;
+    }
+
+    @Test
+    void aShotPassesAFloorAtAnotherHeightAsHighAboveItAsOnFlatGround() {
+        for (float gravity : new float[]{0, 12}) {
+            float flat = heightAt(6, new Vector3(1, 1, 1), aim(6, 1, true), gravity, 2) - 1;
+            for (float floor : new float[]{1, 3, 4})
+                assertEquals(floor + flat, heightAt(6, new Vector3(1, 1, 3), aim(6, floor, true), gravity, 2), 1e-4);
         }
     }
 
     @Test
+    void aShotAtASideOrACreatureGoesExactlyThere() {
+        for (float gravity : new float[]{0, 12})
+            for (float h : new float[]{1.5f, 3, 8})
+                assertEquals(h, heightAt(6, new Vector3(1, 1, 3), aim(6, h, false), gravity, 2), 1e-4);
+    }
+
+    @Test
     void aTargetRightBesideTheShooterDoesNotSendTheShotStraightUp() {
-        assertTrue(Launch.tilt(new Vector3(1, 1, 1), aim(1.01f, 2), SPEED, RANGE) < 2 * SPEED);
+        for (boolean onFloor : new boolean[]{true, false})
+            assertTrue(Launch.rise(new Vector3(1, 1, 1), aim(1.01f, 2, onFloor), SPEED, RANGE, 0, 0) < 2 * SPEED);
     }
 }

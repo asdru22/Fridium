@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.DashBlow;
 import io.github.asdru22.fridium.combat.dashes.Passing;
 import io.github.asdru22.fridium.components.ability.DashComponent;
@@ -57,9 +58,9 @@ public final class DashAbility implements Ability {
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         caster.getComponent(TransformComponent.class).ifPresent(t -> {
-            var dir = new Vector2(target).sub(t.pos.x, t.pos.y);
+            var dir = new Vector2(target.x - t.pos.x, target.y - t.pos.y);
             float distance = Math.min(dir.len(), RANGE);
             if (distance < 1e-3f) return;
             dir.nor();

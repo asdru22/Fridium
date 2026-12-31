@@ -187,12 +187,12 @@ class CollisionTest {
         var block = with(Blocks.stack(Blocks.GRASS, Blocks.WALL), 2);
         // Off the corner at (1.5, 0.5) by 0.3 on both axes: 0.42 tiles away.
         assertTrue(Collision.fits(block, Hitbox.ACTOR, 1.2f, 0.2f, FLOOR, 0));
-        assertEquals(FLOOR, Collision.highestGround(block, Hitbox.ACTOR, 1.2f, 0.2f));
+        assertEquals(FLOOR, Collision.ground(block, Hitbox.ACTOR, 1.2f, 0.2f, Float.POSITIVE_INFINITY));
         assertEquals(FLOOR, Collision.ground(block, Hitbox.ACTOR, 1.2f, 0.2f, FLOOR + 5));
         assertEquals(Float.POSITIVE_INFINITY, Collision.headroom(block, Hitbox.ACTOR, 1.2f, 0.2f, FLOOR));
         // By 0.2 it does: 0.28 away.
         assertFalse(Collision.fits(block, Hitbox.ACTOR, 1.3f, 0.3f, FLOOR, 0));
-        assertEquals(FLOOR + 1, Collision.highestGround(block, Hitbox.ACTOR, 1.3f, 0.3f));
+        assertEquals(FLOOR + 1, Collision.ground(block, Hitbox.ACTOR, 1.3f, 0.3f, Float.POSITIVE_INFINITY));
     }
 
     @Test

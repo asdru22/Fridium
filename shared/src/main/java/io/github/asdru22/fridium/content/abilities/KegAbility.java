@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.components.ability.PlacingKegsComponent;
@@ -82,12 +82,11 @@ public record KegAbility(String id, int kegs, double damage, float reach, float 
      * Only says where: what room there is, the system knows.
      */
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         caster.getComponent(TransformComponent.class).ifPresent(t -> {
             float range = caster.getComponent(StatsComponent.class).map(KegAbility::range).orElse(RANGE);
-            var from = new Vector2(t.pos.x, t.pos.y);
             caster.addComponent(PlacingKegsComponent.class,
-                new PlacingKegsComponent(this, new Vector2(target).sub(from).limit(range).add(from)));
+                new PlacingKegsComponent(this, new Vector3(target).sub(t.pos).limit(range).add(t.pos)));
         });
     }
 

@@ -45,7 +45,7 @@ class SquishSystemTest {
 	}
 
 	private float floor(float f) {
-		return Collision.highestGround(LEVEL, Hitbox.ACTOR, f, 1);
+		return Collision.ground(LEVEL, Hitbox.ACTOR, f, 1, Float.POSITIVE_INFINITY);
 	}
 
 	@Test

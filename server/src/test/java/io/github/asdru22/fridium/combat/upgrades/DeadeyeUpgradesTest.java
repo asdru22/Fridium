@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.CombatRecord;
@@ -83,7 +82,7 @@ class DeadeyeUpgradesTest {
             .addSystem(new BeamSystem(level, hits))
             .addSystem(new HeldLightSystem()).addSystem(new ShootInputSystem(hits))
             .addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits))
-            .addSystem(new HeavyArrowSystem(level, hits)).addSystem(new ArrowRainSystem(new SplittableRandom(3)))
+            .addSystem(new HeavyArrowSystem(level, hits)).addSystem(new ArrowRainSystem(level, new SplittableRandom(3)))
             .addSystem(new TotemSystem(hits)).addSystem(new HitReactionSystem(level)).addSystem(new EffectSystem());
     }
 
@@ -124,9 +123,8 @@ class DeadeyeUpgradesTest {
     private static void aim(Entity hero, float f, float g) {
         var at = pos(hero);
         var aim = hero.getComponent(AimComponent.class).orElseThrow();
-        aim.target.set(f, g);
+        aim.target.set(f, g, Level.FLOOR_H);
         aim.dir.set(f - at.x, g - at.y).nor();
-        aim.ground = FLOOR;
     }
 
     private Entity foe(float f, float g) {
@@ -147,7 +145,7 @@ class DeadeyeUpgradesTest {
     }
 
     private void charge(float seconds) {
-        Abilities.CHARGED_SHOT.cast(world, archer, new Vector2(12, 10));
+        Abilities.CHARGED_SHOT.cast(world, archer, new Vector3(12, 10, Level.FLOOR_H));
         pass(seconds);
     }
 
@@ -232,7 +230,7 @@ class DeadeyeUpgradesTest {
 
     @Test
     void castingItAgainWhileChargingIsRefused() {
-        var target = new Vector2(12, 10);
+        var target = new Vector3(12, 10, FLOOR);
         assertTrue(Abilities.CHARGED_SHOT.refuse(world, archer, target).isEmpty());
         charge(0.5f);
         assertTrue(Abilities.CHARGED_SHOT.refuse(world, archer, target).isPresent());
@@ -425,7 +423,7 @@ class DeadeyeUpgradesTest {
     void theHeavyArrowLandsAfterItsWarningAndStands() {
         var foe = foe(8, 10);
         var beside = foe(8, 12);
-        Abilities.HEAVY_ARROW.cast(world, archer, new Vector2(8, 10));
+        Abilities.HEAVY_ARROW.cast(world, archer, new Vector3(8, 10, Level.FLOOR_H));
         pass(HeavyArrowAbility.SECONDS - 0.05f);
         assertEquals(0, lost(foe));
         assertNull(totem());
@@ -445,9 +443,9 @@ class DeadeyeUpgradesTest {
 
     @Test
     void theHeavyArrowStandsBesideAWallItFallsInto() {
-        Abilities.HEAVY_ARROW.cast(world, archer, new Vector2(WALL + 0.4f, 10));
+        Abilities.HEAVY_ARROW.cast(world, archer, new Vector3(WALL + 0.4f, 10, Level.FLOOR_H));
         pos(archer).x = 12;
-        Abilities.HEAVY_ARROW.cast(world, archer, new Vector2(WALL + 3, 10));
+        Abilities.HEAVY_ARROW.cast(world, archer, new Vector3(WALL + 3, 10, Level.FLOOR_H));
         pass(HeavyArrowAbility.SECONDS + 0.1f);
         assertNotNull(totem());
     }
@@ -455,7 +453,7 @@ class DeadeyeUpgradesTest {
     @Test
     void fullQuiverDropsArrowsAroundAHeavyArrow() {
         stats(archer).with(Stat.ARROW_RAIN_ARROWS, 5);
-        Abilities.HEAVY_ARROW.cast(world, archer, new Vector2(8, 10));
+        Abilities.HEAVY_ARROW.cast(world, archer, new Vector3(8, 10, Level.FLOOR_H));
         pass(HeavyArrowAbility.SECONDS + 0.05f);
         int most = 0;
         for (int i = 0; i < 120; i++) {
@@ -470,7 +468,7 @@ class DeadeyeUpgradesTest {
         learn(new DeepImpact(2));
         var middle = foe(8.2f, 10);
         var edge = foe(8, 10.7f);
-        Abilities.HEAVY_ARROW.cast(world, archer, new Vector2(8, 10));
+        Abilities.HEAVY_ARROW.cast(world, archer, new Vector3(8, 10, Level.FLOOR_H));
         pass(1);
         assertEquals(2 * HeavyArrowAbility.DAMAGE, lost(middle), 1e-3);
         assertEquals(HeavyArrowAbility.DAMAGE, lost(edge), 1e-3);
@@ -484,7 +482,7 @@ class DeadeyeUpgradesTest {
         // More than the plain hit and less than twice as much, so only the doubled one kills.
         for (var foe : List.of(middle, edge))
             foe.getComponent(HealthComponent.class).orElseThrow().set(1.5 * HeavyArrowAbility.DAMAGE);
-        Abilities.HEAVY_ARROW.cast(world, archer, new Vector2(8, 10));
+        Abilities.HEAVY_ARROW.cast(world, archer, new Vector3(8, 10, Level.FLOOR_H));
         pass(1);
         assertFalse(Combat.alive(middle));
         assertTrue(Combat.alive(edge), "it was not the nearest");
@@ -493,7 +491,7 @@ class DeadeyeUpgradesTest {
     @Test
     void deepImpactWorksOnARainOfArrows() {
         var foe = foe(8, 10);
-        Abilities.ARROW_RAIN.cast(world, archer, new Vector2(8, 10));
+        Abilities.ARROW_RAIN.cast(world, archer, new Vector3(8, 10, Level.FLOOR_H));
         pass(6);
         assertEquals(0, lost(foe) % ArrowRainAbility.DAMAGE, 1e-3);
         learn(new DeepImpact(2));

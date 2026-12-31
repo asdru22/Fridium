@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -104,6 +105,26 @@ public final class Targeting {
     public Target of(Entity e) {
         for (var candidate : living) if (candidate.entity == e) return candidate;
         return null;
+    }
+
+    /**
+     * Puts the entity first whose body is nearest to {@code at}; of those {@code at} is inside of, that whose middle is. So
+     * whoever the cursor is on comes first, as the aim is then its middle.
+     */
+    public static Comparator<Entity> nearestTo(Vector3 at) {
+        return Comparator.<Entity>comparingDouble(e -> gap(e, at).length())
+            .thenComparingDouble(e -> HitboxComponent.middle(e, feet(e)).dst2(at));
+    }
+
+    /**
+     * What is between {@code from} and the body of {@code e}, which must stand somewhere.
+     */
+    public static Gap gap(Entity e, Vector3 from) {
+        return HitboxComponent.of(e).gap(from, feet(e));
+    }
+
+    private static Vector3 feet(Entity e) {
+        return e.getComponent(TransformComponent.class).orElseThrow().pos;
     }
 
     /**

@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.systems.ai;
 
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.NavGrids;
 import io.github.asdru22.fridium.combat.spawn.PetSpawner;
 import io.github.asdru22.fridium.content.abilities.SummonAbility;
@@ -18,7 +19,6 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.systems.combat.StrikeSystem;
-import com.badlogic.gdx.math.Vector2;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -141,9 +141,9 @@ class PetTest {
         });
         var owner = hero(3, 1);
         var summon = new SummonAbility("summon", 0, Pets.WOLF);
-        summon.cast(world, owner, new Vector2());
+        summon.cast(world, owner, new Vector3());
         world.update(0);
-        summon.cast(world, owner, new Vector2());
+        summon.cast(world, owner, new Vector3());
         world.update(0);
         var pets = new ArrayList<Entity>();
         world.eachEntity(FollowOwnerComponent.class, (e, f) -> pets.add(e));

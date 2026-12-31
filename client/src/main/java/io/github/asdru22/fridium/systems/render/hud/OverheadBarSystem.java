@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.render.OverheadBarComponent;
+import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.render.PixelFont;
@@ -84,7 +85,8 @@ public final class OverheadBarSystem implements GameSystem {
             if (health.isEmpty()) return;
             float fraction = health.get().fraction();
             view.toScreen(t.pos, screen);
-            boolean hovered = Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y);
+            float size = e.getComponent(VisualComponent.class).map(v -> v.size).orElse(1f);
+            boolean hovered = Iso.onBody(pointer.world.x - screen.x, pointer.world.y - screen.y, size);
             bar.update(delta, hovered, fraction);
             if (bar.alpha() <= 0) return;
 

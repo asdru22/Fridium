@@ -439,6 +439,7 @@ class MatchTest {
         leap.combo = "RRR";
         leap.aimF = f;
         leap.aimG = 1;
+        leap.aimH = Level.FLOOR_H;
         return heroAfter(match, leap, .1f);
     }
 
@@ -462,6 +463,7 @@ class MatchTest {
         input.attacks = attacks;
         input.aimF = 6;
         input.aimG = 1;
+        input.aimH = Level.FLOOR_H;
         return heroAfter(match, input, seconds);
     }
 

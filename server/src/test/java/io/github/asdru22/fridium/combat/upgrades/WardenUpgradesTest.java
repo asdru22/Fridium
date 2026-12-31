@@ -1,5 +1,6 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -80,7 +81,7 @@ class WardenUpgradesTest {
     }
 
     private void plant() {
-        Abilities.MENDING_TOTEM.cast(world, paladin, new Vector2());
+        Abilities.MENDING_TOTEM.cast(world, paladin, new Vector3());
     }
 
     private Entity totem() {
@@ -262,7 +263,7 @@ class WardenUpgradesTest {
         run(0.25f);
         assertEquals(0, taken(near), "not without Brace");
 
-        Abilities.BRACE.cast(world, paladin, new Vector2());
+        Abilities.BRACE.cast(world, paladin, new Vector3());
         world.update(0.1f);
         assertEquals(-15, taken(near));
         for (var e : new Entity[]{far, foe, paladin}) assertEquals(0, taken(e));

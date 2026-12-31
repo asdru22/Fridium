@@ -19,6 +19,10 @@ public final class HeavyArrowComponent implements Component {
     public final HitArea reach;
     public final float knockback;
     /**
+     * Whether players see it fall already: from the first tick on, once its floor is known.
+     */
+    public boolean falls;
+    /**
      * Seconds until it lands.
      */
     public float left;

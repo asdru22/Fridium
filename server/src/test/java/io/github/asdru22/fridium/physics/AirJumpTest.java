@@ -77,7 +77,7 @@ class AirJumpTest {
         hero = Hero.spawn(world, Heroes.PALADIN, f, 0,
             new SkillsComponent(SkillTrees.of(HeroClass.PALADIN), SkillTrees.START_POINTS), inventory);
         wear(true);
-        at().z = Collision.highestGround(level, Hitbox.ACTOR, f, 0);
+        at().z = Collision.ground(level, Hitbox.ACTOR, f, 0, Float.POSITIVE_INFINITY);
         pos.set(at());
     }
 
@@ -177,7 +177,7 @@ class AirJumpTest {
     @Test
     void itWorksDuringALeapToo() {
         start(1, flat(9));
-        Abilities.INTERCEPT.cast(world, hero, new Vector2(6, 0));
+        Abilities.INTERCEPT.cast(world, hero, new Vector3(6, 0, Level.FLOOR_H));
         // The client learns of a leap from the snapshot after its first tick.
         world.update(Network.TICK);
         pos.set(at());

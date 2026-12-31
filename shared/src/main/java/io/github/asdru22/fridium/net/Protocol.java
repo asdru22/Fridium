@@ -200,9 +200,9 @@ public final class Protocol {
          */
         public float moveF, moveG;
         /**
-         * The floor point aimed at, on the f and g axes.
+         * The point aimed at, in tiles: of the surface under the cursor, or the middle of the creature there.
          */
-        public float aimF, aimG;
+        public float aimF, aimG, aimH;
         /**
          * Counts messages; the server echoes the last one it applied, for the client's prediction.
          */

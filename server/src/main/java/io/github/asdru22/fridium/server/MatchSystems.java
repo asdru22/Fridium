@@ -138,7 +138,7 @@ final class MatchSystems {
             .addSystem(new RepeatShotSystem())
             .addSystem(new ShootInputSystem(hits))
             .addSystem(new HeavyArrowSystem(level, hits))
-            .addSystem(new ArrowRainSystem(rng))
+            .addSystem(new ArrowRainSystem(level, rng))
             .addSystem(new HurtingGroundSystem(hits))
             .addSystem(new TotemSystem(hits))
             .addSystem(new BurnSystem(hits))

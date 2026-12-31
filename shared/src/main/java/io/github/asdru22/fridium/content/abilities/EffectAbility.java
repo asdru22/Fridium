@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
@@ -76,7 +76,7 @@ public record EffectAbility(String id, double baseCost, EffectDef effect, float 
     }
 
     @Override
-    public void cast(World world, Entity caster, Vector2 target) {
+    public void cast(World world, Entity caster, Vector3 target) {
         var own = caster.getComponent(StatsComponent.class).orElseGet(StatsComponent::new);
         // Read once, before anyone gets it: the effect may change the caster's own stats.
         float seconds = seconds(own), power = power(own);

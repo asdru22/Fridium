@@ -345,4 +345,4 @@ Keep new gameplay inside these unless the plan changes them:
 - Content is data: a new mob, item, skill or totem is a new constant, not new special cases in systems.
 
 Planned changes to these rules are in
-`docs/plan.md`; update this file as each lands.
+`docs/plan.md`, while there is one; update this file as each lands.

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Team;
@@ -59,7 +58,7 @@ class TrapperUpgradesTest {
         return new World().addSystem(new EffectRuleSystem()).addSystem(new PhysicsSystem(level))
             .addSystem(new ProjectileSystem(new SplittableRandom(2), level, hits))
             .addSystem(new TrapSystem(hits))
-            .addSystem(new ArrowRainSystem(new SplittableRandom(3))).addSystem(new HurtingGroundSystem(hits))
+            .addSystem(new ArrowRainSystem(level, new SplittableRandom(3))).addSystem(new HurtingGroundSystem(hits))
             .addSystem(new HitReactionSystem(level))
             .addSystem(new EffectSystem()).addSystem(new AreaFlashSystem());
     }
@@ -166,7 +165,7 @@ class TrapperUpgradesTest {
     @Test
     void thornyGroundStaysWhereTheRainFell() {
         learn(new ThornyGround(4, 0.5f, 4));
-        Abilities.ARROW_RAIN.cast(world, archer, new Vector2(12, 12));
+        Abilities.ARROW_RAIN.cast(world, archer, new Vector3(12, 12, Level.FLOOR_H));
         for (int i = 0; i < 1200 && world.first(HurtingGroundComponent.class).isEmpty(); i++) world.update(TICK);
         var ground = world.first(HurtingGroundComponent.class).orElseThrow();
         var at = pos(ground);
@@ -202,7 +201,7 @@ class TrapperUpgradesTest {
         learn(new BlindingLight(2));
         var hit = foe(11, 15);
         var missed = foe(11, 12);
-        Abilities.LIGHT_BEAM.cast(world, archer, new Vector2(11, 15));
+        Abilities.LIGHT_BEAM.cast(world, archer, new Vector3(11, 15, Level.FLOOR_H));
         pass(0.5f);
         assertTrue(lost(hit) > 0);
         assertTrue(effects(hit).has(Effects.HINDERED));

@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.ability.JudgementComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
@@ -39,7 +39,7 @@ class JudgementAbilityTest {
     }
 
     private void cast(float f, float g) {
-        Abilities.JUDGEMENT.cast(world, caster, new Vector2(f, g));
+        Abilities.JUDGEMENT.cast(world, caster, new Vector3(f, g, Level.FLOOR_H));
     }
 
     @Test
@@ -69,9 +69,9 @@ class JudgementAbilityTest {
         actor(Team.MONSTERS, 3, 0);
         actor(Team.MONSTERS, JudgementAbility.RANGE + 1, 0);
         var refused = Optional.of(Outcome.NO_TARGET);
-        assertEquals(refused, Abilities.JUDGEMENT.refuse(world, caster, new Vector2(3, 3)));
-        assertEquals(refused, Abilities.JUDGEMENT.refuse(world, caster, new Vector2(JudgementAbility.RANGE + 1, 0)));
-        assertEquals(Optional.empty(), Abilities.JUDGEMENT.refuse(world, caster, new Vector2(3, 1)));
+        assertEquals(refused, Abilities.JUDGEMENT.refuse(world, caster, new Vector3(3, 3, Level.FLOOR_H)));
+        assertEquals(refused, Abilities.JUDGEMENT.refuse(world, caster, new Vector3(JudgementAbility.RANGE + 1, 0, Level.FLOOR_H)));
+        assertEquals(Optional.empty(), Abilities.JUDGEMENT.refuse(world, caster, new Vector3(3, 1, Level.FLOOR_H)));
     }
 
     @Test

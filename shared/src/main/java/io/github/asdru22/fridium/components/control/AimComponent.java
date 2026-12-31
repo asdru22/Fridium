@@ -16,13 +16,15 @@ public final class AimComponent implements Component {
      */
     public final Vector2 dir = new Vector2(0, -1);
     /**
-     * The floor point being aimed at, on the f and g axes: under the mouse cursor for {@link MouseAimComponent}.
+     * The point being aimed at: of the surface under the mouse cursor for {@link MouseAimComponent}, or the middle of the
+     * creature there.
      */
-    public final Vector2 target = new Vector2();
+    public final Vector3 target = new Vector3(0, 0, Level.FLOOR_H);
     /**
-     * Server side: height of the ground at {@link #target}, for shots at something higher or lower than the shooter.
+     * Server side: whether {@link #target} lies on a floor, and not on the side of a block or in a creature. Shots pass
+     * over such a point and fly on ({@link io.github.asdru22.fridium.combat.Launch#rise}).
      */
-    public float ground = Level.FLOOR_H;
+    public boolean onFloor = true;
 
     /**
      * Points {@link #dir} from {@code from} to {@link #target} on the floor. A target within 0.1 tiles, on the entity's

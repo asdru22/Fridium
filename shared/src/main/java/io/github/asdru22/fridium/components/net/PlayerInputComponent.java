@@ -1,9 +1,11 @@
 package io.github.asdru22.fridium.components.net;
 
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.physics.Ground;
 
 /**
  * Server side, on a hero: the latest input of the client playing it, gathered from its
@@ -24,9 +26,9 @@ public final class PlayerInputComponent implements Component {
      */
     public final Vector2 move = new Vector2();
     /**
-     * The floor point aimed at, on the f and g axes.
+     * The point aimed at.
      */
-    public final Vector2 aim = new Vector2();
+    public final Vector3 aim = new Vector3(0, 0, Ground.FLOOR_H);
     /**
      * Finished click combos not yet acted on.
      */
@@ -68,14 +70,18 @@ public final class PlayerInputComponent implements Component {
         if (in.body != body) return;
         seq = in.seq;
         if (Float.isFinite(in.moveF) && Float.isFinite(in.moveG)) move.set(in.moveF, in.moveG).limit(1);
-        if (Float.isFinite(in.aimF) && Float.isFinite(in.aimG))
-            aim.set(Math.clamp(in.aimF, -FARTHEST_AIM, FARTHEST_AIM), Math.clamp(in.aimG, -FARTHEST_AIM, FARTHEST_AIM));
+        if (Float.isFinite(in.aimF) && Float.isFinite(in.aimG) && Float.isFinite(in.aimH))
+            aim.set(near(in.aimF), near(in.aimG), near(in.aimH));
         jumps += in.jumps;
         attacks += in.attacks;
         if (in.attacks > 0) attackSeq = in.seq;
         artefacts |= in.artefacts;
         held = in.held;
         if (in.combo != null) combos.add(in.combo);
+    }
+
+    private static float near(float aim) {
+        return Math.clamp(aim, -FARTHEST_AIM, FARTHEST_AIM);
     }
 
     /**

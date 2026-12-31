@@ -97,7 +97,7 @@ class VanguardUpgradesTest {
      * Casts as {@code PlayerInputSystem} does, and returns the mana it took.
      */
     private double cast(Ability ability, float f, float g) {
-        var target = new Vector2(f, g);
+        var target = new Vector3(f, g, Level.FLOOR_H);
         assertEquals(Optional.empty(), ability.refuse(world, paladin, target));
         double price = ability.price(paladin);
         assertTrue(mana().spend(price));
@@ -214,9 +214,9 @@ class VanguardUpgradesTest {
     void noLeapStartsBeforeTheLastLanded() {
         cast(Abilities.INTERCEPT, 4, 1);
         world.update(Network.TICK);
-        assertEquals(Optional.of(Outcome.ON_COOLDOWN), Abilities.INTERCEPT.refuse(world, paladin, new Vector2()));
+        assertEquals(Optional.of(Outcome.ON_COOLDOWN), Abilities.INTERCEPT.refuse(world, paladin, new Vector3()));
         land();
-        assertEquals(Optional.empty(), Abilities.INTERCEPT.refuse(world, paladin, new Vector2()));
+        assertEquals(Optional.empty(), Abilities.INTERCEPT.refuse(world, paladin, new Vector3()));
     }
 
     @Test
@@ -306,7 +306,7 @@ class VanguardUpgradesTest {
     @Test
     void domeRushGivesHalfTheManaBackOncePerDash() {
         learn(new DomeRush(0.5));
-        Abilities.SHIELD_TOTEM.cast(world, paladin, new Vector2());
+        Abilities.SHIELD_TOTEM.cast(world, paladin, new Vector3());
         at(paladin).set(12, 1, Level.FLOOR_H);
         cast(Abilities.DASH, 14, 1);
         land();
@@ -320,10 +320,10 @@ class VanguardUpgradesTest {
     @Test
     void domeRushIgnoresOthersTotemsAndFreeLeaps() {
         learn(new DomeRush(0.5), new ChainIntercept(2));
-        Abilities.SHIELD_TOTEM.cast(world, hero(1, 1), new Vector2());
+        Abilities.SHIELD_TOTEM.cast(world, hero(1, 1), new Vector3());
         leap(3, 1);
         assertEquals(970, mana().current(), 1e-6);
-        Abilities.SHIELD_TOTEM.cast(world, paladin, new Vector2());
+        Abilities.SHIELD_TOTEM.cast(world, paladin, new Vector3());
         leap(1, 3);
         assertEquals(970, mana().current(), 1e-6);
     }
@@ -333,7 +333,7 @@ class VanguardUpgradesTest {
         learn(new Riposte(5, 5));
         var attacker = foe(1, 3);
         hurt(attacker, paladin);
-        Abilities.BRACE.cast(world, paladin, new Vector2());
+        Abilities.BRACE.cast(world, paladin, new Vector3());
         world.update(Network.TICK);
         hurt(attacker, paladin);
         hurt(attacker, paladin);
@@ -348,7 +348,7 @@ class VanguardUpgradesTest {
     void riposteCountsBlockedHitsUpToItsLimit() {
         learn(new Riposte(5, 5));
         paladin.getComponent(AimComponent.class).orElseThrow().dir.set(-1, 0);
-        Abilities.GUARD.cast(world, paladin, new Vector2());
+        Abilities.GUARD.cast(world, paladin, new Vector3());
         world.update(Network.TICK);
         var attacker = foe(0, 3);
         for (int i = 0; i < 8; i++) hurt(attacker, paladin);

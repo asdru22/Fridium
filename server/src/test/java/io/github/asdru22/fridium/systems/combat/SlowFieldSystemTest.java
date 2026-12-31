@@ -82,7 +82,7 @@ class SlowFieldSystemTest {
     }
 
     private void use(Entity hero) {
-        FIELD.use(new ArtefactAction.Use(world, hits, new Targeting(), hero, "test", new Vector2(), Strength.NONE));
+        FIELD.use(new ArtefactAction.Use(world, hits, new Targeting(), hero, "test", new Vector3(), Strength.NONE));
     }
 
     private void ticks(int ticks) {

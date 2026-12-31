@@ -42,6 +42,11 @@ public final class Iso {
         return x >= BODY_LEFT && x <= BODY_RIGHT && y >= BODY_BOTTOM && y <= BODY_TOP;
     }
 
+    // The same for a sprite drawn size times as large, around its feet
+    public static boolean onBody(float x, float y, float size) {
+        return onBody(SPRITE_CENTER + (x - SPRITE_CENTER) / size, FEET + (y - FEET) / size);
+    }
+
     // Inverse of toScreen for a direction on the floor: turns a screen-space vector into f and g
     public static Vector2 screenToWorldDir(float dx, float dy, Vector2 out) {
         float fMinusG = dx / (2 * UNIT);

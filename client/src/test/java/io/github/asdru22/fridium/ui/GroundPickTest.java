@@ -5,11 +5,11 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.IsoView;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.physics.Collision;
-import io.github.asdru22.fridium.physics.Hitbox;
+import io.github.asdru22.fridium.physics.Ground;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GroundPickTest {
     // A three block tower at tile (3, 3), with floor around it.
@@ -21,62 +21,91 @@ class GroundPickTest {
         ".......",
         ".......",
         ".......");
-    private final IsoView view = IsoView.of(level);
-    private final GroundPick pick = new GroundPick(level, view);
 
-    private Vector2 pickDrawn(float f, float g, float h) {
+    /**
+     * What is picked where the point (f, g, h) of {@code level} is drawn.
+     */
+    private static Vector3 pick(Level level, float f, float g, float h) {
+        var view = IsoView.of(level);
         var screen = view.toScreen(new Vector3(f, g, h), new Vector2());
-        var out = new Vector2();
-        pick.at(screen.x, screen.y, out);
+        var out = new Vector3();
+        new GroundPick(level, view).at(screen.x, screen.y, out);
         return out;
     }
 
-    @Test
-    void openFloorIsTheSpotItself() {
-        var spot = pickDrawn(1, 1, 1);
-        assertEquals(1, spot.x, 0.05f);
-        assertEquals(1, spot.y, 0.05f);
+    private static void assertNear(float f, float g, float h, Vector3 picked) {
+        assertTrue(picked.dst(f, g, h) < 0.08f, picked + " is not near " + new Vector3(f, g, h));
+    }
+
+    /**
+     * As the server tells it.
+     */
+    private static boolean onFloor(Level level, Vector3 at) {
+        return level.landing(at.x, at.y, at.z) == at.z;
+    }
+
+    private static Level.Builder field() {
+        var b = Level.builder(7, 7);
+        for (int f = 0; f < 7; f++) for (int g = 0; g < 7; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
+        return b;
     }
 
     @Test
-    void topOfABlockIsTheSpotOnIt() {
-        var spot = pickDrawn(3, 3, 4);
-        assertEquals(3, spot.x, 0.05f);
-        assertEquals(3, spot.y, 0.05f);
+    void openFloorIsThePointItself() {
+        var picked = pick(level, 1, 1, 1);
+        assertNear(1, 1, 1, picked);
+        assertTrue(onFloor(level, picked));
     }
 
     @Test
-    void sideOfATowerStaysAtItsFoot() {
-        // The middle of the face toward -g, well up the tower.
-        var spot = pickDrawn(3, 2.5f, 2.5f);
-        assertEquals(1, Collision.highestGround(level, Hitbox.ACTOR, spot.x, spot.y));
-        assertEquals(3, spot.x, 0.05f);
-        assertEquals(2.14f, spot.y, 0.05f);
-    }
-
-    @Test
-    void aVaseIsItsMiddleWhereverPointedAt() {
-        var b = Level.builder(5, 5);
-        for (int f = 0; f < 5; f++) for (int g = 0; g < 5; g++) b.column(f, g, Blocks.stack(Blocks.GRASS));
-        var level = b.column(2, 2, Blocks.stack(Blocks.GRASS, Blocks.VASE)).build();
-        var view = IsoView.of(level);
-        var pick = new GroundPick(level, view);
-        for (float h = 1.1f; h < 1.8f; h += 0.1f) {
-            var screen = view.toScreen(new Vector3(2, 2, h), new Vector2());
-            var out = new Vector2();
-            pick.at(screen.x, screen.y, out);
-            assertEquals(new Vector2(2, 2), out, "pointed at height " + h);
-            assertEquals(1, Collision.highestGround(level, Hitbox.ACTOR, out.x, out.y), "shots go for its foot");
+    void topOfABlockIsThePointOnIt() {
+        // Its edges too, where the line of sight goes in through the side a hair below the top.
+        for (float off = -0.48f; off <= 0.48f; off += 0.06f) {
+            var picked = pick(level, 3 + off, 3 + off, 4);
+            assertNear(3 + off, 3 + off, 4, picked);
+            assertTrue(onFloor(level, picked), "off the middle by " + off);
         }
-        var beside = view.toScreen(new Vector3(2.4f, 1.6f, 1), new Vector2());
-        var out = new Vector2();
-        pick.at(beside.x, beside.y, out);
-        assertEquals(2.4f, out.x, 0.05f, "one aims past it on its own tile");
+    }
+
+    @Test
+    void sideOfATowerIsThePointOnItAtItsHeight() {
+        // The middle of the face toward -g, well up the tower.
+        var picked = pick(level, 3, 2.5f, 2.5f);
+        assertNear(3, 2.5f, 2.5f, picked);
+        assertEquals(2, Ground.tile(picked.y), "on the tile in front of it");
+        assertTrue(!onFloor(level, picked));
+        assertEquals(1, level.landing(picked.x, picked.y, picked.z), "what falls there lands at its foot");
     }
 
     @Test
     void floorAgainstAWallIsNotOnTopOfIt() {
-        var spot = pickDrawn(3, 2.4f, 1);
-        assertEquals(1, Collision.highestGround(level, Hitbox.ACTOR, spot.x, spot.y));
+        var picked = pick(level, 3, 2.4f, 1);
+        assertNear(3, 2.4f, 1, picked);
+        assertTrue(onFloor(level, picked));
+    }
+
+    @Test
+    void underABridgeIsTheFloorThereAndOnItItsTop() {
+        var b = field();
+        // Two blocks of air between floor and bridge, along f.
+        for (int f = 0; f < 7; f++) b.column(f, 3, Blocks.stack(Blocks.GRASS, Blocks.AIR, Blocks.AIR, Blocks.WALL));
+        var bridged = b.build();
+        var under = pick(bridged, 3, 2.6f, 1);
+        assertNear(3, 2.6f, 1, under);
+        assertEquals(3, Ground.tile(under.y));
+        assertTrue(onFloor(bridged, under));
+        var over = pick(bridged, 3, 3, 4);
+        assertNear(3, 3, 4, over);
+        assertTrue(onFloor(bridged, over));
+        assertNear(3, 2.5f, 3.5f, pick(bridged, 3, 2.5f, 3.5f));
+    }
+
+    @Test
+    void aVaseIsItsMiddleWhereverPointedAt() {
+        var vased = field().column(2, 2, Blocks.stack(Blocks.GRASS, Blocks.VASE)).build();
+        float middle = 1 + Blocks.VASE.shape().top() / 2;
+        for (float h = 1.1f; h < 1.8f; h += 0.1f)
+            assertEquals(new Vector3(2, 2, middle), pick(vased, 2, 2, h), "pointed at height " + h);
+        assertEquals(2.4f, pick(vased, 2.4f, 1.6f, 1).x, 0.05f, "one aims past it on its own tile");
     }
 }

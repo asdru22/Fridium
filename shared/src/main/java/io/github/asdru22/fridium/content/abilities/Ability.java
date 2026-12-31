@@ -1,6 +1,6 @@
 package io.github.asdru22.fridium.content.abilities;
 
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -45,7 +45,7 @@ public interface Ability extends DescriptionArgs {
      * before paying, so a refused cast takes no mana and starts no cooldown. Mana and cooldown are the caller's to
      * check. Called outside {@link World} iteration, with the same {@code target} as {@link #cast}.
      */
-    default Optional<Outcome> refuse(World world, Entity caster, Vector2 target) {
+    default Optional<Outcome> refuse(World world, Entity caster, Vector3 target) {
         return Optional.empty();
     }
 
@@ -59,10 +59,11 @@ public interface Ability extends DescriptionArgs {
     }
 
     /**
-     * Casts the ability. {@code target} is the floor point under the cursor, on the f and g axes. Called outside
+     * Casts the ability. {@code target} is the point under the cursor: of the surface there, or the middle of the
+     * creature. Called outside
      * {@link World} iteration, so it may spawn entities.
      */
-    void cast(World world, Entity caster, Vector2 target);
+    void cast(World world, Entity caster, Vector3 target);
 
     /**
      * {@code self} forgets this ability: ends what a cast left on it or on a foe, such as a charge or an effect. What it
