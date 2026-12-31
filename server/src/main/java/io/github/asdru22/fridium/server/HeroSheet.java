@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.LevelComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.heroes.HeroBaseStats;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.progression.RaisePrice;
@@ -20,6 +21,7 @@ import io.github.asdru22.fridium.progression.Progress;
 import io.github.asdru22.fridium.server.save.HeroSheetData;
 import io.github.asdru22.fridium.server.save.SavedItem;
 import io.github.asdru22.fridium.server.start.HeroStart;
+import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -28,7 +30,8 @@ import java.util.Set;
 import java.util.function.ToLongBiFunction;
 
 /**
- * Everything a hero keeps beyond one body: its class, skills, items and progress (level, XP, coins). Each body,
+ * Everything a hero keeps beyond one body: its class, base stats, skills, items and progress (level, XP,
+ * coins). Each body,
  * {@link #spawn spawned} at the start of a level and again after every death, is built from it, so all of it survives
  * death and moving to another level. The rules that join these parts (a level-up gives skill points, worn items set
  * the body's stats) live here, so {@link Match} only decides who may act and tells clients what changed.
@@ -42,7 +45,7 @@ final class HeroSheet {
      * A part of the sheet its client has a mirror of, sent as its own message.
      */
     enum Part {
-        SKILLS, INVENTORY, PROGRESS
+        SKILLS, INVENTORY, PROGRESS, BASE_STATS
     }
 
     /**
@@ -54,12 +57,14 @@ final class HeroSheet {
     private final SkillsComponent skills;
     private final InventoryComponent inventory;
     private final Progress progress;
+    private final HeroBaseStats baseStats;
 
     private HeroSheet(HeroStart start) {
         this.kind = start.hero();
         this.progress = start.newProgress();
         this.skills = start.newSkills();
         this.inventory = start.newInventory();
+        this.baseStats = start.newBaseStats();
     }
 
     /**
@@ -96,6 +101,9 @@ final class HeroSheet {
         }
         data.worn = worn.toArray(SavedItem[]::new);
         data.bag = bag.toArray(SavedItem[]::new);
+        var changes = baseStats.changes();
+        data.baseStats = changes.keySet().stream().map(Stat::id).toArray(String[]::new);
+        data.baseStatValues = changes.values().stream().mapToDouble(Double::doubleValue).toArray();
         return data;
     }
 
@@ -123,17 +131,24 @@ final class HeroSheet {
     }
 
     /**
+     * Read only, for state messages: change them through {@link #setBaseStat}.
+     */
+    HeroBaseStats baseStats() {
+        return baseStats;
+    }
+
+    /**
      * Spawns a new body for this hero at (f, g): its skills and worn items applied, at its level.
      */
     Entity spawn(World world, float f, float g) {
-        return Hero.spawn(world, Heroes.of(kind), f, g, skills, inventory)
+        return Hero.spawn(world, Heroes.of(kind), baseStats.current(), f, g, skills, inventory)
             .addComponent(LevelComponent.class, new LevelComponent(progress.level()));
     }
 
     /**
      * Brings a living body in line with the {@code changed} parts of this sheet, as a change method returned them:
      * the body takes the hero's level after XP, its stats and perks follow what it wears after an item change, and its
-     * health and mana maxima what it unlocked after a skill change. A
+     * health and mana maxima what it unlocked after a skill change, and its base stats those of the sheet. A
      * sheet with no body (a dead hero) skips this: the next {@link #spawn} starts from the sheet.
      */
     void refresh(Entity body, Set<Part> changed) {
@@ -141,6 +156,7 @@ final class HeroSheet {
             body.getComponent(LevelComponent.class).ifPresent(l -> l.level = progress.level());
         if (changed.contains(Part.INVENTORY)) Hero.equipmentChanged(body);
         if (changed.contains(Part.SKILLS)) Hero.maximaChanged(body);
+        if (changed.contains(Part.BASE_STATS)) Hero.baseStatsChanged(body, baseStats.current());
     }
 
     /**
@@ -187,6 +203,14 @@ final class HeroSheet {
     Set<Part> setSkillPoints(int points) {
         skills.setPoints(points);
         return EnumSet.of(Part.SKILLS);
+    }
+
+    /**
+     * Makes {@code value} its base {@code stat} for good, within limits ({@link HeroBaseStats#set}).
+     */
+    Set<Part> setBaseStat(Stat stat, double value) {
+        baseStats.set(stat, value);
+        return EnumSet.of(Part.BASE_STATS);
     }
 
     /**

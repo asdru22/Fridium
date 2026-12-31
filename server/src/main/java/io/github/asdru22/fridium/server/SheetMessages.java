@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,13 +16,14 @@ final class SheetMessages {
     }
 
     /**
-     * One message per part of {@code changed}, skills first, then inventory, then progress.
+     * One message per part of {@code changed}, skills first, then inventory, then progress, then base stats.
      */
     static List<Object> of(HeroSheet sheet, Set<HeroSheet.Part> changed) {
         var messages = new ArrayList<>();
         if (changed.contains(HeroSheet.Part.SKILLS)) messages.add(skills(sheet));
         if (changed.contains(HeroSheet.Part.INVENTORY)) messages.add(inventory(sheet));
         if (changed.contains(HeroSheet.Part.PROGRESS)) messages.add(progress(sheet));
+        if (changed.contains(HeroSheet.Part.BASE_STATS)) messages.add(baseStats(sheet));
         return messages;
     }
 
@@ -54,6 +56,18 @@ final class SheetMessages {
         state.xp = progress.xp();
         state.xpToNext = progress.xpToNext();
         state.coins = progress.coins();
+        return state;
+    }
+
+    /**
+     * The base stats changed for good, for the client to work out the same numbers.
+     */
+    private static Protocol.BaseStatState baseStats(HeroSheet sheet) {
+        var state = new Protocol.BaseStatState();
+        var changes = sheet.baseStats().changes();
+        state.stats = changes.keySet().toArray(Stat[]::new);
+        state.values = new float[state.stats.length];
+        for (int i = 0; i < state.stats.length; i++) state.values[i] = changes.get(state.stats[i]).floatValue();
         return state;
     }
 }

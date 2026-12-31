@@ -1,5 +1,7 @@
 package io.github.asdru22.fridium.server;
 
+import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.combat.perks.QuickReload;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
@@ -16,6 +18,7 @@ import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.start.HeroStart;
 import io.github.asdru22.fridium.server.start.Presets;
+import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -143,6 +146,16 @@ class HeroSheetTest {
     void coinsAddToProgress() {
         assertEquals(EnumSet.of(HeroSheet.Part.PROGRESS), sheet.addCoins(7));
         assertEquals(7, sheet.progress().coins());
+    }
+
+    @Test
+    void aChangedBaseStatIsThereInEveryLaterBody() {
+        double before = sheet.spawn(world, 1, 1).getComponent(StatsComponent.class).orElseThrow().value(Stat.MAX_HEALTH);
+        double base = sheet.baseStats().get(Stat.MAX_HEALTH);
+        assertEquals(EnumSet.of(HeroSheet.Part.BASE_STATS), sheet.setBaseStat(Stat.MAX_HEALTH, base + 40));
+        var body = sheet.spawn(world, 1, 1);
+        assertEquals(before + 40, body.getComponent(StatsComponent.class).orElseThrow().value(Stat.MAX_HEALTH), 1e-6);
+        assertEquals(before + 40, body.getComponent(HealthComponent.class).orElseThrow().current(), 1e-6);
     }
 
     /**

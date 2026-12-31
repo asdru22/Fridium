@@ -4,6 +4,7 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.utils.UIUtils;
 import io.github.asdru22.fridium.client.Action;
 import io.github.asdru22.fridium.client.CommandLine;
 import io.github.asdru22.fridium.client.Controls;
@@ -23,8 +24,9 @@ import java.util.function.Consumer;
 
 /**
  * Client side: the command console at the top of the window. {@link Action#CONSOLE}, or typing a slash on any keyboard
- * layout, opens the {@link CommandLine}, with what its last word can be, or how the command is written, under it; Tab
- * completes, up and down bring earlier lines back, ENTER sends, Escape closes. The server's answers show below, for
+ * layout, opens the {@link CommandLine}, with what its last word can be, or how the command is written, under it; up
+ * and down highlight one of those words, or bring earlier lines back, Tab writes it and then the next ones (with Shift
+ * the ones before), ENTER sends, Escape closes. The server's answers show below, for
  * {@link #LINGER} seconds once closed. Sizes are in game pixels. {@link #typing} must hear input events. Add it after
  * the windows.
  */
@@ -56,6 +58,10 @@ public final class ConsoleSystem implements GameSystem {
      * Whether a slash was typed since the last frame while closed.
      */
     private boolean slash;
+    /**
+     * The first option in sight, when there are more than {@link #MAX_OPTIONS}.
+     */
+    private int firstOption;
     private float time;
 
     private final InputAdapter typing = new InputAdapter() {
@@ -77,9 +83,9 @@ public final class ConsoleSystem implements GameSystem {
             switch (keycode) {
                 case Keys.ENTER, Keys.NUMPAD_ENTER -> line.submit();
                 case Keys.ESCAPE -> line.cancel();
-                case Keys.TAB -> line.complete();
-                case Keys.UP -> line.recall(-1);
-                case Keys.DOWN -> line.recall(1);
+                case Keys.TAB -> line.complete(UIUtils.shift() ? -1 : 1);
+                case Keys.UP -> line.move(-1);
+                case Keys.DOWN -> line.move(1);
                 default -> {
                 }
             }
@@ -131,18 +137,24 @@ public final class ConsoleSystem implements GameSystem {
     }
 
     /**
-     * The line being typed, its start cut off if it is too long; returns the bottom of what was drawn.
+     * The line being typed, dimmed after it what Tab would add, its start cut off if it is too long; returns the bottom
+     * of what was drawn.
      */
     private int drawLine(int top) {
         var text = "/" + line.text();
+        var missing = line.missing();
         var font = canvas.kit().font();
         // A minimised window has no room even for the cursor.
-        while (!text.isEmpty() && font.width(text + "_") > canvas.width() - 2 * PAD) text = text.substring(1);
-        return row(text + ((int) (time / BLINK) % 2 == 0 ? "_" : ""), top, Color.WHITE);
+        while (!text.isEmpty() && font.width(text + missing + "_") > canvas.width() - 2 * PAD) text = text.substring(1);
+        int bottom = row(text + ((int) (time / BLINK) % 2 == 0 ? "_" : ""), top, Color.WHITE);
+        // Where the cursor starts, which counts the gap after the last letter.
+        int end = font.width(text + "_") - font.width("_");
+        if (!missing.isEmpty()) canvas.text(missing, PAD + end, bottom + BASELINE, Palette.DETAIL);
+        return bottom;
     }
 
     /**
-     * What the last word can be, scrolled to the chosen one, or else how the command is written.
+     * What the last word can be, scrolled to the highlighted one, or else how the command is written.
      */
     private int drawHelp(int top) {
         var options = line.options();
@@ -150,8 +162,9 @@ public final class ConsoleSystem implements GameSystem {
             var usage = Syntaxes.usage(line.text());
             return usage.isEmpty() ? top : rows(usage, top, Palette.DETAIL);
         }
-        int first = Math.max(0, line.chosen() - MAX_OPTIONS + 1);
-        for (int i = first; i < Math.min(options.size(), first + MAX_OPTIONS); i++)
+        int chosen = Math.max(0, line.chosen());
+        firstOption = Math.clamp(firstOption, Math.max(0, chosen - MAX_OPTIONS + 1), chosen);
+        for (int i = firstOption; i < Math.min(options.size(), firstOption + MAX_OPTIONS); i++)
             top = row(options.get(i), top, i == line.chosen() ? Palette.GOLD : Palette.DETAIL);
         return top;
     }

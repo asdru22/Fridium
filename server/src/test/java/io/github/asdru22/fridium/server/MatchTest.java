@@ -126,7 +126,8 @@ class MatchTest {
     void enteringSendsTheLevelThenTheHeroThenTheWholeSheet() {
         entered();
         assertEquals(List.of(Protocol.LevelData.class, Protocol.Welcome.class, Protocol.SkillState.class,
-            Protocol.InventoryState.class, Protocol.ProgressState.class), outbox.kindsTo(ME));
+            Protocol.InventoryState.class, Protocol.ProgressState.class, Protocol.BaseStatState.class),
+            outbox.kindsTo(ME));
         assertNotNull(me().hero);
     }
 
@@ -598,7 +599,7 @@ class MatchTest {
         for (int i = 0; i < DEATH_TICKS; i++) match.tick(Network.TICK);
         assertTrue(outbox.to(ME, Protocol.Welcome.class).isEmpty(), "never spawned, never respawned");
         assertEquals(List.of(Protocol.LevelData.class, Protocol.SkillState.class, Protocol.InventoryState.class,
-            Protocol.ProgressState.class), outbox.kindsTo(ME).subList(0, 4));
+            Protocol.ProgressState.class, Protocol.BaseStatState.class), outbox.kindsTo(ME).subList(0, 5));
     }
 
     /**

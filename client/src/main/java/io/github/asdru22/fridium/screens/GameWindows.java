@@ -131,9 +131,10 @@ final class GameWindows implements Disposable {
         // What actors on the stage draw with.
         var onStage = canvas.onStage();
         character = new CharacterWindowSystem(controls, this::keysTaken, List.of(
-            new InventoryTab(onStage, skin, controls, client, own.items, own.progress, own.skills, sprites.inventory(),
-                sprites.characters(), sprites.effects(), sprites.ui().coin(), sprites.ui().sellCursor(), ownEffects),
-            new StatsTab(skin, own.skills, own.items),
+            new InventoryTab(onStage, skin, controls, client, own.items, own.progress, own.baseStats, own.skills,
+                sprites.inventory(), sprites.characters(), sprites.effects(), sprites.ui().coin(),
+                sprites.ui().sellCursor(), ownEffects),
+            new StatsTab(skin, own::stats),
             new LevelTab(skin, own.progress),
             new SkillsTab(onStage, skin, client, own.skills, own::stats, sprites.ui().skillPoint(),
                 sprites.ui()::skill)),

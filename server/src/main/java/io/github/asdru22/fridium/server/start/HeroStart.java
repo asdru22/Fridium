@@ -2,12 +2,14 @@ package io.github.asdru22.fridium.server.start;
 
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
+import io.github.asdru22.fridium.content.heroes.HeroBaseStats;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.Progress;
+import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.List;
 import java.util.Map;
@@ -24,12 +26,22 @@ import java.util.Map;
  * @param skillPoints points left to spend, on top of what {@code skills} cost
  * @param worn        items worn, by the slot each is in
  * @param bag         items in the bag, filled from the first cell
+ * @param baseStats   base stats that are not those of its class, and what each is
  */
 public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick skills, int skillPoints,
-                        Map<EquipSlot, ItemInstance> worn, List<ItemInstance> bag) {
+                        Map<EquipSlot, ItemInstance> worn, List<ItemInstance> bag, Map<Stat, Double> baseStats) {
     public HeroStart {
         worn = Map.copyOf(worn);
         bag = List.copyOf(bag);
+        baseStats = Map.copyOf(baseStats);
+    }
+
+    /**
+     * A start with the base stats of its class.
+     */
+    public HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick skills, int skillPoints,
+                     Map<EquipSlot, ItemInstance> worn, List<ItemInstance> bag) {
+        this(hero, level, xp, coins, skills, skillPoints, worn, bag, Map.of());
     }
 
     /**
@@ -54,6 +66,15 @@ public record HeroStart(HeroClass hero, int level, int xp, int coins, SkillPick 
      */
     public Progress newProgress() {
         return new Progress(level, xp, coins);
+    }
+
+    /**
+     * The starting base stats.
+     */
+    public HeroBaseStats newBaseStats() {
+        var stats = new HeroBaseStats(Heroes.of(hero));
+        stats.replaceChanges(baseStats);
+        return stats;
     }
 
     /**

@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.progression.HeroClass;
+import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.strings.Txt;
 
 /**
@@ -93,6 +94,9 @@ public final class Network {
         kryo.register(float[].class);
         kryo.register(Protocol.SkillState.class);
         kryo.register(Protocol.ProgressState.class);
+        kryo.register(Stat.class);
+        kryo.register(Stat[].class);
+        kryo.register(Protocol.BaseStatState.class);
         kryo.register(Protocol.XpGained.class);
         kryo.register(Protocol.MoveItem.class);
         kryo.register(Protocol.Interact.class);

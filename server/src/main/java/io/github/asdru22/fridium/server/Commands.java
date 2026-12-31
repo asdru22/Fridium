@@ -20,6 +20,7 @@ import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.entities.Hero;
 import io.github.asdru22.fridium.entities.Npc;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Protocol;
@@ -99,6 +100,7 @@ final class Commands {
         actions.put(Syntaxes.HEALTH_KILL, this::kill);
         actions.put(Syntaxes.EFFECT_GIVE, this::giveEffect);
         actions.put(Syntaxes.EFFECT_CLEAR, this::clearEffect);
+        actions.put(Syntaxes.STATS, this::stats);
         for (var syntax : Syntaxes.ALL)
             if (!actions.containsKey(syntax)) throw new IllegalStateException("Nothing runs " + syntax.usage());
     }
@@ -255,6 +257,24 @@ final class Commands {
         if (ended.isEmpty()) throw new CommandException(Txt.COMMAND_NO_EFFECT);
         for (var def : ended) fx.end(stats, def);
         return done(Txt.COMMAND_EFFECTS_CLEARED, ended.size());
+    }
+
+    /**
+     * Changes a base stat for good, what skills, items and effects add to it left as it is. The answer says both the base
+     * and what skills and worn items make of it.
+     */
+    private Protocol.CommandReply stats(Caller by, Arguments args) throws CommandException {
+        var change = args.get(Syntaxes.STAT_CHANGE);
+        var amount = args.find(Syntaxes.STAT_AMOUNT);
+        if (amount.isPresent() != change.takesAmount)
+            throw new CommandException(Txt.COMMAND_USAGE, Syntaxes.STATS.usage());
+        var stat = args.get(Syntaxes.STAT);
+        var sheet = by.player().sheet;
+        var base = sheet.baseStats();
+        by.changed(sheet.setBaseStat(stat, change.apply(base.original(stat), base.get(stat), amount.orElse(0f))));
+        double total = Hero.stats(base.current(), sheet.skills(), sheet.inventory()).value(stat);
+        return done(Txt.COMMAND_STAT, stat.id(), Param.Decimal.plain((float) base.get(stat)),
+            Param.Decimal.plain((float) total));
     }
 
     @FunctionalInterface

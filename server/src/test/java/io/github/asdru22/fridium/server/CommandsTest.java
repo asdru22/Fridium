@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.server;
 
 import com.badlogic.gdx.math.Vector2;
+import io.github.asdru22.fridium.command.Param;
 import io.github.asdru22.fridium.command.Syntaxes;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
@@ -13,6 +14,8 @@ import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.content.enemies.Enemies;
+import io.github.asdru22.fridium.content.heroes.HeroBaseStats;
+import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.route.RoomId;
@@ -297,10 +300,57 @@ class CommandsTest {
     }
 
     @Test
+    void aBaseStatIsSetAddedToAndResetWithSkillsAndItemsOnTop() {
+        var stats = body(StatsComponent.class);
+        double own = Heroes.PALADIN.stats().get(Stat.DAMAGE), worn = stats.value(Stat.DAMAGE) - own;
+        ok("stats damage set 50");
+        assertEquals(50 + worn, stats.value(Stat.DAMAGE), 1e-6);
+        ok("stats damage add 2.5");
+        ok("stats damage add -10");
+        assertEquals(42.5 + worn, stats.value(Stat.DAMAGE), 1e-6);
+        var told = outbox.to(HOST, Protocol.BaseStatState.class).getLast();
+        assertArrayEquals(new Stat[]{Stat.DAMAGE}, told.stats);
+        assertArrayEquals(new float[]{42.5f}, told.values);
+        var reply = run(HOST, "stats damage reset");
+        assertEquals(List.of("damage", Param.Decimal.plain((float) own), Param.Decimal.plain((float) (own + worn))),
+            List.of(reply.args));
+        assertEquals(own + worn, stats.value(Stat.DAMAGE), 1e-6);
+        assertEquals(0, outbox.to(HOST, Protocol.BaseStatState.class).getLast().stats.length);
+    }
+
+    @Test
+    void theHealthMaximumFollowsItsBaseStat() {
+        var health = body(HealthComponent.class);
+        double before = health.max();
+        ok("stats max_health add 1000");
+        assertEquals(before + 1000, health.max(), 1e-6);
+        ok("stats max_health reset");
+        assertEquals(before, health.max(), 1e-6);
+    }
+
+    @Test
+    void aBaseStatStaysWithinItsLimits() {
+        ok("stats damage_taken set -100");
+        assertEquals(-80, sheet().baseStats().get(Stat.DAMAGE_TAKEN));
+        ok("stats luck set -5");
+        assertEquals(-5, sheet().baseStats().get(Stat.LUCK));
+        for (int i = 0; i < 2; i++) ok("stats defense add 100000");
+        assertEquals(HeroBaseStats.MOST, sheet().baseStats().get(Stat.DEFENSE));
+    }
+
+    @Test
+    void anAmountGoesWithEveryChangeButAReset() {
+        for (var wrong : List.of("stats damage set", "stats damage add", "stats damage reset 5", "stats damage"))
+            assertEquals(Txt.COMMAND_USAGE, run(HOST, wrong).text, wrong);
+        assertTrue(sheet().baseStats().changes().isEmpty());
+    }
+
+    @Test
     void aPlayerWithoutABodyKeepsItsSheetCommandsOnly() {
         matches.match().world().despawn(party.players().get(HOST).hero);
         matches.match().world().removeDespawned();
         assertEquals(Txt.COMMAND_NO_HERO, run(HOST, "summon orc").text);
         ok("coin add 1");
+        ok("stats damage set 5");
     }
 }

@@ -48,6 +48,14 @@ public final class StatsComponent implements Component {
     }
 
     /**
+     * Replaces every base value; the modifiers stay.
+     */
+    public void setBase(Map<Stat, Double> values) {
+        base.clear();
+        base.putAll(values);
+    }
+
+    /**
      * The stat with every modifier applied. A stat without a base value starts from 0, so equipment alone can grant
      * stats such as {@link Stat#RANGE} or {@link Stat#KNOCKBACK}.
      */

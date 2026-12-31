@@ -7,9 +7,11 @@ import io.github.asdru22.fridium.content.skills.PaladinSkills;
 import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
+import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -148,6 +150,14 @@ class HeroSheetDataTest {
             item.level = level;
             assertThrows(IllegalArgumentException.class, data::toStart);
         }
+    }
+
+    @Test
+    void aBaseStatThatIsGoneIsDroppedAndTheOthersKept() {
+        var data = paladin();
+        data.baseStats = new String[]{"no_such_stat", "damage"};
+        data.baseStatValues = new double[]{3, 12};
+        assertEquals(Map.of(Stat.DAMAGE, 12.0), data.toStart().newBaseStats().changes());
     }
 
     @Test

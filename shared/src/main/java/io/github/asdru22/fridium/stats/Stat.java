@@ -2,6 +2,9 @@ package io.github.asdru22.fridium.stats;
 
 import io.github.asdru22.fridium.content.abilities.LightBeamAbility;
 
+import java.util.Locale;
+import java.util.Optional;
+
 import static io.github.asdru22.fridium.stats.StatGroup.*;
 
 public enum Stat {
@@ -178,6 +181,21 @@ public enum Stat {
         this.chance = chance;
         this.min = min;
         this.max = max;
+    }
+
+    /**
+     * What commands and saves call it: its name in lower case.
+     */
+    public String id() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * The stat with this {@link #id}, if there is one.
+     */
+    public static Optional<Stat> byId(String id) {
+        for (var stat : values()) if (stat.id().equals(id)) return Optional.of(stat);
+        return Optional.empty();
     }
 
     /**

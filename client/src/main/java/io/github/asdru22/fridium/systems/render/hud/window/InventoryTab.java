@@ -22,6 +22,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.render.EffectIconsComponent;
+import io.github.asdru22.fridium.content.heroes.HeroBaseStats;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.entities.Hero;
@@ -53,7 +54,7 @@ import java.util.function.ToDoubleFunction;
  * {@link #SLOT_COLUMNS} columns beside it, in {@link EquipSlot} order left to right and top to bottom (weapon, helmet,
  * chestplate, boots, artefact 1, artefact 2), and the bag's {@link InventoryComponent#ROWS} by {@link InventoryComponent#COLUMNS} cells on the right.
  * The hero's level shows under the portrait, their coins under it. Below the row, on the left, DPS and true HP, worked out from the
- * hero, its unlocked skills and worn items as the server last reported them, less a worn item being held
+ * hero's base stats, its unlocked skills and worn items as the server last reported them, less a worn item being held
  * ({@link Hero#stats}), so timed effects do not count; on the right, the own hero's {@link EffectsColumn}.
  * <p>
  * A left click picks an item up and a second one puts it down, swapping with whatever is there ({@link HeldItem}); a right click equips a
@@ -95,6 +96,7 @@ public final class InventoryTab implements WindowTab {
     private final GameClient client;
     private final InventoryComponent inventory;
     private final ProgressViewComponent progress;
+    private final HeroBaseStats baseStats;
     private final SkillsComponent skills;
     private final InventorySprites sprites;
     private final HeroDef hero;
@@ -110,8 +112,9 @@ public final class InventoryTab implements WindowTab {
      * {@code canvas} is the one {@link GamePixels#onStage}; {@code effects} are the own hero's, if it has any.
      */
     public InventoryTab(GamePixels canvas, UiSkin skin, Controls controls, GameClient client,
-                        InventoryComponent inventory, ProgressViewComponent progress, SkillsComponent skills,
-                        InventorySprites sprites, CharacterSprites characters, EffectSprites effectSprites,
+                        InventoryComponent inventory, ProgressViewComponent progress, HeroBaseStats baseStats,
+                        SkillsComponent skills, InventorySprites sprites, CharacterSprites characters,
+                        EffectSprites effectSprites,
                         AtlasRegion coin, AtlasRegion sellCursor, Supplier<Optional<EffectIconsComponent>> effects) {
         this.canvas = canvas;
         this.skin = skin;
@@ -119,6 +122,7 @@ public final class InventoryTab implements WindowTab {
         this.client = client;
         this.inventory = inventory;
         this.progress = progress;
+        this.baseStats = baseStats;
         this.skills = skills;
         this.sprites = sprites;
         this.coin = coin;
@@ -268,7 +272,7 @@ public final class InventoryTab implements WindowTab {
         boolean detailed = controls.down(Action.DETAILS_MODIFIER);
         var item = inventory.get(cell).orElseThrow();
         tooltip.item(cell, detailed, item,
-            ItemTooltip.of(item, inventory, Hero.stats(hero, skills, inventory), detailed));
+            ItemTooltip.of(item, inventory, Hero.stats(baseStats.current(), skills, inventory), detailed));
     }
 
     /**
@@ -382,7 +386,7 @@ public final class InventoryTab implements WindowTab {
             summary.add(new WindowText(skin, Palette.GOLD, () -> Text.get(label))).left().expandX();
             // A worn item picked up already looks gone from its slot, so it stops counting at once.
             summary.add(new WindowText(skin, Color.WHITE,
-                () -> Numbers.compact(value.applyAsDouble(Hero.stats(hero, skills, inventory, held.cell()))))).right().row();
+                () -> Numbers.compact(value.applyAsDouble(Hero.stats(baseStats.current(), skills, inventory, held.cell()))))).right().row();
         }
     }
 }

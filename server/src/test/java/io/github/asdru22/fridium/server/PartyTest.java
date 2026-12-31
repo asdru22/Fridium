@@ -12,11 +12,13 @@ import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.server.save.SavedItem;
 import io.github.asdru22.fridium.server.start.Presets;
+import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -80,6 +82,8 @@ class PartyTest {
         var ann = connected(party, ANN).sheet;
         ann.gainXp(500);
         ann.addCoins(42);
+        ann.setBaseStat(Stat.MAX_HEALTH, 250);
+        ann.setBaseStat(Stat.LUCK, -1.5);
         ann.inventory().store(ItemInstance.plain(TestItems.HELMET).withEnchant(new Enchant(Enchantments.FOCUS, 2)));
         party.reached(RoomId.spine(2));
         party.save();
@@ -101,6 +105,7 @@ class PartyTest {
         assertArrayEquals(before.skills, after.skills);
         assertEquals(ids(before.worn), ids(after.worn));
         assertEquals(ids(before.bag), ids(after.bag));
+        assertEquals(Map.of(Stat.MAX_HEALTH, 250.0, Stat.LUCK, -1.5), back.baseStats().changes());
         assertEquals(RoomId.spine(2), restored.entry(), "the lobby's door leads back");
         assertEquals(List.of("Bob"), restored.awaited());
     }

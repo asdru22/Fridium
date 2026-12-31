@@ -25,6 +25,7 @@ import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.progression.XpCounterComponent;
 import io.github.asdru22.fridium.components.render.*;
+import io.github.asdru22.fridium.content.heroes.HeroBaseStats;
 import io.github.asdru22.fridium.content.progression.LevelCurve;
 import io.github.asdru22.fridium.content.projectiles.ProjectileStyle;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -36,7 +37,9 @@ import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.net.sync.StateFields;
+import io.github.asdru22.fridium.stats.Stat;
 
+import java.util.EnumMap;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -128,8 +131,9 @@ public final class NetSyncSystem implements GameSystem {
     private final FlightTarget coinCounter;
     private final XpCounterComponent xp;
 
-    public NetSyncSystem(GameClient client, LevelSync levels, ClientSprites sprites, RandomGenerator rng, SkillsComponent skills,
-                         InventoryComponent inventory, ProgressViewComponent progress, CoinCounterComponent coins,
+    public NetSyncSystem(GameClient client, LevelSync levels, ClientSprites sprites, RandomGenerator rng,
+                         HeroBaseStats baseStats, SkillsComponent skills, InventoryComponent inventory,
+                         ProgressViewComponent progress, CoinCounterComponent coins,
                          FlightTarget coinCounter, XpCounterComponent xp, Consumer<Protocol.GameSummary> gameOver,
                          Consumer<String> nextLevel, Consumer<Protocol.CommandReply> commandReply) {
         this.client = client;
@@ -160,6 +164,7 @@ public final class NetSyncSystem implements GameSystem {
             .on(Protocol.CommandReply.class, (world, m) -> commandReply.accept(m))
             .on(Protocol.SkillState.class, (world, m) -> skills.sync(m.points, m.unlocked))
             .on(Protocol.ProgressState.class, (world, m) -> progress.sync(m))
+            .on(Protocol.BaseStatState.class, (world, m) -> sync(baseStats, m))
             .on(Protocol.XpGained.class, (world, m) -> xpGained(m))
             .on(Protocol.InventoryState.class, (world, m) -> inventory.sync(m.cells))
             .on(Protocol.PickedUp.class, (world, m) -> pickedUp(world, m.id))
@@ -174,6 +179,12 @@ public final class NetSyncSystem implements GameSystem {
                 leaving = true;
                 nextLevel.accept(m.json);
             });
+    }
+
+    private static void sync(HeroBaseStats baseStats, Protocol.BaseStatState state) {
+        var changes = new EnumMap<Stat, Double>(Stat.class);
+        for (int i = 0; i < state.stats.length; i++) changes.put(state.stats[i], (double) state.values[i]);
+        baseStats.replaceChanges(changes);
     }
 
     /**

@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.progression.HeroClass;
+import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.strings.Txt;
 
 /**
@@ -574,6 +575,15 @@ public final class Protocol {
         public int xp;
         public int xpToNext;
         public int coins;
+    }
+
+    /**
+     * Server to one client, after its {@link Welcome} and whenever any of it changes: the base stats of its player's hero
+     * that were changed for good, each with its value at the same index. All others are those of its class.
+     */
+    public static final class BaseStatState {
+        public Stat[] stats;
+        public float[] values;
     }
 
     /**

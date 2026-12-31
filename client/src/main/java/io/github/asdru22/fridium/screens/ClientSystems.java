@@ -69,8 +69,9 @@ final class ClientSystems implements Disposable {
         var tooltips = new HudTooltips();
         var hover = windows.hover;
         BooleanSupplier attackBlocked = () -> windows.mouseTaken() || hover.hovering();
-        var net = new NetSyncSystem(client, levels, sprites, rng, own.skills, own.items, own.progress, own.coins,
-            FlightTarget.screen(own.coins.icon, viewport, view), own.xp, gameOver, nextLevel, windows.console::reply);
+        var net = new NetSyncSystem(client, levels, sprites, rng, own.baseStats, own.skills, own.items, own.progress,
+            own.coins, FlightTarget.screen(own.coins.icon, viewport, view), own.xp, gameOver, nextLevel,
+            windows.console::reply);
         windows.hearFrom(net);
         world
             .addSystem(net)

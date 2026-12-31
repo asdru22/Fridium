@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.progression.LevelRewards;
 import io.github.asdru22.fridium.server.start.HeroStart;
 import io.github.asdru22.fridium.server.start.SkillPick;
+import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -35,12 +36,17 @@ public final class HeroSheetData {
      */
     public SavedItem[] worn = new SavedItem[0];
     public SavedItem[] bag = new SavedItem[0];
+    /**
+     * Ids of the base stats changed for good, and what each is now, at the same index.
+     */
+    public String[] baseStats = new String[0];
+    public double[] baseStatValues = new double[0];
 
     /**
      * What a new sheet made from this starts with. Values out of the rules' range are brought into it: level within
      * {@link LevelCurve#MAX_LEVEL}, XP short of the next level, coins and points not below 0, and no more points than
      * the level ever gave. Skills the hero could not unlock in its tree any more are dropped and their points given
-     * back: a tree that changed is no reason to lose a game.
+     * back: a tree that changed is no reason to lose a game. So are changes to stats that are gone.
      *
      * @throws IllegalArgumentException for a missing hero class, or an id no item or enchantment has, or a worn item
      *                                  with no slot or in the same one as another
@@ -57,7 +63,16 @@ public final class HeroSheetData {
         // What a dropped skill cost is not known any more, so all points not spent on the kept ones are given back.
         int points = picked.size() < skills.length ? left : Math.clamp(skillPoints, 0, left);
         return new HeroStart(hero, lv, x, Math.max(0, coins), SkillPick.of(picked.toArray(SkillNode[]::new)), points,
-            worn(), items(bag));
+            worn(), items(bag), changedStats());
+    }
+
+    private Map<Stat, Double> changedStats() {
+        var changes = new EnumMap<Stat, Double>(Stat.class);
+        for (int i = 0; i < Math.min(baseStats.length, baseStatValues.length); i++) {
+            double value = baseStatValues[i];
+            Stat.byId(baseStats[i]).ifPresent(stat -> changes.put(stat, value));
+        }
+        return changes;
     }
 
     /**

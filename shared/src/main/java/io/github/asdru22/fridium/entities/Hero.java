@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.content.BaseStats;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
@@ -50,9 +51,18 @@ public final class Hero {
      */
     public static Entity spawn(World world, HeroDef def, float f, float g, SkillsComponent skills,
                                InventoryComponent inventory) {
+        return spawn(world, def, def.stats(), f, g, skills, inventory);
+    }
+
+    /**
+     * {@link #spawn(World, HeroDef, float, float, SkillsComponent, InventoryComponent)} with {@code base} in place of the
+     * base stats of {@code def}.
+     */
+    public static Entity spawn(World world, HeroDef def, BaseStats base, float f, float g, SkillsComponent skills,
+                               InventoryComponent inventory) {
         var loadout = inventory.loadout();
         var abilities = new AbilitiesComponent();
-        var stats = stats(def, skills, loadout, abilities);
+        var stats = stats(base, skills, loadout, abilities);
         var hero = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VelocityComponent.class, new VelocityComponent())
@@ -106,30 +116,38 @@ public final class Hero {
     }
 
     /**
-     * The stats a new hero of {@code def} has with {@code skills} unlocked and {@code inventory}'s items worn, without
+     * The stats a new hero with base stats {@code base} has with {@code skills} unlocked and {@code inventory}'s items worn, without
      * timed effects: what clients show of their own hero, built the way {@link #spawn} builds them.
      */
-    public static StatsComponent stats(HeroDef def, SkillsComponent skills, InventoryComponent inventory) {
-        return stats(def, skills, inventory.loadout(), new AbilitiesComponent());
+    public static StatsComponent stats(BaseStats base, SkillsComponent skills, InventoryComponent inventory) {
+        return stats(base, skills, inventory.loadout(), new AbilitiesComponent());
     }
 
     /**
-     * {@link #stats(HeroDef, SkillsComponent, InventoryComponent)} without the item in cell {@code lifted}, which the
+     * {@link #stats(BaseStats, SkillsComponent, InventoryComponent)} without the item in cell {@code lifted}, which the
      * player has picked up.
      */
-    public static StatsComponent stats(HeroDef def, SkillsComponent skills, InventoryComponent inventory, int lifted) {
-        return stats(def, skills, inventory.loadoutWithout(lifted), new AbilitiesComponent());
+    public static StatsComponent stats(BaseStats base, SkillsComponent skills, InventoryComponent inventory, int lifted) {
+        return stats(base, skills, inventory.loadoutWithout(lifted), new AbilitiesComponent());
     }
 
     /**
      * Base stats, then worn items, then skills, which also grant their abilities to {@code abilities}.
      */
-    private static StatsComponent stats(HeroDef def, SkillsComponent skills, Loadout loadout,
+    private static StatsComponent stats(BaseStats base, SkillsComponent skills, Loadout loadout,
                                         AbilitiesComponent abilities) {
-        var stats = def.stats().newStats();
+        var stats = base.newStats();
         stats.setEquipment(loadout);
         skills.apply(stats, abilities);
         return stats;
+    }
+
+    /**
+     * Gives the hero {@code base} as its base stats, after one was changed for good, and the maxima that follow.
+     */
+    public static void baseStatsChanged(Entity hero, BaseStats base) {
+        hero.getComponent(StatsComponent.class).ifPresent(stats -> stats.setBase(base.values()));
+        maximaChanged(hero);
     }
 
     /**
@@ -154,7 +172,7 @@ public final class Hero {
     }
 
     /**
-     * Gives the hero the health and mana maxima its stats now say, after a worn item or a skill changed them. More than
+     * Gives the hero the health and mana maxima its stats now say, after a worn item, a skill or a base stat changed them. More than
      * before gives nothing to fill them with.
      */
     public static void maximaChanged(Entity hero) {

@@ -39,7 +39,7 @@ class SyntaxesTest {
 
     @Test
     void completesTheLastWord() {
-        assertEquals(List.of("summon", "skillpoints"), Syntaxes.complete("s"));
+        assertEquals(List.of("summon", "skillpoints", "stats"), Syntaxes.complete("s"));
         assertEquals(List.of("effect"), Syntaxes.complete("ef"));
         assertEquals(List.of("give", "clear"), Syntaxes.complete("effect "));
         assertEquals(List.of("merchant"), Syntaxes.complete("summon mer"));
@@ -47,6 +47,9 @@ class SyntaxesTest {
         assertEquals(List.of("strength"), Syntaxes.complete("effect give str"));
         assertEquals(List.of("add", "set", "remove"), Syntaxes.complete("xp "));
         assertEquals(List.of("kill", "add", "set", "remove"), Syntaxes.complete("health "));
+        assertEquals(List.of("max_health", "max_mana"), Syntaxes.complete("stats max"));
+        assertEquals(List.of("add", "set", "reset"), Syntaxes.complete("stats damage "));
+        assertEquals("/stats <stat> <add|set|reset> [amount]", Syntaxes.usage("stats damage add "));
         assertEquals(List.of(), Syntaxes.complete("xp add "));
         assertEquals("/xp <add|set|remove> <amount>", Syntaxes.usage("xp add "));
     }

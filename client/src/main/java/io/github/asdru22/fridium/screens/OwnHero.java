@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.components.progression.CoinCounterComponent;
 import io.github.asdru22.fridium.components.progression.ProgressViewComponent;
 import io.github.asdru22.fridium.components.progression.XpCounterComponent;
+import io.github.asdru22.fridium.content.heroes.HeroBaseStats;
 import io.github.asdru22.fridium.content.heroes.HeroDef;
 import io.github.asdru22.fridium.content.heroes.Heroes;
 import io.github.asdru22.fridium.content.skills.SkillTrees;
@@ -19,6 +20,10 @@ import io.github.asdru22.fridium.progression.HeroClass;
  */
 final class OwnHero {
     final HeroDef def;
+    /**
+     * Those of its class until the server reports changed ones.
+     */
+    final HeroBaseStats baseStats;
     /**
      * The server reports the points and unlocked skills; the tree itself both sides know from the hero class.
      */
@@ -43,14 +48,15 @@ final class OwnHero {
 
     OwnHero(HeroClass hero) {
         def = Heroes.of(hero);
+        baseStats = new HeroBaseStats(def);
         skills = new SkillsComponent(SkillTrees.of(hero), 0);
         items = new InventoryComponent(hero);
     }
 
     /**
-     * Its stats with the skills and items the server last reported, for descriptions to name its numbers.
+     * Its stats with the base stats, skills and items the server last reported, for descriptions to name its numbers.
      */
     StatsComponent stats() {
-        return Hero.stats(def, skills, items);
+        return Hero.stats(baseStats.current(), skills, items);
     }
 }

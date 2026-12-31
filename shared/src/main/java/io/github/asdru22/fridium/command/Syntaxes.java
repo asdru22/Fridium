@@ -2,8 +2,10 @@ package io.github.asdru22.fridium.command;
 
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.content.heroes.HeroBaseStats;
 import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.content.items.Items;
+import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.strings.Txt;
 
 import java.util.List;
@@ -36,6 +38,14 @@ public final class Syntaxes {
      * How many times as strong as defined the effect is.
      */
     public static final Param<Float> AMPLIFIER = new Param.Decimal("amplifier", 0.1f, 100);
+    public static final Param<Stat> STAT = new Param.Choice<>("stat", () -> List.of(Stat.values()), Stat::id);
+    public static final Param<StatChange> STAT_CHANGE =
+        new Param.Choice<>("add|set|reset", () -> List.of(StatChange.values()), change -> change.word);
+    /**
+     * Left out for a {@link StatChange} that takes none. Below 0 to take from a stat, or for one that may be negative.
+     */
+    public static final Param<Float> STAT_AMOUNT =
+        new Param.Decimal("amount", -HeroBaseStats.MOST, HeroBaseStats.MOST);
 
     public static final Syntax SUMMON = Syntax.of("summon", 1, WHO, COUNT);
     public static final Syntax GIVE = Syntax.of("give", 1, ITEM, COUNT, ITEM_LEVEL);
@@ -46,12 +56,14 @@ public final class Syntaxes {
     public static final Syntax HEALTH_KILL = Syntax.of("health kill", 0);
     public static final Syntax EFFECT_GIVE = Syntax.of("effect give", 1, EFFECT, SECONDS, AMPLIFIER);
     public static final Syntax EFFECT_CLEAR = Syntax.of("effect clear", 0, EFFECT);
+    public static final Syntax STATS = Syntax.of("stats", 2, STAT, STAT_CHANGE, STAT_AMOUNT);
 
     /**
      * A line is read as the first whose path it starts with, so a longer path comes before a shorter one it begins with.
      */
     public static final List<Syntax> ALL =
-        List.of(SUMMON, GIVE, COIN, XP, SKILL_POINTS, HEALTH_KILL, HEALTH, EFFECT_GIVE, EFFECT_CLEAR);
+        List.of(SUMMON, GIVE, COIN, XP, SKILL_POINTS, HEALTH_KILL, HEALTH, EFFECT_GIVE, EFFECT_CLEAR,
+            STATS);
 
     private Syntaxes() {
     }
