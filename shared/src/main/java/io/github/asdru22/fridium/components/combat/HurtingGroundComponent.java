@@ -4,9 +4,10 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitWaits;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 /**
- * Server side: a circle on the floor around the entity's
+ * Server side: a space around the entity's
  * {@link io.github.asdru22.fridium.components.physics.TransformComponent} that hurts the foes of {@link #owner} in it
  * again and again, for as long as the entity is there.
  * {@link io.github.asdru22.fridium.systems.combat.HurtingGroundSystem} runs it; how it looks and when it ends is up to
@@ -22,9 +23,9 @@ public final class HurtingGroundComponent implements Component {
      */
     public final Hit hit;
     /**
-     * Tiles it reaches.
+     * How far it reaches.
      */
-    public final float radius;
+    public final ReachShape reach;
     /**
      * Seconds between two times it hurts the same foe.
      */
@@ -34,17 +35,17 @@ public final class HurtingGroundComponent implements Component {
      */
     public final HitWaits waits;
 
-    public HurtingGroundComponent(Entity owner, Hit hit, float radius, float every) {
-        this(owner, hit, radius, every, new HitWaits());
+    public HurtingGroundComponent(Entity owner, Hit hit, ReachShape reach, float every) {
+        this(owner, hit, reach, every, new HitWaits());
     }
 
     /**
      * One that shares the {@code waits} of others.
      */
-    public HurtingGroundComponent(Entity owner, Hit hit, float radius, float every, HitWaits waits) {
+    public HurtingGroundComponent(Entity owner, Hit hit, ReachShape reach, float every, HitWaits waits) {
         this.owner = owner;
         this.hit = hit;
-        this.radius = radius;
+        this.reach = reach;
         this.every = every;
         this.waits = waits;
     }

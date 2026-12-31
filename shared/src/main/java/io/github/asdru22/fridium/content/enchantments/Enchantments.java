@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.content.items.ItemDef.Bonus;
 import io.github.asdru22.fridium.content.progression.ItemGrowth;
 import io.github.asdru22.fridium.items.EquipSlot;
 import io.github.asdru22.fridium.items.ItemType;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.HashMap;
@@ -85,7 +86,7 @@ public final class Enchantments {
      * pierce and Arrow Rain.
      */
     public static final EnchantmentDef GRAVITY = EnchantmentDef.ofWeapon("gravity", 3, Set.of(ItemType.BOW), 20,
-        level -> new Gravity(1 + 0.5f * level));
+        level -> new Gravity(new Sphere(1 + 0.5f * level)));
     /**
      * Passes 40% of the damage a kill had to spare on to those around, 30% more per level: no big hit is wasted on a
      * weak foe.

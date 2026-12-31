@@ -7,12 +7,12 @@ import io.github.asdru22.fridium.combat.Combo;
 import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.combat.Hits;
-import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.combat.WeaponAttack;
 import io.github.asdru22.fridium.components.combat.FollowUpComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.MeleeAttackComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
@@ -31,11 +31,6 @@ import java.util.random.RandomGenerator;
  * of an attack its perks have made again ({@link AttackBoost}).
  */
 public final class AttackInputSystem implements GameSystem {
-    /**
-     * How wide a target counts as, in tiles. A Hitbox component would replace this later.
-     */
-    private static final float TARGET_RADIUS = 0.3f;
-
     private final RandomGenerator rng;
     private final HitResolver hits;
     private final Vector2 offset = new Vector2();
@@ -67,13 +62,16 @@ public final class AttackInputSystem implements GameSystem {
             followUp.targets.clear();
             followUp.dir.set(dir);
             followUp.knockback = knockback;
+            followUp.range = range;
             followUp.combo = combo;
             followUp.attack = attack;
             followUp.next = 1;
             followUp.timer = combo.interval();
+            var middle = HitboxComponent.middle(attacker, at.pos);
             Hits.eachTarget(world, hits, attacker, (target, t) -> {
+                var body = HitboxComponent.of(target);
                 offset.set(t.pos.x - at.pos.x, t.pos.y - at.pos.y);
-                if (!weapon.shape().hits(offset, dir, range, TARGET_RADIUS)) return;
+                if (!weapon.shape().hits(offset, body.gap(middle, t.pos).up(), dir, range, body.radius())) return;
                 // Push away from the attacker; straight along the aim if they overlap exactly.
                 var away = offset.isZero() ? dir : offset;
                 if (combo.strikes() > 1) followUp.targets.add(target);
@@ -81,8 +79,8 @@ public final class AttackInputSystem implements GameSystem {
                 var hit = attack.roll(rng, combo.crits(0)).scaled(combo.share(0));
                 if (hits.land(attacker, target, hit, away, knockback) == Hit.Result.LANDED) landed[0]++;
             });
-            hits.strikeBlocks(world, attacker, (feet, wide) -> Math.abs(feet.z - at.pos.z) <= StruckArea.HEIGHT
-                && weapon.shape().hits(offset.set(feet.x - at.pos.x, feet.y - at.pos.y), dir, range, wide));
+            hits.strikeBlocks(world, attacker, (feet, body) -> weapon.shape().hits(
+                offset.set(feet.x - at.pos.x, feet.y - at.pos.y), body.gap(middle, feet).up(), dir, range, body.radius()));
             hits.swung(attacker, landed[0]);
         });
     }

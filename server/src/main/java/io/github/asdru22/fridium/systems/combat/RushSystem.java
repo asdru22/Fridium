@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.combat.RushComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -27,7 +28,6 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Movement;
-import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.physics.RushPath;
 
 import java.util.ArrayList;
@@ -55,11 +55,6 @@ public final class RushSystem implements GameSystem {
      * Tiles it must get along its line at least, or it does not start: with less there is no line to see.
      */
     private static final float SHORTEST = 0.5f;
-    /**
-     * How far above or below the rusher, in tiles, it hits someone whatever is between them. Farther, up to
-     * {@link Reach#OVER_JUMPS}, it hits only who has nothing under it: one that jumps, not one on a bridge it runs under.
-     */
-    private static final float HIT_HEIGHT = 1.5f;
     /**
      * Degrees off the line it pushes whom it hits, to the side they stand on: far enough to throw them out of the way,
      * and close enough to the line that a guard raised toward the rusher still blocks.
@@ -122,17 +117,18 @@ public final class RushSystem implements GameSystem {
      */
     private void begin(Entity mob, RushComponent rush, Vector3 pos, Vector3 vel, float delta) {
         if (!AttackChance.free(level, mob, pos)) return;
-        var target = AttackChance.hero(targets, mob, pos);
-        if (target == null) return;
+        var hero = AttackChance.hero(targets, mob, pos);
+        if (hero == null) return;
+        var target = hero.pos();
         var def = rush.rush;
-        float distance = Vector2.dst(pos.x, pos.y, target.x, target.y);
-        // At its very spot there is no direction to go.
-        if (distance < def.nearest() || distance > def.length() || distance == 0) return;
+        float distance = pos.dst(target), floor = Vector2.dst(pos.x, pos.y, target.x, target.y);
+        // Right above or below it there is no direction to go.
+        if (distance < def.nearest() || distance > def.length() || floor == 0) return;
         var dir = new Vector2(target.x - pos.x, target.y - pos.y).nor();
         var gravity = mob.getComponent(GravityComponent.class);
         var path = RushPath.of(level, pos, dir, def.length(), def.speed() * delta, Movement.climb(mob),
             gravity.map(GravityComponent::accel).orElse(0f), gravity.isPresent(), delta);
-        if (path.length() < SHORTEST || def.needsSight() && path.length() < distance - SHORT) return;
+        if (path.length() < SHORTEST || def.needsSight() && path.length() < floor - SHORT) return;
 
         rush.phase = RushComponent.Phase.WINDUP;
         rush.windup = rush.windupLeft = def.warning(mob) + Network.DRAWN_LATE;
@@ -160,6 +156,8 @@ public final class RushSystem implements GameSystem {
             RushPath.velocity(vel, rush.dir, step, delta);
             rush.left = RushPath.left(rush.left, step);
             rush.dust = Collision.onGround(level, from);
+            // A step up or down a ledge meets who stands on it.
+            from.z = Math.max(from.z, pos.z);
             steps.add(new Step(mob, rush, from, step));
             return;
         }
@@ -188,15 +186,19 @@ public final class RushSystem implements GameSystem {
      */
     private void strike(World world, Step step) {
         var rush = step.rush;
+        var body = HitboxComponent.of(step.mob);
         Hits.eachTarget(world, hits, step.mob, (target, t) -> {
             // Whoever it hit before may have hurt it back.
             if (!Combat.alive(step.mob) || rush.struck.contains(target)) return;
-            float apart = Math.abs(t.pos.z - step.from.z);
-            if (apart > Reach.OVER_JUMPS || apart > HIT_HEIGHT && !Reach.clear(level, step.from, t.pos)) return;
+            var theirs = HitboxComponent.of(target);
+            // Only as high as its own body: one that jumped over it, or stands on a bridge it runs under, is not met.
+            if (t.pos.z >= step.from.z + body.height() || step.from.z >= t.pos.z + theirs.height()) return;
             float f = t.pos.x - step.from.x, g = t.pos.y - step.from.y;
             float ahead = f * rush.dir.x + g * rush.dir.y, aside = rush.dir.x * g - rush.dir.y * f;
             // Someone behind it is not in its way, however close.
-            if (ahead < 0 || Vector2.len(Math.max(0, ahead - step.length), aside) > rush.rush.halfWidth()) return;
+            if (ahead < 0) return;
+            float apart = Vector2.len(Math.max(0, ahead - step.length), aside) - theirs.radius();
+            if (apart > rush.rush.halfWidth()) return;
             Combat.attack(step.mob, rng).ifPresent(hit -> {
                 rush.struck.add(target);
                 var away = new Vector2(rush.dir).rotateDeg(aside < 0 ? -ASIDE : ASIDE);
@@ -206,7 +208,8 @@ public final class RushSystem implements GameSystem {
     }
 
     /**
-     * What a mob runs this tick: {@code length} tiles from {@code from} along its line.
+     * What a mob runs this tick: {@code length} tiles along its line from {@code from}, which is as high as the higher end
+     * of the step.
      */
     private record Step(Entity mob, RushComponent rush, Vector3 from, float length) {
     }

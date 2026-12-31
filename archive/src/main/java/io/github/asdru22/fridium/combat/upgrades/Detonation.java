@@ -8,12 +8,14 @@ import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ability.WireComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.TripwireAbility;
 import io.github.asdru22.fridium.content.abilities.WireUpgrade;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Map;
@@ -32,26 +34,22 @@ public record Detonation(double damage, double more, int most, float radius) imp
      * Seconds the circle it reached shows.
      */
     private static final float FLASH = 0.4f;
-    /**
-     * Tiles above or below the field it reaches.
-     */
-    private static final float HEIGHT = 1.5f;
 
     @Override
     public void ended(World world, HitResolver hits, WireComponent wire) {
         if (!wire.closed) return;
         float reach = radius;
         for (var corner : wire.corners) reach = Math.max(reach, Vector2.dst(corner.x, corner.y, wire.middle.x, wire.middle.y));
-        AreaFlash.spawn(world, wire.middle.x, wire.middle.y, reach, SHOCK, FLASH);
-        burst(world, hits, wire, reach);
+        AreaFlash.spawn(world, wire.middle, reach, SHOCK, FLASH);
+        burst(world, hits, wire, new Sphere(reach));
     }
 
-    private void burst(World world, HitResolver hits, WireComponent wire, float reach) {
+    private void burst(World world, HitResolver hits, WireComponent wire, ReachShape reach) {
         var hit = TripwireAbility.hit(wire.owner, damage * (1 + more * Math.min(most, wire.caught.size())));
         float push = Combat.stat(wire.owner, Stat.KNOCKBACK);
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
             // The field may have hurt it this very moment, which must not save it from this.
-            if (!hits.canFollowUp(wire.owner, foe) || !Reach.within(wire.middle, t.pos, reach, HEIGHT)) return;
+            if (!hits.canFollowUp(wire.owner, foe) || !reach.reaches(HitboxComponent.of(foe).gap(wire.middle, t.pos))) return;
             hits.followUp(wire.owner, foe, hit, away(wire.middle, t.pos), push);
         });
     }

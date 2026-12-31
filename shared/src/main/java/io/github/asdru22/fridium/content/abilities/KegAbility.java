@@ -8,6 +8,8 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Map;
@@ -43,10 +45,10 @@ public record KegAbility(String id, int kegs, double damage, float reach, float 
     }
 
     /**
-     * Tiles each blast of a hero with {@code stats} reaches.
+     * How far each blast of a hero with {@code stats} reaches.
      */
-    public float reach(StatsComponent stats) {
-        return reach + (float) stats.value(Stat.KEG_REACH);
+    public ReachShape reach(StatsComponent stats) {
+        return new Sphere(reach + (float) stats.value(Stat.KEG_REACH));
     }
 
     /**
@@ -71,7 +73,7 @@ public record KegAbility(String id, int kegs, double damage, float reach, float 
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("kegs", (double) kegs,
             "damage", stats.abilityDamage(damage * stats.power(Stat.KEG_POWER)),
-            "reach", (double) reach(stats),
+            "reach", (double) reach(stats).width(),
             "range", (double) range(stats),
             "seconds", (double) seconds);
     }

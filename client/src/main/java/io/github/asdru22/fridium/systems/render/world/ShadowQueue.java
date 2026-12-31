@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.components.render.SwingPreviewComponent;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.render.Palette;
 
@@ -139,18 +140,18 @@ final class ShadowQueue {
 
     /**
      * Queues the lane on the ground from the mob at {@code from} to where its rush stops, as wide as it hits, and that
-     * much longer: strong as far as the mob is wound up, faint over the rest. Walls and what rises too high for it to
-     * get up get no piece.
+     * much longer: strong as far as the mob is wound up, faint over the rest. Whoever has its feet outside is safe, so
+     * half the width of a hero is added. Walls and what rises too high for it to get up get no piece.
      */
     void lane(Vector3 from, RushLaneComponent lane) {
         var along = new Vector2(lane.end.x - from.x, lane.end.y - from.y);
-        float length = along.len() + lane.halfWidth;
+        float halfWidth = lane.halfWidth + Hitbox.ACTOR.radius(), length = along.len() + halfWidth;
         // Where it stops there is no way left to show.
         if (along.len() < LANE_OVER) return;
         along.nor();
         float h = Math.max(from.z, lane.end.z) + Collision.STEP_UP;
-        lanePart(from, along, 0, length * lane.charge, lane.halfWidth, h, LANE_CHARGED);
-        lanePart(from, along, length * lane.charge, length, lane.halfWidth, h, LANE_ALPHA);
+        lanePart(from, along, 0, length * lane.charge, halfWidth, h, LANE_CHARGED);
+        lanePart(from, along, length * lane.charge, length, halfWidth, h, LANE_ALPHA);
     }
 
     /**
@@ -171,16 +172,17 @@ final class ShadowQueue {
 
     /**
      * Queues the area around the mob at {@code from} its slam hits, less what has cover: strong as far out as the mob is
-     * wound up, faint over the rest.
+     * wound up, faint over the rest. As wide as it hits someone's feet, as {@link #lane}.
      */
     void slam(Vector3 from, SlamAreaComponent area) {
+        float radius = area.radius + Hitbox.ACTOR.radius();
         var reach = new float[SLAM_RAYS + 1];
         for (int i = 0; i <= SLAM_RAYS; i++) {
             float angle = MathUtils.PI2 * i / SLAM_RAYS;
-            reach[i] = Reach.clearFor(level, from, MathUtils.cos(angle), MathUtils.sin(angle), area.radius);
+            reach[i] = Reach.clearFor(level, from, MathUtils.cos(angle), MathUtils.sin(angle), radius);
         }
-        slamPart(from, reach, area.radius, LANE_ALPHA);
-        slamPart(from, reach, area.radius * area.charge, LANE_CHARGED - LANE_ALPHA);
+        slamPart(from, reach, radius, LANE_ALPHA);
+        slamPart(from, reach, radius * area.charge, LANE_CHARGED - LANE_ALPHA);
     }
 
     /**

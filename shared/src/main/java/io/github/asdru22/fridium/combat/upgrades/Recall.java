@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.ReturningComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.combat.StuckArrowsComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.abilities.ArrowRainAbility;
 import io.github.asdru22.fridium.content.abilities.RainUpgrade;
@@ -27,7 +28,8 @@ import java.util.Map;
 public record Recall(double damage, float speed) implements RainUpgrade {
     @Override
     public void ended(World world, Entity self) {
-        var home = self.getComponent(TransformComponent.class).map(t -> t.pos).orElse(null);
+        var home = self.getComponent(TransformComponent.class)
+            .map(t -> HitboxComponent.middle(self, t.pos)).orElse(null);
         if (home == null) return;
         // Where each one starts, spawned after iterating.
         var starts = new ArrayList<Vector3>();

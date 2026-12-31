@@ -28,6 +28,7 @@ import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.JudgementSystem;
 import io.github.asdru22.fridium.systems.ability.SanctuarySystem;
@@ -205,7 +206,7 @@ class WardenUpgradesTest {
         assertFalse(outlivesFatal(pet));
         assertTrue(foe.getComponent(PerksComponent.class).orElseThrow().all().isEmpty(), "not for foes");
 
-        move(paladin, Totems.MENDING.radius() + 1);
+        move(paladin, Totems.MENDING.reach().width() + 1);
         run(0.25f);
         assertFalse(outlivesFatal(paladin), "it left the dome");
         assertFalse(totem().getComponent(SanctuaryComponent.class).orElseThrow().spent);
@@ -254,7 +255,7 @@ class WardenUpgradesTest {
 
     @Test
     void sharedVigilProtectsNearbyAlliesWhileBraced() {
-        learn(new SharedVigil(3));
+        learn(new SharedVigil(new Sphere(3)));
         var near = hero(2, 0);
         var far = hero(4, 0);
         var foe = actor(Team.MONSTERS, 1, 0);
@@ -278,7 +279,7 @@ class WardenUpgradesTest {
 
     @Test
     void theMarkJumpsToTheNearestFoeWithinReachWhenItsFoeDies() {
-        learn(new PassingJudgement(6));
+        learn(new PassingJudgement(new Sphere(6)));
         var first = actor(Team.MONSTERS, 3, 0);
         var far = actor(Team.MONSTERS, 8, 0);
         var near = actor(Team.MONSTERS, 5, 0);
@@ -307,7 +308,7 @@ class WardenUpgradesTest {
         run(0.25f);
         assertEquals(0, taken(near), "no upgrade");
 
-        learn(new PassingJudgement(6));
+        learn(new PassingJudgement(new Sphere(6)));
         actor(Team.MONSTERS, 12, 0);
         JudgementAbility.mark(paladin, near);
         health(near).set(0);

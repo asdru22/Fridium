@@ -16,6 +16,9 @@ import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
+import io.github.asdru22.fridium.physics.ReachShape.Oval;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
@@ -41,6 +44,10 @@ public final class LeapAbility implements Ability {
      */
     public static final float AIM_RADIUS = 1.5f;
     /**
+     * The same as a shape: the cursor says nothing about height yet.
+     */
+    private static final ReachShape AIM = new Oval(AIM_RADIUS, Float.POSITIVE_INFINITY);
+    /**
      * How far from whom it leaps to it lands, in tiles, so it does not land on top of them.
      */
     public static final float SHORT = 0.6f;
@@ -54,7 +61,7 @@ public final class LeapAbility implements Ability {
      * Tiles per second upward at the start: back on level ground just as the leap ends.
      */
     private static final float RISE = GravityComponent.ACTOR * SECONDS / 2;
-    private static final Impact IMPACT = new Impact(15, 1);
+    private static final Impact IMPACT = new Impact(15, new Sphere(1));
 
     @Override
     public String id() {
@@ -75,7 +82,7 @@ public final class LeapAbility implements Ability {
     @Override
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("damage", DashBlow.damage(stats, IMPACT.damage), "range", (double) RANGE,
-            "radius", (double) IMPACT.radius);
+            "radius", (double) IMPACT.reach.width());
     }
 
     /**
@@ -104,7 +111,7 @@ public final class LeapAbility implements Ability {
 
             var impact = IMPACT;
             for (var upgrade : DashUpgrade.of(caster)) impact = upgrade.landing(impact);
-            var landing = new Landing(DashBlow.of(caster, impact.damage), impact.radius, reached);
+            var landing = new Landing(DashBlow.of(caster, impact.damage), impact.reach, reached);
             caster.addComponent(DashComponent.class,
                 new DashComponent(way, distance / SECONDS, SECONDS, landing, paid));
             caster.getComponent(VelocityComponent.class).ifPresent(v -> v.v.z = RISE);
@@ -130,8 +137,8 @@ public final class LeapAbility implements Ability {
         targets.refresh(world);
         List<Entity> near = new ArrayList<>();
         var around = new Vector3(cursor.x, cursor.y, from.z);
-        targets.eachAlly(caster, around, AIM_RADIUS, near::add);
-        targets.eachHostile(caster, around, AIM_RADIUS, near::add);
+        targets.eachAlly(caster, around, AIM, near::add);
+        targets.eachHostile(caster, around, AIM, near::add);
         return near.stream().filter(e -> e != caster && floor(e).dst(from.x, from.y) <= RANGE + SHORT)
             .min(Comparator.comparingDouble(e -> floor(e).dst2(cursor)));
     }
@@ -145,8 +152,8 @@ public final class LeapAbility implements Ability {
      * How a leap lands.
      *
      * @param damage flat damage to each foe hit, before {@link Stat#DASH_POWER} and {@link Stat#ABILITY_DAMAGE}
-     * @param radius tiles around the landing it reaches
+     * @param reach  how far around the landing it reaches
      */
-    public record Impact(double damage, float radius) {
+    public record Impact(double damage, ReachShape reach) {
     }
 }

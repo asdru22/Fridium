@@ -28,6 +28,7 @@ import io.github.asdru22.fridium.components.physics.*;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.stats.Loadout;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -65,6 +66,7 @@ public final class Hero {
         var stats = stats(base, skills, loadout, abilities);
         var hero = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
+            .addComponent(HitboxComponent.class, new HitboxComponent(Hitbox.ACTOR))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GravityComponent.ACTOR))
             .addComponent(WasdMovementComponent.class, new WasdMovementComponent((float) stats.value(Stat.MOVE_SPEED)))

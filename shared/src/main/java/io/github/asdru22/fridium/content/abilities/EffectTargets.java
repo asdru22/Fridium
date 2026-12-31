@@ -2,10 +2,12 @@ package io.github.asdru22.fridium.content.abilities;
 
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 import java.util.function.Consumer;
@@ -37,26 +39,22 @@ public interface EffectTargets extends DescriptionArgs {
     }
 
     /**
-     * Every living entity on the caster's team within {@code radius} tiles of it on the floor, the caster included,
-     * hidden ones too. Nobody if the caster has no team or no position. Its description names the {@code radius}.
+     * Every living entity on the caster's team within {@code reach} of it, the caster included, hidden ones too.
+     * Nobody if the caster has no team or no position. Its description names the {@code radius}.
      */
-    record AlliesWithin(float radius) implements EffectTargets {
-        public AlliesWithin {
-            if (radius <= 0) throw new IllegalArgumentException("radius must be positive");
-        }
-
+    record AlliesWithin(ReachShape reach) implements EffectTargets {
         @Override
         public void each(World world, Entity caster, Consumer<Entity> visit) {
             caster.getComponent(TransformComponent.class).ifPresent(t -> {
                 var targets = new Targeting();
                 targets.refresh(world);
-                targets.eachAlly(caster, t.pos, radius, visit);
+                targets.eachAlly(caster, HitboxComponent.middle(caster, t.pos), reach, visit);
             });
         }
 
         @Override
         public Map<String, Double> args(StatsComponent stats) {
-            return Map.of("radius", (double) radius);
+            return Map.of("radius", (double) reach.width());
         }
     }
 }

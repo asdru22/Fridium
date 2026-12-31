@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.combat.UnhealableComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -16,6 +17,7 @@ import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.ArrayList;
@@ -24,7 +26,7 @@ import java.util.ArrayList;
  * Server side: turns a {@link TotemDef} into a totem planted by {@code owner}, on the owner's team. Its health is a
  * share of its owner's max health now ({@link TotemDef#healthShare}), raised by a {@link TotemBoost}, so foes go after it
  * and can destroy it; nothing heals it or pushes it. It falls to the ground if planted in the air. Clients add its sprite and show
- * its radius as {@link TotemDef#area}: a circle on the floor or a dome.
+ * its reach as {@link TotemDef#area}: a circle on the floor or a dome.
  */
 public final class TotemSpawner {
     private TotemSpawner() {
@@ -48,12 +50,13 @@ public final class TotemSpawner {
         makeRoom(world, owner, source, boost.standing());
         var planted = new TotemComponent(def, owner, source);
         planted.lifetime = boost.lifetime(def);
-        planted.radius = boost.radius(def);
+        planted.reach = boost.reach(def);
         planted.power = boost.power();
         planted.strength = boost.strength();
         planted.upgrades = boost.upgrades();
         var totem = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
+            .addComponent(HitboxComponent.class, new HitboxComponent(Hitbox.ACTOR))
             .addComponent(VelocityComponent.class, new VelocityComponent())
             .addComponent(GravityComponent.class, new GravityComponent(GravityComponent.ACTOR))
             .addComponent(TotemComponent.class, planted)
@@ -62,7 +65,7 @@ public final class TotemSpawner {
             .addComponent(UnhealableComponent.class, new UnhealableComponent())
             .addComponent(ImmovableComponent.class, new ImmovableComponent())
             .addComponent(NetKindComponent.class, NetKindComponent.of(Props.TOTEM, def.id()));
-        def.area().mark(totem, planted.radius);
+        def.area().mark(totem, planted.reach.width());
         owner.getComponent(TeamComponent.class).ifPresent(team -> totem.addComponent(TeamComponent.class, team));
         for (var upgrade : planted.upgrades) upgrade.planted(totem);
         return totem;

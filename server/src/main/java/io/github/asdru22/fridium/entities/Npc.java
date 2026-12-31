@@ -26,11 +26,11 @@ import java.util.Set;
  */
 public final class Npc {
     /**
-     * How close it must stay to keep it open: farther than it must come to
+     * How close it must stay to keep it open, in tiles: farther than it must come to
      * open it, so that a step or a jump on the spot does not
      * close it.
      */
-    public static final Reach.Range KEEP = new Reach.Range(2.5f, 2f);
+    public static final float KEEP = 2.5f;
 
     private Npc() {
     }

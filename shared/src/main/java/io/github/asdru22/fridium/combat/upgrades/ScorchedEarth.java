@@ -8,11 +8,11 @@ import io.github.asdru22.fridium.combat.spawn.AreaFlash;
 import io.github.asdru22.fridium.components.ability.AreaComponent;
 import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
-import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.KegUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
@@ -22,13 +22,12 @@ import java.util.Map;
  */
 public record ScorchedEarth(double damage, float every, float seconds) implements KegUpgrade {
     @Override
-    public void blown(World world, KegBlast blast, float reach) {
+    public void blown(World world, KegBlast blast, ReachShape reach) {
         var owner = blast.keg().owner;
         var ground = new HurtingGroundComponent(owner, Combat.abilityHit(owner, damage), reach, every,
             waits(world, owner));
-        AreaFlash.spawn(world, blast.at().x, blast.at().y, reach, AreaLook.BURNING, seconds)
-            .addComponent(HurtingGroundComponent.class, ground)
-            .getComponent(TransformComponent.class).ifPresent(t -> t.pos.z = blast.at().z);
+        AreaFlash.spawn(world, blast.at(), reach.width(), AreaLook.BURNING, seconds)
+            .addComponent(HurtingGroundComponent.class, ground);
     }
 
     /**

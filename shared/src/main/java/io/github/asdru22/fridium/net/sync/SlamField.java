@@ -14,7 +14,7 @@ final class SlamField implements StateField {
     @Override
     public void write(Entity e, Protocol.EntityState s) {
         e.getComponent(SlamComponent.class).filter(SlamComponent::announced).ifPresent(slam -> {
-            s.slamRadius = slam.slam.radius();
+            s.slamRadius = slam.slam.reach().width();
             s.slamCharge = 1 - slam.windupLeft / slam.windup;
         });
     }

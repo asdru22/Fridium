@@ -8,6 +8,7 @@ import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.content.sets.ArmorSetDef;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.extension.AfterAllCallback;
@@ -112,7 +113,7 @@ public final class TestItems implements BeforeAllCallback, AfterAllCallback {
         .sprite(Sprites.MISSING_ITEM)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.RARE)
-        .activation(new ItemDef.Activation(new HealBurst(30, 3), 3, false))
+        .activation(new ItemDef.Activation(new HealBurst(30, new Sphere(3)), 3, false))
         .bonuses(Bonus.flat(Stat.MAX_MANA, 10))
         .value(15)
         .build();

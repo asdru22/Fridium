@@ -45,6 +45,7 @@ import io.github.asdru22.fridium.items.Enchant;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Loadout;
@@ -243,7 +244,7 @@ class ItemStrengthTest {
 
     @Test
     void anArtefactHealsAsItsOwnLevelSaysWhateverTheWeapon() {
-        var charm = artefact(new HealBurst(30, 3), 3);
+        var charm = artefact(new HealBurst(30, new Sphere(3)), 3);
         for (var weapon : new ItemInstance[]{null, ItemInstance.plain(PaladinWeapons.DULL_SWORD, 9)}) {
             hero.removeComponent(CooldownsComponent.class);
             if (weapon == null) wear(charm);
@@ -330,7 +331,7 @@ class ItemStrengthTest {
         assertEquals(4 * DAMAGE_3, lost(foe), 1e-9);
         assertEquals(4 * DAMAGE_3, spikes.args(stats()).get("damage"), 1e-9);
 
-        var bastion = new Bastion(3, 0.5, 60, 3);
+        var bastion = new Bastion(new Sphere(3), 0.5, 60, new Sphere(3));
         assertEquals(40, bastion.burst(80, stats().strength()), 1e-9, "a share of what was blocked, which grew with the foes");
         assertEquals(60 * DAMAGE_3, bastion.burst(500, stats().strength()), 1e-9);
         assertEquals(60 * DAMAGE_3, bastion.args(stats()).get("most"), 1e-9);

@@ -3,20 +3,22 @@ package io.github.asdru22.fridium.combat.upgrades;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.abilities.BraceUpgrade;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.Map;
 
 /**
- * While its hero is braced, allies within {@code radius} tiles, but not the hero, have {@link Effects#VIGIL}. Totems
+ * While its hero is braced, allies within {@code reach}, but not the hero, have {@link Effects#VIGIL}. Totems
  * have no effects, so they get nothing.
  */
-public record SharedVigil(float radius) implements BraceUpgrade {
+public record SharedVigil(ReachShape reach) implements BraceUpgrade {
     /**
      * Seconds the effect lasts after the last tick an ally was near.
      */
@@ -27,7 +29,7 @@ public record SharedVigil(float radius) implements BraceUpgrade {
         self.getComponent(TransformComponent.class).ifPresent(t -> {
             var targets = new Targeting();
             targets.refresh(world);
-            targets.eachAlly(self, t.pos, radius, ally -> {
+            targets.eachAlly(self, HitboxComponent.middle(self, t.pos), reach, ally -> {
                 if (ally == self) return;
                 ally.getComponent(EffectsComponent.class).ifPresent(fx -> ally.getComponent(StatsComponent.class)
                     .ifPresent(stats -> fx.apply(stats, Effects.VIGIL, LINGER)));
@@ -42,6 +44,6 @@ public record SharedVigil(float radius) implements BraceUpgrade {
     public Map<String, Double> args(StatsComponent stats) {
         double taken = Effects.VIGIL.bonuses().stream().filter(b -> b.stat() == Stat.DAMAGE_TAKEN)
             .mapToDouble(b -> b.value()).sum();
-        return Map.of("radius", (double) radius, "less", -taken);
+        return Map.of("radius", (double) reach.width(), "less", -taken);
     }
 }

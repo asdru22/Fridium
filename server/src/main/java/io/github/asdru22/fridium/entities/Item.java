@@ -3,7 +3,6 @@ package io.github.asdru22.fridium.entities;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.PlayerIds;
 import io.github.asdru22.fridium.content.level.Level;
-import io.github.asdru22.fridium.physics.Reach;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.components.inventory.ItemComponent;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
@@ -21,10 +20,6 @@ import io.github.asdru22.fridium.ecs.World;
  * Server side: an item lying in the world, for {@link io.github.asdru22.fridium.systems.inventory.PickupSystem}.
  */
 public final class Item {
-    /**
-     * How close a hero must be to take an item it clicked.
-     */
-    public static final Reach.Range REACH = new Reach.Range(3f, 1f);
     /**
      * Fall acceleration of a dropped item, in tiles per second squared.
      */

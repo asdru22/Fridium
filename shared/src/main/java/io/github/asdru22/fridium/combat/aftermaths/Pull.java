@@ -7,12 +7,13 @@ import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 /**
  * Pulls foes {@code distance} tiles toward whoever was hit, never past it. What no hit pushes, such as a boss, stays
  * where it is ({@link ImmovableComponent}).
  */
-public record Pull(Entity by, float radius, float distance) implements Aftermath {
+public record Pull(Entity by, ReachShape area, float distance) implements Aftermath {
     @Override
     public void reach(HitResolver hits, Entity foe, Vector3 at, Vector3 center) {
         if (foe.hasComponent(ImmovableComponent.class)) return;

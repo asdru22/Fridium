@@ -2,7 +2,6 @@ package io.github.asdru22.fridium.content.props;
 
 import io.github.asdru22.fridium.components.physics.FacingComponent.Direction;
 import io.github.asdru22.fridium.content.level.Ref;
-import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
@@ -18,7 +17,7 @@ import java.util.Objects;
  * @param shadow    width of its shadow in game pixels; 0 for none
  * @param upright   whether it is sorted among actors, by where it stands and how high, and not as a flat thing on the
  *                  floor below it
- * @param reach     how close a hero must be to use it; null for one the cursor does nothing with
+ * @param reach     tiles from it within which a hero uses it; 0 for one the cursor does nothing with
  * @param hold      how the button is held on it to use it; null for one that a click uses, or nothing
  * @param mark      colour of its dot on the minimap, as RGBA8888; 0 for none
  * @param arrival   heard where one appears during play; null for nothing
@@ -27,7 +26,7 @@ import java.util.Objects;
  * @param live      whether something about it changes all the time, such as its health, so that every snapshot has it;
  *                  any other is sent once, and again only when something about it changes
  */
-public record PropDef(String id, PropLook look, int shadow, boolean upright, Reach.Range reach, Hold hold, int mark,
+public record PropDef(String id, PropLook look, int shadow, boolean upright, float reach, Hold hold, int mark,
                       SoundRef arrival, SoundRef departure, Placing placing, boolean live) {
     /**
      * How a prop is held to use it.
@@ -50,7 +49,7 @@ public record PropDef(String id, PropLook look, int shadow, boolean upright, Rea
 
     public PropDef {
         Objects.requireNonNull(look, id + ": no look");
-        if (hold != null && reach == null) throw new IllegalArgumentException(id + " is held, but from how close?");
+        if (hold != null && reach == 0) throw new IllegalArgumentException(id + " is held, but from how close?");
     }
 
     public static PropBuilder builder(String id) {

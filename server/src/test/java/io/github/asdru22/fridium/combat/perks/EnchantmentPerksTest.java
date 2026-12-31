@@ -203,7 +203,7 @@ class EnchantmentPerksTest {
         at(monster, 5, 5);
         var near = at(actor(Team.MONSTERS), 6.4f, 5);
         var close = at(actor(Team.MONSTERS), 5, 5.2f);
-        var far = at(actor(Team.MONSTERS), 6.6f, 5);
+        var far = at(actor(Team.MONSTERS), 6.9f, 5);
         var boss = at(actor(Team.MONSTERS), 4, 5).addComponent(ImmovableComponent.class, new ImmovableComponent());
         strike(hero, monster, 1);
         world.update(0.01f);

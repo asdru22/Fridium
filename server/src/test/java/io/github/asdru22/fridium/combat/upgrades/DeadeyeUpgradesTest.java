@@ -497,7 +497,7 @@ class DeadeyeUpgradesTest {
         pass(6);
         assertEquals(0, lost(foe) % ArrowRainAbility.DAMAGE, 1e-3);
         learn(new DeepImpact(2));
-        ArrowRainAbility.rain(world, archer, new Vector2(8, 10), 0.01f, 1);
+        ArrowRainAbility.rain(world, archer, new Vector3(8, 10, Level.FLOOR_H), 0.01f, 1);
         pass(3);
         assertEquals(2 * ArrowRainAbility.DAMAGE, lost(foe), 1e-3);
     }

@@ -33,9 +33,9 @@ public final class KeptArrowSystem implements GameSystem {
      */
     private static final int MOST = 40;
     /**
-     * How near its feet an arrow must be for a hero to walk over it: one stuck low in a wall counts.
+     * How near its feet an arrow must be for a hero to walk over it, in tiles: one stuck low in a wall counts.
      */
-    private static final Reach.Range WALK = new Reach.Range(0.6f, 1);
+    private static final float WALK = 0.6f;
 
     private final HitResolver hits;
     private final List<Pile> piles = new ArrayList<>();

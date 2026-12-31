@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -72,7 +73,7 @@ public final class Artefacts {
         .sprite(Sprites.ITEMS_MENDING_CHARM)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.RARE)
-        .activation(new ItemDef.Activation(new HealBurst(30, 3), 12, false))
+        .activation(new ItemDef.Activation(new HealBurst(30, new Sphere(3)), 12, false))
         .bonuses(Bonus.flat(Stat.MAX_HEALTH, 10))
         .register();
     /**
@@ -115,7 +116,7 @@ public final class Artefacts {
         .sprite(Sprites.ITEMS_SHADOW_CLOAK)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.EPIC)
-        .activation(new ItemDef.Activation(new GrantEffect(Effects.INVISIBLE, 4, 0), 20, false, 20))
+        .activation(new ItemDef.Activation(new GrantEffect(Effects.INVISIBLE, 4, null), 20, false, 20))
         .bonuses(
             Bonus.flat(Stat.MOVE_SPEED, 0.2))
         .register();
@@ -126,7 +127,7 @@ public final class Artefacts {
         .sprite(Sprites.ITEMS_WAR_HORN)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.RARE)
-        .activation(new ItemDef.Activation(new GrantEffect(Effects.STRENGTH, 6, 5), 20, false, 30))
+        .activation(new ItemDef.Activation(new GrantEffect(Effects.STRENGTH, 6, new Sphere(5)), 20, false, 30))
         .bonuses(
             Bonus.flat(Stat.MAX_HEALTH, 25))
         .register();
@@ -149,7 +150,7 @@ public final class Artefacts {
         .sprite(Sprites.ITEMS_SWIFT_FEATHER)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.RARE)
-        .activation(new ItemDef.Activation(new GrantEffect(Effects.SWIFT, 3, 0), 12, false))
+        .activation(new ItemDef.Activation(new GrantEffect(Effects.SWIFT, 3, null), 12, false))
         .bonuses(Bonus.flat(Stat.MOVE_SPEED, 0.2))
         .register();
     /**
@@ -188,8 +189,8 @@ public final class Artefacts {
         .sprite(Sprites.ITEMS_CHAMPIONS_AMULET)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.LEGENDARY)
-        .perk(new Outnumbered(8, 3, 40))
-        .activation(new ItemDef.Activation(new Taunt(10, 6), 15, false))
+        .perk(new Outnumbered(8, new Sphere(3), 40))
+        .activation(new ItemDef.Activation(new Taunt(new Sphere(10), 6), 15, false))
         .bonuses(Bonus.flat(Stat.MAX_HEALTH, 20))
         .register();
     /**
@@ -199,7 +200,7 @@ public final class Artefacts {
         .sprite(Sprites.ITEMS_HOURGLASS)
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.LEGENDARY)
-        .activation(new ItemDef.Activation(new SlowField(Effects.SLOWED, Effects.SLOWED_PACE, 4, 4), 25, false, 30))
+        .activation(new ItemDef.Activation(new SlowField(Effects.SLOWED, Effects.SLOWED_PACE, new Sphere(4), 4), 25, false, 30))
         .bonuses(Bonus.flat(Stat.MAX_MANA, 15))
         .register();
 

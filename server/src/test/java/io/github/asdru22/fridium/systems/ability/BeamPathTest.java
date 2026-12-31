@@ -5,8 +5,8 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.content.blocks.BlockDef;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.content.level.Level;
+import io.github.asdru22.fridium.physics.Hitbox;
 import org.junit.jupiter.api.Test;
-
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -58,11 +58,26 @@ class BeamPathTest {
     @Test
     void touchesWhoStandsInItAndNobodyBehindItsEnd() {
         var path = BeamPath.of(level(Blocks.GRASS), FROM, ALONG, 0, 10);
-        assertTrue(path.touches(new Vector3(6, 5.3f, Level.FLOOR_H)));
-        assertFalse(path.touches(new Vector3(6, 5.4f, Level.FLOOR_H)));
-        assertTrue(path.touches(new Vector3(12.3f, 5, Level.FLOOR_H)));
-        assertFalse(path.touches(new Vector3(12.4f, 5, Level.FLOOR_H)));
-        assertFalse(path.touches(new Vector3(1.6f, 5, Level.FLOOR_H)));
-        assertFalse(path.touches(new Vector3(6, 5, Level.FLOOR_H + 3)), "high above it");
+        assertTrue(path.touches(new Vector3(6, 5.3f, Level.FLOOR_H), Hitbox.ACTOR));
+        assertFalse(path.touches(new Vector3(6, 5.4f, Level.FLOOR_H), Hitbox.ACTOR));
+        assertTrue(path.touches(new Vector3(12.3f, 5, Level.FLOOR_H), Hitbox.ACTOR));
+        assertFalse(path.touches(new Vector3(12.4f, 5, Level.FLOOR_H), Hitbox.ACTOR));
+        assertFalse(path.touches(new Vector3(1.6f, 5, Level.FLOOR_H), Hitbox.ACTOR));
+        assertFalse(path.touches(new Vector3(6, 5, Level.FLOOR_H + 3), Hitbox.ACTOR), "high above it");
+    }
+
+    /**
+     * As such a block is not in the beam, but where that ends.
+     */
+    @Test
+    void strikesTheBlockThatStopsItAndNoneBeside() {
+        var path = BeamPath.of(level(Blocks.GRASS, Blocks.DIRT), FROM, ALONG, 0, 10);
+        var block = new Hitbox(0.5f, 1);
+        assertNotNull(path.into());
+        var hit = new Vector3(Math.round(path.into().x), 5, Level.FLOOR_H);
+        assertTrue(path.struck().reaches(hit, block));
+        assertFalse(path.struck().reaches(new Vector3(hit).add(0, 1.6f, 0), block));
+        assertFalse(path.struck().reaches(new Vector3(hit).add(0, 0, 1), block), "the one on top of it");
+        assertNull(BeamPath.of(level(Blocks.GRASS), FROM, ALONG, 0, 10).into());
     }
 }

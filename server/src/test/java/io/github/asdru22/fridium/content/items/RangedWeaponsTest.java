@@ -108,7 +108,7 @@ class RangedWeaponsTest {
         var arena = arena(HeroClass.ARCHER, ArcherWeapons.RICOCHET_BOW);
         var first = arena.foe(3, 0, 100);
         var second = arena.foe(3, 2, 100);
-        var far = arena.foe(3, 5.2f, 100);
+        var far = arena.foe(3, 5.4f, 100);
         arena.click();
         arena.pass(1.5);
         assertEquals(1, hitsTaken(first).length);
@@ -118,13 +118,13 @@ class RangedWeaponsTest {
 
     @Test
     void aRicochetArrowReachesThreeTilesFromTheFoeItHitWhicheverWay() {
-        for (var way : new float[][]{{1, 0}, {0, 1}, {0, -1}}) for (float tiles : new float[]{2.95f, 3.05f}) {
+        for (var way : new float[][]{{1, 0}, {0, 1}, {0, -1}}) for (float tiles : new float[]{3.3f, 3.4f}) {
             var arena = arena(HeroClass.ARCHER, ArcherWeapons.RICOCHET_BOW);
             arena.foe(3, 0, 100);
             var other = arena.foe(3 + way[0] * tiles, way[1] * tiles, 100);
             arena.click();
             arena.pass(1.5);
-            assertEquals(tiles < 3 ? 100 - damage(arena) : 100, health(other), 1e-9, tiles + " tiles away");
+            assertEquals(tiles < 3.35f ? 100 - damage(arena) : 100, health(other), 1e-9, tiles + " tiles away");
         }
     }
 

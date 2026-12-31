@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.combat.ImpactComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.StruckComponent;
 import io.github.asdru22.fridium.components.physics.GravityComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.content.level.Level;
@@ -40,7 +41,7 @@ import java.util.random.RandomGenerator;
  * {@link ProjectileComponent#foesOnly foes only}, but take no hit. It flies on through {@link ProjectileComponent#pierce} targets and despawns on the next, unless it has
  * {@link ProjectileComponent#jumps} left and a foe it has not struck stands near with nothing in between: then it turns
  * and flies straight at that one, whether the last one took the hit, dodged or blocked it; each target it hits
- * also lands the same hit on others within {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#splash} tiles, pushed away from the impact. A
+ * also lands the same hit on others within {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#splash}, pushed away from the impact. A
  * projectile that reaches the ground, or flies into a wall or the side of a raised tile, sticks there for
  * {@link ProjectileComponent#stays} seconds without splashing, then despawns; one that does not {@link io.github.asdru22.fridium.content.projectiles.ProjectileDef#sticks}
  * despawns there at once. One with {@link ProjectileComponent#bounces} left bounces off a wall or side instead,
@@ -50,14 +51,6 @@ import java.util.random.RandomGenerator;
  * {@link PhysicsSystem}.
  */
 public final class ProjectileSystem implements GameSystem {
-    /**
-     * How wide a target counts as, in tiles, plus the arrow's own width.
-     */
-    private static final float HIT_RADIUS = 0.35f;
-    /**
-     * How tall a target counts as, in tiles above its feet: arrows passing higher miss, like ones falling from the sky.
-     */
-    private static final float HIT_HEIGHT = 1.5f;
     /**
      * Tiles between the points at which the way into a block is looked at, to tell where it was entered.
      */
@@ -98,7 +91,7 @@ public final class ProjectileSystem implements GameSystem {
                 world.despawn(arrow);
                 return;
             }
-            p.flown += arrow.getComponent(VelocityComponent.class).map(v -> Vector2.len(v.v.x, v.v.y)).orElse(0f) * passed;
+            p.flown += arrow.getComponent(VelocityComponent.class).map(v -> v.v.len()).orElse(0f) * passed;
             // Targets on its way first, even in the tick it reaches a block: they stand in front of it.
             var way = way(arrow, p, at.pos, passed);
             if (strike(world, arrow, p, at, way)) {
@@ -200,8 +193,7 @@ public final class ProjectileSystem implements GameSystem {
      */
     private void strikeBlock(World world, ProjectileComponent p, Vector3 into) {
         if (p.harmless) return;
-        hits.strikeBlocks(world, p.shooter, (feet, wide) -> Math.abs(into.x - feet.x) <= wide
-            && Math.abs(into.y - feet.y) <= wide && into.z > feet.z && into.z <= feet.z + 1);
+        hits.strikeBlocks(world, p.shooter, StruckArea.at(into));
     }
 
     /**
@@ -209,11 +201,7 @@ public final class ProjectileSystem implements GameSystem {
      */
     private void strikePassed(World world, ProjectileComponent p, Way way) {
         if (p.harmless) return;
-        hits.strikeBlocks(world, p.shooter, (feet, wide) -> {
-            var at = new Vector3(way.from).lerp(way.to, way.nearest(feet));
-            return Vector2.dst(at.x, at.y, feet.x, feet.y) <= HIT_RADIUS + wide
-                && at.z >= feet.z && at.z <= feet.z + HIT_HEIGHT;
-        });
+        hits.strikeBlocks(world, p.shooter, (feet, body) -> !Float.isNaN(body.entered(way.from, way.to, feet)));
     }
 
     /**
@@ -233,7 +221,7 @@ public final class ProjectileSystem implements GameSystem {
             thing.ifPresent(t -> t.struck = true);
             hit.ifPresent(h -> {
                 if (thing.isEmpty()) land(world, p, passed.target, h, p.dir);
-                if (p.type.splash() > 0) splash(world, p, passed.at, h);
+                if (p.type.splash() != null) splash(world, p, passed.at, h);
             });
             if (--p.pierce >= 0) continue;
             boolean jumps = jump(world, arrow, p, passed.target, passed.at);
@@ -267,14 +255,15 @@ public final class ProjectileSystem implements GameSystem {
      */
     private boolean jump(World world, Entity arrow, ProjectileComponent p, Entity struck, Vector3 from) {
         if (p.jumps <= 0) return false;
-        var center = struck.getComponent(TransformComponent.class).map(t -> t.pos).orElse(from);
+        var center = struck.getComponent(TransformComponent.class).map(t -> HitboxComponent.middle(struck, t.pos))
+            .orElse(from);
         var nearest = new Entity[1];
         float[] closest = {ProjectileDef.JUMP_REACH};
         Hits.eachTarget(world, hits, p.shooter, p.source, (target, t) -> {
-            float distance = Vector2.dst(center.x, center.y, t.pos.x, t.pos.y);
-            if (distance > closest[0] || p.struck.contains(target)
-                || !free(from, Launch.straightAt(from, t.pos, 1), from.dst(t.pos)))
-                return;
+            float distance = HitboxComponent.of(target).gap(center, t.pos).length();
+            if (distance > closest[0] || p.struck.contains(target)) return;
+            var goal = HitboxComponent.middle(target, t.pos);
+            if (!free(from, Launch.straightAt(from, goal, 1), from.dst(goal))) return;
             closest[0] = distance;
             nearest[0] = target;
         });
@@ -324,7 +313,7 @@ public final class ProjectileSystem implements GameSystem {
      */
     private static void head(ProjectileComponent p, Vector3 velocity, Vector3 from, float speed) {
         p.goal.getComponent(TransformComponent.class)
-            .ifPresent(t -> velocity.set(Launch.straightAt(from, t.pos, speed)));
+            .ifPresent(t -> velocity.set(Launch.straightAt(from, HitboxComponent.middle(p.goal, t.pos), speed)));
         if (velocity.x != 0 || velocity.y != 0) p.dir.set(velocity.x, velocity.y).nor();
     }
 
@@ -335,10 +324,9 @@ public final class ProjectileSystem implements GameSystem {
         var first = new Passed[1];
         BiConsumer<Entity, TransformComponent> look = (target, t) -> {
             if (p.struck.contains(target)) return;
-            float share = way.nearest(t.pos);
-            var at = new Vector3(way.from).lerp(way.to, share);
-            if (Vector2.dst(at.x, at.y, t.pos.x, t.pos.y) > HIT_RADIUS || at.z > t.pos.z + HIT_HEIGHT) return;
-            if (first[0] == null || share < first[0].share) first[0] = new Passed(target, share, at);
+            float share = HitboxComponent.of(target).entered(way.from, way.to, t.pos);
+            if (Float.isNaN(share) || first[0] != null && share >= first[0].share) return;
+            first[0] = new Passed(target, share, new Vector3(way.from).lerp(way.to, share));
         };
         Hits.eachTarget(world, hits, p.shooter, p.source, look);
         if (!p.foesOnly) world.eachEntity(StruckComponent.class, TransformComponent.class, (e, thing, t) -> {
@@ -381,14 +369,12 @@ public final class ProjectileSystem implements GameSystem {
     }
 
     /**
-     * Lands {@code hit} on every target within the projectile's splash radius of {@code at}, pushed away from
+     * Lands {@code hit} on every target in the projectile's splash around {@code at}, pushed away from
      * there. The target hit directly is already invulnerable, and the shooter's allies are never hit, so both are skipped.
      */
     private void splash(World world, ProjectileComponent p, Vector3 at, Hit hit) {
         Hits.eachTarget(world, hits, p.shooter, p.source, (target, t) -> {
-            if (Vector2.dst(at.x, at.y, t.pos.x, t.pos.y) > p.type.splash()) return;
-            // Its body spans its feet to HIT_HEIGHT above them; it must come within the radius of the impact height.
-            if (t.pos.z > at.z + p.type.splash() || at.z > t.pos.z + HIT_HEIGHT + p.type.splash()) return;
+            if (!p.type.splash().reaches(HitboxComponent.of(target).gap(at, t.pos))) return;
             var away = new Vector2(t.pos.x - at.x, t.pos.y - at.y);
             if (away.isZero(0.01f)) away.set(p.dir);
             land(world, p, target, hit, away.nor());
@@ -400,14 +386,6 @@ public final class ProjectileSystem implements GameSystem {
      * The straight line a projectile flew in one tick, up to where it was still free.
      */
     private record Way(Vector3 from, Vector3 to) {
-        /**
-         * How far along, from 0 to 1, it comes closest to {@code pos} on the floor.
-         */
-        float nearest(Vector3 pos) {
-            float df = to.x - from.x, dg = to.y - from.y, length2 = df * df + dg * dg;
-            if (length2 == 0) return 1;
-            return Math.clamp(((pos.x - from.x) * df + (pos.y - from.y) * dg) / length2, 0f, 1f);
-        }
     }
 
     /**

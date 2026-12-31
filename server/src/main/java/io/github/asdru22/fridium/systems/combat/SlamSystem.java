@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.combat.TimeStop;
 import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.combat.SlamComponent;
 import io.github.asdru22.fridium.components.physics.FacingComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -81,14 +82,14 @@ public final class SlamSystem implements GameSystem {
      */
     private void begin(Entity mob, SlamComponent slam, Vector3 pos) {
         if (!AttackChance.free(level, mob, pos)) return;
-        var target = AttackChance.hero(targets, mob, pos);
-        if (target == null || Vector2.dst(pos.x, pos.y, target.x, target.y) > slam.slam.trigger()
-            || !Reach.clear(level, pos, target)) return;
+        var hero = AttackChance.hero(targets, mob, pos);
+        if (hero == null || hero.gap(HitboxComponent.middle(mob, pos)).length() > slam.slam.trigger()
+            || !Reach.clear(level, pos, hero.pos())) return;
         slam.windup = slam.windupLeft = slam.slam.warning() + Network.DRAWN_LATE;
         mob.addComponent(CommittedComponent.class, new CommittedComponent());
         slam.braced = !mob.hasComponent(ImmovableComponent.class);
         if (slam.braced) mob.addComponent(ImmovableComponent.class, new ImmovableComponent());
-        var dir = new Vector2(target.x - pos.x, target.y - pos.y);
+        var dir = new Vector2(hero.pos().x - pos.x, hero.pos().y - pos.y);
         if (!dir.isZero()) mob.getComponent(FacingComponent.class).ifPresent(facing -> facing.faceWorld(dir));
         halt(mob);
     }
@@ -106,9 +107,10 @@ public final class SlamSystem implements GameSystem {
         var ahead = mob.getComponent(FacingComponent.class)
             .map(f -> new Vector2(f.direction.worldF, f.direction.worldG)).orElseGet(() -> new Vector2(1, 0));
         Combat.playAttack(mob, ahead);
+        var middle = HitboxComponent.middle(mob, pos);
         Hits.eachTarget(world, hits, mob, (target, t) -> {
             // Whoever it hit before may have hurt it back.
-            if (!Combat.alive(mob) || !Reach.within(pos, t.pos, slam.radius(), Reach.OVER_JUMPS)
+            if (!Combat.alive(mob) || !slam.reach().reaches(HitboxComponent.of(target).gap(middle, t.pos))
                 || !Reach.clear(level, pos, t.pos)) return;
             var away = new Vector2(t.pos.x - pos.x, t.pos.y - pos.y);
             if (away.isZero()) away.set(ahead);

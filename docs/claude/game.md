@@ -107,24 +107,26 @@ next game starts a new one from the beginning. Judge new work against this, even
   (`content/progression/MobGrowth`); the first depth, and a level that is no room of the run, change nothing. The
   number beside an enemy's health bar is that depth, the same for every enemy of a room, brutes and bosses too, and 1
   where there is no depth. Heroes stop growing at level 30 and mobs never do. The training dummy does not grow.
-- **Spear wall** (lancers' ability): lancers within 2 tiles of each other are linked, shown by an orange line on the
+- **Spear wall** (lancers' ability): lancers within 2 tiles of each other, up and down included, are linked, shown by an orange line on the
   floor between them. A linked one takes 60% less damage from the half circle it faces, however many it is linked to, and
   full damage from behind. It is always on while they are close, and they do not seek each other out: get behind one, or
   pull them apart.
 - **Bull rush** (brutes' ability, against one player too): a brute chasing a hero 2 to 6 tiles away, with a clear
   way, stands still for a second while a red lane on the floor fills up, then rushes 6 tiles along it in half a second. It hits everyone in the lane once,
   pets and totems too, for twice its damage, and throws them out of the way. The lane is fixed once it shows, and cut short
-  where something stops the brute: step aside, as neither it nor a boss's slam can be jumped over, not even with a Cloud
-  Charm. A hero's own hit from behind while the lane fills up ends it. At most every
+  where something stops the brute: step aside, or jump over it just as it passes, as it hits only as high as the brute
+  is. A hero's own hit from behind while the lane fills up ends it. At most every
   10 s, interrupted ones included.
 - **The Orc Warlord** (`Enemies.ORC_WARLORD`, the boss of every zone so far; drawn as a large brute for now) shows his
   name, health and effects at the top of the window. Nothing pushes him. While a pillar stands he is **armored**: hits from
   the half circle he faces do little, those from behind everything. He does one thing at a time, each shown first:
   - **Charge**, at heroes in range, behind cover or not: a lane as the brute's, which no hit interrupts, shown for less
-    time once he is enraged, and run faster than anyone. Into a pillar, the pillar falls and he is **stunned**: he stands
+    time once he is enraged, and run faster than anyone. He is so tall that only a second jump in the air (Cloud Charm)
+    clears it. Into a pillar, the pillar falls and he is **stunned**: he stands
     still, takes more damage and his armor does not help. Into a wall, nothing.
   - **Slam**, with a hero near him in sight: the floor around him turns red for over a second, then everyone on it is hit.
-    A pillar is cover, and what it covers stays clear.
+    A pillar is cover, and what it covers stays clear. No jump saves near him; a second one in the air does at the very
+    edge.
   - **Call**, from some seconds into the fight on: orcs come to his side, up to 2 at once and 1 more for each
     further living hero. They give no XP, coins or items, keep no door shut, die with him, and are gone after a reload.
 
@@ -135,6 +137,10 @@ next game starts a new one from the beginning. Judge new work against this, even
   raised to the boss's depth by the blacksmith right before him (test helper `server/FoundGear`), and without skills,
   artefacts or enchantments; `WarlordBalanceTest` plays it and notes what they win now. Measure again after changing him, armor or
   weapons.
+- **Distance** is one and the same on the floor and up or down: being high up is being far away, for blows, shots, areas,
+  notice and using things. A mob's strike reaches a body, not its middle: from middle to middle an orc hits a hero up to
+  1.4 tiles away, a brute 1.5, a lancer 2 and the Warlord 2.35; at the top of a jump 0.97, 1.12, 1.76 and 2.29. With a
+  second jump only the Warlord reaches, up to 1.11.
 - **Mobs** wander around their spawn point, notice a hero within their aggro range, chase, and give up past a longer
   range. A hit makes a mob chase whoever dealt it (a pet's or totem's owner) for a few seconds, however far, and
   wakes the rest of its camp (the mobs that start within 3 tiles of each other), except those already after somebody; a mob

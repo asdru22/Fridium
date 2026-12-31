@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.combat.SlamSystem;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class SlamWarningTest {
             .addSystem(new SlamSystem(new SplittableRandom(1), level, new HitResolver(new SplittableRandom(1))))
             .addSystem(new SnapshotSystem(outbox));
         var mob = EnemySpawner.spawn(world, Enemies.ORC, 1, 0);
-        new GroundSlam(new Slam(3, 4.5f, WARNING, 1, 0, 0)).give(mob);
+        new GroundSlam(new Slam(3, new Sphere(4.5f), WARNING, 1, 0, 0)).give(mob);
         var slam = mob.getComponent(SlamComponent.class).orElseThrow();
         var health = new HealthComponent(100);
         var timeline = new SnapshotTimeline(Network.REMOTE_DELAY);

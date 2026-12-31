@@ -17,7 +17,7 @@ import io.github.asdru22.fridium.ecs.Entity;
  * @param damage        times the mob's own attack ({@link Combat#attack}) each hit deals, before defense
  * @param knockback     tiles it pushes whom it hits
  * @param cooldown      seconds after one, finished or interrupted, before the next may start
- * @param halfWidth     tiles to each side of the line within which it hits
+ * @param halfWidth     tiles from the line to the side of someone's body within which it hits
  * @param interruptible whether a hero's own hit from behind ends it while it winds up
  * @param needsSight    whether it only starts with a clear way to its target; one that does not also starts at a target
  *                      behind cover, and runs into the cover
@@ -28,9 +28,9 @@ public record Rush(float nearest, float length, float warning, float speed, doub
                    float cooldown, float halfWidth, boolean interruptible, boolean needsSight, Hurry hurry,
                    RushEnd end) {
     /**
-     * Tiles to each side a rush hits when its def does not say: whoever the body touches.
+     * That of a rush whose def does not say: whoever the body touches.
      */
-    private static final float HALF_WIDTH = 0.6f;
+    private static final float HALF_WIDTH = 0.25f;
 
     /**
      * A rush that can be interrupted, needs a clear way to its target and ends with nothing more.

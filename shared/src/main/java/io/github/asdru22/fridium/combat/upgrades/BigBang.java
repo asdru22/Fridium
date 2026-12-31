@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.combat.Hit;
 import io.github.asdru22.fridium.combat.KegBlast;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.KegUpgrade;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
@@ -17,8 +18,8 @@ public record BigBang(int from, float further, double more, int most) implements
     }
 
     @Override
-    public float reaching(KegBlast blast, float reach) {
-        return meant(blast) ? reach * further : reach;
+    public ReachShape reaching(KegBlast blast, ReachShape reach) {
+        return meant(blast) ? reach.scaled(further) : reach;
     }
 
     @Override

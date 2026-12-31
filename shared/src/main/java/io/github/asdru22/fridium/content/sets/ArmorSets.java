@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.combat.perks.StoreDamage;
 import io.github.asdru22.fridium.combat.perks.WeaponHits;
 import io.github.asdru22.fridium.content.Registry;
 import io.github.asdru22.fridium.content.progression.ItemGrowth;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.progression.HeroClass;
 
 import java.util.List;
@@ -36,7 +37,7 @@ public final class ArmorSets {
      * Abilities heal their caster and allies near, more at a higher level.
      */
     public static final ArmorSetDef TEMPLAR = ArmorSetDef.growing("templar", HeroClass.PALADIN,
-        level -> new HealOnCast(6 * ItemGrowth.health(level), 3));
+        level -> new HealOnCast(6 * ItemGrowth.health(level), new Sphere(3)));
 
     /**
      * Holding back makes the next attack stronger.

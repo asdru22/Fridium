@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.content.totems;
 
 import io.github.asdru22.fridium.combat.TotemAction;
 import io.github.asdru22.fridium.content.AreaShape;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
 import java.util.Objects;
@@ -20,7 +22,7 @@ public final class TotemBuilder {
     private SpriteRef sprite;
     private float lifetime;
     private float period;
-    private float radius;
+    private ReachShape reach;
     private double healthShare = HEALTH_SHARE;
     private AreaShape area;
     private TotemAction action;
@@ -51,10 +53,10 @@ public final class TotemBuilder {
     }
 
     /**
-     * Tiles it reaches.
+     * Tiles it reaches around its middle, as far up and down as along the floor.
      */
     public TotemBuilder radius(float radius) {
-        this.radius = radius;
+        this.reach = new Sphere(radius);
         return this;
     }
 
@@ -79,14 +81,15 @@ public final class TotemBuilder {
     /**
      * The totem, without registering it: for one-off totems in tests.
      *
-     * @throws NullPointerException     if the sprite, area or action is missing
-     * @throws IllegalArgumentException for a lifetime, period, radius or health share that is not positive
+     * @throws NullPointerException     if the sprite, reach, area or action is missing
+     * @throws IllegalArgumentException for a lifetime, period or health share that is not positive
      */
     public TotemDef build() {
         Objects.requireNonNull(sprite, id + ": no sprite");
+        Objects.requireNonNull(reach, id + ": no radius");
         Objects.requireNonNull(area, id + ": no area");
         Objects.requireNonNull(action, id + ": no action");
-        return new TotemDef(id, sprite, lifetime, period, radius, healthShare, area, action);
+        return new TotemDef(id, sprite, lifetime, period, reach, healthShare, area, action);
     }
 
     /**

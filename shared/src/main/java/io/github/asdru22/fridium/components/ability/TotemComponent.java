@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.content.abilities.TotemUpgrade;
 import io.github.asdru22.fridium.content.totems.TotemDef;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.List;
@@ -31,9 +32,9 @@ public final class TotemComponent implements Component {
      */
     public float lifetime;
     /**
-     * Tiles it reaches. The def's unless its spawner says otherwise.
+     * How far it reaches around its middle. The def's unless its spawner says otherwise.
      */
-    public float radius;
+    public ReachShape reach;
     /**
      * How strong what it does is: 1 as defined, 1.2 for 20% more. Its action makes of it what fits.
      */
@@ -57,7 +58,7 @@ public final class TotemComponent implements Component {
         this.owner = owner;
         this.source = source;
         this.lifetime = def.lifetime();
-        this.radius = def.radius();
+        this.reach = def.reach();
         this.timer = def.period();
     }
 }

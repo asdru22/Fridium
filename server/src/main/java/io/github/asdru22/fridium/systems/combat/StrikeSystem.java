@@ -11,6 +11,7 @@ import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -77,7 +78,7 @@ public final class StrikeSystem implements GameSystem {
                 return;
             }
             var offset = new Vector2(foe.pos().x - t.pos.x, foe.pos().y - t.pos.y);
-            boolean inReach = offset.len() <= attack.reach;
+            boolean inReach = foe.gap(HitboxComponent.middle(e, t.pos)).length() <= attack.reach;
 
             if (!attack.windingUp()) {
                 if (!inReach || attack.timer > 0) return;

@@ -20,6 +20,7 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.systems.combat.EffectRuleSystem;
 import io.github.asdru22.fridium.systems.combat.StrikeSystem;
 import org.junit.jupiter.api.Test;
@@ -159,7 +160,7 @@ class InvisibilityTest {
         var targets = new Targeting();
         targets.refresh(world);
         var seen = new ArrayList<Entity>();
-        targets.eachAlly(friend, friend.getComponent(TransformComponent.class).orElseThrow().pos, 5, seen::add);
+        targets.eachAlly(friend, friend.getComponent(TransformComponent.class).orElseThrow().pos, new Sphere(5), seen::add);
         assertTrue(seen.contains(hero));
     }
 }

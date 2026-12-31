@@ -31,7 +31,7 @@ public record FallenStar(LeapAbility.Impact impact, float seconds) implements Da
      */
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        return Map.of("damage", DashBlow.damage(stats, impact.damage()), "radius", (double) impact.radius(),
+        return Map.of("damage", DashBlow.damage(stats, impact.damage()), "radius", (double) impact.reach().width(),
             "seconds", (double) seconds);
     }
 }

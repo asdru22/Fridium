@@ -24,12 +24,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * depth:
  * <pre>
  *           won of 10       of all    seconds of those won, on average
- * paladin   6.5  6.0  5.3    5.9      148  150  152
- * archer    5.0  4.5  4.2    4.6      130  131  133
- * mage      5.2  4.9  4.3    4.8      128  130  129
- * rouge     5.2  4.8  4.0    4.7      121  121  122
+ * paladin   6.3  5.8  5.4    5.8      142  145  146
+ * archer    6.7  6.1  5.7    6.2      133  134  135
+ * mage      5.6  5.3  4.4    5.1      131  135  134
+ * rouge     6.0  5.0  4.6    5.2      118  122  124
  * </pre>
- * With the armor raised too, as when the blacksmith was cheap, the same fights give 6.3, 5.0, 5.1 and 5.2 of all.
+ * With the armor raised too, as when the blacksmith was cheap, each class won up to half a fight more of 10, measured
+ * before bodies had a size and his strike a wait of 2 seconds.
  * <p>
  * He is meant for each class to win 4 to 7 of 10 alone, over the three depths together. 20 fights are too few to tell. A
  * tenth of a tile of his strike's reach, or of a second of its wait, changes a class's share by up to 3 of 10, so measure

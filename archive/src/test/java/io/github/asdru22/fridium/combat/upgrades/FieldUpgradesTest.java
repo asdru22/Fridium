@@ -289,7 +289,7 @@ class FieldUpgradesTest {
         learn(new Detonation(30, 0.2, 5, 1.5f));
         // Its farthest corner is 4 tiles from the middle.
         var beside = foe(4.5f, 7);
-        var away = foe(3.8f, 6);
+        var away = foe(3.5f, 5.7f);
         field();
         pass(TripwireAbility.SECONDS + 0.1f);
         assertEquals(30, lost(beside), 1e-3, "outside the field: it does not count");

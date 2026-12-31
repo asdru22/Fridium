@@ -25,7 +25,7 @@ final class CoinAmountField implements StateField {
         if (coins == null || coins.amount == b.amount) return;
         coins.amount = b.amount;
         // No reach: coins are taken by walking over them, so the name is all there is.
-        e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(null))
+        e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(0))
             .addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.get(Txt.COIN_LABEL, b.amount)));
     }
 }

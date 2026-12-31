@@ -29,6 +29,7 @@ import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -42,8 +43,9 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.physics.Collision;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.stats.Stat;
-import io.github.asdru22.fridium.physics.DoubleJump;
+import io.github.asdru22.fridium.physics.JumpHeight;
 import io.github.asdru22.fridium.systems.ai.AggroSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.ai.RoamSystem;
@@ -170,24 +172,37 @@ class RushSystemTest {
     }
 
     /**
-     * At the top of a double jump as it passes under.
+     * What a mob {@code size} times as large as a hero deals in passing to one {@code up} blocks above the ground.
      */
-    @Test
-    void nobodyJumpsOverItNotEvenWithASecondJump() {
+    private double inPassing(float size, float up) {
         open();
-        var brute = brute(3, 5);
+        var mob = brute(3, 5).addComponent(HitboxComponent.class, new HitboxComponent(Hitbox.ACTOR.scaled(size)));
         var jumper = hero(9, 5);
-        rush(brute).cooldown = 0;
+        rush(mob).cooldown = 0;
         ticks(1);
-        assertTrue(rush(brute).announced());
+        assertTrue(rush(mob).announced());
         jumper.removeComponent(VelocityComponent.class);
-        pos(jumper).z += DoubleJump.peak();
-        finish(brute);
-        assertEquals(DAMAGE, lost(jumper), 1e-6);
+        pos(jumper).z += up;
+        finish(mob);
+        return lost(jumper);
     }
 
     /**
-     * Two blocks up like a jumper, but with a bridge between them.
+     * As it passes under, the hero is at the top of the jump.
+     */
+    @Test
+    void aJumpClearsTheRushOfABruteAndTwoThatOfTheWarlord() {
+        assertEquals(DAMAGE, inPassing(1, 0), 1e-6);
+        assertEquals(DAMAGE, inPassing(1, 0.9f), 1e-6, "lower than its head");
+        assertEquals(0, inPassing(1, JumpHeight.single()));
+        assertEquals(0, inPassing(1, JumpHeight.twice()));
+        float warlord = Enemies.ORC_WARLORD.scale();
+        assertEquals(DAMAGE, inPassing(warlord, JumpHeight.single()), 1e-6);
+        assertEquals(0, inPassing(warlord, JumpHeight.twice()));
+    }
+
+    /**
+     * Two blocks up, over its head.
      */
     @Test
     void someoneOnABridgeItRunsUnderIsNotHit() {

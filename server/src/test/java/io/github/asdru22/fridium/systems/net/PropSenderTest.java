@@ -139,7 +139,7 @@ class PropSenderTest {
         var fire = Campfire.spawn(world, Set.of(), PlayerIds.byConnection(), 1, 1).getFirst();
         ticks(3);
         assertEquals(1, states(ONE).size());
-        assertEquals(Props.CAMPFIRE.reach().radius(), states(ONE).getFirst().radius);
+        assertEquals(Props.CAMPFIRE.reach(), states(ONE).getFirst().radius);
         assertEquals(AreaLook.WARMTH.fill(), states(ONE).getFirst().areaFill);
         fire.getComponent(CampfireComponent.class).orElseThrow().usedBy.add(Integer.toString(ONE));
         ticks(3);

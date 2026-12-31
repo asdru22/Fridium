@@ -32,6 +32,7 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.BastionSystem;
 import io.github.asdru22.fridium.systems.ability.JudgementSystem;
@@ -54,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class BulwarkUpgradesTest {
     private static final float DELTA = 0.05f;
-    private static final Bastion BASTION = new Bastion(3, 0.5, 60, 3);
+    private static final Bastion BASTION = new Bastion(new Sphere(3), 0.5, 60, new Sphere(3));
     private static final Level LEVEL = Level.parse("P...", "....");
 
     private final HitResolver hits = new HitResolver(new SplittableRandom(1));
@@ -217,7 +218,7 @@ class BulwarkUpgradesTest {
 
     @Test
     void sharedVigilHoldsBehindGuardToo() {
-        learn(new SharedVigil(3));
+        learn(new SharedVigil(new Sphere(3)));
         var friend = hero(0, 2);
         raise();
         assertEquals(-15, stats(friend).value(Stat.DAMAGE_TAKEN));
@@ -225,7 +226,7 @@ class BulwarkUpgradesTest {
 
     @Test
     void challengeTauntsFoesNearbyEvenWhenRaisedAgain() {
-        learn(new Challenge(4, 4, 0.3f, 3));
+        learn(new Challenge(new Sphere(4), 4, 0.3f, 3));
         var near = foe(3, 0);
         var far = foe(5, 0);
         raise();
@@ -239,7 +240,7 @@ class BulwarkUpgradesTest {
 
     @Test
     void eachBlockMakesGuardLastLongerUpToTheLimit() {
-        learn(new Challenge(4, 4, 0.3f, 3));
+        learn(new Challenge(new Sphere(4), 4, 0.3f, 3));
         stats(paladin).with(Stat.BRACE_SECONDS, 2);
         raise();
         assertFalse(hurtsFrom(0));

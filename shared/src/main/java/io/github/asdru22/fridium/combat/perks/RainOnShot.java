@@ -10,7 +10,6 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.ArrowRainAbility;
-import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 
@@ -40,7 +39,7 @@ public record RainOnShot(double share, float radius, double damage) implements P
         int arrows = arrows(self.getComponent(StatsComponent.class).orElseGet(StatsComponent::new));
         // Without a NetKindComponent: so many circles would hide the ground.
         world.spawn()
-            .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
+            .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, at.z))
             .addComponent(ArrowRainComponent.class, new ArrowRainComponent(self, arrows, INTERVAL, 0,
                 ArrowRainAbility.hit(self, damage)).keeping())
             .addComponent(AreaComponent.class, new AreaComponent(radius, AreaLook.DANGER));

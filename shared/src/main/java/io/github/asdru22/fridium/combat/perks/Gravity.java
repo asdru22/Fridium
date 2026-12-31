@@ -8,15 +8,16 @@ import io.github.asdru22.fridium.components.ability.CooldownsComponent;
 import io.github.asdru22.fridium.components.combat.AftermathComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
 /**
- * Its holder's hits pull the foes within {@code radius} tiles of whoever was hit {@link #DISTANCE} tiles toward it
+ * Its holder's hits pull the foes within {@code reach} of whoever was hit {@link #DISTANCE} tiles toward it
  * ({@link Pull}), then not again for {@link #COOLDOWN} seconds, counted by the hero's {@link CooldownsComponent}: a
  * holder without one never pulls. Cooldown reduction, meant for what a player uses, does not shorten it.
  */
-public record Gravity(float radius) implements Perk {
+public record Gravity(ReachShape reach) implements Perk {
     /**
      * Its id among the hero's {@link io.github.asdru22.fridium.combat.Cooldowns}.
      */
@@ -28,11 +29,11 @@ public record Gravity(float radius) implements Perk {
         var cooldowns = self.getComponent(CooldownsComponent.class).map(c -> c.cooldowns).filter(c -> c.ready(ID));
         if (cooldowns.isEmpty()) return;
         cooldowns.get().start(ID, COOLDOWN);
-        target.getOrAdd(AftermathComponent.class, AftermathComponent::new).add(new Pull(self, radius, DISTANCE));
+        target.getOrAdd(AftermathComponent.class, AftermathComponent::new).add(new Pull(self, reach, DISTANCE));
     }
 
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        return Map.of("radius", (double) radius);
+        return Map.of("radius", (double) reach.width());
     }
 }

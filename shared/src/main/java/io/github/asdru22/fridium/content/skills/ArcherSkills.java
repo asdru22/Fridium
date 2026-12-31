@@ -23,6 +23,7 @@ import io.github.asdru22.fridium.combat.upgrades.Shrapnel;
 import io.github.asdru22.fridium.combat.upgrades.SureFooting;
 import io.github.asdru22.fridium.combat.upgrades.ThornyGround;
 import io.github.asdru22.fridium.content.abilities.Abilities;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
@@ -76,7 +77,7 @@ public final class ArcherSkills {
         .at(1, 4).below(BIG_BARREL).touches(POWDER_KEG)
         .stats(s -> StatNode.flat(Stat.KEG_POWER, 20, s)).build();
     public static final SkillNode AMBUSH = SkillNode.builder("ambush", SkillKind.UPGRADE).in(TRAPPER)
-        .at(0, 5).below(BLACK_POWDER).touches(GRAPPLING_HOOK).upgrades(new Ambush(1, 1.5f, 6)).build();
+        .at(0, 5).below(BLACK_POWDER).touches(GRAPPLING_HOOK).upgrades(new Ambush(1, new Sphere(1.5f), 6)).build();
     public static final SkillNode MINEFIELD = SkillNode.builder("minefield", SkillKind.CHANGE).in(TRAPPER)
         .at(1, 5).below(BLACK_POWDER).changes(POWDER_KEG, Abilities.MINEFIELD).build();
     public static final SkillNode BLINDING_LIGHT = SkillNode.builder("blinding-light", SkillKind.UPGRADE).in(TRAPPER)
@@ -117,7 +118,7 @@ public final class ArcherSkills {
     public static final SkillNode RETRIEVAL = SkillNode.builder("retrieval", SkillKind.VERSION).in(SKIRMISHER)
         .at(6, 8).below(PINCUSHION).touches(ARROW_RAIN).upgrades(new Retrieval(1)).build();
     public static final SkillNode SHRAPNEL = SkillNode.builder("shrapnel", SkillKind.VERSION).in(SKIRMISHER)
-        .at(5, 9).below(RETRIEVAL).touches(ARROW_RAIN).upgrades(new Shrapnel(20, 1.5f)).build();
+        .at(5, 9).below(RETRIEVAL).touches(ARROW_RAIN).upgrades(new Shrapnel(20, new Sphere(1.5f))).build();
     public static final SkillNode BARBED_TIPS = SkillNode.builder("barbed-tips", SkillKind.STAT).in(SKIRMISHER)
         .at(6, 10).below(RETRIEVAL).stats(s -> StatNode.flat(Stat.CRIT_MULTIPLIER, 0.25, s)).build();
     public static final SkillNode ENDLESS_RAIN = SkillNode.builder("endless-rain", SkillKind.VERSION).in(SKIRMISHER)

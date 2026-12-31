@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.components.combat;
 import io.github.asdru22.fridium.content.effects.EffectDef;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 /**
  * Server side: a trap around the entity's {@link io.github.asdru22.fridium.components.physics.TransformComponent} that
@@ -11,9 +12,9 @@ import io.github.asdru22.fridium.ecs.Entity;
  * anyone is up to the {@link io.github.asdru22.fridium.combat.spawn.AreaFlash} it is on.
  *
  * @param owner   who left it: it goes when its owner leaves, and stays when it dies
- * @param radius  tiles from its middle at which a foe steps on it
+ * @param reach   how near its middle a foe steps on it
  * @param stun    an effect with the {@link io.github.asdru22.fridium.combat.effects.Stun} rule
  * @param seconds how long the foe is stunned
  */
-public record TrapComponent(Entity owner, float radius, EffectDef stun, float seconds) implements Component {
+public record TrapComponent(Entity owner, ReachShape reach, EffectDef stun, float seconds) implements Component {
 }

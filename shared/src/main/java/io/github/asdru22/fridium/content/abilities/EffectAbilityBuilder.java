@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.content.abilities;
 
 import io.github.asdru22.fridium.content.effects.EffectDef;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 
 /**
@@ -64,7 +65,7 @@ public final class EffectAbilityBuilder {
      * the caster alone.
      */
     public EffectAbilityBuilder allies(float radius) {
-        this.targets = new EffectTargets.AlliesWithin(radius);
+        this.targets = new EffectTargets.AlliesWithin(new Sphere(radius));
         return this;
     }
 

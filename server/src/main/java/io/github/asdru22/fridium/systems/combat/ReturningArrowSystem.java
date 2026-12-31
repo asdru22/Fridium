@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.ReturningComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -30,12 +31,11 @@ public final class ReturningArrowSystem implements GameSystem {
                 world.despawn(e);
                 return;
             }
-            var velocity = Launch.straightAt(at.pos, home.get().pos, returning.speed());
-            float height = home.get().pos.z + Launch.HEIGHT - at.pos.z;
-            float df = home.get().pos.x - at.pos.x, dg = home.get().pos.y - at.pos.y;
+            var middle = HitboxComponent.middle(returning.to(), home.get().pos);
+            var velocity = Launch.straightAt(at.pos, middle, returning.speed());
             // Never past it: it would turn on the spot.
             float reach = Math.max(THERE, returning.speed() * delta);
-            if (df * df + dg * dg + height * height <= reach * reach) world.despawn(e);
+            if (at.pos.dst(middle) <= reach) world.despawn(e);
             else point(e, velocity);
         });
     }

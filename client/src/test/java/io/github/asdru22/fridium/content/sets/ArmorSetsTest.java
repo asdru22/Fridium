@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.content.loot.LootPool;
 import io.github.asdru22.fridium.content.loot.RarityOdds;
 import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.Rarity;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Loadout;
@@ -130,8 +131,8 @@ class ArmorSetsTest {
 
     @Test
     void aBonusHasTheLevelOfTheLowestPiece() {
-        assertEquals(List.of(new HealOnCast(6, 3)), worn(ArmorSets.TEMPLAR, 1, 9, 9).perks());
-        assertEquals(List.of(new HealOnCast(6 * Math.pow(1.1, 3), 3)), worn(ArmorSets.TEMPLAR, 6, 4, 9).perks());
+        assertEquals(List.of(new HealOnCast(6, new Sphere(3))), worn(ArmorSets.TEMPLAR, 1, 9, 9).perks());
+        assertEquals(List.of(new HealOnCast(6 * Math.pow(1.1, 3), new Sphere(3))), worn(ArmorSets.TEMPLAR, 6, 4, 9).perks());
         assertEquals(List.of(new ManaShield(30, Math.pow(1.1, 3))), worn(ArmorSets.VOID, 6, 5, 4).perks());
     }
 

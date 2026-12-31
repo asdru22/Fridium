@@ -6,6 +6,7 @@ import io.github.asdru22.fridium.combat.KegChain;
 import io.github.asdru22.fridium.content.abilities.KegUpgrade;
 import io.github.asdru22.fridium.ecs.Component;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.List;
 
@@ -23,9 +24,9 @@ public final class KegComponent implements Component {
      */
     public final Hit hit;
     /**
-     * Tiles its blast reaches, and within which it sets off others, before its {@link #upgrades} change it.
+     * How far its blast reaches, and within which it sets off others, before its {@link #upgrades} change it.
      */
-    public final float reach;
+    public final ReachShape reach;
     /**
      * Whether a foe that steps on it sets it off.
      */
@@ -55,7 +56,7 @@ public final class KegComponent implements Component {
      */
     public boolean spent;
 
-    public KegComponent(Entity owner, Hit hit, float reach, boolean stepped, float seconds, KegCast cast,
+    public KegComponent(Entity owner, Hit hit, ReachShape reach, boolean stepped, float seconds, KegCast cast,
                         List<KegUpgrade> upgrades) {
         this.owner = owner;
         this.hit = hit;

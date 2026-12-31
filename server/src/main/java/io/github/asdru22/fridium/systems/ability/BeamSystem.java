@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.combat.StruckThings;
 import io.github.asdru22.fridium.components.ability.BeamComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.abilities.BeamUpgrade;
 import io.github.asdru22.fridium.content.abilities.ChargedShotAbility;
@@ -74,11 +75,11 @@ public final class BeamSystem implements GameSystem {
     private void hurt(World world, Entity hero, BeamComponent beam, BeamPath path) {
         var hit = ChargedShotAbility.hit(hero, beam.charge).scaled(beam.kind.share());
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, at) -> {
-            if (!hits.canFollowUp(hero, foe) || !path.touches(at.pos)) return;
+            if (!hits.canFollowUp(hero, foe) || !path.touches(at.pos, HitboxComponent.of(foe))) return;
             if (hits.followUp(hero, foe, hit, beam.dir, 0) != Hit.Result.LANDED) return;
             for (var upgrade : BeamUpgrade.of(hero)) upgrade.struck(hero, foe);
         });
-        StruckThings.strike(world, hits, hero, path::touches);
+        StruckThings.strike(world, hits, hero, path.struck());
     }
 
     /**

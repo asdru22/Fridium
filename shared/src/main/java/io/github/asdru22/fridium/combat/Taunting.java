@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 /**
  * Taunts foes: each living one in reach that can get angry ({@link AggroComponent}) goes for the taunter alone, at any
@@ -23,11 +24,11 @@ public final class Taunting {
     }
 
     /**
-     * Taunts onto {@code taunter}, for {@code seconds}, its foes within {@code radius} tiles of {@code where} on the
-     * floor. {@code targets} must be refreshed.
+     * Taunts onto {@code taunter}, for {@code seconds}, its foes that {@code reach} around {@code where} reaches.
+     * {@code targets} must be refreshed.
      */
-    public static void taunt(Targeting targets, Entity taunter, Vector3 where, float radius, float seconds) {
-        targets.eachHostile(taunter, where, radius, foe ->
+    public static void taunt(Targeting targets, Entity taunter, Vector3 where, ReachShape reach, float seconds) {
+        targets.eachHostile(taunter, where, reach, foe ->
             foe.getComponent(AggroComponent.class).ifPresent(aggro -> {
                 aggro.taunt(taunter, seconds);
                 foe.getComponent(EffectsComponent.class).ifPresent(fx -> foe.getComponent(StatsComponent.class)

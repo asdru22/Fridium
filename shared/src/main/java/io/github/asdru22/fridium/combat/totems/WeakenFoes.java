@@ -10,7 +10,7 @@ import io.github.asdru22.fridium.content.totems.TotemBoost;
 import java.util.Map;
 
 /**
- * Gives every foe of the totem within its radius {@code effect} for {@code seconds}, renewed each period, as
+ * Gives every foe of the totem in its reach {@code effect} for {@code seconds}, renewed each period, as
  * {@link ShieldAllies} does to allies: so {@code seconds} should be a little longer than the totem's period. The effect is
  * as strong as the totem. Its description names the effect's stat changes ({@code {damage_taken}}).
  */
@@ -21,7 +21,7 @@ public record WeakenFoes(EffectDef effect, float seconds) implements TotemAction
 
     @Override
     public void act(Pulse pulse) {
-        pulse.targets().eachHostile(pulse.totem(), pulse.at(), pulse.radius(), foe ->
+        pulse.targets().eachHostile(pulse.totem(), pulse.middle(), pulse.reach(), foe ->
             foe.getComponent(EffectsComponent.class).ifPresent(fx -> foe.getComponent(StatsComponent.class)
                 .ifPresent(stats -> fx.apply(stats, effect, seconds, pulse.power()))));
     }

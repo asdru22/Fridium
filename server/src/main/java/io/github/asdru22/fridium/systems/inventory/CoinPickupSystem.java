@@ -11,7 +11,6 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.stats.Stat;
 
@@ -50,9 +49,8 @@ public final class CoinPickupSystem implements GameSystem {
             for (var hero : heroes) {
                 int connection = hero.getComponent(ClientConnectionComponent.class).orElseThrow().connectionId();
                 var feet = hero.getComponent(TransformComponent.class).orElseThrow().pos;
-                // Up or down, the hero's own height: the stat only widens the reach along the floor.
                 if (!mayTake(pile, connection)
-                    || !Reach.within(feet, at.pos, Combat.stat(hero, Stat.COIN_PICKUP_RANGE), Collision.HEIGHT)
+                    || !Reach.within(feet, at.pos, Combat.stat(hero, Stat.COIN_PICKUP_RANGE))
                     || !Reach.clear(level, feet, at.pos)) continue;
                 coins.taken = true;
                 world.despawn(pile);

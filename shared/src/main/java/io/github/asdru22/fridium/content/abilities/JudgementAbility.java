@@ -7,12 +7,15 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.ability.JudgementComponent;
 import io.github.asdru22.fridium.components.combat.EffectsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
 import io.github.asdru22.fridium.content.effects.Effects;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
+import io.github.asdru22.fridium.physics.ReachShape.Oval;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,7 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * Marks the foe nearest the cursor with {@link Effects#MARKED} for {@link #SECONDS}, one foe at a time: marking another
@@ -109,24 +112,31 @@ public final class JudgementAbility implements Ability {
         var at = caster.getComponent(TransformComponent.class);
         if (at.isEmpty()) return Optional.empty();
         var from = at.get().pos;
-        return nearestFoe(world, caster, new Vector3(target.x, target.y, from.z), AIM_RADIUS,
-            pos -> Vector2.dst(from.x, from.y, pos.x, pos.y) <= RANGE);
+        // The cursor says nothing about height yet.
+        return foes(world, caster, new Vector3(target.x, target.y, from.z), new Oval(AIM_RADIUS, Float.POSITIVE_INFINITY))
+            .filter(foe -> Vector2.dst(from.x, from.y, position(foe).x, position(foe).y) <= RANGE)
+            .min(Comparator.comparingDouble(foe -> Vector2.dst2(target.x, target.y, position(foe).x, position(foe).y)));
     }
 
     /**
-     * The living foe of {@code caster} nearest {@code at} that can be marked: within {@code radius} tiles of it, not
-     * hidden, and standing where {@code reached} says it may.
+     * The living foe of {@code caster} nearest {@code at} that can be marked: within {@code reach} of it and not hidden.
      */
-    public static Optional<Entity> nearestFoe(World world, Entity caster, Vector3 at, float radius,
-                                              Predicate<Vector3> reached) {
+    public static Optional<Entity> nearestFoe(World world, Entity caster, Vector3 at, ReachShape reach) {
+        return foes(world, caster, at, reach).min(Comparator.comparingDouble(foe ->
+            HitboxComponent.middle(foe, position(foe)).dst2(at)));
+    }
+
+    /**
+     * All living foes of {@code caster} within {@code reach} of {@code at} that can be marked.
+     */
+    private static Stream<Entity> foes(World world, Entity caster, Vector3 at, ReachShape reach) {
         var targets = new Targeting();
         targets.refresh(world);
         var near = new ArrayList<Entity>();
-        targets.eachHostile(caster, at, radius, foe -> {
-            if (foe.hasComponent(EffectsComponent.class) && reached.test(position(foe))) near.add(foe);
+        targets.eachHostile(caster, at, reach, foe -> {
+            if (foe.hasComponent(EffectsComponent.class)) near.add(foe);
         });
-        return near.stream().min(Comparator.comparingDouble(foe ->
-            Vector2.dst2(at.x, at.y, position(foe).x, position(foe).y)));
+        return near.stream();
     }
 
     private static Vector3 position(Entity foe) {

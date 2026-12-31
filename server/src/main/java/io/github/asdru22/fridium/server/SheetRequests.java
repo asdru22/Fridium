@@ -19,7 +19,7 @@ import java.util.EnumSet;
  */
 final class SheetRequests {
     /**
-     * Tiles from its hero a dropped item lands, within {@link Item#REACH}.
+     * Tiles from its hero a dropped item lands, within {@link ItemDef#REACH}.
      */
     private static final float DROP_DISTANCE = 1.5f;
 

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.ai;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Team;
@@ -8,9 +7,13 @@ import io.github.asdru22.fridium.components.ai.AggroComponent;
 import io.github.asdru22.fridium.components.ai.HiddenComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Gap;
+import io.github.asdru22.fridium.physics.Hitbox;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,21 +36,21 @@ public final class Targeting {
         living.clear();
         world.eachEntity(TeamComponent.class, TransformComponent.class, (e, team, t) -> {
             if (e.hasComponent(HealthComponent.class) && Combat.alive(e))
-                living.add(new Target(e, team.team(), t.pos, e.hasComponent(HiddenComponent.class)));
+                living.add(new Target(e, team.team(), t.pos, HitboxComponent.of(e), e.hasComponent(HiddenComponent.class)));
         });
     }
 
     /**
-     * The living entity of another team than {@code team} nearest to {@code pos} on the floor, or null if there is none.
+     * The living entity of another team than {@code team} whose body is nearest to {@code from}, or null if there is none.
      * A hidden one counts only if it is {@code angryWith}, which may be null.
      */
-    private Target nearestHostile(Team team, Vector3 pos, Entity angryWith) {
+    private Target nearestHostile(Team team, Vector3 from, Entity angryWith) {
         Target best = null;
         float bestDist = Float.POSITIVE_INFINITY;
         for (var candidate : living) {
             if (candidate.team == team) continue;
             if (candidate.hidden && candidate.entity != angryWith) continue;
-            float d = Vector2.dst2(pos.x, pos.y, candidate.pos.x, candidate.pos.y);
+            float d = candidate.gap(from).length();
             if (d < bestDist) {
                 bestDist = d;
                 best = candidate;
@@ -57,12 +60,13 @@ public final class Targeting {
     }
 
     /**
-     * The nearest foe of {@code seeker}, by its {@link TeamComponent}, or null if it has no team or no foe is alive. A
+     * The foe nearest to the middle of {@code seeker}, standing at {@code pos}, by its {@link TeamComponent}, or null if it has no team or no foe is alive. A
      * hidden foe counts only if {@code seeker} is angry with it, so a mob hit by it strikes back.
      */
     public Target nearestHostile(Entity seeker, Vector3 pos) {
         var angryWith = seeker.getComponent(AggroComponent.class).map(a -> a.target).orElse(null);
-        return seeker.getComponent(TeamComponent.class).map(t -> nearestHostile(t.team(), pos, angryWith)).orElse(null);
+        var from = HitboxComponent.middle(seeker, pos);
+        return seeker.getComponent(TeamComponent.class).map(t -> nearestHostile(t.team(), from, angryWith)).orElse(null);
     }
 
     /**
@@ -95,35 +99,50 @@ public final class Targeting {
     }
 
     /**
-     * Calls {@code visit} with every living entity on the team of {@code self} within {@code radius} tiles of
-     * {@code pos} on the floor, {@code self} included if it has health. Nothing if {@code self} has no team.
+     * {@code e} as it was at {@link #refresh}, hidden or not; null if it was not alive then.
      */
-    public void eachAlly(Entity self, Vector3 pos, float radius, Consumer<Entity> visit) {
+    public Target of(Entity e) {
+        for (var candidate : living) if (candidate.entity == e) return candidate;
+        return null;
+    }
+
+    /**
+     * Calls {@code visit} with every living entity on the team of {@code self} that {@code reach} around {@code from}
+     * reaches, {@code self} included if it has health. Nothing if {@code self} has no team. What {@code self} does
+     * itself is measured from its middle ({@link HitboxComponent#middle}).
+     */
+    public void eachAlly(Entity self, Vector3 from, ReachShape reach, Consumer<Entity> visit) {
         var team = self.getComponent(TeamComponent.class);
         if (team.isEmpty()) return;
         for (var candidate : living) {
             if (candidate.team != team.get().team()) continue;
-            if (Vector2.dst(pos.x, pos.y, candidate.pos.x, candidate.pos.y) <= radius) visit.accept(candidate.entity);
+            if (reach.reaches(candidate.gap(from))) visit.accept(candidate.entity);
         }
     }
 
     /**
-     * Calls {@code visit} with every living, not hidden entity of another team than {@code self} within {@code radius}
-     * tiles of {@code pos} on the floor. Nothing if {@code self} has no team.
+     * Calls {@code visit} with every living, not hidden entity of another team than {@code self} that {@code reach}
+     * around {@code from} reaches. Nothing if {@code self} has no team.
      */
-    public void eachHostile(Entity self, Vector3 pos, float radius, Consumer<Entity> visit) {
+    public void eachHostile(Entity self, Vector3 from, ReachShape reach, Consumer<Entity> visit) {
         var team = self.getComponent(TeamComponent.class);
         if (team.isEmpty()) return;
         for (var candidate : living) {
             if (candidate.team == team.get().team() || candidate.hidden) continue;
-            if (Vector2.dst(pos.x, pos.y, candidate.pos.x, candidate.pos.y) <= radius) visit.accept(candidate.entity);
+            if (reach.reaches(candidate.gap(from))) visit.accept(candidate.entity);
         }
     }
 
     /**
-     * A living entity, its team, its position, which stays live: it is the entity's own vector, and whether it was
-     * {@link HiddenComponent hidden} at {@link #refresh}.
+     * A living entity, its team, its position, which stays live: it is the entity's own vector, its body, and whether it
+     * was {@link HiddenComponent hidden} at {@link #refresh}.
      */
-    public record Target(Entity entity, Team team, Vector3 pos, boolean hidden) {
+    public record Target(Entity entity, Team team, Vector3 pos, Hitbox hitbox, boolean hidden) {
+        /**
+         * What is between {@code from} and its body where it stands now.
+         */
+        public Gap gap(Vector3 from) {
+            return hitbox.gap(from, pos);
+        }
     }
 }

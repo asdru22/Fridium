@@ -31,11 +31,12 @@ class ReachTest {
     }
 
     @Test
-    void withinIsBoundedOnTheFloorAndInHeight() {
+    void withinIsOneDistanceInAllDirections() {
         var a = new Vector3(0, 0, 0);
-        var range = new Reach.Range(5, 1);
-        assertTrue(Reach.within(a, new Vector3(3, 4, 1), range));
-        assertFalse(Reach.within(a, new Vector3(3, 4.1f, 0), range));
-        assertFalse(Reach.within(a, new Vector3(0, 0, 1.1f), range));
+        assertTrue(Reach.within(a, new Vector3(3, 4, 0), 5));
+        assertFalse(Reach.within(a, new Vector3(3, 4.1f, 0), 5));
+        assertTrue(Reach.within(a, new Vector3(0, 0, -5), 5));
+        assertFalse(Reach.within(a, new Vector3(0, 0, 5.1f), 5));
+        assertFalse(Reach.within(a, new Vector3(3, 4, 1), 5), "as far as it goes on the floor, and up too");
     }
 }

@@ -153,7 +153,7 @@ public final class PropHoverSystem implements GameSystem {
      */
     private void hoverOver(World world, float scale, boolean clickableOnes) {
         world.eachEntity(HoverTargetComponent.class, TransformComponent.class, (e, target, t) -> {
-            if ((target.reach() != null) != clickableOnes) return;
+            if (target.reach() > 0 != clickableOnes) return;
             var replica = e.getComponent(ReplicaComponent.class);
             if (replica.isEmpty()) return;
             // Not hovered where it is not drawn, as a door seen from behind its wall.

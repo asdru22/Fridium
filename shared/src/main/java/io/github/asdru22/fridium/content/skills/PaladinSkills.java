@@ -22,6 +22,7 @@ import io.github.asdru22.fridium.combat.upgrades.Spite;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.abilities.LeapAbility;
 import io.github.asdru22.fridium.content.effects.Effects;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.StatNode;
@@ -84,7 +85,7 @@ public final class PaladinSkills {
         .at(2, 10).below(AVENGER).touches(JUDGEMENT).upgrades(new Execute(2)).build();
     public static final SkillNode FALLEN_STAR = SkillNode.builder("fallen-star", SkillKind.FINAL_FORM).in(VANGUARD)
         .at(1, 11).below(AVENGER).touches(DASH)
-        .upgrades(new FallenStar(new LeapAbility.Impact(25, 3), 2)).build();
+        .upgrades(new FallenStar(new LeapAbility.Impact(25, new Sphere(3)), 2)).build();
 
     public static final SkillNode DEVOTION = SkillNode.builder("devotion", SkillKind.STAT).in(WARDEN).at(6, 2)
         .below(TOUGHNESS).stats(s -> StatNode.flat(Stat.MANA_REGEN, 1, s)).build();
@@ -101,11 +102,11 @@ public final class PaladinSkills {
     public static final SkillNode OVERFLOW = SkillNode.builder("overflow", SkillKind.VERSION).in(WARDEN)
         .at(6, 7).below(TWIN_DOMES).touches(SHIELD_TOTEM).upgrades(new Overflow(0.1, 5)).build();
     public static final SkillNode SHARED_VIGIL = SkillNode.builder("shared-vigil", SkillKind.UPGRADE).in(WARDEN)
-        .at(5, 7).below(STURDY_TOTEM).touches(BRACE).upgrades(new SharedVigil(3)).build();
+        .at(5, 7).below(STURDY_TOTEM).touches(BRACE).upgrades(new SharedVigil(new Sphere(3))).build();
     public static final SkillNode LAST_LIGHT = SkillNode.builder("last-light", SkillKind.VERSION).in(WARDEN)
         .at(5, 9).below(OVERFLOW).touches(SHIELD_TOTEM).upgrades(new LastLight(0.4, 2)).build();
     public static final SkillNode PASSING_JUDGEMENT = SkillNode.builder("passing-judgement", SkillKind.UPGRADE)
-        .in(WARDEN).at(3, 10).below(STURDY_TOTEM).touches(JUDGEMENT).upgrades(new PassingJudgement(6)).build();
+        .in(WARDEN).at(3, 10).below(STURDY_TOTEM).touches(JUDGEMENT).upgrades(new PassingJudgement(new Sphere(6))).build();
     /**
      * Its shield outlasts the Mending Totem's period a little, so it holds while an ally stays inside.
      */
@@ -128,13 +129,13 @@ public final class PaladinSkills {
     public static final SkillNode GUARD = SkillNode.builder("guard", SkillKind.CHANGE).in(BULWARK)
         .at(8, 8).below(IRON_WILL).changes(BRACE, Abilities.GUARD).build();
     public static final SkillNode CHALLENGE = SkillNode.builder("challenge", SkillKind.MILESTONE).in(BULWARK)
-        .at(8, 9).below(GUARD).touches(BRACE).upgrades(new Challenge(4, 4, 0.3f, 3)).build();
+        .at(8, 9).below(GUARD).touches(BRACE).upgrades(new Challenge(new Sphere(4), 4, 0.3f, 3)).build();
     public static final SkillNode SHAKEN_FAITH = SkillNode.builder("shaken-faith", SkillKind.UPGRADE).in(BULWARK)
         .at(9, 10).below(IRON_WILL).touches(JUDGEMENT).upgrades(new ShakenFaith()).build();
     public static final SkillNode SPIKED_SHIELD = SkillNode.builder("spiked-shield", SkillKind.VERSION).in(BULWARK)
         .at(8, 10).below(CHALLENGE).touches(BRACE).upgrades(new SpikedShield(new Thorns(4))).build();
     public static final SkillNode BASTION = SkillNode.builder("bastion", SkillKind.FINAL_FORM).in(BULWARK)
-        .at(8, 11).below(SPIKED_SHIELD).touches(BRACE).upgrades(new Bastion(3, 0.5, 60, 3)).build();
+        .at(8, 11).below(SPIKED_SHIELD).touches(BRACE).upgrades(new Bastion(new Sphere(3), 0.5, 60, new Sphere(3))).build();
 
     public static final SkillTree TREE = SkillTree.of(HeroClass.PALADIN, DASH, TOUGHNESS, SHIELD_TOTEM, DEEP_RESERVES,
         BRACE, DRILL, JUDGEMENT,

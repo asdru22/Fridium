@@ -46,6 +46,7 @@ import io.github.asdru22.fridium.content.enemies.Enemies;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -201,7 +202,7 @@ class StateFieldsTest {
     @Test
     void aSlamShowsItsAreaInEveryStateUntilItIsOver() {
         var world = new World();
-        var slam = new SlamComponent(new Slam(3, 4.5f, 1, 1, 1, 5));
+        var slam = new SlamComponent(new Slam(3, new Sphere(4.5f), 1, 1, 1, 5));
         var server = world.spawn().addComponent(SlamComponent.class, slam);
         assertEquals(0, write(server).slamRadius);
         slam.windup = 2;

@@ -18,6 +18,7 @@ import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,10 +35,10 @@ class BelongingsTest {
         var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, ann, "test"));
         var gone = List.of(totem, arrow(world, ann), arrow(world, totem), world.spawn()
             .addComponent(ArrowRainComponent.class, new ArrowRainComponent(ann, 3, 1, 0, null)), world.spawn()
-            .addComponent(KegComponent.class, new KegComponent(ann, null, 3, false, 10, new KegCast("test"), List.of())), world.spawn()
-            .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(ann, null, 0, 1)), world.spawn()
-            .addComponent(TrapComponent.class, new TrapComponent(ann, 1, Effects.STUNNED, 1)), world.spawn()
-            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(ann, null, 1, 1)));
+            .addComponent(KegComponent.class, new KegComponent(ann, null, new Sphere(3), false, 10, new KegCast("test"), List.of())), world.spawn()
+            .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(ann, null, new Sphere(1), 0, 1)), world.spawn()
+            .addComponent(TrapComponent.class, new TrapComponent(ann, new Sphere(1), Effects.STUNNED, 1)), world.spawn()
+            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(ann, null, new Sphere(1), 1)));
         var stays = List.of(arrow(world, bob), arrow(world, orc));
         var stuck = orc.getOrAdd(StuckArrowsComponent.class, StuckArrowsComponent::new);
         stuck.add(ann, 10);
@@ -58,7 +59,7 @@ class BelongingsTest {
         var friend = world.spawn().addComponent(ClientConnectionComponent.class, new ClientConnectionComponent(2));
         var totem = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, dead, "test"));
         var gone = List.of(totem, arrow(world, totem), world.spawn()
-            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(dead, null, 1, 1)));
+            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(dead, null, new Sphere(1), 1)));
         var stays = world.spawn().addComponent(TotemComponent.class, new TotemComponent(Totems.SHIELD, friend, "test"));
         world.addSystem((w, delta) -> Belongings.despawn(w, revived)).update(0);
         for (var e : gone) assertFalse(world.contains(e));

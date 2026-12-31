@@ -30,6 +30,7 @@ import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
@@ -221,7 +222,7 @@ class SkirmisherUpgradesTest {
 
     @Test
     void shrapnelReachesTheFoesAroundEvenOfADeadOne() {
-        learn(archer, PINCUSHION, new Shrapnel(20, 1.5f));
+        learn(archer, PINCUSHION, new Shrapnel(20, new Sphere(1.5f)));
         var foe = foe(8, 6);
         var near = foe(8, 7);
         var far = foe(8, 9);
@@ -410,7 +411,7 @@ class SkirmisherUpgradesTest {
     @Test
     void partingShotsNeedAFoeInReachThatNoBlockHides() {
         actor(Team.HEROES, 11, 10);
-        foe(10, 17.2f);
+        foe(10, 17.4f);
         part();
         assertEquals(0, projectiles());
         // Behind the pillar at (3, 3).
@@ -424,10 +425,10 @@ class SkirmisherUpgradesTest {
         var thorns = new ThornyGround(4, 0.5f, 4);
         var at = new Vector3(8, 6, FLOOR);
         var foe = foe(8, 6);
-        thorns.landed(world, archer, at, 1);
+        thorns.landed(world, archer, at, new Sphere(1));
         pass(3);
         lost(foe);
-        thorns.landed(world, archer, at, 1);
+        thorns.landed(world, archer, at, new Sphere(1));
         int[] grounds = {0};
         world.each(HurtingGroundComponent.class, g -> grounds[0]++);
         assertEquals(1, grounds[0]);

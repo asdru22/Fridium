@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Credit;
@@ -14,6 +13,8 @@ import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.content.abilities.RainUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Gap;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
@@ -25,16 +26,16 @@ import java.util.Map;
  */
 public record ThornyGround(double damage, float every, float seconds) implements RainUpgrade {
     @Override
-    public void landed(World world, Entity self, Vector3 at, float radius) {
+    public void landed(World world, Entity self, Vector3 at, ReachShape reach) {
         var there = world.find(HurtingGroundComponent.class, TransformComponent.class, (e, ground, t) ->
-            ground.radius >= radius && Credit.sameHero(ground.owner, self) && thorns(e)
-                && Vector2.dst(at.x, at.y, t.pos.x, t.pos.y) <= radius);
+            ground.reach.width() >= reach.width() && Credit.sameHero(ground.owner, self) && thorns(e)
+                && reach.reaches(Gap.between(at, t.pos)));
         if (there.isPresent()) {
             there.get().getComponent(AreaFlashComponent.class).ifPresent(shown -> shown.left = seconds);
             return;
         }
-        AreaFlash.spawn(world, at.x, at.y, radius, AreaLook.THORNS, seconds).addComponent(HurtingGroundComponent.class,
-            new HurtingGroundComponent(self, Combat.abilityHit(self, damage), radius, every));
+        AreaFlash.spawn(world, at, reach.width(), AreaLook.THORNS, seconds).addComponent(HurtingGroundComponent.class,
+            new HurtingGroundComponent(self, Combat.abilityHit(self, damage), reach, every));
     }
 
     private static boolean thorns(Entity ground) {

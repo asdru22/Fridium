@@ -5,11 +5,11 @@ import io.github.asdru22.fridium.combat.Aftermath;
 import io.github.asdru22.fridium.combat.HitResolver;
 import io.github.asdru22.fridium.components.combat.AftermathComponent;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Reach;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,9 +36,10 @@ public final class AftermathSystem implements GameSystem {
     }
 
     private void spread(World world, Center center, Aftermath aftermath) {
+        var middle = HitboxComponent.middle(center.entity, center.at);
         world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
             if (foe == center.entity || !hits.canFollowUp(aftermath.by(), foe)) return;
-            if (Reach.within(center.at, t.pos, aftermath.radius(), aftermath.radius()))
+            if (aftermath.area().reaches(HitboxComponent.of(foe).gap(middle, t.pos)))
                 aftermath.reach(hits, foe, t.pos, center.at);
         });
     }

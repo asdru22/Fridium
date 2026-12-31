@@ -44,7 +44,7 @@ public final class Campfire {
             .addComponent(VisibilityComponent.class,
                 new VisibilityComponent(connection -> !campfire.usedBy.contains(ids.of(connection))))
             .addComponent(NetKindComponent.class, NetKindComponent.of(Props.CAMPFIRE, null));
-        AreaLook.WARMTH.mark(fire, Props.CAMPFIRE.reach().radius());
+        AreaLook.WARMTH.mark(fire, Props.CAMPFIRE.reach());
         var ashes = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(f, g, Level.FLOOR_H))
             .addComponent(VisibilityComponent.class,

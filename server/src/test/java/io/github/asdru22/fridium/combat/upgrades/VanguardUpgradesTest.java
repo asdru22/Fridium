@@ -28,6 +28,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol.CastResult.Outcome;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.DashSystem;
 import io.github.asdru22.fridium.systems.ability.JudgementSystem;
@@ -55,7 +56,7 @@ class VanguardUpgradesTest {
         "...............",
         "...............",
         "...............");
-    private static final FallenStar STAR = new FallenStar(new LeapAbility.Impact(25, 3), 2);
+    private static final FallenStar STAR = new FallenStar(new LeapAbility.Impact(25, new Sphere(3)), 2);
 
     private final HitResolver hits = new HitResolver(new SplittableRandom(1));
     private final World world = new World().addSystem(new EffectRuleSystem()).addSystem(new DashSystem(LEVEL, hits))

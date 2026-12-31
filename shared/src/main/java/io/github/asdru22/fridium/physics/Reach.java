@@ -3,8 +3,8 @@ package io.github.asdru22.fridium.physics;
 import com.badlogic.gdx.math.Vector3;
 
 /**
- * Whether one point is close enough to another to act on it, such as a hero opening a chest or taking an item: near on
- * the floor and on about the same floor, so not through a ceiling.
+ * Whether one point is close enough to another to act on it, such as a hero opening a chest or taking an item, and
+ * whether anything is between them. What strikes a body is measured by its {@link Hitbox}.
  */
 public final class Reach {
     /**
@@ -12,35 +12,14 @@ public final class Reach {
      */
     private static final float STEP = 0.1f;
 
-    /**
-     * Tiles above or below, more than any hero gets off the ground, with a second jump in the air too (2.7 at most):
-     * what a blow reaches that is to be avoided by stepping aside, never by jumping.
-     */
-    public static final float OVER_JUMPS = 3;
-
     private Reach() {
     }
 
     /**
-     * How close one must be to act on a thing: tiles on the floor and tiles above or below.
+     * Whether {@code b} is at most {@code tiles} from {@code a}, up and down as along the floor.
      */
-    public record Range(float radius, float height) {
-    }
-
-    /**
-     * Whether {@code b} is within {@code range} of {@code a}.
-     */
-    public static boolean within(Vector3 a, Vector3 b, Range range) {
-        return within(a, b, range.radius(), range.height());
-    }
-
-    /**
-     * Whether {@code b} is at most {@code radius} tiles from {@code a} on the f and g axes and at most {@code height}
-     * tiles above or below it.
-     */
-    public static boolean within(Vector3 a, Vector3 b, float radius, float height) {
-        float df = b.x - a.x, dg = b.y - a.y;
-        return df * df + dg * dg <= radius * radius && Math.abs(b.z - a.z) <= height;
+    public static boolean within(Vector3 a, Vector3 b, float tiles) {
+        return a.dst2(b) <= tiles * tiles;
     }
 
     /**

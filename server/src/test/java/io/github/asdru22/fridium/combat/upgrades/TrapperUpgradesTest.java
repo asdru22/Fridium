@@ -24,6 +24,8 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.physics.Hitbox;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
@@ -112,7 +114,7 @@ class TrapperUpgradesTest {
 
     @Test
     void ambushLeavesATrapForTheFirstFoe() {
-        var ambush = new Ambush(1.5f, 1.5f, 6);
+        var ambush = new Ambush(1.5f, new Sphere(1.5f), 6);
         ambush.tookOff(world, level, archer, new Vector3(5, 5, Level.FLOOR_H));
         pass(1);
         var first = foe(5.3f, 5);
@@ -128,7 +130,7 @@ class TrapperUpgradesTest {
 
     @Test
     void ambushIsGoneInTimeAndNothingToItsOwnSide() {
-        new Ambush(1.5f, 1.5f, 6).tookOff(world, level, archer, new Vector3(5, 5, Level.FLOOR_H));
+        new Ambush(1.5f, new Sphere(1.5f), 6).tookOff(world, level, archer, new Vector3(5, 5, Level.FLOOR_H));
         var friend = actor(Team.HEROES, 5, 5);
         pass(5.9f);
         assertFalse(effects(friend).has(Effects.STUNNED));
@@ -139,7 +141,7 @@ class TrapperUpgradesTest {
 
     @Test
     void aMobInARushIsNotStunnedAndTheTrapWaitsForIt() {
-        var ambush = new Ambush(1.5f, 1.5f, 6);
+        var ambush = new Ambush(1.5f, new Sphere(1.5f), 6);
         var rusher = foe(5, 5).addComponent(CommittedComponent.class, new CommittedComponent());
         ambush.tookOff(world, level, archer, new Vector3(5, 5, Level.FLOOR_H));
         ambush.landed(world, archer, new Vector3(5, 5, Level.FLOOR_H));
@@ -153,9 +155,9 @@ class TrapperUpgradesTest {
 
     @Test
     void ambushStunsAroundTheLanding() {
-        var near = foe(6.4f, 5);
-        var far = foe(6.6f, 5);
-        new Ambush(1.5f, 1.5f, 6).landed(world, archer, new Vector3(5, 5, Level.FLOOR_H));
+        var near = foe(6.8f, 5);
+        var far = foe(6.9f, 5);
+        new Ambush(1.5f, new Sphere(1.5f), 6).landed(world, archer, new Vector3(5, 5, Level.FLOOR_H));
         assertTrue(effects(near).has(Effects.STUNNED));
         assertFalse(effects(far).has(Effects.STUNNED));
         assertFalse(effects(archer).has(Effects.STUNNED));
@@ -168,9 +170,9 @@ class TrapperUpgradesTest {
         for (int i = 0; i < 1200 && world.first(HurtingGroundComponent.class).isEmpty(); i++) world.update(TICK);
         var ground = world.first(HurtingGroundComponent.class).orElseThrow();
         var at = pos(ground);
-        float radius = ground.getComponent(HurtingGroundComponent.class).orElseThrow().radius;
+        float radius = ground.getComponent(HurtingGroundComponent.class).orElseThrow().reach.width();
         var on = foe(at.x, at.y);
-        var off = foe(at.x - radius - 0.2f, at.y);
+        var off = foe(at.x - radius - Hitbox.ACTOR.radius() - 0.1f, at.y);
         world.update(TICK);
         assertEquals(4, lost(on), 1e-3);
         pass(1);
@@ -186,10 +188,10 @@ class TrapperUpgradesTest {
     @Test
     void thornsGrowOnGroundThatBurnsToo() {
         var at = new Vector3(8, 8, Level.FLOOR_H);
-        var burning = AreaFlash.spawn(world, at.x, at.y, 3, AreaLook.BURNING, 3)
-            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(archer, null, 3, 0.5f));
+        var burning = AreaFlash.spawn(world, at, 3, AreaLook.BURNING, 3)
+            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(archer, null, new Sphere(3), 0.5f));
         float left = burning.getComponent(AreaFlashComponent.class).orElseThrow().left;
-        new ThornyGround(4, 0.5f, 4).landed(world, archer, at, 1.5f);
+        new ThornyGround(4, 0.5f, 4).landed(world, archer, at, new Sphere(1.5f));
         assertEquals(left, burning.getComponent(AreaFlashComponent.class).orElseThrow().left, "it burns no longer for it");
         assertTrue(world.find(HurtingGroundComponent.class, AreaComponent.class,
             (e, ground, area) -> area.look() == AreaLook.THORNS).isPresent());

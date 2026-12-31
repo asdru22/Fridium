@@ -19,6 +19,7 @@ import io.github.asdru22.fridium.content.totems.TotemBoost;
 import io.github.asdru22.fridium.content.totems.Totems;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 
 import java.util.HashMap;
@@ -72,7 +73,7 @@ public final class HeavyArrowAbility implements Ability {
         world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(at.x, at.y, Level.FLOOR_H))
             .addComponent(HeavyArrowComponent.class, new HeavyArrowComponent(caster,
-                ArrowRainAbility.hit(caster, DAMAGE), Combat.stat(caster, Stat.KNOCKBACK), SECONDS))
+                ArrowRainAbility.hit(caster, DAMAGE), new Sphere(RADIUS), Combat.stat(caster, Stat.KNOCKBACK), SECONDS))
             .addComponent(AreaComponent.class, new AreaComponent(RADIUS, AreaLook.DANGER))
             .addComponent(NetKindComponent.class, new NetKindComponent(NetKind.AREA, null));
         fall(world, caster, at);

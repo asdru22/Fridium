@@ -8,7 +8,7 @@ import io.github.asdru22.fridium.content.totems.TotemBoost;
 import java.util.Map;
 
 /**
- * Heals every living ally of the totem within its radius by {@code amount} health, times the totem's
+ * Heals every living ally of the totem in its reach by {@code amount} health, times the totem's
  * {@link Pulse#power} and what the level of the item it comes from makes of it ({@link Pulse#strength}), up to their
  * maximum. The totem's {@link TotemUpgrade}s may change how much each gets, and hear what was too much. Foes are left
  * alone.
@@ -16,7 +16,7 @@ import java.util.Map;
 public record HealAllies(double amount) implements TotemAction {
     @Override
     public void act(Pulse pulse) {
-        pulse.targets().eachAlly(pulse.totem(), pulse.at(), pulse.radius(), ally -> {
+        pulse.targets().eachAlly(pulse.totem(), pulse.middle(), pulse.reach(), ally -> {
             double heal = amount * pulse.power() * pulse.strength().heal();
             for (var upgrade : pulse.upgrades()) heal = upgrade.healing(ally, heal);
             double over = pulse.hits().healing().heal(pulse.totem(), ally, heal);

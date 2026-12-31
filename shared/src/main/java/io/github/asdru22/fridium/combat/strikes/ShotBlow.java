@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Launch;
 import io.github.asdru22.fridium.combat.StrikeBlow;
 import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.projectiles.ProjectileDef;
 
@@ -30,7 +31,8 @@ public record ShotBlow(ProjectileDef projectile, float speed) implements StrikeB
         if (from == null || to == null) return;
         Vector2 dir = d.direction();
         // Measured from over the striker's feet, as the foe may stand nearer than the shot starts.
-        var vel = Launch.straightAt(new Vector3(from.pos).add(0, 0, Launch.HEIGHT), to.pos, speed);
+        var vel = Launch.straightAt(new Vector3(from.pos).add(0, 0, Launch.HEIGHT), HitboxComponent.middle(d.target(), to.pos),
+            speed);
         if (vel.isZero()) return;
         ProjectileSpawner.spawn(d.world(), projectile, d.striker(), Launch.start(from.pos, dir), vel, dir,
             d.knockback(), null);

@@ -12,7 +12,6 @@ import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.physics.Reach;
 
 /**
  * Server side: a door standing on the floor, which a hero next to it holds open to go to another level
@@ -20,9 +19,9 @@ import io.github.asdru22.fridium.physics.Reach;
  */
 public final class Door {
     /**
-     * How close every living hero of the party must be for a door to open: the party goes through together.
+     * How close every living hero of the party must be for a door to open, in tiles: the party goes through together.
      */
-    public static final Reach.Range GATHER = new Reach.Range(3f, 2f);
+    public static final float GATHER = 3;
 
     private Door() {
     }

@@ -268,7 +268,7 @@ class TotemSystemTest {
         assertEquals(5, defense(owner));
         assertEquals(0, defense(foe), "foes are not shielded");
 
-        owner.getComponent(TransformComponent.class).orElseThrow().pos.x = 1 + Totems.SHIELD.radius() + 1;
+        owner.getComponent(TransformComponent.class).orElseThrow().pos.x = 1 + Totems.SHIELD.reach().width() + 1;
         run(1);
         tickEffects(owner, 1);
         assertEquals(0, defense(owner), "lost soon after leaving the dome");

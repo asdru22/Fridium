@@ -17,7 +17,7 @@ class AttackShapeTest {
         for (float f = -4; f <= 4; f += 0.1f) {
             for (float g = -4; g <= 4; g += 0.1f) {
                 boolean in = Intersector.isPointInPolygon(outline, 0, outline.length, f, g);
-                boolean hit = shape.hits(new Vector2(f, g), aim, RANGE, 0);
+                boolean hit = shape.hits(new Vector2(f, g), 0, aim, RANGE, 0);
                 if (in && distanceToEdge(outline, f, g) > 0.15f) {
                     inside++;
                     assertTrue(hit, "inside outline but not hit at " + f + "," + g);
@@ -48,6 +48,17 @@ class AttackShapeTest {
     void arcOutlineMatchesWhatItHits() {
         assertOutlineMatchesHits(new AttackShape.Arc(90), new Vector2(1, 0));
         assertOutlineMatchesHits(new AttackShape.Arc(120), new Vector2(0, 1));
+    }
+
+    @Test
+    void howHighATargetIsCountsTowardHowFarItIs() {
+        var aim = new Vector2(1, 0);
+        for (var shape : new AttackShape[]{new AttackShape.Arc(90), new AttackShape.Line(1)}) {
+            assertTrue(shape.hits(new Vector2(2, 0), 2, aim, RANGE, 0));
+            assertFalse(shape.hits(new Vector2(2, 0), 2.5f, aim, RANGE, 0));
+            assertTrue(shape.hits(new Vector2(2, 0), 2.5f, aim, RANGE, 0.4f), "its side is nearer");
+            assertFalse(shape.hits(new Vector2(0, 0), RANGE + 0.1f, aim, RANGE, 0.35f), "right above");
+        }
     }
 
     @Test

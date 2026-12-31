@@ -20,7 +20,7 @@ public final class Pets {
     static final Registry<String, PetDef> REGISTRY = new Registry<>("pet", PetDef::id);
 
     /**
-     * Quick and fragile: walks faster than a hero, bites within 1.2 tiles after a short wind-up, goes after foes within
+     * Quick and fragile: walks faster than a hero, bites a body within 0.85 tiles after a short wind-up, goes after foes within
      * 5 tiles and is brought back past 10.
      */
     public static final PetDef WOLF = PetDef.builder("wolf")
@@ -30,7 +30,7 @@ public final class Pets {
         .stat(Stat.DAMAGE, 6)
         .stat(Stat.DEFENSE, 2)
         .speed(4.5f)
-        .strike(new Strike(1.2f, 0.2f, 0.9f, 0.3f, new MeleeBlow()))
+        .strike(new Strike(0.85f, 0.2f, 0.9f, 0.3f, new MeleeBlow()))
         .aggroRange(5)
         .leash(10)
         .register();

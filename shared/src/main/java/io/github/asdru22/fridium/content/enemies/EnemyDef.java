@@ -35,7 +35,9 @@ import java.util.Map;
  * @param refill     if not null it cannot be killed: seconds without a hit after which its health refills
  * @param boss       whether it is a boss: it uses its ability against one player too, nothing pushes it, everyone sees its
  *                   health at the top of the window, and the chests of its room stay shut while it lives
- * @param scale      times the size of its strip it is drawn at; how it moves and is hit does not change with it
+ * @param scale      times the size of its strip it is drawn at, and of its {@link io.github.asdru22.fridium.physics.Hitbox}: a large one
+ *                   is hit from farther away and higher up, and strikes from higher up. How it fits through gaps does
+ *                   not change with it yet
  */
 public record EnemyDef(String id,
                        SpriteRef look,

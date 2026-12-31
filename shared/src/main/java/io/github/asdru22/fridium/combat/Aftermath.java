@@ -2,6 +2,7 @@ package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 /**
  * What a hit does to the foes around whoever it hit. A {@link Perk} hears of the hit without the world, so it leaves
@@ -15,9 +16,9 @@ public interface Aftermath {
     Entity by();
 
     /**
-     * How far from whoever was hit it reaches, in tiles, on the floor as up and down.
+     * How far from the middle of whoever was hit it reaches.
      */
-    float radius();
+    ReachShape area();
 
     /**
      * Reaches {@code foe}, which stands at {@code at}; whoever was hit stands at {@code center} and is not reached

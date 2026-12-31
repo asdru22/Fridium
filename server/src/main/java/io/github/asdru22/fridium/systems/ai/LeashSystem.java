@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.ai;
 
-import com.badlogic.gdx.math.Vector2;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.components.ai.ChaseAIComponent;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
@@ -28,7 +27,7 @@ public final class LeashSystem implements GameSystem {
                 return;
             }
             owner.getComponent(TransformComponent.class).ifPresent(o -> {
-                if (Vector2.dst(t.pos.x, t.pos.y, o.pos.x, o.pos.y) <= follow.leash()) return;
+                if (t.pos.dst(o.pos) <= follow.leash()) return;
                 t.pos.set(o.pos);
                 pet.getComponent(VelocityComponent.class).ifPresent(v -> v.v.setZero());
                 pet.getComponent(ChaseAIComponent.class).ifPresent(ai -> {

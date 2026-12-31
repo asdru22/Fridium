@@ -1,7 +1,8 @@
 package io.github.asdru22.fridium.combat;
 
 import com.badlogic.gdx.math.Vector3;
-import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.physics.Hitbox;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 /**
  * Where an attack hits, for what is no target of its own: things that are struck, such as kegs, and blocks.
@@ -9,19 +10,24 @@ import io.github.asdru22.fridium.physics.Reach;
 @FunctionalInterface
 public interface StruckArea {
     /**
-     * Whether it hits something that stands at {@code feet} and is {@code radius} tiles wide to each side, 0 for a point.
+     * Whether it hits something that stands at {@code feet} and is as large as {@code body}. A block counts as a cylinder
+     * as wide as it is and as tall as its top, with no height at all if it is flat.
      */
-    boolean reaches(Vector3 feet, float radius);
+    boolean reaches(Vector3 feet, Hitbox body);
 
     /**
-     * Tiles above or below that an attack on the ground reaches.
+     * All within {@code reach} of {@code at}.
      */
-    float HEIGHT = 1.5f;
+    static StruckArea around(Vector3 at, ReachShape reach) {
+        return (feet, body) -> reach.reaches(body.gap(at, feet));
+    }
 
     /**
-     * All within {@code radius} tiles of {@code at}, at most {@link #HEIGHT} above or below it.
+     * The block the point {@code into} is inside of, such as one that stopped a shot. Blocks are square, so one at the
+     * corner of its tile counts too.
      */
-    static StruckArea around(Vector3 at, float radius) {
-        return (feet, wide) -> Reach.within(at, feet, radius + wide, HEIGHT);
+    static StruckArea at(Vector3 into) {
+        return (feet, body) -> Math.abs(into.x - feet.x) <= body.radius() && Math.abs(into.y - feet.y) <= body.radius()
+            && into.z > feet.z && into.z <= feet.z + body.height();
     }
 }

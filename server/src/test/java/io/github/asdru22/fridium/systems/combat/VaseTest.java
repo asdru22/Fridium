@@ -41,6 +41,7 @@ import io.github.asdru22.fridium.level.BlockEvents;
 import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.level.StruckTiles;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.systems.ability.ArrowRainSystem;
 import io.github.asdru22.fridium.systems.ability.BeamSystem;
@@ -191,7 +192,7 @@ class VaseTest {
 
     @Test
     void whatFliesThroughBlocksDoes() {
-        shoot(new ProjectileDef(ProjectileStyle.ARROW, 1, 0, 0, 0, false, 0, 0, 0, true), hero, 5);
+        shoot(new ProjectileDef(ProjectileStyle.ARROW, 1, 0, 0, null, false, 0, 0, 0, true), hero, 5);
         pass(0.5f);
         assertBroke();
     }
@@ -237,11 +238,11 @@ class VaseTest {
         var hit = new Hit(1, false, Hit.Kind.MAGIC);
         var mob = world.spawn().addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS));
         world.spawn().addComponent(TransformComponent.class, new TransformComponent(8, 6, FLOOR))
-            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(mob, hit, 1, 1));
+            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(mob, hit, new Sphere(1), 1));
         pass(0.2f);
         assertTrue(stands());
         world.spawn().addComponent(TransformComponent.class, new TransformComponent(8, 6, FLOOR))
-            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(hero, hit, 1, 1));
+            .addComponent(HurtingGroundComponent.class, new HurtingGroundComponent(hero, hit, new Sphere(1), 1));
         pass(0.2f);
         assertBroke();
     }

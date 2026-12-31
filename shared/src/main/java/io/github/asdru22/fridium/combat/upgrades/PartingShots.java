@@ -9,6 +9,7 @@ import io.github.asdru22.fridium.combat.spawn.ProjectileSpawner;
 import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.abilities.HookUpgrade;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
@@ -42,24 +43,28 @@ public record PartingShots(int arrows, double damage, float reach) implements Ho
     public void tookOff(World world, Ground level, Entity self, Vector3 from) {
         var foes = foes(world, level, self, from);
         if (foes.isEmpty()) return;
-        for (int i = 0; i < arrows; i++) shoot(world, self, from, foes.get(i % foes.size()));
+        for (int i = 0; i < arrows; i++) shoot(world, self, from, foes.get(i % foes.size()).pos);
     }
 
     /**
-     * Where the foes stand that can be shot at, the nearest first.
+     * A foe that can be shot at: where it stands, and tiles from the middle of the hero to its body.
      */
-    private List<Vector3> foes(World world, Ground level, Entity self, Vector3 from) {
-        var foes = new ArrayList<Vector3>();
-        world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
-            if (foe != self && Combat.alive(foe) && !HitResolver.allied(self, foe)
-                && distance(from, t.pos) <= reach && Reach.clear(level, from, t.pos)) foes.add(t.pos);
-        });
-        foes.sort(Comparator.comparingDouble(foe -> distance(from, foe)));
-        return foes;
+    private record Foe(Vector3 pos, float away) {
     }
 
-    private static float distance(Vector3 a, Vector3 b) {
-        return Vector2.dst(a.x, a.y, b.x, b.y);
+    /**
+     * The foes that can be shot at, the nearest first.
+     */
+    private List<Foe> foes(World world, Ground level, Entity self, Vector3 from) {
+        var foes = new ArrayList<Foe>();
+        var middle = HitboxComponent.middle(self, from);
+        world.eachEntity(HealthComponent.class, TransformComponent.class, (foe, health, t) -> {
+            if (foe == self || !Combat.alive(foe) || HitResolver.allied(self, foe)) return;
+            float away = HitboxComponent.of(foe).gap(middle, t.pos).length();
+            if (away <= reach && Reach.clear(level, from, t.pos)) foes.add(new Foe(t.pos, away));
+        });
+        foes.sort(Comparator.comparingDouble(Foe::away));
+        return foes;
     }
 
     /**
@@ -68,7 +73,7 @@ public record PartingShots(int arrows, double damage, float reach) implements Ho
     private void shoot(World world, Entity self, Vector3 from, Vector3 foe) {
         var dir = new Vector2(foe.x - from.x, foe.y - from.y).nor();
         if (dir.isZero()) dir.set(1, 0);
-        float flight = (Math.max(distance(from, foe), MIN_DISTANCE) - Launch.AHEAD) / SPEED;
+        float flight = (Math.max(Vector2.dst(from.x, from.y, foe.x, foe.y), MIN_DISTANCE) - Launch.AHEAD) / SPEED;
         float lift = (foe.z - from.z) / flight + Projectiles.ARROW.gravity() * flight / 2;
         var arrow = ProjectileSpawner.spawn(world, Projectiles.ARROW, self, Launch.start(from, dir),
             new Vector3(dir.x * SPEED, dir.y * SPEED, lift), dir, 0, Combat.abilityHit(self, damage));

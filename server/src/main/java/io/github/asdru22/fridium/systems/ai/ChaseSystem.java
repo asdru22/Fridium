@@ -13,6 +13,7 @@ import io.github.asdru22.fridium.components.ai.CommittedComponent;
 import io.github.asdru22.fridium.components.ai.FollowOwnerComponent;
 import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.DyingComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
@@ -138,7 +139,8 @@ public final class ChaseSystem implements GameSystem {
                 var foe = roam != null && roam.returning && !taunted ? null : targets.foe(e, t.pos);
                 target = foe == null ? null : foe.pos();
                 if (taunted) ai.chasing = target != null;
-                else updateChasing(ai, t.pos);
+                else updateChasing(ai, foe == null ? Float.POSITIVE_INFINITY
+                    : foe.gap(HitboxComponent.middle(e, t.pos)).length());
             }
             if (ai.chasing) {
                 seek(ai, t.pos, ai.stopDistance, delta);
@@ -176,14 +178,12 @@ public final class ChaseSystem implements GameSystem {
         return stat > 0 ? stat : ai.speed;
     }
 
-    private void updateChasing(ChaseAIComponent ai, Vector3 pos) {
+    /**
+     * Whether it goes on, or starts, chasing a foe whose body is {@code away} tiles from its middle; infinite for none.
+     */
+    private static void updateChasing(ChaseAIComponent ai, float away) {
         boolean was = ai.chasing;
-        if (target == null) {
-            ai.chasing = false;
-        } else {
-            float dist = Vector2.dst(pos.x, pos.y, target.x, target.y);
-            ai.chasing = dist <= (was ? ai.loseRange : ai.aggroRange);
-        }
+        ai.chasing = away <= (was ? ai.loseRange : ai.aggroRange);
         if (was && !ai.chasing) ai.clearPath();
     }
 

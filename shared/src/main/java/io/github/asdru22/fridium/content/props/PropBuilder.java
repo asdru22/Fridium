@@ -1,7 +1,6 @@
 package io.github.asdru22.fridium.content.props;
 
 import io.github.asdru22.fridium.content.level.Ref;
-import io.github.asdru22.fridium.physics.Reach;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
@@ -13,7 +12,7 @@ public final class PropBuilder {
     private PropLook look;
     private int shadow;
     private boolean upright;
-    private Reach.Range reach;
+    private float reach;
     private PropDef.Hold hold;
     private int mark;
     private SoundRef arrival, departure;
@@ -53,10 +52,10 @@ public final class PropBuilder {
     }
 
     /**
-     * A hero uses it from at most {@code radius} tiles away on the floor and {@code height} above or below.
+     * A hero uses it from at most {@code tiles} away.
      */
-    public PropBuilder reach(float radius, float height) {
-        reach = new Reach.Range(radius, height);
+    public PropBuilder reach(float tiles) {
+        reach = tiles;
         return this;
     }
 

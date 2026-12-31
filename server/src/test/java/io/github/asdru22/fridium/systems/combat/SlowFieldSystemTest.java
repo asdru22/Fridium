@@ -32,6 +32,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.net.Network;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Strength;
 import io.github.asdru22.fridium.systems.ability.AreaFlashSystem;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
@@ -46,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The field of an hourglass: 4 tiles around where it was used, 4 seconds, everything of the foes at half speed.
  */
 class SlowFieldSystemTest {
-    private static final SlowField FIELD = new SlowField(Effects.SLOWED, Effects.SLOWED_PACE, 4, 4);
+    private static final SlowField FIELD = new SlowField(Effects.SLOWED, Effects.SLOWED_PACE, new Sphere(4), 4);
     private static final int SECOND = Network.TICK_RATE;
 
     private final Level level = floor();
@@ -196,7 +197,7 @@ class SlowFieldSystemTest {
      */
     @Test
     void anAnnouncedSlamTakesLongerAndItsWarningWithIt() {
-        var slam = new Slam(3, 4.5f, 1.2f, 2, 1, 5);
+        var slam = new Slam(3, new Sphere(4.5f), 1.2f, 2, 1, 5);
         var orc = EnemySpawner.spawn(world, Enemies.ORC, 6, 6);
         new GroundSlam(slam).give(orc);
         var state = orc.getComponent(SlamComponent.class).orElseThrow();

@@ -7,19 +7,20 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.BraceUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.stats.Strength;
 
 import java.util.Map;
 
 /**
- * While Guard is up, allies behind the hero within {@code cover} tiles take no damage, and when it ends {@code share} of
- * all the damage blocked meanwhile (0.5 for half), theirs included, bursts out on every foe within {@code radius}
- * tiles, {@code most} at most, grown by the level of the hero's weapon as the
+ * While Guard is up, allies behind the hero within {@code cover} take no damage, and when it ends {@code share} of
+ * all the damage blocked meanwhile (0.5 for half), theirs included, bursts out on every foe within {@code reach},
+ * {@code most} at most, grown by the level of the hero's weapon as the
  * blocked damage grows with the foes. It ends in a burst for any reason but the hero's death; leaving the level forgets what was
  * blocked. {@link io.github.asdru22.fridium.systems.ability.BastionSystem} does both, through a
  * {@link BastionComponent}.
  */
-public record Bastion(float cover, double share, double most, float radius) implements BraceUpgrade {
+public record Bastion(ReachShape cover, double share, double most, ReachShape reach) implements BraceUpgrade {
     @Override
     public void tick(World world, Entity self, float delta) {
         guard(self);
@@ -56,6 +57,6 @@ public record Bastion(float cover, double share, double most, float radius) impl
 
     @Override
     public Map<String, Double> args(StatsComponent stats) {
-        return Map.of("cover", (double) cover, "share", share * 100, "most", most * stats.strength().damage(), "radius", (double) radius);
+        return Map.of("cover", (double) cover.width(), "share", share * 100, "most", most * stats.strength().damage(), "radius", (double) reach.width());
     }
 }

@@ -32,6 +32,7 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.items.ItemType;
 import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.net.Protocol;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.sprites.Sprites;
 import io.github.asdru22.fridium.stats.Stat;
@@ -113,7 +114,7 @@ class ArtefactSystemTest {
 
     @Test
     void aGrantedEffectReachesItsWearerAloneOrTheAlliesInReach() {
-        var alone = effectable(hero(artefact(new GrantEffect(Effects.STRENGTH, 5, 0), 1, false), 2, 2));
+        var alone = effectable(hero(artefact(new GrantEffect(Effects.STRENGTH, 5, null), 1, false), 2, 2));
         var near = effectable(hero(3, 2));
 
         press(alone, 3, 3);
@@ -121,7 +122,7 @@ class ArtefactSystemTest {
         assertTrue(has(alone, Effects.STRENGTH));
         assertFalse(has(near, Effects.STRENGTH));
 
-        var horn = effectable(hero(artefact(new GrantEffect(Effects.STRENGTH, 5, 2), 1, false), 8, 8));
+        var horn = effectable(hero(artefact(new GrantEffect(Effects.STRENGTH, 5, new Sphere(2)), 1, false), 8, 8));
         var beside = effectable(hero(9, 8));
         press(horn, 9, 9);
         world.update(0.1f);
@@ -287,7 +288,7 @@ class ArtefactSystemTest {
 
     @Test
     void healBurstHealsItsWearerAndNearbyAlliesOnly() {
-        var hero = hero(artefact(new HealBurst(30, 2), 1, false), 2, 2);
+        var hero = hero(artefact(new HealBurst(30, new Sphere(2)), 1, false), 2, 2);
         var ally = world.spawn()
             .addComponent(TransformComponent.class, new TransformComponent(3, 2, Level.FLOOR_H))
             .addComponent(HealthComponent.class, new HealthComponent(100))
@@ -312,8 +313,8 @@ class ArtefactSystemTest {
 
     @Test
     void tauntMakesFoesInRangeChaseOnlyTheTaunterAndALaterTauntTakesThemOver() {
-        var first = hero(artefact(new Taunt(3, 5), 1, false), 2, 2);
-        var second = hero(artefact(new Taunt(3, 5), 1, false), 4, 2);
+        var first = hero(artefact(new Taunt(new Sphere(3), 5), 1, false), 2, 2);
+        var second = hero(artefact(new Taunt(new Sphere(3), 5), 1, false), 4, 2);
         var near = foe(3, 2);
         var far = foe(9, 9);
 

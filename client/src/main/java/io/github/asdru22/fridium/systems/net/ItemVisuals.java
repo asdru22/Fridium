@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.components.net.NetKind;
+import io.github.asdru22.fridium.content.items.ItemDef;
 import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
@@ -17,7 +18,6 @@ import io.github.asdru22.fridium.components.render.VisualComponent;
 import io.github.asdru22.fridium.content.items.Items;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
-import io.github.asdru22.fridium.entities.Item;
 import io.github.asdru22.fridium.looks.InventorySprites;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.RarityLooks;
@@ -36,7 +36,7 @@ final class ItemVisuals implements ReplicaVisuals {
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
         var def = Items.get(s.look);
         var sprite = new AtlasSprite(items.item(def));
-        e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(Item.REACH))
+        e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(ItemDef.REACH))
             .addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.item(def), def.rarity()))
             .addComponent(LightBeamComponent.class, new LightBeamComponent(RarityLooks.color(def.rarity()),
                 RarityLooks.beamHeight(def.rarity()), InventorySprites.SIZE / 2f, 0))

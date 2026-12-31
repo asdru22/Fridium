@@ -62,7 +62,7 @@ final class PropVisuals implements ReplicaVisuals {
         if (!def.upright()) e.addComponent(GroundDepthComponent.class, new GroundDepthComponent());
         if (def.shadow() > 0) e.addComponent(ShadowComponent.class, new ShadowComponent(def.shadow(), Iso.FEET));
         if (def.mark() != 0) e.addComponent(MapMarkComponent.class, new MapMarkComponent(MapMark.prop(def.mark())));
-        if (def.reach() != null) e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(def.reach()));
+        if (def.reach() > 0) e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(def.reach()));
         if (def.hold() != null)
             e.addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.cursor(def.hold().cursor())));
         var part = parts.get(def);

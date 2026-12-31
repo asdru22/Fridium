@@ -5,6 +5,7 @@ import io.github.asdru22.fridium.combat.KegBlast;
 import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.List;
 
@@ -35,9 +36,9 @@ public interface KegUpgrade extends AbilityUpgrade {
     }
 
     /**
-     * Tiles {@code blast} reaches foes, where it would reach {@code reach}. Which kegs it sets off stays the same.
+     * How far {@code blast} reaches foes, where it would reach {@code reach}. Which kegs it sets off stays the same.
      */
-    default float reaching(KegBlast blast, float reach) {
+    default ReachShape reaching(KegBlast blast, ReachShape reach) {
         return reach;
     }
 
@@ -55,9 +56,9 @@ public interface KegUpgrade extends AbilityUpgrade {
     }
 
     /**
-     * {@code blast} hurt everyone within {@code reach} tiles. Called outside {@link World} iteration, so it may spawn
+     * {@code blast} hurt everyone within {@code reach}. Called outside {@link World} iteration, so it may spawn
      * entities.
      */
-    default void blown(World world, KegBlast blast, float reach) {
+    default void blown(World world, KegBlast blast, ReachShape reach) {
     }
 }

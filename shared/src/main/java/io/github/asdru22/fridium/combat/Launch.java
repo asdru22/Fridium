@@ -19,10 +19,6 @@ public final class Launch {
      */
     public static final float AHEAD = 0.35f;
     /**
-     * Tiles above a target's feet that shots at a creature aim at.
-     */
-    private static final float AIM_HEIGHT = 0.4f;
-    /**
      * Closest {@link #tilt} treats a target as, in tiles. The tilt is the height difference over the time to the target,
      * so a target right beside the shooter would launch the projectile nearly straight up or down.
      */
@@ -50,10 +46,10 @@ public final class Launch {
     }
 
     /**
-     * The velocity that takes a projectile without gravity from {@code from} straight to the middle of a creature with
-     * its feet at {@code target}, at {@code speed} tiles per second; zero if it is there already.
+     * The velocity that takes a projectile without gravity from {@code from} straight to {@code target}, such as the
+     * middle of a creature's hitbox, at {@code speed} tiles per second; zero if it is there already.
      */
     public static Vector3 straightAt(Vector3 from, Vector3 target, float speed) {
-        return new Vector3(target.x, target.y, target.z + AIM_HEIGHT).sub(from).nor().scl(speed);
+        return new Vector3(target).sub(from).nor().scl(speed);
     }
 }

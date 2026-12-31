@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
 import io.github.asdru22.fridium.content.abilities.Abilities;
 import io.github.asdru22.fridium.content.items.TestItems;
 import io.github.asdru22.fridium.content.totems.Totems;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -96,7 +97,7 @@ class KegSystemTest {
     void anArrowOfTheArcherSetsItOffAndGoesNoFurther() {
         place(12, 10);
         var near = arena.foe(12, 12.9f);
-        var far = arena.foe(12, 13.2f);
+        var far = arena.foe(12, 13.4f);
         var friend = arena.actor(Team.HEROES, 12, 9);
         // In the arrow's way, had the keg not stopped it.
         var behind = arena.foe(13.5f, 10);
@@ -191,7 +192,7 @@ class KegSystemTest {
     @Test
     void groundThatHurtsFoesDoesNotSetItOff() {
         place(12, 10);
-        new ThornyGround(4, 0.5f, 4).landed(arena.world, arena.archer, new Vector3(12, 10, FLOOR), 2);
+        new ThornyGround(4, 0.5f, 4).landed(arena.world, arena.archer, new Vector3(12, 10, FLOOR), new Sphere(2));
         assertTrue(arena.world.first(HurtingGroundComponent.class).isPresent());
         arena.pass(2);
         assertEquals(1, arena.kegs().size());
@@ -255,7 +256,7 @@ class KegSystemTest {
     @Test
     void stepsBesideAKegOrOfFriendsDoNothing() {
         arena.cast(Abilities.MINEFIELD, 12, 10);
-        arena.foe(13.5f, 10.7f);
+        arena.foe(13.5f, 11);
         arena.actor(Team.HEROES, 13.5f, 10);
         arena.pass(1);
         assertEquals(3, arena.kegs().size());

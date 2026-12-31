@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.ProjectileComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.List;
 
@@ -25,10 +26,10 @@ public interface RainUpgrade extends AbilityUpgrade {
     }
 
     /**
-     * The last arrow of a rain of {@code self}, who may have died since, is down. It fell within {@code radius} tiles of
+     * The last arrow of a rain of {@code self}, who may have died since, is down. It fell within {@code reach} of
      * {@code at}. Called outside {@link World} iteration.
      */
-    default void landed(World world, Entity self, Vector3 at, float radius) {
+    default void landed(World world, Entity self, Vector3 at, ReachShape reach) {
     }
 
     /**

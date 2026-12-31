@@ -11,7 +11,7 @@ import java.util.List;
  * Mobs with this ability protect each other's front while they stand close: a line on the floor links them, and hits
  * from the front do less until someone gets behind one or pulls them apart. Always on, nothing to charge or interrupt.
  *
- * @param range tiles within which two of them are linked
+ * @param range tiles from the middle of one to the body of another within which they are linked
  * @param taken share of the damage a linked one still takes from the front, however many it is linked to
  */
 public record SpearWall(float range, double taken) implements MobAbility {

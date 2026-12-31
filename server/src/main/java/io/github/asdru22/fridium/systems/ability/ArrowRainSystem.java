@@ -17,6 +17,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.systems.combat.ProjectileSystem;
 
 import java.util.ArrayList;
@@ -70,7 +71,7 @@ public final class ArrowRainSystem implements GameSystem {
                 rain.linger -= delta;
                 if (rain.linger > 0) return;
                 world.despawn(e);
-                float reached = e.getComponent(AreaComponent.class).orElseThrow().radius();
+                var reached = new Sphere(e.getComponent(AreaComponent.class).orElseThrow().radius());
                 for (var upgrade : RainUpgrade.of(rain.shooter))
                     landed.add(() -> upgrade.landed(world, rain.shooter, at.pos, reached));
                 return;

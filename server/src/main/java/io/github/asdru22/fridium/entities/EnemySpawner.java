@@ -16,6 +16,7 @@ import io.github.asdru22.fridium.combat.Team;
 import io.github.asdru22.fridium.components.inventory.LootComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.NetKindComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.progression.XpDropComponent;
 import io.github.asdru22.fridium.components.physics.HopComponent;
 import io.github.asdru22.fridium.components.physics.ImmovableComponent;
@@ -25,6 +26,7 @@ import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.progression.MobGrowth;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.stats.Stat;
 
 /**
@@ -60,6 +62,7 @@ public final class EnemySpawner {
         def.effects().forEach((effect, seconds) -> effects.apply(stats, effect, seconds));
         var enemy = Creature.spawn(world, def.look(), stats, effects, def.facing(),
                 f, g, Level.FLOOR_H)
+            .addComponent(HitboxComponent.class, new HitboxComponent(Hitbox.ACTOR.scaled(def.scale())))
             .addComponent(TeamComponent.class, new TeamComponent(Team.MONSTERS))
             .addComponent(LevelComponent.class, new LevelComponent(growth.level()))
             .addComponent(XpDropComponent.class, new XpDropComponent(def.xp(), growth.xp()))

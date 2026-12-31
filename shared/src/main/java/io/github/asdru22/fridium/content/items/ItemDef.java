@@ -57,6 +57,11 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
                       int value, Activation activation,
                       IntFunction<List<Perk>> perksAt, boolean described, boolean lore)
     implements StatGiver {
+    /**
+     * How close a hero must be to take one that lies in the world, in tiles.
+     */
+    public static final float REACH = 3;
+
     public ItemDef {
         if (shape != null && projectile != null)
             throw new IllegalArgumentException(id + ": a weapon either swings or shoots");

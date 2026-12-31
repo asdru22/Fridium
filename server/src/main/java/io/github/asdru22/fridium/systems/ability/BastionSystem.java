@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.combat.PerksComponent;
 import io.github.asdru22.fridium.components.combat.TeamComponent;
 import io.github.asdru22.fridium.components.control.AimComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.AreaLook;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -74,17 +75,18 @@ public final class BastionSystem implements GameSystem {
         guard.hero.removeComponent(BastionComponent.class);
         double damage = guard.bastion.bastion.burst(guard.bastion.blocked, Combat.strength(guard.hero));
         if (damage <= 0) return;
-        float radius = guard.bastion.bastion.radius();
+        var reach = guard.bastion.bastion.reach();
+        var middle = HitboxComponent.middle(guard.hero, guard.at);
         var hit = new Hit(damage, false, Hit.Kind.MAGIC);
         targets.refresh(world);
-        targets.eachHostile(guard.hero, guard.at, radius, foe -> {
+        targets.eachHostile(guard.hero, middle, reach, foe -> {
             if (!hits.canFollowUp(guard.hero, foe)) return;
             var pos = foe.getComponent(TransformComponent.class).orElseThrow().pos;
             var away = new Vector2(pos.x - guard.at.x, pos.y - guard.at.y);
             hits.followUp(guard.hero, foe, hit, away.isZero() ? guard.dir : away, KNOCKBACK);
         });
-        hits.strikeBlocks(world, guard.hero, StruckArea.around(guard.at, radius));
-        AreaFlash.spawn(world, guard.at.x, guard.at.y, radius, AreaLook.DANGER, FLASH_SECONDS);
+        hits.strikeBlocks(world, guard.hero, StruckArea.around(middle, reach));
+        AreaFlash.spawn(world, guard.at, reach.width(), AreaLook.DANGER, FLASH_SECONDS);
     }
 
     /**
@@ -93,7 +95,7 @@ public final class BastionSystem implements GameSystem {
     private record Guard(Entity hero, BastionComponent bastion, Vector3 at, Vector2 dir) {
         boolean covers(Entity ally, Vector3 pos) {
             if (ally == hero || ally.hasComponent(TotemComponent.class) || !HitResolver.allied(hero, ally)) return false;
-            return Vector2.dst(at.x, at.y, pos.x, pos.y) <= bastion.bastion.cover()
+            return bastion.bastion.cover().reaches(HitboxComponent.of(ally).gap(HitboxComponent.middle(hero, at), pos))
                 && dir.dot(pos.x - at.x, pos.y - at.y) <= 0;
         }
     }

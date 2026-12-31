@@ -2,6 +2,8 @@ package io.github.asdru22.fridium.content.projectiles;
 
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.DescriptionArgs;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
@@ -16,18 +18,18 @@ import java.util.Map;
  * @param scale   sprite and shadow size, 1 for normal
  * @param gravity tiles per second squared pulling it down; 0 flies straight
  * @param pierce  how many more targets it flies through after the first; 0 stops at the first
- * @param splash  radius in tiles around each target it hits where others take the same hit; 0 for none. Only hits on
+ * @param splash  how far around where it hits a target others take the same hit; null for none. Only hits on
  *                targets splash, not hitting the ground or a wall.
  * @param sticks  whether it stays stuck in the ground or a wall for a moment, like an arrow, or vanishes at once, like
  *                a bolt of light
  * @param bounces how many times it bounces off walls and sides of raised tiles instead of landing there; 0 for none
- * @param range   tiles along the floor it flies before it vanishes, counted afresh from each bounce; 0 for no limit
+ * @param range   tiles it flies before it vanishes, up and down included, counted afresh from each bounce; 0 for no limit
  * @param jumps   how many times, out of {@link #pierce}, it turns to the nearest foe it has not hit yet within
  *                {@link #JUMP_REACH} instead of stopping; 0 for none
  * @param ghostly whether it flies through walls and blocks, so nothing but its targets, its range or whatever else ends
  *                it stops it
  */
-public record ProjectileDef(ProjectileStyle style, float scale, float gravity, int pierce, float splash,
+public record ProjectileDef(ProjectileStyle style, float scale, float gravity, int pierce, ReachShape splash,
                             boolean sticks, int bounces, float range, int jumps, boolean ghostly)
     implements DescriptionArgs {
     /**
@@ -44,7 +46,7 @@ public record ProjectileDef(ProjectileStyle style, float scale, float gravity, i
      * splash, vanishes where it lands, does not bounce and flies any distance.
      */
     public static ProjectileDef of(ProjectileStyle style) {
-        return new ProjectileDef(style, 1, 0, 0, 0, false, 0, 0, 0, false);
+        return new ProjectileDef(style, 1, 0, 0, null, false, 0, 0, 0, false);
     }
 
     public ProjectileDef scaled(float scale) {
@@ -91,8 +93,11 @@ public record ProjectileDef(ProjectileStyle style, float scale, float gravity, i
         return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, true);
     }
 
-    public ProjectileDef splash(float splash) {
-        return new ProjectileDef(style, scale, gravity, pierce, splash, sticks, bounces, range, jumps, ghostly);
+    /**
+     * This projectile, whose hits others within {@code radius} tiles take too.
+     */
+    public ProjectileDef splash(float radius) {
+        return new ProjectileDef(style, scale, gravity, pierce, new Sphere(radius), sticks, bounces, range, jumps, ghostly);
     }
 
     /**
@@ -102,6 +107,6 @@ public record ProjectileDef(ProjectileStyle style, float scale, float gravity, i
     @Override
     public Map<String, Double> args(StatsComponent stats) {
         return Map.of("pierce", (double) pierce, "jumps", (double) jumps, "reach", (double) JUMP_REACH,
-            "radius", (double) splash);
+            "radius", splash == null ? 0.0 : splash.width());
     }
 }

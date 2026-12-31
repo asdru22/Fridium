@@ -21,6 +21,7 @@ import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +54,7 @@ public final class BlockEvents implements BlockHits {
     public void struck(World world, HitResolver hits, Entity hero, StruckArea area) {
         var hit = new ArrayList<Placed>();
         for (var tile : struck.now()) for (var block : blocks(world, hits, tile.x, tile.y))
-            if (area.reaches(block.feet(), block.half())) hit.add(block);
+            if (area.reaches(block.feet(), block.body())) hit.add(block);
         // From the top, as one that breaks takes those on it along: each is struck before it goes.
         for (var block : hit.reversed())
             for (var behaviour : block.behaviours(Struck.class)) if (block.stands()) behaviour.struck(block, hero);
@@ -136,10 +137,10 @@ public final class BlockEvents implements BlockHits {
         }
 
         /**
-         * How far it reaches to each side of its middle, in tiles.
+         * How large it is for what strikes it.
          */
-        float half() {
-            return state.block().shape().half();
+        Hitbox body() {
+            return new Hitbox(state.block().shape().half(), top() - height);
         }
 
         Vector3 feet() {

@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.combat.upgrades;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.combat.Combat;
 import io.github.asdru22.fridium.combat.Credit;
@@ -8,6 +7,7 @@ import io.github.asdru22.fridium.components.ability.DashComponent;
 import io.github.asdru22.fridium.components.ability.ManaComponent;
 import io.github.asdru22.fridium.components.ability.TotemComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.content.abilities.DashUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -30,7 +30,7 @@ public record DomeRush(double share) implements DashUpgrade {
     private static boolean inOwnTotem(World world, Entity self, Vector3 at) {
         return world.find(TotemComponent.class, TransformComponent.class, (e, totem, t) -> Combat.alive(e)
             && Credit.sameHero(totem.owner, self)
-            && Vector2.dst(at.x, at.y, t.pos.x, t.pos.y) <= totem.radius).isPresent();
+            && totem.reach.reaches(HitboxComponent.of(self).gap(HitboxComponent.middle(e, t.pos), at))).isPresent();
     }
 
     @Override

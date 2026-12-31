@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.components.ability.AbilitiesComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.TotemUpgrade;
 import io.github.asdru22.fridium.ecs.Entity;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.Strength;
 
@@ -75,9 +76,9 @@ public record TotemBoost(float seconds, double health, float power, int standing
     }
 
     /**
-     * Tiles a totem of {@code def} reaches.
+     * How far a totem of {@code def} reaches.
      */
-    public float radius(TotemDef def) {
-        return def.action().reach(def.radius(), power);
+    public ReachShape reach(TotemDef def) {
+        return def.action().reach(def.reach(), power);
     }
 }

@@ -365,8 +365,8 @@ class SetBonusTest {
     @Test
     void templarHealsCasterAndAlliesNearOnACastThatCostsMana() {
         var hero = hero(HeroClass.PALADIN, SWORD, ArmorSets.TEMPLAR);
-        var near = actor(Team.HEROES, 6.9f, 3);
-        var far = actor(Team.HEROES, 7.1f, 3);
+        var near = actor(Team.HEROES, 7.3f, 3);
+        var far = actor(Team.HEROES, 7.4f, 3);
         var foe = foe(5, 3);
         for (var e : List.of(hero, near, far, foe)) health(e).set(50);
         cast(hero, spell(20, null));

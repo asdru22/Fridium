@@ -12,6 +12,7 @@ import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.abilities.KegUpgrade;
 import io.github.asdru22.fridium.content.projectiles.Projectiles;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape;
 
 import java.util.Map;
 
@@ -25,7 +26,7 @@ public record NailBomb(int arrows, double damage) implements KegUpgrade {
     private static final float SPEED = 14, RANGE = 5;
 
     @Override
-    public void blown(World world, KegBlast blast, float reach) {
+    public void blown(World world, KegBlast blast, ReachShape reach) {
         var owner = blast.keg().owner;
         var hit = Combat.abilityHit(owner, damage);
         // Up just enough to reach the floor at the end of the range.

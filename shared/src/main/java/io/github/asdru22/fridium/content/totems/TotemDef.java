@@ -3,6 +3,7 @@ package io.github.asdru22.fridium.content.totems;
 import io.github.asdru22.fridium.combat.TotemAction;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.content.AreaShape;
+import io.github.asdru22.fridium.physics.ReachShape;
 import io.github.asdru22.fridium.sprites.SpriteRef;
 
 import java.util.HashMap;
@@ -18,17 +19,17 @@ import java.util.Map;
  * @param sprite      what clients draw it with
  * @param lifetime    seconds it stands if nothing hits it
  * @param period      seconds between two of its actions; the first comes one period after it is planted
- * @param radius      tiles it reaches, shown on the floor
+ * @param reach       how far it reaches around its middle, its width shown on the floor
  * @param healthShare its health, as a share of its owner's max health when planted
  * @param area        how its reach is shown: a circle on the floor or a dome over it
  * @param action      what it does each period
  */
-public record TotemDef(String id, SpriteRef sprite, float lifetime, float period, float radius,
+public record TotemDef(String id, SpriteRef sprite, float lifetime, float period, ReachShape reach,
                        double healthShare, AreaShape area, TotemAction action) {
     public TotemDef {
-        if (lifetime <= 0 || period <= 0 || radius <= 0 || healthShare <= 0)
+        if (lifetime <= 0 || period <= 0 || healthShare <= 0)
             throw new IllegalArgumentException(
-                "Totem " + id + " needs a positive lifetime, period, radius and health share");
+                "Totem " + id + " needs a positive lifetime, period and health share");
     }
 
     /**
@@ -47,7 +48,7 @@ public record TotemDef(String id, SpriteRef sprite, float lifetime, float period
     public Map<String, Double> args(StatsComponent stats, TotemBoost boost) {
         var args = new HashMap<>(action.args(stats, boost));
         args.put("seconds", (double) boost.lifetime(this));
-        args.put("radius", (double) boost.radius(this));
+        args.put("radius", (double) boost.reach(this).width());
         args.put("period", (double) period);
         return args;
     }

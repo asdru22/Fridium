@@ -22,8 +22,9 @@ import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.level.LevelChanger;
 import io.github.asdru22.fridium.content.blocks.Blocks;
 import io.github.asdru22.fridium.net.Network;
-import io.github.asdru22.fridium.physics.DoubleJump;
+import io.github.asdru22.fridium.physics.JumpHeight;
 import io.github.asdru22.fridium.physics.Reach;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import io.github.asdru22.fridium.systems.ai.ChaseSystem;
 import io.github.asdru22.fridium.systems.physics.PhysicsSystem;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * A slam given to an orc: it takes no boss to have one.
  */
 class SlamSystemTest {
-    private static final Slam SLAM = new Slam(3, 4.5f, 1.2f, 2, 1, 5);
+    private static final Slam SLAM = new Slam(3, new Sphere(4.5f), 1.2f, 2, 1, 5);
     /**
      * What it deals when an orc does it, to someone without defense.
      */
@@ -88,21 +89,27 @@ class SlamSystemTest {
     }
 
     /**
-     * At the top of a double jump just as it lands.
+     * At the top of the jump just as it lands.
      */
     @Test
-    void nobodyJumpsOverItNotEvenWithASecondJump() {
+    void aDoubleJumpEscapesItNearItsEdgeOnly() {
         arena();
-        float peak = DoubleJump.peak();
-        assertTrue(peak > 2.4f && peak < Reach.OVER_JUMPS, "peak " + peak);
         slam().cooldown = 0;
-        var jumper = hero(6, 4);
+        var close = hero(6, 4);
+        var edge = hero(1.4f, 6);
+        var standing = hero(6, 10.6f);
+        var hopping = hero(6, 1.4f);
         ticks(1);
         assertTrue(slam().announced());
-        jumper.getComponent(TransformComponent.class).orElseThrow().pos.z += peak;
+        for (var jumper : new Entity[]{close, edge})
+            jumper.getComponent(TransformComponent.class).orElseThrow().pos.z += JumpHeight.twice();
+        hopping.getComponent(TransformComponent.class).orElseThrow().pos.z += JumpHeight.single();
         ticks(WINDUP + 1);
         assertFalse(slam().announced());
-        assertEquals(DAMAGE, lost(jumper), 1e-6);
+        assertEquals(DAMAGE, lost(close), 1e-6);
+        assertEquals(0, lost(edge));
+        assertEquals(DAMAGE, lost(standing), 1e-6, "as far away, on the ground");
+        assertEquals(DAMAGE, lost(hopping), 1e-6, "one jump is not enough");
     }
 
     @Test

@@ -7,6 +7,7 @@ import io.github.asdru22.fridium.combat.HitWaits;
 import io.github.asdru22.fridium.combat.Hits;
 import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.components.combat.HurtingGroundComponent;
+import io.github.asdru22.fridium.components.physics.HitboxComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
@@ -42,10 +43,10 @@ public final class HurtingGroundSystem implements GameSystem {
 
     private void hurt(World world, Entity e, HurtingGroundComponent ground, Vector3 at) {
         Hits.eachTarget(world, hits, ground.owner, e, (foe, t) -> {
-            if (!ground.waits.over(foe) || Vector2.dst(at.x, at.y, t.pos.x, t.pos.y) > ground.radius) return;
+            if (!ground.waits.over(foe) || !ground.reach.reaches(HitboxComponent.of(foe).gap(at, t.pos))) return;
             hits.land(ground.owner, e, foe, ground.hit, new Vector2(), 0);
             ground.waits.start(foe, ground.every);
         });
-        hits.strikeBlocks(world, ground.owner, StruckArea.around(at, ground.radius));
+        hits.strikeBlocks(world, ground.owner, StruckArea.around(at, ground.reach));
     }
 }

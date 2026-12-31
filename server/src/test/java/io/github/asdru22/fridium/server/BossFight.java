@@ -23,6 +23,7 @@ import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
@@ -228,7 +229,7 @@ final class BossFight {
         boolean shoots = hero.hasComponent(RangedAttackComponent.class);
         return match.world().find(StrikeComponent.class, TransformComponent.class, (mob, strike, t) ->
                 !health(mob).isDead() && (shoots || strike.windingUp())
-                    && at.dst(t.pos) < strike.reach + (shoots ? 1.2f : 0.4f))
+                    && at.dst(t.pos) < strike.reach + Hitbox.ACTOR.radius() + (shoots ? 1.2f : 0.4f))
             .map(BossFight::pos).orElse(null);
     }
 
@@ -246,7 +247,7 @@ final class BossFight {
         var slam = boss.getComponent(SlamComponent.class).orElseThrow();
         if (slam.announced()) {
             var away = new Vector2(at.x - foe.x, at.y - foe.y);
-            if (away.len() > slam.slam.radius() + 0.3f) return new Vector2(at.x, at.y);
+            if (away.len() > slam.slam.reach().width() + Hitbox.ACTOR.radius() + 0.3f) return new Vector2(at.x, at.y);
             return new Vector2(at.x, at.y).mulAdd(away.nor(), 3);
         }
         // Before a charge: with a pillar between them, unless he has to be found first.

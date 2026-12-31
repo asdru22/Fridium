@@ -2,19 +2,19 @@ package io.github.asdru22.fridium.systems.ability;
 
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import io.github.asdru22.fridium.combat.StruckArea;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.physics.Ground;
+import io.github.asdru22.fridium.physics.Hitbox;
 
 /**
  * The straight line a beam of light shines along, up to the first block in its way: plain geometry, apart from
  * {@link BeamSystem} so it is tested alone.
+ *
+ * @param to   the last point it shines at
+ * @param into just inside of the block that stops it; null if none does
  */
-record BeamPath(Vector3 from, Vector3 to) {
-    /**
-     * Tiles from the beam at which someone still stands in it, and how far their feet may be over or under it: as for
-     * the bolts a Light Beam shoots.
-     */
-    static final float RADIUS = 0.35f, HEIGHT = 1.5f;
+record BeamPath(Vector3 from, Vector3 to, Vector3 into) {
     /**
      * Tiles between the points looked at along the way.
      */
@@ -30,27 +30,24 @@ record BeamPath(Vector3 from, Vector3 to) {
         for (int i = 0; i <= steps; i++) {
             float along = range * i / steps;
             float f = from.x + dir.x * along, g = from.y + dir.y * along, h = from.z + slope * along;
-            if (!level.inside(Ground.tile(f), Ground.tile(g)) || !Float.isNaN(level.blockTopAt(f, g, h))) break;
+            if (!level.inside(Ground.tile(f), Ground.tile(g))) break;
+            if (!Float.isNaN(level.blockTopAt(f, g, h))) return new BeamPath(new Vector3(from), free, new Vector3(f, g, h));
             free.set(f, g, h);
         }
-        return new BeamPath(new Vector3(from), free);
+        return new BeamPath(new Vector3(from), free, null);
     }
 
     /**
-     * Whether someone with its feet at {@code feet} stands in it.
+     * Whether it goes through {@code body}, standing at {@code feet}.
      */
-    boolean touches(Vector3 feet) {
-        return touches(feet, 0);
+    boolean touches(Vector3 feet, Hitbox body) {
+        return !Float.isNaN(body.entered(from, to, feet));
     }
 
     /**
-     * {@link #touches(Vector3)} for a thing {@code radius} tiles wider to each side than someone.
+     * What it strikes: all it goes through, and the block that stops it.
      */
-    boolean touches(Vector3 feet, float radius) {
-        float df = to.x - from.x, dg = to.y - from.y, length2 = df * df + dg * dg;
-        // How far along, from 0 to 1, it comes closest on the floor.
-        float share = length2 == 0 ? 0 : Math.clamp(((feet.x - from.x) * df + (feet.y - from.y) * dg) / length2, 0f, 1f);
-        return Vector2.dst(from.x + df * share, from.y + dg * share, feet.x, feet.y) <= RADIUS + radius
-            && Math.abs(from.z + (to.z - from.z) * share - feet.z) <= HEIGHT;
+    StruckArea struck() {
+        return (feet, body) -> touches(feet, body) || into != null && StruckArea.at(into).reaches(feet, body);
     }
 }

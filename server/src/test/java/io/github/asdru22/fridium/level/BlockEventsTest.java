@@ -15,6 +15,7 @@ import io.github.asdru22.fridium.content.level.TileChange;
 import io.github.asdru22.fridium.content.loot.CoinDrop;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.ReachShape.Sphere;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ class BlockEventsTest {
     }
 
     private void strike(Entity by, float f, float radius) {
-        hits.strikeBlocks(world, by, StruckArea.around(new Vector3(f, 0, Level.FLOOR_H), radius));
+        hits.strikeBlocks(world, by, StruckArea.around(new Vector3(f, 0, Level.FLOOR_H), new Sphere(radius)));
     }
 
     private int blocks(int f) {
@@ -101,7 +102,7 @@ class BlockEventsTest {
         on(tile(), tile(Blocks.WALL, Blocks.WALL, Blocks.VASE));
         strike(hero, 1, 1);
         assertEquals(4, blocks(1));
-        hits.strikeBlocks(world, hero, StruckArea.around(new Vector3(1, 0, 3), 1));
+        hits.strikeBlocks(world, hero, StruckArea.around(new Vector3(1, 0, 3), new Sphere(1)));
         assertEquals(3, blocks(1));
         assertEquals(3, dropped.getFirst().z);
     }

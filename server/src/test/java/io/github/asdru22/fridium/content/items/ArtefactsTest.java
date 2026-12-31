@@ -161,8 +161,8 @@ class ArtefactsTest {
     void theChampionsAmuletCountsTheFoesNearItAtTheHit() {
         var hero = hero(Artefacts.CHAMPIONS_AMULET, 1);
         var near = foe(6, 100);
-        foe(8, 100);
-        foe(8.1f, 100);
+        foe(8.3f, 100);
+        foe(8.4f, 100);
         world.update(0);
         assertEquals(116, dealt(hero, Hit.Kind.MELEE), 1e-9, "two within 3 tiles");
         assertEquals(116, dealt(hero, Hit.Kind.MAGIC), 1e-9, "abilities and artefacts too");

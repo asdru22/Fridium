@@ -11,7 +11,8 @@ import java.util.List;
 
 /**
  * Server side: the strikes still to come of an attacker's last melee attack, from its weapon's {@link Combo}.
- * They hit what the first strike hit, even if it has since been pushed out of reach.
+ * They hit what the first strike hit, as long as it is still in {@link #range}. What the strikes push it away counts for
+ * them, not against them.
  */
 public final class FollowUpComponent implements ControlComponent {
     public final List<Entity> targets = new ArrayList<>();
@@ -32,6 +33,10 @@ public final class FollowUpComponent implements ControlComponent {
      */
     public float timer;
     public float knockback;
+    /**
+     * Tiles the attack reaches, from the middle of the attacker.
+     */
+    public float range;
     /**
      * The attack all its strikes are of, whatever weapon the attacker holds by now; null if it deals no damage.
      */

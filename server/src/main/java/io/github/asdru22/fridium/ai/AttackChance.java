@@ -9,7 +9,6 @@ import io.github.asdru22.fridium.components.ai.RoamComponent;
 import io.github.asdru22.fridium.components.combat.StrikeComponent;
 import io.github.asdru22.fridium.components.control.PlayerComponent;
 import io.github.asdru22.fridium.components.physics.KnockbackComponent;
-import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.physics.Collision;
 import io.github.asdru22.fridium.physics.Ground;
@@ -37,20 +36,14 @@ public final class AttackChance {
     }
 
     /**
-     * Where the hero {@code mob} chases stands, picked as {@link io.github.asdru22.fridium.systems.ai.ChaseSystem} does
+     * The hero {@code mob} chases, picked as {@link io.github.asdru22.fridium.systems.ai.ChaseSystem} does
      * among {@code targets}; null when it chases nobody, or a pet or a totem.
      */
-    public static Vector3 hero(Targeting targets, Entity mob, Vector3 pos) {
+    public static Targeting.Target hero(Targeting targets, Entity mob, Vector3 pos) {
         var aggro = mob.getComponent(AggroComponent.class).orElse(null);
-        Entity target;
-        if (aggro != null && !aggro.taunted && aggro.target != null) {
-            target = aggro.target;
-        } else {
-            var foe = targets.foe(mob, pos);
-            target = foe == null ? null : foe.entity();
-        }
-        if (target == null || !target.hasComponent(PlayerComponent.class) || !Combat.alive(target)) return null;
-        return target.getComponent(TransformComponent.class)
-            .map(t -> t.pos).orElse(null);
+        var target = aggro != null && !aggro.taunted && aggro.target != null ? targets.of(aggro.target)
+            : targets.foe(mob, pos);
+        if (target == null) return null;
+        return target.entity().hasComponent(PlayerComponent.class) && Combat.alive(target.entity()) ? target : null;
     }
 }

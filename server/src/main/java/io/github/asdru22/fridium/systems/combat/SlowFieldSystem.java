@@ -1,6 +1,5 @@
 package io.github.asdru22.fridium.systems.combat;
 
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import io.github.asdru22.fridium.ai.Targeting;
 import io.github.asdru22.fridium.combat.HitResolver;
@@ -10,9 +9,9 @@ import io.github.asdru22.fridium.components.combat.SlowFieldComponent;
 import io.github.asdru22.fridium.components.combat.SlowedComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
-import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
+import io.github.asdru22.fridium.physics.Gap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +49,7 @@ public final class SlowFieldSystem implements GameSystem {
     }
 
     private void slowFoes(Field field) {
-        targets.eachHostile(field.of.owner, field.at, field.of.radius, foe ->
+        targets.eachHostile(field.of.owner, field.at, field.of.reach, foe ->
             foe.getComponent(EffectsComponent.class).ifPresent(effects -> foe.getComponent(StatsComponent.class)
                 .ifPresent(stats -> effects.apply(stats, field.of.effect, LINGER))));
     }
@@ -63,7 +62,7 @@ public final class SlowFieldSystem implements GameSystem {
         float pace = 1;
         for (var field : fields)
             if (!HitResolver.allied(field.of.owner, shot.shooter)
-                && Vector2.dst(pos.x, pos.y, field.at.x, field.at.y) <= field.of.radius)
+                && field.of.reach.reaches(Gap.between(field.at, pos)))
                 pace = Math.min(pace, field.of.pace);
         return pace;
     }
