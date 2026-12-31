@@ -21,7 +21,6 @@ import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.BuiltRoom;
 import io.github.asdru22.fridium.server.route.Content;
@@ -169,7 +168,7 @@ class MatchesTest {
     }
 
     private int doorSeenBy(int connection) {
-        return seenBy(connection).stream().filter(e -> SentProps.is(e, Props.DOOR)).findFirst().orElseThrow().id;
+        return outbox.props(connection, Props.DOOR).getFirst().id;
     }
 
     private long heroesSeenBy(int connection) {
@@ -195,7 +194,7 @@ class MatchesTest {
         for (int c : new int[]{ANN, BOB}) if (player(c) != null && player(c).hero != null) standAt(c, f == 1 ? 2 : f - 1);
         tickSnapshots(matches);
         var input = new Protocol.Input();
-        input.held = seenBy(connection).stream().filter(e -> SentProps.is(e, Props.DOOR) && Math.round(e.f) == f)
+        input.held = outbox.props(connection, Props.DOOR).stream().filter(e -> Math.round(e.f) == f)
             .findFirst().orElseThrow().id;
         Asks.input(matches, connection, input);
         var from = matches.match();
@@ -308,7 +307,7 @@ class MatchesTest {
         standAt(ANN, 4);
         tickSnapshots(matches);
         var click = new Protocol.Interact();
-        click.id = seenBy(ANN).stream().filter(e -> SentProps.is(e, Props.NPC)).findFirst().orElseThrow().id;
+        click.id = outbox.props(ANN, Props.NPC).getFirst().id;
         matches.handle(ANN, click);
         matches.tick(Network.TICK);
         assertEquals(click.id, outbox.to(ANN, Protocol.NpcVisit.class).getLast().npc);

@@ -1,6 +1,7 @@
 package io.github.asdru22.fridium.components.net;
 
 import io.github.asdru22.fridium.content.props.PropDef;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Component;
 
 /**
@@ -25,5 +26,13 @@ public record NetKindComponent(NetKind kind, String look, float scale, String na
      */
     public static NetKindComponent of(PropDef prop, String names) {
         return new NetKindComponent(NetKind.PROP, prop.id(), 1, names);
+    }
+
+    /**
+     * Whether it is a prop that is sent only when something about it changes, and so is in no snapshot
+     * ({@link PropDef#live}).
+     */
+    public boolean settled() {
+        return kind == NetKind.PROP && !Props.get(look).live();
     }
 }

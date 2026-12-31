@@ -23,7 +23,6 @@ import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
@@ -32,7 +31,6 @@ import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -110,11 +108,10 @@ class BossCrossingTest {
         var at = door(from, to).getComponent(TransformComponent.class).orElseThrow().pos;
         for (var player : party.players().values()) if (player.hero != null)
             player.hero.getComponent(TransformComponent.class).orElseThrow().pos.set(at);
-        outbox.clear();
-        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) matches.tick(Network.TICK);
+        matches.tick(Network.TICK);
         var input = new Protocol.Input();
-        input.held = Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> SentProps.is(e, Props.DOOR) && Math.hypot(e.f - at.x, e.g - at.y) < 0.5).findFirst().orElseThrow().id;
+        input.held = outbox.props(ANN, Props.DOOR).stream()
+            .filter(e -> Math.hypot(e.f - at.x, e.g - at.y) < 0.5).findFirst().orElseThrow().id;
         Asks.input(matches, ANN, input);
         for (int i = 0; i < 2 * Network.TICK_RATE && matches.match() == from; i++) {
             // The fight is not what is tested: nobody dies on the way out.
@@ -305,13 +302,11 @@ class BossCrossingTest {
     }
 
     /**
-     * NPCs in what Ann is sent now.
+     * How many NPCs Ann is told of.
      */
     private long npcsSeen() {
-        outbox.clear();
-        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) matches.tick(Network.TICK);
-        return Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> SentProps.is(e, Props.NPC)).count();
+        matches.tick(Network.TICK);
+        return outbox.props(ANN, Props.NPC).size();
     }
 
     /**

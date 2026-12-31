@@ -5,8 +5,8 @@ import io.github.asdru22.fridium.ecs.Component;
 import java.util.List;
 
 /**
- * Client side, on a door's replica: the names of the players it waits for, empty when it is open, as the newest drawn
- * snapshot says.
+ * Client side, on a door's replica: the names of the players it waits for, empty when it is open, as the server
+ * last said at the tick being drawn.
  */
 public final class DoorStateComponent implements Component {
     public List<String> waiting = List.of();

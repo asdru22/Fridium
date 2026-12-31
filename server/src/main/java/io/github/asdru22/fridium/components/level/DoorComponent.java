@@ -18,7 +18,7 @@ public final class DoorComponent implements Component {
      */
     public final RoomId to;
     /**
-     * How it looks, as its exit's way says; sent as the replica's look ({@code EntityState.look}).
+     * How it looks, as its exit's way says; sent as what the door names ({@code PropState.names}).
      */
     public final DoorLook look;
     /**

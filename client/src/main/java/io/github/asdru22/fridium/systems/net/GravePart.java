@@ -4,7 +4,6 @@ import io.github.asdru22.fridium.components.render.LightBeamComponent;
 import io.github.asdru22.fridium.content.props.PropDef;
 import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.MapMark;
 
 /**
@@ -21,7 +20,7 @@ final class GravePart implements PropPart {
     private static final float STONE_X = 6, STONE_Y = 2;
 
     @Override
-    public void add(Entity e, PropDef def, Protocol.EntityState s) {
+    public void add(Entity e, PropDef def, String names) {
         e.addComponent(LightBeamComponent.class,
             new LightBeamComponent(MapMark.prop(def.mark()).color(), BEAM_HEIGHT, STONE_X, STONE_Y));
     }

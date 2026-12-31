@@ -33,7 +33,6 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.looks.*;
 import io.github.asdru22.fridium.net.MessageHandlers;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.sounds.SoundRef;
 import io.github.asdru22.fridium.sounds.Sounds;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.net.sync.StateFields;
@@ -53,7 +52,7 @@ import java.util.random.RandomGenerator;
  * it follows the newest snapshot, and its position comes from {@link PredictionSystem}, fed through its
  * {@link PredictionComponent}. The {@link Protocol.GameSummary} that ends a game goes to whoever shows it, and a {@link Protocol.LevelData}
  * that moves the party to another level to whoever plays it, leaving the messages after either unread. Tiles of the level
- * that change go to {@link LevelSync}. Add it first.
+ * that change go to {@link LevelSync}, and props that are in no snapshot to {@link PropSync}. Add it first.
  */
 public final class NetSyncSystem implements GameSystem {
     /**
@@ -73,6 +72,7 @@ public final class NetSyncSystem implements GameSystem {
     private final IntMap<Entity> replicas = new IntMap<>();
     private final SnapshotTimeline timeline;
     private final LevelSync levels;
+    private final PropSync props;
     private final Array<Protocol.HitEvent> pendingHits = new Array<>();
     private final Array<Protocol.HealEvent> pendingHeals = new Array<>();
     private final Array<Protocol.Impact> pendingImpacts = new Array<>();
@@ -141,6 +141,7 @@ public final class NetSyncSystem implements GameSystem {
         this.xp = xp;
         this.arrows = sprites.projectiles();
         this.factory = new ReplicaFactory(sprites, rng);
+        this.props = new PropSync(factory::spawn);
         this.rng = rng;
         handlers = new MessageHandlers<World>()
             .on(Protocol.Welcome.class, (world, m) -> {
@@ -149,6 +150,8 @@ public final class NetSyncSystem implements GameSystem {
             })
             .on(Protocol.Snapshot.class, (world, m) -> timeline.add(m))
             .on(Protocol.TileChanged.class, (world, m) -> levels.received(m))
+            .on(Protocol.PropState.class, props::received)
+            .on(Protocol.PropGone.class, props::received)
             .on(Protocol.HitEvent.class, (world, m) -> pendingHits.add(m))
             .on(Protocol.HealEvent.class, (world, m) -> pendingHeals.add(m))
             .on(Protocol.Impact.class, (world, m) -> pendingImpacts.add(m))
@@ -205,6 +208,7 @@ public final class NetSyncSystem implements GameSystem {
 
         float drawn = timeline.renderTick();
         levels.show(world, drawn);
+        props.show(world, drawn);
         while (!pendingHits.isEmpty() && pendingHits.first().tick <= drawn) showHit(world, pendingHits.removeIndex(0));
         while (!pendingHeals.isEmpty() && pendingHeals.first().tick <= drawn)
             showHeal(world, pendingHeals.removeIndex(0));
@@ -233,7 +237,7 @@ public final class NetSyncSystem implements GameSystem {
             var e = replicas.get(s.id);
             if (e == null) {
                 replicas.put(s.id, e = factory.spawn(world, s, heroId));
-                if (populated) playAt(world, factory.arrival(s.kind, s.look), e);
+                if (populated) WorldSound.playAt(world, factory.arrival(s.kind, s.look), e);
             }
             follow(world, e, before.get(s.id, s), s, alpha, delta);
         }
@@ -244,19 +248,11 @@ public final class NetSyncSystem implements GameSystem {
             var entry = entries.next();
             if (present.contains(entry.key)) continue;
             entry.value.getComponent(ReplicaComponent.class)
-                .ifPresent(r -> playAt(world, factory.departure(r.kind, r.look), entry.value));
+                .ifPresent(r -> WorldSound.playAt(world, factory.departure(r.kind, r.look), entry.value));
             world.despawn(entry.value);
             entries.remove();
         }
         populated = true;
-    }
-
-    /**
-     * Plays {@code sound}, nothing if null, where {@code e} is.
-     */
-    private static void playAt(World world, SoundRef sound, Entity e) {
-        if (sound == null) return;
-        e.getComponent(TransformComponent.class).ifPresent(t -> WorldSound.play(world, sound, t.pos));
     }
 
     private void follow(World world, Entity e, Protocol.EntityState a, Protocol.EntityState drawn, float alpha, float delta) {
@@ -349,7 +345,7 @@ public final class NetSyncSystem implements GameSystem {
     private void showHeal(World world, Protocol.HealEvent h) {
         replica(h.targetId).ifPresent(target -> {
             if (h.amount > 0) DamagePopups.showHeal(world, target, h.amount);
-            playAt(world, Sounds.LIFE_HEAL, target);
+            WorldSound.playAt(world, Sounds.LIFE_HEAL, target);
         });
     }
 
@@ -374,7 +370,7 @@ public final class NetSyncSystem implements GameSystem {
         ownHero().ifPresentOrElse(
             hero -> {
                 XpDust.spawn(world, new Vector3(x.f, x.g, x.h), x.amount, hero, rng, landed);
-                playAt(world, Sounds.LOOT_XP, hero);
+                WorldSound.playAt(world, Sounds.LOOT_XP, hero);
             },
             () -> landed.accept(x.amount));
     }
@@ -396,7 +392,7 @@ public final class NetSyncSystem implements GameSystem {
             world.despawn(taken);
             return;
         }
-        playAt(world, Sounds.LOOT_ITEM, taken);
+        WorldSound.playAt(world, Sounds.LOOT_ITEM, taken);
         flyToHero(taken, hero.get());
     }
 
@@ -417,7 +413,7 @@ public final class NetSyncSystem implements GameSystem {
         var pile = m.id < 0 ? null : replicas.remove(m.id);
         if (pile == null) return;
         pickedUp.add(m.id);
-        playAt(world, Sounds.LOOT_COINS, pile);
+        WorldSound.playAt(world, Sounds.LOOT_COINS, pile);
         pile.removeComponent(ReplicaComponent.class);
         pile.removeComponent(ShadowComponent.class);
         pile.getComponent(VisualComponent.class).ifPresent(v -> pile.addComponent(VisualComponent.class,
@@ -450,7 +446,7 @@ public final class NetSyncSystem implements GameSystem {
      * The sound of something the player tried and may not do.
      */
     private void refused(World world) {
-        ownHero().ifPresent(hero -> playAt(world, Sounds.UI_REFUSED, hero));
+        ownHero().ifPresent(hero -> WorldSound.playAt(world, Sounds.UI_REFUSED, hero));
     }
 
     /**

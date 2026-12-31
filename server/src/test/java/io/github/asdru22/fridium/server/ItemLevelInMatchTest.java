@@ -14,7 +14,6 @@ import io.github.asdru22.fridium.items.Rarity;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
@@ -25,7 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
-import java.util.function.Predicate;
+import java.util.function.IntSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -71,12 +70,11 @@ class ItemLevelInMatchTest {
         return found;
     }
 
-    private void click(Match match, Predicate<Protocol.EntityState> wanted) {
+    private void click(Match match, IntSupplier wanted) {
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
         var interact = new Protocol.Interact();
-        interact.id = Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
-            .filter(wanted).findFirst().orElseThrow().id;
+        interact.id = wanted.getAsInt();
         match.handle(ANN, interact);
         match.tick(Network.TICK);
     }
@@ -87,7 +85,7 @@ class ItemLevelInMatchTest {
             var party = fresh();
             var match = match(party, depth);
             assertEquals(List.of(depth), floor(match).stream().map(ItemInstance::level).toList(), "the one placed");
-            click(match, e -> SentProps.is(e, Props.CHEST));
+            click(match, () -> outbox.props(ANN, Props.CHEST).getFirst().id);
             assertEquals(2, floor(match).size());
 
             // One orc in 12 or so drops something.
@@ -112,7 +110,8 @@ class ItemLevelInMatchTest {
         var party = fresh();
         var match = match(party, 5);
         for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
-        click(match, e -> e.kind == NetKind.ITEM);
+        click(match, () -> Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
+            .filter(e -> e.kind == NetKind.ITEM).findFirst().orElseThrow().id);
         var sheet = party.players().get(ANN).sheet;
         var item = sheet.inventory().get(0).orElseThrow();
         assertEquals(5, item.level());

@@ -24,9 +24,11 @@ import java.util.Objects;
  * @param arrival   heard where one appears during play; null for nothing
  * @param departure heard where one was when it is gone from a player's view; null for nothing
  * @param placing   how maps place it; null for one that only the game puts down, such as a grave
+ * @param live      whether something about it changes all the time, such as its health, so that every snapshot has it;
+ *                  any other is sent once, and again only when something about it changes
  */
 public record PropDef(String id, PropLook look, int shadow, boolean upright, Reach.Range reach, Hold hold, int mark,
-                      SoundRef arrival, SoundRef departure, Placing placing) {
+                      SoundRef arrival, SoundRef departure, Placing placing, boolean live) {
     /**
      * How a prop is held to use it.
      *

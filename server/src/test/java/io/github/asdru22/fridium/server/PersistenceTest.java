@@ -39,7 +39,6 @@ import io.github.asdru22.fridium.level.MapFiles;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.save.GameSave.SavedRoomId;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
@@ -140,6 +139,14 @@ class PersistenceTest {
             .filter(wanted).findFirst().orElse(null);
     }
 
+    /**
+     * The chest {@code connection} is told of, null for none.
+     */
+    private Protocol.PropState chestSeen(Match match, int connection) {
+        match.tick(Network.TICK);
+        return outbox.props(connection, Props.CHEST).stream().findFirst().orElse(null);
+    }
+
     private static void interact(Match match, int connection, int id) {
         var interact = new Protocol.Interact();
         interact.id = id;
@@ -207,14 +214,14 @@ class PersistenceTest {
         var match = match(party, "#####", "#PC.#", "#####");
         match.enter(ANN, party.players().get(ANN));
         match.enter(BOB, party.players().get(BOB));
-        interact(match, ANN, seen(match, ANN, e -> SentProps.is(e, Props.CHEST)).id);
-        assertNull(seen(match, ANN, e -> SentProps.is(e, Props.CHEST)));
+        interact(match, ANN, chestSeen(match, ANN).id);
+        assertNull(chestSeen(match, ANN));
 
         var ann = match.leave(ANN).orElseThrow();
         match.enter(ANN_AGAIN, ann);
-        assertNull(seen(match, ANN_AGAIN, e -> SentProps.is(e, Props.CHEST)), "no second roll for rejoining");
-        assertNotNull(seen(match, BOB, e -> SentProps.is(e, Props.CHEST)));
-        assertNull(seen(entered(reloaded(party), ANN, "#####", "#PC.#", "#####"), ANN, e -> SentProps.is(e, Props.CHEST)));
+        assertNull(chestSeen(match, ANN_AGAIN), "no second roll for rejoining");
+        assertNotNull(chestSeen(match, BOB));
+        assertNull(chestSeen(entered(reloaded(party), ANN, "#####", "#PC.#", "#####"), ANN));
     }
 
     /**
@@ -241,7 +248,7 @@ class PersistenceTest {
         var match = match(party, rows);
         match.enter(ANN, party.players().get(ANN));
         match.enter(BOB, party.players().get(BOB));
-        interact(match, ANN, seen(match, ANN, e -> SentProps.is(e, Props.CHEST)).id);
+        interact(match, ANN, chestSeen(match, ANN).id);
         var mobs = mobs(match);
         assertEquals(2, mobs.size());
         mobs.get(0).getComponent(HealthComponent.class).orElseThrow().hurt(Double.MAX_VALUE);
@@ -274,8 +281,8 @@ class PersistenceTest {
         assertEquals(0.4, restored.current() / restored.max(), 1e-9, "as hurt as it was");
         again.enter(ANN, back.players().get(ANN));
         again.enter(BOB, back.players().get(BOB));
-        assertNull(seen(again, ANN, e -> SentProps.is(e, Props.CHEST)), "the chest stays opened for Ann");
-        assertNotNull(seen(again, BOB, e -> SentProps.is(e, Props.CHEST)));
+        assertNull(chestSeen(again, ANN), "the chest stays opened for Ann");
+        assertNotNull(chestSeen(again, BOB));
         assertEquals(annItems + 1, seenCount(again, ANN, NetKind.ITEM), "her loot and the public item");
         assertEquals(annCoins + 1, seenCount(again, ANN, NetKind.COIN));
         assertEquals(bobItems + 2, seenCount(again, BOB, NetKind.ITEM), "his own item and the public one");
@@ -428,7 +435,7 @@ class PersistenceTest {
      * Opens the chest of {@code match} as Ann; the ids of what came out.
      */
     private List<String> chestLoot(Match match) {
-        interact(match, ANN, seen(match, ANN, e -> SentProps.is(e, Props.CHEST)).id);
+        interact(match, ANN, chestSeen(match, ANN).id);
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
         return Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)

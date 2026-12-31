@@ -17,7 +17,6 @@ public final class StateFields {
         new EffectsField(),
         new UnkillableField(),
         new CooldownsField(),
-        new DoorField(),
         new HoldField(),
         new CoinAmountField(),
         new MovementField(),
@@ -32,8 +31,7 @@ public final class StateFields {
         new SlamField(),
         new BossField(),
         new AreaField(),
-        new DomeField(),
-        new ShutField());
+        new DomeField());
 
     private StateFields() {
     }

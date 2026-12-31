@@ -28,7 +28,6 @@ import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.start.HeroStart;
@@ -506,15 +505,10 @@ class MatchTest {
     }
 
     /**
-     * Network id of the door in the newest snapshots.
+     * The door, as {@link #ME} was told last.
      */
-    private Protocol.EntityState door() {
-        Protocol.EntityState door = null;
-        for (int to : new int[]{RecordingOutbox.ALL, ME})
-            for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
-                for (var e : snapshot.entities) if (SentProps.is(e, Props.DOOR)) door = e;
-        assertNotNull(door, "door in no snapshot");
-        return door;
+    private Protocol.PropState door() {
+        return outbox.props(ME, Props.DOOR).getFirst();
     }
 
     /**
@@ -608,17 +602,10 @@ class MatchTest {
     }
 
     /**
-     * The newest state of the entity of kind {@code kind} in the snapshots {@link #ME} got, or null if the newest
-     * snapshot has none.
+     * The {@code prop} that stands in the level as {@link #ME} was told last, or null if there is none.
      */
-    private Protocol.EntityState newest(PropDef prop) {
-        Protocol.Snapshot last = null;
-        for (int to : new int[]{RecordingOutbox.ALL, ME})
-            for (var snapshot : outbox.to(to, Protocol.Snapshot.class))
-                if (last == null || snapshot.tick > last.tick) last = snapshot;
-        assertNotNull(last, "no snapshot");
-        for (var e : last.entities) if (SentProps.is(e, prop)) return e;
-        return null;
+    private Protocol.PropState newest(PropDef prop) {
+        return outbox.props(ME, prop).stream().findFirst().orElse(null);
     }
 
     @Test

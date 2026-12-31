@@ -14,7 +14,6 @@ import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.BuiltRoom;
 import io.github.asdru22.fridium.server.route.Content;
@@ -23,7 +22,6 @@ import io.github.asdru22.fridium.server.save.GameSave;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
@@ -203,11 +201,13 @@ class LevelChangeInMatchTest {
         assertEquals(1, at.z);
 
         party.players().get(BOB).hero.getComponent(TransformComponent.class).orElseThrow().pos.set(3, 1, 1);
+        assertEquals(3, outbox.props(BOB, Props.GRAVE).getFirst().h);
         outbox.clear();
         for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
+        assertEquals(1, outbox.to(BOB, Protocol.PropState.class).size(), "told once that it came down");
+        assertEquals(1, outbox.props(BOB, Props.GRAVE).getFirst().h);
         var hold = new Protocol.Input();
-        hold.held = Arrays.stream(outbox.to(BOB, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> SentProps.is(e, Props.GRAVE)).findFirst().orElseThrow().id;
+        hold.held = outbox.props(BOB, Props.GRAVE).getFirst().id;
         Asks.input(match, BOB, hold);
         for (int i = 0; i < 6 * Network.TICK_RATE && ann.dead(); i++) match.tick(Network.TICK);
         assertFalse(ann.dead());
@@ -263,10 +263,9 @@ class LevelChangeInMatchTest {
         from.world().each(PlacedComponent.class, HealthComponent.class,
             (mob, health) -> health.hurt(Double.MAX_VALUE));
         party.players().get(ANN).hero.getComponent(TransformComponent.class).orElseThrow().pos.set(f - 1, 1, 1);
-        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) matches.tick(Network.TICK);
+        matches.tick(Network.TICK);
         var hold = new Protocol.Input();
-        hold.held = Arrays.stream(outbox.to(ANN, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> SentProps.is(e, Props.DOOR) && Math.round(e.f) == f).findFirst().orElseThrow().id;
+        hold.held = outbox.props(ANN, Props.DOOR).stream().filter(e -> Math.round(e.f) == f).findFirst().orElseThrow().id;
         Asks.input(matches, ANN, hold);
         for (int i = 0; i < 2 * Network.TICK_RATE && matches.match() == from; i++) matches.tick(Network.TICK);
         assertNotSame(from, matches.match(), "through the door at " + f);

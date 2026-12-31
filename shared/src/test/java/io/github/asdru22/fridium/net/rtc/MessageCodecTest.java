@@ -58,6 +58,35 @@ class MessageCodecTest {
     }
 
     @Test
+    void aPropComesBackAsItIsAndTheHostTakesNone() {
+        var state = new Protocol.PropState();
+        state.tick = 12;
+        state.standing = true;
+        state.id = 300;
+        state.prop = "door";
+        state.waiting = new String[]{"Bob", "Zo\u00eb"};
+        state.shut = true;
+        var bytes = new MessageCodec(Object.class).encode(state);
+        var read = (Protocol.PropState) new MessageCodec(Object.class).decode(bytes, 0);
+        assertEquals(12, read.tick);
+        assertTrue(read.standing);
+        assertEquals(300, read.id);
+        assertEquals("door", read.prop);
+        assertNull(read.names);
+        assertArrayEquals(state.waiting, read.waiting);
+        assertTrue(read.shut);
+        assertThrows(KryoException.class, () -> new MessageCodec(FromClient.class).decode(bytes, 0));
+
+        var gone = new Protocol.PropGone();
+        gone.tick = 13;
+        gone.id = 300;
+        var readGone = (Protocol.PropGone) new MessageCodec(Object.class)
+            .decode(new MessageCodec(Object.class).encode(gone), 0);
+        assertEquals(13, readGone.tick);
+        assertEquals(300, readGone.id);
+    }
+
+    @Test
     void aStockKeepsTheGapsOfWhatWasSold() {
         var stock = new Protocol.StockState();
         stock.npc = 300;

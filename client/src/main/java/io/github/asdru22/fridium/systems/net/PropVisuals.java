@@ -1,9 +1,12 @@
 package io.github.asdru22.fridium.systems.net;
 
 import io.github.asdru22.fridium.Iso;
+import io.github.asdru22.fridium.components.audio.ActorSoundsComponent;
+import io.github.asdru22.fridium.components.combat.HealthComponent;
 import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.physics.GroundDepthComponent;
 import io.github.asdru22.fridium.components.render.*;
+import io.github.asdru22.fridium.content.ActorSounds;
 import io.github.asdru22.fridium.content.props.PropDef;
 import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
@@ -12,14 +15,15 @@ import io.github.asdru22.fridium.looks.PropSprites;
 import io.github.asdru22.fridium.looks.UiSprites;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.render.MapMark;
+import io.github.asdru22.fridium.render.TeamLooks;
 import io.github.asdru22.fridium.sounds.SoundRef;
 
 import java.util.Map;
 
 /**
  * {@link NetKind#PROP}: anything standing in the level that a {@link PropDef} describes, drawn, hovered and heard as it
- * says, with how far it reaches shown on the floor or as a dome if the server sent that. What only one prop has is its
- * {@link PropPart}, so a new prop needs nothing here unless it has something no other does.
+ * says, whether snapshots have it or {@link PropSync} keeps it. What only one prop has is its {@link PropPart}, so a new
+ * prop needs nothing here unless it has something no other does.
  */
 final class PropVisuals implements ReplicaVisuals {
     private final PropSprites sprites;
@@ -30,13 +34,28 @@ final class PropVisuals implements ReplicaVisuals {
         this.sprites = sprites;
         this.ui = ui;
         parts = Map.of(Props.DOOR, new DoorPart(sprites, ui), Props.CAMPFIRE, new AshesPart(),
-            Props.NPC, new NpcPart(), Props.GRAVE, new GravePart(), Props.TOTEM, new TotemPart());
+            Props.NPC, new NpcPart(), Props.GRAVE, new GravePart());
     }
 
+    /**
+     * One that snapshots have ({@link PropDef#live}): with how far it reaches shown on the floor or as a dome, if the
+     * server sent that, and with a bar in its team's colour if it has health.
+     */
     @Override
     public void build(World world, Entity e, Protocol.EntityState s, boolean own) {
-        var def = Props.get(s.look);
-        var picture = def.look().of(s.names);
+        build(e, Props.get(s.look), s.names);
+        if (s.radius > 0) e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent());
+        if (s.domeRadius > 0) e.addComponent(DomeIndicatorComponent.class, new DomeIndicatorComponent());
+        if (s.maxHealth > 0) e.addComponent(HealthComponent.class, new HealthComponent(s.maxHealth))
+            .addComponent(ActorSoundsComponent.class, new ActorSoundsComponent(ActorSounds.OBJECT))
+            .addComponent(OverheadBarComponent.class, new OverheadBarComponent(TeamLooks.health(s.team)));
+    }
+
+    /**
+     * Adds to the new replica {@code e} what a {@code def} naming {@code names}, null for nothing, is drawn with.
+     */
+    void build(Entity e, PropDef def, String names) {
+        var picture = def.look().of(names);
         var drawn = sprites.animation(picture);
         e.addComponent(VisualComponent.class, picture.character()
             ? VisualComponent.outlined(drawn, VisualComponent.ACTOR) : VisualComponent.of(drawn, VisualComponent.ACTOR));
@@ -46,10 +65,8 @@ final class PropVisuals implements ReplicaVisuals {
         if (def.reach() != null) e.addComponent(HoverTargetComponent.class, new HoverTargetComponent(def.reach()));
         if (def.hold() != null)
             e.addComponent(HoldToUseComponent.class, new HoldToUseComponent(ui.cursor(def.hold().cursor())));
-        if (s.radius > 0) e.addComponent(AreaIndicatorComponent.class, new AreaIndicatorComponent());
-        if (s.domeRadius > 0) e.addComponent(DomeIndicatorComponent.class, new DomeIndicatorComponent());
         var part = parts.get(def);
-        if (part != null) part.add(e, def, s);
+        if (part != null) part.add(e, def, names);
     }
 
     @Override

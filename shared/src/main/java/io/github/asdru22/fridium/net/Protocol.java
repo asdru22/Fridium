@@ -228,7 +228,72 @@ public final class Protocol {
     }
 
     /**
-     * Server to clients: the state of every networked entity at one server tick.
+     * Server to client: a prop stands in the level, or something about it changed. Each client is told of every prop it
+     * may see once, after its {@link LevelData}, and again only when what this says of one is no longer so. Props that
+     * change all the time are in the {@link Snapshot}s instead
+     * ({@link io.github.asdru22.fridium.content.props.PropDef#live}).
+     */
+    public static final class PropState {
+        /**
+         * Server tick it came or changed on, so clients show it when they draw that tick.
+         */
+        public int tick;
+        /**
+         * It stood there before the client came: it is shown at once, and nothing is heard.
+         */
+        public boolean standing;
+        /**
+         * Its network id, as {@link EntityState#id}. What has that id never becomes another {@link #prop} and never
+         * names anything else.
+         */
+        public int id;
+        /**
+         * Id of its {@link io.github.asdru22.fridium.content.props.PropDef}.
+         */
+        public String prop;
+        /**
+         * What it names, which may decide how it looks: the {@link io.github.asdru22.fridium.content.props.DoorLook} of
+         * a door, the id of the NPC it is, the player whose grave it is,
+         * {@link io.github.asdru22.fridium.content.props.Props#ASHES} for a campfire that burnt out. Null for one that
+         * names nothing.
+         */
+        public String names;
+        public float f, g, h;
+        /**
+         * As {@link EntityState#facing}; 0 for one that looks the same from everywhere.
+         */
+        public byte facing;
+        /**
+         * For a door: names of the players it waits for, empty when it is open; null for anything else.
+         */
+        public String[] waiting;
+        /**
+         * For a door: a fight keeps it shut.
+         */
+        public boolean shut;
+        /**
+         * The circle on the floor around it, as {@link EntityState#radius}; 0 radius without one.
+         */
+        public float radius;
+        public int areaOutline, areaFill;
+        public boolean areaPulse;
+    }
+
+    /**
+     * Server to client: a prop it was told of ({@link PropState}) is gone, for this client at least, as a chest its
+     * player opened.
+     */
+    public static final class PropGone {
+        /**
+         * Server tick it went on, so clients take it away when they draw that tick.
+         */
+        public int tick;
+        public int id;
+    }
+
+    /**
+     * Server to clients: the state of every networked entity at one server tick, but for the props in
+     * {@link PropState}s.
      */
     public static final class Snapshot implements Fleeting {
         public int tick;
@@ -247,10 +312,8 @@ public final class Protocol {
          */
         public String look;
         /**
-         * For a prop ({@link NetKind#PROP}): what it names, which may decide how it looks: the
-         * {@link io.github.asdru22.fridium.content.props.DoorLook} of a door, the id of the NPC or totem it is, the player
-         * whose grave it is, {@link io.github.asdru22.fridium.content.props.Props#ASHES} for a campfire that burnt out.
-         * Null for one that names nothing, and for all else.
+         * For a prop ({@link NetKind#PROP}): what it names, such as the id of the totem it is. Null for one that names
+         * nothing, and for all else.
          */
         public String names;
         /**
@@ -367,14 +430,6 @@ public final class Protocol {
          * ground, so its client replays its inputs with as many left as the server had.
          */
         public int airJumps, airJumpsUsed;
-        /**
-         * For a door: names of the players it waits for, empty when it is open; null for anything else.
-         */
-        public String[] waiting;
-        /**
-         * For a door: a fight keeps it shut ({@link io.github.asdru22.fridium.components.level.DoorComponent#shut}).
-         */
-        public boolean shut;
         /**
          * For a pile of coins: how many it is worth; 0 for anything else.
          */

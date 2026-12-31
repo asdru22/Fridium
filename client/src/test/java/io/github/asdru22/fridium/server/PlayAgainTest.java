@@ -4,7 +4,6 @@ import io.github.asdru22.fridium.client.GameClient;
 import io.github.asdru22.fridium.content.level.Level;
 import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.net.Protocol;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.net.WireVersion;
 import io.github.asdru22.fridium.net.kryo.KryoAcceptor;
 import io.github.asdru22.fridium.net.kryo.KryoConnector;
@@ -22,7 +21,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,8 +47,7 @@ class PlayAgainTest {
         start(ann, bob);
         die(ann);
         // Its grave stands once the body is gone: from then on it stays dead when its player leaves.
-        next(ann, Protocol.Snapshot.class,
-            snapshot -> Stream.of(snapshot.entities).anyMatch(entity -> SentProps.is(entity, Props.GRAVE)));
+        next(ann, Protocol.PropState.class, state -> Props.GRAVE.id().equals(state.prop));
         ann.dispose();
         next(bob, Protocol.RoomState.class, room -> room.names.length == 1);
         ann = joined("ann");

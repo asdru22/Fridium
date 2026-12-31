@@ -21,7 +21,7 @@ Where to look, and which functions to call, to add each kind of content. Rules b
   `Enchantments.get`, `Blocks.byId`) exist only to turn a network or save id back into the constant.
 - Content may use components, never systems, screens, client, server or drawing classes (`ContentTest` checks).
 - Behaviour is never a `switch` on kind: a new behaviour is a new class implementing an interface
-  (`Ability`, `ArtefactAction`, `TotemAction`, `Perk`, `ProjectileLook`) held by the def.
+  (`Ability`, `ArtefactAction`, `TotemAction`, `Perk`, `ProjectileLook`, `BlockBehaviour`) held by the def.
 - After adding anything, run `./gradlew test --parallel`: `ContentTest` walks every constant and fills every description.
 
 ## Shared pieces
@@ -287,6 +287,45 @@ style is missing).
 4. Sprites: `characters/<look>`, `ui/cursor_<hero>`, `inventory/weapon_<hero>`. Text `hero.<class>`.
 5. Starting kit: `server/start/HeroStart.basic`; presets in `server/start/Presets`.
 
+## Props
+
+What stands in a level without being a character, loot or a block: chest, door, campfire, NPC, grave, keg, totem. Holder
+`content/props/Props`.
+
+```java
+PropDef.builder(id)
+    .sprite(Sprites.PROPS_X)        // or .look(PropLook); one of the two is required
+    .shadow(pixels)                 // default none
+    .upright()                      // sorted among actors, not as a flat thing on the floor
+    .reach(tiles, height)           // a hero uses it from there; default: the cursor does nothing with it
+    .hold(seconds, Sprites.UI_CURSOR_X) // used by holding the button, needs a reach; default by a click, if at all
+    .mark(0xRRGGBBAA)               // dot on the minimap, default none
+    .arrival(Sounds.X).departure(Sounds.X) // heard as it appears during play and as it goes, default nothing
+    .placed([Ref[, fallback]])      // maps place it, naming a Ref; .placedTurned(Ref) also turns it
+    .live()                         // something about it changes all the time, as a totem's health
+    .register();
+```
+
+1. Look: one that depends on what the prop names is `PropLook.ofNamed(all, named, picture)`, as an NPC's, or a class of its own, as
+   `CampfireLook`. A `PropPicture` is `still`, a `strip` of frames or a `character`.
+2. Spawn (server): a class in `entities/` (examples `Chest`, `Campfire`), whose entity has a `TransformComponent` and
+   `NetKindComponent.of(Props.X, names)`. A `VisibilityComponent` says who may see it, as a chest is gone only for who opened it.
+3. One that maps place: a line in `server/PropSpawners`, which refuses to load without it. The creative mode offers it by
+   itself. A new kind of thing to name is a constant in `content/level/Ref`.
+4. Used by holding: `new HoldableComponent(Props.X, rule)` with a `components/hold/HoldRule` (examples `CampfireRule`,
+   `DoorRule`, both in `entities/`). What a finished hold does is started in `Match`, by the component of the held thing.
+   Used by a click: a system of its own, as `systems/inventory/ChestSystem`, told of the click by
+   `server/HeroRequests.interact`.
+5. Drawn with something no other prop has, as the door's lock: a `PropPart` in `systems/net/` (`client/`), mapped in
+   `PropVisuals`.
+
+Sending it takes nothing more: `PropSender` compares each prop with what every client was told, and sends it once and then
+only as it changes. A value that is not sent yet needs a field in `Protocol.PropState`, one in `PropSender.Told` and a line in
+`PropSync.update`. Only a `live` one is in every snapshot instead, so leave `.live()` out unless something changes all the time.
+
+A prop has no name in the bundle; what it names may have one (`npc.<id>.name`). Checked by `PropsTest`, `PropSpawnersTest` and
+`PropToolTest`.
+
 ## Level pieces
 
 - Blocks: `content/blocks/Blocks`, `BlockDef.of(id, sprite, height, Trait...)` (`HIDDEN`, `AIR`, `SEE_THROUGH`, `SCATTERED`), with a
@@ -302,6 +341,7 @@ style is missing).
   (`BlockStateTest` checks they exist).
 - Decorations, such as a bush: a block of height 0 with `BlockShape.NONE` (`Blocks.plant`). It lies on top of a stack and
   nobody bumps into it. Terrain grows it with `.deco(...)`.
+- Things that stand on the floor and are used, such as a chest, are no blocks: see "Props".
 - Maps: build in creative mode; saved under `assets/maps/`. See `docs/claude/creative.md`.
 
 ## Checklist
@@ -309,7 +349,7 @@ style is missing).
 1. Sprite PNG under `sprites/...` (or `Sprites.MISSING_*`).
 2. Sounds for a hero, enemy or pet (`.sounds(...)`, required).
 3. Constant via the def's builder (`.register()`) or factory in the holder class.
-4. Behaviour class if new (ability, artefact action, totem action, perk, projectile look).
-5. Hook it up: loot table, skill node, hero tree, map, ability.
+4. Behaviour class if new (ability, artefact action, totem action, perk, projectile look, block behaviour).
+5. Hook it up: loot table, skill node, hero tree, map, ability, prop spawner.
 6. Strings in `assets/i18n/strings.properties`, placeholders matching `args`.
 7. `./gradlew test --parallel`.

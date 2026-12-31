@@ -5,7 +5,6 @@ import io.github.asdru22.fridium.content.npcs.Npcs;
 import io.github.asdru22.fridium.content.props.PropDef;
 import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
-import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.text.Text;
 
 /**
@@ -13,7 +12,7 @@ import io.github.asdru22.fridium.text.Text;
  */
 final class NpcPart implements PropPart {
     @Override
-    public void add(Entity e, PropDef def, Protocol.EntityState s) {
-        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.npc(Npcs.get(s.names))));
+    public void add(Entity e, PropDef def, String names) {
+        e.addComponent(ItemLabelComponent.class, new ItemLabelComponent(Text.npc(Npcs.get(names))));
     }
 }

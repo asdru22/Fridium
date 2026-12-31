@@ -35,7 +35,8 @@ import java.util.function.Predicate;
  * Server side: tells clients what happened this tick. Gives a {@link NetIdComponent} to every new entity with a
  * {@link NetKindComponent}, sends each hit in a {@link HitsTakenComponent} and heal in a {@link HealsTakenComponent} to every
  * client, telling each whether its player has a part in it, and each combo result to its player, and every {@link Network#SNAPSHOT_EVERY} ticks sends a {@link Protocol.Snapshot} of all networked entities,
- * each client only those its {@link VisibilityComponent} lets it see.
+ * each client only those its {@link VisibilityComponent} lets it see. Props that seldom change are in no snapshot:
+ * {@link PropSender} tells of them, just before.
  * Add it last, so snapshots show the finished tick.
  */
 public final class SnapshotSystem implements GameSystem {
@@ -44,11 +45,13 @@ public final class SnapshotSystem implements GameSystem {
      * The networked entities of this tick's snapshot, each with who may see it.
      */
     private final List<Sent> sent = new ArrayList<>();
+    private final PropSender props;
     private int tick;
     private int nextId = 1;
 
     public SnapshotSystem(Outbox outbox) {
         this.outbox = outbox;
+        props = new PropSender(outbox);
     }
 
     private static Protocol.EntityState state(Entity e, NetIdComponent id, NetKindComponent kind, TransformComponent t) {
@@ -94,6 +97,14 @@ public final class SnapshotSystem implements GameSystem {
     }
 
     /**
+     * The client of {@code connection} was just sent the level, with nothing standing in it: the next update tells it of
+     * every prop again.
+     */
+    public void entered(int connection) {
+        props.forget(connection);
+    }
+
+    /**
      * The tick being run, as this system stamps it on what it sends when it runs, last in the tick. For messages other
      * systems send during the tick, so clients show them at the same moment as the snapshot.
      */
@@ -107,6 +118,8 @@ public final class SnapshotSystem implements GameSystem {
         world.eachEntity(NetKindComponent.class, (e, k) -> {
             if (!e.hasComponent(NetIdComponent.class)) assignId(e);
         });
+        // First, so that over TCP a client has the props before it draws its first snapshot.
+        props.send(world, tick);
         sendEvents(world);
         // From the first tick on, so a new level shows at once.
         if ((tick - 1) % Network.SNAPSHOT_EVERY == 0) sendSnapshot(world);
@@ -174,12 +187,14 @@ public final class SnapshotSystem implements GameSystem {
     }
 
     /**
-     * Sends the state of every networked entity, each client only the entities it may see.
+     * Sends the state of every networked entity {@link PropSender} does not tell of, each client only those it may see.
      */
     private void sendSnapshot(World world) {
-        world.eachEntity(NetIdComponent.class, NetKindComponent.class, (e, id, kind) ->
+        world.eachEntity(NetIdComponent.class, NetKindComponent.class, (e, id, kind) -> {
+            if (kind.settled()) return;
             e.getComponent(TransformComponent.class).ifPresent(t -> sent.add(new Sent(state(e, id, kind, t),
-                e.getComponent(VisibilityComponent.class).map(VisibilityComponent::visibleTo).orElse(null)))));
+                e.getComponent(VisibilityComponent.class).map(VisibilityComponent::visibleTo).orElse(null))));
+        });
         if (sent.stream().allMatch(Sent::isPublic)) {
             outbox.toAll(snapshot(s -> true));
         } else {

@@ -94,12 +94,13 @@ public final class Props {
         .arrival(Sounds.ABILITY_TOTEM)
         .register();
     /**
-     * The {@link TotemDef} it names, planted by a hero.
+     * The {@link TotemDef} it names, planted by a hero. Its health drains for as long as it stands.
      */
     public static final PropDef TOTEM = PropDef.builder("totem")
         .look(PropLook.ofNamed(Totems::all, Totems::get, totem -> PropPicture.still(totem.sprite())))
         .shadow(8)
         .upright()
+        .live()
         .arrival(Sounds.ABILITY_TOTEM)
         .register();
 

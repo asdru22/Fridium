@@ -8,14 +8,12 @@ import io.github.asdru22.fridium.content.route.RoomId;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.save.MemorySaveStore;
 import io.github.asdru22.fridium.strings.Txt;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.SplittableRandom;
@@ -88,13 +86,12 @@ class CampfireTest {
     }
 
     /**
-     * The campfires in the newest snapshot {@code connection} got.
+     * The campfires {@code connection} is told of.
      */
-    private List<Protocol.EntityState> seenBy(Match match, int connection) {
+    private List<Protocol.PropState> seenBy(Match match, int connection) {
         outbox.clear();
-        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) match.tick(Network.TICK);
-        return Arrays.stream(outbox.to(connection, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> SentProps.is(e, Props.CAMPFIRE)).toList();
+        match.tick(Network.TICK);
+        return outbox.props(connection, Props.CAMPFIRE);
     }
 
     private void assertSees(Match match, int connection, String names) {

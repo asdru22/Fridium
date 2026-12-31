@@ -18,6 +18,7 @@ public final class PropBuilder {
     private int mark;
     private SoundRef arrival, departure;
     private PropDef.Placing placing;
+    private boolean live;
 
     PropBuilder(String id) {
         this.id = id;
@@ -86,6 +87,14 @@ public final class PropBuilder {
     }
 
     /**
+     * Something about it changes all the time ({@link PropDef#live}).
+     */
+    public PropBuilder live() {
+        live = true;
+        return this;
+    }
+
+    /**
      * Maps place it, naming nothing.
      */
     public PropBuilder placed() {
@@ -122,7 +131,7 @@ public final class PropBuilder {
      * The prop, without registering it: for one-off props in tests.
      */
     public PropDef build() {
-        return new PropDef(id, look, shadow, upright, reach, hold, mark, arrival, departure, placing);
+        return new PropDef(id, look, shadow, upright, reach, hold, mark, arrival, departure, placing, live);
     }
 
     /**

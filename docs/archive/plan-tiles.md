@@ -18,7 +18,7 @@ networked. Each step updates the `docs/claude/*.md` files it makes stale and add
 | 3 (done) | Decorations become blocks, new map format | medium |
 | 4 (done) | Block behaviours: pillars, spikes, vases | large |
 | 5 (done) | One definition for all props | large |
-| 6 | Props sent only when they change | medium |
+| 6 (done) | Props sent only when they change | medium |
 
 Steps 1 to 4 build on each other. Step 5 needs step 3 (the map format), step 6 needs step 5.
 
@@ -269,6 +269,14 @@ what is a block nobody bumps into.
   take away a replica only because no snapshot holds it.
 - The door's fields leave `EntityState`: `waiting`, `shut` and their `StateField`s, once nothing else uses them.
 - A prop put down on a lower floor (`LevelChanger`) is a change like any other.
+
+**As built**
+- The server's half is `PropSender`, as the modules share one package tree and may not both have a `PropSync`.
+  `SnapshotSystem` runs it, so ids and ticks are the same.
+- What goes in snapshots is said by the definition: `PropDef.live`, which only the totem is.
+- `PropState.standing` marks what stood there before the client came: shown at once and in silence, whichever of it and
+  the first snapshot arrives first.
+- `DoorComponent` moved to `server` and `DoorStateComponent` to `client`, as nothing of `shared` reads them any more.
 
 **Tests**
 - Nothing is sent for a chest that nothing happens to. A door that locks is sent once.

@@ -213,6 +213,7 @@ final class Match {
         var data = new Protocol.LevelData();
         data.json = LevelFormat.writeCompact(level);
         outbox.toOne(connection, data);
+        snapshots.entered(connection);
         if (player.respawning) graves.revive(connection, player, at, Tombstone.RESPAWN_HEALTH);
         else if (player.dead()) roster.send(connection, player, EnumSet.allOf(HeroSheet.Part.class));
         else spawnHero(connection, player, at);

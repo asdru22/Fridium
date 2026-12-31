@@ -41,7 +41,6 @@ import io.github.asdru22.fridium.level.Pillars;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Depths;
 import io.github.asdru22.fridium.server.route.RoomCatalog;
@@ -50,7 +49,6 @@ import io.github.asdru22.fridium.stats.Stat;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -373,10 +371,8 @@ class WarlordTest {
     }
 
     private static long seen(BossFight fight, int c, PropDef prop) {
-        fight.outbox.clear();
-        for (int i = 0; i < Network.SNAPSHOT_EVERY; i++) fight.match.tick(Network.TICK);
-        return Arrays.stream(fight.outbox.to(c, Protocol.Snapshot.class).getLast().entities)
-            .filter(e -> SentProps.is(e, prop)).count();
+        fight.match.tick(Network.TICK);
+        return fight.outbox.props(c, prop).size();
     }
 
     private static void open(BossFight fight, int c, int id) {

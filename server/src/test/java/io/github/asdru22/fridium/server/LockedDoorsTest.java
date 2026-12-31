@@ -18,7 +18,6 @@ import io.github.asdru22.fridium.entities.EnemySpawner;
 import io.github.asdru22.fridium.net.Network;
 import io.github.asdru22.fridium.net.Protocol;
 import io.github.asdru22.fridium.net.RecordingOutbox;
-import io.github.asdru22.fridium.net.SentProps;
 import io.github.asdru22.fridium.progression.HeroClass;
 import io.github.asdru22.fridium.server.route.Exit;
 import io.github.asdru22.fridium.server.start.HeroStart;
@@ -110,34 +109,17 @@ class LockedDoorsTest {
     }
 
     /**
-     * The snapshots that reached {@code connection}, sent to it alone or to everyone.
+     * The door in row {@code g}, as {@code connection} was told last.
      */
-    private List<Protocol.Snapshot> snapshots(int connection) {
-        var snapshots = new ArrayList<>(outbox.to(RecordingOutbox.ALL, Protocol.Snapshot.class));
-        snapshots.addAll(outbox.to(connection, Protocol.Snapshot.class));
-        return snapshots;
-    }
-
-    private int netId(int connection) {
-        int id = -1;
-        for (var snapshot : snapshots(connection))
-            for (var e : snapshot.entities) if (SentProps.is(e, Props.DOOR) && Math.round(e.g) == 2) id = e.id;
-        assertTrue(id >= 0, "door in no snapshot");
-        return id;
+    private Protocol.PropState sent(int connection, int g) {
+        return outbox.props(connection, Props.DOOR).stream().filter(e -> Math.round(e.g) == g).findFirst().orElseThrow();
     }
 
     private void hold(Match match, int connection, float seconds) {
         var input = new Protocol.Input();
-        input.held = netId(connection);
+        input.held = sent(connection, 2).id;
         Asks.input(match, connection, input);
         for (int i = 0; i < Math.round(seconds * Network.TICK_RATE); i++) match.tick(Network.TICK);
-    }
-
-    private Protocol.EntityState lastSent(int g) {
-        Protocol.EntityState door = null;
-        for (var snapshot : snapshots(ME))
-            for (var e : snapshot.entities) if (SentProps.is(e, Props.DOOR) && Math.round(e.g) == g) door = e;
-        return door;
     }
 
     @Test
@@ -145,8 +127,8 @@ class LockedDoorsTest {
         var match = spine();
         assertTrue(shut(match, 2));
         assertFalse(shut(match, 1), "a branch door of a spine room");
-        assertTrue(lastSent(2).shut);
-        assertFalse(lastSent(1).shut);
+        assertTrue(sent(ME, 2).shut);
+        assertFalse(sent(ME, 1).shut);
 
         kill(guards(match).get(0));
         match.tick(Network.TICK);
@@ -156,8 +138,9 @@ class LockedDoorsTest {
         match.tick(Network.TICK);
         assertFalse(shut(match, 2));
         assertEquals(1, mobs(match, 10, 30).size(), "the far mob lives on");
-        match.tick(Network.TICK);
-        assertFalse(lastSent(2).shut);
+        assertFalse(sent(ME, 2).shut, "told in the same tick");
+        for (int i = 0; i < Network.TICK_RATE; i++) match.tick(Network.TICK);
+        assertEquals(2 + 1, outbox.to(ME, Protocol.PropState.class).size(), "both doors, and once that one opened");
     }
 
     @Test
@@ -250,11 +233,8 @@ class LockedDoorsTest {
 
         kill(friend.hero);
         for (int i = 0; i < 5 * Network.TICK_RATE; i++) match.tick(Network.TICK);
-        var grave = new int[]{-1};
-        for (var snapshot : snapshots(ME))
-            for (var e : snapshot.entities) if (SentProps.is(e, Props.GRAVE)) grave[0] = e.id;
         var input = new Protocol.Input();
-        input.held = grave[0];
+        input.held = outbox.props(ME, Props.GRAVE).getFirst().id;
         Asks.input(match, ME, input);
         for (int i = 0; i < 6 * Network.TICK_RATE; i++) match.tick(Network.TICK);
         assertFalse(friend.dead(), "revived in the shut room");

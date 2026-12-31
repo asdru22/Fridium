@@ -34,4 +34,14 @@ class WireVersionTest {
         assertEquals(Protocol.TileChanged.class, kryo.getRegistration(Protocol.TileChanged.class).getType());
         assertNotEquals(of(Protocol.TileChanged.class), of(), "counts");
     }
+
+    @Test
+    void propsAreMessagesOfThisVersion() {
+        var kryo = new Kryo();
+        Network.register(kryo);
+        for (var type : new Class<?>[]{Protocol.PropState.class, Protocol.PropGone.class}) {
+            assertEquals(type, kryo.getRegistration(type).getType());
+            assertNotEquals(of(type), of(), "counts");
+        }
+    }
 }

@@ -14,13 +14,11 @@ import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.looks.PropSprites;
 import io.github.asdru22.fridium.looks.UiSprites;
-import io.github.asdru22.fridium.net.Protocol;
 
 /**
  * {@link Props#DOOR}: a side for each way it may lean on its wall, who it waits for and whether a fight shuts it
- * ({@link io.github.asdru22.fridium.net.sync.StateFields} keeps both up to date). It has no name: its look, the
- * {@link DoorLook} it names, says the way. While a fight shuts it, or it waits for a player, it is drawn
- * {@link DoorLook#shut} and has the locked cursor.
+ * ({@link PropSync} keeps these up to date). It has no name: its look, the {@link DoorLook} it names, says the way. While
+ * a fight shuts it, or it waits for a player, it is drawn {@link DoorLook#shut} and has the locked cursor.
  */
 final class DoorPart implements PropPart {
     /**
@@ -38,16 +36,17 @@ final class DoorPart implements PropPart {
     }
 
     @Override
-    public void add(Entity e, PropDef def, Protocol.EntityState s) {
-        var look = DoorLook.named(s.names);
+    public void add(Entity e, PropDef def, String names) {
+        var look = DoorLook.named(names);
         var state = new DoorStateComponent();
         var cursor = ui.cursor(def.hold().cursor());
         e.addComponent(DoorStateComponent.class, state)
             .addComponent(HoldToUseComponent.class, new HoldToUseComponent(
                 () -> look == DoorLook.GATE || state.locked() ? ui.lockedDoorCursor() : cursor))
             .addComponent(GroundDepthComponent.class, new GroundDepthComponent(BACK))
-            // Leans on its wall: a sprite for each side, and not drawn from behind, where its wall hides it.
-            .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.of(s.facing)))
+            // Leans on its wall: a sprite for each side, and not drawn from behind, where its wall hides it. The server
+            // says which way it is turned.
+            .addComponent(FacingComponent.class, new FacingComponent(FacingComponent.Direction.DOWN_RIGHT))
             .addComponent(VisualComponent.class,
                 VisualComponent.againstWall(side(look, true, state), side(look, false, state), VisualComponent.ACTOR));
     }

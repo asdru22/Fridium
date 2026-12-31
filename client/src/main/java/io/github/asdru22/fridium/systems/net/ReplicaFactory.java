@@ -4,6 +4,7 @@ import io.github.asdru22.fridium.components.net.NetKind;
 import io.github.asdru22.fridium.components.net.ReplicaComponent;
 import io.github.asdru22.fridium.components.physics.TransformComponent;
 import io.github.asdru22.fridium.components.physics.VelocityComponent;
+import io.github.asdru22.fridium.content.props.Props;
 import io.github.asdru22.fridium.ecs.Entity;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.looks.ClientSprites;
@@ -17,10 +18,11 @@ import java.util.random.RandomGenerator;
 /**
  * Client side: builds the replica entity for a server entity: where it is, plus the visuals its {@link NetKind} needs,
  * from the {@link ReplicaVisuals} registered for that kind here. {@link NetSyncSystem} keeps the replicas in step with
- * snapshots.
+ * snapshots, and {@link PropSync} those of props that are in none.
  */
 final class ReplicaFactory {
     private final Map<NetKind, ReplicaVisuals> visuals = new EnumMap<>(NetKind.class);
+    private final PropVisuals props;
 
     ReplicaFactory(ClientSprites sprites, RandomGenerator rng) {
         var actors = new ActorVisuals(sprites.characters());
@@ -29,7 +31,7 @@ final class ReplicaFactory {
         visuals.put(NetKind.PROJECTILE, new ProjectileVisuals(sprites.projectiles(), rng));
         visuals.put(NetKind.AREA, new AreaVisuals());
         visuals.put(NetKind.ITEM, new ItemVisuals(sprites.inventory()));
-        visuals.put(NetKind.PROP, new PropVisuals(sprites.props(), sprites.ui()));
+        visuals.put(NetKind.PROP, props = new PropVisuals(sprites.props(), sprites.ui()));
         visuals.put(NetKind.COIN, new CoinVisuals(sprites.props()));
         for (var kind : NetKind.values())
             if (!visuals.containsKey(kind)) throw new IllegalStateException("No replica visuals for " + kind);
@@ -39,12 +41,25 @@ final class ReplicaFactory {
      * Spawns the replica of {@code s}; {@code heroId} is the network id of the client's own hero.
      */
     Entity spawn(World world, Protocol.EntityState s, int heroId) {
-        var e = world.spawn()
-            .addComponent(TransformComponent.class, new TransformComponent(s.f, s.g, s.h))
-            .addComponent(VelocityComponent.class, new VelocityComponent())
-            .addComponent(ReplicaComponent.class, new ReplicaComponent(s.id, s.kind, s.look, s.attackSeq));
+        var e = replica(world, s.f, s.g, s.h, new ReplicaComponent(s.id, s.kind, s.look, s.attackSeq));
         visuals.get(s.kind).build(world, e, s, s.id == heroId);
         return e;
+    }
+
+    /**
+     * Spawns the replica of {@code s}, as it is but for what may change of it, which {@link PropSync} sets.
+     */
+    Entity spawn(World world, Protocol.PropState s) {
+        var e = replica(world, s.f, s.g, s.h, new ReplicaComponent(s.id, NetKind.PROP, s.prop, 0));
+        props.build(e, Props.get(s.prop), s.names);
+        return e;
+    }
+
+    private static Entity replica(World world, float f, float g, float h, ReplicaComponent replica) {
+        return world.spawn()
+            .addComponent(TransformComponent.class, new TransformComponent(f, g, h))
+            .addComponent(VelocityComponent.class, new VelocityComponent())
+            .addComponent(ReplicaComponent.class, replica);
     }
 
     /**
