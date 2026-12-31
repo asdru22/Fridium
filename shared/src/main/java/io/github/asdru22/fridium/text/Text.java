@@ -186,7 +186,7 @@ public final class Text {
     public static List<String> levelGains(int before, int after) {
         int points = LevelRewards.skillPoints(after - before);
         var lines = new ArrayList<String>();
-        lines.add(get(points == 1 ? Txt.LEVEL_POINTS_ONE : Txt.LEVEL_POINTS, Integer.toString(points)));
+        lines.add(get(Txt.LEVEL_POINTS, Integer.toString(points)));
         for (var reward : LevelRewards.between(before, after)) lines.add(levelReward(reward));
         return lines;
     }

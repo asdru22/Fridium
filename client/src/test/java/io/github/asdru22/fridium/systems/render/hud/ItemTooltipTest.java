@@ -187,7 +187,7 @@ class ItemTooltipTest {
     void priceIsDetailOnly() {
         var item = ItemInstance.plain(TestItems.HELMET);
         var price = ItemTooltip.sellText(TestItems.HELMET);
-        assertEquals("Sells for " + TestItems.HELMET.value() + " coins", price);
+        assertEquals("Sells for " + TestItems.HELMET.value() + " \uE000", price);
         assertFalse(texts(ItemTooltip.of(item, wearing(), STATS, false)).contains(price));
         assertTrue(texts(ItemTooltip.of(item, wearing(), STATS, true)).contains(price));
     }

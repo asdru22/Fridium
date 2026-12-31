@@ -51,11 +51,10 @@ public final class ItemTooltip {
     }
 
     /**
-     * Such as "Sells for 15 coins".
+     * Such as "Sells for 15" and a coin.
      */
     static String sellText(ItemDef itemDef) {
-        return itemDef.value() == 1 ? Text.get(Txt.TOOLTIP_SELLS_ONE, itemDef.value())
-            : Text.get(Txt.TOOLTIP_SELLS, itemDef.value());
+        return Text.get(Txt.TOOLTIP_SELLS, itemDef.value());
     }
 
     /**

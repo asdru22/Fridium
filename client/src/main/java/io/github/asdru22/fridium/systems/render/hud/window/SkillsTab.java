@@ -105,7 +105,7 @@ public final class SkillsTab implements WindowTab {
     private void open(SkillNode node) {
         back();
         skin.play(Sounds.UI_CLICK);
-        popup = new SkillPopup(skin, node, skills, stats, look.notes(node), icon, () -> {
+        popup = new SkillPopup(skin, node, skills, stats, look.notes(node), () -> {
             var request = new Protocol.UnlockSkill();
             request.id = node.id();
             client.send(request);

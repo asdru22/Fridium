@@ -1,8 +1,6 @@
 package io.github.asdru22.fridium.systems.render.hud.window;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import io.github.asdru22.fridium.components.ability.SkillsComponent;
 import io.github.asdru22.fridium.components.combat.StatsComponent;
@@ -32,10 +30,10 @@ final class SkillPopup extends Popup {
 
     /**
      * Tells of {@code node}, whose description names numbers from {@code stats}. {@code notes} are the lines of
-     * {@link TreeLook#notes}, {@code icon} that of skill points, and {@code buy} buys it.
+     * {@link TreeLook#notes}, and {@code buy} buys it.
      */
     SkillPopup(UiSkin skin, SkillNode node, SkillsComponent skills, Supplier<StatsComponent> stats, List<String> notes,
-               TextureRegion icon, Runnable buy) {
+               Runnable buy) {
         super(skin, DIM, Palette.GOLD);
         this.skin = skin;
         window.pad(PAD + 1);
@@ -48,11 +46,7 @@ final class SkillPopup extends Popup {
         window.add(title).width(WIDTH).spaceBottom(GAP).row();
         window.add(text(() -> Color.WHITE, () -> Descriptions.of(node.description(), stats.get()))).spaceBottom(GAP).row();
 
-        var cost = new Table().left();
-        cost.add(new Image(icon)).size(SkillsTab.ICON).spaceRight(SkillsTab.ICON_GAP);
-        cost.add(new WindowText(skin, Color.WHITE,
-            () -> Text.get(node.cost() == 1 ? Txt.SKILLS_COST_ONE : Txt.SKILLS_COST, node.cost())));
-        window.add(cost).row();
+        window.add(text(() -> Color.WHITE, () -> Text.get(Txt.SKILLS_COST, node.cost()))).row();
         for (var note : notes) window.add(text(() -> Palette.DENIED, () -> note)).row();
         // Why it cannot be unlocked, or that it is; may be blank, but keeps its line.
         window.add(text(() -> skills.has(node) ? Palette.GOLD : Palette.DENIED,

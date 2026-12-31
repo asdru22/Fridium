@@ -15,7 +15,7 @@ import java.util.Set;
 /**
  * The pixel font of all text, Pixeloid Sans, read from {@code ui.fnt} and {@code ui.png}, which the {@code packFont}
  * Gradle task draws from {@code fonts/PixeloidSans.ttf}: ASCII and the accented letters of Latin-1. A character with no
- * glyph draws as {@code ?}. Font pixels are drawn {@code size} screen pixels wide, so the text stays as sharp as the
+ * glyph draws as {@code ?}. A few characters are icons, such as a coin ({@link #isIcon}). Font pixels are drawn {@code size} screen pixels wide, so the text stays as sharp as the
  * pixel art at any whole-number size.
  */
 public final class PixelFont implements Disposable {
@@ -36,6 +36,10 @@ public final class PixelFont implements Disposable {
      */
     private static final int SPACING = 1;
     private static final char UNKNOWN = '?';
+    /**
+     * The characters {@code packFont} may give an icon: Unicode's private use area, which no language writes with.
+     */
+    private static final char FIRST_ICON = '\uE000', LAST_ICON = '\uF8FF';
 
     private final BitmapFont font = new BitmapFont(Gdx.files.internal("ui.fnt"));
     private final Texture texture = font.getRegion().getTexture();
@@ -58,6 +62,13 @@ public final class PixelFont implements Disposable {
      */
     public BitmapFont bitmap() {
         return font;
+    }
+
+    /**
+     * Whether {@code c} is an icon, drawn in its own colours whatever the colour of the text around it.
+     */
+    public static boolean isIcon(int c) {
+        return c >= FIRST_ICON && c <= LAST_ICON;
     }
 
     /**
@@ -90,12 +101,28 @@ public final class PixelFont implements Disposable {
     }
 
     /**
-     * Draws {@code text} with its baseline-left corner at {@code x, y}, in the batch's current color.
+     * Draws {@code text} with its baseline-left corner at {@code x, y}, in the batch's current color, its
+     * icons in their own.
      */
     public void draw(SpriteBatch batch, String text, float x, float y, float size) {
+        draw(batch, text, x, y, size, false);
+    }
+
+    /**
+     * Like {@link #draw}, but its icons are in the batch's current color as well.
+     */
+    public void drawShadow(SpriteBatch batch, String text, float x, float y, float size) {
+        draw(batch, text, x, y, size, true);
+    }
+
+    private void draw(SpriteBatch batch, String text, float x, float y, float size, boolean tintIcons) {
+        float color = batch.getPackedColor();
         for (int i = 0; i < text.length(); i++) {
             var g = glyph(text.charAt(i));
+            boolean own = !tintIcons && isIcon(g.id);
+            if (own) batch.setColor(1, 1, 1, batch.getColor().a);
             rows(batch, g, 0, g.height, x, y, size);
+            if (own) batch.setPackedColor(color);
             x += g.xadvance * size;
         }
     }

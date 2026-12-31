@@ -14,6 +14,7 @@ import io.github.asdru22.fridium.components.inventory.InventoryComponent;
 import io.github.asdru22.fridium.ecs.GameSystem;
 import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.items.EquipSlot;
+import io.github.asdru22.fridium.items.ItemInstance;
 import io.github.asdru22.fridium.looks.InventorySprites;
 import io.github.asdru22.fridium.render.HudLayout;
 import io.github.asdru22.fridium.render.HudTooltips;
@@ -23,6 +24,7 @@ import io.github.asdru22.fridium.render.RadialSlot;
 import io.github.asdru22.fridium.text.Text;
 import io.github.asdru22.fridium.ui.Descriptions;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -30,8 +32,8 @@ import java.util.function.Supplier;
  * Client side: draws each worn artefact right of the health and mana bars, one {@link RadialSlot} per artefact slot
  * where {@link HudLayout} places it, slot 2 right of slot 1, with the key that uses it in its bottom-right corner. An
  * active artefact's slot is wiped over its cooldown ({@link Cooldowns#artefact}) as the server reports it in the
- * own hero's {@link CooldownsComponent}; a passive one shows with no wipe. Its tooltip names it and says what it does,
- * with the own hero's numbers ({@link Descriptions}). Nothing for an empty slot.
+ * own hero's {@link CooldownsComponent}; a passive one shows with no wipe. Its tooltip names it, lists the stats it
+ * gives and says what else it does, with the own hero's numbers ({@link Descriptions}). Nothing for an empty slot.
  */
 public final class ArtefactHudSystem implements GameSystem {
     /**
@@ -88,11 +90,21 @@ public final class ArtefactHudSystem implements GameSystem {
                 drawKey(controls.label(Action.ARTEFACTS.get(i)), (slot.x() + slot.w()) * size, slot.y() * size, size);
             }
             if (tooltips.hovers(slot))
-                tooltips.offer(slot, List.of(Text.item(artefact.def()),
-                    Descriptions.of(artefact.description(), stats.get())));
+                tooltips.offer(slot, tooltip(artefact));
         }
         kit.batch().end();
         kit.batch().setColor(Color.WHITE);
+    }
+
+    /**
+     * The name of {@code artefact}, the stats it gives, a line each, and what it does beyond them, if anything.
+     */
+    private List<String> tooltip(ItemInstance artefact) {
+        var lines = new ArrayList<String>();
+        lines.add(Text.item(artefact.def()));
+        for (var modifier : artefact.stats().modifiers()) lines.add(ItemTooltip.describe(modifier));
+        if (artefact.def().described()) lines.add(Descriptions.of(artefact.description(), stats.get()));
+        return lines;
     }
 
     /**

@@ -20,6 +20,6 @@ class ShutTextTest {
         assertEquals("Needs one of: Sentry Totem, Healing Totem", ShutText.of(new Shut.Needs(totems, true)));
         assertEquals("Needs: Light Beam", ShutText.of(new Shut.Ability(MageSkills.LIGHT_BEAM)));
         assertEquals("Locked by Sentry Totem", ShutText.of(new Shut.Rival(MageSkills.SENTRY_TOTEM)));
-        assertEquals("Not enough points", ShutText.of(new Shut.Points(1)));
+        assertEquals("Not enough \uE001", ShutText.of(new Shut.Points(1)));
     }
 }

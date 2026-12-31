@@ -30,7 +30,7 @@ Paths below are relative to `shared/src/main/java/io/github/asdru22/fridium/cont
    - A weapon's special effect: `.perk(new WeaponHits(...))`, or `.perks(level -> ...)`, with `.described()`. A passive artefact's: a perk without `WeaponHits`. Perks are in `combat/perks/`. List a new weapon in `WeaponStrengthTest`.
    - Melee: `melee(AttackShape[, Combo])`. Ranged: `ranged(Projectiles.X)`. Active artefact: `activation(...)`, actions are in `combat/artefacts/`.
    - Types: `SWORD DAGGERS SPEAR STAFF BOW HELMET CHESTPLATE BOOTS ARTEFACT`.
-2. Text: `item.<id>.name`. Artefacts, and items with `.described()`, also need `item.<id>.description`.
+2. Text: `item.<id>.name`. Active artefacts, and items with `.described()`, also need `item.<id>.description`; it does not repeat the `bonuses`, which the tooltip lists above it.
 3. Drop: nothing to do. Every registered item is found and sold, as often as its rarity says (`loot/LootPool.java`). A new loot table goes in `loot/LootTables.java`, also in `BY_ID`.
 
 ## Armor set

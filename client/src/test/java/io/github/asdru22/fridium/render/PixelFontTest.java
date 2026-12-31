@@ -40,4 +40,14 @@ class PixelFontTest {
             assertTrue(glyph.yoffset >= -PixelFont.LINE && glyph.yoffset + glyph.height <= 0, "rows of " + c);
         }
     }
+
+    @Test
+    void coinAndSkillPointAreIconsThatStayInTheirLine() {
+        for (char c : new char[]{'\uE000', '\uE001'}) {
+            assertTrue(PixelFont.isIcon(c));
+            var glyph = font.getGlyph(c);
+            assertTrue(glyph.width > 0 && glyph.xadvance > glyph.width, "width of " + Integer.toHexString(c));
+            assertTrue(glyph.yoffset >= -PixelFont.LINE && glyph.yoffset + glyph.height <= 0, "rows of " + Integer.toHexString(c));
+        }
+    }
 }

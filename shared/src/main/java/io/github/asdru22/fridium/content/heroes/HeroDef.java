@@ -53,7 +53,7 @@ public record HeroDef(
     /**
      * Every hero's {@link Stat#COIN_PICKUP_RANGE} before items, in tiles.
      */
-    static final double COIN_PICKUP_RANGE = 0.9;
+    static final double COIN_PICKUP_RANGE = 1.8;
     /**
      * {@link Stat#MOVE_SPEED} before items of a hero whose stats set none, in tiles per second.
      */

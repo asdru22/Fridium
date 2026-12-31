@@ -131,7 +131,8 @@ public final class ItemBuilder {
     }
 
     /**
-     * Has its detailed tooltip say what it does: the bundle's {@code item.<id>.description}. An artefact's always does.
+     * Has its detailed tooltip say what it does: the bundle's {@code item.<id>.description}. An active
+     * artefact's always does; a passive one that gives nothing but stats needs none, as the tooltip lists them.
      */
     public ItemBuilder described() {
         this.described = true;
@@ -167,7 +168,7 @@ public final class ItemBuilder {
         Objects.requireNonNull(rarity, id + ": no rarity");
         return new ItemDef(id, sprite, type, rarity, set, bonuses, shape, combo, throughWalls, projectile,
             value == null ? rarity.value : value, activation, perks,
-            described || type == ItemType.ARTEFACT, lore);
+            described || activation != null, lore);
     }
 
     /**

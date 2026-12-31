@@ -81,7 +81,7 @@ public final class PixelKit implements Disposable {
      */
     public void text(String text, float x, float y, float size, Color color, Color shadow, float alpha) {
         batch.setColor(shadow.r, shadow.g, shadow.b, shadow.a * alpha);
-        font.draw(batch, text, x, y - size, size);
+        font.drawShadow(batch, text, x, y - size, size);
         batch.setColor(color.r, color.g, color.b, color.a * alpha);
         font.draw(batch, text, x, y, size);
     }

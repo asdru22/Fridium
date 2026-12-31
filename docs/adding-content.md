@@ -54,7 +54,7 @@ ItemDef.builder(id)
     .bonuses(Bonus...)              // flat DAMAGE and MAX_HEALTH grow with the item's level
     .perk(Perk...)                  // of its own, the same at every item level
     .perks(level -> List.of(...))   // of its own, by item level (ItemGrowth.damage/health(level))
-    .described()                    // the bundle says what it does; always so for an artefact
+    .described()                    // the bundle says what it does; always so for an active artefact
     .value(coins)                   // default Rarity.value
     .register();
 ```
@@ -68,8 +68,8 @@ ItemDef.builder(id)
 - Enums: `items/ItemType` (`SWORD`, `DAGGERS`, `SPEAR`, `STAFF`, `BOW`, `HELMET`, `CHESTPLATE`, `BOOTS`, `ARTEFACT`; lists its slots),
   `items/Rarity` (`COMMON`..`MYTHIC`, sets sell value), `items/EquipSlot` (slot sprite, unlock reward).
 - Which hero may hold a weapon type: `HeroDef.weapons` / `HeroDef.canUse`.
-- Text: `item.<id>.name`; `item.<id>.description` for artefacts and `described()` items, with the args of the perks and the
-  projectile as placeholders.
+- Text: `item.<id>.name`; `item.<id>.description` for active artefacts and `described()` items, with the args of the perks and the
+  projectile as placeholders. It does not repeat the `bonuses`, which the tooltip lists above it.
 - It drops, and merchants sell it, by being registered: how often follows from its rarity (`content/loot/LootPool`), for
   whom from `HeroDef.canUse` or its armor set's hero.
 

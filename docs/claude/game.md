@@ -214,8 +214,8 @@ next game starts a new one from the beginning. Judge new work against this, even
   short warning and stays as a totem, near which foes take more damage from everyone. Side skills double the damage to the
   foe in the middle of a rain, make kegs hit from far away hurt more, and let Grappling Hook pull the archer up onto blocks up
   to two higher.
-- **Coins** drop from mobs, and from vases, as piles on the floor, picked up by walking over them (no click). They are a number, not
-  items. Items sell for coins (Shift + right click in the bag); rarity sets the price, whatever the level (`items/Rarity`).
+- **Coins** drop from mobs, and from vases, as piles on the floor, picked up by walking near them (no click). A player's piles
+  within 3 tiles of each other slide together into one. They are a number, not items. Items sell for coins (Shift + right click in the bag); rarity sets the price, whatever the level (`items/Rarity`).
 - **NPCs** stand in some rooms. Clicking one near by opens its window, at any time, mid-fight too; the game goes on
   meanwhile, and walking away or dying closes it. Nothing hurts an NPC, mobs ignore it, and it blocks nobody. The lobby
   has none.

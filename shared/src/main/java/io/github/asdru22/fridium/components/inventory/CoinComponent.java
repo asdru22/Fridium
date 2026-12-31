@@ -8,14 +8,17 @@ import io.github.asdru22.fridium.ecs.Component;
  * {@link io.github.asdru22.fridium.progression.Progress}.
  */
 public final class CoinComponent implements Component {
-    public final int amount;
+    /**
+     * Grows as other piles join it ({@code CoinClumpSystem}).
+     */
+    public int amount;
     /**
      * Seconds until it can be taken, so it is seen dropping before a hero standing on it grabs it.
      */
     public float delay;
     /**
-     * Set by the hero that took it. Despawning waits until the system ends, so without it a second hero would take the
-     * same coins in the same tick.
+     * Set by the hero that took it, or as it joins another pile. Despawning waits until the system ends, so without it the same coins would be
+     * taken twice in the same tick.
      */
     public boolean taken;
 

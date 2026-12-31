@@ -48,7 +48,7 @@ public final class ResetWindow extends Popup {
         int points = choice.points();
         if (points == 0) return Text.get(Txt.RESET_NONE);
         if (choice.sure()) return Text.get(Txt.RESET_SURE);
-        return Text.get(points == 1 ? Txt.RESET_POINTS_ONE : Txt.RESET_POINTS, points);
+        return Text.get(Txt.RESET_POINTS, points);
     }
 
     private Color noteColor() {

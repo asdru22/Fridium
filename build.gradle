@@ -43,12 +43,15 @@ tasks.register('packSprites') {
 // Draws fonts/PixeloidSans.ttf into assets/ui.fnt + assets/ui.png, a bitmap font of its Latin-1 characters with one
 // texture pixel per pixel of the font's 9 pixel grid. Not named after the font: "Pixeloid" is a reserved name, which its
 // licence keeps for the original file. The outlines are read at the font's own 1836 units per em and sampled in the
-// middle of each 204 unit pixel, as smaller sizes or hinting move the accents.
+// middle of each 204 unit pixel, as smaller sizes or hinting move the accents. The sprites of `icons` are characters of
+// it too, in their own colours, so any text can hold them: each is written in the bundles by its code.
 tasks.register('packFont') {
   def input = file('fonts/PixeloidSans.ttf')
   def fnt = file('assets/ui.fnt')
   def png = file('assets/ui.png')
+  def icons = [0xE000: file('sprites/props/coin.png'), 0xE001: file('sprites/ui/skill_point.png')]
   inputs.file(input)
+  inputs.files(icons.values())
   outputs.files(fnt, png)
   doLast {
     int unitsPerEm = 1836, unit = 204, side = 128
@@ -64,13 +67,27 @@ tasks.register('packFont') {
       if (!bounds.empty) {
         for (int y = (int) Math.floor(bounds.minY / unit); y < Math.ceil(bounds.maxY / unit); y++)
           for (int x = (int) Math.floor(bounds.minX / unit); x < Math.ceil(bounds.maxX / unit); x++)
-            if (outline.contains((x + 0.5d) * unit, (y + 0.5d) * unit)) pixels << [x, y]
+            if (outline.contains((x + 0.5d) * unit, (y + 0.5d) * unit)) pixels << [x, y, (int) 0xffffffff]
       }
       int left = pixels ? pixels.collect { it[0] }.min() : 0, top = pixels ? pixels.collect { it[1] }.min() : 0
       [code   : code, pixels: pixels, left: left, top: top,
        width  : pixels ? pixels.collect { it[0] }.max() - left + 1 : 0,
        height : pixels ? pixels.collect { it[1] }.max() - top + 1 : 0,
        advance: (int) Math.round(vector.getGlyphMetrics(0).advanceX / unit)]
+    }
+    int capHeight = 7
+    icons.each { code, sprite ->
+      def drawn = javax.imageio.ImageIO.read(sprite)
+      def pixels = []
+      for (int y = 0; y < drawn.height; y++)
+        for (int x = 0; x < drawn.width; x++)
+          if (drawn.getRGB(x, y) >>> 24) pixels << [x, y, drawn.getRGB(x, y)]
+      int left = pixels.collect { it[0] }.min(), top = pixels.collect { it[1] }.min()
+      int width = pixels.collect { it[0] }.max() - left + 1, height = pixels.collect { it[1] }.max() - top + 1
+      // Its middle as high as that of a capital letter, whose feet are on the baseline, at 0.
+      int up = -(capHeight + height).intdiv(2)
+      glyphs << [code : code, pixels: pixels.collect { x, y, argb -> [x - left, y - top + up, argb] }, left: 0, top: up,
+                 width: width, height: height, advance: width + 1]
     }
     // In rows, the tallest first, one empty pixel around every glyph.
     def image = new java.awt.image.BufferedImage(side, side, java.awt.image.BufferedImage.TYPE_INT_ARGB)
@@ -85,7 +102,7 @@ tasks.register('packFont') {
       if (penY + row + 1 > side) throw new GradleException("The glyphs of ${input.name} do not fit ${side}x${side} pixels")
       glyph.x = penX
       glyph.y = penY
-      glyph.pixels.each { x, y -> image.setRGB(penX + x - glyph.left, penY + y - glyph.top, (int) 0xffffffff) }
+      glyph.pixels.each { x, y, argb -> image.setRGB(penX + x - glyph.left, penY + y - glyph.top, (int) argb) }
       penX += glyph.width + 1
     }
     javax.imageio.ImageIO.write(image, 'png', png)

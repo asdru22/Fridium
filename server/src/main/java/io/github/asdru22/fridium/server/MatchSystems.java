@@ -34,6 +34,7 @@ import io.github.asdru22.fridium.systems.hold.HoldSystem;
 import io.github.asdru22.fridium.systems.input.PlayerInputSystem;
 import io.github.asdru22.fridium.systems.inventory.BlockLootSystem;
 import io.github.asdru22.fridium.systems.inventory.ChestSystem;
+import io.github.asdru22.fridium.systems.inventory.CoinClumpSystem;
 import io.github.asdru22.fridium.systems.inventory.CoinPickupSystem;
 import io.github.asdru22.fridium.systems.inventory.MobLootSystem;
 import io.github.asdru22.fridium.systems.inventory.PickupSystem;
@@ -117,6 +118,7 @@ final class MatchSystems {
             .addSystem(new SlamSystem(rng, level, hits))
             .addSystem(new ReinforcementSystem(level, nav, rng))
             .addSystem(new ReturningArrowSystem())
+            .addSystem(new CoinClumpSystem(level))
             .addSystem(new PhysicsSystem(level))
             .addSystem(new StandingSystem(blocks, hits))
             .addSystem(new SpearWallSystem())

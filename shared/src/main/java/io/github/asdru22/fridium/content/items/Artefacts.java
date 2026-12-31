@@ -181,6 +181,7 @@ public final class Artefacts {
         .type(ItemType.ARTEFACT)
         .rarity(Rarity.EPIC)
         .bonuses(Bonus.flat(Stat.AIR_JUMPS, 1))
+        .described()
         .register();
     /**
      * Self-cast: taunts foes nearby into chasing its wearer alone. Worn, it makes them stronger the more foes are close.

@@ -51,7 +51,7 @@ import java.util.function.IntFunction;
  * @param activation for an active artefact, what using it does; null for anything else, passive artefacts included
  * @param perksAt    what it does about hits beyond stats, on a copy of a level from 1; its {@link #perks}
  * @param described  whether the bundle says what it does ({@code item.<id>.description}), shown in its detailed tooltip;
- *                   an artefact's always does
+ *                   an active artefact's always does. It leaves out the stats it gives, which the tooltip lists
  * @param lore    whether the bundle holds lore for it ({@code item.<id>.lore}), shown in its detailed tooltip
  */
 public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
@@ -76,8 +76,8 @@ public record ItemDef(String id, SpriteRef sprite, ItemType type, Rarity rarity,
         if (activation != null && type != ItemType.ARTEFACT)
             throw new IllegalArgumentException(id + ": only an artefact may be used");
         if (value < 0) throw new IllegalArgumentException(id + ": negative value");
-        if (type == ItemType.ARTEFACT && !described)
-            throw new IllegalArgumentException(id + ": an artefact says what it does");
+        if (activation != null && !described)
+            throw new IllegalArgumentException(id + ": an active artefact says what it does");
         bonuses = List.copyOf(bonuses);
     }
 

@@ -43,9 +43,10 @@ class TextTest {
 
     @Test
     void levelsGainedTogetherGiveTheirPointsInOneLine() {
-        assertEquals(List.of("+1 skill point"), Text.levelGains(0, 1));
-        assertEquals(List.of("+1 skill point", "Second artefact slot"), Text.levelGains(4, 5));
-        assertEquals(List.of("+3 skill points", "Second artefact slot"), Text.levelGains(3, 6));
+        // The icon of a skill point.
+        assertEquals(List.of("+1 \uE001"), Text.levelGains(0, 1));
+        assertEquals(List.of("+1 \uE001", "Second artefact slot"), Text.levelGains(4, 5));
+        assertEquals(List.of("+3 \uE001", "Second artefact slot"), Text.levelGains(3, 6));
     }
 
     @Test
