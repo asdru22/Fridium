@@ -12,9 +12,10 @@ import io.github.asdru22.fridium.stats.Strength;
 import java.util.Map;
 
 /**
- * Calls a pet of {@code def} to its wearer's side, in place of the one of that kind it had. It stays until it dies, its
- * wearer dies or leaves, or the artefact is taken off ({@link CalledByComponent}). Bites as hard as the wearer's weapon
- * makes it, and has the more health the higher the artefact's level.
+ * Calls a pet of {@code def} to its wearer's side, in place of the one of that kind it had, unless its
+ * {@link Stat#PET_COUNT} lets it have more. It stays until it dies, its wearer dies or leaves, or the artefact is taken
+ * off ({@link CalledByComponent}). Bites as hard as the wearer's weapon makes it, and has the more health the higher the
+ * artefact's level.
  */
 public record SummonPet(PetDef def) implements ArtefactAction {
     @Override

@@ -110,6 +110,10 @@ public enum Stat {
      */
     TOTEM_COUNT(SKILL, 0),
     /**
+     * Pets of each kind that can be alive at once, on top of the first, whether an ability or an artefact calls them.
+     */
+    PET_COUNT(SKILL, 0),
+    /**
      * Seconds added to Brace.
      */
     BRACE_SECONDS(SKILL, 0),

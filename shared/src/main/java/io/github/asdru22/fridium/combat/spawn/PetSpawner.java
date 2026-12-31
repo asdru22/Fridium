@@ -16,6 +16,8 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Stat;
 import io.github.asdru22.fridium.stats.Strength;
 
+import java.util.ArrayList;
+
 /**
  * Server side: turns a {@link PetDef} into a pet of {@code owner}, on the owner's team: it chases foes near it, strikes
  * them in melee, as hard as the level of the weapon its owner wore when it came makes it, and follows its owner
@@ -48,15 +50,27 @@ public final class PetSpawner {
     }
 
     /**
-     * Like {@link #spawn}, in place of the pet of that kind {@code owner} already has: an owner has at most one of each.
+     * Like {@link #spawn}, in place of the oldest pet of that kind {@code owner} has, if it already has as many as it may:
+     * one, and as many more as its {@link Stat#PET_COUNT} says.
      *
      * @param strength what its damage and its health are multiplied by
      */
     public static Entity replace(World world, PetDef def, Entity owner, Strength strength, float f, float g, float h) {
-        world.eachEntity(FollowOwnerComponent.class, (pet, follow) -> {
-            if (follow.owner() == owner && follow.def() == def) world.despawn(pet);
-        });
+        makeRoom(world, def, owner, 1 + Math.round(Combat.stat(owner, Stat.PET_COUNT)));
         return spawn(world, def, owner, strength, f, g, h);
+    }
+
+    /**
+     * Despawns the oldest pets of kind {@code def} that {@code owner} has, so that one more keeps to {@code limit}. Pets
+     * already dying do not count.
+     */
+    private static void makeRoom(World world, PetDef def, Entity owner, int limit) {
+        var pets = new ArrayList<Entity>();
+        world.eachEntity(FollowOwnerComponent.class, (pet, follow) -> {
+            if (follow.owner() == owner && follow.def() == def && Combat.alive(pet)) pets.add(pet);
+        });
+        // In spawn order, so the oldest come first.
+        for (int i = 0; i <= pets.size() - limit; i++) world.despawn(pets.get(i));
     }
 
     private static Entity spawn(World world, PetDef def, Entity owner, Strength strength, float f, float g, float h) {

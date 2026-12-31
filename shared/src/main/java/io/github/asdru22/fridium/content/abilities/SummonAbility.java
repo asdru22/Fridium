@@ -11,8 +11,8 @@ import io.github.asdru22.fridium.ecs.World;
 import io.github.asdru22.fridium.stats.Strength;
 
 /**
- * Summons a pet of {@code def} at the caster's side, on the caster's team. A caster has at most one pet of each kind:
- * summoning again sends the old one away.
+ * Summons a pet of {@code def} at the caster's side, on the caster's team. A caster has one pet of each kind, more with
+ * {@link io.github.asdru22.fridium.stats.Stat#PET_COUNT}: summoning one too many sends the oldest away.
  *
  * @param id       unique, sent over the network
  * @param baseCost mana it takes

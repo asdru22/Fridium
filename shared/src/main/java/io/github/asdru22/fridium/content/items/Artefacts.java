@@ -164,6 +164,16 @@ public final class Artefacts {
         .bonuses(Bonus.flat(Stat.MAX_HEALTH, 10))
         .register();
     /**
+     * Self-cast: calls a siamese cat that fights for its wearer for as long as it is worn.
+     */
+    public static final ItemDef WOODEN_SPOON = ItemDef.builder("wooden_spoon")
+        .sprite(Sprites.ITEMS_WOODEN_SPOON)
+        .type(ItemType.ARTEFACT)
+        .rarity(Rarity.EPIC)
+        .activation(new ItemDef.Activation(new SummonPet(Pets.SIAMESE_CAT), 25, false, 30))
+        .bonuses(Bonus.flat(Stat.MAX_HEALTH, 10))
+        .register();
+    /**
      * Passive: its wearer's kills heal it, the more the higher its level.
      */
     public static final ItemDef VAMPIRE_FANG = ItemDef.builder("vampire_fang")

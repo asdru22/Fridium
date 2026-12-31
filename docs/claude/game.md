@@ -311,7 +311,7 @@ next game starts a new one from the beginning. Judge new work against this, even
   - Rare, active: Storm Orb (a bolt), Mending Charm (heals allies near), Shield Amulet, Life Seed and Sentry Idol (a shield,
     healing or shooting totem), War Horn (allies near hit harder), Swift Feather (a burst of speed).
   - Epic: Shadow Cloak (invisible), Meteor Shard (a big exploding fireball), Wolf Whistle (a spirit wolf, one per owner,
-    gone at the next door); passive: Vampire Fang (a kill heals), Cloud Charm (one more jump in the air).
+    gone at the next door), Wooden Spoon (the same with a siamese cat); passive: Vampire Fang (a kill heals), Cloud Charm (one more jump in the air).
   - Legendary: Champion's Amulet (use: taunt; worn: more damage per foe near, up to a limit), Hourglass (foes and their
     projectiles go at half speed around where it was used, for some seconds).
   - Vampire Fang and Champion's Amulet count every hit of the hero itself (weapon, abilities, artefacts), never those of

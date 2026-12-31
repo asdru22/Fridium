@@ -84,12 +84,13 @@ class ArtefactsTest {
     }
 
     @Test
-    void thereAreSeventeenEachOfItsRarity() {
+    void thereAreEighteenEachOfItsRarity() {
         var expected = new HashMap<String, Rarity>();
         for (var id : List.of("ruby_ring", "sapphire_ring", "whetstone")) expected.put(id, Rarity.COMMON);
         for (var id : List.of("storm_orb", "mending_charm", "shield_amulet", "life_seed", "sentry_idol", "war_horn",
             "swift_feather")) expected.put(id, Rarity.RARE);
-        for (var id : List.of("shadow_cloak", "meteor_shard", "wolf_whistle", "vampire_fang", "cloud_charm"))
+        for (var id : List.of("shadow_cloak", "meteor_shard", "wolf_whistle", "wooden_spoon", "vampire_fang",
+            "cloud_charm"))
             expected.put(id, Rarity.EPIC);
         for (var id : List.of("champions_amulet", "hourglass")) expected.put(id, Rarity.LEGENDARY);
         var found = new HashMap<String, Rarity>();

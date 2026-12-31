@@ -35,6 +35,21 @@ public final class Pets {
         .leash(10)
         .register();
 
+    /**
+     * As strong as the {@link #WOLF}, but it scratches.
+     */
+    public static final PetDef SIAMESE_CAT = PetDef.builder("siamese_cat")
+        .look(Sprites.CHARACTERS_SIAMESE_CAT)
+        .sounds(ActorSounds.creature(Sounds.ATTACK_DAGGERS))
+        .stat(Stat.MAX_HEALTH, 40)
+        .stat(Stat.DAMAGE, 6)
+        .stat(Stat.DEFENSE, 2)
+        .speed(4.5f)
+        .strike(new Strike(0.85f, 0.2f, 0.9f, 0.3f, new MeleeBlow()))
+        .aggroRange(5)
+        .leash(10)
+        .register();
+
     private Pets() {
     }
 
